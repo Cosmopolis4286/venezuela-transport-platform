@@ -24,6 +24,7 @@ import {
   type PassengerInput,
   withServiceFee,
 } from '@vtp/shared-types';
+import * as Location from 'expo-location';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { PriceBreakdown } from '@/components/price-breakdown';
@@ -54,6 +55,15 @@ export default function PassengersScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [payWith, setPayWith] = useState<string | null>(null);
+  // At the door (ADR-054): a landmark (the last one used is suggested) and, if shared, the location.
+  const [atDoor, setAtDoor] = useState(false);
+  const [reference, setReference] = useState<string | null>(null);
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locationNote, setLocationNote] = useState<string | null>(null);
+  const mine = useApi<Booking[]>(trip?.doorPickupSurcharge ? '/me/bookings' : null);
+  const lastReference = mine.data?.find((b) => b.pickup && b.pickup.reference !== '—')?.pickup
+    ?.reference;
+  const landmark = reference ?? lastReference ?? '';
   // Trip packs only pay suburban departures of operators that accept them (ADR-035).
   const packs = useApi<TripPack[]>(
     trip?.scope === 'suburban' && trip.acceptsTripPacks ? '/me/trip-packs' : null,
@@ -66,19 +76,41 @@ export default function PassengersScreen() {
       ? payWith
       : (usable[0]?.id ?? 'money');
   const pack = usable.find((p) => p.id === choice) ?? null;
+  // A door pickup is paid with money only; its surcharge goes on each passenger's fare.
+  const door = atDoor && !pack && trip.doorPickupSurcharge !== null;
+  const unitFare = Number(trip.fare!.amount) + (door ? Number(trip.doorPickupSurcharge ?? 0) : 0);
+  const fares = (unitFare * passengers.length).toFixed(2);
   // Paying with money: the fares plus the platform's service fee (ADR-029).
   const total = formatMoney(
-    withServiceFee((Number(trip.fare!.amount) * passengers.length).toFixed(2), trip.serviceFeeRate)
-      .total,
+    withServiceFee(fares, trip.serviceFeeRate).total,
     trip.fare!.currency,
     locale,
   );
+  const shareLocation = async () => {
+    setLocationNote(null);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) {
+        setLocationNote(t.passengers.pickupLocationDenied);
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+      setLocationNote(t.passengers.pickupLocationShared);
+    } catch {
+      setLocationNote(t.passengers.pickupLocationDenied);
+    }
+  };
 
   const update = (index: number, patch: Partial<PassengerInput>) =>
     setPassengers((current) => current.map((p, i) => (i === index ? { ...p, ...patch } : p)));
-  const complete = passengers.every(
-    (p) => p.firstName.trim() && p.lastName.trim() && p.documentNumber.trim().length >= 4,
-  );
+  const complete =
+    passengers.every(
+      (p) => p.firstName.trim() && p.lastName.trim() && p.documentNumber.trim().length >= 4,
+    ) &&
+    (!door || landmark.trim().length >= 5);
 
   const hold = async () => {
     setBusy(true);
@@ -96,6 +128,7 @@ export default function PassengersScreen() {
           ),
           ...(contactPhone.trim() ? { contactPhone: contactPhone.trim() } : {}),
           ...(pack ? { tripPackId: pack.id } : {}),
+          ...(door ? { pickup: { reference: landmark.trim(), ...(coords ?? {}) } } : {}),
         },
       });
       clear();
@@ -174,11 +207,46 @@ export default function PassengersScreen() {
           onChange={setPayWith}
         />
       ) : null}
+      {trip.doorPickupSurcharge && !pack ? (
+        <Card>
+          <Segmented
+            label={t.passengers.pickupTitle}
+            options={[
+              { value: 'stop', label: t.passengers.pickupStop(trip.from.name) },
+              {
+                value: 'door',
+                label: t.passengers.pickupDoor(
+                  formatMoney(trip.doorPickupSurcharge, trip.fare!.currency, locale),
+                ),
+              },
+            ]}
+            value={atDoor ? 'door' : 'stop'}
+            onChange={(value) => setAtDoor(value === 'door')}
+          />
+          {atDoor ? (
+            <>
+              <Field
+                label={t.passengers.pickupReference}
+                hint={t.passengers.pickupReferenceHint}
+                value={landmark}
+                onChangeText={setReference}
+                maxLength={200}
+              />
+              <Button
+                variant="secondary"
+                title={t.passengers.pickupShareLocation}
+                onPress={() => void shareLocation()}
+              />
+              {locationNote ? <Body muted>{locationNote}</Body> : null}
+            </>
+          ) : null}
+        </Card>
+      ) : null}
       {/* Paid with a pack: no fares and no service fee to show. */}
       {pack ? null : (
         <PriceBreakdown
           label={t.passengers.total}
-          fares={(Number(trip.fare!.amount) * passengers.length).toFixed(2)}
+          fares={fares}
           rate={trip.serviceFeeRate}
           currency={trip.fare!.currency}
         />

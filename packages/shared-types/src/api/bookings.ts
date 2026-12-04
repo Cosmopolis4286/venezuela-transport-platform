@@ -57,6 +57,8 @@ export interface TripAvailability {
   scope: RouteScope;
   /** The operator accepts trip packs (a platform admin enables it). */
   acceptsTripPacks: boolean;
+  /** Extra per passenger to be picked up at the door (ADR-054); null when not offered. */
+  doorPickupSurcharge: string | null;
 }
 
 export interface PassengerInput {
@@ -82,6 +84,25 @@ export interface CreateBookingRequest {
    * at once instead of held (ADR-028).
    */
   tripPackId?: string;
+  /**
+   * Pick the passengers up at their door instead of at the stop, where the route offers it
+   * (ADR-054): each pays the route's surcharge on top of the fare. Not with a trip pack.
+   */
+  pickup?: PickupRequest;
+}
+
+/** Where to pick the passengers up: a written reference, and the phone's location if shared. */
+export interface PickupRequest {
+  /** e.g. "Calle principal, frente a la bodega amarilla". */
+  reference: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface Pickup {
+  reference: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface BookingPassenger extends PassengerInput {
@@ -143,6 +164,8 @@ export interface Booking {
   payment: Payment | null;
   /** The trip pack it was paid with; null when paid with money. */
   tripPack: { id: string; code: string } | null;
+  /** Picked up at the door (ADR-054), with the surcharge per passenger included in the fares. */
+  pickup: (Pickup & { surcharge: string }) | null;
   /**
    * The operator's refund tiers in force now, so the passenger sees them before paying. The
    * exact amount is quoted at cancellation time (`GET /me/bookings/:id/cancellation`).
@@ -215,5 +238,7 @@ export interface TripManifest extends TripSummary {
     to: StopSummary;
     /** When the ticket was scanned at boarding. */
     boardedAt: string | null;
+    /** Picked up at their door near `from` (ADR-054); null at the stop. */
+    pickup: Pickup | null;
   })[];
 }

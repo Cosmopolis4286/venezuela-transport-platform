@@ -28,6 +28,11 @@ boleto abierto". No eliges puesto: indicas cuántos pasajeros, sus datos y pagas
 para **cualquier unidad de esa ruta ese día**, dentro del horario; muéstraselo al conductor al
 subir.
 
+Si la ruta lo ofrece, en **¿Dónde te recogemos?** elige **En mi puerta** (cuesta un poco más por
+pasajero), escribe un punto de referencia (por ejemplo "calle principal, frente a la bodega
+amarilla") y, si quieres, toca **Compartir mi ubicación**. El conductor lo ve en su lista. La
+próxima vez la app te sugiere la misma referencia.
+
 ### Comprar sin crear cuenta
 
 No hace falta registrarse: al elegir el viaje toca **Continuar sin crear cuenta**. Pones los datos

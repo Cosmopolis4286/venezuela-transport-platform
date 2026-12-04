@@ -161,6 +161,10 @@ export class AccountDeletionService {
           billingIdType: null,
           billingIdNumber: null,
           billingAddress: null,
+          // Where the passenger lives (door pickup, ADR-054).
+          pickupReference: null,
+          pickupLatitude: null,
+          pickupLongitude: null,
         })
         .where(eq(bookings.userId, userId));
       await tx.delete(memberships).where(eq(memberships.userId, userId));

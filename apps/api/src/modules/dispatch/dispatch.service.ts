@@ -375,6 +375,7 @@ export class DispatchService {
         from: p.from,
         to: p.to,
         boardedAt: p.boardedAt,
+        pickup: p.pickup,
       })),
     };
   }

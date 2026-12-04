@@ -11,6 +11,7 @@ import {
   type SetBookingBillingRequest,
   type IdentityDocumentType,
   type PassengerInput,
+  type PickupRequest,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
 import {
@@ -26,6 +27,8 @@ import {
   Matches,
   ValidateIf,
   ValidateNested,
+  IsLatitude,
+  IsLongitude,
 } from 'class-validator';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,6 +78,24 @@ export class PassengerDto implements PassengerInput {
   documentNumber!: string;
 }
 
+/** Where to pick the passengers up at their door (ADR-054). */
+export class PickupDto implements PickupRequest {
+  @ApiProperty({ example: 'Calle principal, frente a la bodega amarilla' })
+  @IsString()
+  @Length(5, 200)
+  reference!: string;
+
+  @ApiPropertyOptional({ example: 8.33 })
+  @IsOptional()
+  @IsLatitude()
+  latitude?: number;
+
+  @ApiPropertyOptional({ example: -62.43 })
+  @IsOptional()
+  @IsLongitude()
+  longitude?: number;
+}
+
 export class CreateBookingDto implements CreateBookingRequest {
   @ApiProperty()
   @IsUUID()
@@ -111,6 +132,12 @@ export class CreateBookingDto implements CreateBookingRequest {
   @IsOptional()
   @IsUUID()
   tripPackId?: string;
+
+  @ApiPropertyOptional({ description: 'Pick the passengers up at their door (ADR-054)' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PickupDto)
+  pickup?: PickupDto;
 }
 
 export class TripsDateQueryDto {

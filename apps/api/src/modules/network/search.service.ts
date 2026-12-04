@@ -55,6 +55,7 @@ export class SearchService {
         schedule: routeSchedules,
         route: { id: routes.id, name: routes.name },
         mode: routes.mode,
+        doorPickupSurcharge: routes.doorPickupSurcharge,
         operator: {
           id: organizations.id,
           type: organizations.type,
@@ -146,6 +147,7 @@ export class SearchService {
               (taken.get(`${row.schedule.id}:${trip.serviceDate}`) ?? 0),
           ),
           fare: row.fare?.amount && row.fare.currency ? (row.fare as Departure['fare']) : null,
+          doorPickupSurcharge: row.doorPickupSurcharge,
           serviceFeeRate: feeRates.get(row.operator.id)!,
           headwayMinutes: row.schedule.headwayMinutes,
           lastDepartsAt: trip.lastDepartsAt,

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -114,6 +115,14 @@ export const bookings = pgTable(
     boardingDriverUserId: uuid().references(() => users.id, { onDelete: 'restrict' }),
     /** Phone or WhatsApp the buyer left to be reached (guests have no e-mail). */
     contactPhone: text(),
+    /**
+     * Picked up at the door (ADR-054): where, as the buyer wrote it, and the phone's location if
+     * shared; the surcharge per passenger is part of `fareAmount`. Erased with the account.
+     */
+    pickupReference: text(),
+    pickupLatitude: doublePrecision(),
+    pickupLongitude: doublePrecision(),
+    pickupSurcharge: numeric({ precision: 12, scale: 2 }),
     /**
      * Who the service-fee invoice is for when the passenger asked for another name (ADR-031);
      * null: the first passenger. `billingIdType` is V, E, J, G or P.

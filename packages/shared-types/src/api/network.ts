@@ -248,6 +248,11 @@ export interface Route {
   payeeOverride: Payee | null;
   /** Who is paid for this route's sales. */
   payee: Payee;
+  /**
+   * Extra per passenger, in the fare's currency, to be picked up at their door instead of at the
+   * stop (ADR-054); null when the route does not offer it.
+   */
+  doorPickupSurcharge: string | null;
   stops: RouteStop[];
   fares: Fare[];
   schedules: Schedule[];
@@ -280,6 +285,8 @@ export interface RouteInput {
   payeeOverride?: Payee | null;
   /** Only on creation; defaults to the organization's first mode (`modesFor`). */
   mode?: TransportMode;
+  /** Pickup at the passenger's door, e.g. "0.70" per passenger; null turns it off (ADR-054). */
+  doorPickupSurcharge?: string | null;
 }
 
 /** `PUT …/routes/:routeId/fares` replaces every fare of the route. */
@@ -317,6 +324,8 @@ export interface Departure {
   seatsAvailable: number;
   /** Null when the operator has not priced this pair of stops. */
   fare: Pick<Fare, 'amount' | 'currency'> | null;
+  /** Extra per passenger to be picked up at the door (ADR-054); null when not offered. */
+  doorPickupSurcharge: string | null;
   /** Platform service fee (percentage, e.g. "15.00") charged on top of the fare (ADR-029). */
   serviceFeeRate: string;
   /**

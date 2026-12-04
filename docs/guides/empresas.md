@@ -47,8 +47,11 @@ En la página de la organización:
 5. **Tipo de servicio y cobro**: interurbana o urbana/suburbana, y quién cobra. Por defecto, las
    interurbanas le pagan a la empresa y las urbanas o suburbanas al conductor de cada viaje; puedes
    cambiarlo en cada ruta (vale para las ventas desde ese momento).
-6. **Publicar** la ruta: desde ese momento aparece en las búsquedas.
-7. **Tasas de cambio**: los bolívares usan siempre la tasa oficial del BCV, que la plataforma
+6. **Recogida en la puerta** (opcional, suburbano): pon un recargo por pasajero (por ejemplo 0.70)
+   y los pasajeros podrán pedir que los busquen en su casa, con un punto de referencia. Déjalo vacío
+   para desactivarla.
+7. **Publicar** la ruta: desde ese momento aparece en las búsquedas.
+8. **Tasas de cambio**: los bolívares usan siempre la tasa oficial del BCV, que la plataforma
    actualiza sola (la ves en el portal). Solo escribes la de reales por dólar si aceptas PIX; sin
    ella, PIX no se ofrece para tarifas en dólares.
 

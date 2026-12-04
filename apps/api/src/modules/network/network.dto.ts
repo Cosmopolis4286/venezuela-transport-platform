@@ -47,6 +47,7 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  ValidateIf,
 } from 'class-validator';
 import { MAX_MINUTES_FROM_ORIGIN } from './departures.js';
 
@@ -166,6 +167,18 @@ export class RouteDto implements RouteInput {
   @IsOptional()
   @IsIn([...PAYEES, null])
   payeeOverride?: Payee | null;
+
+  @ApiPropertyOptional({
+    example: '0.70',
+    nullable: true,
+    description: 'Extra per passenger to pick them up at their door; null turns it off',
+  })
+  @IsOptional()
+  @ValidateIf((o: { doorPickupSurcharge?: string | null }) => o.doorPickupSurcharge !== null)
+  @Matches(AMOUNT, {
+    message: 'doorPickupSurcharge must be a positive decimal with up to 2 decimals',
+  })
+  doorPickupSurcharge?: string | null;
   @ApiPropertyOptional({
     enum: TRANSPORT_MODES,
     description: "Only on creation; defaults to the organization's first mode",

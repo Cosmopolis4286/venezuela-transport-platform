@@ -31,7 +31,14 @@ import { occupiesSeat } from './occupancy.js';
 /** Everything needed to show or book one departure between two stops. */
 export interface DepartureContext {
   schedule: RouteScheduleRow;
-  route: { id: string; name: string; mode: TransportMode; scope: RouteScope };
+  route: {
+    id: string;
+    name: string;
+    mode: TransportMode;
+    scope: RouteScope;
+    /** Extra per passenger to be picked up at the door (ADR-054); null: not offered. */
+    doorPickupSurcharge: string | null;
+  };
   operator: TripAvailability['operator'];
   from: StopSummary;
   to: StopSummary;
@@ -70,6 +77,7 @@ export class TripsService {
           status: routes.status,
           mode: routes.mode,
           scope: routes.scope,
+          doorPickupSurcharge: routes.doorPickupSurcharge,
         },
         operator: {
           id: organizations.id,
@@ -190,6 +198,7 @@ export class TripsService {
       lastDepartsAt: context.occurrence.lastDepartsAt,
       mode: context.route.mode,
       scope: context.route.scope,
+      doorPickupSurcharge: context.route.doorPickupSurcharge,
       acceptsTripPacks: (await policyFor(this.database.db, context.operator.id)).acceptsTripPacks,
     };
   }

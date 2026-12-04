@@ -19,6 +19,7 @@ import {
   TRIP_PACK_RETURN_MINUTES,
   type TripManifest,
   type TripSummary,
+  type Pickup,
 } from '@vtp/shared-types';
 import { and, asc, count, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -89,6 +90,16 @@ export const assignmentColumns = {
   vehicle: { id: vehicles.id, plate: vehicles.plate, label: vehicles.label },
   driver: { userId: drivers.id, firstName: drivers.firstName, lastName: drivers.lastName },
 };
+
+/** Where a booking is picked up at the door (ADR-054); null when at the stop. */
+export const pickupOf = (booking: BookingRow): Pickup | null =>
+  booking.pickupReference
+    ? {
+        reference: booking.pickupReference,
+        latitude: booking.pickupLatitude,
+        longitude: booking.pickupLongitude,
+      }
+    : null;
 
 /** How many 4-digit PINs exist. */
 const PIN_SPACE = 10_000;
@@ -177,7 +188,15 @@ export class BookingsService {
     }
 
     const holdMinutes = this.config.get('BOOKING_HOLD_MINUTES');
-    const fares = fromCents(cents(fare.amount) * passengerCount);
+    // At the door (ADR-054): the route's surcharge per passenger, part of the fare it earns.
+    const pickup = input.pickup ?? null;
+    const surcharge = pickup ? context.route.doorPickupSurcharge : null;
+    if (pickup && surcharge === null) {
+      throw invalid('This route does not pick passengers up at their door');
+    }
+    if (pickup && packId) throw invalid('A door pickup is paid with money, not with a trip pack');
+    const unitFare = surcharge ? fromCents(cents(fare.amount) + cents(surcharge)) : fare.amount;
+    const fares = fromCents(cents(unitFare) * passengerCount);
     // The platform's service fee goes on top of the fares (ADR-029), frozen with the hold. A trip
     // pack already paid the platform: no fee on top (ADR-035).
     const serviceFeeRate = packId
@@ -241,7 +260,11 @@ export class BookingsService {
               departsAt: new Date(context.occurrence.departsAt),
               // An open ticket is valid until the last unit of the day arrives.
               arrivesAt: new Date(context.occurrence.lastArrivesAt ?? context.occurrence.arrivesAt),
-              fareAmount: fare.amount,
+              fareAmount: unitFare,
+              pickupReference: pickup?.reference.trim() ?? null,
+              pickupLatitude: pickup?.latitude ?? null,
+              pickupLongitude: pickup?.longitude ?? null,
+              pickupSurcharge: surcharge,
               totalAmount: total,
               contactPhone: input.contactPhone?.replace(/[^\d+]/g, '') || null,
               serviceFee,
@@ -881,6 +904,7 @@ export class BookingsService {
           from: stops.get(booking.fromStopId)!,
           to: stops.get(booking.toStopId)!,
           boardedAt: passenger.boardedAt?.toISOString() ?? null,
+          pickup: pickupOf(booking),
         }))
         .sort((a, b) => compareSeats(a.seatNumber, b.seatNumber)),
     };
@@ -1059,6 +1083,10 @@ export class BookingsService {
         tripPack: booking.tripPackId
           ? { id: booking.tripPackId, code: packCodes.get(booking.tripPackId) ?? '' }
           : null,
+        pickup:
+          booking.pickupSurcharge && pickupOf(booking)
+            ? { ...pickupOf(booking)!, surcharge: booking.pickupSurcharge }
+            : null,
         refundPolicy: policies.has(trip.operator.id)
           ? refundTiersForScope(policies.get(trip.operator.id)!, trip.scope)
           : [],

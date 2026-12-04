@@ -36,6 +36,7 @@ import {
   setScheduleActive,
   setScheduleLayout,
   updateRoute,
+  setDoorPickup,
   setRoutePayee,
 } from '../actions';
 
@@ -142,6 +143,37 @@ async function RouteDetail({
             </div>
             <div>
               <SubmitButton variant="outline">Guardar cobro</SubmitButton>
+            </div>
+          </ActionForm>
+        ) : null}
+      </Card>
+
+      <Card>
+        <div className="flex flex-col gap-1">
+          <CardTitle>Recogida en la puerta</CardTitle>
+          <CardDescription>
+            {route.doorPickupSurcharge
+              ? `Activada: cada pasajero que pide que lo busquen en su casa paga ${route.doorPickupSurcharge} más sobre la tarifa (en la moneda de la tarifa; en bolívares al BCV).`
+              : 'Desactivada: los pasajeros suben en las paradas.'}{' '}
+            El pasajero escribe un punto de referencia (y puede compartir su ubicación); el
+            conductor lo ve en su lista de recogida, en la parada donde sube. Deja el recargo vacío
+            para desactivarla.
+          </CardDescription>
+        </div>
+        {canManage ? (
+          <ActionForm action={setDoorPickup} hidden={hidden}>
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Recargo por pasajero" htmlFor="doorPickupSurcharge">
+                <Input
+                  id="doorPickupSurcharge"
+                  name="doorPickupSurcharge"
+                  inputMode="decimal"
+                  placeholder="0.70"
+                  defaultValue={route.doorPickupSurcharge ?? ''}
+                  className="max-w-32"
+                />
+              </Field>
+              <SubmitButton variant="outline">Guardar</SubmitButton>
             </div>
           </ActionForm>
         ) : null}
