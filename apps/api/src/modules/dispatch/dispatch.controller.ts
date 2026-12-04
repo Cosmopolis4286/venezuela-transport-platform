@@ -16,6 +16,7 @@ import type {
   DispatchBoard,
   DispatchDeparture,
   DriverManifest,
+  DriverRouteOption,
   DriverTrip,
   MovePassengersResult,
 } from '@vtp/shared-types';
@@ -32,6 +33,7 @@ import {
   CancelDepartureDto,
   DispatchDateQueryDto,
   MovePassengersDto,
+  PublishDepartureDto,
   MarkTripDto,
 } from './dispatch.dto.js';
 import { DispatchService } from './dispatch.service.js';
@@ -103,6 +105,22 @@ export class DriverController {
   @Get()
   trips(@CurrentAuth() auth: Authenticated): Promise<DriverTrip[]> {
     return this.dispatch.driving(auth.user.id);
+  }
+
+  /** Routes where the driver may publish a departure with "Voy saliendo" (ADR-056). */
+  @Get('routes')
+  routes(@CurrentAuth() auth: Authenticated): Promise<DriverRouteOption[]> {
+    return this.dispatch.driverRoutes(auth.user.id);
+  }
+
+  /** "Voy saliendo": a departure today, driven by the driver (ADR-056). */
+  @Post('departures')
+  publish(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: PublishDepartureDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<DriverTrip> {
+    return this.dispatch.publishDeparture(auth, body, meta);
   }
 
   @Post(':tripId/depart')

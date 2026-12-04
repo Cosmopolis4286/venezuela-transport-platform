@@ -132,6 +132,7 @@ export class RoutesService {
           scope,
           payeeOverride: input.payeeOverride ?? null,
           doorPickupSurcharge: input.doorPickupSurcharge ?? null,
+          driverDepartures: input.driverDepartures ?? false,
           mode,
           createdBy: actor.user.id,
         })
@@ -162,7 +163,8 @@ export class RoutesService {
         input.name ||
         input.scope ||
         input.payeeOverride !== undefined ||
-        input.doorPickupSurcharge !== undefined
+        input.doorPickupSurcharge !== undefined ||
+        input.driverDepartures !== undefined
       ) {
         await tx
           .update(routes)
@@ -172,6 +174,9 @@ export class RoutesService {
             ...(input.payeeOverride !== undefined ? { payeeOverride: input.payeeOverride } : {}),
             ...(input.doorPickupSurcharge !== undefined
               ? { doorPickupSurcharge: input.doorPickupSurcharge }
+              : {}),
+            ...(input.driverDepartures !== undefined
+              ? { driverDepartures: input.driverDepartures }
               : {}),
           })
           .where(eq(routes.id, route.id));
@@ -522,6 +527,7 @@ export class RoutesService {
       payeeOverride: row.payeeOverride,
       payee: row.payeeOverride ?? defaultPayee(row.scope),
       doorPickupSurcharge: row.doorPickupSurcharge,
+      driverDepartures: row.driverDepartures,
       stops: stopRows.map(({ routeStop, stop }) => ({
         stop: toSummary(stop),
         sequence: routeStop.sequence,
@@ -619,5 +625,6 @@ export function toSchedule(row: RouteScheduleRow): Schedule {
     headwayMinutes: row.headwayMinutes,
     lastDepartureTime: row.lastDepartureTime?.slice(0, 5) ?? null,
     active: row.active,
+    publishedByDriver: row.publishedByUserId !== null,
   };
 }

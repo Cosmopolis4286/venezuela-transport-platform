@@ -16,6 +16,8 @@ import {
   type TicketValidation,
   type TripManifest,
   type TripAvailability,
+  type DriverRouteOption,
+  type DriverTrip,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
@@ -398,6 +400,47 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
       await lookup(booking.code, passenger.auth).expect(403);
       await lookup('VTP-000000').expect(404);
       await lookup('nada').expect(404);
+
+      // --- "Voy saliendo" (ADR-056): once the line allows it, the driver publishes a departure.
+      const myRoutes = async () =>
+        (
+          await http()
+            .get('/api/v1/me/driving/routes')
+            .set('Authorization', driver.auth)
+            .expect(200)
+        ).body as DriverRouteOption[];
+      expect(await myRoutes()).toEqual([]);
+      await http()
+        .patch(`${org}/routes/${route.id}`)
+        .set('Authorization', owner.auth)
+        .send({ driverDepartures: true })
+        .expect(200);
+      expect((await myRoutes()).map((r) => r.id)).toEqual([route.id]);
+      const publish = (body: object, auth = driver.auth) =>
+        http().post('/api/v1/me/driving/departures').set('Authorization', auth).send(body);
+      // Ten minutes from now, Venezuelan clock (skipped close to midnight: it must be today).
+      const soon = new Date(Date.now() + 10 * 60_000 - 4 * 3_600_000).toISOString();
+      if (soon.slice(0, 10) === today) {
+        const departureTime = soon.slice(11, 16);
+        await publish({ routeId: route.id, departureTime, seats: 9 }).expect(400);
+        await publish({ routeId: route.id, departureTime, seats: 4 }, passenger.auth).expect(404);
+        const published = (
+          await publish({ routeId: route.id, departureTime, seats: 4 }).expect(201)
+        ).body as DriverTrip;
+        expect(published).toMatchObject({
+          capacity: 4,
+          departsAt: `${today}T${departureTime}:00-04:00`,
+        });
+        // Passengers find it like any departure.
+        const found = (
+          (
+            await http()
+              .get(`/api/v1/search/departures?from=${centro.id}&to=${turmero.id}&date=${today}`)
+              .expect(200)
+          ).body as Departure[]
+        ).find((d) => d.departsAt === published.departsAt && d.headwayMinutes === null);
+        expect(found).toMatchObject({ seats: 4, seatsAvailable: 4 });
+      }
     },
   );
 });

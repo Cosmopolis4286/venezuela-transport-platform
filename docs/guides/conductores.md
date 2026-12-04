@@ -72,6 +72,13 @@ En la pantalla del viaje, toca **Marcar salida** cuando el autobús deja el term
 2 horas antes de la hora programada) y **Marcar llegada** al terminar. La empresa ve el estado en
 su tablero, y desde la salida los pasajeros ya no pueden cancelar.
 
+### Voy saliendo
+
+Si tu empresa lo permite en una ruta, toca **Voy saliendo** en el inicio: elige la ruta (tu sector),
+a qué hora sales (ya, en 10, 20, 30… minutos) y cuántos puestos tienes libres, y toca **Publicar
+salida**. Los pasajeros la ven y reservan al momento, y tú quedas como conductor: la abres como
+cualquier viaje. Si necesitas cambiarla o cancelarla, avísale a tu despachador.
+
 ### Mi foto
 
 En el inicio toca **Mi foto** y tómate una selfie de frente, con buena luz. Tu empresa (o VTP) la

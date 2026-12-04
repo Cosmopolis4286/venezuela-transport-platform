@@ -1,0 +1,3 @@
+ALTER TABLE "route_schedules" ADD COLUMN "published_by_user_id" uuid;--> statement-breakpoint
+ALTER TABLE "routes" ADD COLUMN "driver_departures" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "route_schedules" ADD CONSTRAINT "route_schedules_published_by_user_id_users_id_fk" FOREIGN KEY ("published_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;

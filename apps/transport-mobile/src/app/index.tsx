@@ -325,7 +325,10 @@ export default function Home() {
       ) : null}
 
       {drives ? (
-        <Button variant="secondary" title="Mi foto" onPress={() => router.push('/photo')} />
+        <>
+          <Button title="Voy saliendo" onPress={() => router.push('/depart-now')} />
+          <Button variant="secondary" title="Mi foto" onPress={() => router.push('/photo')} />
+        </>
       ) : null}
       <Button variant="secondary" title="Mis cobros" onPress={() => router.push('/earnings')} />
       <Button variant="secondary" title="Cerrar sesión" onPress={() => void signOut()} />

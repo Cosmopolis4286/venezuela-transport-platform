@@ -112,6 +112,8 @@ export const routes = pgTable(
     payeeOverride: payee(),
     /** Extra per passenger to be picked up at the door (ADR-054); null: not offered. */
     doorPickupSurcharge: numeric({ precision: 12, scale: 2 }),
+    /** Its drivers may publish departures with "Voy saliendo" (ADR-056). */
+    driverDepartures: boolean().notNull().default(false),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },
@@ -182,6 +184,8 @@ export const routeSchedules = pgTable(
     headwayMinutes: smallint(),
     lastDepartureTime: time(),
     active: boolean().notNull().default(true),
+    /** A one-day departure a driver published with "Voy saliendo" (ADR-056). */
+    publishedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },
   (t) => [

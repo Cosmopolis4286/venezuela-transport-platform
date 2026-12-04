@@ -1,19 +1,24 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type {
-  AssignTripRequest,
-  CancelDepartureRequest,
-  MarkTripRequest,
-  MovePassengersRequest,
+import {
+  DRIVER_DEPARTURE_MAX_SEATS,
+  type AssignTripRequest,
+  type CancelDepartureRequest,
+  type MarkTripRequest,
+  type MovePassengersRequest,
+  type PublishDepartureRequest,
 } from '@vtp/shared-types';
 import {
   ArrayMaxSize,
   IsArray,
   IsDateString,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Length,
   Matches,
+  Max,
+  Min,
   ValidateIf,
 } from 'class-validator';
 
@@ -89,4 +94,20 @@ export class MovePassengersDto implements MovePassengersRequest {
   @ArrayMaxSize(200)
   @IsUUID('all', { each: true })
   bookingIds?: string[];
+}
+
+export class PublishDepartureDto implements PublishDepartureRequest {
+  @ApiProperty()
+  @IsUUID()
+  routeId!: string;
+
+  @ApiProperty({ example: '05:30', description: 'Today, at the route origin' })
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'departureTime must be HH:MM' })
+  departureTime!: string;
+
+  @ApiProperty({ example: 4 })
+  @IsInt()
+  @Min(1)
+  @Max(DRIVER_DEPARTURE_MAX_SEATS)
+  seats!: number;
 }

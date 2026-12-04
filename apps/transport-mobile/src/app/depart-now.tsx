@@ -1,0 +1,110 @@
+import {
+  Banner,
+  Body,
+  Button,
+  Heading,
+  Screen,
+  Segmented,
+  useApi,
+  useAuth,
+  userMessage,
+} from '@vtp/mobile-core';
+import {
+  DRIVER_DEPARTURE_MAX_SEATS,
+  type DriverRouteOption,
+  type DriverTrip,
+} from '@vtp/shared-types';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator } from 'react-native';
+import { quickTimes } from '@/lib/depart-times';
+
+const SEATS = Array.from({ length: DRIVER_DEPARTURE_MAX_SEATS }, (_, i) => String(i + 1));
+
+/**
+ * "Voy saliendo" (ADR-056): in three taps the driver publishes a departure today on a route their
+ * company allows: the route (sector), the time and the free seats. Passengers can book it at once.
+ */
+export default function DepartNowScreen() {
+  const { api } = useAuth();
+  const routes = useApi<DriverRouteOption[]>('/me/driving/routes');
+  const [routeId, setRouteId] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
+  const times = quickTimes(now);
+  const [time, setTime] = useState<string | null>(null);
+  const [seats, setSeats] = useState('4');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const chosenRoute = routeId ?? routes.data?.[0]?.id ?? null;
+  const chosenTime = time ?? times[0]?.value ?? null;
+
+  const publish = async () => {
+    if (!chosenRoute || !chosenTime) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const trip = await api.request<DriverTrip>('/me/driving/departures', {
+        body: { routeId: chosenRoute, departureTime: chosenTime, seats: Number(seats) },
+      });
+      router.replace({ pathname: '/trip/[tripId]', params: { tripId: trip.id } });
+    } catch (e) {
+      setError(userMessage(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen>
+      <Heading>Voy saliendo</Heading>
+      <Body muted>
+        Publica tu salida de hoy: los pasajeros la ven y reservan al momento, con la tarifa de la
+        ruta. Tú quedas como conductor.
+      </Body>
+      {routes.loading && !routes.data ? <ActivityIndicator /> : null}
+      {routes.error && !routes.data ? (
+        <Banner tone="error">{routes.error.userMessage}</Banner>
+      ) : null}
+      {routes.data && !routes.data.length ? (
+        <Banner tone="info">
+          Tu empresa todavía no permite publicar salidas en sus rutas. Pídeselo a tu despachador.
+        </Banner>
+      ) : null}
+      {routes.data?.length ? (
+        <>
+          <Segmented
+            label="1. Ruta (sector)"
+            options={routes.data.map((r) => ({
+              value: r.id,
+              label: `${r.from.name} → ${r.to.name}`,
+            }))}
+            value={chosenRoute ?? ''}
+            onChange={setRouteId}
+          />
+          {times.length ? (
+            <Segmented
+              label="2. ¿A qué hora sales?"
+              options={times}
+              value={chosenTime ?? ''}
+              onChange={setTime}
+            />
+          ) : (
+            <Banner tone="info">Ya es muy tarde para publicar una salida hoy.</Banner>
+          )}
+          <Segmented
+            label="3. Puestos libres"
+            options={SEATS.map((value) => ({ value, label: value }))}
+            value={seats}
+            onChange={setSeats}
+          />
+          {error ? <Banner tone="error">{error}</Banner> : null}
+          <Button
+            title="Publicar salida"
+            loading={busy}
+            disabled={!chosenRoute || !chosenTime}
+            onPress={() => void publish()}
+          />
+        </>
+      ) : null}
+    </Screen>
+  );
+}
