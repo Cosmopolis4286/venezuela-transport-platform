@@ -1032,3 +1032,23 @@ quiere saber quién lo maneja. Sin revisión, alguien podría subir una foto que
 teléfono del pasajero ni en caché (se pide con su sesión). Al borrar la cuenta del conductor se
 borran sus fotos; no es un registro que la ley obligue a conservar. La descripción del vehículo es
 la etiqueta que la empresa le puso (p. ej. "Corolla blanco"): no hay campos de marca y color.
+
+## ADR-054: Recogida en la puerta con un recargo por ruta
+
+**Decisión** (del dueño del producto, para el suburbano de Casacoima). Cada ruta puede ofrecer
+**recogida en la puerta**: la empresa fija un recargo por pasajero (`routes.door_pickup_surcharge`,
+en la moneda de la tarifa; en bolívares, a la tasa del BCV como todo). Al reservar, el pasajero
+elige "en la parada" o "en mi puerta", escribe un punto de referencia (la app le sugiere el último
+que usó) y, si quiere, comparte su ubicación. El recargo va dentro de la tarifa de cada pasajero
+(`fareAmount`): la empresa o el conductor lo cobran como la tarifa y el cargo de la plataforma se
+calcula sobre el total. No se paga con paquetes de viajes. El conductor ve la referencia (y un
+enlace al mapa) en su lista de recogida, en la parada donde sube el pasajero; lo mismo la empresa en
+la lista de pasajeros.
+
+**Por qué.** En El Triunfo muchos pasajeros (mayores, con carga, de noche) no pueden caminar hasta
+la vía principal; los conductores ya cobran más por buscarlos en su casa, sin que quede registrado.
+
+**Compromisos.** La dirección de una casa es un dato personal sensible para la seguridad: el punto
+de referencia y la ubicación se borran **30 días después del viaje** (job de conservación) y al
+borrar la cuenta. No se calcula la ruta ni el orden de las casas: el conductor las recoge en la
+parada que corresponde, de adentro hacia afuera (ADR-052).

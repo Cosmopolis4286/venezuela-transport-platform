@@ -1,4 +1,4 @@
-import type { BookingStatus, TripSummary } from './bookings.js';
+import type { BookingStatus, Pickup, TripSummary } from './bookings.js';
 import type { FleetVehicle, VehicleDocumentStatus } from './fleet.js';
 import type { ServiceClass, StopSummary, TransportMode } from './network.js';
 import type { Organization } from './organizations.js';
@@ -110,6 +110,8 @@ export interface DriverManifest extends DriverTrip {
     from: StopSummary;
     to: StopSummary;
     boardedAt: string | null;
+    /** Picked up at their door near `from` (ADR-054); null at the stop. */
+    pickup: Pickup | null;
   }[];
 }
 

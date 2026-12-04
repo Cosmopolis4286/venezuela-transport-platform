@@ -14,6 +14,7 @@ import {
   type SalesReport,
   type Stop,
   type TicketValidation,
+  type TripManifest,
   type TripAvailability,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
@@ -234,6 +235,53 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
       // The next ticket of the day takes the next number.
       const next = (await book([person('Rosa')]).expect(201)).body as Booking;
       expect(next.passengers[0]!.seatNumber).toBe('3');
+
+      // --- At the door (ADR-054): only where the line offers it, with its surcharge per passenger.
+      const door = {
+        reference: 'Calle principal, frente a la bodega amarilla',
+        latitude: 10.25,
+        longitude: -67.6,
+      };
+      const bookAtDoor = (pickup: object, extra: object = {}) =>
+        http()
+          .post('/api/v1/bookings')
+          .set('Authorization', passenger.auth)
+          .send({
+            scheduleId,
+            serviceDate: today,
+            fromStopId: centro.id,
+            toStopId: turmero.id,
+            passengers: [person('Eva')],
+            pickup,
+            ...extra,
+          });
+      await bookAtDoor(door).expect(400);
+      await http()
+        .patch(`${org}/routes/${route.id}`)
+        .set('Authorization', owner.auth)
+        .send({ doorPickupSurcharge: '0.70' })
+        .expect(200);
+      const [offered] = (
+        await http()
+          .get(`/api/v1/search/departures?from=${centro.id}&to=${turmero.id}&date=${today}`)
+          .expect(200)
+      ).body as Departure[];
+      expect(offered!.doorPickupSurcharge).toBe('0.70');
+      await bookAtDoor({ reference: 'casa' }).expect(400);
+      const atDoor = (await bookAtDoor(door).expect(201)).body as Booking;
+      expect(atDoor).toMatchObject({
+        fares: '1.20',
+        pickup: { ...door, surcharge: '0.70' },
+        passengers: [expect.objectContaining({ fare: '1.20' })],
+      });
+      // The line (and its driver) see where to pick Eva up.
+      const doorManifest = (
+        await http()
+          .get(`${org}/trips/${atDoor.trip.id}/manifest`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as TripManifest;
+      expect(doorManifest.passengers.find((p) => p.firstName === 'Eva')!.pickup).toEqual(door);
 
       // --- The driver (now allowed to validate) boards the ticket on any unit and earns it.
       const validate = (qr: string) =>

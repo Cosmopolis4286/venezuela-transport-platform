@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Recogida en la puerta** (ADR-054): la empresa activa en cada ruta un recargo por pasajero; el
+  pasajero elige "en mi puerta", escribe un punto de referencia y puede compartir su ubicación; el
+  conductor lo ve en su lista de recogida con un enlace al mapa. La dirección se borra 30 días
+  después del viaje. Migración `0051`.
+
 - **Vecino verificado** (ADR-053): el conductor se toma su foto en la app (**Mi foto**); su empresa
   o VTP la revisan; el pasajero con la reserva pagada ve en **Tu conductor** la foto, el nombre y
   la placa, y comparte su viaje por WhatsApp. Migración `0050`.

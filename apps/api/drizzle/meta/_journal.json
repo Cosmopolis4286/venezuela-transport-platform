@@ -358,6 +358,13 @@
       "when": 1795446645415,
       "tag": "0050_driver_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796411932706,
+      "tag": "0051_door_pickup",
+      "breakpoints": true
     }
   ]
 }

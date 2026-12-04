@@ -1,6 +1,7 @@
 import { Badge, Banner, Body, Button, Card, Field, Row, Subheading } from '@vtp/mobile-core';
 import { networkClock, normalizePin, WAIT_AT_STOP_MINUTES } from '@vtp/shared-types';
 import { useState } from 'react';
+import { Linking, View } from 'react-native';
 import { clock, waitLeft, type PickupStop } from './pickup';
 import { ResultCard } from './result-card';
 import { useTicketCheck } from './use-ticket-check';
@@ -103,9 +104,27 @@ export function PickupStopCard({
       </Row>
       {pickup.alighting ? <Body muted>Bajan aquí: {pickup.alighting}</Body> : null}
       {pickup.waiting.map((p) => (
-        <Body key={p.seatNumber}>
-          Puesto {p.seatNumber} · {p.firstName} {p.lastName}
-        </Body>
+        <View key={p.seatNumber} style={{ gap: 4 }}>
+          <Body>
+            Puesto {p.seatNumber} · {p.firstName} {p.lastName}
+          </Body>
+          {p.pickup ? (
+            <>
+              <Body muted>En su puerta: {p.pickup.reference}</Body>
+              {p.pickup.latitude !== null && p.pickup.longitude !== null ? (
+                <Button
+                  variant="link"
+                  title="Ver en el mapa"
+                  onPress={() =>
+                    void Linking.openURL(
+                      `https://www.google.com/maps/search/?api=1&query=${p.pickup!.latitude},${p.pickup!.longitude}`,
+                    )
+                  }
+                />
+              ) : null}
+            </>
+          ) : null}
+        </View>
       ))}
       {pickup.boarded.map((p) => (
         <Body key={p.seatNumber} muted>

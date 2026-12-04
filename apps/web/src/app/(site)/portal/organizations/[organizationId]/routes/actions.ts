@@ -80,6 +80,25 @@ export async function setRoutePayee(_: FormState, form: FormData): Promise<FormS
   return { success: 'Cobro guardado. Se aplica a las ventas desde ahora.' };
 }
 
+/** Pickup at the passenger's door and its surcharge per passenger (ADR-054); empty = off. */
+export async function setDoorPickup(_: FormState, form: FormData): Promise<FormState> {
+  const surcharge = text(form, 'doorPickupSurcharge').replace(',', '.');
+  try {
+    await apiRequest(routePath(form), {
+      method: 'PATCH',
+      body: { doorPickupSurcharge: surcharge || null },
+    });
+  } catch (error) {
+    return failure(error, ROUTE_RULES);
+  }
+  refresh();
+  return {
+    success: surcharge
+      ? 'Recogida en la puerta activada. Se aplica a las reservas desde ahora.'
+      : 'Recogida en la puerta desactivada.',
+  };
+}
+
 export async function changeRouteStatus(_: FormState, form: FormData): Promise<FormState> {
   const status = text(form, 'status');
   try {

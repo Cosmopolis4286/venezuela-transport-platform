@@ -43,6 +43,8 @@ export const RETENTION = {
   whatsappMessagesDays: 90,
   /** A WhatsApp chat (number, name, menu state) with no message for this long is deleted. */
   whatsappChatsDays: 365,
+  /** Where a passenger was picked up at the door (ADR-054): only needed for the trip. */
+  pickupDays: 30,
 } as const;
 
 export interface RetentionResult {
@@ -57,6 +59,7 @@ export interface RetentionResult {
   guests: number;
   whatsappMessages: number;
   whatsappChats: number;
+  pickups: number;
 }
 
 /**
@@ -155,6 +158,19 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
         ),
       );
 
+    // The passenger's door is only needed for the trip (ADR-054).
+    const pickups = await db
+      .update(bookings)
+      .set({ pickupReference: ERASED, pickupLatitude: null, pickupLongitude: null })
+      .where(
+        and(
+          lt(bookings.arrivesAt, daysAgo(RETENTION.pickupDays)),
+          isNotNull(bookings.pickupReference),
+          ne(bookings.pickupReference, ERASED),
+        ),
+      )
+      .returning({ id: bookings.id });
+
     const { applications: erased, files } = await this.eraseKyc(yearsAgo(RETENTION.kycYears));
 
     const guests = await db
@@ -190,6 +206,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       guests: guests.length,
       whatsappMessages: chatMessages.length,
       whatsappChats: chats.length,
+      pickups: pickups.length,
     };
   }
 

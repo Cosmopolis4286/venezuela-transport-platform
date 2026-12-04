@@ -81,7 +81,9 @@ rechazan, ves el motivo y te tomas otra.
 ### Recoger parada por parada
 
 La lista de pasajeros va **por parada**, en el orden de la ruta (de adentro hacia la salida): en
-cada parada ves quién sube, quién ya subió y cuántos bajan. Al llegar a una parada toca **Llegué:
+cada parada ves quién sube, quién ya subió y cuántos bajan. Si un pasajero pidió que lo busques
+**en su puerta**, debajo de su nombre ves el punto de referencia y, si compartió su ubicación,
+**Ver en el mapa**. Al llegar a una parada toca **Llegué:
 esperar 2 minutos**: a los pasajeros de esa parada les llega un aviso y en tu pantalla corre el
 tiempo. Si no hay señal el aviso no sale, pero el tiempo corre igual.
 

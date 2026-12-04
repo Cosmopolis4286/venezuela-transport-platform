@@ -110,6 +110,8 @@ export const routes = pgTable(
     /** Interurban routes pay the line, suburban ones the driver, unless `payee_override` (ADR-030). */
     scope: routeScope().notNull().default('interurban'),
     payeeOverride: payee(),
+    /** Extra per passenger to be picked up at the door (ADR-054); null: not offered. */
+    doorPickupSurcharge: numeric({ precision: 12, scale: 2 }),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },

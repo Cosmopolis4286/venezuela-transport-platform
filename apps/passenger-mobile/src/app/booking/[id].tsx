@@ -204,6 +204,14 @@ export default function BookingScreen() {
         />
       ) : null}
 
+      {data.pickup && status !== 'cancelled' && status !== 'expired' ? (
+        <Banner tone="info">
+          {t.booking.pickupAt(
+            data.pickup.reference,
+            formatMoney(data.pickup.surcharge, data.total.currency, locale),
+          )}
+        </Banner>
+      ) : null}
       {status === 'confirmed' && !operatorCancelled ? <DriverCard booking={data} /> : null}
 
       <Subheading>{status === 'confirmed' ? t.booking.tickets : t.booking.passengers}</Subheading>

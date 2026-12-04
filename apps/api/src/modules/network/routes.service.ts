@@ -131,6 +131,7 @@ export class RoutesService {
           name: input.name.trim(),
           scope,
           payeeOverride: input.payeeOverride ?? null,
+          doorPickupSurcharge: input.doorPickupSurcharge ?? null,
           mode,
           createdBy: actor.user.id,
         })
@@ -157,13 +158,21 @@ export class RoutesService {
     }
     let droppedFares = 0;
     await this.database.db.transaction(async (tx) => {
-      if (input.name || input.scope || input.payeeOverride !== undefined) {
+      if (
+        input.name ||
+        input.scope ||
+        input.payeeOverride !== undefined ||
+        input.doorPickupSurcharge !== undefined
+      ) {
         await tx
           .update(routes)
           .set({
             ...(input.name ? { name: input.name.trim() } : {}),
             ...(input.scope ? { scope: input.scope } : {}),
             ...(input.payeeOverride !== undefined ? { payeeOverride: input.payeeOverride } : {}),
+            ...(input.doorPickupSurcharge !== undefined
+              ? { doorPickupSurcharge: input.doorPickupSurcharge }
+              : {}),
           })
           .where(eq(routes.id, route.id));
       }
@@ -194,6 +203,9 @@ export class RoutesService {
       stopsReplaced: Boolean(input.stops),
       ...(input.scope ? { scope: input.scope } : {}),
       ...(input.payeeOverride !== undefined ? { payeeOverride: input.payeeOverride } : {}),
+      ...(input.doorPickupSurcharge !== undefined
+        ? { doorPickupSurcharge: input.doorPickupSurcharge }
+        : {}),
       droppedFares,
     });
     return this.load(route);
@@ -509,6 +521,7 @@ export class RoutesService {
       scope: row.scope,
       payeeOverride: row.payeeOverride,
       payee: row.payeeOverride ?? defaultPayee(row.scope),
+      doorPickupSurcharge: row.doorPickupSurcharge,
       stops: stopRows.map(({ routeStop, stop }) => ({
         stop: toSummary(stop),
         sequence: routeStop.sequence,
