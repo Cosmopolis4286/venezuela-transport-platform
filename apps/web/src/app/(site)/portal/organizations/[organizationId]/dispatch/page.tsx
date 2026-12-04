@@ -4,6 +4,7 @@ import {
   todayInVenezuela,
   vehicleName,
   type DispatchBoard,
+  type DispatchDeparture,
   type OrganizationMembershipSummary,
   type TripDriver,
 } from '@vtp/shared-types';
@@ -18,7 +19,7 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
-import { assignTrip, cancelDeparture } from './actions';
+import { assignTrip, cancelDeparture, movePassengers } from './actions';
 
 export default function DispatchPage({
   params,
@@ -62,6 +63,16 @@ async function Dispatch({
     apiFetch<OrganizationMembershipSummary>(base),
     apiFetch<DispatchBoard>(`${base}/dispatch?date=${date}`),
   ]);
+  // A backup car (ADR-055): the other departures of the same route that day, not left nor cancelled.
+  const alternativesOf = (departure: DispatchDeparture) =>
+    board.departures.filter(
+      (other) =>
+        other.route.id === departure.route.id &&
+        other.serviceDate === departure.serviceDate &&
+        other.scheduleId !== departure.scheduleId &&
+        !other.departedAt &&
+        !other.cancellation,
+    );
 
   return (
     <>
@@ -225,6 +236,52 @@ async function Dispatch({
                           </SubmitButton>
                         </div>
                       </ActionForm>
+                      {departure.tripId &&
+                      !departure.departedAt &&
+                      departure.soldSeats + departure.heldSeats > 0 &&
+                      alternativesOf(departure).length ? (
+                        <details className="text-sm">
+                          <summary className="cursor-pointer text-muted-foreground">
+                            Mover los pasajeros a otra salida (carro de respaldo)
+                          </summary>
+                          <div className="mt-2">
+                            <ActionForm
+                              action={movePassengers}
+                              hidden={{
+                                organizationId: organization.id,
+                                fromTripId: departure.tripId,
+                              }}
+                            >
+                              <p className="text-sm text-muted-foreground">
+                                Si este carro no puede salir, pasa a sus pasajeros a otra salida de
+                                la misma ruta: conservan su puesto si está libre, no pagan nada más
+                                y les avisamos. Los que ya abordaron se quedan.
+                              </p>
+                              <div className="flex flex-wrap items-end gap-2">
+                                <Select
+                                  name="target"
+                                  aria-label="Salida de destino"
+                                  className="max-w-xs"
+                                >
+                                  {alternativesOf(departure).map((other) => (
+                                    <option
+                                      key={`${other.scheduleId}|${other.serviceDate}`}
+                                      value={`${other.scheduleId}|${other.serviceDate}`}
+                                    >
+                                      {clock(other.departsAt, other.serviceDate)} ·{' '}
+                                      {other.capacity - other.soldSeats - other.heldSeats} libres
+                                      {other.vehicle ? ` · ${vehicleName(other.vehicle)}` : ''}
+                                    </option>
+                                  ))}
+                                </Select>
+                                <SubmitButton size="sm" variant="outline">
+                                  Mover pasajeros
+                                </SubmitButton>
+                              </div>
+                            </ActionForm>
+                          </div>
+                        </details>
+                      ) : null}
                       {departure.departedAt ? null : (
                         <details className="text-sm">
                           <summary className="cursor-pointer text-muted-foreground">

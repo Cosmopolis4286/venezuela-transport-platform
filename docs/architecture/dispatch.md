@@ -87,6 +87,17 @@ asignar (`409 TRIP_CANCELLED`) y sale de la lista del conductor. Cancelarla otra
 `409 TRIP_CANCELLED`; una salida que ya salió, `409 TRIP_WRONG_STEP`. El tablero y la lista de
 viajes la muestran como «Cancelada por la empresa». Auditoría: `trip.cancelled`.
 
+## Carro de respaldo (ADR-055)
+
+`POST /organizations/:id/dispatch/move` (`operations.dispatch`) con `fromTripId`, `scheduleId` y
+`serviceDate` de otra salida de la misma ruta y día (y, opcional, `bookingIds`). En una sola
+transacción mueve las reservas apartadas y pagadas: pasajeros, puestos (el mismo si está libre),
+PIN (el mismo si nadie lo usa allí), `trip_id` y horas de la reserva. Se quedan quienes ya abordaron
+(`skipped: boarded`) y quienes viajan entre paradas que la otra salida no cubre
+(`skipped: not_served`). Sin puestos para todos, `409 SEAT_TAKEN` y no se mueve nadie; una salida
+que ya salió, `409 DEPARTURE_NOT_BOOKABLE`; otra ruta, otro día o la misma salida, `400`. Después,
+cada pasajero recibe `booking_moved`. Auditoría: `trip.passengers_moved`.
+
 ## Documentos de los vehículos
 
 En el tablero de despacho, un vehículo con documentos vencidos o por vencer en 30 días aparece

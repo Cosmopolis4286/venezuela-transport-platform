@@ -1,6 +1,10 @@
 'use server';
 
-import type { AssignTripRequest, CancelDepartureResult } from '@vtp/shared-types';
+import type {
+  AssignTripRequest,
+  CancelDepartureResult,
+  MovePassengersResult,
+} from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
@@ -54,4 +58,28 @@ export async function cancelDeparture(_: FormState, form: FormData): Promise<For
   return {
     success: `Salida cancelada: ${result.cancelledBookings} reservas canceladas, ${result.refundsDue} por reembolsar.`,
   };
+}
+
+/** A backup car (ADR-055): every passenger of a departure to another one of the route that day. */
+export async function movePassengers(_: FormState, form: FormData): Promise<FormState> {
+  const [scheduleId, serviceDate] = text(form, 'target').split('|');
+  let result: MovePassengersResult;
+  try {
+    result = await apiRequest<MovePassengersResult>(
+      `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/dispatch/move`,
+      {
+        method: 'POST',
+        body: { fromTripId: text(form, 'fromTripId'), scheduleId, serviceDate },
+      },
+    );
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED: 'Elige otra salida de la misma ruta y del mismo día.',
+    });
+  }
+  refresh();
+  const skipped = result.skipped.length
+    ? ` ${result.skipped.length} se quedan (ya abordaron o la otra salida no pasa por su parada).`
+    : '';
+  return { success: `${result.moved} reservas movidas; avisamos a cada pasajero.${skipped}` };
 }

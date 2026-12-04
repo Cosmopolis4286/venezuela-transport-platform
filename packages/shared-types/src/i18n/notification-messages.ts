@@ -21,6 +21,13 @@ export interface NotificationMessages {
   bookingCancelled: (bookingCode: string, refund: string | null) => NotificationText;
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
+  /** The company moved the booking to another departure, e.g. a backup car (ADR-055). */
+  bookingMoved: (
+    code: string,
+    route: string,
+    departs: string,
+    plate: string | null,
+  ) => NotificationText;
   /** The driver reached the passenger's stop and waits a few minutes (ADR-052). */
   driverAtStop: (stop: string, minutes: number, plate: string | null) => NotificationText;
   tripAssigned: (route: string, departs: string, plate: string | null) => NotificationText;
@@ -156,6 +163,10 @@ const es: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Te devolvimos tu dinero',
     body: `Te devolvimos ${amount} de la reserva ${code}. Referencia de la devolución: ${reference}.`,
+  }),
+  bookingMoved: (code, route, departs, plate) => ({
+    title: 'Cambio de carro',
+    body: `Tu reserva ${code} (${route}) pasó a la salida de ${departs}${plate ? `, placa ${plate}` : ''}. Tu boleto sigue valiendo; no pagas nada más.`,
   }),
   driverAtStop: (stop, minutes, plate) => ({
     title: 'Tu carro llegó',
@@ -337,6 +348,10 @@ const en: NotificationMessages = {
     title: 'We refunded your money',
     body: `We refunded ${amount} for booking ${code}. Refund reference: ${reference}.`,
   }),
+  bookingMoved: (code, route, departs, plate) => ({
+    title: 'Change of car',
+    body: `Your booking ${code} (${route}) moved to the ${departs} departure${plate ? `, plate ${plate}` : ''}. Your ticket is still valid; nothing more to pay.`,
+  }),
   driverAtStop: (stop, minutes, plate) => ({
     title: 'Your ride is here',
     body: `It is waiting at ${stop}${plate ? ` (plate ${plate})` : ''} for ${minutes} minutes. Have your QR or PIN ready.`,
@@ -514,6 +529,10 @@ const ptBR: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Devolvemos seu dinheiro',
     body: `Devolvemos ${amount} da reserva ${code}. Referência da devolução: ${reference}.`,
+  }),
+  bookingMoved: (code, route, departs, plate) => ({
+    title: 'Troca de carro',
+    body: `Sua reserva ${code} (${route}) passou para a saída de ${departs}${plate ? `, placa ${plate}` : ''}. Seu bilhete continua válido; não paga nada a mais.`,
   }),
   driverAtStop: (stop, minutes, plate) => ({
     title: 'Seu carro chegou',

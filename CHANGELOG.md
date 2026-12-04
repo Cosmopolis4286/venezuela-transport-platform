@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Carro de respaldo** (ADR-055): en Despacho, **Mover los pasajeros a otra salida** pasa a los
+  pasajeros de una salida a otra de la misma ruta y día, con su puesto si está libre, sin cobrar
+  de nuevo y con el aviso **Cambio de carro**. Migración `0052`.
+
 - **Recogida en la puerta** (ADR-054): la empresa activa en cada ruta un recargo por pasajero; el
   pasajero elige "en mi puerta", escribe un punto de referencia y puede compartir su ubicación; el
   conductor lo ve en su lista de recogida con un enlace al mapa. La dirección se borra 30 días

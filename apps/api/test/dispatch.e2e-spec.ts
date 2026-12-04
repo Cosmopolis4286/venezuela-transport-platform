@@ -16,6 +16,8 @@ import {
   type SeatLayout,
   type Stop,
   type TripSummary,
+  type MovePassengersResult,
+  type Booking,
 } from '@vtp/shared-types';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
@@ -549,6 +551,49 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           ).body as FleetVehicle
         ).documentAlert,
       ).toBeNull();
+
+      // --- A backup car (ADR-055): Ana's booking moves from the morning to the night departure.
+      const move = (body: object, auth = owner.auth) =>
+        http().post(`${org}/dispatch/move`).set('Authorization', auth).send(body);
+      const toNight = {
+        fromTripId: assigned.tripId,
+        scheduleId: night.scheduleId,
+        serviceDate: date,
+      };
+      await move(toNight, ana.auth).expect(404);
+      await move({ ...toNight, scheduleId: morning.scheduleId }).expect(400);
+      await move({ ...toNight, serviceDate: addDays(date, 1) }).expect(400);
+      await http()
+        .post('/api/v1/me/push-devices')
+        .set('Authorization', ana.auth)
+        .send({
+          token: `ExponentPushToken[ana${randomUUID().slice(0, 8)}]`,
+          app: 'passenger',
+          platform: 'android',
+          locale: 'es',
+        })
+        .expect(204);
+      const moved = (await move(toNight).expect(200)).body as MovePassengersResult;
+      await app.get(NotificationsService).settled();
+      expect(moved).toMatchObject({ moved: 1, skipped: [] });
+      const [anaBooking] = (
+        await http().get('/api/v1/me/bookings').set('Authorization', ana.auth).expect(200)
+      ).body as Booking[];
+      expect(anaBooking!.trip).toMatchObject({
+        id: moved.tripId,
+        departsAt: `${date}T20:00:00-04:00`,
+      });
+      // She keeps her seat; the morning departure is empty again.
+      expect(anaBooking!.passengers.map((p) => p.seatNumber)).toEqual(['3']);
+      expect(
+        (
+          await db
+            .select({ kind: notifications.kind })
+            .from(notifications)
+            .where(eq(notifications.reference, anaBooking!.id))
+        ).map((n) => n.kind),
+      ).toContain('booking_moved');
+      expect((await move(toNight).expect(400)).body.error.message).toMatch(/no passengers/);
 
       // A member who no longer drives stops seeing the trip.
       await http()
