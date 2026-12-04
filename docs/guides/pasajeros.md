@@ -121,6 +121,9 @@ Tus paquetes**): varios viajes de un tramo, en bus, taxi o moto, por un precio f
   paquete (si sirve para esa salida). La reserva queda pagada al instante. Puedes tener hasta 4
   reservas futuras con un paquete, y una por salida.
 - Si cancelas hasta 30 minutos antes de abordar, el viaje vuelve a tu paquete; después, se pierde.
+- **Abono semanal:** en tu paquete activo toca **Apartar mi semana**, elige la salida de ida (y la de
+  vuelta, si quieres) y quién viaja. Te apartamos de lunes a viernes de la semana siguiente, en el
+  mismo puesto, con el paquete (5 o 10 viajes). Si algún día no se pudo, te decimos cuál.
 
 ### Taxi o moto por tramo
 

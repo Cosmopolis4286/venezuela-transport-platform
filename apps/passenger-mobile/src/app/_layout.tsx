@@ -88,6 +88,7 @@ function RootNavigator() {
         <Stack.Screen name="taxi/[id]" options={{ title: t.nav.taxiRide }} />
         <Stack.Screen name="trip-packs/index" options={{ title: t.nav.tripPacks }} />
         <Stack.Screen name="trip-packs/[id]" options={{ title: t.nav.tripPack }} />
+        <Stack.Screen name="trip-packs/week" options={{ title: t.packs.weekTitle }} />
       </Stack.Protected>
       <Stack.Protected guard={!registered}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

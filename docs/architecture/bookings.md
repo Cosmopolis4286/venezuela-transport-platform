@@ -82,6 +82,15 @@ Cancelar hasta 30 minutos antes de abordar devuelve los viajes al paquete (si no
 la ganancia; después, los viajes se pierden y se conserva lo ganado. Si la empresa cancela la
 salida, los viajes vuelven al paquete y se deshace la ganancia.
 
+### Abono semanal (ADR-057)
+
+`POST /me/trip-packs/:packId/week` con `outbound` (y `return` opcional: `scheduleId`, `fromStopId`,
+`toStopId`), `passenger` y `weekStart` (un lunes de las dos próximas semanas; por defecto el
+siguiente) reserva de lunes a viernes con `POST /bookings` interno pagado con el paquete: el mismo
+puesto que tomó el primer día si sigue libre, si no el primero libre. Con el abono el paquete admite
+hasta 10 reservas futuras. La respuesta lista lo reservado y, por día, lo que no se pudo y por qué
+(`NO_DEPARTURE`, `SEAT_TAKEN`, `TRIP_PACK_EXHAUSTED`…).
+
 ## Endpoints (`/api/v1`)
 
 | Método y ruta                                                              | Quién                                                                                  |
