@@ -57,6 +57,11 @@ export class ApiClient {
     return this.tokens !== null;
   }
 
+  /** The full URL of an API path, e.g. for an image the app shows with the session's token. */
+  url(path: string): string {
+    return `${this.options.baseUrl}${path}`;
+  }
+
   /** The current access token (refreshed if about to expire), or null without a session. */
   async accessToken(): Promise<string | null> {
     if (!this.tokens) return null;

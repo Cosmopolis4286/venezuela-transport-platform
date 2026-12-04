@@ -1,11 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { and, count, eq, gt, inArray, or } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
 import { AuditService } from '../audit/audit.service.js';
 import { bookingPassengers, bookings } from '../bookings/bookings.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import { pushDevices } from '../notifications/notifications.schema.js';
+import { driverPhotos } from '../onboarding/onboarding.schema.js';
 import { memberships } from '../organizations/organizations.schema.js';
 import { payments } from '../payments/payments.schema.js';
 import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
@@ -25,6 +27,7 @@ export class AccountDeletionService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
 
   async delete(auth: Authenticated, meta: RequestMeta): Promise<void> {
@@ -183,6 +186,14 @@ export class AccountDeletionService {
         })
         .where(eq(users.id, userId));
     });
+    // The driver's photo is not a record the law keeps (ADR-053): row and file go.
+    const photos = await this.database.db
+      .delete(driverPhotos)
+      .where(eq(driverPhotos.userId, userId))
+      .returning({ storageKey: driverPhotos.storageKey });
+    for (const { storageKey } of photos) {
+      if (storageKey) await this.storage.delete(storageKey).catch(() => undefined);
+    }
     await this.audit.record({
       action: 'user.deleted',
       actorUserId: userId,

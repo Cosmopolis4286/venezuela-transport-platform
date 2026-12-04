@@ -1012,3 +1012,23 @@ límite.
 **Compromisos.** Un PIN se puede adivinar con 1 en 10.000 de probabilidad por intento y solo sirve
 en su salida; quien lo use dejaría sin puesto al dueño, que reclamaría con su QR (queda registrado
 quién validó). Los boletos emitidos antes de esta versión no tienen PIN.
+
+## ADR-053: "Vecino verificado": foto del conductor revisada y el conductor en el boleto
+
+**Decisión** (del dueño del producto, para el suburbano de Casacoima). El conductor se toma una
+selfie en la app de transportistas (`PUT /me/driver-photo`, JPG o PNG validado por contenido, en
+`FileStorage`). La revisan su empresa (`members.manage`, en el portal) o el personal de la
+plataforma (`applications.review`, en `/admin`) antes de que la vean los pasajeros. Rechazada, el
+archivo se borra y el conductor ve el motivo; aprobada, reemplaza a la anterior (cuyo archivo se
+borra). La reserva pagada muestra al pasajero el nombre del conductor asignado y la placa y
+descripción del vehículo (`Booking.trip.driver`, `Booking.trip.vehicle`), y la foto aprobada
+(`GET /me/bookings/:id/driver-photo`) desde que la empresa asigna al conductor hasta 12 horas
+después del viaje. El pasajero comparte su viaje (WhatsApp o cualquier app) desde la reserva.
+
+**Por qué.** Antes de subirse a un carro particular en El Triunfo, el pasajero (o su familia)
+quiere saber quién lo maneja. Sin revisión, alguien podría subir una foto que no es suya.
+
+**Compromisos.** Solo quien pagó ve al conductor; la reserva apartada no. La foto no se guarda en el
+teléfono del pasajero ni en caché (se pide con su sesión). Al borrar la cuenta del conductor se
+borran sus fotos; no es un registro que la ley obligue a conservar. La descripción del vehículo es
+la etiqueta que la empresa le puso (p. ej. "Corolla blanco"): no hay campos de marca y color.

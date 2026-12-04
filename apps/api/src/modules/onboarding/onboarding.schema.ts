@@ -18,6 +18,7 @@ import {
   APPLICATION_STATUSES,
   DOCUMENT_CONTENT_TYPES,
   DOCUMENT_KINDS,
+  DRIVER_PHOTO_STATUSES,
   IDENTITY_DOCUMENT_TYPES,
   type Vehicle,
 } from '@vtp/shared-types';
@@ -158,3 +159,31 @@ export const documentExpiryNotices = pgTable(
 export type ApplicationRow = typeof applications.$inferSelect;
 export type DocumentRenewalRow = typeof documentRenewals.$inferSelect;
 export type ApplicationDocumentRow = typeof applicationDocuments.$inferSelect;
+
+export const driverPhotoStatus = pgEnum('driver_photo_status', DRIVER_PHOTO_STATUSES);
+
+/**
+ * Drivers' photos ("Vecino verificado", ADR-053): one row per selfie sent. Passengers see the
+ * driver's approved one; a rejected one keeps its reason until the next is sent. Only the latest
+ * approved file is kept: older ones are deleted when a new one is approved.
+ */
+export const driverPhotos = pgTable(
+  'driver_photos',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Null once the file is deleted (rejected). */
+    storageKey: text(),
+    contentType: documentContentType().notNull(),
+    status: driverPhotoStatus().notNull().default('pending'),
+    rejectionReason: text(),
+    reviewedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp({ withTimezone: true }),
+    uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('driver_photos_user_idx').on(t.userId, t.status)],
+);
+
+export type DriverPhotoRow = typeof driverPhotos.$inferSelect;

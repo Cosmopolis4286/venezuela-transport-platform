@@ -72,6 +72,12 @@ En la pantalla del viaje, toca **Marcar salida** cuando el autobús deja el term
 2 horas antes de la hora programada) y **Marcar llegada** al terminar. La empresa ve el estado en
 su tablero, y desde la salida los pasajeros ya no pueden cancelar.
 
+### Mi foto
+
+En el inicio toca **Mi foto** y tómate una selfie de frente, con buena luz. Tu empresa (o VTP) la
+revisa; aprobada, tus pasajeros la ven junto con tu nombre y la placa antes de subir. Si la
+rechazan, ves el motivo y te tomas otra.
+
 ### Recoger parada por parada
 
 La lista de pasajeros va **por parada**, en el orden de la ruta (de adentro hacia la salida): en

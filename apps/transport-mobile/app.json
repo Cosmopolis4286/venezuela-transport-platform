@@ -26,7 +26,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "La cámara se usa para leer los códigos QR de los boletos al abordar.",
+          "cameraPermission": "La cámara se usa para leer los códigos QR de los boletos y para tomar tu foto de conductor.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -41,6 +41,14 @@
           "locationAlwaysPermission": false,
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "La cámara se usa para tomar tu foto de conductor, la que ven tus pasajeros.",
+          "photosPermission": false,
+          "microphonePermission": false
         }
       ]
     ],

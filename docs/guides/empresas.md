@@ -29,6 +29,9 @@ En la página de la organización:
   ventas, sin operar) y **Supervisor** (despacho, validar boletos y ocupación, sin dinero).
 - Si alguien abre una sección que su rol no permite, el portal lo devuelve a la página de la
   empresa con un aviso.
+- **Fotos de conductores** (ADR-053): cuando un conductor se toma su foto en la app, aparece aquí.
+  Apruébala solo si es su cara, de frente y reconocible; para rechazarla escribe el motivo. Sus
+  pasajeros la ven con la placa en su reserva pagada.
 
 ## 3. Publicar rutas (empresas de autobuses)
 

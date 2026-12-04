@@ -29,6 +29,9 @@ aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca d
   archivo** (queda registrado), compara la fecha nueva con la actual y **Aprueba** (reemplaza la
   anterior; la póliza pasa también al vehículo) o **Rechaza** con el motivo, que el conductor ve.
   Mientras la licencia o el certificado estén vencidos, el conductor no puede conectarse.
+- **Fotos de conductores** (ADR-053): selfies de todos los conductores esperando revisión (las
+  empresas también revisan las de los suyos). Aprueba solo una foto real y reconocible de la cara;
+  para rechazar indica el motivo, que el conductor ve.
 
 ## Taxis por WhatsApp (`/admin/taxi`)
 

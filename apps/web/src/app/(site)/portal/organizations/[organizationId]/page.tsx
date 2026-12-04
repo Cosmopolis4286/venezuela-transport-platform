@@ -3,9 +3,11 @@ import {
   ORGANIZATION_TYPE_LABELS,
   ROLES_BY_ORGANIZATION_TYPE,
   ROUTE_STATUS_LABELS,
+  roleHasPermission,
   TRANSPORT_MODE_LABELS,
   MANUAL_RATE_CURRENCIES,
   runsRoutes,
+  type DriverPhotoForReview,
   type ExchangeRate,
   type OrganizationInvitation,
   type OrganizationMember,
@@ -17,6 +19,7 @@ import {
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { DriverPhotoQueue } from '@/components/portal/driver-photo-queue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -25,7 +28,13 @@ import { Field } from '@/components/ui/label';
 import { ORGANIZATION_STATUS_LABELS, formatDate, statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
-import { changeMemberRole, inviteMember, removeMember, revokeInvitation } from '../../actions';
+import {
+  changeMemberRole,
+  inviteMember,
+  removeMember,
+  reviewDriverPhoto,
+  revokeInvitation,
+} from '../../actions';
 import { saveExchangeRates } from './exchange-rates/actions';
 import { OfficialRate } from '@/components/portal/official-rate';
 
@@ -229,6 +238,12 @@ async function Organization({
           myRole={role}
         />
       ) : null}
+      {canManage &&
+      ROLES_BY_ORGANIZATION_TYPE[organization.type].some((r) =>
+        roleHasPermission(r, 'trips.drive'),
+      ) ? (
+        <DriverPhotos organizationId={organization.id} />
+      ) : null}
       {canManage ? (
         <>
           <Invite
@@ -246,6 +261,21 @@ async function Organization({
         </Card>
       ) : null}
     </>
+  );
+}
+
+/** Selfies of the organization's drivers waiting for review (ADR-053). */
+async function DriverPhotos({ organizationId }: { organizationId: string }) {
+  const photos = await apiFetch<DriverPhotoForReview[]>(
+    `/organizations/${organizationId}/driver-photos`,
+  );
+  return (
+    <DriverPhotoQueue
+      photos={photos}
+      photoHref={(id) => `/portal/organizations/${organizationId}/driver-photos/${id}`}
+      action={reviewDriverPhoto}
+      hidden={{ organizationId }}
+    />
   );
 }
 

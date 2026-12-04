@@ -7,6 +7,8 @@ import {
   type AuthResponse,
   type BoardingIssue,
   type Booking,
+  type DriverPhotoForReview,
+  type MyDriverPhoto,
   type OfflineBoardingOutcome,
   type OfflineTicketList,
   type Route,
@@ -16,7 +18,7 @@ import {
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
-import { bookingPassengers } from '../src/modules/bookings/bookings.schema.js';
+import { bookingPassengers, trips as tripsTable } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
 
@@ -301,6 +303,76 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
         bookingCode: unpaid.code,
         first: null,
       });
+
+      // --- "Vecino verificado" (ADR-053): José sends a selfie, the line approves it, Ana sees it.
+      const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('jpeg')]);
+      const sendPhoto = (who: typeof jose, file: Buffer, name = 'selfie.jpg') =>
+        http()
+          .put('/api/v1/me/driver-photo')
+          .set('Authorization', who.auth)
+          .attach('file', file, name);
+      await sendPhoto(passenger, JPEG).expect(403);
+      await sendPhoto(jose, Buffer.from('%PDF-1.4 no'), 'x.pdf').expect(400);
+      const sent = (await sendPhoto(jose, JPEG).expect(200)).body as MyDriverPhoto;
+      expect(sent).toMatchObject({ approved: null, latest: { status: 'pending' } });
+      const photoId = sent.latest!.id;
+
+      // Once the line assigns him, whoever paid sees who drives; the photo only once approved.
+      await db
+        .update(tripsTable)
+        .set({ driverUserId: jose.user.id })
+        .where(eq(tripsTable.id, paid.trip.id));
+      const myBooking = async (id: string) =>
+        (
+          await http()
+            .get(`/api/v1/me/bookings/${id}`)
+            .set('Authorization', passenger.auth)
+            .expect(200)
+        ).body as Booking;
+      expect((await myBooking(paid.id)).trip).toMatchObject({
+        driver: { name: 'Jose Prueba', photo: false },
+        vehicle: null,
+      });
+      expect((await myBooking(unpaid.id)).trip.driver).toBeNull();
+      const photoOf = (id: string, who = passenger) =>
+        http().get(`/api/v1/me/bookings/${id}/driver-photo`).set('Authorization', who.auth);
+      await photoOf(paid.id).expect(404);
+
+      // The owner reviews (members.manage); a driver of the line cannot.
+      await http().get(`${org}/driver-photos`).set('Authorization', maria.auth).expect(403);
+      const queue = (
+        await http().get(`${org}/driver-photos`).set('Authorization', owner.auth).expect(200)
+      ).body as DriverPhotoForReview[];
+      expect(queue).toEqual([
+        expect.objectContaining({
+          id: photoId,
+          driver: expect.objectContaining({ userId: jose.user.id }),
+          replacesApproved: false,
+        }),
+      ]);
+      const file = await http()
+        .get(`${org}/driver-photos/${photoId}/file`)
+        .set('Authorization', owner.auth)
+        .expect(200);
+      expect(file.headers['content-type']).toBe('image/jpeg');
+      const review = (body: object) =>
+        http()
+          .post(`${org}/driver-photos/${photoId}/review`)
+          .set('Authorization', owner.auth)
+          .send(body);
+      await review({ decision: 'reject' }).expect(400);
+      await review({ decision: 'approve' }).expect(200);
+      expect((await review({ decision: 'approve' }).expect(409)).body.error.reason).toBe(
+        'RELOAD_AND_RETRY',
+      );
+      expect((await myBooking(paid.id)).trip.driver).toEqual({ name: 'Jose Prueba', photo: true });
+      expect((await photoOf(paid.id).expect(200)).headers['content-type']).toBe('image/jpeg');
+      // Only to whoever paid that booking.
+      await photoOf(paid.id, maria).expect(404);
+      expect(
+        (await http().get('/api/v1/me/driver-photo').set('Authorization', jose.auth).expect(200))
+          .body,
+      ).toMatchObject({ approved: { id: photoId, status: 'approved' }, latest: null });
     },
   );
 });

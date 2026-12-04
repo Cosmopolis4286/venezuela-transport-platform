@@ -74,6 +74,9 @@ factura se emita; después la reserva muestra su número, número de control y f
   el **PIN de 4 dígitos** que aparece debajo del QR (o el inspector puede escribir el código de
   reserva y el puesto).
 - Cuando el carro llega a tu parada te llega el aviso **Tu carro llegó**: te espera 2 minutos.
+- En tu reserva pagada, **Tu conductor** muestra su foto, su nombre y la placa del carro en cuanto la
+  empresa lo asigna: revisa que coincidan antes de subir. **Compartir mi viaje** manda los datos por
+  WhatsApp (u otra app) a tu familia.
 - Tus reservas están en **Mi cuenta → Mis viajes**.
 - **Sin señal en la parada:** la app guarda sola tus boletos pagados cada vez que la abres con
   señal. Sin señal, toca **Mis boletos guardados** (en el inicio o en **Mis viajes**) y muestra el

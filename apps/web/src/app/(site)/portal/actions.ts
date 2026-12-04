@@ -125,6 +125,21 @@ export async function removeMember(_: FormState, form: FormData): Promise<FormSt
   return { success: 'Miembro eliminado.' };
 }
 
+/** A selfie of one of the organization's drivers ("Vecino verificado", ADR-053). */
+export async function reviewDriverPhoto(_: FormState, form: FormData): Promise<FormState> {
+  const decision = text(form, 'decision');
+  try {
+    await apiRequest(
+      `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/driver-photos/${encodeURIComponent(text(form, 'photoId'))}/review`,
+      { method: 'POST', body: { decision, reason: optional(form, 'reason') } },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: decision === 'approve' ? 'Foto aprobada.' : 'Foto rechazada.' };
+}
+
 /** Accepts the current Terms and Privacy Policy (after a new version is published). */
 export async function acceptTerms(): Promise<void> {
   await apiRequest('/me/terms', { method: 'POST', body: { version: LEGAL_VERSION } });

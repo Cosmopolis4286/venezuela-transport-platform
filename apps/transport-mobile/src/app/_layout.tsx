@@ -39,6 +39,7 @@ function RootNavigator() {
         <Stack.Screen name="taxi" options={{ title: 'Taxis y motos' }} />
         <Stack.Screen name="earnings" options={{ title: 'Mis cobros' }} />
         <Stack.Screen name="cash" options={{ title: 'Ventas en efectivo' }} />
+        <Stack.Screen name="photo" options={{ title: 'Mi foto' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
