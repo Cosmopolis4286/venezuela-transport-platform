@@ -11,6 +11,12 @@ import {
 } from './admin-applications.controller.js';
 import { ApplicantController } from './applicant.controller.js';
 import { DocumentExpiryService } from './document-expiry.service.js';
+import {
+  AdminDriverPhotosController,
+  MyDriverPhotoController,
+  OrganizationDriverPhotosController,
+} from './driver-photos.controller.js';
+import { DriverPhotosService } from './driver-photos.service.js';
 import { OnboardingService } from './onboarding.service.js';
 
 /** Independent drivers' applications (KYC, ADR-039): documents and platform review. */
@@ -28,7 +34,14 @@ import { OnboardingService } from './onboarding.service.js';
       }),
     }),
   ],
-  controllers: [ApplicantController, AdminApplicationsController, AdminDocumentRenewalsController],
-  providers: [OnboardingService, DocumentExpiryService],
+  controllers: [
+    ApplicantController,
+    AdminApplicationsController,
+    AdminDocumentRenewalsController,
+    MyDriverPhotoController,
+    AdminDriverPhotosController,
+    OrganizationDriverPhotosController,
+  ],
+  providers: [OnboardingService, DocumentExpiryService, DriverPhotosService],
 })
 export class OnboardingModule {}

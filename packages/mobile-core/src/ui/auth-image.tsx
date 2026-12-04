@@ -1,0 +1,45 @@
+import { useEffect, useState } from 'react';
+import { Image, type ImageStyle, type StyleProp } from 'react-native';
+import { useAuth } from '../auth/auth-context';
+
+/**
+ * An image the API only gives to the signed-in person (e.g. a driver's photo, ADR-053): loaded
+ * with the session's token, never through a public link. Change `version` to load it again.
+ */
+export function AuthImage({
+  path,
+  size,
+  accessibilityLabel,
+  version,
+  style,
+}: {
+  path: string;
+  size: number;
+  accessibilityLabel: string;
+  version?: string;
+  style?: StyleProp<ImageStyle>;
+}) {
+  const { api } = useAuth();
+  const [source, setSource] = useState<{ uri: string; headers?: Record<string, string> } | null>(
+    null,
+  );
+  useEffect(() => {
+    let live = true;
+    void api.accessToken().then((token) => {
+      if (!live) return;
+      const uri = api.url(version ? `${path}?v=${encodeURIComponent(version)}` : path);
+      setSource({ uri, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    });
+    return () => {
+      live = false;
+    };
+  }, [api, path, version]);
+  if (!source) return null;
+  return (
+    <Image
+      accessibilityLabel={accessibilityLabel}
+      source={source}
+      style={[{ width: size, height: size, borderRadius: size / 2 }, style]}
+    />
+  );
+}

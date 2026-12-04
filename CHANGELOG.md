@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Vecino verificado** (ADR-053): el conductor se toma su foto en la app (**Mi foto**); su empresa
+  o VTP la revisan; el pasajero con la reserva pagada ve en **Tu conductor** la foto, el nombre y
+  la placa, y comparte su viaje por WhatsApp. Migración `0050`.
+
 - **PIN de 4 dígitos, recogida por parada y "Llegué"** (ADR-052): cada boleto pagado trae un PIN
   que el pasajero le dice al conductor (también sin señal); la pantalla del viaje ordena la recogida
   por parada en el orden de la ruta, y el botón **Llegué** avisa a los pasajeros de esa parada y

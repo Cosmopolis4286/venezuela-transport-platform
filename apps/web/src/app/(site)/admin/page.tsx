@@ -6,11 +6,13 @@ import {
   platformRoleHasPermission,
   type PlatformPermission,
   type DocumentRenewalForReview,
+  type DriverPhotoForReview,
   type Organization,
   type ProviderApplication,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { DriverPhotoQueue } from '@/components/portal/driver-photo-queue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -18,14 +20,14 @@ import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformStaff } from '@/lib/server/session';
-import { reviewOrganization, reviewRenewal } from './actions';
+import { reviewDriverPhoto, reviewOrganization, reviewRenewal } from './actions';
 
 export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
   const user = await requirePlatformStaff();
   const can = (permission: PlatformPermission) =>
     platformRoleHasPermission(user.platformRole, permission);
   const denied = (await searchParams).denied === '1';
-  const [organizations, applications, renewals] = await Promise.all([
+  const [organizations, applications, renewals, photos] = await Promise.all([
     can('organizations.view')
       ? apiFetch<Organization[]>('/admin/organizations?status=pending_review')
       : null,
@@ -35,6 +37,7 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
     can('applications.review')
       ? apiFetch<DocumentRenewalForReview[]>('/admin/document-renewals')
       : null,
+    can('applications.review') ? apiFetch<DriverPhotoForReview[]>('/admin/driver-photos') : null,
   ]);
   return (
     <>
@@ -153,6 +156,14 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
             </ul>
           )}
         </Card>
+      ) : null}
+
+      {photos ? (
+        <DriverPhotoQueue
+          photos={photos}
+          photoHref={(id) => `/admin/driver-photos/${id}`}
+          action={reviewDriverPhoto}
+        />
       ) : null}
 
       {organizations ? (

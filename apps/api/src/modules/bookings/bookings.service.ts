@@ -32,6 +32,7 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { applyBilling, correctFeeInvoice } from '../fiscal/fiscal-ledger.js';
 import { invoices } from '../fiscal/fiscal.schema.js';
+import { driverPhotos } from '../onboarding/onboarding.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -910,12 +911,29 @@ export class BookingsService {
           legalName: organizations.legalName,
           tradeName: organizations.tradeName,
         },
+        ...assignmentColumns,
       })
       .from(trips)
       .innerJoin(routes, eq(routes.id, trips.routeId))
       .innerJoin(routeSchedules, eq(routeSchedules.id, trips.scheduleId))
       .innerJoin(organizations, eq(organizations.id, trips.organizationId))
+      .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
+      .leftJoin(drivers, eq(drivers.id, trips.driverUserId))
       .where(inArray(trips.id, [...new Set(rows.map((b) => b.tripId))]));
+    // Drivers with an approved photo ("Vecino verificado", ADR-053).
+    const driverIds = [...new Set(tripRows.flatMap((t) => (t.driver ? [t.driver.userId] : [])))];
+    const withPhoto = new Set(
+      driverIds.length
+        ? (
+            await this.database.db
+              .select({ userId: driverPhotos.userId })
+              .from(driverPhotos)
+              .where(
+                and(inArray(driverPhotos.userId, driverIds), eq(driverPhotos.status, 'approved')),
+              )
+          ).map((r) => r.userId)
+        : [],
+    );
     const passengers = await this.database.db
       .select()
       .from(bookingPassengers)
@@ -989,6 +1007,18 @@ export class BookingsService {
           arrivesAt: toNetworkIso(booking.arrivesAt),
           serviceClass: trip.serviceClass,
           headwayMinutes: trip.headwayMinutes,
+          // Only to whoever paid: who drives and in what ("Vecino verificado", ADR-053).
+          driver:
+            booking.status === 'confirmed' && trip.driver
+              ? {
+                  name: [trip.driver.firstName, trip.driver.lastName].filter(Boolean).join(' '),
+                  photo: withPhoto.has(trip.driver.userId),
+                }
+              : null,
+          vehicle:
+            booking.status === 'confirmed' && trip.vehicle
+              ? { plate: trip.vehicle.plate, label: trip.vehicle.label }
+              : null,
           cancellation:
             trip.trip.status === 'cancelled'
               ? { reason: trip.trip.cancellationReason ?? '' }

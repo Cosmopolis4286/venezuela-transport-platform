@@ -12,6 +12,7 @@ import {
   type ReviewApplicationRequest,
   type ReviewDocumentRenewalRequest,
   type Vehicle,
+  type ReviewDriverPhotoRequest,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
 import {
@@ -170,6 +171,18 @@ export class ReviewDocumentRenewalDto implements ReviewDocumentRenewalRequest {
   @ApiProperty({ enum: ['accept', 'reject'] })
   @IsIn(['accept', 'reject'])
   decision!: 'accept' | 'reject';
+
+  @ApiPropertyOptional({ description: 'Required to reject; shown to the driver' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  reason?: string;
+}
+
+export class ReviewDriverPhotoDto implements ReviewDriverPhotoRequest {
+  @ApiProperty({ enum: ['approve', 'reject'] })
+  @IsIn(['approve', 'reject'])
+  decision!: 'approve' | 'reject';
 
   @ApiPropertyOptional({ description: 'Required to reject; shown to the driver' })
   @IsOptional()

@@ -115,6 +115,13 @@ export interface Booking {
      * the booking's `departsAt` (first unit) to its `arrivesAt` (arrival of the last one).
      */
     headwayMinutes: number | null;
+    /**
+     * Who drives and in what, once the booking is paid and the company assigned them
+     * ("Vecino verificado", ADR-053). `photo`: an approved photo is at
+     * `GET /me/bookings/:id/driver-photo`.
+     */
+    driver: { name: string; photo: boolean } | null;
+    vehicle: { plate: string; label: string | null } | null;
   };
   operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'>;
   route: { id: string; name: string };

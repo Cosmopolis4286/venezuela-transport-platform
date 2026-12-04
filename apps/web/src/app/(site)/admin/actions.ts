@@ -91,6 +91,21 @@ export async function reviewRenewal(_: FormState, form: FormData): Promise<FormS
   return { success: decision === 'accept' ? 'Documento aprobado.' : 'Documento rechazado.' };
 }
 
+/** A driver's selfie ("Vecino verificado", ADR-053). */
+export async function reviewDriverPhoto(_: FormState, form: FormData): Promise<FormState> {
+  const decision = text(form, 'decision');
+  try {
+    await apiRequest(`/admin/driver-photos/${encodeURIComponent(text(form, 'photoId'))}/review`, {
+      method: 'POST',
+      body: { decision, reason: text(form, 'reason') || undefined },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: decision === 'approve' ? 'Foto aprobada.' : 'Foto rechazada.' };
+}
+
 const coordinate = (form: FormData, name: string) => {
   const value = text(form, name).replace(',', '.');
   return value ? Number(value) : undefined;
