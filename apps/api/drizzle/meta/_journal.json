@@ -372,6 +372,13 @@
       "when": 1796412392602,
       "tag": "0052_booking_moved_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796412900064,
+      "tag": "0053_driver_departures",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   DEPART_EARLY_HOURS,
+  DRIVER_DEPARTURE_AHEAD_HOURS,
+  DRIVER_DEPARTURE_MAX_SEATS,
   WAIT_AT_STOP_MINUTES,
   NETWORK_UTC_OFFSET,
   offlineTime,
@@ -10,7 +12,9 @@ import {
   type DispatchBoard,
   type DispatchDeparture,
   type DriverManifest,
+  type DriverRouteOption,
   type DriverTrip,
+  type PublishDepartureRequest,
   type TripDriver,
 } from '@vtp/shared-types';
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
@@ -344,6 +348,156 @@ export class DispatchService {
       targetType: 'trip',
       targetId: tripId,
       ip: meta.ip,
+    });
+    const [trip] = await this.toDriverTrips(
+      await this.drivenTrips(actor.user.id, null, tripId),
+      null,
+    );
+    return trip!;
+  }
+
+  /** Routes where the user drives and the company lets drivers publish departures (ADR-056). */
+  async driverRoutes(userId: string): Promise<DriverRouteOption[]> {
+    const rows = await this.database.db
+      .select({
+        id: routes.id,
+        name: routes.name,
+        organization: {
+          id: organizations.id,
+          legalName: organizations.legalName,
+          tradeName: organizations.tradeName,
+        },
+      })
+      .from(routes)
+      .innerJoin(organizations, eq(organizations.id, routes.organizationId))
+      .innerJoin(
+        memberships,
+        and(
+          eq(memberships.organizationId, routes.organizationId),
+          eq(memberships.userId, userId),
+          inArray(memberships.role, rolesWith('trips.drive')),
+        ),
+      )
+      .where(
+        and(
+          eq(routes.driverDepartures, true),
+          eq(routes.status, 'active'),
+          eq(organizations.status, 'active'),
+        ),
+      )
+      .orderBy(asc(routes.name));
+    if (!rows.length) return [];
+    const ends = await this.database.db
+      .select({ routeId: routeStops.routeId, stopId: routeStops.stopId })
+      .from(routeStops)
+      .where(
+        inArray(
+          routeStops.routeId,
+          rows.map((r) => r.id),
+        ),
+      )
+      .orderBy(asc(routeStops.routeId), asc(routeStops.sequence));
+    const summaries = await this.stops.summaries(ends.map((e) => e.stopId));
+    return rows.map((row) => {
+      const stopIds = ends.filter((e) => e.routeId === row.id).map((e) => e.stopId);
+      return {
+        id: row.id,
+        name: row.name,
+        organization: {
+          id: row.organization.id,
+          name: row.organization.tradeName ?? row.organization.legalName,
+        },
+        from: summaries.get(stopIds[0]!)!,
+        to: summaries.get(stopIds[stopIds.length - 1]!)!,
+      };
+    });
+  }
+
+  /**
+   * "Voy saliendo" (ADR-056): the driver publishes a departure today on a route that allows it,
+   * from now to a few hours ahead, with the seats they offer. It is a one-day schedule with its
+   * trip already created and assigned to the driver (and to their own vehicle, if they have one
+   * in that organization); passengers find and book it like any other.
+   */
+  async publishDeparture(
+    actor: Authenticated,
+    input: PublishDepartureRequest,
+    meta: RequestMeta,
+    now = new Date(),
+  ): Promise<DriverTrip> {
+    const route = (await this.driverRoutes(actor.user.id)).find((r) => r.id === input.routeId);
+    if (!route) {
+      throw new ApiException('NOT_FOUND', 'Route not found', HttpStatus.NOT_FOUND);
+    }
+    if (
+      !Number.isInteger(input.seats) ||
+      input.seats < 1 ||
+      input.seats > DRIVER_DEPARTURE_MAX_SEATS
+    ) {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        `Offer between 1 and ${DRIVER_DEPARTURE_MAX_SEATS} seats`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const today = todayInVenezuela(now);
+    const departsAt = new Date(`${today}T${input.departureTime}:00${NETWORK_UTC_OFFSET}`);
+    const late = +departsAt < +now - 5 * 60_000;
+    const far = +departsAt > +now + DRIVER_DEPARTURE_AHEAD_HOURS * 3_600_000;
+    if (Number.isNaN(+departsAt) || late || far) {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        `Choose a time from now to ${DRIVER_DEPARTURE_AHEAD_HOURS} hours ahead, today`,
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const [vehicle] = await this.database.db
+      .select({ id: vehicles.id })
+      .from(vehicles)
+      .where(
+        and(
+          eq(vehicles.organizationId, route.organization.id),
+          eq(vehicles.ownerUserId, actor.user.id),
+          eq(vehicles.active, true),
+        ),
+      )
+      .limit(1);
+    const tripId = await this.database.db.transaction(async (tx) => {
+      const [schedule] = await tx
+        .insert(routeSchedules)
+        .values({
+          routeId: route.id,
+          departureTime: input.departureTime,
+          daysOfWeek: [new Date(`${today}T12:00:00Z`).getUTCDay()],
+          validFrom: today,
+          validUntil: today,
+          serviceClass: 'standard',
+          seats: input.seats,
+          publishedByUserId: actor.user.id,
+        })
+        .returning();
+      const [trip] = await tx
+        .insert(trips)
+        .values({
+          scheduleId: schedule!.id,
+          routeId: route.id,
+          organizationId: route.organization.id,
+          serviceDate: today,
+          departsAt,
+          capacity: input.seats,
+          driverUserId: actor.user.id,
+          vehicleId: vehicle?.id ?? null,
+        })
+        .returning({ id: trips.id });
+      return trip!.id;
+    });
+    await this.audit.record({
+      action: 'trip.published_by_driver',
+      actorUserId: actor.user.id,
+      targetType: 'trip',
+      targetId: tripId,
+      ip: meta.ip,
+      metadata: { organizationId: route.organization.id, routeId: route.id, seats: input.seats },
     });
     const [trip] = await this.toDriverTrips(
       await this.drivenTrips(actor.user.id, null, tripId),

@@ -179,6 +179,11 @@ export class RouteDto implements RouteInput {
     message: 'doorPickupSurcharge must be a positive decimal with up to 2 decimals',
   })
   doorPickupSurcharge?: string | null;
+
+  @ApiPropertyOptional({ description: 'Its drivers may publish departures (ADR-056)' })
+  @IsOptional()
+  @IsBoolean()
+  driverDepartures?: boolean;
   @ApiPropertyOptional({
     enum: TRANSPORT_MODES,
     description: "Only on creation; defaults to the organization's first mode",

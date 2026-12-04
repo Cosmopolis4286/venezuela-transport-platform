@@ -1073,3 +1073,21 @@ varias salidas por hora, un carro varado deja gente en la parada.
 **Compromisos.** Solo dentro de la misma ruta y día: cambiar de ruta o de fecha es otra compra. Las
 ganancias siguen siendo de cada reserva; en una ruta que le paga al conductor (ADR-030), cobra el
 conductor asignado a la salida nueva.
+
+## ADR-056: "Voy saliendo": el conductor publica su salida
+
+**Decisión** (del dueño del producto, para el suburbano de Casacoima). La empresa (o la plataforma,
+en la línea de independientes) habilita una ruta para **salidas del conductor**
+(`routes.driver_departures`). En esas rutas, un conductor de la empresa publica desde su app una
+salida **de hoy**, entre ahora y 6 horas más (`POST /me/driving/departures`): elige la ruta (una
+por sector), la hora y los puestos libres (1 a 6). Se guarda como un horario de un solo día
+(`route_schedules.published_by_user_id`) con su viaje ya creado y asignado al conductor (y a su
+vehículo propio en esa empresa, si tiene uno). Los pasajeros la encuentran y reservan como cualquier
+salida, con las tarifas de la ruta; la empresa la ve en su despacho y puede moverla o cancelarla.
+
+**Por qué.** En El Triunfo los carros salen cuando el conductor está listo, no con un horario fijo:
+si la empresa tuviera que crear cada salida, nadie podría reservar.
+
+**Compromisos.** El "sector" es la ruta: la empresa crea una ruta por sector (por ejemplo "El
+Triunfo (Los Bloques) → San Félix"). El conductor no puede cambiar ni borrar su salida desde la app
+(lo hace el despacho), para que un pasajero que ya reservó no se quede sin carro.

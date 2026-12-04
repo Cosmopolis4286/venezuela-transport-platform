@@ -99,6 +99,22 @@ export async function setDoorPickup(_: FormState, form: FormData): Promise<FormS
   };
 }
 
+/** "Voy saliendo" (ADR-056): whether the route's drivers may publish departures themselves. */
+export async function setDriverDepartures(_: FormState, form: FormData): Promise<FormState> {
+  const enabled = text(form, 'driverDepartures') === 'true';
+  try {
+    await apiRequest(routePath(form), { method: 'PATCH', body: { driverDepartures: enabled } });
+  } catch (error) {
+    return failure(error, ROUTE_RULES);
+  }
+  refresh();
+  return {
+    success: enabled
+      ? 'Tus conductores ya pueden publicar salidas en esta ruta.'
+      : 'Los conductores ya no publican salidas en esta ruta.',
+  };
+}
+
 export async function changeRouteStatus(_: FormState, form: FormData): Promise<FormState> {
   const status = text(form, 'status');
   try {

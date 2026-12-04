@@ -149,6 +149,31 @@ export const DEPART_EARLY_HOURS = 2;
  */
 export const WAIT_AT_STOP_MINUTES = 2;
 
+/** Seats a driver offers with "Voy saliendo" (ADR-056), e.g. 3 or 4 in a car. */
+export const DRIVER_DEPARTURE_MAX_SEATS = 6;
+/** How far ahead a driver may publish a departure. */
+export const DRIVER_DEPARTURE_AHEAD_HOURS = 6;
+
+/** `GET /me/driving/routes`: routes where the driver may publish a departure (ADR-056). */
+export interface DriverRouteOption {
+  id: string;
+  name: string;
+  organization: { id: string; name: string };
+  from: StopSummary;
+  to: StopSummary;
+}
+
+/**
+ * `POST /me/driving/departures` ("Voy saliendo", ADR-056): a departure today on an enabled route,
+ * driven by the driver, sold at the route's fares until it leaves.
+ */
+export interface PublishDepartureRequest {
+  routeId: string;
+  /** Today, `HH:MM` at the route's origin; from now to 6 hours ahead. */
+  departureTime: string;
+  seats: number;
+}
+
 /**
  * `POST /me/driving/:tripId/depart|arrive`: `at` is when the driver tapped it, if marked without
  * signal and sent later (see `offlineTime`); now by default.

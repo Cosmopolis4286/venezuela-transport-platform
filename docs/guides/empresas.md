@@ -50,8 +50,11 @@ En la página de la organización:
 6. **Recogida en la puerta** (opcional, suburbano): pon un recargo por pasajero (por ejemplo 0.70)
    y los pasajeros podrán pedir que los busquen en su casa, con un punto de referencia. Déjalo vacío
    para desactivarla.
-7. **Publicar** la ruta: desde ese momento aparece en las búsquedas.
-8. **Tasas de cambio**: los bolívares usan siempre la tasa oficial del BCV, que la plataforma
+7. **Salidas del conductor** (opcional, suburbano): con **Permitir que mis conductores publiquen
+   salidas**, tus conductores publican desde su app una salida de hoy («Voy saliendo») con la hora y
+   los puestos libres. Aparece en los horarios como «Publicada por el conductor».
+8. **Publicar** la ruta: desde ese momento aparece en las búsquedas.
+9. **Tasas de cambio**: los bolívares usan siempre la tasa oficial del BCV, que la plataforma
    actualiza sola (la ves en el portal). Solo escribes la de reales por dólar si aceptas PIX; sin
    ella, PIX no se ofrece para tarifas en dólares.
 

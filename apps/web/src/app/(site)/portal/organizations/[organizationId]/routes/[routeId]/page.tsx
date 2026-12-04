@@ -37,6 +37,7 @@ import {
   setScheduleLayout,
   updateRoute,
   setDoorPickup,
+  setDriverDepartures,
   setRoutePayee,
 } from '../actions';
 
@@ -174,6 +175,31 @@ async function RouteDetail({
                 />
               </Field>
               <SubmitButton variant="outline">Guardar</SubmitButton>
+            </div>
+          </ActionForm>
+        ) : null}
+      </Card>
+
+      <Card>
+        <div className="flex flex-col gap-1">
+          <CardTitle>Salidas del conductor («Voy saliendo»)</CardTitle>
+          <CardDescription>
+            {route.driverDepartures
+              ? 'Activadas: tus conductores publican desde su app una salida de hoy en esta ruta (hora y puestos libres) y quedan asignados a ella. Se vende con las tarifas de la ruta.'
+              : 'Desactivadas: solo tu empresa crea los horarios de esta ruta.'}
+          </CardDescription>
+        </div>
+        {canManage ? (
+          <ActionForm
+            action={setDriverDepartures}
+            hidden={{ ...hidden, driverDepartures: route.driverDepartures ? 'false' : 'true' }}
+          >
+            <div>
+              <SubmitButton variant="outline">
+                {route.driverDepartures
+                  ? 'Desactivar'
+                  : 'Permitir que mis conductores publiquen salidas'}
+              </SubmitButton>
             </div>
           </ActionForm>
         ) : null}
@@ -399,6 +425,9 @@ function Schedules({
                       : `${schedule.departureTime} → ${arrivalTime(schedule.departureTime)}`}
                   </p>
                   {schedule.headwayMinutes ? <Badge>Boleto abierto</Badge> : null}
+                  {schedule.publishedByDriver ? (
+                    <Badge variant="outline">Publicada por el conductor</Badge>
+                  ) : null}
                   <Badge variant="outline">{SERVICE_CLASS_LABELS[schedule.serviceClass]}</Badge>
                   {schedule.active ? null : <Badge variant="secondary">Inactivo</Badge>}
                 </div>

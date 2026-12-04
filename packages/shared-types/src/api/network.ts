@@ -170,6 +170,8 @@ export interface Schedule {
   headwayMinutes: number | null;
   lastDepartureTime: string | null;
   active: boolean;
+  /** Published by a driver with "Voy saliendo" (ADR-056): one departure, that day only. */
+  publishedByDriver: boolean;
 }
 
 /** `POST …/routes/:routeId/schedules` and `PATCH …/schedules/:scheduleId` (all optional on PATCH). */
@@ -253,6 +255,8 @@ export interface Route {
    * stop (ADR-054); null when the route does not offer it.
    */
   doorPickupSurcharge: string | null;
+  /** Its drivers may publish departures themselves with "Voy saliendo" (ADR-056). */
+  driverDepartures: boolean;
   stops: RouteStop[];
   fares: Fare[];
   schedules: Schedule[];
@@ -287,6 +291,8 @@ export interface RouteInput {
   mode?: TransportMode;
   /** Pickup at the passenger's door, e.g. "0.70" per passenger; null turns it off (ADR-054). */
   doorPickupSurcharge?: string | null;
+  /** Let its drivers publish departures with "Voy saliendo" (ADR-056). */
+  driverDepartures?: boolean;
 }
 
 /** `PUT …/routes/:routeId/fares` replaces every fare of the route. */
