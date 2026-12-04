@@ -2,6 +2,7 @@ import {
   Badge,
   Banner,
   Body,
+  Button,
   Card,
   Heading,
   Row,
@@ -16,7 +17,7 @@ import {
   toNetworkIso,
   type TripPack,
 } from '@vtp/shared-types';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, RefreshControl, Text } from 'react-native';
 import { PaymentPanel } from '@/components/payment-panel';
 import { useT } from '@/i18n/use-t';
@@ -66,6 +67,12 @@ export default function TripPackScreen() {
         </Body>
         {data.status === 'active' ? (
           <Body>{t.packs.remaining(data.remaining, data.trips)}</Body>
+        ) : null}
+        {data.status === 'active' && data.remaining >= 5 ? (
+          <Button
+            title={t.packs.weekButton}
+            onPress={() => router.push({ pathname: '/trip-packs/week', params: { id: data.id } })}
+          />
         ) : null}
         {data.expiresAt ? (
           <Body muted>{t.packs.expires(longDate(toNetworkIso(data.expiresAt), locale))}</Body>

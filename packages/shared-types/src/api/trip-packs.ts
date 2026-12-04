@@ -1,4 +1,5 @@
 import type { Currency, StopSummary, TransportMode } from './network.js';
+import type { PassengerInput } from './bookings.js';
 import type { Payment } from './payments.js';
 
 /**
@@ -18,6 +19,8 @@ export const TRIP_PACK_LIMITS = {
   maxValidityDays: 365,
   /** Unused future bookings one pack can hold at a time (decided by the product owner). */
   maxFutureBookings: 4,
+  /** With an "abono semanal" (ADR-057): a week there and back. */
+  maxFutureBookingsWeek: 10,
   /** Packs one user can have waiting for payment at a time (so unpaid ones do not pile up). */
   maxUnpaid: 2,
   /** A bought pack waits this long for its payment before it is voided. */
@@ -146,4 +149,39 @@ export function unitPriceOf(price: string, trips: number): string {
 /** Whether a pack of stretch `[a, b]` covers a trip from `from` to `to` (either direction). */
 export function packCovers(stops: readonly [string, string], from: string, to: string): boolean {
   return (stops[0] === from && stops[1] === to) || (stops[0] === to && stops[1] === from);
+}
+
+/**
+ * `POST /me/trip-packs/:packId/week` ("Abono semanal", ADR-057): books Monday to Friday of a week
+ * with the pack, on the same departure every day (and, optionally, the same return), keeping the
+ * same seat when free. Each day is a normal booking paid with the pack: cancelling one follows
+ * the pack's rule (the trip goes back to the pack up to 30 minutes before).
+ */
+export interface BookWeekRequest {
+  /** The Monday of the week, `YYYY-MM-DD`; by default the next Monday. */
+  weekStart?: string;
+  outbound: WeekLeg;
+  /** The way back, e.g. San Félix → El Triunfo in the afternoon. */
+  return?: WeekLeg;
+  passenger: PassengerInput;
+}
+
+export interface WeekLeg {
+  scheduleId: string;
+  fromStopId: string;
+  toStopId: string;
+}
+
+export interface BookWeekResult {
+  weekStart: string;
+  booked: { date: string; leg: 'outbound' | 'return'; bookingId: string; seatNumber: string }[];
+  /** Days not booked and why (the API error code or reason, e.g. `SEAT_TAKEN`). */
+  failed: { date: string; leg: 'outbound' | 'return'; reason: string }[];
+}
+
+/** The Monday after `today` (`YYYY-MM-DD`), the first day an "abono" books (ADR-057). */
+export function nextMonday(today: string): string {
+  const date = new Date(`${today}T12:00:00Z`);
+  const days = (8 - date.getUTCDay()) % 7 || 7;
+  return new Date(date.getTime() + days * 86_400_000).toISOString().slice(0, 10);
 }

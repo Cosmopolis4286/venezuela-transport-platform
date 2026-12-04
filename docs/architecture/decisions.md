@@ -1091,3 +1091,22 @@ si la empresa tuviera que crear cada salida, nadie podría reservar.
 **Compromisos.** El "sector" es la ruta: la empresa crea una ruta por sector (por ejemplo "El
 Triunfo (Los Bloques) → San Félix"). El conductor no puede cambiar ni borrar su salida desde la app
 (lo hace el despacho), para que un pasajero que ya reservó no se quede sin carro.
+
+## ADR-057: Abono semanal: un paquete de viajes que aparta la semana
+
+**Decisión** (del dueño del producto, para trabajadores y estudiantes de Casacoima). El abono no es
+un pago nuevo: es un **paquete de viajes** (ADR-035, un solo pago) con el que el pasajero toca
+**Apartar mi semana** (`POST /me/trip-packs/:packId/week`). Elige una salida de ida y, si quiere,
+una de vuelta, y la API reserva de lunes a viernes de la semana siguiente (o de la otra) con el
+paquete, cada día una reserva normal pagada con él, en el mismo puesto si está libre (si no, el
+primero libre). Un día que no se puede (sin salida, sin puestos, paquete sin viajes) se informa y no
+detiene a los demás. Con el abono un paquete puede tener hasta **10 reservas futuras** (una semana
+ida y vuelta); reservando suelto sigue el tope de 4.
+
+**Por qué.** Un abono con pago agrupado y reembolso por día obligaba a rehacer pagos, reembolsos y
+liquidaciones. Los paquetes ya resuelven el pago único y el uso por viaje.
+
+**Compromisos.** Cancelar un día sigue la regla de los paquetes (el viaje vuelve al paquete hasta 30
+minutos antes; después se pierde), no la política de reembolso en dinero de la empresa. El abono
+necesita que la empresa acepte paquetes y que la plataforma venda el paquete de ese tramo. Las
+reservas se hacen cuando el pasajero lo pide (por ejemplo, el domingo en la noche), no solas.

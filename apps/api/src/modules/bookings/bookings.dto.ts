@@ -12,6 +12,8 @@ import {
   type IdentityDocumentType,
   type PassengerInput,
   type PickupRequest,
+  type BookWeekRequest,
+  type WeekLeg,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
 import {
@@ -230,4 +232,42 @@ export class SetBookingBillingDto implements SetBookingBillingRequest {
   @ValidateNested()
   @Type(() => BillingDto)
   billing!: BillingDto | null;
+}
+
+export class WeekLegDto implements WeekLeg {
+  @ApiProperty()
+  @IsUUID()
+  scheduleId!: string;
+
+  @ApiProperty()
+  @IsUUID()
+  fromStopId!: string;
+
+  @ApiProperty()
+  @IsUUID()
+  toStopId!: string;
+}
+
+/** "Abono semanal" (ADR-057): Monday to Friday with a trip pack. */
+export class BookWeekDto implements BookWeekRequest {
+  @ApiPropertyOptional({ example: '2026-12-07', description: 'Monday; default: the next one' })
+  @IsOptional()
+  @Matches(ISO_DATE, { message: 'weekStart must be YYYY-MM-DD' })
+  weekStart?: string;
+
+  @ApiProperty({ type: WeekLegDto })
+  @ValidateNested()
+  @Type(() => WeekLegDto)
+  outbound!: WeekLegDto;
+
+  @ApiPropertyOptional({ type: WeekLegDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => WeekLegDto)
+  return?: WeekLegDto;
+
+  @ApiProperty({ type: PassengerDto })
+  @ValidateNested()
+  @Type(() => PassengerDto)
+  passenger!: PassengerDto;
 }

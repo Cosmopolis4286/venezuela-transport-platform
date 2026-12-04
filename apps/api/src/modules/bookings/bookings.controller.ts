@@ -23,6 +23,7 @@ import type {
   TripAvailability,
   TripManifest,
   TripSummary,
+  BookWeekResult,
 } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -34,6 +35,7 @@ import {
 } from '../organizations/organization-access.js';
 import {
   BoardingIssuesQueryDto,
+  BookWeekDto,
   CreateBookingDto,
   OfflineBoardingsDto,
   SetBookingBillingDto,
@@ -58,6 +60,18 @@ export class BookingsController {
   @Get('trips/availability')
   availability(@Query() query: TripQueryDto): Promise<TripAvailability> {
     return this.trips.availability(query.scheduleId, query.serviceDate, query.from, query.to);
+  }
+
+  /** "Abono semanal" (ADR-057): Monday to Friday of a week, paid with the trip pack. */
+  @ApiBearerAuth()
+  @Post('me/trip-packs/:packId/week')
+  bookWeek(
+    @Param('packId', ParseUUIDPipe) packId: string,
+    @Body() body: BookWeekDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<BookWeekResult> {
+    return this.bookings.bookWeek(auth, packId, body, meta);
   }
 
   /** Holds the seats while the passenger pays. */

@@ -17,9 +17,11 @@ import type {
   Stop,
   TripPack,
   TripPackProduct,
+  BookWeekResult,
 } from '@vtp/shared-types';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
+import { nextMonday } from '@vtp/shared-types';
 import { DatabaseService } from '../src/database/database.service.js';
 import { setOfficialRate } from './support/official-rate.js';
 import { users } from '../src/modules/identity/identity.schema.js';
@@ -598,5 +600,39 @@ describe.runIf(expectDatabase)('Trip packs (e2e)', () => {
     expect(metrics.tripPacks.used.find((u) => u.currency === 'USD')!.trips).toBeGreaterThanOrEqual(
       4,
     );
+
+    // --- "Abono semanal" (ADR-057): Monday to Friday, there and back, same seat, with the pack.
+    await db
+      .update(tripPacks)
+      .set({ status: 'active', remaining: 10 })
+      .where(eq(tripPacks.id, bought.id));
+    // The trips booked above already happened: the pack holds no upcoming booking.
+    await db
+      .update(bookings)
+      .set({ departsAt: sql`now() - interval '1 day'` })
+      .where(eq(bookings.tripPackId, bought.id));
+    const weekStart = nextMonday(addDays(todayInVenezuela(), 7));
+    const week = (body: object, auth = passenger.auth) =>
+      http().post(`/api/v1/me/trip-packs/${bought.id}/week`).set('Authorization', auth).send(body);
+    const legs = {
+      outbound: { scheduleId: going, fromStopId: a.id, toStopId: b.id },
+      return: { scheduleId: coming, fromStopId: b.id, toStopId: a.id },
+      passenger: {
+        firstName: 'Luis',
+        lastName: `Semanal ${run}`,
+        documentType: 'V',
+        documentNumber: '21000000',
+      },
+    };
+    await week({ ...legs, weekStart: addDays(weekStart, 1) }).expect(400);
+    await week({ ...legs, weekStart }, owner.auth).expect(404);
+    const result = (await week({ ...legs, weekStart }).expect(201)).body as BookWeekResult;
+    expect(result.failed).toEqual([]);
+    expect(result.booked).toHaveLength(10);
+    expect(new Set(result.booked.map((b) => b.date)).size).toBe(5);
+    expect(new Set(result.booked.map((b) => b.seatNumber))).toEqual(new Set(['1']));
+    expect(await remaining()).toBe(0);
+    // The week used the last trips: the pack is exhausted and books nothing more.
+    expect(reason(await week({ ...legs, weekStart }).expect(409))).toBe('TRIP_PACK_EXHAUSTED');
   });
 });

@@ -22,6 +22,10 @@ import {
   type Pickup,
   type MovePassengersRequest,
   type MovePassengersResult,
+  nextMonday,
+  todayInVenezuela,
+  type BookWeekRequest,
+  type BookWeekResult,
 } from '@vtp/shared-types';
 import { and, asc, count, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -39,6 +43,7 @@ import { driverPhotos } from '../onboarding/onboarding.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { addDays } from '../network/departures.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -138,6 +143,8 @@ export class BookingsService {
     auth: Authenticated,
     input: CreateBookingRequest,
     meta: RequestMeta,
+    /** Booked by an "abono semanal" (ADR-057): the pack may hold a week of bookings. */
+    options: { week?: boolean } = {},
   ): Promise<Booking> {
     const passengerCount = input.passengers.length;
     if (!passengerCount || passengerCount > MAX_SEATS_PER_BOOKING) {
@@ -169,7 +176,7 @@ export class BookingsService {
       throw conflict('This departure has already left', 'DEPARTURE_NOT_BOOKABLE');
     const fare = context.fare;
     const packId = input.tripPackId ?? null;
-    if (packId) await this.assertPackFits(auth.user.id, packId, context);
+    if (packId) await this.assertPackFits(auth.user.id, packId, context, options.week ?? false);
 
     const [{ active }] = (await this.database.db
       .select({ active: count() })
@@ -413,6 +420,95 @@ export class BookingsService {
       throw conflict('There are no tickets left for this day', 'DEPARTURE_NOT_BOOKABLE');
     }
     return free.slice(0, count);
+  }
+
+  /**
+   * "Abono semanal" (ADR-057): books Monday to Friday of a week with one of the passenger's trip
+   * packs, on the same departure (and, optionally, the same return), each day a normal booking
+   * paid with the pack. Keeps the first seat it gets when it is free on the next days. A day that
+   * cannot be booked (no departure, no seat, pack exhausted) is reported, never fatal.
+   */
+  async bookWeek(
+    auth: Authenticated,
+    packId: string,
+    input: BookWeekRequest,
+    meta: RequestMeta,
+    today = todayInVenezuela(),
+  ): Promise<BookWeekResult> {
+    const [pack] = await this.database.db
+      .select({ status: tripPacks.status })
+      .from(tripPacks)
+      .where(and(eq(tripPacks.id, packId), eq(tripPacks.userId, auth.user.id)));
+    if (!pack) throw notFound('Trip pack not found');
+    if (pack.status !== 'active') {
+      throw conflict('Pay the trip pack before booking with it', 'TRIP_PACK_EXHAUSTED');
+    }
+    const weekStart = input.weekStart ?? nextMonday(today);
+    const monday = new Date(`${weekStart}T12:00:00Z`);
+    if (
+      Number.isNaN(monday.getTime()) ||
+      monday.getUTCDay() !== 1 ||
+      weekStart <= today ||
+      weekStart > addDays(today, 14)
+    ) {
+      throw invalid('Choose the Monday of one of the next two weeks');
+    }
+    const legs = [
+      ['outbound', input.outbound] as const,
+      ...(input.return ? [['return', input.return] as const] : []),
+    ];
+    const kept = new Map<string, string>();
+    const result: BookWeekResult = { weekStart, booked: [], failed: [] };
+    for (let day = 0; day < 5; day++) {
+      const date = addDays(weekStart, day);
+      for (const [leg, trip] of legs) {
+        const fail = (reason: string) => result.failed.push({ date, leg, reason });
+        const availability = await this.trips
+          .availability(trip.scheduleId, date, trip.fromStopId, trip.toStopId)
+          .catch(() => null);
+        if (!availability || !availability.bookable) {
+          fail('NO_DEPARTURE');
+          continue;
+        }
+        const open = availability.headwayMinutes !== null;
+        let seat: string | undefined;
+        if (!open) {
+          const taken = new Set(availability.takenSeats);
+          const seats = availability.layout
+            ? availability.layout.seats.map((s) => s.number)
+            : Array.from({ length: availability.capacity }, (_, i) => String(i + 1));
+          seat = kept.get(leg);
+          if (!seat || taken.has(seat))
+            seat = seats.filter((n) => !taken.has(n)).sort(compareSeats)[0];
+          if (!seat) {
+            fail('SEAT_TAKEN');
+            continue;
+          }
+        }
+        try {
+          const booking = await this.create(
+            auth,
+            {
+              scheduleId: trip.scheduleId,
+              serviceDate: date,
+              fromStopId: trip.fromStopId,
+              toStopId: trip.toStopId,
+              passengers: [{ ...input.passenger, ...(seat ? { seatNumber: seat } : {}) }],
+              tripPackId: packId,
+            },
+            meta,
+            { week: true },
+          );
+          const seatNumber = booking.passengers[0]!.seatNumber;
+          if (!open && !kept.has(leg)) kept.set(leg, seatNumber);
+          result.booked.push({ date, leg, bookingId: booking.id, seatNumber });
+        } catch (error) {
+          if (!(error instanceof ApiException)) throw error;
+          fail(error.reason ?? error.code);
+        }
+      }
+    }
+    return result;
   }
 
   /**
@@ -850,6 +946,7 @@ export class BookingsService {
     userId: string,
     packId: string,
     context: Awaited<ReturnType<TripsService['resolve']>>,
+    week: boolean,
   ): Promise<void> {
     const pack = await this.packs.row(this.database.db, packId);
     if (!pack || pack.userId !== userId) throw notFound('Trip pack not found');
@@ -875,7 +972,10 @@ export class BookingsService {
           gt(bookings.departsAt, sql`now()`),
         ),
       )) as [{ upcoming: number }];
-    if (upcoming >= TRIP_PACK_LIMITS.maxFutureBookings) {
+    const limit = week
+      ? TRIP_PACK_LIMITS.maxFutureBookingsWeek
+      : TRIP_PACK_LIMITS.maxFutureBookings;
+    if (upcoming >= limit) {
       throw conflict(
         'This trip pack already has the most upcoming bookings it can hold',
         'TRIP_PACK_TOO_MANY_BOOKINGS',

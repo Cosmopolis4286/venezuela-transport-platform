@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Abono semanal** (ADR-057): con un paquete de viajes activo, **Apartar mi semana** reserva de
+  lunes a viernes de la semana siguiente la misma salida (y la vuelta, si se quiere), en el mismo
+  puesto, pagada con el paquete.
+
 - **Voy saliendo** (ADR-056): en las rutas que la empresa habilita, el conductor publica desde su
   app una salida de hoy en tres toques (ruta, hora y puestos libres) y queda asignado; los pasajeros
   la reservan al momento. Migración `0053`.
