@@ -20,6 +20,8 @@ import {
   type TripManifest,
   type TripSummary,
   type Pickup,
+  type MovePassengersRequest,
+  type MovePassengersResult,
 } from '@vtp/shared-types';
 import { and, asc, count, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -411,6 +413,153 @@ export class BookingsService {
       throw conflict('There are no tickets left for this day', 'DEPARTURE_NOT_BOOKABLE');
     }
     return free.slice(0, count);
+  }
+
+  /**
+   * A backup car (ADR-055): moves held and paid bookings of a departure to another departure of
+   * the same route and day. Each passenger keeps their seat (and PIN) when free there, else takes
+   * the next free one; nobody pays again and the price stays as paid. Passengers who boarded, or
+   * whose stops the new departure does not serve, stay where they are.
+   */
+  async moveToDeparture(
+    organizationId: string,
+    input: MovePassengersRequest,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<MovePassengersResult> {
+    const [source] = await this.database.db
+      .select()
+      .from(trips)
+      .where(and(eq(trips.id, input.fromTripId), eq(trips.organizationId, organizationId)));
+    if (!source) throw notFound();
+    if (source.departedAt) {
+      throw conflict('This departure already left', 'DEPARTURE_NOT_BOOKABLE');
+    }
+    const [target] = await this.database.db
+      .select({ routeId: routeSchedules.routeId })
+      .from(routeSchedules)
+      .where(eq(routeSchedules.id, input.scheduleId));
+    if (!target || target.routeId !== source.routeId || input.serviceDate !== source.serviceDate) {
+      throw invalid('Choose another departure of the same route and day');
+    }
+    if (input.scheduleId === source.scheduleId) throw invalid('Choose another departure');
+
+    const skipped: MovePassengersResult['skipped'] = [];
+    const movedIds: string[] = [];
+    let targetTrip: TripRow | undefined;
+    await this.database.db.transaction(async (tx) => {
+      await expireHolds(tx, { tripId: source.id });
+      const candidates = await tx
+        .select()
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.tripId, source.id),
+            inArray(bookings.status, ['held', 'confirmed']),
+            input.bookingIds?.length ? inArray(bookings.id, input.bookingIds) : undefined,
+          ),
+        )
+        .orderBy(asc(bookings.createdAt));
+      for (const booking of candidates) {
+        const passengers = await tx
+          .select()
+          .from(bookingPassengers)
+          .where(
+            and(eq(bookingPassengers.bookingId, booking.id), eq(bookingPassengers.active, true)),
+          )
+          .orderBy(asc(bookingPassengers.seatNumber));
+        if (passengers.some((p) => p.boardedAt)) {
+          skipped.push({ bookingCode: booking.code, reason: 'boarded' });
+          continue;
+        }
+        const context = await this.trips
+          .resolve(input.scheduleId, input.serviceDate, booking.fromStopId, booking.toStopId)
+          .catch(() => null);
+        if (!context) {
+          skipped.push({ bookingCode: booking.code, reason: 'not_served' });
+          continue;
+        }
+        targetTrip ??= await this.trips.getOrCreate(tx, context);
+        if (targetTrip.status !== 'scheduled' || targetTrip.departedAt) {
+          throw conflict('The other departure cannot take passengers', 'DEPARTURE_NOT_BOOKABLE');
+        }
+        await expireHolds(tx, { tripId: targetTrip.id });
+        const takenRows = await tx
+          .select({ seatNumber: bookingPassengers.seatNumber, pin: bookingPassengers.pin })
+          .from(bookingPassengers)
+          .where(
+            and(eq(bookingPassengers.tripId, targetTrip.id), eq(bookingPassengers.active, true)),
+          );
+        const takenSeats = new Set(takenRows.map((r) => r.seatNumber));
+        const takenPins = new Set(takenRows.map((r) => r.pin));
+        const free = [...seatNumbersOf(targetTrip)]
+          .filter((seat) => !takenSeats.has(seat))
+          .sort(compareSeats);
+        const open = context.schedule.headwayMinutes !== null;
+        for (const passenger of passengers) {
+          // Same seat if free (never on open tickets, numbered in order), else the first free one.
+          const seat =
+            !open && free.includes(passenger.seatNumber) ? passenger.seatNumber : free[0];
+          if (!seat) throw conflict('The other departure has not enough seats', 'SEAT_TAKEN');
+          free.splice(free.indexOf(seat), 1);
+          let pin = passenger.pin;
+          while (pin === null || takenPins.has(pin)) {
+            pin = String(randomInt(PIN_SPACE)).padStart(4, '0');
+          }
+          takenPins.add(pin);
+          await tx
+            .update(bookingPassengers)
+            .set({ tripId: targetTrip.id, seatNumber: seat, pin })
+            .where(eq(bookingPassengers.id, passenger.id));
+        }
+        await tx
+          .update(bookings)
+          .set({
+            tripId: targetTrip.id,
+            departsAt: new Date(context.occurrence.departsAt),
+            arrivesAt: new Date(context.occurrence.lastArrivesAt ?? context.occurrence.arrivesAt),
+          })
+          .where(eq(bookings.id, booking.id));
+        movedIds.push(booking.id);
+      }
+    });
+    if (!targetTrip && !movedIds.length && !skipped.length) {
+      throw invalid('There are no passengers to move');
+    }
+    await this.audit.record({
+      action: 'trip.passengers_moved',
+      actorUserId: actor.user.id,
+      targetType: 'trip',
+      targetId: source.id,
+      ip: meta.ip,
+      metadata: { organizationId, toTripId: targetTrip?.id, moved: movedIds.length },
+    });
+    for (const bookingId of movedIds) {
+      this.notifications.later(async () => {
+        const booking = await this.notifications.booking(bookingId);
+        const [row] = await this.database.db
+          .select({ userId: bookings.userId, plate: vehicles.plate })
+          .from(bookings)
+          .innerJoin(trips, eq(trips.id, bookings.tripId))
+          .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
+          .where(eq(bookings.id, bookingId));
+        if (!row) return null;
+        return {
+          kind: 'booking_moved',
+          userIds: [row.userId],
+          app: 'passenger',
+          reference: { key: 'bookingId', id: bookingId },
+          text: (m, locale) =>
+            m.bookingMoved(
+              booking.code,
+              booking.route,
+              departureText(booking.departsAt, locale),
+              row.plate,
+            ),
+        };
+      });
+    }
+    return { tripId: targetTrip?.id ?? source.id, moved: movedIds.length, skipped };
   }
 
   /**

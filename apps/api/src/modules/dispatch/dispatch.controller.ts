@@ -17,6 +17,7 @@ import type {
   DispatchDeparture,
   DriverManifest,
   DriverTrip,
+  MovePassengersResult,
 } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -30,6 +31,7 @@ import {
   AssignTripDto,
   CancelDepartureDto,
   DispatchDateQueryDto,
+  MovePassengersDto,
   MarkTripDto,
 } from './dispatch.dto.js';
 import { DispatchService } from './dispatch.service.js';
@@ -62,6 +64,19 @@ export class DispatchController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<DispatchDeparture> {
     return this.dispatch.assign(access, body, auth, meta);
+  }
+
+  /** A backup car (ADR-055): moves passengers to another departure of the same route and day. */
+  @Post('move')
+  @RequireOrganizationAccess('operations.dispatch')
+  @HttpCode(HttpStatus.OK)
+  move(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Body() body: MovePassengersDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<MovePassengersResult> {
+    return this.bookings.moveToDeparture(access.organization.id, body, auth, meta);
   }
 
   /** Cancels a departure before it leaves: releases or fully refunds every booking. */

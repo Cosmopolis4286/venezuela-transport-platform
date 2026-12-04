@@ -1,6 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { AssignTripRequest, CancelDepartureRequest, MarkTripRequest } from '@vtp/shared-types';
+import type {
+  AssignTripRequest,
+  CancelDepartureRequest,
+  MarkTripRequest,
+  MovePassengersRequest,
+} from '@vtp/shared-types';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsDateString,
   IsOptional,
   IsString,
@@ -61,4 +68,25 @@ export class MarkTripDto implements MarkTripRequest {
   @IsOptional()
   @IsDateString()
   at?: string;
+}
+
+export class MovePassengersDto implements MovePassengersRequest {
+  @ApiProperty({ description: 'The departure the passengers leave' })
+  @IsUUID()
+  fromTripId!: string;
+
+  @ApiProperty({ description: 'The departure they move to (same route and day)' })
+  @IsUUID()
+  scheduleId!: string;
+
+  @ApiProperty({ example: '2026-11-20' })
+  @Matches(ISO_DATE, { message: 'serviceDate must be YYYY-MM-DD' })
+  serviceDate!: string;
+
+  @ApiProperty({ required: false, type: [String], description: 'Only these bookings' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsUUID('all', { each: true })
+  bookingIds?: string[];
 }

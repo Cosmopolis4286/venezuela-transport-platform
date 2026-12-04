@@ -1052,3 +1052,24 @@ la vía principal; los conductores ya cobran más por buscarlos en su casa, sin 
 de referencia y la ubicación se borran **30 días después del viaje** (job de conservación) y al
 borrar la cuenta. No se calcula la ruta ni el orden de las casas: el conductor las recoge en la
 parada que corresponde, de adentro hacia afuera (ADR-052).
+
+## ADR-055: Carro de respaldo: mover los pasajeros a otra salida
+
+**Decisión** (del dueño del producto, para el suburbano de Casacoima). Si un carro se accidenta o
+no consigue gasolina, el despachador (`operations.dispatch`) mueve en un paso a los pasajeros de esa
+salida a otra salida de **la misma ruta y el mismo día** (`POST /organizations/:id/dispatch/move`).
+Se mueven las reservas apartadas y pagadas (todas, o las que se indiquen): cada pasajero conserva
+su puesto si está libre en la otra salida (si no, toma el siguiente libre) y su PIN si nadie lo usa
+allí; no paga nada más y el precio queda como lo pagó. Quien ya abordó se queda, y también quien
+viaja entre paradas por las que la otra salida no pasa; la respuesta dice cuántos se movieron y
+cuáles no. Cada pasajero recibe el aviso **Cambio de carro** (`booking_moved`) con la nueva hora y
+la placa. Si la otra salida no tiene puestos para todos, no se mueve nadie
+(`409 SEAT_TAKEN`). Cambiar el carro o el conductor de la misma salida ya existía (los pasajeros lo
+siguen solos).
+
+**Por qué.** Hoy el fiscal llama a cada pasajero para reubicarlo a mano; con 4 pasajeros por carro y
+varias salidas por hora, un carro varado deja gente en la parada.
+
+**Compromisos.** Solo dentro de la misma ruta y día: cambiar de ruta o de fecha es otra compra. Las
+ganancias siguen siendo de cada reserva; en una ruta que le paga al conductor (ADR-030), cobra el
+conductor asignado a la salida nueva.

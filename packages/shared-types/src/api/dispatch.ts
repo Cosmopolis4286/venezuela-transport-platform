@@ -66,6 +66,27 @@ export interface CancelDepartureRequest {
   reason: string;
 }
 
+/**
+ * `POST /organizations/:id/dispatch/move` (`operations.dispatch`): a backup car (ADR-055). Moves
+ * the passengers of one departure (all, or the bookings given) to another departure of the same
+ * route and day, keeping each seat when it is free there; nobody pays again.
+ */
+export interface MovePassengersRequest {
+  fromTripId: string;
+  scheduleId: string;
+  serviceDate: string;
+  /** Only these bookings; all the departure's held and paid bookings when omitted. */
+  bookingIds?: string[];
+}
+
+export interface MovePassengersResult {
+  /** The departure they now travel on. */
+  tripId: string;
+  moved: number;
+  /** Not moved: a passenger already boarded, or the new departure does not serve their stops. */
+  skipped: { bookingCode: string; reason: 'boarded' | 'not_served' }[];
+}
+
 export interface CancelDepartureResult {
   tripId: string;
   /** Bookings cancelled (held and paid). */
