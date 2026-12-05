@@ -9,8 +9,11 @@ la API corriendo y accesible desde el teléfono o el emulador.
 | **Emulador de Android** | Nada                          | Android Studio con un emulador (AVD)               | Probar sin teléfono                        |
 | **APK** (EAS o local)   | El archivo APK                | Una cuenta de Expo (EAS) o Android Studio + JDK 17 | Compartir una versión, probar como usuario |
 
-Las dos apps solo usan módulos incluidos en Expo Go (cámara, almacenamiento seguro), así que en
-Expo Go funcionan todas las pantallas, incluido el escáner de boletos.
+Expo Go no trae todos los módulos nativos: **las notificaciones push no funcionan en él** (en
+Android salieron de Expo Go). Las apps lo toleran: `expo-notifications` se carga solo cuando hace
+falta y, si falta el módulo nativo (`Cannot find native module 'ExpoApplication'`), simplemente no
+hay push y el correo sigue funcionando. Para probar push, el mapa de Android y lo que venga, usa
+una compilación propia (la sección 4).
 
 ## 1. Hacer accesible la API
 
@@ -47,7 +50,11 @@ Hazlo solo en una red de confianza: cualquiera en esa red puede llegar a la API.
 
 Si Expo Go dice que el proyecto necesita otro SDK, actualiza Expo Go desde la Play Store (las apps
 usan el SDK 58). Si el teléfono no llega a Metro (Wi-Fi corporativa, WSL), inicia Metro con
-`--tunnel`.
+`--tunnel`: en el menú, **App de pasajeros por túnel** o **App de transportistas por túnel**
+(`pnpm tunnel:passenger`, `pnpm tunnel:transport`).
+
+Para saber qué paquetes de Expo están desfasados, en el menú: **Revisar las versiones de Expo de las
+apps** (`pnpm menu expo-check`; pregunta antes de arreglar y hay que subir el cambio).
 
 La API imprime los códigos de acceso (`docker compose logs api | grep "login code"` en Docker);
 los pagos usan el proveedor simulado.
@@ -63,8 +70,9 @@ pulsa `a` en la terminal de Metro. No hace falta tocar el firewall.
 Un APK es una **versión de release**: lleva el JavaScript empaquetado y la URL de la API, y no se
 conecta a Metro. Antes hay que decidir dos cosas:
 
-- **El nombre del paquete Android** de cada app, por ejemplo `ve.vtp.pasajeros` y
-  `ve.vtp.transportistas`. Es permanente una vez publicada en Google Play.
+- **El nombre del paquete Android** de cada app. Quedaron `ve.vtp.pasajeros` y
+  `ve.vtp.transportistas` en cada `app.json` (también como `bundleIdentifier` de iOS). Es
+  permanente una vez publicada en Google Play: cámbialo antes si no te gusta.
 - **Una URL HTTPS para la API.** Las versiones de release de Android rechazan `http://` por
   defecto. Para pruebas, un túnel temporal le da una dirección HTTPS a tu API local:
   `cloudflared tunnel --url http://localhost:4000` muestra `https://<aleatorio>.trycloudflare.com`
@@ -79,19 +87,49 @@ de compilaciones).
 cd apps/passenger-mobile
 npx eas-cli@latest login
 npx eas-cli@latest init                 # vincula la app con tu cuenta de Expo
+npx eas-cli@latest env:create --environment preview   # una vez por variable (abajo)
 npx eas-cli@latest build -p android --profile preview
 ```
 
-El perfil `preview` de `eas.json` debe generar un APK (`"android": { "buildType": "apk" }`) y
-definir `EXPO_PUBLIC_API_BASE_URL` en su `env`, porque EAS no sube el `.env` (está ignorado por
-git). Cuando termina, EAS muestra un enlace y un código QR: ábrelo en el teléfono, descarga el APK
-y permite instalar desde ese origen.
+Desde el menú: **Compilar la app de pasajeros (o de transportistas) para Android** (`pnpm menu
+build-passenger`, `pnpm menu build-transport`). Revisa que la app esté vinculada (`init`) y que
+hayas iniciado sesión, y corre la compilación del perfil `preview`.
 
-`eas init` también escribe el id del proyecto en `app.json` (`extra.eas.projectId`). Con él, la
-app se registra para las **notificaciones push** al iniciar sesión (con Expo Go en un teléfono
-también). Para que lleguen, la API debe usar `PUSH_DELIVERY=expo`
-([notifications.md](../architecture/notifications.md)); en Android, las compilaciones propias
-necesitan además las credenciales de Firebase (FCM) cargadas en EAS.
+Cada app trae su `eas.json` con tres perfiles; cada uno usa el **entorno de EAS** del mismo nombre,
+porque EAS no sube el `.env` (está ignorado por git):
+
+| Perfil        | Qué genera                                                          | Para qué                                  |
+| ------------- | ------------------------------------------------------------------- | ----------------------------------------- |
+| `development` | APK con el cliente de desarrollo (`expo-dev-client`), que usa Metro | Probar push y módulos nativos con recarga |
+| `preview`     | APK de release con el JavaScript empaquetado                        | Pasárselo a otras personas para probar    |
+| `production`  | Compilación para las tiendas (`autoIncrement` sube el número)       | Publicar                                  |
+
+Crea las variables de cada entorno con `env:create` (pregunta el nombre, el valor y el entorno;
+las claves, como `sensitive`):
+
+| Variable                      | App       | Valor                                                 |
+| ----------------------------- | --------- | ----------------------------------------------------- |
+| `EXPO_PUBLIC_API_BASE_URL`    | las dos   | URL **HTTPS** de la API, terminada en `/api/v1`       |
+| `EXPO_PUBLIC_WEB_URL`         | las dos   | El sitio web público                                  |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | pasajeros | Clave de Google Maps restringida al paquete de la app |
+
+Para usar el cliente de desarrollo: `npx eas-cli@latest build -p android --profile development`,
+instala el APK y arranca Metro con `pnpm --filter @vtp/passenger-mobile exec expo start --dev-client`
+(o `pnpm tunnel:passenger` si el teléfono no ve tu red).
+
+Cuando termina, EAS muestra un enlace y un código QR: ábrelo en el teléfono, descarga el APK y
+permite instalar desde ese origen.
+
+`eas init` también escribe el id del proyecto en `app.json` (`extra.eas.projectId`). Sin él, la
+app **no** se registra para las notificaciones push; con él, lo hace al iniciar sesión (en una
+compilación propia, no en Expo Go). Si `eas init` dice que no puede modificar la configuración, copia
+el id a `app.json` a mano. Para que las notificaciones lleguen, la API debe usar
+`PUSH_DELIVERY=expo` ([notifications.md](../architecture/notifications.md)); en Android, las
+compilaciones propias necesitan además las credenciales de Firebase (FCM) cargadas en EAS.
+
+> Estos perfiles y el menú se probaron hasta donde se puede sin cuenta de Expo: la validación del
+> proyecto y de la sesión, y que el paquete JavaScript se arma. La primera compilación real en EAS
+> puede pedir ajustes (por ejemplo, la versión de Node de la imagen de compilación).
 
 ### En tu computadora (sin cuenta, más preparación)
 

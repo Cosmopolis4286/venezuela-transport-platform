@@ -5,7 +5,8 @@
 //
 //   node infrastructure/scripts/menu.mjs            # menu
 //   node infrastructure/scripts/menu.mjs setup      # or: pnpm menu setup
-//   … start | setup | update | dev | passenger | transport | all | seed | demo | accounts
+//   … start | setup | update | dev | passenger | transport | passenger-tunnel | transport-tunnel
+//     | all | build-passenger | build-transport | expo-check | seed | demo | accounts
 //     | admin <email> | stop | reset | status | check | e2e | repair
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -610,6 +611,79 @@ async function admin(email) {
   }
 }
 
+/** The two Expo apps: where they live, their Metro port and what the menu calls them. */
+const MOBILE_APPS = {
+  passenger: { dir: 'apps/passenger-mobile', port: 8081, title: 'app de pasajeros' },
+  transport: { dir: 'apps/transport-mobile', port: 8082, title: 'app de transportistas' },
+};
+
+/**
+ * An app with Expo's tunnel (ngrok): the phone does not need to be on the same network. Expo Go,
+ * the app that opens it, lacks some native modules; a development build has them all.
+ */
+function tunnel(key) {
+  const app = MOBILE_APPS[key];
+  return () => {
+    warn('Expo Go no trae todos los módulos nativos (por ejemplo, las notificaciones push).');
+    console.log(dim('  Para probarlos, compila la app con la opción build-' + key + '.'));
+    return serve(`${app.title} por túnel`, `tunnel:${key}`, [[app.port, 'Metro']]);
+  };
+}
+
+/**
+ * Builds an Android APK of an app in Expo's cloud (EAS Build, `preview` profile of its eas.json)
+ * to install on any phone. Needs a free Expo account and the app linked to an Expo project once.
+ */
+async function easBuild(key) {
+  const app = MOBILE_APPS[key];
+  await preflight({ docker: false });
+  if (needsInstall()) await install();
+  step(`Compilar la ${app.title} para Android (EAS Build, en la nube de Expo)`);
+  const config = JSON.parse(readFileSync(join(ROOT, app.dir, 'app.json'), 'utf8'));
+  if (!config.expo?.extra?.eas?.projectId) {
+    throw new StepError(
+      'Esta app todavía no está vinculada a un proyecto de Expo.',
+      `Una sola vez: cd ${app.dir} && npx eas-cli init (necesitas una cuenta gratis en expo.dev).`,
+    );
+  }
+  const eas = ['--yes', 'eas-cli@latest'];
+  if (!output('npx', [...eas, 'whoami'])) {
+    throw new StepError('No has iniciado sesión en Expo.', 'Ejecuta: npx eas-cli login');
+  }
+  console.log(
+    dim('  Las variables EXPO_PUBLIC_* del APK salen del entorno "preview" de EAS, no de tu .env.'),
+  );
+  // EAS asks questions (the signing key, for one): the menu lets go of the keyboard.
+  releaseInput();
+  if (
+    !run('npx', [...eas, 'build', '--platform', 'android', '--profile', 'preview'], {
+      cwd: join(ROOT, app.dir),
+    })
+  ) {
+    throw new StepError(
+      'La compilación no terminó (mira arriba).',
+      'Guía de compilaciones: docs/development/android-testing.md',
+    );
+  }
+  ok('Compilación lista: abre el enlace de arriba en el teléfono para instalarla.');
+}
+
+/** Which Expo packages of each app are out of step with its Expo version (asks before fixing). */
+async function expoCheck() {
+  await preflight({ docker: false });
+  if (needsInstall()) await install();
+  releaseInput();
+  for (const app of Object.values(MOBILE_APPS)) {
+    step(`Versiones de Expo en la ${app.title}`);
+    if (!run('pnpm', ['exec', 'expo', 'install', '--check'], { cwd: join(ROOT, app.dir) })) {
+      warn('No se pudo revisar (¿sin conexión?) o quedaron paquetes sin arreglar.');
+    }
+  }
+  console.log(
+    dim('  Si arreglaste alguno, revisa y sube el cambio de package.json y pnpm-lock.yaml.'),
+  );
+}
+
 async function status() {
   step('Estado');
   const local = localNode();
@@ -756,6 +830,16 @@ const OPTIONS = [
     () => serve('App de transportistas', 'dev:transport', [[8082, 'Metro']]),
   ],
   [
+    'passenger-tunnel',
+    'App de pasajeros por túnel (el teléfono no necesita tu red)',
+    tunnel('passenger'),
+  ],
+  [
+    'transport-tunnel',
+    'App de transportistas por túnel (el teléfono no necesita tu red)',
+    tunnel('transport'),
+  ],
+  [
     'all',
     'Todo junto (API, web y las dos apps)',
     () =>
@@ -777,6 +861,18 @@ const OPTIONS = [
   ['admin', 'Hacer administradora una cuenta', () => admin()],
   ['stop', 'Detener la base de datos (se conservan los datos)', stop],
   ['reset', 'Borrar los datos locales y empezar de cero', reset],
+  'Apps en el teléfono',
+  [
+    'build-passenger',
+    'Compilar la app de pasajeros para Android (APK de prueba, EAS)',
+    () => easBuild('passenger'),
+  ],
+  [
+    'build-transport',
+    'Compilar la app de transportistas para Android (APK de prueba, EAS)',
+    () => easBuild('transport'),
+  ],
+  ['expo-check', 'Revisar las versiones de Expo de las apps', expoCheck],
   'Revisar y reparar',
   ['status', 'Ver el estado (Node, Docker, base de datos, servidores)', status],
   ['check', 'Verificar el código (pnpm check)', check],

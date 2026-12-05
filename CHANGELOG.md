@@ -17,7 +17,11 @@ pull request.
   (**Tarifas oficiales** en `/admin`); la búsqueda de la app y de la web la muestra junto al precio
   y marca a la línea que cobra más, el portal de la empresa se lo avisa en su ruta y el admin ve la
   lista de las que superan la tarifa. No bloquea ventas. Migración `0056`.
-
+- **Empaquetar las apps**: cada app trae su `eas.json` (perfiles `development`, `preview` y
+  `production`, con los entornos de EAS) y el nombre de paquete `ve.vtp.pasajeros` /
+  `ve.vtp.transportistas`. El menú agrega apps por túnel, compilar el APK de prueba de cada app
+  (valida la sesión de Expo y el proyecto) y revisar las versiones de Expo. La guía
+  `android-testing.md` explica las variables de EAS y que Expo Go no trae push.
 - **Reportar un problema** (ADR-059): desde su reserva pagada, el pasajero reporta que le cobraron
   de más, no completaron la ruta o la salida no ocurrió; la empresa lo ve en **Problemas
   reportados** (portal) y lo responde; la plataforma ve en Métricas cuántos tiene cada empresa.
