@@ -1,10 +1,23 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { OperatingZone } from '@vtp/shared-types';
+import type { OfficialFare, OfficialFareViolation, OperatingZone } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
-import { OperatingZoneDto, UpdateOperatingZoneDto } from './network.dto.js';
+import { OperatingZoneDto, SetOfficialFareDto, UpdateOperatingZoneDto } from './network.dto.js';
+import { OfficialFaresService } from './official-fares.service.js';
 import { ZonesService } from './zones.service.js';
 
 /** Cities and regions where the platform sells (or will soon). */
@@ -52,5 +65,46 @@ export class AdminZonesController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<OperatingZone> {
     return this.zones.update(zoneId, body, auth, meta);
+  }
+}
+
+/** Official fares (ADR-060): platform staff set the municipality's fare of each stretch. */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('zones.manage')
+@Controller({ path: 'admin/official-fares', version: '1' })
+export class AdminOfficialFaresController {
+  constructor(private readonly fares: OfficialFaresService) {}
+
+  @Get()
+  @RequirePlatformPermission('network.view')
+  list(): Promise<OfficialFare[]> {
+    return this.fares.list();
+  }
+
+  /** Lines charging more than the official fare right now. */
+  @Get('above')
+  @RequirePlatformPermission('network.view')
+  above(): Promise<OfficialFareViolation[]> {
+    return this.fares.above();
+  }
+
+  @Put()
+  set(
+    @Body() body: SetOfficialFareDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<OfficialFare> {
+    return this.fares.set(body, auth, meta);
+  }
+
+  @Delete(':fareId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(
+    @Param('fareId', ParseUUIDPipe) fareId: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.fares.remove(fareId, auth, meta);
   }
 }

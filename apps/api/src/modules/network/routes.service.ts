@@ -34,6 +34,7 @@ import {
   type RouteScheduleRow,
 } from './network.schema.js';
 import { isCalendarDate } from './departures.js';
+import { OfficialFaresService } from './official-fares.service.js';
 import { toSummary } from './stops.service.js';
 
 const MAX_SCHEDULES_PER_ROUTE = 100;
@@ -57,6 +58,7 @@ export class RoutesService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly fleet: FleetService,
+    private readonly officialFares: OfficialFaresService,
   ) {}
 
   async list(organizationId: string): Promise<RouteSummary[]> {
@@ -548,6 +550,7 @@ export class RoutesService {
             sequence.get(a.fromStopId)! - sequence.get(b.fromStopId)! ||
             sequence.get(a.toStopId)! - sequence.get(b.toStopId)!,
         ),
+      officialFares: await this.officialFares.forRoute(row.mode, fares),
       schedules: schedules.map(toSchedule),
       createdAt: row.createdAt.toISOString(),
     };

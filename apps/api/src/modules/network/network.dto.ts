@@ -26,6 +26,7 @@ import {
   type StopInput,
   type StopKind,
   type TransportMode,
+  type SetOfficialFareRequest,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
 import {
@@ -385,4 +386,28 @@ export class NearbyStopsQueryDto {
   @IsOptional()
   @IsIn(STOP_KINDS)
   kind?: StopKind;
+}
+
+/** The official fare of a stretch and vehicle type, in US$ (ADR-060). */
+export class SetOfficialFareDto implements SetOfficialFareRequest {
+  @ApiProperty({ type: [String], description: 'The two ends of the stretch (either order)' })
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(2)
+  @IsUUID('all', { each: true })
+  stopIds!: [string, string];
+
+  @ApiProperty({ enum: TRANSPORT_MODES })
+  @IsIn(TRANSPORT_MODES)
+  mode!: TransportMode;
+
+  @ApiProperty({ example: '2.30', description: 'US$' })
+  @Matches(AMOUNT, { message: 'amount must be a positive decimal with up to 2 decimals' })
+  amount!: string;
+
+  @ApiPropertyOptional({ example: 'Ordenanza de la alcaldía, noviembre 2026' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  note?: string;
 }

@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { Departure, TransportMode } from '@vtp/shared-types';
+import { aboveOfficial, fareInUsd, type Departure, type TransportMode } from '@vtp/shared-types';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -16,6 +16,7 @@ import {
 } from './departures.js';
 import { commissionFor } from '../settlements/ledger.js';
 import { routeFares, routes, routeSchedules, routeStops } from './network.schema.js';
+import { OfficialFaresService } from './official-fares.service.js';
 import { serviceNoticeOf } from './routes.service.js';
 import { StopsService } from './stops.service.js';
 
@@ -27,6 +28,7 @@ export class SearchService {
   constructor(
     private readonly database: DatabaseService,
     private readonly stops: StopsService,
+    private readonly officialFares: OfficialFaresService,
   ) {}
 
   /**
@@ -123,6 +125,9 @@ export class SearchService {
           )
       ).map((t) => `${t.scheduleId}:${t.serviceDate}`),
     );
+    // The official fare of this stretch per vehicle type, and the BCV rate to compare (ADR-060).
+    const official = await this.officialFares.amountsFor(from, to);
+    const rate = official.size ? await this.officialFares.vesPerUsd() : null;
     // The service fee each operator's passengers pay on top of the fare here (ADR-029).
     const feeRates = new Map<string, string>();
     for (const operatorId of new Set(rows.map((row) => row.operator.id))) {
@@ -152,6 +157,14 @@ export class SearchService {
           fare: row.fare?.amount && row.fare.currency ? (row.fare as Departure['fare']) : null,
           doorPickupSurcharge: row.doorPickupSurcharge,
           serviceNotice: serviceNoticeOf(row),
+          officialFare: official.get(row.mode) ?? null,
+          aboveOfficialFare:
+            row.fare?.amount && row.fare.currency && official.has(row.mode)
+              ? aboveOfficial(
+                  fareInUsd(row.fare.amount, row.fare.currency, rate),
+                  official.get(row.mode)!,
+                )
+              : false,
           serviceFeeRate: feeRates.get(row.operator.id)!,
           headwayMinutes: row.schedule.headwayMinutes,
           lastDepartsAt: trip.lastDepartsAt,

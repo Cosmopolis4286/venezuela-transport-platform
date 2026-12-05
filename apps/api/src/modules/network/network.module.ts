@@ -9,7 +9,12 @@ import { SearchController } from './search.controller.js';
 import { SearchService } from './search.service.js';
 import { AdminStopsController, StopsController } from './stops.controller.js';
 import { StopsService } from './stops.service.js';
-import { AdminZonesController, ZonesController } from './zones.controller.js';
+import {
+  AdminOfficialFaresController,
+  AdminZonesController,
+  ZonesController,
+} from './zones.controller.js';
+import { OfficialFaresService } from './official-fares.service.js';
 import { ZonesService } from './zones.service.js';
 
 /**
@@ -23,10 +28,11 @@ import { ZonesService } from './zones.service.js';
     AdminStopsController,
     ZonesController,
     AdminZonesController,
+    AdminOfficialFaresController,
     RoutesController,
     SearchController,
   ],
-  providers: [StopsService, ZonesService, RoutesService, SearchService],
+  providers: [StopsService, ZonesService, RoutesService, SearchService, OfficialFaresService],
   exports: [StopsService],
 })
 export class NetworkModule {}

@@ -39,7 +39,9 @@ En la página de la organización:
 2. **Rutas → Nueva ruta**: nombre y paradas en orden, con los minutos desde el origen. Las paradas
    salen del catálogo de VTP; si falta un terminal, pídeselo a la administración.
    Si la ruta es de motos o de carros, elige el **tipo de vehículo** al crearla.
-3. **Tarifas** por tramo (US$ o Bs.).
+3. **Tarifas** por tramo (US$ o Bs.). Si VTP tiene cargada la **tarifa oficial** de un tramo, la ves
+   al lado de tu precio y se te avisa si lo superas; los pasajeros también ven la oficial y se marca
+   a la línea que cobra más (no se bloquea la venta).
 4. **Horarios**: hora de salida, días de la semana, vigencia, clase de servicio y mapa de puestos.
    En rutas **urbanas o suburbanas** puedes poner una **frecuencia** (por ejemplo, cada 15
    minutos) y la **última salida**: se vende un **boleto abierto** para el día, válido en

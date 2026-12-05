@@ -212,3 +212,32 @@ export type RouteRow = typeof routes.$inferSelect;
 export type RouteStopRow = typeof routeStops.$inferSelect;
 export type RouteFareRow = typeof routeFares.$inferSelect;
 export type RouteScheduleRow = typeof routeSchedules.$inferSelect;
+
+/**
+ * The official fare of a stretch for a vehicle type, in US$ (ADR-060). The stops are stored in a
+ * fixed order (`stopAId` < `stopBId`): it applies in both directions.
+ */
+export const officialFares = pgTable(
+  'official_fares',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    stopAId: uuid()
+      .notNull()
+      .references(() => stops.id, { onDelete: 'restrict' }),
+    stopBId: uuid()
+      .notNull()
+      .references(() => stops.id, { onDelete: 'restrict' }),
+    mode: transportMode().notNull(),
+    amount: numeric({ precision: 12, scale: 2 }).notNull(),
+    note: text(),
+    updatedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('official_fares_stretch_key').on(t.stopAId, t.stopBId, t.mode),
+    check('official_fares_stops_check', sql`${t.stopAId} < ${t.stopBId}`),
+    check('official_fares_amount_check', sql`${t.amount} > 0`),
+  ],
+);
+
+export type OfficialFareRow = typeof officialFares.$inferSelect;

@@ -78,6 +78,8 @@ factura se emita; después la reserva muestra su número, número de control y f
 - Al abordar, muestra el **código QR** de cada pasajero. Si no puedes mostrarlo, dile al conductor
   el **PIN de 4 dígitos** que aparece debajo del QR (o el inspector puede escribir el código de
   reserva y el puesto).
+- En los resultados, si VTP conoce la **tarifa oficial** del tramo, la ves debajo del precio; si
+  una línea cobra más que la oficial, te lo marcamos. Puedes elegir otra salida.
 - Si la línea avisa que una ruta **no está funcionando** (sin gasolina, vía dañada…), la ves en
   los resultados y no puedes reservarla; si ya tenías boleto, te llega un mensaje antes de ir a la
   parada.

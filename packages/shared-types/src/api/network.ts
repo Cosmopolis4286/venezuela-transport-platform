@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, INTL_LOCALES, type Locale } from '../i18n/locales.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { Organization, OrganizationType } from './organizations.js';
+import type { RouteOfficialFare } from './official-fares.js';
 
 /**
  * The transport network: stops (terminals and roadside stops) curated by the platform, and the
@@ -258,6 +259,8 @@ export interface Route {
   /** Its drivers may publish departures themselves with "Voy saliendo" (ADR-056). */
   driverDepartures: boolean;
   serviceNotice: ServiceNotice | null;
+  /** The official fare (US$) of each stretch the route prices that has one (ADR-060). */
+  officialFares: RouteOfficialFare[];
   stops: RouteStop[];
   fares: Fare[];
   schedules: Schedule[];
@@ -347,6 +350,10 @@ export interface Departure {
   doorPickupSurcharge: string | null;
   /** The line says this route is not running now (ADR-058): it cannot be booked. */
   serviceNotice: ServiceNotice | null;
+  /** The official fare (US$) of this stretch for this vehicle type; null when none (ADR-060). */
+  officialFare: string | null;
+  /** The line charges more than the official fare (compared in US$ at the BCV rate). */
+  aboveOfficialFare: boolean;
   /** Platform service fee (percentage, e.g. "15.00") charged on top of the fare (ADR-029). */
   serviceFeeRate: string;
   /**

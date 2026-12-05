@@ -70,6 +70,15 @@ Agrega los terminales y paradas que usan las rutas (nombre, ciudad, estado y, si
 ubicación). La zona se asigna sola por la ubicación; se puede elegir o cambiar a mano. Desactivar una parada la saca de las búsquedas nuevas, sin romper las rutas que ya la
 usan.
 
+## Tarifas oficiales (`/admin/official-fares`, solo administradores)
+
+La tarifa que fija la alcaldía para cada tramo (ADR-060): elige las dos paradas (sirve en los dos
+sentidos), el tipo de vehículo y la tarifa **en dólares**, y una nota de dónde sale (ordenanza,
+fecha). Volver a guardar el mismo tramo y vehículo la cambia. Los pasajeros la ven junto al precio de
+cada línea y se marca a la que cobra más; abajo ves **Líneas que cobran más** (los precios en
+bolívares se comparan con la tasa del BCV de hoy). No bloquea ninguna venta: si una línea la supera,
+escríbele a la empresa. Cuando la alcaldía ajuste la tarifa (cada mes), actualízala aquí.
+
 ## Zonas operativas (`/admin/zones`, solo administradores)
 
 Cada ciudad o región donde opera la plataforma. Para abrir una ciudad nueva:
