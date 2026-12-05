@@ -10,7 +10,7 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
 import { auditEvents } from '../audit/audit.schema.js';
-import { bookingPassengers, bookings } from '../bookings/bookings.schema.js';
+import { bookingPassengers, bookings, problemReports } from '../bookings/bookings.schema.js';
 import { otpChallenges, sessions, users } from '../identity/identity.schema.js';
 import { notifications } from '../notifications/notifications.schema.js';
 import {
@@ -45,6 +45,8 @@ export const RETENTION = {
   whatsappChatsDays: 365,
   /** Where a passenger was picked up at the door (ADR-054): only needed for the trip. */
   pickupDays: 30,
+  /** What a passenger wrote in a problem report (ADR-059); the report itself stays for the counts. */
+  problemCommentsYears: 2,
 } as const;
 
 export interface RetentionResult {
@@ -60,6 +62,7 @@ export interface RetentionResult {
   whatsappMessages: number;
   whatsappChats: number;
   pickups: number;
+  problemComments: number;
 }
 
 /**
@@ -171,6 +174,18 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       )
       .returning({ id: bookings.id });
 
+    // What passengers wrote in problem reports goes after two years (ADR-059).
+    const problems = await db
+      .update(problemReports)
+      .set({ comment: null })
+      .where(
+        and(
+          lt(problemReports.createdAt, yearsAgo(RETENTION.problemCommentsYears)),
+          isNotNull(problemReports.comment),
+        ),
+      )
+      .returning({ id: problemReports.id });
+
     const { applications: erased, files } = await this.eraseKyc(yearsAgo(RETENTION.kycYears));
 
     const guests = await db
@@ -207,6 +222,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       whatsappMessages: chatMessages.length,
       whatsappChats: chats.length,
       pickups: pickups.length,
+      problemComments: problems.length,
     };
   }
 

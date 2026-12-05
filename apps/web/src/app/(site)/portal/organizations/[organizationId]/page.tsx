@@ -115,6 +115,22 @@ async function Organization({
           </div>
         </Card>
       ) : null}
+      {runsRoutes(organization.type) && permissions.includes('bookings.view') ? (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Problemas reportados</CardTitle>
+              <CardDescription>
+                Lo que los pasajeros cuentan de sus viajes (cobros de más, rutas incompletas…) y tu
+                respuesta.
+              </CardDescription>
+            </div>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/portal/organizations/${organization.id}/problems`}>Ver problemas</Link>
+            </Button>
+          </div>
+        </Card>
+      ) : null}
       {organization.type === 'taxi_line' || organization.type === 'moto_line' ? (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">

@@ -19,6 +19,9 @@ import {
   type DriverRouteOption,
   type SetServiceNoticeResult,
   type DriverTrip,
+  type MyProblemReport,
+  type PlatformMetrics,
+  type ProblemReport,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
@@ -516,6 +519,92 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
           ).body as TripAvailability
         ).bookable,
       ).toBe(true);
+
+      // --- "Reportar un problema" (ADR-059): the passenger reports, the line answers.
+      const reportPath = `/api/v1/me/bookings/${paid.id}/problem-report`;
+      const reportIt = (body: object, auth = passenger.auth) =>
+        http().post(reportPath).set('Authorization', auth).send(body);
+      const original = await db
+        .select({ departsAt: bookings.departsAt, arrivesAt: bookings.arrivesAt })
+        .from(bookings)
+        .where(eq(bookings.id, paid.id));
+      await reportIt({ kind: 'overcharged' }, owner.auth).expect(404);
+      await reportIt({ kind: 'other' }).expect(400);
+      await reportIt({ kind: 'nope' }).expect(400);
+      // Before the departure, and after the 7-day window, it is refused.
+      await db
+        .update(bookings)
+        .set({ departsAt: new Date(Date.now() + 86_400_000) })
+        .where(eq(bookings.id, paid.id));
+      expect((await reportIt({ kind: 'overcharged' }).expect(409)).body.error.reason).toBe(
+        'PROBLEM_TOO_EARLY',
+      );
+      await db
+        .update(bookings)
+        .set({
+          departsAt: new Date(Date.now() - 9 * 86_400_000),
+          arrivesAt: new Date(Date.now() - 8 * 86_400_000),
+        })
+        .where(eq(bookings.id, paid.id));
+      expect((await reportIt({ kind: 'overcharged' }).expect(409)).body.error.reason).toBe(
+        'PROBLEM_WINDOW_CLOSED',
+      );
+      await db.update(bookings).set(original[0]!).where(eq(bookings.id, paid.id));
+      await http().get(reportPath).set('Authorization', passenger.auth).expect(200).expect({});
+      const filed = (
+        await reportIt({
+          kind: 'overcharged',
+          comment: 'Me cobraron 3 y la tarifa es 0.50',
+        }).expect(201)
+      ).body as MyProblemReport;
+      expect(filed).toMatchObject({ kind: 'overcharged', status: 'open', resolution: null });
+      expect((await reportIt({ kind: 'incomplete_route' }).expect(409)).body.error.reason).toBe(
+        'PROBLEM_ALREADY_REPORTED',
+      );
+      // The line (bookings.view) reads it; a driver cannot, nor answer it.
+      const problems = (status = 'open') =>
+        http()
+          .get(`${org}/problem-reports?status=${status}`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+          .then((res) => res.body as ProblemReport[]);
+      await http().get(`${org}/problem-reports`).set('Authorization', driver.auth).expect(403);
+      const [open] = await problems();
+      expect(open).toMatchObject({
+        id: filed.id,
+        bookingCode: paid.code,
+        kind: 'overcharged',
+        comment: 'Me cobraron 3 y la tarifa es 0.50',
+        route: { id: route.id },
+      });
+      // The platform sees the count per company.
+      const metrics = (
+        await http().get('/api/v1/admin/metrics').set('Authorization', admin.auth).expect(200)
+      ).body as PlatformMetrics;
+      expect(metrics.problemReports.open).toBeGreaterThanOrEqual(1);
+      expect(
+        metrics.problemReports.byOrganization.find((o) => o.organization.id === organization.id),
+      ).toMatchObject({ opened: 1, open: 1 });
+      const answer = (resolution: string, auth = owner.auth) =>
+        http()
+          .post(`${org}/problem-reports/${filed.id}/resolve`)
+          .set('Authorization', auth)
+          .send({ resolution });
+      await answer('Hablamos con el conductor', driver.auth).expect(403);
+      await answer('ok').expect(400);
+      const answered = (
+        await answer('Hablamos con el conductor y te devolvemos la diferencia').expect(200)
+      ).body as MyProblemReport;
+      expect(answered).toMatchObject({ status: 'resolved' });
+      expect((await answer('Otra vez más').expect(409)).body.error.reason).toBe('RELOAD_AND_RETRY');
+      expect(await problems()).toEqual([]);
+      expect((await problems('resolved')).map((r) => r.id)).toEqual([filed.id]);
+      expect(
+        (await http().get(reportPath).set('Authorization', passenger.auth).expect(200)).body,
+      ).toMatchObject({
+        status: 'resolved',
+        resolution: 'Hablamos con el conductor y te devolvemos la diferencia',
+      });
     },
   );
 });

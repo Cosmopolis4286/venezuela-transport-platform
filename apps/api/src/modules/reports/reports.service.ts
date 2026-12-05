@@ -11,6 +11,7 @@ import {
   ORGANIZATION_TYPES,
   type OrganizationType,
   type PlatformMetrics,
+  type ProblemReportMetrics,
   type SalesFigures,
   type SalesReport,
   type TripPackMetrics,
@@ -18,6 +19,8 @@ import {
 import {
   and,
   asc,
+  count,
+  desc,
   eq,
   gt,
   gte,
@@ -33,7 +36,7 @@ import {
 } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { bookingPassengers, bookings, trips } from '../bookings/bookings.schema.js';
+import { bookingPassengers, bookings, problemReports, trips } from '../bookings/bookings.schema.js';
 import { cashSales } from '../cash-sales/cash-sales.schema.js';
 import { totals as cashTotals } from '../cash-sales/cash-sales.service.js';
 import { users } from '../identity/identity.schema.js';
@@ -372,6 +375,43 @@ export class ReportsService {
       ) as Record<OrganizationType, number>,
       taxiRides: taxi ?? { requested: 0, completed: 0, cancelledOrExpired: 0 },
       tripPacks: await this.tripPacks(range),
+      problemReports: await this.problemReports(range),
+    };
+  }
+
+  /** Passengers' problem reports (ADR-059): opened in the range, open now, and by company. */
+  private async problemReports(range: ReportRange): Promise<ProblemReportMetrics> {
+    const db = this.database.db;
+    const [{ open } = { open: 0 }] = await db
+      .select({ open: count() })
+      .from(problemReports)
+      .where(eq(problemReports.status, 'open'));
+    const rows = await db
+      .select({
+        id: organizations.id,
+        name: organizations.legalName,
+        tradeName: organizations.tradeName,
+        opened: count(),
+        open: sql<number>`count(*) filter (where ${problemReports.status} = 'open')`.mapWith(
+          Number,
+        ),
+      })
+      .from(problemReports)
+      .innerJoin(organizations, eq(organizations.id, problemReports.organizationId))
+      .where(
+        and(gte(problemReports.createdAt, range.start), lt(problemReports.createdAt, range.end)),
+      )
+      .groupBy(organizations.id, organizations.legalName, organizations.tradeName)
+      .orderBy(desc(count()))
+      .limit(10);
+    return {
+      opened: rows.reduce((total, r) => total + r.opened, 0),
+      open,
+      byOrganization: rows.map((r) => ({
+        organization: { id: r.id, name: r.tradeName ?? r.name },
+        opened: r.opened,
+        open: r.open,
+      })),
     };
   }
 }

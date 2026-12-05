@@ -4,7 +4,7 @@ import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
 import { AuditService } from '../audit/audit.service.js';
-import { bookingPassengers, bookings } from '../bookings/bookings.schema.js';
+import { bookingPassengers, bookings, problemReports } from '../bookings/bookings.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import { pushDevices } from '../notifications/notifications.schema.js';
 import { driverPhotos } from '../onboarding/onboarding.schema.js';
@@ -167,6 +167,11 @@ export class AccountDeletionService {
           pickupLongitude: null,
         })
         .where(eq(bookings.userId, userId));
+      // What the passenger wrote in a problem report (ADR-059); the report stays for the counts.
+      await tx
+        .update(problemReports)
+        .set({ comment: null })
+        .where(eq(problemReports.userId, userId));
       await tx.delete(memberships).where(eq(memberships.userId, userId));
       // An independent driver's vehicles (ADR-039) stop running and are no longer tied to them.
       await tx
