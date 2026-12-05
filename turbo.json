@@ -15,6 +15,11 @@
       "cache": false,
       "persistent": true
     },
+    "tunnel": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
     "lint": {
       "dependsOn": ["^build"]
     },
