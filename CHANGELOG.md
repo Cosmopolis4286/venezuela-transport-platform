@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Tarifa oficial** (ADR-060): el administrador carga la tarifa oficial de cada tramo en dólares
+  (**Tarifas oficiales** en `/admin`); la búsqueda de la app y de la web la muestra junto al precio
+  y marca a la línea que cobra más, el portal de la empresa se lo avisa en su ruta y el admin ve la
+  lista de las que superan la tarifa. No bloquea ventas. Migración `0056`.
+
 - **Reportar un problema** (ADR-059): desde su reserva pagada, el pasajero reporta que le cobraron
   de más, no completaron la ruta o la salida no ocurrió; la empresa lo ve en **Problemas
   reportados** (portal) y lo responde; la plataforma ve en Métricas cuántos tiene cada empresa.

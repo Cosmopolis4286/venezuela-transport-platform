@@ -22,6 +22,8 @@ import {
   type MyProblemReport,
   type PlatformMetrics,
   type ProblemReport,
+  type OfficialFare,
+  type OfficialFareViolation,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
@@ -605,6 +607,67 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
         status: 'resolved',
         resolution: 'Hablamos con el conductor y te devolvemos la diferencia',
       });
+
+      // --- Official fare (ADR-060): platform staff set it, the search and the line's page compare.
+      const officialPath = '/api/v1/admin/official-fares';
+      const setOfficial = (amount: string, stopIds = [turmero.id, centro.id], auth = admin.auth) =>
+        http()
+          .put(officialPath)
+          .set('Authorization', auth)
+          .send({ stopIds, mode: route.mode, amount, note: 'Ordenanza de la alcaldía' });
+      await setOfficial('0.40', undefined, owner.auth).expect(403);
+      await setOfficial('0.40', [centro.id, centro.id]).expect(400);
+      await setOfficial('0', undefined).expect(400);
+      const official = (await setOfficial('0.40').expect(200)).body as OfficialFare;
+      expect(official).toMatchObject({ amount: '0.40', mode: route.mode });
+      // The same stretch in the other order updates it instead of adding another one.
+      expect(
+        ((await setOfficial('0.45', [centro.id, turmero.id]).expect(200)).body as OfficialFare).id,
+      ).toBe(official.id);
+      const listed = (await http().get(officialPath).set('Authorization', admin.auth).expect(200))
+        .body as OfficialFare[];
+      expect(listed.filter((f) => f.id === official.id)).toHaveLength(1);
+      const departureNow = async () =>
+        (
+          (
+            await http()
+              .get(`/api/v1/search/departures?from=${centro.id}&to=${turmero.id}&date=${today}`)
+              .expect(200)
+          ).body as Departure[]
+        ).find((d) => d.scheduleId === scheduleId)!;
+      // The line charges 0.50, above the official 0.45 (rounding of a cent aside).
+      expect(await departureNow()).toMatchObject({ officialFare: '0.45', aboveOfficialFare: true });
+      const routeNow = async () =>
+        (await http().get(`${org}/routes/${route.id}`).set('Authorization', owner.auth).expect(200))
+          .body as Route;
+      expect((await routeNow()).officialFares).toEqual([
+        { fromStopId: centro.id, toStopId: turmero.id, amount: '0.45', above: true },
+      ]);
+      const above = async () =>
+        (await http().get(`${officialPath}/above`).set('Authorization', admin.auth).expect(200))
+          .body as OfficialFareViolation[];
+      expect((await above()).find((v) => v.route.id === route.id)).toMatchObject({
+        fare: { amount: '0.50', currency: 'USD' },
+        fareUsd: '0.50',
+        officialAmount: '0.45',
+      });
+      // At or one cent over the official fare is not "above"; with no official fare, nothing shows.
+      await setOfficial('0.50').expect(200);
+      expect(await departureNow()).toMatchObject({
+        officialFare: '0.50',
+        aboveOfficialFare: false,
+      });
+      expect((await above()).some((v) => v.route.id === route.id)).toBe(false);
+      await http()
+        .delete(`${officialPath}/${official.id}`)
+        .set('Authorization', owner.auth)
+        .expect(403);
+      await http()
+        .delete(`${officialPath}/${official.id}`)
+        .set('Authorization', admin.auth)
+        .expect(204);
+      expect(await departureNow()).toMatchObject({ officialFare: null, aboveOfficialFare: false });
+      expect((await routeNow()).officialFares).toEqual([]);
     },
   );
 });

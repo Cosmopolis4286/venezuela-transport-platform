@@ -1155,3 +1155,29 @@ diferencia, hablar con el conductor) y la plataforma no reembolsa por este medio
 empresa al llegar un reporte (lo ve en el portal), ni suspensión automática de conductores. El
 comentario del pasajero es un dato personal: se borra a los 2 años y al borrar la cuenta; el
 reporte (tipo, estado, respuesta) se conserva para las cuentas.
+
+## ADR-060: Tarifa oficial por tramo: se muestra y avisa, no bloquea
+
+**Decisión** (del dueño del producto). El personal de la plataforma (administradores,
+`zones.manage`) carga la **tarifa oficial** de cada tramo (dos paradas, en los dos sentidos) y tipo
+de vehículo, en **dólares** (`official_fares`, `PUT /admin/official-fares`, con una nota de dónde
+sale, p. ej. la ordenanza de la alcaldía). Con ella:
+
+- la búsqueda muestra la tarifa oficial junto al precio de cada línea (`Departure.officialFare`)
+  y marca a la que cobra más (`aboveOfficialFare`), en la app, en la web pública y en los tres
+  idiomas;
+- el portal de la empresa muestra al lado de cada precio de la ruta la tarifa oficial y avisa si
+  el precio la supera (`Route.officialFares`);
+- el admin ve la lista de rutas activas que cobran más (`GET /admin/official-fares/above`).
+
+El precio de una línea se compara en dólares: los precios en bolívares se dividen entre la tasa
+del BCV de hoy (ADR-048); sin tasa reciente no se compara. Una diferencia de un centavo por
+redondeo no cuenta como «por encima». El recargo de la recogida en la puerta (ADR-054) **no** cuenta:
+solo se compara la tarifa del tramo.
+
+**Por qué.** En Casacoima el pasaje sube cada mes y abundan los cobros por encima de lo legal; el
+pasajero necesita saber cuál es la tarifa y la plataforma, qué líneas la superan.
+
+**Compromisos.** Solo informa: la venta no se bloquea (la empresa puede tener costos que la
+alcaldía no reconoció; bloquear sería una decisión de política). La plataforma carga las tarifas a
+mano: no hay fuente oficial que consultar. Un tramo sin tarifa oficial no se marca nunca.

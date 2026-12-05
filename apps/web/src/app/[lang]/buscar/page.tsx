@@ -204,6 +204,16 @@ async function DepartureCard({ departure }: { departure: Departure }) {
                 {t.results.serviceFee(Number(departure.serviceFeeRate).toLocaleString(locale))}
               </span>
             ) : null}
+            {departure.officialFare ? (
+              <span className="block text-xs font-normal text-muted-foreground">
+                {t.results.officialFare(formatMoney(departure.officialFare, 'USD', locale))}
+              </span>
+            ) : null}
+            {departure.aboveOfficialFare ? (
+              <span className="block text-xs font-medium text-destructive">
+                {t.results.aboveOfficial}
+              </span>
+            ) : null}
           </>
         ) : (
           <span className="text-sm font-normal text-muted-foreground">

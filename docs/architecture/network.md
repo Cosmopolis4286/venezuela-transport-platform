@@ -120,6 +120,8 @@ primera reserva, a partir del mismo cálculo ([bookings.md](bookings.md)).
 | `PUT …/routes/:routeId/fares`                                        | `routes.manage`                          |
 | `POST …/routes/:routeId/schedules`, `PATCH`/`DELETE …/schedules/:id` | `routes.manage`                          |
 | `GET /search/departures?from=&to=&date=`                             | Público                                  |
+| `GET /admin/official-fares`, `GET …/above`                           | Revisor o administrador de la plataforma |
+| `PUT /admin/official-fares`, `DELETE /admin/official-fares/:fareId`  | Administrador de la plataforma (ADR-060) |
 
 Eventos de auditoría: `zone.created`, `zone.updated`, `stop.created`, `stop.updated`, `route.created`, `route.updated`,
 `route.deleted`, `route.status_changed`, `route.fares_replaced`, `route.schedule_created`,

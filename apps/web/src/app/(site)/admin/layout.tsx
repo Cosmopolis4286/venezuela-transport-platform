@@ -34,6 +34,7 @@ const SECTIONS: [href: string, label: string, permission: PlatformPermission][] 
   ['/admin/taxi', 'Taxis por WhatsApp', 'taxi.assist'],
   ['/admin/safety', 'Emergencias', 'safety.manage'],
   ['/admin/zones', 'Zonas', 'zones.manage'],
+  ['/admin/official-fares', 'Tarifas oficiales', 'zones.manage'],
   ['/admin/payments', 'Pagos', 'finance.manage'],
   ['/admin/settlements', 'Liquidaciones', 'finance.manage'],
   ['/admin/refunds', 'Reembolsos', 'finance.manage'],

@@ -148,6 +148,14 @@ function DepartureCard({ departure }: { departure: Departure }) {
       {departure.fare && Number(departure.serviceFeeRate) > 0 ? (
         <Body muted>{t.fees.plus(rateText(departure.serviceFeeRate))}</Body>
       ) : null}
+      {departure.officialFare ? (
+        <Body muted>
+          {t.results.officialFare(formatMoney(departure.officialFare, 'USD', locale))}
+        </Body>
+      ) : null}
+      {departure.aboveOfficialFare ? (
+        <Banner tone="warning">{t.results.aboveOfficial}</Banner>
+      ) : null}
       {departure.fare && departure.seatsAvailable > 0 ? (
         <Button
           variant="secondary"

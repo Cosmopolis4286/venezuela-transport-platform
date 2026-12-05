@@ -60,6 +60,8 @@ const es = {
     none: 'No hay salidas publicadas para ese día. Prueba con otra fecha o una terminal cercana.',
     seatsFree: (free: number, total: number) => `${free} de ${total} libres`,
     priceAtCounter: 'Precio en taquilla',
+    officialFare: (amount: string) => `Tarifa oficial: ${amount}`,
+    aboveOfficial: 'Esta línea cobra más que la tarifa oficial.',
     chooseSeats: 'Elegir puestos',
     frequency: (minutes: number, first: string, last: string) =>
       `Cada ${minutes} min, de ${first} a ${last} · boleto abierto`,
@@ -487,6 +489,8 @@ const en: Messages = {
     none: 'No departures are published for that day. Try another date or a nearby terminal.',
     seatsFree: (free, total) => `${free} of ${total} available`,
     priceAtCounter: 'Price at the ticket office',
+    officialFare: (amount) => `Official fare: ${amount}`,
+    aboveOfficial: 'This line charges more than the official fare.',
     chooseSeats: 'Choose seats',
     frequency: (minutes, first, last) => `Every ${minutes} min, ${first} to ${last} · open ticket`,
     buyTickets: 'Buy tickets',
@@ -899,6 +903,8 @@ const ptBR: Messages = {
     none: 'Não há partidas publicadas para esse dia. Tente outra data ou um terminal próximo.',
     seatsFree: (free, total) => `${free} de ${total} livres`,
     priceAtCounter: 'Preço no guichê',
+    officialFare: (amount) => `Tarifa oficial: ${amount}`,
+    aboveOfficial: 'Esta linha cobra mais que a tarifa oficial.',
     chooseSeats: 'Escolher assentos',
     frequency: (minutes, first, last) =>
       `A cada ${minutes} min, das ${first} às ${last} · bilhete aberto`,

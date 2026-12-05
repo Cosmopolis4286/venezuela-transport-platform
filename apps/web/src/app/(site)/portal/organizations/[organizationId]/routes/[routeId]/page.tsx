@@ -312,6 +312,9 @@ function Fares({
   );
   const fareFor = (fromId: string, toId: string) =>
     route.fares.find((f) => f.fromStopId === fromId && f.toStopId === toId);
+  const officialFor = (fromId: string, toId: string) =>
+    route.officialFares.find((f) => f.fromStopId === fromId && f.toStopId === toId);
+  const aboveCount = route.officialFares.filter((f) => f.above).length;
 
   return (
     <Card>
@@ -320,6 +323,14 @@ function Fares({
         <CardDescription>
           Precio por pasajero entre cada par de paradas. Deja vacío lo que no vendes.
         </CardDescription>
+        {aboveCount ? (
+          <p role="status" className="text-sm font-medium text-destructive">
+            {aboveCount === 1
+              ? 'Un precio está por encima de la tarifa oficial'
+              : `${aboveCount} precios están por encima de la tarifa oficial`}
+            : los pasajeros lo ven marcado y VTP lo sabe.
+          </p>
+        ) : null}
       </div>
       <ActionForm action={saveFares} hidden={hidden}>
         <table className="w-full text-sm">
@@ -328,6 +339,7 @@ function Fares({
               <th className="py-2 font-normal">Desde</th>
               <th className="py-2 font-normal">Hasta</th>
               <th className="py-2 font-normal">Precio</th>
+              <th className="py-2 font-normal">Tarifa oficial</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -365,6 +377,21 @@ function Fares({
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}
+                  </td>
+                  <td className="py-2 pl-2">
+                    {(() => {
+                      const official = officialFor(from.id, to.id);
+                      return official ? (
+                        <span
+                          className={official.above ? 'font-medium text-destructive' : undefined}
+                        >
+                          US$ {official.amount}
+                          {official.above ? ' · tu precio la supera' : ''}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      );
+                    })()}
                   </td>
                 </tr>
               );
