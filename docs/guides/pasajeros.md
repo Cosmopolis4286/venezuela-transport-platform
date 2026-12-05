@@ -78,6 +78,9 @@ factura se emita; después la reserva muestra su número, número de control y f
 - Al abordar, muestra el **código QR** de cada pasajero. Si no puedes mostrarlo, dile al conductor
   el **PIN de 4 dígitos** que aparece debajo del QR (o el inspector puede escribir el código de
   reserva y el puesto).
+- Si la línea avisa que una ruta **no está funcionando** (sin gasolina, vía dañada…), la ves en
+  los resultados y no puedes reservarla; si ya tenías boleto, te llega un mensaje antes de ir a la
+  parada.
 - Cuando el carro llega a tu parada te llega el aviso **Tu carro llegó**: te espera 2 minutos.
 - En tu reserva pagada, **Tu conductor** muestra su foto, su nombre y la placa del carro en cuanto la
   empresa lo asigna: revisa que coincidan antes de subir. **Compartir mi viaje** manda los datos por

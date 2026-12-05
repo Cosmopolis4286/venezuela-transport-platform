@@ -3,7 +3,14 @@ import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { TripDriver, TripVehicle } from './dispatch.js';
 import type { IdentityDocumentType } from './onboarding.js';
 import type { LayoutSeat } from './fleet.js';
-import type { Currency, RouteScope, ServiceClass, StopSummary, TransportMode } from './network.js';
+import type {
+  Currency,
+  RouteScope,
+  ServiceClass,
+  ServiceNotice,
+  StopSummary,
+  TransportMode,
+} from './network.js';
 import type { Organization } from './organizations.js';
 import type { Payment } from './payments.js';
 import type { RefundTier } from './settlements.js';
@@ -59,6 +66,8 @@ export interface TripAvailability {
   acceptsTripPacks: boolean;
   /** Extra per passenger to be picked up at the door (ADR-054); null when not offered. */
   doorPickupSurcharge: string | null;
+  /** The line says this route is not running now (ADR-058): `bookable` is false. */
+  serviceNotice: ServiceNotice | null;
 }
 
 export interface PassengerInput {

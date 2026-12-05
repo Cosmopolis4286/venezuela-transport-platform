@@ -1,6 +1,6 @@
 import type { BookingStatus, Pickup, TripSummary } from './bookings.js';
 import type { FleetVehicle, VehicleDocumentStatus } from './fleet.js';
-import type { ServiceClass, StopSummary, TransportMode } from './network.js';
+import type { ServiceClass, ServiceNotice, StopSummary, TransportMode } from './network.js';
 import type { Organization } from './organizations.js';
 
 /** The vehicle and driver of a trip, as shown on trip lists. */
@@ -85,6 +85,22 @@ export interface MovePassengersResult {
   moved: number;
   /** Not moved: a passenger already boarded, or the new departure does not serve their stops. */
   skipped: { bookingCode: string; reason: 'boarded' | 'not_served' }[];
+}
+
+/**
+ * `POST /organizations/:id/dispatch/service-notice` (`operations.dispatch`): says a route is not
+ * running (`reason`) or that it runs again (`reason: null`) — ADR-058.
+ */
+export interface SetServiceNoticeRequest {
+  routeId: string;
+  /** Shown to passengers, 5 to 200 characters; null lifts the notice. */
+  reason: string | null;
+}
+
+export interface SetServiceNoticeResult {
+  serviceNotice: ServiceNotice | null;
+  /** Passengers with tickets on this route who were told (when a notice is set). */
+  notified: number;
 }
 
 export interface CancelDepartureResult {

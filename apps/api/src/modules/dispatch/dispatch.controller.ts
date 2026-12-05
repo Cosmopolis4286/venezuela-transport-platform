@@ -19,6 +19,7 @@ import type {
   DriverRouteOption,
   DriverTrip,
   MovePassengersResult,
+  SetServiceNoticeResult,
 } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -34,6 +35,7 @@ import {
   DispatchDateQueryDto,
   MovePassengersDto,
   PublishDepartureDto,
+  SetServiceNoticeDto,
   MarkTripDto,
 } from './dispatch.dto.js';
 import { DispatchService } from './dispatch.service.js';
@@ -66,6 +68,19 @@ export class DispatchController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<DispatchDeparture> {
     return this.dispatch.assign(access, body, auth, meta);
+  }
+
+  /** "Sin servicio" (ADR-058): a route is not running (or runs again). */
+  @Post('service-notice')
+  @RequireOrganizationAccess('operations.dispatch')
+  @HttpCode(HttpStatus.OK)
+  serviceNotice(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Body() body: SetServiceNoticeDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<SetServiceNoticeResult> {
+    return this.dispatch.setServiceNotice(access, body, auth, meta);
   }
 
   /** A backup car (ADR-055): moves passengers to another departure of the same route and day. */

@@ -1,5 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { RouteScope, StopSummary, TransportMode, TripAvailability } from '@vtp/shared-types';
+import type {
+  RouteScope,
+  ServiceNotice,
+  StopSummary,
+  TransportMode,
+  TripAvailability,
+} from '@vtp/shared-types';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
@@ -9,6 +15,7 @@ import {
   scheduleCapacity,
   type Occurrence,
 } from '../network/departures.js';
+import { serviceNoticeOf } from '../network/routes.service.js';
 import {
   routeFares,
   routes,
@@ -38,6 +45,8 @@ export interface DepartureContext {
     scope: RouteScope;
     /** Extra per passenger to be picked up at the door (ADR-054); null: not offered. */
     doorPickupSurcharge: string | null;
+    /** The line says the route is not running (ADR-058). */
+    serviceNotice: ServiceNotice | null;
   };
   operator: TripAvailability['operator'];
   from: StopSummary;
@@ -78,6 +87,8 @@ export class TripsService {
           mode: routes.mode,
           scope: routes.scope,
           doorPickupSurcharge: routes.doorPickupSurcharge,
+          serviceNoticeReason: routes.serviceNoticeReason,
+          serviceNoticeAt: routes.serviceNoticeAt,
         },
         operator: {
           id: organizations.id,
@@ -145,7 +156,16 @@ export class TripsService {
           .where(eq(seatLayouts.id, row.schedule.seatLayoutId))
       : [];
     const stops = await this.stops.summaries([fromStopId, toStopId]);
-    const { status: _routeStatus, ...route } = row.route;
+    const {
+      status: _routeStatus,
+      serviceNoticeReason,
+      serviceNoticeAt,
+      ...routeFields
+    } = row.route;
+    const route = {
+      ...routeFields,
+      serviceNotice: serviceNoticeOf({ serviceNoticeReason, serviceNoticeAt }),
+    };
     const { status: _operatorStatus, ...operator } = row.operator;
     return {
       schedule: row.schedule,
@@ -193,12 +213,13 @@ export class TripsService {
       takenSeats: taken.map((t) => t.seatNumber).sort(compareSeats),
       fare: context.fare,
       serviceFeeRate: await commissionFor(this.database.db, context.operator.id, fromStopId),
-      bookable: isBookable(context) && trip?.status !== 'cancelled',
+      bookable: isBookable(context) && trip?.status !== 'cancelled' && !context.route.serviceNotice,
       headwayMinutes: context.schedule.headwayMinutes,
       lastDepartsAt: context.occurrence.lastDepartsAt,
       mode: context.route.mode,
       scope: context.route.scope,
       doorPickupSurcharge: context.route.doorPickupSurcharge,
+      serviceNotice: context.route.serviceNotice,
       acceptsTripPacks: (await policyFor(this.database.db, context.operator.id)).acceptsTripPacks,
     };
   }

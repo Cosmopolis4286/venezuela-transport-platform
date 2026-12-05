@@ -54,5 +54,6 @@ export const NOTIFICATION_KINDS = [
   'debt_payment',
   'driver_at_stop',
   'booking_moved',
+  'service_suspended',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

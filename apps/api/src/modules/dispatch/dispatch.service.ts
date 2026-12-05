@@ -15,6 +15,8 @@ import {
   type DriverRouteOption,
   type DriverTrip,
   type PublishDepartureRequest,
+  type SetServiceNoticeRequest,
+  type SetServiceNoticeResult,
   type TripDriver,
 } from '@vtp/shared-types';
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
@@ -356,6 +358,76 @@ export class DispatchService {
     return trip!;
   }
 
+  /**
+   * "Sin servicio" (ADR-058): the line says a route is not running (`reason`) or runs again
+   * (`null`). While it lasts new bookings are refused; when it is set, every passenger with a held
+   * or paid ticket still valid on this route gets a notice.
+   */
+  async setServiceNotice(
+    access: OrganizationAccess,
+    input: SetServiceNoticeRequest,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<SetServiceNoticeResult> {
+    const [route] = await this.database.db
+      .select({ id: routes.id, name: routes.name, status: routes.status })
+      .from(routes)
+      .where(and(eq(routes.id, input.routeId), eq(routes.organizationId, access.organization.id)));
+    if (!route) throw new ApiException('NOT_FOUND', 'Route not found', HttpStatus.NOT_FOUND);
+    const reason = input.reason?.trim() || null;
+    if (input.reason !== null && (!reason || reason.length < 5 || reason.length > 200)) {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        'Explain why in 5 to 200 characters',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const now = new Date();
+    const [updated] = await this.database.db
+      .update(routes)
+      .set({ serviceNoticeReason: reason, serviceNoticeAt: reason ? now : null })
+      .where(eq(routes.id, route.id))
+      .returning({ at: routes.serviceNoticeAt });
+    await this.audit.record({
+      action: reason ? 'route.service_suspended' : 'route.service_resumed',
+      actorUserId: actor.user.id,
+      targetType: 'route',
+      targetId: route.id,
+      ip: meta.ip,
+      metadata: { organizationId: access.organization.id, reason: reason ?? undefined },
+    });
+    let notified = 0;
+    if (reason) {
+      // One notice per passenger account, opening one of its bookings still valid on this route.
+      const holders = await this.database.db
+        .select({ userId: bookings.userId, bookingId: bookings.id })
+        .from(bookings)
+        .innerJoin(trips, eq(trips.id, bookings.tripId))
+        .where(
+          and(
+            eq(trips.routeId, route.id),
+            inArray(bookings.status, ['held', 'confirmed']),
+            gt(bookings.arrivesAt, now),
+          ),
+        );
+      const byUser = new Map(holders.map((h) => [h.userId, h.bookingId]));
+      notified = byUser.size;
+      for (const [userId, bookingId] of byUser) {
+        this.notifications.send({
+          kind: 'service_suspended',
+          userIds: [userId],
+          app: 'passenger',
+          reference: { key: 'bookingId', id: bookingId },
+          text: (m) => m.serviceSuspended(route.name, reason),
+        });
+      }
+    }
+    return {
+      serviceNotice: reason && updated?.at ? { reason, since: updated.at.toISOString() } : null,
+      notified,
+    };
+  }
+
   /** Routes where the user drives and the company lets drivers publish departures (ADR-056). */
   async driverRoutes(userId: string): Promise<DriverRouteOption[]> {
     const rows = await this.database.db
@@ -382,6 +454,7 @@ export class DispatchService {
         and(
           eq(routes.driverDepartures, true),
           eq(routes.status, 'active'),
+          isNull(routes.serviceNoticeAt),
           eq(organizations.status, 'active'),
         ),
       )

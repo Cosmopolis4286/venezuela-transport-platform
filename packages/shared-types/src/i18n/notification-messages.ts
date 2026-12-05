@@ -21,6 +21,8 @@ export interface NotificationMessages {
   bookingCancelled: (bookingCode: string, refund: string | null) => NotificationText;
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
+  /** The line says the route is not running (fuel, road, rain), ADR-058. */
+  serviceSuspended: (route: string, reason: string) => NotificationText;
   /** The company moved the booking to another departure, e.g. a backup car (ADR-055). */
   bookingMoved: (
     code: string,
@@ -163,6 +165,10 @@ const es: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Te devolvimos tu dinero',
     body: `Te devolvimos ${amount} de la reserva ${code}. Referencia de la devolución: ${reference}.`,
+  }),
+  serviceSuspended: (route, reason) => ({
+    title: 'Sin servicio por ahora',
+    body: `${route}: ${reason}. Revisa tu reserva antes de ir a la parada.`,
   }),
   bookingMoved: (code, route, departs, plate) => ({
     title: 'Cambio de carro',
@@ -348,6 +354,10 @@ const en: NotificationMessages = {
     title: 'We refunded your money',
     body: `We refunded ${amount} for booking ${code}. Refund reference: ${reference}.`,
   }),
+  serviceSuspended: (route, reason) => ({
+    title: 'No service for now',
+    body: `${route}: ${reason}. Check your booking before going to the stop.`,
+  }),
   bookingMoved: (code, route, departs, plate) => ({
     title: 'Change of car',
     body: `Your booking ${code} (${route}) moved to the ${departs} departure${plate ? `, plate ${plate}` : ''}. Your ticket is still valid; nothing more to pay.`,
@@ -529,6 +539,10 @@ const ptBR: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Devolvemos seu dinheiro',
     body: `Devolvemos ${amount} da reserva ${code}. Referência da devolução: ${reference}.`,
+  }),
+  serviceSuspended: (route, reason) => ({
+    title: 'Sem serviço por enquanto',
+    body: `${route}: ${reason}. Confira sua reserva antes de ir à parada.`,
   }),
   bookingMoved: (code, route, departs, plate) => ({
     title: 'Troca de carro',

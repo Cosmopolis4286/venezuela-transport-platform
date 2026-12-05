@@ -70,6 +70,7 @@ const es = {
   trip: {
     departed: 'Esta salida ya partió.',
     counterOnly: 'Este tramo se vende solo en la taquilla.',
+    noService: (reason: string) => `Sin servicio por ahora: ${reason}. No se puede reservar.`,
     chooseSeats: 'Elige tus puestos',
     seatsHelp: (free: number, max: number) =>
       `${free} libres · hasta ${max} por reserva · el frente del vehículo está arriba`,
@@ -479,6 +480,7 @@ const en: Messages = {
   trip: {
     departed: 'This departure has already left.',
     counterOnly: 'This segment is only sold at the ticket office.',
+    noService: (reason) => `No service for now: ${reason}. It cannot be booked.`,
     chooseSeats: 'Choose your seats',
     seatsHelp: (free, max) =>
       `${free} available · up to ${max} per booking · the front of the vehicle is at the top`,
@@ -875,6 +877,7 @@ const ptBR: Messages = {
   trip: {
     departed: 'Esta partida já saiu.',
     counterOnly: 'Este trecho só é vendido no guichê.',
+    noService: (reason) => `Sem serviço por enquanto: ${reason}. Não é possível reservar.`,
     chooseSeats: 'Escolha seus assentos',
     seatsHelp: (free, max) =>
       `${free} livres · até ${max} por reserva · a frente do veículo fica em cima`,

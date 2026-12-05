@@ -71,6 +71,10 @@ En la página de la organización:
 - **Cancelar una salida** (en Despacho, antes de que salga): escribe el motivo. Se cancelan todas
   sus reservas, las pagadas se reembolsan **completas** (la comisión de VTP la asume tu empresa),
   y cada pasajero recibe un aviso con el motivo. La salida deja de venderse.
+- **Avisos de servicio** (arriba en Despacho): si una ruta no está funcionando, escribe el motivo y
+  toca **Publicar aviso**. Los pasajeros lo ven en la búsqueda y no pueden reservar esa ruta, y a
+  quienes ya tienen boleto les llega un mensaje. Cuando vuelva a salir, toca **La ruta vuelve a
+  salir**. El aviso no reembolsa: si dura, cancela las salidas.
 - **Carro de respaldo** (en Despacho): si un carro no puede salir, abre **Mover los pasajeros a
   otra salida**, elige otra salida de la misma ruta ese día y toca **Mover pasajeros**. Conservan su
   puesto si está libre, no pagan nada más y a cada uno le llega el aviso **Cambio de carro**. Los
