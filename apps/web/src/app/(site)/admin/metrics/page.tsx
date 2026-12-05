@@ -123,6 +123,34 @@ async function Metrics({
         </Card>
       ) : null}
 
+      {m.problemReports.opened > 0 || m.problemReports.open > 0 ? (
+        <Card>
+          <div className="flex flex-col gap-1">
+            <CardTitle>Problemas reportados por los pasajeros</CardTitle>
+            <CardDescription>
+              Cobros de más, rutas incompletas y salidas que no ocurrieron en viajes de bus y por
+              puesto. Cada empresa los responde en su portal; aquí ves cuáles se acumulan.
+            </CardDescription>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {tile('Reportados en estas fechas', m.problemReports.opened, 'Todas las empresas')}
+            {tile('Sin responder ahora', m.problemReports.open, 'De cualquier fecha')}
+          </div>
+          {m.problemReports.byOrganization.length ? (
+            <ul className="flex flex-col divide-y text-sm">
+              {m.problemReports.byOrganization.map((o) => (
+                <li key={o.organization.id} className="flex justify-between gap-3 py-2">
+                  <span>{o.organization.name}</span>
+                  <span className="text-muted-foreground">
+                    {o.opened} reportados · {o.open} sin responder
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Card>
+      ) : null}
+
       <Card>
         <CardTitle>Actividad</CardTitle>
         <div className="grid gap-3 sm:grid-cols-3">

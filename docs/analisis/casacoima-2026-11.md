@@ -60,7 +60,7 @@ Ordenado por impacto en Casacoima.
 
 ### Alto
 
-4. **Reportar un problema en un viaje de bus o carrito**: cobró de más, no completó la ruta, no
+4. ✅ **Resuelto (ADR-059):** el pasajero reporta desde su reserva, la empresa responde en su portal y la plataforma ve el conteo por empresa. Antes: **reportar un problema en un viaje de bus o carrito**: cobró de más, no completó la ruta, no
    salió. Hoy solo los taxis y motos se califican (ADR-044) y lo demás va al WhatsApp de soporte.
    Debe quedar registrado por empresa, verse en su portal y en las métricas de la plataforma.
 5. **Tarifa oficial** por zona y tipo de vehículo (la que fija la alcaldía): mostrarla al pasajero

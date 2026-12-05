@@ -31,6 +31,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { DriverCard } from '@/components/driver-card';
 import { InvoicePanel } from '@/components/invoice-panel';
 import { PriceBreakdown } from '@/components/price-breakdown';
+import { ProblemReport } from '@/components/problem-report';
 import { PaymentPanel } from '@/components/payment-panel';
 import { QrCode } from '@/components/qr-code';
 import { TicketPin } from '@/components/ticket-pin';
@@ -213,6 +214,7 @@ export default function BookingScreen() {
         </Banner>
       ) : null}
       {status === 'confirmed' && !operatorCancelled ? <DriverCard booking={data} /> : null}
+      <ProblemReport booking={data} />
 
       <Subheading>{status === 'confirmed' ? t.booking.tickets : t.booking.passengers}</Subheading>
       {data.passengers.map((p) =>

@@ -1,0 +1,97 @@
+import {
+  Banner,
+  Body,
+  Button,
+  Card,
+  Field,
+  Segmented,
+  Subheading,
+  useApi,
+  useAuth,
+  userMessage,
+} from '@vtp/mobile-core';
+import {
+  PROBLEM_KINDS,
+  PROBLEM_TEXT_MAX,
+  type Booking,
+  type MyProblemReport,
+  type ProblemKind,
+} from '@vtp/shared-types';
+import { useState } from 'react';
+import { useT } from '@/i18n/use-t';
+
+/**
+ * "Reportar un problema" (ADR-059) on a paid booking once the trip has departed: what went wrong
+ * (overcharged, route not completed…), and later the line's answer.
+ */
+export function ProblemReport({ booking }: { booking: Booking }) {
+  const { api } = useAuth();
+  const { t } = useT();
+  const report = useApi<MyProblemReport | null>(`/me/bookings/${booking.id}/problem-report`);
+  const [kind, setKind] = useState<ProblemKind>('overcharged');
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
+
+  // Only once the trip left (the API checks it too) and while the booking is paid.
+  const started = Date.parse(booking.trip.departsAt) <= now;
+  if (booking.status !== 'confirmed' || booking.trip.cancellation || !started) return null;
+  if (report.data === undefined) return null;
+
+  if (report.data) {
+    return (
+      <Card>
+        <Subheading>{t.booking.problemTitle}</Subheading>
+        <Banner tone={report.data.status === 'resolved' ? 'success' : 'info'}>
+          {report.data.status === 'resolved' && report.data.resolution
+            ? t.booking.problemAnswered(report.data.resolution)
+            : t.booking.problemOpen(t.booking.problemKinds[report.data.kind] ?? report.data.kind)}
+        </Banner>
+      </Card>
+    );
+  }
+
+  const send = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      report.mutate(
+        await api.request<MyProblemReport>(`/me/bookings/${booking.id}/problem-report`, {
+          body: { kind, ...(comment.trim() ? { comment: comment.trim() } : {}) },
+        }),
+      );
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <Subheading>{t.booking.problemTitle}</Subheading>
+      <Body muted>{t.booking.problemIntro}</Body>
+      <Segmented
+        label={t.booking.problemTitle}
+        options={PROBLEM_KINDS.map((value) => ({ value, label: t.booking.problemKinds[value]! }))}
+        value={kind}
+        onChange={setKind}
+      />
+      <Field
+        label={kind === 'other' ? t.booking.problemCommentOther : t.booking.problemComment}
+        value={comment}
+        onChangeText={setComment}
+        multiline
+        maxLength={PROBLEM_TEXT_MAX}
+      />
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Button
+        title={t.booking.problemSend}
+        loading={busy}
+        disabled={kind === 'other' && !comment.trim()}
+        onPress={() => void send()}
+      />
+    </Card>
+  );
+}

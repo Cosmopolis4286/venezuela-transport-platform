@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Reportar un problema** (ADR-059): desde su reserva pagada, el pasajero reporta que le cobraron
+  de más, no completaron la ruta o la salida no ocurrió; la empresa lo ve en **Problemas
+  reportados** (portal) y lo responde; la plataforma ve en Métricas cuántos tiene cada empresa.
+  Migración `0055`.
+
 - **Aviso de "sin servicio"** (ADR-058): en Despacho, la empresa publica un aviso en una ruta que no
   está funcionando (sin gasolina, vía dañada, lluvia): se ve en la búsqueda de la app y de la web,
   no se puede reservar y los pasajeros con boleto reciben un mensaje. Migración `0054`.

@@ -1,5 +1,6 @@
 import type { CashTotal } from './cash-sales.js';
 import type { OrganizationType } from './organizations.js';
+import type { ProblemReportMetrics } from './problem-reports.js';
 import type { Currency } from './network.js';
 
 /**
@@ -94,6 +95,8 @@ export interface PlatformMetrics {
   activeOrganizations: Record<OrganizationType, number>;
   taxiRides: { requested: number; completed: number; cancelledOrExpired: number };
   tripPacks: TripPackMetrics;
+  /** Passengers' problem reports on bus and car trips (ADR-059). */
+  problemReports: ProblemReportMetrics;
 }
 
 /** Trip packs the platform sold (ADR-028). */

@@ -15,7 +15,13 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { BOARDING_ISSUE_KINDS, BOOKING_STATUSES, type LayoutSeat } from '@vtp/shared-types';
+import {
+  BOARDING_ISSUE_KINDS,
+  BOOKING_STATUSES,
+  PROBLEM_KINDS,
+  PROBLEM_STATUSES,
+  type LayoutSeat,
+} from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
 import { currency, routes, routeSchedules, stops } from '../network/network.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
@@ -237,3 +243,43 @@ export const tripStopArrivals = pgTable(
   },
   (t) => [primaryKey({ columns: [t.tripId, t.stopId] })],
 );
+
+export const problemKind = pgEnum('problem_kind', PROBLEM_KINDS);
+export const problemStatus = pgEnum('problem_status', PROBLEM_STATUSES);
+
+/**
+ * A passenger's problem report on a trip (ADR-059): overcharged, route not completed, departure
+ * did not happen… One per booking. The company answers it in its portal; the platform counts them.
+ */
+export const problemReports = pgTable(
+  'problem_reports',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'restrict' }),
+    tripId: uuid()
+      .notNull()
+      .references(() => trips.id, { onDelete: 'restrict' }),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'restrict' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    kind: problemKind().notNull(),
+    /** What the passenger wrote; erased with the account and after two years. */
+    comment: text(),
+    status: problemStatus().notNull().default('open'),
+    resolution: text(),
+    resolvedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('problem_reports_booking_key').on(t.bookingId),
+    index('problem_reports_organization_idx').on(t.organizationId, t.status, t.createdAt),
+  ],
+);
+
+export type ProblemReportRow = typeof problemReports.$inferSelect;

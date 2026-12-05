@@ -51,6 +51,12 @@ la placa, el recorrido, los nombres y teléfonos de ambos y **Ver en el mapa** (
 del conductor). Llama primero a quien la envió; si hay riesgo, al 911 con la placa y la ubicación.
 Al terminar, escribe qué hiciste y **Marcar como atendida**. Cada alerta queda registrada.
 
+## Problemas reportados (en Métricas)
+
+En **Métricas** (`/admin/metrics`), la tarjeta **Problemas reportados por los pasajeros** muestra
+cuántos se abrieron en el rango, cuántos siguen sin respuesta y las empresas con más reportes. Las
+empresas los responden en su portal (ADR-059); si una acumula muchos sin responder, escríbele.
+
 ## Buscar reserva (`/admin/bookings`)
 
 Para atender por WhatsApp o correo: con el código que envía el pasajero (`VTP-7K3QXA` o solo

@@ -14,6 +14,13 @@ import {
   type PickupRequest,
   type BookWeekRequest,
   type WeekLeg,
+  PROBLEM_KINDS,
+  PROBLEM_STATUSES,
+  PROBLEM_TEXT_MAX,
+  type CreateProblemReportRequest,
+  type ProblemKind,
+  type ProblemStatus,
+  type ResolveProblemReportRequest,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
 import {
@@ -31,6 +38,7 @@ import {
   ValidateNested,
   IsLatitude,
   IsLongitude,
+  MaxLength,
 } from 'class-validator';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -270,4 +278,30 @@ export class BookWeekDto implements BookWeekRequest {
   @ValidateNested()
   @Type(() => PassengerDto)
   passenger!: PassengerDto;
+}
+
+export class CreateProblemReportDto implements CreateProblemReportRequest {
+  @ApiProperty({ enum: PROBLEM_KINDS })
+  @IsIn(PROBLEM_KINDS)
+  kind!: ProblemKind;
+
+  @ApiPropertyOptional({ example: 'Me cobraron 3 dólares y la tarifa es 2.30' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(PROBLEM_TEXT_MAX)
+  comment?: string;
+}
+
+export class ResolveProblemReportDto implements ResolveProblemReportRequest {
+  @ApiProperty({ example: 'Hablamos con el conductor y te devolvemos la diferencia' })
+  @IsString()
+  @MaxLength(PROBLEM_TEXT_MAX)
+  resolution!: string;
+}
+
+export class ProblemReportsQueryDto {
+  @ApiPropertyOptional({ enum: PROBLEM_STATUSES, default: 'open' })
+  @IsOptional()
+  @IsIn(PROBLEM_STATUSES)
+  status?: ProblemStatus;
 }

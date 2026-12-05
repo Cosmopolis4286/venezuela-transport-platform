@@ -81,6 +81,10 @@ factura se emita; después la reserva muestra su número, número de control y f
 - Si la línea avisa que una ruta **no está funcionando** (sin gasolina, vía dañada…), la ves en
   los resultados y no puedes reservarla; si ya tenías boleto, te llega un mensaje antes de ir a la
   parada.
+- **Reportar un problema:** cuando el viaje ya salió, en tu reserva pagada toca **Reportar un
+  problema**: elige qué pasó (me cobraron de más, no completaron la ruta, la salida no ocurrió…) y
+  cuéntanos. La línea lo ve y su respuesta aparece en tu reserva. Hasta 7 días después del viaje y
+  un reporte por reserva.
 - Cuando el carro llega a tu parada te llega el aviso **Tu carro llegó**: te espera 2 minutos.
 - En tu reserva pagada, **Tu conductor** muestra su foto, su nombre y la placa del carro en cuanto la
   empresa lo asigna: revisa que coincidan antes de subir. **Compartir mi viaje** manda los datos por
