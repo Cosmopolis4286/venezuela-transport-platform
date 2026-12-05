@@ -71,6 +71,10 @@ En la página de la organización:
 - **Cancelar una salida** (en Despacho, antes de que salga): escribe el motivo. Se cancelan todas
   sus reservas, las pagadas se reembolsan **completas** (la comisión de VTP la asume tu empresa),
   y cada pasajero recibe un aviso con el motivo. La salida deja de venderse.
+- **Problemas reportados** (en la página de la empresa): lo que los pasajeros cuentan de sus viajes
+  (cobros de más, rutas incompletas, salidas que no ocurrieron), con la ruta, el conductor y el
+  teléfono del pasajero. Un despachador escribe la respuesta y toca **Responder y cerrar**; el
+  pasajero la ve en su reserva. VTP cuenta cuántos tiene cada empresa.
 - **Avisos de servicio** (arriba en Despacho): si una ruta no está funcionando, escribe el motivo y
   toca **Publicar aviso**. Los pasajeros lo ven en la búsqueda y no pueden reservar esa ruta, y a
   quienes ya tienen boleto les llega un mensaje. Cuando vuelva a salir, toca **La ruta vuelve a

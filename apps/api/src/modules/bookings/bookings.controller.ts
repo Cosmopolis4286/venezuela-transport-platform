@@ -24,6 +24,8 @@ import type {
   TripManifest,
   TripSummary,
   BookWeekResult,
+  MyProblemReport,
+  ProblemReport,
 } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -36,6 +38,9 @@ import {
 import {
   BoardingIssuesQueryDto,
   BookWeekDto,
+  CreateProblemReportDto,
+  ProblemReportsQueryDto,
+  ResolveProblemReportDto,
   CreateBookingDto,
   OfflineBoardingsDto,
   SetBookingBillingDto,
@@ -44,6 +49,7 @@ import {
   ValidateTicketDto,
 } from './bookings.dto.js';
 import { BookingsService } from './bookings.service.js';
+import { ProblemReportsService } from './problem-reports.service.js';
 import { TicketsService } from './tickets.service.js';
 import { TripsService } from './trips.service.js';
 
@@ -53,6 +59,7 @@ export class BookingsController {
   constructor(
     private readonly bookings: BookingsService,
     private readonly trips: TripsService,
+    private readonly problems: ProblemReportsService,
   ) {}
 
   /** Public: seat map, taken seats and price of one departure between two stops. */
@@ -60,6 +67,28 @@ export class BookingsController {
   @Get('trips/availability')
   availability(@Query() query: TripQueryDto): Promise<TripAvailability> {
     return this.trips.availability(query.scheduleId, query.serviceDate, query.from, query.to);
+  }
+
+  /** The passenger's problem report on a booking (ADR-059), or null. */
+  @ApiBearerAuth()
+  @Get('me/bookings/:bookingId/problem-report')
+  async problem(
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @CurrentAuth() auth: Authenticated,
+  ): Promise<MyProblemReport | null> {
+    return (await this.problems.ofBooking(auth.user.id, bookingId)) ?? null;
+  }
+
+  /** "Reportar un problema" (ADR-059): from the departure, up to 7 days after the trip. */
+  @ApiBearerAuth()
+  @Post('me/bookings/:bookingId/problem-report')
+  reportProblem(
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @Body() body: CreateProblemReportDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<MyProblemReport> {
+    return this.problems.create(auth, bookingId, body, meta);
   }
 
   /** "Abono semanal" (ADR-057): Monday to Friday of a week, paid with the trip pack. */
@@ -222,5 +251,35 @@ export class OrganizationTicketsController {
     @Query() query: BoardingIssuesQueryDto,
   ): Promise<BoardingIssue[]> {
     return this.tickets.boardingIssues(access, query.date);
+  }
+}
+
+/** The company reads and answers its passengers' problem reports (ADR-059). */
+@ApiTags('problem-reports')
+@ApiBearerAuth()
+@Controller({ path: 'organizations/:organizationId/problem-reports', version: '1' })
+export class OrganizationProblemReportsController {
+  constructor(private readonly problems: ProblemReportsService) {}
+
+  @Get()
+  @RequireOrganizationAccess('bookings.view')
+  list(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() query: ProblemReportsQueryDto,
+  ): Promise<ProblemReport[]> {
+    return this.problems.list(access, query.status);
+  }
+
+  @Post(':reportId/resolve')
+  @RequireOrganizationAccess('operations.dispatch')
+  @HttpCode(HttpStatus.OK)
+  resolve(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @Body() body: ResolveProblemReportDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<MyProblemReport> {
+    return this.problems.resolve(access, reportId, body, auth, meta);
   }
 }

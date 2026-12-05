@@ -1,0 +1,75 @@
+/**
+ * "Reportar un problema" en un viaje de autobús o carro por puesto (ADR-059): el pasajero dice que
+ * cobraron de más, que no completaron la ruta o que la salida no ocurrió. La empresa lo ve en su
+ * portal y lo cierra con una respuesta; la plataforma ve cuántos tiene cada empresa.
+ */
+
+export const PROBLEM_KINDS = [
+  'overcharged',
+  'incomplete_route',
+  'did_not_leave',
+  'unsafe_driving',
+  'other',
+] as const;
+export type ProblemKind = (typeof PROBLEM_KINDS)[number];
+
+export const PROBLEM_KIND_LABELS: Record<ProblemKind, string> = {
+  overcharged: 'Me cobraron de más',
+  incomplete_route: 'No completaron la ruta',
+  did_not_leave: 'La salida no ocurrió',
+  unsafe_driving: 'Manejo peligroso',
+  other: 'Otro problema',
+};
+
+export const PROBLEM_STATUSES = ['open', 'resolved'] as const;
+export type ProblemStatus = (typeof PROBLEM_STATUSES)[number];
+
+/** Longest comment a passenger or a company writes. */
+export const PROBLEM_TEXT_MAX = 500;
+/** A passenger can report from the departure until this many days after the trip ends. */
+export const PROBLEM_WINDOW_DAYS = 7;
+
+/** `POST /me/bookings/:bookingId/problem-report` */
+export interface CreateProblemReportRequest {
+  kind: ProblemKind;
+  comment?: string;
+}
+
+/** What the passenger sees of their report (`GET /me/bookings/:bookingId/problem-report`). */
+export interface MyProblemReport {
+  id: string;
+  kind: ProblemKind;
+  status: ProblemStatus;
+  /** The company's answer once it closed the report. */
+  resolution: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+/** A report for the company: `GET /organizations/:id/problem-reports?status=open|resolved`. */
+export interface ProblemReport extends MyProblemReport {
+  bookingCode: string;
+  route: { id: string; name: string };
+  serviceDate: string;
+  comment: string | null;
+  /** Who drove the trip, if the company had assigned a driver. */
+  driverName: string | null;
+  /** How to reach the passenger: the phone they left when booking. */
+  contactPhone: string | null;
+}
+
+/** `POST /organizations/:id/problem-reports/:reportId/resolve` */
+export interface ResolveProblemReportRequest {
+  /** What the company did or answers; shown to the passenger. */
+  resolution: string;
+}
+
+/** Reports per company, for the platform's metrics (`PlatformMetrics.problemReports`). */
+export interface ProblemReportMetrics {
+  /** Opened in the range. */
+  opened: number;
+  /** Waiting for an answer now, whatever their date. */
+  open: number;
+  /** Companies with the most reports opened in the range (up to 10). */
+  byOrganization: { organization: { id: string; name: string }; opened: number; open: number }[];
+}

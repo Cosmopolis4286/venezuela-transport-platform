@@ -1133,3 +1133,25 @@ alarga, la empresa cancela la salida o mueve a los pasajeros (ADR-055).
 No hay aviso al reanudar ni por WhatsApp automático: el flujo de WhatsApp es de taxis y motos. Cada
 ruta tiene un solo aviso a la vez; el historial queda en la auditoría
 (`route.service_suspended`, `route.service_resumed`).
+
+## ADR-059: Reportar un problema en un viaje de bus o por puesto
+
+**Decisión** (para el suburbano de Casacoima, donde hay denuncias de cobros de más y de choferes
+que cobran el pasaje completo sin cubrir la ruta). Desde su reserva **pagada**, el pasajero puede
+reportar un problema entre la hora de salida y 7 días después de que termine el viaje
+(`POST /me/bookings/:id/problem-report`): cobraron de más, no completaron la ruta, la salida no
+ocurrió, manejo peligroso u otro (con un comentario de hasta 500 letras; en «otro» es obligatorio).
+Hay **un reporte por reserva** (índice único). La empresa los ve en su portal, **Problemas
+reportados** (`bookings.view`), con la ruta, la fecha, el conductor y el teléfono que dejó el
+pasajero, y los **responde y cierra** (`operations.dispatch`); el pasajero ve la respuesta en su
+reserva. La plataforma ve en Métricas cuántos reportó cada empresa en el rango y cuántos siguen sin
+respuesta (`PlatformMetrics.problemReports`).
+
+**Por qué.** Hoy lo único es el WhatsApp de soporte: no queda registrado por empresa, la empresa no
+se entera y la plataforma no sabe qué líneas fallan. Los taxis y motos ya se califican (ADR-044).
+
+**Compromisos.** Es un canal de aviso, no un arbitraje: la empresa decide qué hacer (devolver la
+diferencia, hablar con el conductor) y la plataforma no reembolsa por este medio. No hay push a la
+empresa al llegar un reporte (lo ve en el portal), ni suspensión automática de conductores. El
+comentario del pasajero es un dato personal: se borra a los 2 años y al borrar la cuenta; el
+reporte (tipo, estado, respuesta) se conserva para las cuentas.
