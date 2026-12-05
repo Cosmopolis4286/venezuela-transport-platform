@@ -1110,3 +1110,26 @@ liquidaciones. Los paquetes ya resuelven el pago único y el uso por viaje.
 minutos antes; después se pierde), no la política de reembolso en dinero de la empresa. El abono
 necesita que la empresa acepte paquetes y que la plataforma venda el paquete de ese tramo. Las
 reservas se hacen cuando el pasajero lo pide (por ejemplo, el domingo en la noche), no solas.
+
+## ADR-058: Aviso de "sin servicio" por ruta
+
+**Decisión** (para el suburbano de Casacoima, donde el servicio se interrumpe por días por falta de
+combustible o por la vía). El despachador (`operations.dispatch`) publica en una ruta un aviso con
+el motivo (`POST /organizations/:id/dispatch/service-notice`, 5 a 200 caracteres) y lo quita cuando
+la ruta vuelve a salir (`reason: null`). El aviso vive en la ruta (`service_notice_reason`,
+`service_notice_at`) y mientras dura:
+
+- la búsqueda lo muestra en cada salida (`Departure.serviceNotice`), en la app, en la web pública y
+  en la disponibilidad (`bookable: false`);
+- las reservas nuevas se rechazan con `409 SERVICE_SUSPENDED` (también el abono y "Voy saliendo");
+- al publicarlo, cada pasajero con una reserva apartada o pagada todavía vigente en esa ruta recibe
+  un aviso push, una vez, que abre su reserva.
+
+**Por qué.** Antes la empresa solo podía cancelar salida por salida, con reembolso, o esperar a que
+la plataforma pausara la zona; el pasajero se enteraba en la parada.
+
+**Compromisos.** El aviso no cancela ni reembolsa las reservas ya hechas: si la interrupción se
+alarga, la empresa cancela la salida o mueve a los pasajeros (ADR-055).
+No hay aviso al reanudar ni por WhatsApp automático: el flujo de WhatsApp es de taxis y motos. Cada
+ruta tiene un solo aviso a la vez; el historial queda en la auditoría
+(`route.service_suspended`, `route.service_resumed`).

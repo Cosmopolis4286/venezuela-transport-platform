@@ -4,6 +4,7 @@ import type {
   AssignTripRequest,
   CancelDepartureResult,
   MovePassengersResult,
+  SetServiceNoticeResult,
 } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
@@ -82,4 +83,30 @@ export async function movePassengers(_: FormState, form: FormData): Promise<Form
     ? ` ${result.skipped.length} se quedan (ya abordaron o la otra salida no pasa por su parada).`
     : '';
   return { success: `${result.moved} reservas movidas; avisamos a cada pasajero.${skipped}` };
+}
+
+/** "Sin servicio" (ADR-058): a route is not running (reason) or runs again (empty). */
+export async function setServiceNotice(_: FormState, form: FormData): Promise<FormState> {
+  const reason = text(form, 'reason');
+  const lift = text(form, 'lift') === 'true';
+  let result: SetServiceNoticeResult;
+  try {
+    result = await apiRequest<SetServiceNoticeResult>(
+      `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/dispatch/service-notice`,
+      {
+        method: 'POST',
+        body: { routeId: text(form, 'routeId'), reason: lift ? null : reason },
+      },
+    );
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED: 'Explica el motivo en pocas palabras (entre 5 y 200 caracteres).',
+    });
+  }
+  refresh();
+  return {
+    success: result.serviceNotice
+      ? `Aviso publicado. Avisamos a ${result.notified} pasajeros con boleto.`
+      : 'La ruta vuelve a venderse.',
+  };
 }

@@ -125,6 +125,9 @@ function DepartureCard({ departure }: { departure: Departure }) {
       <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>
         {departure.operator.tradeName ?? departure.operator.legalName}
       </Text>
+      {departure.serviceNotice ? (
+        <Banner tone="warning">{t.trip.noService(departure.serviceNotice.reason)}</Banner>
+      ) : null}
       <Row>
         <Badge label={shared.transportMode[departure.mode]} />
         <Badge label={shared.serviceClass[departure.serviceClass]} />

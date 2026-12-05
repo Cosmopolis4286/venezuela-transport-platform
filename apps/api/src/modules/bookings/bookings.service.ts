@@ -170,6 +170,10 @@ export class BookingsService {
         throw invalid('Each seat can be chosen only once');
       }
     }
+    // The line said the route is not running (ADR-058).
+    if (context.route.serviceNotice) {
+      throw conflict('This route is not running right now', 'SERVICE_SUSPENDED');
+    }
     if (!context.fare)
       throw conflict('This trip cannot be booked online yet', 'DEPARTURE_NOT_BOOKABLE');
     if (!isBookable(context))

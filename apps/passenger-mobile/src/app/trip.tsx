@@ -126,7 +126,9 @@ export default function TripScreen() {
         <Body muted>
           {data.from.name} → {data.to.name}
         </Body>
-        {!data.bookable ? (
+        {data.serviceNotice ? (
+          <Banner tone="warning">{t.trip.noService(data.serviceNotice.reason)}</Banner>
+        ) : !data.bookable ? (
           <Banner tone="info">{data.fare ? t.trip.departed : t.trip.counterOnly}</Banner>
         ) : (
           <>
@@ -190,7 +192,9 @@ export default function TripScreen() {
       <Body muted>
         {data.from.name} → {data.to.name}
       </Body>
-      {!data.bookable ? (
+      {data.serviceNotice ? (
+        <Banner tone="warning">{t.trip.noService(data.serviceNotice.reason)}</Banner>
+      ) : !data.bookable ? (
         <Banner tone="info">{data.fare ? t.trip.departed : t.trip.counterOnly}</Banner>
       ) : (
         <>

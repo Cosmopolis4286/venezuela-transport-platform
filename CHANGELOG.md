@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Aviso de "sin servicio"** (ADR-058): en Despacho, la empresa publica un aviso en una ruta que no
+  está funcionando (sin gasolina, vía dañada, lluvia): se ve en la búsqueda de la app y de la web,
+  no se puede reservar y los pasajeros con boleto reciben un mensaje. Migración `0054`.
+
 - **Abono semanal** (ADR-057): con un paquete de viajes activo, **Apartar mi semana** reserva de
   lunes a viernes de la semana siguiente la misma salida (y la vuelta, si se quiere), en el mismo
   puesto, pagada con el paquete.

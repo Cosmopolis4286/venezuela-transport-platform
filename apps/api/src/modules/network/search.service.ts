@@ -16,6 +16,7 @@ import {
 } from './departures.js';
 import { commissionFor } from '../settlements/ledger.js';
 import { routeFares, routes, routeSchedules, routeStops } from './network.schema.js';
+import { serviceNoticeOf } from './routes.service.js';
 import { StopsService } from './stops.service.js';
 
 /** How far ahead passengers can search. */
@@ -56,6 +57,8 @@ export class SearchService {
         route: { id: routes.id, name: routes.name },
         mode: routes.mode,
         doorPickupSurcharge: routes.doorPickupSurcharge,
+        serviceNoticeReason: routes.serviceNoticeReason,
+        serviceNoticeAt: routes.serviceNoticeAt,
         operator: {
           id: organizations.id,
           type: organizations.type,
@@ -148,6 +151,7 @@ export class SearchService {
           ),
           fare: row.fare?.amount && row.fare.currency ? (row.fare as Departure['fare']) : null,
           doorPickupSurcharge: row.doorPickupSurcharge,
+          serviceNotice: serviceNoticeOf(row),
           serviceFeeRate: feeRates.get(row.operator.id)!,
           headwayMinutes: row.schedule.headwayMinutes,
           lastDepartsAt: trip.lastDepartsAt,

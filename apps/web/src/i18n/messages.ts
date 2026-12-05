@@ -53,6 +53,7 @@ const es = {
   },
   results: {
     searching: 'Buscando…',
+    noService: (reason: string) => `Sin servicio por ahora: ${reason}. No se puede reservar.`,
     choose: 'Elige el origen, el destino y la fecha.',
     heading: 'Resultados',
     departures: (n: number) => `${n} ${n === 1 ? 'salida' : 'salidas'}`,
@@ -164,6 +165,7 @@ const en: Messages = {
   },
   results: {
     searching: 'Searching…',
+    noService: (reason) => `No service for now: ${reason}. It cannot be booked.`,
     choose: 'Choose the origin, the destination and the date.',
     heading: 'Results',
     departures: (n) => `${n} ${n === 1 ? 'departure' : 'departures'}`,
@@ -274,6 +276,7 @@ const ptBR: Messages = {
   },
   results: {
     searching: 'Buscando…',
+    noService: (reason) => `Sem serviço por enquanto: ${reason}. Não é possível reservar.`,
     choose: 'Escolha a origem, o destino e a data.',
     heading: 'Resultados',
     departures: (n) => `${n} ${n === 1 ? 'partida' : 'partidas'}`,

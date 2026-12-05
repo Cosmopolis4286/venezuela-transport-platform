@@ -379,6 +379,13 @@
       "when": 1796412900064,
       "tag": "0053_driver_departures",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796478263522,
+      "tag": "0054_service_notice",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import {
   type MarkTripRequest,
   type MovePassengersRequest,
   type PublishDepartureRequest,
+  type SetServiceNoticeRequest,
 } from '@vtp/shared-types';
 import {
   ArrayMaxSize,
@@ -110,4 +111,20 @@ export class PublishDepartureDto implements PublishDepartureRequest {
   @Min(1)
   @Max(DRIVER_DEPARTURE_MAX_SEATS)
   seats!: number;
+}
+
+export class SetServiceNoticeDto implements SetServiceNoticeRequest {
+  @ApiProperty()
+  @IsUUID()
+  routeId!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Sin gasolina hoy',
+    description: 'Why the route is not running; null lifts the notice',
+  })
+  @ValidateIf((o: SetServiceNoticeDto) => o.reason !== null)
+  @IsString()
+  reason!: string | null;
 }

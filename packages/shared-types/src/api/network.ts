@@ -257,6 +257,7 @@ export interface Route {
   doorPickupSurcharge: string | null;
   /** Its drivers may publish departures themselves with "Voy saliendo" (ADR-056). */
   driverDepartures: boolean;
+  serviceNotice: ServiceNotice | null;
   stops: RouteStop[];
   fares: Fare[];
   schedules: Schedule[];
@@ -264,11 +265,23 @@ export interface Route {
 }
 
 /** What `GET /organizations/:id/routes` lists. */
+/**
+ * "Sin servicio" (ADR-058): the line says a route is not running (fuel, road, rain). New bookings
+ * are refused while it lasts and the passengers who hold tickets are told.
+ */
+export interface ServiceNotice {
+  reason: string;
+  /** When it was set (UTC ISO). */
+  since: string;
+}
+
 export interface RouteSummary {
   id: string;
   name: string;
   mode: TransportMode;
   status: RouteStatus;
+  /** Set while the line says the route is not running (ADR-058). */
+  serviceNotice: ServiceNotice | null;
   origin: StopSummary;
   destination: StopSummary;
   stopCount: number;
@@ -332,6 +345,8 @@ export interface Departure {
   fare: Pick<Fare, 'amount' | 'currency'> | null;
   /** Extra per passenger to be picked up at the door (ADR-054); null when not offered. */
   doorPickupSurcharge: string | null;
+  /** The line says this route is not running now (ADR-058): it cannot be booked. */
+  serviceNotice: ServiceNotice | null;
   /** Platform service fee (percentage, e.g. "15.00") charged on top of the fare (ADR-029). */
   serviceFeeRate: string;
   /**

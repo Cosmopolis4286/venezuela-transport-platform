@@ -17,11 +17,14 @@ import {
   type TripManifest,
   type TripAvailability,
   type DriverRouteOption,
+  type SetServiceNoticeResult,
   type DriverTrip,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
+import { notifications } from '../src/modules/notifications/notifications.schema.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { bookings } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
@@ -441,6 +444,78 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
         ).find((d) => d.departsAt === published.departsAt && d.headwayMinutes === null);
         expect(found).toMatchObject({ seats: 4, seatsAvailable: 4 });
       }
+
+      // --- "Sin servicio" (ADR-058): the line says the route is not running.
+      await http()
+        .post('/api/v1/me/push-devices')
+        .set('Authorization', passenger.auth)
+        .send({
+          token: `ExponentPushToken[pasajera${run}]`,
+          app: 'passenger',
+          platform: 'android',
+          locale: 'es',
+        })
+        .expect(204);
+      const notice = (reason: string | null, auth = owner.auth) =>
+        http()
+          .post(`${org}/dispatch/service-notice`)
+          .set('Authorization', auth)
+          .send({ routeId: route.id, reason });
+      await notice('Sin gasolina hoy', passenger.auth).expect(404);
+      await notice('no').expect(400);
+      const suspended = (await notice('Sin gasolina hoy').expect(200))
+        .body as SetServiceNoticeResult;
+      expect(suspended).toMatchObject({
+        serviceNotice: { reason: 'Sin gasolina hoy' },
+        notified: 1,
+      });
+      await app.get(NotificationsService).settled();
+      expect(
+        (
+          await db
+            .select({ kind: notifications.kind })
+            .from(notifications)
+            .where(eq(notifications.userId, passenger.user.id))
+        ).map((n) => n.kind),
+      ).toContain('service_suspended');
+      const flagged = (
+        (
+          await http()
+            .get(`/api/v1/search/departures?from=${centro.id}&to=${turmero.id}&date=${today}`)
+            .expect(200)
+        ).body as Departure[]
+      ).find((d) => d.scheduleId === scheduleId);
+      expect(flagged!.serviceNotice).toMatchObject({ reason: 'Sin gasolina hoy' });
+      expect(
+        (
+          (
+            await http()
+              .get(
+                `/api/v1/trips/availability?scheduleId=${scheduleId}&serviceDate=${today}&from=${centro.id}&to=${turmero.id}`,
+              )
+              .expect(200)
+          ).body as TripAvailability
+        ).bookable,
+      ).toBe(false);
+      expect((await book([person('Pepe')]).expect(409)).body.error.reason).toBe(
+        'SERVICE_SUSPENDED',
+      );
+      // The line's own drivers cannot publish a departure on it either.
+      expect(await myRoutes()).toEqual([]);
+      const resumed = (await notice(null).expect(200)).body as SetServiceNoticeResult;
+      expect(resumed).toEqual({ serviceNotice: null, notified: 0 });
+      expect((await myRoutes()).map((r) => r.id)).toEqual([route.id]);
+      expect(
+        (
+          (
+            await http()
+              .get(
+                `/api/v1/trips/availability?scheduleId=${scheduleId}&serviceDate=${today}&from=${centro.id}&to=${turmero.id}`,
+              )
+              .expect(200)
+          ).body as TripAvailability
+        ).bookable,
+      ).toBe(true);
     },
   );
 });

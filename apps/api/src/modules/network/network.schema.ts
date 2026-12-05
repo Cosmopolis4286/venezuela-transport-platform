@@ -13,6 +13,7 @@ import {
   smallint,
   text,
   time,
+  timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -114,6 +115,9 @@ export const routes = pgTable(
     doorPickupSurcharge: numeric({ precision: 12, scale: 2 }),
     /** Its drivers may publish departures with "Voy saliendo" (ADR-056). */
     driverDepartures: boolean().notNull().default(false),
+    /** "Sin servicio" (ADR-058): why the line says the route is not running, and since when. */
+    serviceNoticeReason: text(),
+    serviceNoticeAt: timestamp({ withTimezone: true }),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },

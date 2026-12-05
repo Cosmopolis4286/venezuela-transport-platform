@@ -6,20 +6,21 @@ import {
   type DispatchBoard,
   type DispatchDeparture,
   type OrganizationMembershipSummary,
+  type RouteSummary,
   type TripDriver,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
-import { DOCUMENT_ALERT_TEXT, tripProgress } from '@/lib/labels';
+import { DOCUMENT_ALERT_TEXT, formatDate, tripProgress } from '@/lib/labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
-import { assignTrip, cancelDeparture, movePassengers } from './actions';
+import { assignTrip, cancelDeparture, movePassengers, setServiceNotice } from './actions';
 
 export default function DispatchPage({
   params,
@@ -59,10 +60,12 @@ async function Dispatch({
       ? rawDate
       : todayInVenezuela();
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
-  const [{ organization }, board] = await Promise.all([
+  const [{ organization }, board, routeList] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
     apiFetch<DispatchBoard>(`${base}/dispatch?date=${date}`),
+    apiFetch<RouteSummary[]>(`${base}/routes`),
   ]);
+  const publishedRoutes = routeList.filter((r) => r.status === 'active');
   // A backup car (ADR-055): the other departures of the same route that day, not left nor cancelled.
   const alternativesOf = (departure: DispatchDeparture) =>
     board.departures.filter(
@@ -89,6 +92,68 @@ async function Dispatch({
           en dos viajes a la vez.
         </p>
       </div>
+      {publishedRoutes.length ? (
+        <Card>
+          <div className="flex flex-col gap-1">
+            <CardTitle>Avisos de servicio</CardTitle>
+            <CardDescription>
+              Si una ruta no está funcionando (sin gasolina, vía dañada, lluvia), publica un aviso:
+              la gente lo ve en la búsqueda, no puede reservar y los pasajeros con boleto reciben un
+              mensaje. Quítalo cuando vuelva a salir.
+            </CardDescription>
+          </div>
+          <ul className="flex flex-col divide-y">
+            {publishedRoutes.map((route) => (
+              <li key={route.id} className="flex flex-col gap-2 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium">{route.name}</p>
+                  {route.serviceNotice ? (
+                    <Badge variant="destructive">Sin servicio</Badge>
+                  ) : (
+                    <Badge variant="success">Funcionando</Badge>
+                  )}
+                </div>
+                {route.serviceNotice ? (
+                  <p className="text-sm text-muted-foreground">
+                    «{route.serviceNotice.reason}» desde {formatDate(route.serviceNotice.since)}.
+                  </p>
+                ) : null}
+                <ActionForm
+                  action={setServiceNotice}
+                  hidden={{
+                    organizationId: organization.id,
+                    routeId: route.id,
+                    ...(route.serviceNotice ? { lift: 'true' } : {}),
+                  }}
+                >
+                  <div className="flex flex-wrap items-end gap-2">
+                    {route.serviceNotice ? (
+                      <SubmitButton size="sm" variant="outline">
+                        La ruta vuelve a salir
+                      </SubmitButton>
+                    ) : (
+                      <>
+                        <Input
+                          name="reason"
+                          required
+                          minLength={5}
+                          maxLength={200}
+                          className="max-w-md"
+                          placeholder="Motivo (lo verán los pasajeros)"
+                          aria-label={`Motivo para ${route.name}`}
+                        />
+                        <SubmitButton size="sm" variant="destructive">
+                          Publicar aviso
+                        </SubmitButton>
+                      </>
+                    )}
+                  </div>
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       <Card>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1">

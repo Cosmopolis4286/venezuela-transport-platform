@@ -12,6 +12,7 @@ import {
   type RouteStatus,
   type RouteSummary,
   type Schedule,
+  type ServiceNotice,
   type ScheduleInput,
   defaultPayee,
 } from '@vtp/shared-types';
@@ -84,6 +85,7 @@ export class RoutesService {
         name: route.name,
         mode: route.mode,
         status: route.status,
+        serviceNotice: serviceNoticeOf(route),
         origin: toSummary(own[0]!.stop),
         destination: toSummary(own.at(-1)!.stop),
         stopCount: own.length,
@@ -528,6 +530,7 @@ export class RoutesService {
       payee: row.payeeOverride ?? defaultPayee(row.scope),
       doorPickupSurcharge: row.doorPickupSurcharge,
       driverDepartures: row.driverDepartures,
+      serviceNotice: serviceNoticeOf(row),
       stops: stopRows.map(({ routeStop, stop }) => ({
         stop: toSummary(stop),
         sequence: routeStop.sequence,
@@ -610,6 +613,16 @@ function assertWindow(validFrom: string, validUntil: string | null) {
     if (!isCalendarDate(validUntil)) throw invalid('validUntil is not a valid date');
     if (validUntil < validFrom) throw invalid('validUntil must be on or after validFrom');
   }
+}
+
+/** The "sin servicio" notice of a route (ADR-058); null when it runs. */
+export function serviceNoticeOf(route: {
+  serviceNoticeReason: string | null;
+  serviceNoticeAt: Date | null;
+}): ServiceNotice | null {
+  return route.serviceNoticeReason && route.serviceNoticeAt
+    ? { reason: route.serviceNoticeReason, since: route.serviceNoticeAt.toISOString() }
+    : null;
 }
 
 export function toSchedule(row: RouteScheduleRow): Schedule {

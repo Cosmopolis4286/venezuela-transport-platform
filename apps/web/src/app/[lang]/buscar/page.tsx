@@ -189,6 +189,11 @@ async function DepartureCard({ departure }: { departure: Departure }) {
             : t.results.seatsFree(departure.seatsAvailable, departure.seats)}{' '}
           · {t.results.route(departure.route.name)}
         </p>
+        {departure.serviceNotice ? (
+          <p role="status" className="text-sm font-medium text-destructive">
+            {t.results.noService(departure.serviceNotice.reason)}
+          </p>
+        ) : null}
       </div>
       <p className="text-lg font-semibold sm:text-right">
         {departure.fare ? (

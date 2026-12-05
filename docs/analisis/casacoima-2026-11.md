@@ -54,7 +54,7 @@ Ordenado por impacto en Casacoima.
    (`PLATFORM_RATE_MAX_HOURS`). Con el pasaje anclado al dólar y el BCV moviéndose a diario, una
    tasa vieja hace perder dinero a la empresa (o cobrar de más). Propuesta: misma regla de 24 horas
    (si vence, no se ofrece el pago en Bs. y el portal avisa), o tomar la tasa BCV del día.
-3. **Aviso de "sin servicio"** por ruta o línea (combustible, vía, lluvia), visible en la búsqueda,
+3. ✅ **Resuelto (ADR-058):** la empresa publica el aviso por ruta en Despacho; se ve en la búsqueda y bloquea reservas, con push a quien tiene boleto. Antes: **aviso de "sin servicio"** por ruta o línea (combustible, vía, lluvia), visible en la búsqueda,
    la app y WhatsApp, con push a quien tenga boletos de ese día. Hoy solo se cancela salida por
    salida, y pausar la zona es de la administración.
 
