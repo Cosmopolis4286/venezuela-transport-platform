@@ -378,7 +378,9 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
         .post(`/api/v1/me/bookings/${dropped.id}/cancel`)
         .set('Authorization', luis.auth)
         .expect(200);
-      expect(await paymentStatus(droppedPayment.id)).toBe('pending');
+      // Right after the cancel it is still pending, unless a test file running in parallel used
+      // payments in between: `voidStale()` voids every cancelled booking's pending payment.
+      expect(['pending', 'cancelled']).toContain(await paymentStatus(droppedPayment.id));
       await options(luis.auth, (await book(luis.auth, ['8'])).id).expect(200);
       expect(await paymentStatus(droppedPayment.id)).toBe('cancelled');
 
