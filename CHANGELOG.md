@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **«Usar mi ubicación» en el buscador** (ADR-064): en la web pública y en la app de pasajeros, un
+  botón elige como origen la parada más cercana. La distancia se calcula en el teléfono y la
+  ubicación no se envía ni se guarda.
 - **Disponibilidad de taxis y motos en el mapa público, con límites de privacidad** (ADR-063,
   migración `0059`): la línea la activa en su portal; el pasajero ve cuántos hay libres cerca de
   la terminal en puntos redondeados a ~550 m, solo con 2 o más conductores, solo la cantidad de
