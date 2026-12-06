@@ -73,7 +73,7 @@ viajes cercanos y para que el pasajero que llevan vea que van en camino. En las 
 carrito o mototaxi cuya empresa activa el **mapa en tiempo real**, también la ubicación del teléfono
 del conductor **mientras el viaje está en curso** (desde que marca la salida hasta que marca la
 llegada) y con la app abierta, para que los pasajeros vean por dónde viene el carro y cuántos
-puestos libres lleva; solo guardamos la última posición y se borra al llegar. No usamos la ubicación de
+puestos libres lleva; solo guardamos la última posición (y la anterior, para mostrarla con unos segundos de retraso) y se borra al llegar. Si tu línea de taxi o mototaxi lo activa, mostramos al público cuántos conductores libres hay cerca de una terminal, con puntos aproximados (unos 500 m), solo si hay al menos dos y de noche solo la cantidad; nunca tu nombre, foto, teléfono ni placa. No usamos la ubicación de
 los pasajeros (salvo la que nos compartan por WhatsApp) ni ubicaciones en segundo plano. No
 tratamos datos biométricos.
 

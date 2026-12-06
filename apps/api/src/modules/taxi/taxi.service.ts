@@ -1,6 +1,11 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
+  AVAILABILITY_RADIUS_KM,
+  publicAvailability,
+  toNetworkIso,
+  type AvailabilityMapSetting,
+  type TerminalAvailability,
   DRIVER_LOCATION_MAX_AGE_MINUTES,
   DRIVER_ONLINE_TIMEOUT_MINUTES,
   TAXI_NEARBY_KM,
@@ -1541,6 +1546,89 @@ export class TaxiService {
       .where(and(eq(taxiRides.id, rideId), eq(taxiRides.organizationId, access.organization.id)));
     if (!ride) throw notFound();
     await this.releaseRide(ride, actor, meta);
+  }
+
+  /** Whether the line shows its available drivers on the public map (ADR-063). */
+  availabilityMapOf(access: OrganizationAccess): AvailabilityMapSetting {
+    return { on: assertOnDemandLine(access.organization).availabilityMap };
+  }
+
+  async setAvailabilityMap(
+    access: OrganizationAccess,
+    on: boolean,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<AvailabilityMapSetting> {
+    const organization = assertOnDemandLine(access.organization);
+    await this.database.db
+      .update(organizations)
+      .set({ availabilityMap: on })
+      .where(eq(organizations.id, organization.id));
+    await this.audit.record({
+      action: 'organization.availability_map',
+      actorUserId: actor.user.id,
+      targetType: 'organization',
+      targetId: organization.id,
+      ip: meta.ip,
+      metadata: { on },
+    });
+    return { on };
+  }
+
+  /**
+   * The public map of available taxis and motorcycle taxis near a terminal (ADR-063): drivers of
+   * the lines that turned it on, online, with a recent position within AVAILABILITY_RADIUS_KM and
+   * not on a ride. What leaves is the count and, by day and with enough drivers, rounded points.
+   */
+  async availability(stopId: string): Promise<TerminalAvailability> {
+    const hour = Number(toNetworkIso(new Date()).slice(11, 13));
+    const center = (await this.stopPoints([stopId])).get(stopId);
+    if (!center) return publicAvailability(stopId, [], hour);
+    const rows = await this.database.db
+      .selectDistinct({
+        userId: driverPresence.userId,
+        latitude: driverPresence.latitude,
+        longitude: driverPresence.longitude,
+      })
+      .from(driverPresence)
+      .innerJoin(
+        memberships,
+        and(
+          eq(memberships.userId, driverPresence.userId),
+          inArray(memberships.role, DRIVING_ROLES),
+        ),
+      )
+      .innerJoin(
+        organizations,
+        and(
+          eq(organizations.id, memberships.organizationId),
+          inArray(organizations.type, ['taxi_line', 'moto_line']),
+          eq(organizations.status, 'active'),
+          eq(organizations.availabilityMap, true),
+        ),
+      )
+      .where(
+        and(
+          isNotNull(driverPresence.onlineSince),
+          gt(
+            driverPresence.locatedAt,
+            new Date(Date.now() - DRIVER_LOCATION_MAX_AGE_MINUTES * MINUTE_MS),
+          ),
+          onlineDriver(driverPresence.userId),
+          // A driver on a ride is not available.
+          sql`not exists (select 1 from ${taxiRides} r where r.driver_user_id = ${driverPresence.userId}
+            and r.status in ('accepted', 'in_progress'))`,
+        ),
+      );
+    const near = rows.flatMap((row) =>
+      row.latitude !== null &&
+      row.longitude !== null &&
+      distanceKm(center, { latitude: row.latitude, longitude: row.longitude }) <=
+        AVAILABILITY_RADIUS_KM
+        ? [{ latitude: row.latitude, longitude: row.longitude }]
+        : [],
+    );
+    return publicAvailability(stopId, near, hour);
   }
 
   async terminalsOf(access: OrganizationAccess): Promise<StopSummary[]> {

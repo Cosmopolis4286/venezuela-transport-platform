@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -12,6 +13,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
+  AvailabilityMapSetting,
+  TerminalAvailability,
   AssistedTaxiRide,
   PublicTaxiRide,
   OnDemandFare,
@@ -50,6 +53,7 @@ import {
   LiftDriverSuspensionDto,
   ResolveSafetyIncidentDto,
   StretchOptionsQueryDto,
+  AvailabilityMapDto,
 } from './taxi.dto.js';
 import { DriverQualityService } from './driver-quality.service.js';
 import { TaxiService } from './taxi.service.js';
@@ -71,6 +75,17 @@ export class TaxiController {
   @Get('taxi/terminals')
   terminals(): Promise<TaxiTerminal[]> {
     return this.taxi.terminals();
+  }
+
+  /**
+   * Public: how many taxis and motorcycle taxis are available near a terminal, with the privacy
+   * limits of ADR-063 (rounded points, none at night or with few drivers). Cached 15 seconds.
+   */
+  @Public()
+  @Get('taxi/terminals/:stopId/availability')
+  @Header('Cache-Control', 'public, max-age=15')
+  availability(@Param('stopId', ParseUUIDPipe) stopId: string): Promise<TerminalAvailability> {
+    return this.taxi.availability(stopId);
   }
 
   @ApiBearerAuth()
@@ -358,6 +373,23 @@ export class TaxiLineController {
   @RequireOrganizationAccess()
   terminals(@CurrentOrganization() access: OrganizationAccess): Promise<StopSummary[]> {
     return this.taxi.terminalsOf(access);
+  }
+
+  @Get('availability-map')
+  @RequireOrganizationAccess()
+  availabilityMap(@CurrentOrganization() access: OrganizationAccess): AvailabilityMapSetting {
+    return this.taxi.availabilityMapOf(access);
+  }
+
+  @Put('availability-map')
+  @RequireOrganizationAccess('routes.manage')
+  setAvailabilityMap(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Body() body: AvailabilityMapDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<AvailabilityMapSetting> {
+    return this.taxi.setAvailabilityMap(access, body.on, auth, meta);
   }
 
   @Put('terminals')

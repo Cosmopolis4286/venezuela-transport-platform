@@ -24,6 +24,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { StretchRideForm } from '@/components/stretch-ride-form';
 import { PendingFeesBanner } from '@/components/pending-fees';
+import { TerminalAvailabilityNote } from '@/components/terminal-availability';
 import { useT } from '@/i18n/use-t';
 import { isOpenRide, ridePlace } from '@/lib/taxi';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -143,6 +144,8 @@ export default function RequestTaxiScreen() {
               </Pressable>
             );
           })}
+
+          {terminalId ? <TerminalAvailabilityNote stopId={terminalId} /> : null}
 
           <Card>
             <Segmented

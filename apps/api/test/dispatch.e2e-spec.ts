@@ -509,7 +509,11 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .set('Authorization', driver.auth)
         .send({ latitude: 200, longitude: 0 })
         .expect(400);
+      // The public sees each car with a short lag (ADR-063): the first position is not shown
+      // yet; the second shows the first one.
       await send(8.37).expect(204);
+      expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toEqual([]);
+      await send(8.38).expect(204);
       const live = (await http().get(liveUrl).expect(200)).body as RouteLive;
       expect(live.visibility).toBe('public');
       expect(live.vehicles).toHaveLength(1);
@@ -529,6 +533,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toEqual([]);
       await sharing(true).expect(204);
       await send(8.39).expect(204);
+      await send(8.4).expect(204);
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toHaveLength(1);
       // Only ticket holders: the public sees nothing.
       await http()

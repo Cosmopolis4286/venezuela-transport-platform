@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   LIVE_POSITION_MAX_AGE_SECONDS,
+  PUBLIC_MAP_LAG_SECONDS,
   type BookingLive,
   type DriverPositionRequest,
   type LiveMapVisibility,
@@ -49,7 +50,15 @@ export class LiveMapService {
       })
       .onConflictDoUpdate({
         target: tripPositions.tripId,
-        set: { latitude: input.latitude, longitude: input.longitude, locatedAt: new Date() },
+        set: {
+          // The public map shows the previous position until the last one is old enough (ADR-063).
+          prevLatitude: tripPositions.latitude,
+          prevLongitude: tripPositions.longitude,
+          prevLocatedAt: tripPositions.locatedAt,
+          latitude: input.latitude,
+          longitude: input.longitude,
+          locatedAt: new Date(),
+        },
       });
   }
 
@@ -67,7 +76,15 @@ export class LiveMapService {
         // Pausing hides the car at once: the last position is erased.
         set: on
           ? { sharing: true }
-          : { sharing: false, latitude: null, longitude: null, locatedAt: null },
+          : {
+              sharing: false,
+              latitude: null,
+              longitude: null,
+              locatedAt: null,
+              prevLatitude: null,
+              prevLongitude: null,
+              prevLocatedAt: null,
+            },
       });
   }
 
@@ -102,6 +119,9 @@ export class LiveMapService {
         latitude: tripPositions.latitude,
         longitude: tripPositions.longitude,
         locatedAt: tripPositions.locatedAt,
+        prevLatitude: tripPositions.prevLatitude,
+        prevLongitude: tripPositions.prevLongitude,
+        prevLocatedAt: tripPositions.prevLocatedAt,
       })
       .from(tripPositions)
       .innerJoin(trips, eq(trips.id, tripPositions.tripId))
@@ -119,17 +139,25 @@ export class LiveMapService {
     for (const count of await this.bookings.seatCounts(rows.map((r) => r.tripId))) {
       taken.set(count.tripId, (taken.get(count.tripId) ?? 0) + count.seats);
     }
-    const vehicles: LiveVehicle[] = rows.map((row) => ({
-      tripId: row.tripId,
-      departsAt: row.departsAt.toISOString(),
-      seats: row.capacity,
-      seatsAvailable: Math.max(0, row.capacity - (taken.get(row.tripId) ?? 0)),
-      position: {
-        latitude: row.latitude!,
-        longitude: row.longitude!,
-        updatedAt: row.locatedAt!.toISOString(),
-      },
-    }));
+    // The public sees each car with a short lag (ADR-063): the last position only once it is
+    // PUBLIC_MAP_LAG_SECONDS old, else the one before it.
+    const lagged = Date.now() - PUBLIC_MAP_LAG_SECONDS * 1000;
+    const vehicles: LiveVehicle[] = rows.flatMap((row) => {
+      const useLast = row.locatedAt!.getTime() <= lagged;
+      const at = useLast ? row.locatedAt : row.prevLocatedAt;
+      const latitude = useLast ? row.latitude : row.prevLatitude;
+      const longitude = useLast ? row.longitude : row.prevLongitude;
+      if (!at || latitude === null || longitude === null || at < freshSince()) return [];
+      return [
+        {
+          tripId: row.tripId,
+          departsAt: row.departsAt.toISOString(),
+          seats: row.capacity,
+          seatsAvailable: Math.max(0, row.capacity - (taken.get(row.tripId) ?? 0)),
+          position: { latitude, longitude, updatedAt: at.toISOString() },
+        },
+      ];
+    });
     return { ...empty, vehicles };
   }
 
