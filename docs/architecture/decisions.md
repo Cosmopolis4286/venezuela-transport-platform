@@ -1274,3 +1274,22 @@ espera sin exponer a nadie.
 juntos aparecen como puntos próximos). Los números son constantes en
 `packages/shared-types/src/api/live-map.ts`; cambiarlos es un cambio de código. La política de
 privacidad y el registro de tratamientos lo describen.
+
+## ADR-064: «Usar mi ubicación» para elegir el origen, en la web y en la app
+
+**Decisión.** El buscador de salidas tiene un botón **Usar mi ubicación** que elige como origen la
+parada más cercana (a menos de 30 km). Está en la web pública (sin instalar nada ni crear cuenta) y
+en la app de pasajeros. La distancia se calcula **en el teléfono** con la lista pública de paradas
+(`GET /stops`, ya con coordenadas): la posición no se envía a la API ni se guarda. El endpoint
+`GET /stops/nearby` sigue existiendo, pero estos clientes no lo usan para no enviar la ubicación.
+
+**Por qué.** En Casacoima mucha gente no sabe cómo se llama la parada de donde sale. Ver «Parada más
+cercana: X (a 0,4 km)» evita equivocarse sin escribir nada, y la web hace que la app no sea
+obligatoria: sirve desde cualquier navegador, incluso de un teléfono prestado. La idea viene de ver
+apps de transporte urbano como BluMob (Blumenau); no se usó código ni datos de ellos.
+
+**Compromisos.** Si la persona niega el permiso o no hay señal, se muestra un aviso y elige de la
+lista como antes. Las paradas sin coordenadas no se consideran. Con el permiso concedido el
+navegador pregunta cada vez; no se guarda nada. La política de privacidad no cambia (no se recibe la
+ubicación del pasajero). Queda pendiente, si hay datos reales de la línea piloto, publicar rutas y
+horarios en formato GTFS para que Google Maps y Moovit los muestren.

@@ -4,6 +4,7 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { getMessages } from '@/i18n/locale';
 import { getStops } from '@/lib/server/network';
+import { NearMe, type NearMeStop } from './near-me';
 
 function StopOptions({ stops, collator }: { stops: Stop[]; collator: string }) {
   const states = [...new Set(stops.map((s) => s.state))].sort((a, b) =>
@@ -35,6 +36,11 @@ export async function SearchForm({
   const [stops, { locale, t }] = await Promise.all([getStops(), getMessages()]);
   const today = todayInVenezuela();
   const collator = INTL_LOCALES[locale];
+  const located = stops.flatMap((s): NearMeStop[] =>
+    s.latitude !== null && s.longitude !== null
+      ? [{ id: s.id, name: s.name, city: s.city, latitude: s.latitude, longitude: s.longitude }]
+      : [],
+  );
   return (
     <form
       action={`/${localeSegment(locale)}/buscar`}
@@ -64,6 +70,18 @@ export async function SearchForm({
         />
       </Field>
       <Button type="submit">{t.form.submit}</Button>
+      {located.length > 0 ? (
+        <NearMe
+          stops={located}
+          labels={{
+            button: t.form.nearMe,
+            none: t.form.nearNone,
+            failed: t.form.nearFailed,
+            privacy: t.form.nearPrivacy,
+            nearest: t.form.nearest,
+          }}
+        />
+      ) : null}
     </form>
   );
 }

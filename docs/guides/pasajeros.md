@@ -97,6 +97,12 @@ factura se emita; después la reserva muestra su número, número de control y f
   QR. Funciona aunque tu sesión haya vencido. Si cierras sesión se borran; cada boleto se borra 2
   días después del viaje.
 
+### Encontrar la parada más cercana
+
+En la pantalla de búsqueda (web o app) toca **Usar mi ubicación**: se elige como origen la parada
+más cercana y te dice a cuántos kilómetros está. Tu ubicación se usa solo en tu teléfono y no se
+envía. Si no das el permiso, elige el origen de la lista como siempre.
+
 ### Dónde viene el carro
 
 Si la línea activó el mapa en tiempo real, en la búsqueda verás **Ver los carros en camino**: los

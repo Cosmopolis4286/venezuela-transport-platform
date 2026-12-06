@@ -15,6 +15,7 @@ import {
 import type { StopSummary } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { NearMeButton } from '@/components/near-me';
 import { useT } from '@/i18n/use-t';
 import { useSavedTickets } from '@/lib/saved-tickets-store';
 import { useSellingZones } from '@/lib/zones';
@@ -78,6 +79,7 @@ export default function SearchScreen() {
           stop={from}
           onPress={() => router.push({ pathname: '/stop-picker', params: { field: 'from' } })}
         />
+        <NearMeButton />
         <View style={styles.swap}>
           <Button variant="link" title={t.home.swap} onPress={swap} disabled={!from && !to} />
         </View>
