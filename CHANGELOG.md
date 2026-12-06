@@ -82,6 +82,11 @@ pull request.
 
 ### Cambiado
 
+- **La tasa del BCV se actualiza al menos 3 veces al día**: `BCV_RATE_SYNC_HOURS` va de 1 a 8
+  (antes hasta 24, y `0` o vacío apagaba el job sin avisar), una ejecución fallida se reintenta a
+  los 15 minutos y la API registra su calendario al arrancar. En Facturación, un aviso en rojo si
+  la tasa lleva más de 9 horas sin actualizarse, y **Actualizar ahora** muestra por qué falló cada
+  fuente (antes solo decía que ninguna respondió).
 - **Documentación al día**: la hoja de ruta (estado, usuarios, áreas, pendientes, decisiones y una
   sección nueva con lo que no se puede deshacer fácil), la visión general (todos los módulos), las
   pantallas de las apps y del portal, los avisos, el glosario, las pruebas, la guía de lanzamiento

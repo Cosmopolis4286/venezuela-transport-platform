@@ -928,6 +928,15 @@ tasa oficial es más simple para las empresas y más justa para el pasajero.
 DolarApi y la carga a mano). Una empresa que quiera cobrar con otra tasa no puede. El servidor
 necesita salir a `www.bcv.org.ve` y `ve.dolarapi.com`.
 
+**Enmienda (2026-12-06, del dueño del producto): al menos 3 veces al día.** El intervalo del job
+(`BCV_RATE_SYNC_HOURS`) va de 1 a 8 horas, así que corre como mínimo 3 veces al día, y ya no se
+puede apagar (un valor vacío es el predeterminado, 6; antes `0` o vacío lo apagaban sin avisar).
+Una ejecución en la que ninguna fuente respondió se reintenta a los 15 minutos, de a una por vez,
+hasta que funcione. La API registra su calendario al arrancar, y la página de Facturación avisa en
+rojo si pasan más de 9 horas sin actualizar una tasa traída de una fuente (no cuenta la escrita a
+mano) y muestra por qué falló cada fuente al pulsar **Actualizar ahora**. El temporizador vive en
+el proceso de la API: si la API está apagada, no corre.
+
 ## ADR-049: Validar boletos sin señal con la lista guardada en el teléfono del conductor
 
 **Decisión** (del dueño del producto). La app de transportistas guarda sola, mientras tiene

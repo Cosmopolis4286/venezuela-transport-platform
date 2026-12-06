@@ -23,12 +23,27 @@ import { formatDateTime } from '@/lib/labels';
 
 export const metadata: Metadata = { title: 'Facturación' };
 
+/** The job runs every 8 hours at most; past this, a fetched rate is out of date. */
+const STALE_AFTER_HOURS = 9;
+
+const hoursAgo = (iso: string) => (Date.now() - Date.parse(iso)) / 3_600_000;
+
 export default async function FiscalPage() {
   await requirePlatformPermission('finance.manage');
   const [settings, rates] = await Promise.all([
     apiFetch<FiscalSettings>('/admin/fiscal/settings'),
     apiFetch<BcvRate[]>('/admin/fiscal/bcv-rates'),
   ]);
+
+  // The job runs at least every 8 hours (ADR-048); a rate untouched for longer means it is not.
+  // A rate typed by staff is not refreshed by the job, so only fetched ones count.
+  const latest = rates
+    .filter((rate) => rate.source !== 'manual')
+    .map((r) => r.updatedAt)
+    .sort()
+    .at(-1);
+  const hoursSince = latest ? hoursAgo(latest) : Infinity;
+  const stale = hoursSince > STALE_AFTER_HOURS;
 
   return (
     <>
@@ -127,13 +142,23 @@ export default async function FiscalPage() {
         <div className="flex flex-col gap-1">
           <CardTitle>Tasa oficial BCV</CardTitle>
           <CardDescription>
-            Bolívares por dólar. La API la busca sola cada 6 horas en bcv.org.ve (o en DolarApi si
-            la página del BCV falla) y con ella se cobra en bolívares y se facturan los cargos (del
-            día de emisión o, si falta, del último día anterior con tasa). Si ninguna fuente
-            responde, escríbela aquí: una tasa escrita a mano no se reemplaza.
+            Bolívares por dólar. La API la busca sola al menos 3 veces al día (cada 6 horas por
+            defecto; si falla, reintenta a los 15 minutos) en bcv.org.ve, o en DolarApi si la página
+            del BCV falla, y con ella se cobra en bolívares y se facturan los cargos (del día de
+            emisión o, si falta, del último día anterior con tasa). Si ninguna fuente responde,
+            escríbela aquí: una tasa escrita a mano no se reemplaza.
           </CardDescription>
         </div>
         <OfficialRate />
+        {stale ? (
+          <Alert variant="destructive">
+            {latest
+              ? `La API no actualiza la tasa desde hace ${Math.floor(hoursSince)} horas`
+              : 'La API todavía no ha traído ninguna tasa'}
+            : debería hacerlo al menos cada 8. Revisa que la API esté encendida y pulsa «Actualizar
+            ahora»: si falla, el aviso dice por qué falló cada fuente.
+          </Alert>
+        ) : null}
         <ActionForm action={syncBcvRate}>
           <div>
             <SubmitButton variant="outline">Actualizar ahora desde el BCV</SubmitButton>

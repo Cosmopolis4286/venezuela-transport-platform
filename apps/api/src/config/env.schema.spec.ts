@@ -33,6 +33,17 @@ describe('validateEnv', () => {
     expect(env.REDIS_URL).toBeUndefined();
   });
 
+  it('runs the BCV rate job at least 3 times a day, and never switches it off by leaving it blank', () => {
+    expect(validateEnv(valid).BCV_RATE_SYNC_HOURS).toBe(6);
+    expect(validateEnv({ ...valid, BCV_RATE_SYNC_HOURS: '' }).BCV_RATE_SYNC_HOURS).toBe(6);
+    expect(validateEnv({ ...valid, BCV_RATE_SYNC_HOURS: '  ' }).BCV_RATE_SYNC_HOURS).toBe(6);
+    expect(validateEnv({ ...valid, BCV_RATE_SYNC_HOURS: '8' }).BCV_RATE_SYNC_HOURS).toBe(8);
+    expect(validateEnv({ ...valid, BCV_RATE_SYNC_HOURS: '1' }).BCV_RATE_SYNC_HOURS).toBe(1);
+    for (const bad of ['0', '9', '24', '-1', '2.5', 'abc']) {
+      expect(() => validateEnv({ ...valid, BCV_RATE_SYNC_HOURS: bad })).toThrow();
+    }
+  });
+
   it('accepts an international support WhatsApp number and rejects anything else', () => {
     expect(validateEnv({ ...valid, SUPPORT_WHATSAPP: '+58 412 123 4567' }).SUPPORT_WHATSAPP).toBe(
       '+58 412 123 4567',

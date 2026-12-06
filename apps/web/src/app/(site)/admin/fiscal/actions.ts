@@ -58,8 +58,8 @@ export async function syncBcvRate(): Promise<FormState> {
           success: `Tasa del BCV actualizada: ${result.rate!.unitsPerUsd} Bs. por dólar, vigente desde el ${result.rate!.date}.`,
         }
       : {
-          error:
-            'Ni la página del BCV ni DolarApi respondieron. Intenta más tarde o escribe la tasa a mano.',
+          // Why each source failed is what tells a changed page from a network problem.
+          error: `Ni la página del BCV ni DolarApi dieron la tasa (${result.errors.join('; ')}). Intenta más tarde o escribe la tasa a mano.`,
         };
   } catch (error) {
     return failure(error);

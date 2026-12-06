@@ -18,6 +18,10 @@ import { bcvRates } from '../fiscal/fiscal.schema.js';
 import { BCV_RATE_FETCHERS, type BcvRateFetcher } from './bcv-sources.js';
 
 const DAY_MS = 86_400_000;
+/** A run in which no source answered is tried again after this long, not at the next turn. */
+export const BCV_RETRY_MS = 15 * 60_000;
+/** The first run after the API starts. */
+export const BCV_FIRST_RUN_MS = 10_000;
 /** The BCV publishes in the afternoon the rate of the next business day (up to 4 days ahead). */
 const MAX_DAYS_AHEAD = 4;
 
@@ -34,14 +38,15 @@ const toRate = (row: BcvRateRow): BcvRate => ({
 
 /**
  * The BCV's official bolívar rate (ADR-048). A job fetches it every `BCV_RATE_SYNC_HOURS` (6 by
- * default) from the BCV's website, or from DolarApi when the website fails, and saves it by its
- * "fecha valor". Bolívar prices of bookings and trip packs use the rate in force; staff can type
+ * default, 8 at most: at least 3 times a day) from the BCV's website, or from DolarApi when the
+ * website fails, and saves it by its "fecha valor". A run that fails is retried after 15 minutes. Bolívar prices of bookings and trip packs use the rate in force; staff can type
  * one when both sources fail, and a typed rate is never overwritten by the job.
  */
 @Injectable()
 export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(BcvRatesService.name);
   private timers: NodeJS.Timeout[] = [];
+  private retry: NodeJS.Timeout | undefined;
 
   constructor(
     private readonly database: DatabaseService,
@@ -54,19 +59,38 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
     // Tests call sync() themselves, with fake sources.
     if (!hours || this.config.get('NODE_ENV') === 'test') return;
     const run = () => {
-      this.sync().catch((error: unknown) =>
-        this.logger.error(`BCV rate sync failed: ${(error as Error).message}`),
-      );
+      this.sync()
+        .then((result) => {
+          if (!result.ok) this.retrySoon(run);
+        })
+        .catch((error: unknown) => {
+          this.logger.error(`BCV rate sync failed: ${(error as Error).message}`);
+          this.retrySoon(run);
+        });
     };
-    const first = setTimeout(run, 10_000);
+    const first = setTimeout(run, BCV_FIRST_RUN_MS);
     const every = setInterval(run, hours * 3_600_000);
     first.unref();
     every.unref();
     this.timers = [first, every];
+    this.logger.log(
+      `BCV rate sync: every ${hours} h, the first run in ${BCV_FIRST_RUN_MS / 1000} s`,
+    );
   }
 
   onApplicationShutdown(): void {
     for (const timer of this.timers) clearTimeout(timer);
+    clearTimeout(this.retry);
+  }
+
+  /** One pending retry at a time: a run that fails while another retry waits does not add one. */
+  private retrySoon(run: () => void): void {
+    if (this.retry) return;
+    this.retry = setTimeout(() => {
+      this.retry = undefined;
+      run();
+    }, BCV_RETRY_MS);
+    this.retry.unref();
   }
 
   /**
