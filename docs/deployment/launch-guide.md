@@ -73,6 +73,13 @@ En la web los pasajeros **buscan**; para comprar usan la app Android (o la taqui
 
 ## Paso 5. Copias de seguridad y monitoreo (técnico)
 
+- **Límites de peticiones con redes móviles:** en Venezuela muchos teléfonos comparten una misma IP
+  (la operadora los agrupa). Con los límites por defecto (`RATE_LIMIT_MAX=120` por minuto y
+  `AUTH_RATE_LIMIT_MAX=10` por minuto) varios pasajeros o conductores de la misma operadora pueden
+  bloquearse entre sí. Para el piloto usa `RATE_LIMIT_MAX=600` y `AUTH_RATE_LIMIT_MAX=30`, y confirma
+  `API_TRUST_PROXY_HOPS=1` (si es `0` detrás de Caddy, **todos** los usuarios cuentan como una sola
+  IP).
+
 - Programa `infrastructure/backup/backup.sh` cada noche y ensaya `restore-check.sh` una vez antes
   de abrir ([copias de seguridad](backups.md)). Guarda la clave de `age` **fuera** del servidor.
 - Configura el monitor externo gratuito de [monitoreo](monitoring.md) contra
