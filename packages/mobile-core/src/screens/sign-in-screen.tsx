@@ -6,7 +6,7 @@ import { useI18n } from '../i18n/i18n-context';
 import { LegalLinks } from '../legal/legal-links';
 import { Banner, Body, Button, Field, Heading, Screen, Segmented } from '../ui/components';
 
-type Mode = 'code' | 'password' | 'reset';
+type Mode = 'code' | 'password' | 'reset' | 'accessCode';
 
 /** Seconds left until `iso`, ticking every second (0 once reached). */
 function useSecondsUntil(iso: string | undefined): number {
@@ -27,10 +27,13 @@ export function SignInScreen({
   title,
   subtitle,
   onRegister,
+  accessCode = false,
 }: {
   title: string;
   subtitle: string;
   onRegister: () => void;
+  /** Offer entering with a company's one-use access code (drivers without e-mail). */
+  accessCode?: boolean;
 }) {
   const { state } = useAuth();
   const { core } = useI18n();
@@ -51,11 +54,18 @@ export function SignInScreen({
             options={[
               { value: 'code', label: t.withCode },
               { value: 'password', label: t.withPassword },
+              ...(accessCode ? [{ value: 'accessCode' as const, label: t.withAccessCode }] : []),
             ]}
             value={mode}
             onChange={setMode}
           />
-          {mode === 'code' ? <CodeSignIn /> : <PasswordSignIn onForgot={() => setMode('reset')} />}
+          {mode === 'code' ? (
+            <CodeSignIn />
+          ) : mode === 'accessCode' ? (
+            <AccessCodeSignIn />
+          ) : (
+            <PasswordSignIn onForgot={() => setMode('reset')} />
+          )}
         </>
       )}
       <Button variant="link" title={t.noAccount} onPress={onRegister} />
@@ -149,6 +159,50 @@ function CodeSignIn() {
         disabled={busy || resendIn > 0}
       />
       <Button variant="link" title={t.useAnother} onPress={() => setChallenge(null)} />
+    </>
+  );
+}
+
+function AccessCodeSignIn() {
+  const { signInWithAccessCode } = useAuth();
+  const t = useI18n().core.signIn;
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await signInWithAccessCode(code);
+    } catch (e) {
+      setError(userMessage(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Field
+        label={t.accessCode}
+        hint={t.accessCodeHint}
+        value={code}
+        onChangeText={(text) =>
+          setCode(
+            text
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, '')
+              .slice(0, 8),
+          )
+        }
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={8}
+        onSubmitEditing={submit}
+      />
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Button title={t.enter} onPress={submit} loading={busy} disabled={code.length !== 8} />
+      <LegalLinks prefix="continue" />
     </>
   );
 }

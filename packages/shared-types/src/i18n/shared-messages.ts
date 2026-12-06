@@ -143,6 +143,8 @@ const es: SharedMessages = {
     PROBLEM_ALREADY_REPORTED: 'Ya reportaste un problema en esta reserva.',
     PROBLEM_TOO_EARLY: 'Podrás reportar un problema cuando salga el viaje.',
     PROBLEM_WINDOW_CLOSED: 'Ya pasó el plazo para reportar un problema en esta reserva.',
+    ACCESS_CODE_NOT_FOR_DRIVER:
+      'El código de acceso es solo para conductores: elige un conductor de esta empresa.',
     ROUTE_PUBLISHED: 'Una ruta publicada no se elimina: desactívala.',
     ROUTE_WRONG_STATUS: 'La ruta no puede pasar a ese estado.',
     ROUTE_NEEDS_SCHEDULE: 'Agrega al menos un horario activo antes de publicar la ruta.',
@@ -339,6 +341,8 @@ const en: SharedMessages = {
     PROBLEM_ALREADY_REPORTED: 'You already reported a problem on this booking.',
     PROBLEM_TOO_EARLY: 'You can report a problem once the trip departs.',
     PROBLEM_WINDOW_CLOSED: 'The time to report a problem on this booking has passed.',
+    ACCESS_CODE_NOT_FOR_DRIVER:
+      'An access code is only for drivers: choose a driver of this company.',
     ROUTE_PUBLISHED: 'A published route is not deleted: deactivate it.',
     ROUTE_WRONG_STATUS: 'The route cannot change to that status.',
     ROUTE_NEEDS_SCHEDULE: 'Add at least one active schedule before publishing the route.',
@@ -532,6 +536,8 @@ const ptBR: SharedMessages = {
     PROBLEM_ALREADY_REPORTED: 'Você já relatou um problema nesta reserva.',
     PROBLEM_TOO_EARLY: 'Você poderá relatar um problema quando a viagem sair.',
     PROBLEM_WINDOW_CLOSED: 'O prazo para relatar um problema nesta reserva já passou.',
+    ACCESS_CODE_NOT_FOR_DRIVER:
+      'O código de acesso é só para motoristas: escolha um motorista desta empresa.',
     ROUTE_PUBLISHED: 'Uma rota publicada não é excluída: desative-a.',
     ROUTE_WRONG_STATUS: 'A rota não pode mudar para esse estado.',
     ROUTE_NEEDS_SCHEDULE: 'Adicione pelo menos um horário ativo antes de publicar a rota.',

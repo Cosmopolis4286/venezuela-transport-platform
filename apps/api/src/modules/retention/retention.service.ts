@@ -13,6 +13,7 @@ import { auditEvents } from '../audit/audit.schema.js';
 import { bookingPassengers, bookings, problemReports } from '../bookings/bookings.schema.js';
 import { otpChallenges, sessions, users } from '../identity/identity.schema.js';
 import { notifications } from '../notifications/notifications.schema.js';
+import { accessCodes } from '../organizations/organizations.schema.js';
 import {
   applicationDocuments,
   applications,
@@ -47,6 +48,8 @@ export const RETENTION = {
   pickupDays: 30,
   /** What a passenger wrote in a problem report (ADR-059); the report itself stays for the counts. */
   problemCommentsYears: 2,
+  /** Access codes already used, expired or revoked (ADR-061): they hold a driver's name. */
+  accessCodesDays: 90,
 } as const;
 
 export interface RetentionResult {
@@ -63,6 +66,7 @@ export interface RetentionResult {
   whatsappChats: number;
   pickups: number;
   problemComments: number;
+  accessCodes: number;
 }
 
 /**
@@ -186,6 +190,17 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       )
       .returning({ id: problemReports.id });
 
+    // Access codes that are no longer usable go after 90 days (ADR-061).
+    const spentCodes = await db
+      .delete(accessCodes)
+      .where(
+        and(
+          lt(accessCodes.expiresAt, daysAgo(RETENTION.accessCodesDays)),
+          lt(accessCodes.createdAt, daysAgo(RETENTION.accessCodesDays)),
+        ),
+      )
+      .returning({ id: accessCodes.id });
+
     const { applications: erased, files } = await this.eraseKyc(yearsAgo(RETENTION.kycYears));
 
     const guests = await db
@@ -223,6 +238,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       whatsappChats: chats.length,
       pickups: pickups.length,
       problemComments: problems.length,
+      accessCodes: spentCodes.length,
     };
   }
 

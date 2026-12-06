@@ -51,7 +51,10 @@ Hazlo solo en una red de confianza: cualquiera en esa red puede llegar a la API.
 Si Expo Go dice que el proyecto necesita otro SDK, actualiza Expo Go desde la Play Store (las apps
 usan el SDK 58). Si el teléfono no llega a Metro (Wi-Fi corporativa, WSL), inicia Metro con
 `--tunnel`: en el menú, **App de pasajeros por túnel** o **App de transportistas por túnel**
-(`pnpm tunnel:passenger`, `pnpm tunnel:transport`).
+(`pnpm tunnel:passenger`, `pnpm tunnel:transport`). El túnel necesita una cuenta gratis de Expo: el
+menú lo comprueba, ofrece iniciar sesión (`npx expo login`) y, si no quieres cuenta, te manda a la
+opción sin túnel (teléfono y computador en la misma red WiFi). Si lo arrancas a mano sin sesión,
+Expo se detiene con «You're not logged in».
 
 Para saber qué paquetes de Expo están desfasados, en el menú: **Revisar las versiones de Expo de las
 apps** (`pnpm menu expo-check`; pregunta antes de arreglar y hay que subir el cambio).

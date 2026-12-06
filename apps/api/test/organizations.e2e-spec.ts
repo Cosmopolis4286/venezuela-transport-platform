@@ -2,8 +2,11 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type {
+  AccessCode,
   AuthResponse,
+  CreatedAccessCode,
   OrganizationInvitation,
+  OrganizationMember,
   OrganizationMembershipSummary,
   OtpChallengeResponse,
   ReceivedInvitation,
@@ -12,6 +15,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { accessCodes } from '../src/modules/organizations/organizations.schema.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -564,6 +568,117 @@ describe.runIf(expectDatabase)('Organizations (e2e)', () => {
         destination: `c-${randomUUID()}@example.com`,
         role: 'accountant',
       }).expect(201);
+    });
+  });
+
+  describe('access codes (ADR-061)', () => {
+    it('lets a driver without e-mail join with a one-use code, and gives a new code for a lost phone', async () => {
+      const db = app.get(DatabaseService).db;
+      const owner = await newUser();
+      const { organization } = await createOrganization(owner.auth);
+      const base = `/api/v1/organizations/${organization.id}`;
+      const create = (body: object, auth = owner.auth) =>
+        http().post(`${base}/access-codes`).set('Authorization', auth).send(body);
+      const use = (code: string) =>
+        http()
+          .post('/api/v1/auth/access-code')
+          .send({ code, client: 'transport', acceptTerms: true });
+      const jose = { firstName: 'José', lastName: 'Rodríguez' };
+
+      // Only whoever manages the team creates codes, and only with a name.
+      await create(jose, (await newUser()).auth).expect(404);
+      await create({ firstName: '', lastName: 'x' }).expect(400);
+      const made = (await create(jose).expect(201)).body as CreatedAccessCode;
+      expect(made.code).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+      expect(made).toMatchObject({ status: 'pending', userId: null });
+
+      // The list never shows the code, and the database keeps only its HMAC.
+      const listed = (
+        await http().get(`${base}/access-codes`).set('Authorization', owner.auth).expect(200)
+      ).body as AccessCode[];
+      expect(listed.map((c) => c.id)).toEqual([made.id]);
+      expect(JSON.stringify(listed)).not.toContain(made.code.replace('-', ''));
+      const [stored] = await db.select().from(accessCodes).where(eq(accessCodes.id, made.id));
+      expect(stored!.codeHash).not.toContain(made.code.replace('-', ''));
+
+      // Signing in: wrong code, missing consent, then the real one (any case, with or without dash).
+      await use('AAAA-AAAA').expect(401);
+      await http()
+        .post('/api/v1/auth/access-code')
+        .send({ code: made.code, client: 'transport' })
+        .expect(400);
+      const joined = (await use(made.code.toLowerCase().replace('-', '')).expect(200))
+        .body as AuthResponse;
+      expect(joined.user).toMatchObject({ ...jose, email: null, phone: null, guest: false });
+      await use(made.code).expect(401);
+      const driverAuth = `Bearer ${joined.tokens.accessToken}`;
+      const memberships = (
+        await http().get('/api/v1/me/organizations').set('Authorization', driverAuth).expect(200)
+      ).body as OrganizationMembershipSummary[];
+      expect(memberships).toMatchObject([
+        { role: 'driver', organization: { id: organization.id } },
+      ]);
+      await create(jose, driverAuth).expect(403);
+      const members = (
+        await http().get(`${base}/members`).set('Authorization', owner.auth).expect(200)
+      ).body as OrganizationMember[];
+      expect(members.find((m) => m.userId === joined.user.id)).toMatchObject({
+        role: 'driver',
+        email: null,
+        codeOnly: true,
+      });
+      expect(members.find((m) => m.userId === owner.user.id)!.codeOnly).toBe(false);
+
+      // A lost phone: a new code for the same account closes the old session.
+      expect((await create({ ...jose, userId: owner.user.id }).expect(409)).body.error.reason).toBe(
+        'ACCESS_CODE_NOT_FOR_DRIVER',
+      );
+      const again = (await create({ ...jose, userId: joined.user.id }).expect(201))
+        .body as CreatedAccessCode;
+      expect(again.userId).toBe(joined.user.id);
+      const second = (await use(again.code).expect(200)).body as AuthResponse;
+      expect(second.user.id).toBe(joined.user.id);
+      await http().get('/api/v1/me').set('Authorization', driverAuth).expect(401);
+      await http()
+        .get('/api/v1/me')
+        .set('Authorization', `Bearer ${second.tokens.accessToken}`)
+        .expect(200);
+
+      // A pending code can be revoked; a used one cannot; an expired one does not work.
+      const revoked = (await create({ firstName: 'Ana', lastName: 'Pérez' }).expect(201))
+        .body as CreatedAccessCode;
+      await http()
+        .delete(`${base}/access-codes/${revoked.id}`)
+        .set('Authorization', owner.auth)
+        .expect(204);
+      await use(revoked.code).expect(401);
+      await http()
+        .delete(`${base}/access-codes/${made.id}`)
+        .set('Authorization', owner.auth)
+        .expect(404);
+      const old = (await create({ firstName: 'Luis', lastName: 'Gómez' }).expect(201))
+        .body as CreatedAccessCode;
+      await db
+        .update(accessCodes)
+        .set({ expiresAt: new Date(Date.now() - 1000) })
+        .where(eq(accessCodes.id, old.id));
+      await use(old.code).expect(401);
+      const statuses = (
+        await http().get(`${base}/access-codes`).set('Authorization', owner.auth).expect(200)
+      ).body as AccessCode[];
+      expect(statuses.map((c) => c.status).sort()).toEqual(
+        ['expired', 'revoked', 'used', 'used'].sort(),
+      );
+    });
+
+    it('is only for roles the company type has: a terminal has no drivers', async () => {
+      const owner = await newUser();
+      const { organization } = await createOrganization(owner.auth, 'terminal');
+      await http()
+        .post(`/api/v1/organizations/${organization.id}/access-codes`)
+        .set('Authorization', owner.auth)
+        .send({ firstName: 'José', lastName: 'Rodríguez' })
+        .expect(400);
     });
   });
 

@@ -56,6 +56,11 @@ export const users = pgTable(
      * one phone. Becomes a normal account (keeping its trips) when the person registers.
      */
     guest: boolean().notNull().default(false),
+    /**
+     * A driver who joined a company with an access code (ADR-061): no e-mail, phone or password;
+     * the session lives on the phone and the company gives a new code if it is lost.
+     */
+    codeOnly: boolean().notNull().default(false),
     ...timestamps,
   },
   (t) => [
@@ -64,7 +69,7 @@ export const users = pgTable(
     // A deleted account keeps no contact (its personal data was erased); a guest never had one.
     check(
       'users_contact_present',
-      sql`${t.email} is not null or ${t.phone} is not null or ${t.deletedAt} is not null or ${t.guest}`,
+      sql`${t.email} is not null or ${t.phone} is not null or ${t.deletedAt} is not null or ${t.guest} or ${t.codeOnly}`,
     ),
   ],
 );

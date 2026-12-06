@@ -48,6 +48,8 @@ export interface AuthContextValue {
   requestCode(channel: OtpChannel, destination: string): Promise<OtpChallengeResponse>;
   verifyCode(challengeId: string, code: string): Promise<void>;
   signInWithPassword(email: string, password: string): Promise<void>;
+  /** One-use code a company gave a driver without e-mail (ADR-061). */
+  signInWithAccessCode(code: string): Promise<void>;
   /** E-mails a code to choose a new password (same answer for unknown e-mails). */
   forgotPassword(email: string): Promise<OtpChallengeResponse>;
   /** Sets the new password with that code and signs in. */
@@ -200,6 +202,13 @@ export function AuthProvider({
           await api.request<AuthResponse>('/auth/login', {
             auth: false,
             body: { email, password, client: api.client },
+          }),
+        ),
+      signInWithAccessCode: async (code) =>
+        signedIn(
+          await api.request<AuthResponse>('/auth/access-code', {
+            auth: false,
+            body: { code, client: api.client, acceptTerms: true },
           }),
         ),
       forgotPassword: (email) =>

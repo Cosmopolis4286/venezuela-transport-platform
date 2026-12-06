@@ -5,10 +5,11 @@ import {
   AdminIndependentLinesController,
   AdminOrganizationsController,
 } from './admin-organizations.controller.js';
+import { AccessCodesService } from './access-codes.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MeOrganizationsController } from './me-organizations.controller.js';
 import { OrganizationAccessGuard } from './organization-access.js';
-import { OrganizationsController } from './organizations.controller.js';
+import { AccessCodeAuthController, OrganizationsController } from './organizations.controller.js';
 import { OrganizationsService } from './organizations.service.js';
 
 /**
@@ -22,8 +23,14 @@ import { OrganizationsService } from './organizations.service.js';
     MeOrganizationsController,
     AdminOrganizationsController,
     AdminIndependentLinesController,
+    AccessCodeAuthController,
   ],
-  providers: [OrganizationsService, InvitationsService, OrganizationAccessGuard],
+  providers: [
+    OrganizationsService,
+    InvitationsService,
+    AccessCodesService,
+    OrganizationAccessGuard,
+  ],
   exports: [OrganizationsService, OrganizationAccessGuard],
 })
 export class OrganizationsModule {}

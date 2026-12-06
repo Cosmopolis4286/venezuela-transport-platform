@@ -13,6 +13,13 @@ pull request.
 
 ### Agregado
 
+- **Menú: túnel de Expo con cuenta**: antes de abrir una app por túnel el menú comprueba que haya
+  sesión de Expo, ofrece iniciar sesión y, si no, indica la opción sin túnel (antes Expo se detenía
+  con «not logged in»).
+- **Código de acceso para conductores sin correo** (ADR-061): la empresa genera en su portal un
+  código de un solo uso (vence a los 7 días, se puede anular); el conductor lo escribe en **VTP
+  Transportistas** («Tengo un código de acceso») y la sesión queda en su teléfono. «Nuevo código»
+  si pierde el teléfono. Migración `0057`.
 - **Tarifa oficial** (ADR-060): el administrador carga la tarifa oficial de cada tramo en dólares
   (**Tarifas oficiales** en `/admin`); la búsqueda de la app y de la web la muestra junto al precio
   y marca a la línea que cobra más, el portal de la empresa se lo avisa en su ruta y el admin ve la

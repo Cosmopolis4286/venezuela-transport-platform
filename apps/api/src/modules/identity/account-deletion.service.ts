@@ -8,7 +8,7 @@ import { bookingPassengers, bookings, problemReports } from '../bookings/booking
 import { vehicles } from '../fleet/fleet.schema.js';
 import { pushDevices } from '../notifications/notifications.schema.js';
 import { driverPhotos } from '../onboarding/onboarding.schema.js';
-import { memberships } from '../organizations/organizations.schema.js';
+import { accessCodes, memberships } from '../organizations/organizations.schema.js';
 import { payments } from '../payments/payments.schema.js';
 import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
@@ -172,6 +172,8 @@ export class AccountDeletionService {
         .update(problemReports)
         .set({ comment: null })
         .where(eq(problemReports.userId, userId));
+      // Codes a company issued to this driver hold their name (ADR-061).
+      await tx.delete(accessCodes).where(eq(accessCodes.userId, userId));
       await tx.delete(memberships).where(eq(memberships.userId, userId));
       // An independent driver's vehicles (ADR-039) stop running and are no longer tied to them.
       await tx

@@ -65,7 +65,7 @@ Ordenado por impacto en Casacoima.
    Debe quedar registrado por empresa, verse en su portal y en las métricas de la plataforma.
 5. ✅ **Resuelto (ADR-060):** el admin carga la tarifa oficial por tramo en dólares; se muestra junto al precio, marca a la línea que cobra más y no bloquea la venta. Antes: **tarifa oficial** por zona y tipo de vehículo (la que fija la alcaldía): mostrarla al pasajero
    y avisar cuando una línea publica una tarifa por encima.
-6. **Entrar sin correo** para conductores y personal: los códigos solo llegan por correo (SMS y
+6. ✅ **Resuelto (ADR-061):** la empresa genera un código de un solo uso en el portal y el conductor lo escribe una vez en la app. Antes: **entrar sin correo** para conductores y personal: los códigos solo llegan por correo (SMS y
    WhatsApp pendientes; en WhatsApp los mensajes de autenticación se pagan). Alternativa sin costo:
    un **código de acceso** que genera el dueño de la línea en el portal.
 7. **Datos reales del piloto**: la semilla tiene una sola "Parada Casacoima" con coordenadas
