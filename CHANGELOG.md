@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Menú: túnel de Expo con cuenta**: antes de abrir una app por túnel el menú comprueba que haya
+  sesión de Expo, ofrece iniciar sesión y, si no, indica la opción sin túnel (antes Expo se detenía
+  con «not logged in»).
 - **Código de acceso para conductores sin correo** (ADR-061): la empresa genera en su portal un
   código de un solo uso (vence a los 7 días, se puede anular); el conductor lo escribe en **VTP
   Transportistas** («Tengo un código de acceso») y la sesión queda en su teléfono. «Nuevo código»

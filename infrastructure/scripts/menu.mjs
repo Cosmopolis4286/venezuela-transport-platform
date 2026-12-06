@@ -623,11 +623,47 @@ const MOBILE_APPS = {
  */
 function tunnel(key) {
   const app = MOBILE_APPS[key];
-  return () => {
+  return async () => {
+    // Expo's tunnel needs a (free) Expo account; without it Expo stops with "not logged in".
+    if (!(await expoLogin(app))) return;
     warn('Expo Go no trae todos los módulos nativos (por ejemplo, las notificaciones push).');
     console.log(dim('  Para probarlos, compila la app con la opción build-' + key + '.'));
     return serve(`${app.title} por túnel`, `tunnel:${key}`, [[app.port, 'Metro']]);
   };
+}
+
+/** Who is signed in to Expo (null when nobody, or when Expo cannot be reached). */
+function expoUser(app) {
+  const result = spawnSync('pnpm', ['exec', 'expo', 'whoami'], {
+    cwd: join(ROOT, app.dir),
+    shell: WINDOWS,
+    encoding: 'utf8',
+  });
+  const user = (result.stdout ?? '').trim().split(/\r?\n/).pop() ?? '';
+  return result.status === 0 && user && !/not logged in/i.test(user) ? user : null;
+}
+
+/** Makes sure Expo has a signed-in account, offering to sign in now. False when it has none. */
+async function expoLogin(app) {
+  const user = expoUser(app);
+  if (user) {
+    console.log(dim(`  Cuenta de Expo: ${user}`));
+    return true;
+  }
+  warn('El túnel de Expo necesita una cuenta gratis de Expo (expo.dev) y no hay sesión iniciada.');
+  const answer = (await ask('¿Iniciar sesión ahora? (s/n): ')).trim().toLowerCase();
+  if (
+    answer.startsWith('s') &&
+    run('pnpm', ['exec', 'expo', 'login'], { cwd: join(ROOT, app.dir) })
+  ) {
+    if (expoUser(app)) return true;
+  }
+  console.log(
+    dim(
+      '  Sin cuenta puedes usar la opción de la app sin túnel (el teléfono y el computador en la misma red WiFi).',
+    ),
+  );
+  return false;
 }
 
 /**
