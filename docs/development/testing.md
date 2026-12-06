@@ -34,28 +34,44 @@ cd apps/api && E2E_EXPECT_DATABASE=true pnpm exec vitest run --config ./vitest.c
   la política general sin volver a dejarla como estaba.
 - Los envíos externos se reemplazan por dobles que capturan lo enviado: `OTP_SENDER` (códigos),
   `PUSH_SENDER` y `MAILER` (notificaciones). Ver `test/notifications.e2e-spec.ts`.
+- Las cuentas de pago de la plataforma son compartidas: solo `manual-payments.e2e-spec.ts` las
+  cambia (y comprueba la lista exacta); otras pruebas que las necesiten van en ese archivo. Los
+  barridos periódicos (`DocumentExpiryService.sweep()`, `IndependentPayoutsService.run()`) se
+  llaman a mano, y los pagos semanales se prueban con `PAYOUT_PROVIDER=manual`.
 - Para mover el tiempo (un apartado vencido, un viaje a 10 horas), las pruebas actualizan la fila
   con SQL (`departs_at = now() + interval '10 hours'`), nunca esperan.
 - `NotificationsService.settled()` espera a que terminen los avisos en segundo plano;
   `TripRemindersService.sweep()` corre el barrido de recordatorios a mano.
 
-| Archivo                        | Cubre                                                                   |
-| ------------------------------ | ----------------------------------------------------------------------- |
-| `auth`, `rate-limit`           | Registro, contraseña, códigos, renovación, límites                      |
-| `organizations`, `onboarding`  | Organizaciones, roles, invitaciones, revisión KYC con documentos        |
-| `network`, `fleet`             | Paradas, rutas, tarifas, horarios, búsqueda; mapas de puestos           |
-| `bookings`, `payments`         | Apartados, puestos, pagos con el proveedor simulado, boletos y abordaje |
-| `settlements`, `cancellations` | Libro, comisión, políticas, pagos a empresas, reembolsos, cancelaciones |
-| `dispatch`, `taxi`             | Vehículos y conductores por salida; taxis de punta a punta              |
-| `notifications`                | Dispositivos, push y correo, recordatorios                              |
-| `health`                       | Sondas de vida y disponibilidad                                         |
+| Archivo                             | Cubre                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| `auth`, `rate-limit`                | Registro, contraseña, códigos, renovación, límites                      |
+| `organizations`, `onboarding`       | Organizaciones, roles, invitaciones, revisión KYC con documentos        |
+| `network`, `fleet`                  | Paradas, rutas, tarifas, horarios, búsqueda; mapas de puestos           |
+| `bookings`, `payments`              | Apartados, puestos, pagos con el proveedor simulado, boletos y abordaje |
+| `settlements`, `cancellations`      | Libro, comisión, políticas, pagos a empresas, reembolsos, cancelaciones |
+| `dispatch`, `taxi`                  | Vehículos y conductores por salida; taxis de punta a punta              |
+| `notifications`                     | Dispositivos, push y correo, recordatorios                              |
+| `health`                            | Sondas de vida y disponibilidad                                         |
+| `guests`, `suburban`, `zones`       | Compra como invitado; servicio por frecuencia; zonas y su cargo         |
+| `moto-lines`, `on-demand`           | Mototaxis; taxis y motos por tramo, tasa de cancelación                 |
+| `trip-packs`, `payees`              | Paquetes y abono; quién cobra, la línea o el conductor                  |
+| `manual-payments`, `bcv-rates`      | Pagos manuales y pago de la deuda de un conductor; tasa del BCV         |
+| `fiscal`, `reports`                 | Facturas y libros; reportes de ventas y ocupación                       |
+| `whatsapp`, `taxi-whatsapp`         | El bot y los pedidos asistidos con su enlace de seguimiento             |
+| `independents`, `nearby`            | Línea de independientes; conductores en línea, cercanía y llegada       |
+| `document-expiry`, `driver-quality` | Vencimientos y renovación; calificación, aviso y suspensión             |
+| `safety`, `independent-payouts`     | Compartir el viaje y Emergencia; comisión, deuda y pagos semanales      |
+| `platform-roles`                    | Qué ruta abre cada rol de la plataforma                                 |
+| `offline-boarding`                  | Validar boletos y trabajar sin señal                                    |
+| `retention`, `support`              | Purga y borrado de datos; datos públicos de soporte                     |
 
 ## Pruebas en el navegador
 
 **Batería automática (CI).** `apps/web/e2e/*.pw.ts` prueba en Chromium, en escritorio y en un
 teléfono, la portada en dos idiomas, las cinco páginas legales (sin marcadores `{{…}}` sin
 completar), las cabeceras de seguridad, el registro con contraseña, cerrar sesión y volver a
-entrar, y el flujo de compra: `e2e/support/seed.ts` crea por la API una empresa aprobada con
+entrar, el seguimiento de un taxi pedido por WhatsApp, y el flujo de compra: `e2e/support/seed.ts` crea por la API una empresa aprobada con
 una salida diaria y una reserva pagada (proveedor simulado), y las pruebas comprueban que la
 búsqueda pública muestra la salida con su precio y puestos libres y que la empresa ve al
 pasajero en su lista. El trabajo

@@ -232,7 +232,7 @@ y uno nuevo para paquetes).
 
 - ✅ Condiciones de los paquetes (vigencia, uso por tramo, sin reembolso, cancelación hasta 30
   minutos antes), tramos suburbanos y tasa de cancelación de taxis y motos en los términos, la
-  política de reembolsos y las condiciones para empresas de `docs/legal` (versión 2026-11-12).
+  política de reembolsos y las condiciones para empresas de `docs/legal` (desde la versión 2026-11-12).
 - Comprar paquetes es cobrar por servicios que prestan terceros: entra en la revisión legal
   pendiente del ADR-018.
 - `account-deletion.service.ts`: al borrar la cuenta se anonimiza el dueño de los paquetes (y se

@@ -5,7 +5,8 @@
 La plataforma conecta a pasajeros, empresas de autobuses, terminales, taxistas y operadores de
 transporte en Venezuela: búsqueda de autobuses, reservas y boletos con validación por QR,
 disponibilidad de puestos, despacho de taxis desde y hacia los terminales, pagos y liquidaciones,
-notificaciones, reportes y roles por organización. Lo que está construido y lo que falta se sigue
+notificaciones, reportes y roles por organización, además del servicio suburbano (mototaxis,
+paquetes de viajes), los conductores independientes y la operación sin señal. Lo que está construido y lo que falta se sigue
 en la [hoja de ruta](../roadmap.md). Este documento describe los límites entre módulos que sigue
 cada funcionalidad.
 
@@ -31,12 +32,12 @@ cada funcionalidad.
 
 ## Aplicaciones
 
-| App                     | Público                                                      | Responsabilidad                                                                                                                                                                                                                                                                                                  | Habla con                                     |
-| ----------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `apps/web`              | Visitantes; personal de empresas de autobuses y terminales   | Sitio público y búsqueda de autobuses en tres idiomas (`app/[lang]`, [idiomas](i18n.md)), portal de empresas en `/portal` con su propio layout en español (`app/(site)`). Las áreas con sesión `/portal` y `/admin` las protegen `src/proxy.ts` y las verificaciones de la API ([web-portal.md](web-portal.md)). | La API por HTTPS                              |
-| `apps/passenger-mobile` | Pasajeros                                                    | Búsqueda de viajes, reserva de puestos, pago, boletos QR, cancelación con reembolso, taxis desde y hacia los terminales, notificaciones push y cuenta ([mobile-apps.md](mobile-apps.md))                                                                                                                         | La API por HTTPS                              |
-| `apps/transport-mobile` | Taxistas, tripulaciones de autobuses, operadores de terminal | Inicio de sesión, invitaciones, solicitud KYC con documentos, validación de boletos QR, viajes asignados al conductor y solicitudes de taxi                                                                                                                                                                      | La API por HTTPS                              |
-| `apps/api`              | Todos los clientes                                           | Única fuente de verdad de las reglas de negocio, la autorización y los datos; envía correos y notificaciones push                                                                                                                                                                                                | PostgreSQL, SMTP, Expo push, Redis (opcional) |
+| App                     | Público                                                                                              | Responsabilidad                                                                                                                                                                                                                                                                                                  | Habla con                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `apps/web`              | Visitantes; personal de empresas de autobuses y terminales                                           | Sitio público y búsqueda de autobuses en tres idiomas (`app/[lang]`, [idiomas](i18n.md)), portal de empresas en `/portal` con su propio layout en español (`app/(site)`). Las áreas con sesión `/portal` y `/admin` las protegen `src/proxy.ts` y las verificaciones de la API ([web-portal.md](web-portal.md)). | La API por HTTPS                              |
+| `apps/passenger-mobile` | Pasajeros                                                                                            | Búsqueda de viajes, reserva de puestos, pago, boletos QR (también sin señal), cancelación con reembolso, paquetes de viajes, taxis y motos con mapa, compartir el viaje, notificaciones push y cuenta ([mobile-apps.md](mobile-apps.md))                                                                         | La API por HTTPS                              |
+| `apps/transport-mobile` | Taxistas y mototaxistas (también independientes), tripulaciones de autobuses, operadores de terminal | Inicio de sesión, invitaciones, solicitud KYC con documentos, validación de boletos QR, viajes asignados al conductor (también sin señal), solicitudes de taxi y moto, Mis cobros                                                                                                                                | La API por HTTPS                              |
+| `apps/api`              | Todos los clientes                                                                                   | Única fuente de verdad de las reglas de negocio, la autorización y los datos; envía correos, notificaciones push y mensajes de WhatsApp                                                                                                                                                                          | PostgreSQL, SMTP, Expo push, Redis (opcional) |
 
 Reglas:
 
@@ -68,29 +69,36 @@ apps/api/src/
 ├── docs/                 # configuración de OpenAPI/Swagger
 ├── mail/                 # Mailer: console, SMTP (nodemailer) o apagado
 ├── storage/              # FileStorage (documentos KYC)
-└── modules/              # audit, health, identity, organizations, onboarding, network, fleet,
-                          # bookings, payments, settlements, dispatch, taxi, notifications,
-                          # reports
+└── modules/              # audit, health, support, identity, organizations, onboarding, network,
+                          # fleet, bookings, trip-packs, payments, bcv-rates, settlements, fiscal,
+                          # cash-sales, dispatch, taxi, notifications, whatsapp, reports, retention
 ```
 
 ### Agregar un módulo de funcionalidad
 
 Módulos, aproximadamente en orden de dependencia:
 
-| Módulo             | Es dueño de                                                                                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `identity` ✅      | Usuarios, credenciales, sesiones y tokens, códigos de un solo uso ([authentication.md](authentication.md))                                             |
-| `organizations` ✅ | Empresas de autobuses, líneas de taxis y terminales; membresías, roles, invitaciones, revisión de la plataforma ([organizations.md](organizations.md)) |
-| `onboarding` ✅    | Solicitudes de conductores y personal, documentos KYC, revisión de la plataforma, aceptación de la organización ([onboarding.md](onboarding.md))       |
-| `network` ✅       | Catálogo de paradas (terminales y paradas, PostGIS), rutas, tarifas, horarios recurrentes, búsqueda pública de salidas ([network.md](network.md))      |
-| `fleet` ✅         | Mapas de puestos por tipo de vehículo y vehículos de cada empresa ([fleet.md](fleet.md))                                                               |
-| `bookings` ✅      | Viajes, puestos apartados, listas de pasajeros, validación de boletos al abordar ([bookings.md](bookings.md))                                          |
-| `payments` ✅      | Tasas de cambio, pagos mediante adaptadores de proveedores, confirmación de reservas ([payments.md](payments.md))                                      |
-| `settlements` ✅   | Lo que gana cada empresa por reserva pagada, comisión, pagos a las empresas, cola de reembolsos ([settlements.md](settlements.md))                     |
-| `dispatch` ✅      | Asignación de vehículo y conductor a cada viaje, viajes del conductor ([dispatch.md](dispatch.md))                                                     |
-| `taxi` ✅          | Taxis desde y hacia los terminales: solicitudes, la línea que las toma, ciclo de vida del viaje ([taxis.md](taxis.md))                                 |
-| `notifications` ✅ | Push (Expo) y correo (SMTP) sobre pagos, cancelaciones, reembolsos, recordatorios, viajes y taxis ([notifications.md](notifications.md))               |
-| `reports` ✅       | Ventas y ocupación para las empresas, métricas de la plataforma; solo lee, no tiene tablas ([reports.md](reports.md))                                  |
+| Módulo             | Es dueño de                                                                                                                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity` ✅      | Usuarios, credenciales, sesiones y tokens, códigos de un solo uso ([authentication.md](authentication.md))                                                                                                                               |
+| `organizations` ✅ | Empresas de autobuses, líneas de taxis y terminales; membresías, roles, invitaciones, revisión de la plataforma ([organizations.md](organizations.md))                                                                                   |
+| `onboarding` ✅    | Solicitudes de conductores y personal, documentos KYC, revisión de la plataforma, aceptación de la organización ([onboarding.md](onboarding.md))                                                                                         |
+| `network` ✅       | Catálogo de paradas (terminales y paradas, PostGIS), rutas, tarifas, horarios recurrentes, búsqueda pública de salidas ([network.md](network.md))                                                                                        |
+| `fleet` ✅         | Mapas de puestos por tipo de vehículo y vehículos de cada empresa ([fleet.md](fleet.md))                                                                                                                                                 |
+| `bookings` ✅      | Viajes, puestos apartados, listas de pasajeros, validación de boletos al abordar ([bookings.md](bookings.md))                                                                                                                            |
+| `payments` ✅      | Tasas de cambio, pagos mediante adaptadores de proveedores, confirmación de reservas ([payments.md](payments.md))                                                                                                                        |
+| `trip-packs` ✅    | Paquetes de viajes: productos, compra, uso por tramo y abono semanal ([suburban.md](suburban.md))                                                                                                                                        |
+| `bcv-rates` ✅     | La tasa oficial del BCV, que se actualiza sola cada 6 horas; con ella se pasan los precios a bolívares ([payments.md](payments.md), ADR-048)                                                                                             |
+| `settlements` ✅   | Lo que gana cada empresa por reserva pagada, cargo por servicio, pagos a las empresas, cola de reembolsos; comisión, deudas y pagos semanales de los conductores independientes ([settlements.md](settlements.md))                       |
+| `fiscal` ✅        | Facturas de la tarifa por servicio, libros de ventas y compras ([fiscal.md](fiscal.md))                                                                                                                                                  |
+| `cash-sales` ✅    | Ventas en efectivo que registran los conductores, solo para reportes (ADR-033)                                                                                                                                                           |
+| `dispatch` ✅      | Asignación de vehículo y conductor a cada viaje, viajes del conductor ([dispatch.md](dispatch.md))                                                                                                                                       |
+| `taxi` ✅          | Taxis y motos (desde un terminal o por tramo): solicitudes, la línea que las toma, ciclo de vida del viaje; conductores en línea, ubicación y cercanía, compartir el viaje y Emergencia, calidad por calificación ([taxis.md](taxis.md)) |
+| `notifications` ✅ | Push (Expo) y correo (SMTP) sobre pagos, cancelaciones, reembolsos, recordatorios, viajes, taxis, vencimientos y pagos ([notifications.md](notifications.md))                                                                            |
+| `whatsapp` ✅      | El bot de WhatsApp (API en la nube de Meta): pedir un taxi o una moto por chat y avisos dentro de la ventana gratis ([whatsapp-automatico.md](../guides/whatsapp-automatico.md), ADR-038)                                                |
+| `reports` ✅       | Ventas y ocupación para las empresas, métricas de la plataforma; solo lee, no tiene tablas ([reports.md](reports.md))                                                                                                                    |
+| `retention` ✅     | Purga y anonimiza los datos que cumplieron su plazo ([conservación y borrado](../legal/conservacion-y-borrado.md))                                                                                                                       |
+| `support` ✅       | Datos públicos de contacto de soporte y de la descarga de la app                                                                                                                                                                         |
 
 Convenciones para cada módulo nuevo (`apps/api/src/modules/<nombre>/`):
 
@@ -128,9 +136,11 @@ Convenciones para cada módulo nuevo (`apps/api/src/modules/<nombre>/`):
 | Autorización            | `@RequireOrganizationAccess(permiso)` resuelve `:organizationId` a la membresía de quien llama (404 si no es miembro, 403 sin el permiso); `@RequirePlatformRole()` para el personal de la plataforma. Ver [organizations.md](organizations.md) |
 | Registro de auditoría   | `AuditService.record()` → `audit_events` (solo identificadores, nunca secretos ni datos personales en bruto)                                                                                                                                    |
 
-**Todavía no existen (no asumas que están):** proveedores de pago reales, SMS o WhatsApp,
-almacenamiento de archivos en la nube, una cola persistente de trabajos (los avisos se envían en
-segundo plano dentro del proceso y el recordatorio de viajes es un barrido cada 5 minutos).
+**Todavía no existen (no asumas que están):** proveedores de pago reales (los pagos se verifican a
+mano o con el proveedor simulado), códigos de acceso por SMS o WhatsApp (el bot de WhatsApp es solo
+de taxis y motos), almacenamiento de archivos en la nube, una cola persistente de trabajos (los
+avisos se envían en segundo plano dentro del proceso y los recordatorios y vencimientos son
+barridos periódicos).
 
 ## Datos
 

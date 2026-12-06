@@ -272,7 +272,8 @@ mapa: queda el enlace **Ver en el mapa**.
 
 ## Todavía no
 
-Cobro del taxi dentro de la plataforma, tarifas fijas por zona para los taxis de terminal,
-la ubicación del pasajero en el mapa (la app de pasajeros ya muestra al conductor y la recogida, ADR-047), avisos push de cada cambio de estado (hoy:
-solicitud nueva y aceptada), recordatorio al conductor antes de un viaje programado y avisos
-automáticos por WhatsApp (los manda el personal con un toque).
+Cobro del taxi dentro de la plataforma, tarifas fijas por zona para los taxis de terminal (en los
+viajes por tramo la tarifa ya es la fija de la línea), la ubicación del pasajero en el mapa (la
+app de pasajeros ya muestra al conductor y la recogida, ADR-047), avisos push de cada cambio de
+estado (hoy: solicitud nueva y aceptada, y las emergencias) y un recordatorio al conductor antes
+de un viaje programado.

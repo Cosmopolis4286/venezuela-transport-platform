@@ -104,9 +104,18 @@ Puntos que la revisión debe resolver o confirmar (marcados también en el [road
       vehículo propio, sin subordinación; revisar los indicios de laboralidad;
     - si {{nombre_comercial}}, al administrar esa línea, necesita **permisos del INTT** o
       municipales como operadora de taxis o mototaxis, o si bastan los de cada conductor;
-    - la **comisión** futura por esos viajes y su tratamiento tributario (IVA, retenciones), y
-      quién factura el viaje;
+    - la **comisión** por esos viajes (hoy 0 %, ADR-045) y su tratamiento tributario (IVA,
+      retenciones), y quién factura el viaje;
     - la cláusula de **neutralidad** frente a las líneas privadas (Condiciones para Empresas, 4.8)
-      y la normativa de competencia.
+      y la normativa de competencia;
+    - la **deuda de comisiones** de los viajes pagados en efectivo: compensarla con lo que se le
+      debe al conductor, impedirle conectarse al pasar el límite (Condiciones, 4.4) y pagarle cada
+      semana por cuenta de {{nombre_comercial}} (4.3);
+    - el **bloqueo por documentos vencidos** (2.4) y la **suspensión por calificación** (5.2) como
+      medidas del contrato, con revisión de una persona antes de levantarlas.
 14. **Calificaciones y comentarios** de los pasajeros: alcance de su uso para suspender
     conductores y moderación de comentarios con datos personales.
+15. **Seguridad en los viajes** (ADR-043, Términos 6.10): que la cláusula de que
+    {{nombre_comercial}} **no es un servicio de emergencias** y no garantiza un tiempo de respuesta
+    sea válida frente a consumidores, y el tratamiento de la **ubicación del conductor** y del
+    viaje compartido (Política de Privacidad).

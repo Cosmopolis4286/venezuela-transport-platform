@@ -122,6 +122,9 @@ producto. Los documentos se cargan en **Vehículos** ([fleet.md](fleet.md#docume
 
 ## Todavía no
 
-Ubicación en tiempo real, avisar a los pasajeros cuando el autobús sale o se atrasa, y que un
-despachador marque la salida en nombre del conductor. Cuando un despachador asigna a un conductor,
-este recibe un push en la app de transportistas ([notifications.md](notifications.md)).
+La ubicación en tiempo real de los autobuses (la de los taxis y las motos sí existe, ADR-041),
+avisar a los pasajeros cuando el autobús sale o se atrasa (hoy se les avisa cuando el conductor
+llega a su parada, cuando los pasan a otro carro y cuando la ruta queda sin servicio:
+[notifications.md](notifications.md)), y que un despachador marque la salida en nombre del
+conductor. Cuando un despachador asigna a un conductor, este recibe un push en la app de
+transportistas.

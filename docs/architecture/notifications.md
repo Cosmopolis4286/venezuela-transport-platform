@@ -21,6 +21,14 @@ Módulo `apps/api/src/modules/notifications`, el mailer en `apps/api/src/mail`, 
 | Solicitud de taxi               | Los conductores de las líneas activas que operan en ese terminal                                                                                                                                                   | Transportistas | —      |
 | Taxi aceptado                   | El pasajero (placa y tarifa)                                                                                                                                                                                       | Pasajeros      | —      |
 | Carro en tu parada              | Los pasajeros pagados que suben en esa parada y no han abordado, cuando el conductor toca **Llegué** (ADR-052)                                                                                                     | Pasajeros      | —      |
+| Paquete activado / por vencer   | El pasajero: cuando el paquete de viajes se paga (queda activo) y `TRIP_PACK_EXPIRY_NOTICE_DAYS` antes de que venza con viajes sin usar                                                                            | Pasajeros      | ✅     |
+| Documento por vencer / vencido  | El conductor, 30 días antes y al vencer su licencia, certificado médico o póliza RCV; a quienes manejan la flota, por los documentos de sus vehículos (ADR-042)                                                    | Transportistas | ✅     |
+| Documento renovado              | El conductor, cuando el personal aprueba o rechaza la copia nueva (con el motivo) (ADR-042)                                                                                                                        | Transportistas | ✅     |
+| Emergencia                      | El personal de la plataforma con `safety.manage`, cuando un pasajero o un conductor toca **Emergencia** en un viaje (ADR-043)                                                                                      | Transportistas | ✅     |
+| Calidad del conductor           | El conductor cuyo promedio baja de 4,3 o que queda suspendido, y cuando se levanta la suspensión; los dueños de su línea, si no es de la plataforma (ADR-044)                                                      | Transportistas | ✅     |
+| Cambio de comisión              | Los conductores independientes, cuando se anuncia otra comisión (ADR-045)                                                                                                                                          | Transportistas | ✅     |
+| Pago semanal enviado            | El conductor independiente, cuando finanzas marca su pago como enviado, con la referencia (ADR-045)                                                                                                                | Transportistas | ✅     |
+| Pago de deuda por verificar     | Finanzas, cuando un conductor reporta que pagó sus comisiones; el conductor, cuando se confirma o se rechaza (ADR-046)                                                                                             | Transportistas | ✅     |
 | Empresa revisada                | Los dueños, cuando la plataforma aprueba, rechaza o suspende su organización (con las notas)                                                                                                                       | Transportistas | ✅     |
 | Solicitud KYC revisada          | La persona que la envió: aprobada, rechazada o con cambios pedidos (con las notas)                                                                                                                                 | Transportistas | ✅     |
 | Decisión de la empresa          | El solicitante aprobado, cuando la empresa que eligió lo suma o no                                                                                                                                                 | Transportistas | ✅     |
@@ -45,6 +53,11 @@ español (todavía no se sabe el idioma de quien entra).
 - **Recordatorios**: cada 5 minutos, un solo `UPDATE … RETURNING` marca las reservas pagadas que
   salen dentro de `TRIP_REMINDER_HOURS` (`bookings.reminder_sent_at`). Cada reserva se recuerda
   una vez aunque haya varias instancias de la API.
+- **Barridos periódicos** (se saltan con `NODE_ENV=test`; las pruebas los llaman a mano): cada
+  hora, los vencimientos de documentos; los lunes desde las 9:00, los pagos semanales a los
+  conductores independientes; cada 10 segundos, las solicitudes de taxi que se abren a todos
+  (ADR-041). Todos usan un registro o un índice único, así que cada aviso sale una sola vez aunque
+  haya varias instancias de la API.
 - Tocar una notificación abre la reserva, el taxi o el viaje del que habla.
 
 ## Proveedores
@@ -61,9 +74,11 @@ español (todavía no se sabe el idioma de quien entra).
   correos no caigan en spam.
 - **Push**: el servicio de push de Expo (`https://exp.host/--/api/v2/push/send`), sin SDK, en
   lotes de 100. Las apps necesitan un **id de proyecto de EAS** (`extra.eas.projectId` en
-  `app.json`) para obtener el token: hasta que se cree el proyecto de Expo (pendiente con los
-  nombres de los paquetes de Android), las apps no se registran y solo llegan los correos. En la
-  web no hay push.
+  `app.json`) para obtener el token: hasta que se cree el proyecto de Expo (`eas init`, ver
+  [Probar en Android](../development/android-testing.md)), las apps no se registran y solo llegan
+  los correos. En la web no hay push. **En Expo Go tampoco funciona** (le faltan módulos nativos):
+  `expo-notifications` se carga solo cuando hace falta y, si no está, la app sigue sin push; se
+  prueba con una compilación propia.
 - La configuración rechaza `console` en producción para correo, push y códigos.
 
 ## Endpoints (`/api/v1`)
@@ -75,6 +90,5 @@ español (todavía no se sabe el idioma de quien entra).
 
 ## Todavía no
 
-Códigos por SMS o WhatsApp, avisos al pasajero cuando la empresa cambia o cancela una salida,
-preferencias para apagar tipos de aviso, y los recibos de entrega de Expo (hoy solo se lee la
-respuesta inmediata).
+Códigos por SMS o WhatsApp, preferencias para apagar tipos de aviso, y los recibos de entrega de
+Expo (hoy solo se lee la respuesta inmediata).
