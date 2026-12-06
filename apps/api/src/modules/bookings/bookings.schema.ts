@@ -256,6 +256,10 @@ export const tripPositions = pgTable('trip_positions', {
   latitude: doublePrecision(),
   longitude: doublePrecision(),
   locatedAt: timestamp({ withTimezone: true }),
+  /** The position before the last one: the public map shows it with a short lag (ADR-063). */
+  prevLatitude: doublePrecision(),
+  prevLongitude: doublePrecision(),
+  prevLocatedAt: timestamp({ withTimezone: true }),
 });
 
 export const problemKind = pgEnum('problem_kind', PROBLEM_KINDS);

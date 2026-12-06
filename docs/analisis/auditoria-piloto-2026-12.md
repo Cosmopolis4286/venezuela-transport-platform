@@ -44,6 +44,7 @@ línea de cada ruta. Complementa la [revisión de seguridad](../deployment/secur
 
 1. ✅ **Mapa en tiempo real de los carros** (hecho, ADR-062): la línea decide si es público,
    solo para quien tiene boleto o apagado, y cómo comparte su posición el conductor.
+   ✅ Disponibilidad de taxis y motos con límites de privacidad (ADR-063).
 2. Datos reales: paradas, sectores, horarios y tarifas de la línea piloto.
 3. Una persona de la empresa y otra de la plataforma que respondan en el horario del piloto.
 4. Dominio, servidor, correo y proyecto de Expo (guía de lanzamiento, pasos 1 a 7).

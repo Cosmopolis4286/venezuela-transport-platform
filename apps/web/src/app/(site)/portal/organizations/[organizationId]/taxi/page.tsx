@@ -23,7 +23,13 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
-import { assignTaxiRide, releaseTaxiRide, saveStretchFares, saveTaxiTerminals } from './actions';
+import {
+  assignTaxiRide,
+  releaseTaxiRide,
+  saveStretchFares,
+  saveTaxiTerminals,
+  setAvailabilityMap,
+} from './actions';
 
 export default function TaxiPage({
   params,
@@ -69,12 +75,13 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
   const canManage = permissions.includes('routes.manage');
   // Taxi lines serve terminals and ride stretches on demand; motorcycle taxi lines only ride.
   const taxiLine = organization.type === 'taxi_line';
-  const [terminals, board, catalog, fares, areas] = await Promise.all([
+  const [terminals, board, catalog, fares, areas, availabilityMap] = await Promise.all([
     taxiLine ? apiFetch<StopSummary[]>(`${base}/taxi/terminals`) : Promise.resolve([]),
     canDispatch ? apiFetch<TaxiDispatchBoard>(`${base}/taxi`) : null,
     canManage && taxiLine ? apiFetch<Stop[]>('/stops?kind=terminal', { auth: false }) : null,
     apiFetch<OnDemandFare[]>(`${base}/taxi/stretch-fares`),
     apiFetch<OperatingZone[]>('/zones'),
+    apiFetch<{ on: boolean }>(`${base}/taxi/availability-map`),
   ]);
   const mode = taxiLine ? 'car' : 'motorcycle';
   // Stretches are between two stops of one zone that sells (ADR-028).
@@ -175,6 +182,33 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
         ) : (
           <p className="text-sm text-muted-foreground">Todavía no hay tarifas por tramo.</p>
         )}
+      </Card>
+
+      <Card>
+        <div className="flex flex-col gap-1">
+          <CardTitle>Disponibilidad en el mapa público</CardTitle>
+          <CardDescription>
+            {availabilityMap.on
+              ? 'Activada: los pasajeros ven cuántos de tus conductores en línea y libres hay cerca de un terminal.'
+              : 'Desactivada: los pasajeros no ven a tus conductores.'}{' '}
+            Protegemos a tus conductores: nunca se muestra nombre, foto ni placa; las posiciones se
+            redondean a unos 500 m y se juntan; de 9 pm a 5 am y cuando hay menos de 2 conductores
+            solo se muestra la cantidad, sin puntos. Un conductor deja de verse al desconectarse o
+            al tomar un viaje.
+          </CardDescription>
+        </div>
+        {canManage ? (
+          <ActionForm
+            action={setAvailabilityMap}
+            hidden={{ ...hidden, on: availabilityMap.on ? 'false' : 'true' }}
+          >
+            <div>
+              <SubmitButton variant="outline">
+                {availabilityMap.on ? 'Desactivar' : 'Mostrar mi disponibilidad en el mapa'}
+              </SubmitButton>
+            </div>
+          </ActionForm>
+        ) : null}
       </Card>
 
       {taxiLine ? (

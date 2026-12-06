@@ -22,6 +22,7 @@ import {
   type ReplaceTaxiTerminalsRequest,
   type RequestTaxiRequest,
   type TaxiDirection,
+  type AvailabilityMapSetting,
 } from '@vtp/shared-types';
 import {
   ArrayMaxSize,
@@ -274,4 +275,10 @@ export class LiftDriverSuspensionDto implements LiftDriverSuspensionRequest {
   @MinLength(3)
   @MaxLength(500)
   notes!: string;
+}
+
+export class AvailabilityMapDto implements AvailabilityMapSetting {
+  @ApiProperty({ description: 'Show how many drivers are available near the terminals (ADR-063)' })
+  @IsBoolean()
+  on!: boolean;
 }

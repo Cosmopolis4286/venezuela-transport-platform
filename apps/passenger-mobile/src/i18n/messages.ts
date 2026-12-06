@@ -17,6 +17,15 @@ const es = {
     onlyTicketHolders: 'En esta ruta solo ve el mapa quien tiene boleto.',
     off: 'Esta línea no tiene mapa en tiempo real.',
     webOnly: 'El mapa está en la app de Android.',
+    availableNear: (n: number) =>
+      n === 0
+        ? 'Ahora no hay conductores disponibles cerca de este terminal.'
+        : n === 1
+          ? 'Hay 1 conductor disponible cerca de este terminal.'
+          : `Hay ${n} conductores disponibles cerca de este terminal.`,
+    availableHidden:
+      'Por seguridad de los conductores no mostramos puntos en el mapa a esta hora o con tan pocos.',
+    availableMap: 'Zonas aproximadas donde hay conductores disponibles',
   },
   nav: {
     home: 'VTP Pasajeros',
@@ -461,6 +470,15 @@ const en: Messages = {
     onlyTicketHolders: 'On this route only people with a ticket see the map.',
     off: 'This line has no live map.',
     webOnly: 'The map is in the Android app.',
+    availableNear: (n: number) =>
+      n === 0
+        ? 'No drivers are available near this terminal right now.'
+        : n === 1
+          ? '1 driver is available near this terminal.'
+          : `${n} drivers are available near this terminal.`,
+    availableHidden:
+      "For drivers' safety we do not show map points at this hour or with so few drivers.",
+    availableMap: 'Approximate areas with available drivers',
   },
   nav: {
     home: 'VTP Passengers',
@@ -889,6 +907,15 @@ const ptBR: Messages = {
     onlyTicketHolders: 'Nesta rota só quem tem bilhete vê o mapa.',
     off: 'Esta linha não tem mapa em tempo real.',
     webOnly: 'O mapa está no app Android.',
+    availableNear: (n: number) =>
+      n === 0
+        ? 'Agora não há motoristas disponíveis perto deste terminal.'
+        : n === 1
+          ? 'Há 1 motorista disponível perto deste terminal.'
+          : `Há ${n} motoristas disponíveis perto deste terminal.`,
+    availableHidden:
+      'Pela segurança dos motoristas não mostramos pontos no mapa neste horário ou com tão poucos.',
+    availableMap: 'Áreas aproximadas com motoristas disponíveis',
   },
   nav: {
     home: 'VTP Passageiros',

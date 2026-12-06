@@ -75,3 +75,73 @@ export interface DriverLive {
   map: LiveMapVisibility;
   sharing: boolean;
 }
+
+/**
+ * Public map of the taxis and motorcycle taxis available near a terminal (ADR-063). Each line
+ * turns it on for its drivers; the limits below protect their privacy.
+ */
+
+/** Fewer drivers than this in the zone: no points are shown (one dot identifies a person). */
+export const AVAILABILITY_MIN_DRIVERS = 2;
+/** Drivers within this distance of the terminal count as available there. */
+export const AVAILABILITY_RADIUS_KM = 5;
+/** Points are rounded to this grid (about 550 m) and repeated cells are merged. */
+export const AVAILABILITY_GRID_DEGREES = 0.005;
+/** From this hour until `AVAILABILITY_NIGHT_UNTIL_HOUR` (Venezuelan time) only the count is shown. */
+export const AVAILABILITY_NIGHT_FROM_HOUR = 21;
+export const AVAILABILITY_NIGHT_UNTIL_HOUR = 5;
+/** Public answers can be this old (seconds): a short cache, and a lag for the live public map. */
+export const PUBLIC_MAP_LAG_SECONDS = 12;
+
+/** Why the points are not shown even though drivers are available. */
+export type AvailabilityHidden = 'night' | 'few';
+
+/** `GET /taxi/terminals/:stopId/availability` (public). */
+export interface TerminalAvailability {
+  stopId: string;
+  /** Available drivers of the lines that show it; 0 when no line does. */
+  count: number;
+  /** Approximate points (rounded, merged); empty when `hidden` is set. */
+  points: { latitude: number; longitude: number }[];
+  hidden: AvailabilityHidden | null;
+}
+
+/** `GET|PUT /organizations/:id/taxi/availability-map`. */
+export interface AvailabilityMapSetting {
+  on: boolean;
+}
+
+/** Approximates a coordinate to the public grid. */
+export function roundToGrid(value: number): number {
+  const rounded = Math.round(value / AVAILABILITY_GRID_DEGREES) * AVAILABILITY_GRID_DEGREES;
+  return Math.round(rounded * 1e6) / 1e6;
+}
+
+/** Whether `hour` (0–23, Venezuelan time) is in the night window. */
+export function isAvailabilityNight(hour: number): boolean {
+  return hour >= AVAILABILITY_NIGHT_FROM_HOUR || hour < AVAILABILITY_NIGHT_UNTIL_HOUR;
+}
+
+/**
+ * What the public sees of the available drivers (positions already near the terminal): the count,
+ * and, only by day and with enough drivers, approximate merged points.
+ */
+export function publicAvailability(
+  stopId: string,
+  positions: { latitude: number; longitude: number }[],
+  hour: number,
+): TerminalAvailability {
+  const count = positions.length;
+  const hidden: AvailabilityHidden | null = isAvailabilityNight(hour)
+    ? 'night'
+    : count < AVAILABILITY_MIN_DRIVERS
+      ? 'few'
+      : null;
+  if (hidden || count === 0) return { stopId, count, points: [], hidden: count ? hidden : null };
+  const cells = new Map<string, { latitude: number; longitude: number }>();
+  for (const p of positions) {
+    const point = { latitude: roundToGrid(p.latitude), longitude: roundToGrid(p.longitude) };
+    cells.set(`${point.latitude},${point.longitude}`, point);
+  }
+  return { stopId, count, points: [...cells.values()], hidden: null };
+}

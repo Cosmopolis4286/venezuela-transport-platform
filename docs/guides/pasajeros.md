@@ -105,6 +105,11 @@ carros de esa ruta que ya salieron, con sus puestos libres. Con boleto pagado, t
 su ubicación, el carro no aparece. El mapa en la app es de Android; en la web se abre en tu app de
 mapas.
 
+Al pedir un taxi o una moto desde una terminal, si la línea lo permite, verás **cuántos hay libres
+cerca** y, con dos o más, una zona aproximada. Por privacidad no se muestra quién es cada conductor,
+de noche solo se ve la cantidad y la posición se redondea unos 500 m. Cuando aceptan tu carrera sí
+verás el nombre, la foto y la placa de tu conductor.
+
 ## 5. Cancelar un viaje pagado
 
 En la reserva, toca **Cancelar viaje**. Antes de confirmar, la app te dice cuánto se te devuelve y

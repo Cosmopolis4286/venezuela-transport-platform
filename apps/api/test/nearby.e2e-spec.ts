@@ -155,6 +155,7 @@ describe.runIf(expectDatabase)('Nearby drivers first (e2e)', () => {
         return { id: organization.id, owner, vehicle };
       };
       const [near, far] = [await line(), await line()];
+      const rider0 = await person();
       const locate = (auth: string, latitude: number, longitude: number) =>
         http()
           .put('/api/v1/me/taxi/location')
@@ -172,6 +173,68 @@ describe.runIf(expectDatabase)('Nearby drivers first (e2e)', () => {
       await online(far.owner.auth).expect(200);
       await locate(near.owner.auth, 8.38, -62.64).expect(204); // ~1 km from A
       await locate(far.owner.auth, 8.29, -62.73).expect(204); // ~13 km from A
+
+      // --- The public map of available drivers (ADR-063): off by default, privacy limits on.
+      const availability = async () =>
+        http().get(`/api/v1/taxi/terminals/${a.id}/availability`).expect(200);
+      expect((await availability()).body).toEqual({
+        stopId: a.id,
+        count: 0,
+        points: [],
+        hidden: null,
+      });
+      const mapUrl = (id: string) => `/api/v1/organizations/${id}/taxi/availability-map`;
+      expect(
+        (await http().get(mapUrl(near.id)).set('Authorization', near.owner.auth).expect(200)).body,
+      ).toEqual({ on: false });
+      await http()
+        .put(mapUrl(near.id))
+        .set('Authorization', rider0.auth)
+        .send({ on: true })
+        .expect(404);
+      await http()
+        .put(mapUrl(near.id))
+        .set('Authorization', near.owner.auth)
+        .send({ on: 'yes' })
+        .expect(400);
+      await http()
+        .put(mapUrl(near.id))
+        .set('Authorization', near.owner.auth)
+        .send({ on: true })
+        .expect(200);
+      const one = await availability();
+      expect(one.headers['cache-control']).toContain('max-age=15');
+      // One driver in the zone: counted, never placed on the map. The one 13 km away is outside.
+      expect(one.body).toMatchObject({ count: 1, points: [] });
+      expect(['few', 'night']).toContain(one.body.hidden);
+      await http()
+        .put(mapUrl(far.id))
+        .set('Authorization', far.owner.auth)
+        .send({ on: true })
+        .expect(200);
+      expect((await availability()).body.count).toBe(1);
+      // Two drivers nearby: by day, rounded merged points; at night, only the count.
+      await locate(far.owner.auth, 8.381, -62.641).expect(204);
+      const two = (await availability()).body;
+      expect(two.count).toBe(2);
+      if (two.hidden === null) {
+        expect(two.points).toEqual([{ latitude: 8.38, longitude: -62.64 }]);
+      } else {
+        expect(two).toMatchObject({ hidden: 'night', points: [] });
+      }
+      await locate(far.owner.auth, 8.29, -62.73).expect(204);
+      // Turning it off removes them again.
+      await http()
+        .put(mapUrl(near.id))
+        .set('Authorization', near.owner.auth)
+        .send({ on: false })
+        .expect(200);
+      await http()
+        .put(mapUrl(far.id))
+        .set('Authorization', far.owner.auth)
+        .send({ on: false })
+        .expect(200);
+      expect((await availability()).body.count).toBe(0);
 
       // --- A ride from A, for now: only the nearby driver sees it and hears about it.
       const rider = await person();

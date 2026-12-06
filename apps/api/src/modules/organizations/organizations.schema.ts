@@ -48,6 +48,11 @@ export const organizations = pgTable(
      * admins create it, its drivers use only their own vehicles and join when their KYC passes.
      */
     operatedByPlatform: boolean().notNull().default(false),
+    /**
+     * A taxi or motorcycle line shows how many of its drivers are available near a terminal on a
+     * public map, with the privacy limits of ADR-063.
+     */
+    availabilityMap: boolean().notNull().default(false),
     ...timestamps,
   },
   (t) => [

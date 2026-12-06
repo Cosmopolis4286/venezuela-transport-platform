@@ -1225,7 +1225,8 @@ tiene dos ajustes que fija la empresa en su portal (`routes.live_map`, `routes.l
 El teléfono del conductor envía su posición cada 10 s con la app abierta
 (`PUT /me/driving/:tripId/position`; se ignora si la ruta no tiene mapa o si está en pausa) y la
 decisión del conductor para ese viaje se guarda en `trip_positions.sharing`. La API solo guarda la
-**última posición** de cada viaje en curso (`trip_positions`, sin historial): se borra al marcar la
+**última posición** de cada viaje en curso y la anterior, para el retraso del mapa público de 12 s
+(`trip_positions`, sin historial): se borra al marcar la
 llegada, al pausar y, por si el conductor nunca llega, a las 6 horas (retención). Una posición de
 más de 2 minutos no se muestra (el carro probablemente no tiene señal). El mapa público muestra el
 carro, la hora de salida y los puestos libres: **nunca** el nombre, la foto ni la placa del
@@ -1237,5 +1238,39 @@ dónde viene y cuántos puestos lleva ahorra esperas y ventas perdidas.
 **Compromisos.** Solo funciona con la app del conductor abierta y con señal: no hay ubicación en
 segundo plano (se evita el permiso permanente y el consumo de batería); en zonas sin señal el carro
 desaparece del mapa hasta que vuelva. Es un dato personal del conductor (su ubicación): se informa
-en la política de privacidad y la empresa decide si lo usa. No cubre aún la disponibilidad de taxis
-en línea en un mapa público (los taxis siguen con su seguimiento por viaje, ADR-041/047).
+en la política de privacidad y la empresa decide si lo usa. La disponibilidad de taxis
+y mototaxis en línea tiene sus propios límites (ADR-063).
+
+## ADR-063: Disponibilidad de taxis y mototaxis en un mapa público, con límites de privacidad
+
+**Decisión** (del dueño del producto: configurable por línea; límites propuestos y aceptados).
+Un pasajero sin cuenta puede ver si hay taxis o mototaxis libres cerca de una terminal, pero nunca
+quién es cada conductor. La línea lo activa en su portal (`organizations.availability_map`, apagado
+por defecto, página «Taxi» de la empresa); las líneas de la plataforma no tienen aún pantalla para
+activarlo. Límites:
+
+- **Quién cuenta:** conductores en línea, libres (sin carrera aceptada o en curso), con ubicación
+  de menos de 2 minutos y a menos de 5 km de la terminal. Fuera de línea o en carrera no cuentan.
+- **Qué se muestra** (`GET /taxi/terminals/:stopId/availability`, público, caché de 15 s): la
+  cantidad y puntos redondeados a una cuadrícula de ~550 m, sin duplicados. **Nunca** nombre, foto,
+  teléfono, placa, modelo ni identificador; no hay ruta, historial ni lista de todos los vehículos.
+- **Mínimo de 2 conductores:** con uno solo no se muestra punto (se podría reconocer) y el
+  resultado dice `hidden: few`.
+- **De 21:00 a 05:00** (hora de Venezuela) solo se muestra la cantidad, sin puntos
+  (`hidden: night`).
+- **Retraso en el mapa público de ruta** (ADR-062): el carro se muestra con la posición anterior
+  si la última tiene menos de 12 s; se guardan las dos últimas posiciones y todo se borra al
+  pausar o al llegar. Los carros de bus y carrito siguen con su posición exacta (ruta pública y
+  fija); taxis y motos nunca.
+- El pasajero que pidió una carrera o tiene boleto pagado sigue viendo el nombre, la foto, la placa
+  y la posición de **su** conductor (ADR-041/062).
+
+**Por qué.** Un taxi o una moto va a donde quiere el conductor: su posición exacta revela casa,
+rutinas y horarios, y un punto solitario puede identificarse. En una ruta fija de bus o carrito no
+hay ese riesgo. Con cuadrícula, mínimo, caché y solo de noche la cantidad, el pasajero decide si
+espera sin exponer a nadie.
+
+**Compromisos.** La cuadrícula y el mínimo reducen, no eliminan, el riesgo (dos conductores muy
+juntos aparecen como puntos próximos). Los números son constantes en
+`packages/shared-types/src/api/live-map.ts`; cambiarlos es un cambio de código. La política de
+privacidad y el registro de tratamientos lo describen.

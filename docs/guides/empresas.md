@@ -80,7 +80,9 @@ En la página de la organización:
 - **Mapa en tiempo real** (ADR-062): en la página de cada ruta elige quién ve los carros (nadie,
   cualquiera, o solo el pasajero con boleto) y cómo comparten tus conductores (automática desde que
   marcan la salida, o solo cuando ellos lo activan). Solo se comparte durante el viaje, no se guarda
-  historial y no se muestra el nombre ni la foto del conductor.
+  historial y no se muestra el nombre ni la foto del conductor. En la página **Taxi** de líneas de taxi y
+  mototaxi, **Disponibilidad en el mapa público** (ADR-063) muestra cuántos conductores libres hay
+  cerca de la terminal, con puntos aproximados, solo con 2 o más y sin datos personales.
 - **Problemas reportados** (en la página de la empresa): lo que los pasajeros cuentan de sus viajes
   (cobros de más, rutas incompletas, salidas que no ocurrieron), con la ruta, el conductor y el
   teléfono del pasajero. Un despachador escribe la respuesta y toca **Responder y cerrar**; el

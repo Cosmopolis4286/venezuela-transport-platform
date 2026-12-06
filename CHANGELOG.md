@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Disponibilidad de taxis y motos en el mapa público, con límites de privacidad** (ADR-063,
+  migración `0059`): la línea la activa en su portal; el pasajero ve cuántos hay libres cerca de
+  la terminal en puntos redondeados a ~550 m, solo con 2 o más conductores, solo la cantidad de
+  noche y sin nombre, foto ni placa. El mapa público de ruta se muestra con 12 s de retraso.
 - **Auditoría previa al piloto** ([documento](docs/analisis/auditoria-piloto-2026-12.md)): las apps
   Android ya no permiten la copia de seguridad de Google (guardan boletos y nombres sin señal) y la
   guía de lanzamiento trae los límites de peticiones recomendados para redes móviles.
