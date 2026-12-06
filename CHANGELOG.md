@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Auditoría para el arranque con independientes o línea propia** ([documento](docs/analisis/auditoria-independientes-2026-12.md)): bloqueantes, decisiones de negocio, riesgos de taxis y motos y un guion de piloto. Hallazgo: el conductor independiente sin correo no puede entrar.
 - **«Usar mi ubicación» en el buscador** (ADR-064): en la web pública y en la app de pasajeros, un
   botón elige como origen la parada más cercana. La distancia se calcula en el teléfono y la
   ubicación no se envía ni se guarda.
