@@ -233,6 +233,8 @@ export interface OrganizationMember {
   phone: string | null;
   role: OrganizationRole;
   joinedAt: string;
+  /** Joined with an access code: no e-mail, phone or password (ADR-061). */
+  codeOnly: boolean;
 }
 
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked';

@@ -8,6 +8,10 @@ documentos, ver tus viajes, validar boletos y tomar taxis.
 Entra con un código (te llega por correo) o con correo y contraseña. Si olvidaste la contraseña,
 toca **¿Olvidaste tu contraseña?** y elige una nueva con el código que te llega.
 
+**¿No tienes correo?** Pídele a tu empresa un **código de acceso**. En la app toca **Tengo un código
+de acceso**, escribe las 8 letras y números y entra. Sirve una sola vez y vence a los 7 días; después
+tu sesión queda en el teléfono. Si pierdes el teléfono, pide otro código a tu empresa.
+
 ## 2. Si trabajas con una empresa o línea
 
 Tu empresa te invita con tu correo (o tu teléfono). Te llega un aviso y la invitación aparece en el

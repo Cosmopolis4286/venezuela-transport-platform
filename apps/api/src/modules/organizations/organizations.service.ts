@@ -269,6 +269,7 @@ export class OrganizationsService {
         phone: user?.phone ?? null,
         role: row.role,
         joinedAt: row.createdAt.toISOString(),
+        codeOnly: user?.codeOnly ?? false,
       };
     });
   }

@@ -1181,3 +1181,30 @@ pasajero necesita saber cuál es la tarifa y la plataforma, qué líneas la supe
 **Compromisos.** Solo informa: la venta no se bloquea (la empresa puede tener costos que la
 alcaldía no reconoció; bloquear sería una decisión de política). La plataforma carga las tarifas a
 mano: no hay fuente oficial que consultar. Un tramo sin tarifa oficial no se marca nunca.
+
+## ADR-061: Código de acceso para conductores sin correo
+
+**Decisión** (del dueño del producto). La empresa (quien tiene `members.manage`) genera en el
+portal un **código de acceso de un solo uso** para un conductor que no usa correo
+(`access_codes`, `POST /organizations/:id/access-codes`): nombre, apellido y un código de 8
+caracteres sin letras confusas (`K7QM-4XP2`). El conductor lo escribe una vez en **VTP
+Transportistas** («Tengo un código de acceso», `POST /auth/access-code`, pública y con límite de
+intentos): se crea su cuenta (`users.code_only`, sin correo ni teléfono, acepta los términos al
+usarlo) con el rol **conductor** de esa empresa y la sesión queda en su teléfono.
+
+- El código se muestra **una sola vez** (al crearlo); en la base solo queda su hash (HMAC).
+  Vence a los 7 días, se puede **anular** y se reclama de forma atómica (no sirve dos veces).
+- Solo da el rol de conductor, y solo en la empresa que lo emitió (`ACCESS_CODE_NOT_FOR_DRIVER`
+  si la empresa no puede tener conductores, p. ej. una terminal). Una empresa suspendida o
+  rechazada no lo puede usar.
+- **Teléfono perdido:** «Nuevo código» en la fila del conductor emite otro para la misma cuenta;
+  al usarlo se cierran las sesiones anteriores (`access_code_reissued`).
+- Los códigos ya vencidos, usados o anulados se borran a los 90 días; al borrar la cuenta se
+  borran los códigos del conductor.
+
+**Por qué.** Los códigos de entrada llegan por correo; SMS y WhatsApp cuestan por mensaje. Muchos
+conductores de Casacoima no tienen correo y su teléfono es compartido o cambia seguido.
+
+**Compromisos.** Quien tenga el código antes que el conductor entra como él (por eso es de un
+solo uso, vence y se puede anular); la cuenta sin correo no puede recuperarse sola: depende de la
+empresa. La empresa conoce el nombre que ella misma escribió, nada más.

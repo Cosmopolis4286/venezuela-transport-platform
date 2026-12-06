@@ -12,13 +12,17 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
+  AccessCode,
+  AuthResponse,
+  CreatedAccessCode,
   Organization,
   OrganizationInvitation,
   OrganizationMember,
   OrganizationMembershipSummary,
 } from '@vtp/shared-types';
-import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
+import { AuthThrottle, CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { AccessCodesService } from './access-codes.service.js';
 import { InvitationsService } from './invitations.service.js';
 import {
   CurrentOrganization,
@@ -26,10 +30,12 @@ import {
   type OrganizationAccess,
 } from './organization-access.js';
 import {
+  CreateAccessCodeDto,
   CreateInvitationDto,
   CreateOrganizationDto,
   UpdateMemberRoleDto,
   UpdateOrganizationDto,
+  UseAccessCodeDto,
 } from './organizations.dto.js';
 import { OrganizationsService } from './organizations.service.js';
 
@@ -40,6 +46,7 @@ export class OrganizationsController {
   constructor(
     private readonly organizations: OrganizationsService,
     private readonly invitations: InvitationsService,
+    private readonly accessCodes: AccessCodesService,
   ) {}
 
   /** Registers a bus company, taxi line or terminal. The caller becomes its owner. */
@@ -119,6 +126,36 @@ export class OrganizationsController {
     return this.invitations.listForOrganization(access.organization.id);
   }
 
+  /** Access codes for drivers without e-mail (ADR-061). */
+  @Get(':organizationId/access-codes')
+  @RequireOrganizationAccess('members.manage')
+  listAccessCodes(@CurrentOrganization() access: OrganizationAccess): Promise<AccessCode[]> {
+    return this.accessCodes.list(access.organization.id);
+  }
+
+  @Post(':organizationId/access-codes')
+  @RequireOrganizationAccess('members.manage')
+  createAccessCode(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Body() body: CreateAccessCodeDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<CreatedAccessCode> {
+    return this.accessCodes.create(access, body, auth, meta);
+  }
+
+  @Delete(':organizationId/access-codes/:codeId')
+  @RequireOrganizationAccess('members.manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revokeAccessCode(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('codeId', ParseUUIDPipe) codeId: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.accessCodes.revoke(access, codeId, auth, meta);
+  }
+
   @Delete(':organizationId/invitations/:invitationId')
   @RequireOrganizationAccess('members.manage')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -129,5 +166,20 @@ export class OrganizationsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
     return this.invitations.revoke(access, invitationId, auth, meta);
+  }
+}
+
+/** A driver without e-mail signs in with the code the company gave (ADR-061). */
+@ApiTags('auth')
+@Controller({ path: 'auth/access-code', version: '1' })
+export class AccessCodeAuthController {
+  constructor(private readonly accessCodes: AccessCodesService) {}
+
+  @Public()
+  @AuthThrottle()
+  @Post()
+  @HttpCode(HttpStatus.OK)
+  use(@Body() body: UseAccessCodeDto, @ReqMeta() meta: RequestMeta): Promise<AuthResponse> {
+    return this.accessCodes.use(body.code, meta);
   }
 }

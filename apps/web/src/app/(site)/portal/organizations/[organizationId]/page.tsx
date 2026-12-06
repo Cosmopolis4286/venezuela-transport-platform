@@ -1,4 +1,5 @@
 import {
+  ACCESS_CODE_STATUS_LABELS,
   ORGANIZATION_ROLE_LABELS,
   ORGANIZATION_TYPE_LABELS,
   ROLES_BY_ORGANIZATION_TYPE,
@@ -7,6 +8,7 @@ import {
   TRANSPORT_MODE_LABELS,
   MANUAL_RATE_CURRENCIES,
   runsRoutes,
+  type AccessCode,
   type DriverPhotoForReview,
   type ExchangeRate,
   type OrganizationInvitation,
@@ -30,8 +32,10 @@ import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import {
   changeMemberRole,
+  createAccessCode,
   inviteMember,
   removeMember,
+  revokeAccessCode,
   reviewDriverPhoto,
   revokeInvitation,
 } from '../../actions';
@@ -267,6 +271,9 @@ async function Organization({
             type={organization.type}
             isOwner={role === 'owner'}
           />
+          {ROLES_BY_ORGANIZATION_TYPE[organization.type].includes('driver') ? (
+            <AccessCodes organizationId={organization.id} />
+          ) : null}
         </>
       ) : null}
       {!canViewMembers ? (
@@ -505,8 +512,9 @@ async function Members({
               <div>
                 <p className="font-medium">{name}</p>
                 <p className="text-sm text-muted-foreground">
-                  {[member.email, member.phone].filter(Boolean).join(' · ')} · desde{' '}
-                  {formatDate(member.joinedAt)}
+                  {[member.email, member.phone].filter(Boolean).join(' · ') ||
+                    (member.codeOnly ? 'Sin correo (entra con código)' : '')}{' '}
+                  · desde {formatDate(member.joinedAt)}
                 </p>
               </div>
               {editable ? (
@@ -542,6 +550,21 @@ async function Members({
                       Quitar
                     </SubmitButton>
                   </ActionForm>
+                  {member.codeOnly && member.role === 'driver' ? (
+                    <ActionForm
+                      action={createAccessCode}
+                      hidden={{
+                        organizationId,
+                        userId: member.userId,
+                        firstName: member.firstName ?? '',
+                        lastName: member.lastName ?? '',
+                      }}
+                    >
+                      <SubmitButton size="sm" variant="outline">
+                        Nuevo código
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
                 </div>
               ) : (
                 <Badge variant="outline">{ORGANIZATION_ROLE_LABELS[member.role]}</Badge>
@@ -624,6 +647,56 @@ async function Invite({
                   Revocar
                 </SubmitButton>
               </ActionForm>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Card>
+  );
+}
+
+async function AccessCodes({ organizationId }: { organizationId: string }) {
+  const codes = await apiFetch<AccessCode[]>(`/organizations/${organizationId}/access-codes`);
+  return (
+    <Card>
+      <div className="flex flex-col gap-1">
+        <CardTitle>Conductor sin correo</CardTitle>
+        <CardDescription>
+          Para un conductor que no usa correo: genera un código, dáselo en persona o por WhatsApp
+          (sin datos bancarios) y lo escribe una sola vez en la app VTP Transportistas, en «Tengo un
+          código de acceso». Después la sesión queda en su teléfono. Si pierde el teléfono, usa
+          «Nuevo código» en su fila del equipo. El código se muestra una sola vez.
+        </CardDescription>
+      </div>
+      <ActionForm action={createAccessCode} hidden={{ organizationId }} resetOnSuccess>
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <Field label="Nombre" htmlFor="codeFirstName">
+            <Input id="codeFirstName" name="firstName" required maxLength={60} />
+          </Field>
+          <Field label="Apellido" htmlFor="codeLastName">
+            <Input id="codeLastName" name="lastName" required maxLength={60} />
+          </Field>
+          <SubmitButton>Generar código</SubmitButton>
+        </div>
+      </ActionForm>
+      {codes.length > 0 ? (
+        <ul className="flex flex-col divide-y border-t">
+          {codes.map((code) => (
+            <li
+              key={code.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+            >
+              <span>
+                {code.firstName} {code.lastName} · {ACCESS_CODE_STATUS_LABELS[code.status]} · vence{' '}
+                {formatDate(code.expiresAt)}
+              </span>
+              {code.status === 'pending' ? (
+                <ActionForm action={revokeAccessCode} hidden={{ organizationId, codeId: code.id }}>
+                  <SubmitButton size="sm" variant="ghost">
+                    Anular
+                  </SubmitButton>
+                </ActionForm>
+              ) : null}
             </li>
           ))}
         </ul>

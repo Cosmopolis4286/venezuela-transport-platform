@@ -29,6 +29,10 @@ En la página de la organización:
   ventas, sin operar) y **Supervisor** (despacho, validar boletos y ocupación, sin dinero).
 - Si alguien abre una sección que su rol no permite, el portal lo devuelve a la página de la
   empresa con un aviso.
+- **Conductor sin correo** (ADR-061): en **Conductor sin correo** escribe su nombre y apellido y toca
+  **Generar código**. Dáselo en persona o por WhatsApp (nunca datos bancarios): lo escribe una sola
+  vez en la app VTP Transportistas. El código se ve **una sola vez**, vence a los 7 días y puedes
+  **anularlo**. Si el conductor pierde su teléfono, toca **Nuevo código** en su fila del equipo.
 - **Fotos de conductores** (ADR-053): cuando un conductor se toma su foto en la app, aparece aquí.
   Apruébala solo si es su cara, de frente y reconocible; para rechazarla escribe el motivo. Sus
   pasajeros la ven con la placa en su reserva pagada.

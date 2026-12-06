@@ -114,3 +114,33 @@ export const invitations = pgTable(
 export type OrganizationRow = typeof organizations.$inferSelect;
 export type MembershipRow = typeof memberships.$inferSelect;
 export type InvitationRow = typeof invitations.$inferSelect;
+
+/**
+ * A one-use code for a driver without e-mail (ADR-061). Only its HMAC is stored; the code is shown
+ * once, when the owner or an administrator creates it. `userId` is set when it is a new code for a
+ * driver who already joined (a lost phone): using it signs that same account in again.
+ */
+export const accessCodes = pgTable(
+  'access_codes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    userId: uuid().references(() => users.id, { onDelete: 'cascade' }),
+    firstName: text().notNull(),
+    lastName: text().notNull(),
+    codeHash: text().notNull(),
+    createdByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    usedAt: timestamp({ withTimezone: true }),
+    revokedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('access_codes_hash_key').on(t.codeHash),
+    index('access_codes_organization_idx').on(t.organizationId, t.createdAt),
+  ],
+);
+
+export type AccessCodeRow = typeof accessCodes.$inferSelect;

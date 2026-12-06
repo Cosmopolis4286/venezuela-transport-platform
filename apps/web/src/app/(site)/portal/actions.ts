@@ -1,6 +1,11 @@
 'use server';
 
-import { LEGAL_VERSION, type OrganizationMembershipSummary } from '@vtp/shared-types';
+import {
+  formatAccessCode,
+  LEGAL_VERSION,
+  type CreatedAccessCode,
+  type OrganizationMembershipSummary,
+} from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/lib/form-state';
@@ -97,6 +102,43 @@ export async function revokeInvitation(_: FormState, form: FormData): Promise<Fo
   }
   refresh();
   return { success: 'Invitación revocada.' };
+}
+
+/** A one-use code for a driver without e-mail; shown once, in the answer (ADR-061). */
+export async function createAccessCode(_: FormState, form: FormData): Promise<FormState> {
+  let created: CreatedAccessCode;
+  try {
+    created = await apiRequest<CreatedAccessCode>(
+      `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/access-codes`,
+      {
+        method: 'POST',
+        body: {
+          firstName: text(form, 'firstName'),
+          lastName: text(form, 'lastName'),
+          userId: optional(form, 'userId'),
+        },
+      },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return {
+    success: `Código: ${formatAccessCode(created.code)}. Dáselo al conductor ahora: no se vuelve a mostrar. Sirve una vez y vence en 7 días.`,
+  };
+}
+
+export async function revokeAccessCode(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(
+      `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/access-codes/${encodeURIComponent(text(form, 'codeId'))}`,
+      { method: 'DELETE' },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Código anulado.' };
 }
 
 export async function changeMemberRole(_: FormState, form: FormData): Promise<FormState> {

@@ -28,6 +28,9 @@ const es = {
     repeatPassword: 'Repite la contraseña',
     mismatch: 'Las contraseñas no coinciden.',
     resetSubmit: 'Cambiar la contraseña y entrar',
+    withAccessCode: 'Tengo un código de acceso',
+    accessCode: 'Código de acceso',
+    accessCodeHint: 'Te lo da tu empresa. Sirve una sola vez y vence en 7 días.',
     backToSignIn: 'Volver a iniciar sesión',
   },
   register: {
@@ -96,6 +99,9 @@ const en: CoreMessages = {
     repeatPassword: 'Repeat the password',
     mismatch: 'The passwords do not match.',
     resetSubmit: 'Change the password and sign in',
+    withAccessCode: 'I have an access code',
+    accessCode: 'Access code',
+    accessCodeHint: 'Your company gives it to you. It works once and expires in 7 days.',
     backToSignIn: 'Back to sign in',
   },
   register: {
@@ -162,6 +168,9 @@ const ptBR: CoreMessages = {
     repeatPassword: 'Repita a senha',
     mismatch: 'As senhas não coincidem.',
     resetSubmit: 'Trocar a senha e entrar',
+    withAccessCode: 'Tenho um código de acesso',
+    accessCode: 'Código de acesso',
+    accessCodeHint: 'Sua empresa fornece. Vale uma vez e expira em 7 dias.',
     backToSignIn: 'Voltar para entrar',
   },
   register: {

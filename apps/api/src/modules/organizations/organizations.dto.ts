@@ -3,6 +3,7 @@ import {
   ORGANIZATION_ROLES,
   ORGANIZATION_STATUSES,
   ORGANIZATION_TYPES,
+  type CreateAccessCodeRequest,
   type CreateIndependentLineRequest,
   type CreateInvitationRequest,
   type CreateOrganizationRequest,
@@ -12,8 +13,9 @@ import {
   type ReviewOrganizationRequest,
   type UpdateMemberRoleRequest,
   type UpdateOrganizationRequest,
+  type UseAccessCodeRequest,
 } from '@vtp/shared-types';
-import { IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { Equals, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
 
 export class CreateOrganizationDto implements CreateOrganizationRequest {
   @ApiProperty({ enum: ORGANIZATION_TYPES })
@@ -159,4 +161,37 @@ export class CreateIndependentLineDto implements CreateIndependentLineRequest {
   @IsString()
   @MaxLength(20)
   rif!: string;
+}
+
+/** A new driver without e-mail, or a new code for one who already joined (ADR-061). */
+export class CreateAccessCodeDto implements CreateAccessCodeRequest {
+  @ApiProperty({ example: 'José' })
+  @IsString()
+  @Length(1, 80)
+  firstName!: string;
+
+  @ApiProperty({ example: 'Rodríguez' })
+  @IsString()
+  @Length(1, 80)
+  lastName!: string;
+
+  @ApiPropertyOptional({ description: 'A driver who joined with a code and lost the phone' })
+  @IsOptional()
+  @IsUUID()
+  userId?: string;
+}
+
+export class UseAccessCodeDto implements UseAccessCodeRequest {
+  @ApiProperty({ example: 'K7QM-4XP2' })
+  @IsString()
+  @Length(8, 20)
+  code!: string;
+
+  @ApiProperty({ enum: ['transport'] })
+  @IsIn(['transport'])
+  client!: 'transport';
+
+  @ApiProperty({ enum: [true], description: 'Using the code accepts the Terms and Privacy Policy' })
+  @Equals(true, { message: 'Accept the Terms and the Privacy Policy to continue' })
+  acceptTerms!: true;
 }
