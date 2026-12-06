@@ -14,3 +14,10 @@ export function periodFromQuery(query: Query, today = todayInVenezuela()) {
   const start = new Date(Date.parse(`${today}T00:00:00Z`) - 29 * 86_400_000);
   return { from: start.toISOString().slice(0, 10), to: today, custom: false };
 }
+
+/** A `before` cursor from the query string (an ISO instant), or undefined when it is not one. */
+export function cursorFromQuery(raw: string | string[] | undefined): string | undefined {
+  return typeof raw === 'string' && !Number.isNaN(Date.parse(raw)) && raw.length <= 40
+    ? raw
+    : undefined;
+}

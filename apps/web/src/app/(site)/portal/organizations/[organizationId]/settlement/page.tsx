@@ -6,6 +6,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { cursorFromQuery } from '@/lib/period';
 import {
   PayoutLine,
   DriverBalances,
@@ -39,13 +40,17 @@ async function Settlement({
 }) {
   const { organizationId } = await params;
   await requireOrganizationPermission(organizationId, 'finance.view');
-  const month = monthParam((await searchParams).month);
+  const query = await searchParams;
+  const month = monthParam(query.month);
+  const payoutsBefore = cursorFromQuery(query.payoutsBefore);
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
   const [{ organization }, settlement, entries, payouts] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
     apiFetch<OrganizationSettlement>(`${base}/settlement`),
     apiFetch<SettlementEntry[]>(`${base}/settlement/entries?month=${month}`),
-    apiFetch<Payout[]>(`${base}/payouts`),
+    apiFetch<Payout[]>(
+      `${base}/payouts${payoutsBefore ? `?before=${encodeURIComponent(payoutsBefore)}` : ''}`,
+    ),
   ]);
 
   return (
@@ -111,6 +116,14 @@ async function Settlement({
             ))}
           </ul>
         )}
+        {payouts.length >= 100 ? (
+          <Link
+            className="text-sm underline"
+            href={`?${new URLSearchParams({ month, payoutsBefore: payouts.at(-1)!.createdAt })}`}
+          >
+            Ver pagos anteriores
+          </Link>
+        ) : null}
       </Card>
     </>
   );

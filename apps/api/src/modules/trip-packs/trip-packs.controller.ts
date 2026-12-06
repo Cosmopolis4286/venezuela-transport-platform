@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type { TripPack, TripPackProduct } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -37,8 +38,8 @@ export class TripPacksController {
 
   @ApiBearerAuth()
   @Get('me/trip-packs')
-  mine(@CurrentAuth() auth: Authenticated): Promise<TripPack[]> {
-    return this.packs.listMine(auth.user.id);
+  mine(@CurrentAuth() auth: Authenticated, @Query() page: HistoryPageQuery): Promise<TripPack[]> {
+    return this.packs.listMine(auth.user.id, page);
   }
 
   @ApiBearerAuth()

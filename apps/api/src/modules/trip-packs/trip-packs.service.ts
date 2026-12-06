@@ -1,3 +1,4 @@
+import type { HistoryPageQuery } from '../../common/pagination.dto.js';
 import { randomInt } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
@@ -173,13 +174,19 @@ export class TripPacksService {
     return this.getMine(auth.user.id, row.id);
   }
 
-  async listMine(userId: string): Promise<TripPack[]> {
+  async listMine(userId: string, page: HistoryPageQuery = {}): Promise<TripPack[]> {
     await this.sweep();
     const rows = await this.database.db
       .select()
       .from(tripPacks)
-      .where(eq(tripPacks.userId, userId))
-      .orderBy(desc(tripPacks.createdAt));
+      .where(
+        and(
+          eq(tripPacks.userId, userId),
+          page.before ? lt(tripPacks.createdAt, new Date(page.before)) : undefined,
+        ),
+      )
+      .orderBy(desc(tripPacks.createdAt))
+      .limit(page.limit ?? 50);
     return this.toPacks(rows);
   }
 
