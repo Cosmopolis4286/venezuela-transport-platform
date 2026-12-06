@@ -100,13 +100,17 @@ En la web los pasajeros **buscan**; para comprar usan la app Android (o la taqui
    Ojo: una cuenta **personal** nueva debe pasar una **prueba cerrada con al menos 12
    probadores durante 14 días** antes de publicar en producción; una cuenta de **organización**
    (con número D-U-N-S) no lo necesita. Ese plazo cabe dentro del piloto.
-2. Elige el identificador de cada app (no se puede cambiar después), por ejemplo
-   `com.tudominio.pasajeros` y `com.tudominio.transporte`, y agrégalo en `android.package` del
-   `app.json` de cada app.
-3. En cada app: `npx eas-cli init` (crea el proyecto de EAS y su `projectId`, que activa el
-   push), la variable de EAS `EXPO_PUBLIC_API_BASE_URL=https://api.tudominio/api` y
+2. El identificador de cada app (no se puede cambiar después de publicar) ya está en su
+   `app.json`: `ve.vtp.pasajeros` y `ve.vtp.transportistas` (`android.package` e
+   `ios.bundleIdentifier`). Confírmalos, o cámbialos, **antes de la primera compilación que
+   vayas a publicar**.
+3. En cada app (cada una trae su `eas.json` con los perfiles `development`, `preview` y
+   `production`): `npx eas-cli init` (crea el proyecto de EAS y su `projectId`, que activa el
+   push); las variables del entorno `production` de EAS con `npx eas-cli env:create`:
+   `EXPO_PUBLIC_API_BASE_URL=https://api.tudominio/api/v1` (con `/v1` y en HTTPS),
+   `EXPO_PUBLIC_WEB_URL` y, en la app de pasajeros, `GOOGLE_MAPS_ANDROID_API_KEY`; y
    `npx eas-cli build --platform android --profile production`. El plan gratuito de EAS alcanza
-   para estas compilaciones (con cola).
+   para estas compilaciones (con cola). Detalles en [Probar en Android](../development/android-testing.md).
 4. En la API: `PUSH_DELIVERY=expo` (y `EXPO_ACCESS_TOKEN` si activas la seguridad reforzada).
 5. Sube el `.aab` a la prueba cerrada de Google Play e invita a los probadores del piloto.
 6. Pon en `ANDROID_APP_URL` el enlace de descarga (el de la prueba de Google Play, o el APK de

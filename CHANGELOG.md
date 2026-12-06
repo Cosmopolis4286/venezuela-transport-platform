@@ -59,6 +59,12 @@ pull request.
 
 ### Cambiado
 
+- **Documentación al día**: la hoja de ruta (estado, usuarios, áreas, pendientes, decisiones y una
+  sección nueva con lo que no se puede deshacer fácil), la visión general (todos los módulos), las
+  pantallas de las apps y del portal, los avisos, el glosario, las pruebas, la guía de lanzamiento
+  (nombres de paquete y URL de la API con `/api/v1`), la lista de puntos para el abogado y
+  `CLAUDE.md`. Se quitaron afirmaciones que ya no eran ciertas (por ejemplo, que no existían los
+  vencimientos de documentos ni la ubicación de los conductores).
 - **Documentos legales, versión 2026-11-22** (los usuarios aceptan de nuevo): reúne todos los
   cambios de la etapa 3 y los proveedores de mapas (Apple y Google) en la Política de Privacidad, por
   si la 2026-11-21 ya se había publicado sin alguno de ellos.

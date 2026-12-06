@@ -2,40 +2,58 @@
 
 Términos del negocio y del código, en el orden en que suelen aparecer.
 
-| Término (código)                                 | Significado                                                                                                |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| **Empresa de autobuses** (`bus_company`)         | Organización que publica rutas y vende boletos                                                             |
-| **Línea de taxis** (`taxi_line`)                 | Organización de taxis que opera en uno o más terminales                                                    |
-| **Terminal** (`terminal`)                        | Organización que administra un terminal de pasajeros (y también un tipo de parada del catálogo)            |
-| **Parada** (`stop`)                              | Lugar del catálogo donde suben o bajan pasajeros: un terminal o una parada en la vía                       |
-| **Ruta** (`route`)                               | Recorrido de una empresa: paradas en orden con el tiempo desde el origen                                   |
-| **Tramo**                                        | Par de paradas de una ruta (desde dónde hasta dónde viaja un pasajero); cada tramo tiene su tarifa         |
-| **Horario** (`schedule`)                         | Hora de salida semanal de una ruta, con días, vigencia, clase de servicio y mapa de puestos                |
-| **Salida / viaje** (`trip`)                      | Un horario en una fecha concreta                                                                           |
-| **Mapa de puestos** (`seat layout`)              | La distribución de los asientos de un tipo de vehículo                                                     |
-| **Apartado** (`held`)                            | Puestos reservados 15 minutos mientras el pasajero paga                                                    |
-| **Reserva** (`booking`)                          | Los puestos de una persona en una salida; código `VTP-XXXXXX`                                              |
-| **Boleto**                                       | Un puesto pagado, con su código QR (`VTP1.<id>`) que se escanea al abordar                                 |
-| **Lista de pasajeros** (`manifest`)              | Quién viaja en cada puesto de una salida y si abordó                                                       |
-| **Despacho** (`dispatch`)                        | Asignar vehículo y conductor a cada salida                                                                 |
-| **Línea de mototaxis** (`moto_line`)             | Organización de mototaxis: rutas suburbanas de moto, un pasajero por moto (ADR-028)                        |
-| **Tipo de vehículo** (`TransportMode`)           | Bus, carro o moto; cada ruta es de un solo tipo y tiene sus propias tarifas (diseño, ADR-028)              |
-| **Paquete de viajes** (`trip pack`)              | Viajes de un tramo fijo y un tipo de vehículo, comprados por adelantado a la plataforma; vencen (ADR-035)  |
-| **Tasa de cambio** (`exchange rate`)             | Bolívares por dólar: la oficial del BCV, que se actualiza sola; reales por dólar: la fija cada empresa     |
-| **Pago móvil**                                   | Transferencia inmediata entre bancos venezolanos por teléfono y cédula                                     |
-| **PIX**                                          | Pago instantáneo de Brasil, en reales                                                                      |
-| **USDT**                                         | Moneda digital atada al dólar (1:1)                                                                        |
-| **Proveedor de pagos** (`PaymentProvider`)       | El adaptador que da las instrucciones de pago y confirma que llegó el dinero; hoy solo el simulado         |
-| **Por reembolsar** (`refund_due`)                | Dinero que debe volver al pasajero: llegó tarde, de menos, o el pasajero canceló con derecho a reembolso   |
-| **Comisión**                                     | Porcentaje de cada boleto que se queda la plataforma (política general u otra acordada con la empresa)     |
-| **Tramos de reembolso**                          | Cuánto se devuelve según las horas que faltan para abordar (por defecto: 100 % desde 48 h, 50 % desde 2 h) |
-| **Libro** (`settlement_entries`)                 | Lo que gana cada empresa por reserva pagada, y lo que pierde si se cancela                                 |
-| **Liquidación / saldo**                          | Lo que la plataforma le debe a una empresa: ganado menos pagado                                            |
-| **Pago a la empresa** (`payout`)                 | Transferencia de la plataforma a una empresa, registrada por un administrador                              |
-| **KYC / solicitud** (`application`)              | Verificación de identidad y documentos de conductores y personal                                           |
-| **Revisor** / **administrador** de la plataforma | Personal de VTP: el revisor aprueba organizaciones y KYC; el administrador además maneja el dinero         |
-| **Código de acceso** (OTP)                       | Código de 6 dígitos para entrar sin contraseña                                                             |
-| **Push**                                         | Notificación en el teléfono, enviada por el servicio de Expo                                               |
-| **EAS**                                          | Servicio de Expo para compilar y publicar las apps; su id de proyecto habilita el push                     |
-| **Mailpit**                                      | Buzón de prueba para ver en el navegador los correos de desarrollo                                         |
-| **`reason`**                                     | Código estable que explica un rechazo de la API (por ejemplo `SEAT_TAKEN`); las apps lo traducen           |
+| Término (código)                               | Significado                                                                                                                                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Empresa de autobuses** (`bus_company`)       | Organización que publica rutas y vende boletos                                                                                                                                     |
+| **Línea de taxis** (`taxi_line`)               | Organización de taxis que opera en uno o más terminales                                                                                                                            |
+| **Terminal** (`terminal`)                      | Organización que administra un terminal de pasajeros (y también un tipo de parada del catálogo)                                                                                    |
+| **Parada** (`stop`)                            | Lugar del catálogo donde suben o bajan pasajeros: un terminal o una parada en la vía                                                                                               |
+| **Ruta** (`route`)                             | Recorrido de una empresa: paradas en orden con el tiempo desde el origen                                                                                                           |
+| **Tramo**                                      | Par de paradas de una ruta (desde dónde hasta dónde viaja un pasajero); cada tramo tiene su tarifa                                                                                 |
+| **Horario** (`schedule`)                       | Hora de salida semanal de una ruta, con días, vigencia, clase de servicio y mapa de puestos                                                                                        |
+| **Salida / viaje** (`trip`)                    | Un horario en una fecha concreta                                                                                                                                                   |
+| **Mapa de puestos** (`seat layout`)            | La distribución de los asientos de un tipo de vehículo                                                                                                                             |
+| **Apartado** (`held`)                          | Puestos reservados 15 minutos mientras el pasajero paga                                                                                                                            |
+| **Reserva** (`booking`)                        | Los puestos de una persona en una salida; código `VTP-XXXXXX`                                                                                                                      |
+| **Boleto**                                     | Un puesto pagado, con su código QR (`VTP1.<id>`) que se escanea al abordar                                                                                                         |
+| **Lista de pasajeros** (`manifest`)            | Quién viaja en cada puesto de una salida y si abordó                                                                                                                               |
+| **Despacho** (`dispatch`)                      | Asignar vehículo y conductor a cada salida                                                                                                                                         |
+| **Línea de mototaxis** (`moto_line`)           | Organización de mototaxis: rutas suburbanas de moto, un pasajero por moto (ADR-028)                                                                                                |
+| **Tipo de vehículo** (`TransportMode`)         | Bus, carro o moto; cada ruta es de un solo tipo y tiene sus propias tarifas (diseño, ADR-028)                                                                                      |
+| **Paquete de viajes** (`trip pack`)            | Viajes de un tramo fijo y un tipo de vehículo, comprados por adelantado a la plataforma; vencen (ADR-035)                                                                          |
+| **Tasa de cambio** (`exchange rate`)           | Bolívares por dólar: la oficial del BCV, que se actualiza sola; reales por dólar: la fija cada empresa                                                                             |
+| **Pago móvil**                                 | Transferencia inmediata entre bancos venezolanos por teléfono y cédula                                                                                                             |
+| **PIX**                                        | Pago instantáneo de Brasil, en reales                                                                                                                                              |
+| **USDT**                                       | Moneda digital atada al dólar (1:1)                                                                                                                                                |
+| **Proveedor de pagos** (`PaymentProvider`)     | El adaptador que da las instrucciones de pago y confirma que llegó el dinero: el simulado (desarrollo) o el manual, a cuentas de la plataforma, que verifica el personal (ADR-027) |
+| **Por reembolsar** (`refund_due`)              | Dinero que debe volver al pasajero: llegó tarde, de menos, o el pasajero canceló con derecho a reembolso                                                                           |
+| **Cargo por servicio** (antes «comisión»)      | Porcentaje de la tarifa que paga el pasajero además de ella y se queda la plataforma (ADR-029); la empresa gana su tarifa completa                                                 |
+| **Tramos de reembolso**                        | Cuánto se devuelve según las horas que faltan para abordar (por defecto: 100 % desde 48 h, 50 % desde 2 h)                                                                         |
+| **Libro** (`settlement_entries`)               | Lo que gana cada empresa por reserva pagada, y lo que pierde si se cancela                                                                                                         |
+| **Liquidación / saldo**                        | Lo que la plataforma le debe a una empresa: ganado menos pagado                                                                                                                    |
+| **Pago a la empresa** (`payout`)               | Transferencia de la plataforma a una empresa, registrada por un administrador                                                                                                      |
+| **KYC / solicitud** (`application`)            | Verificación de identidad y documentos de conductores y personal                                                                                                                   |
+| **Rol de la plataforma** (`platform_role`)     | Personal de VTP: administrador (todo), revisor (organizaciones y KYC), finanzas (dinero) y soporte (consulta y emergencias), con una matriz de permisos                            |
+| **Código de acceso** (OTP)                     | Código de 6 dígitos para entrar sin contraseña                                                                                                                                     |
+| **Push**                                       | Notificación en el teléfono, enviada por el servicio de Expo                                                                                                                       |
+| **EAS**                                        | Servicio de Expo para compilar y publicar las apps; su id de proyecto habilita el push                                                                                             |
+| **Mailpit**                                    | Buzón de prueba para ver en el navegador los correos de desarrollo                                                                                                                 |
+| **`reason`**                                   | Código estable que explica un rechazo de la API (por ejemplo `SEAT_TAKEN`); las apps lo traducen                                                                                   |
+| **Conduce con VTP / línea de independientes**  | Taxistas y mototaxistas sin línea: entran por una solicitud y trabajan en una línea que opera la plataforma, que ellos no ven (ADR-039)                                            |
+| **En línea** (`driver_presence`)               | El conductor que quiere recibir viajes; solo ellos ven y toman solicitudes y se desconectan solos a los 10 minutos (ADR-040)                                                       |
+| **Cercanía**                                   | Una solicitud llega primero a los conductores en línea a menos de 5 km y a los 45 s, a todos (ADR-041)                                                                             |
+| **Emergencia (SOS)**                           | Botón del pasajero y del conductor durante un viaje: llama al 911 y avisa al personal de VTP (ADR-043)                                                                             |
+| **Compartir el viaje**                         | Enlace de solo lectura con la placa, el conductor y por dónde va, que el pasajero manda a quien confía (ADR-043)                                                                   |
+| **Vencimiento / renovación**                   | Aviso 30 días antes de que venza un documento del conductor, y la copia nueva que el personal aprueba (ADR-042)                                                                    |
+| **Calificación promedio**                      | Promedio de las últimas 30 calificaciones del conductor; bajo 4,3 se le avisa y bajo 4,0 un independiente se suspende (ADR-044)                                                    |
+| **Comisión de independientes**                 | Porcentaje de cada viaje de la línea de independientes: deuda del conductor si cobró en efectivo, descuento si pagó un paquete (ADR-045)                                           |
+| **Pago semanal**                               | Cada lunes se crea el pago de lo que se le debe al independiente, que finanzas transfiere y marca enviado (ADR-045)                                                                |
+| **Tasa del BCV**                               | Bolívares por dólar oficiales, que un job trae cada 6 horas; con ella se cobra todo en bolívares (ADR-048)                                                                         |
+| **Tarifa oficial**                             | La tarifa por tramo que fija la plataforma en dólares: se muestra junto al precio y avisa a quien cobra más, sin bloquear (ADR-060)                                                |
+| **PIN del boleto**                             | Cuatro dígitos de cada boleto pagado que el pasajero le dice al conductor, también sin señal (ADR-052)                                                                             |
+| **«Llegué»**                                   | El conductor avisa a los pasajeros de su parada y cuenta 2 minutos de espera (ADR-052)                                                                                             |
+| **Carro de respaldo**                          | Pasar los pasajeros de una salida a otra de la misma ruta y día, sin cobrar de nuevo (ADR-055)                                                                                     |
+| **«Voy saliendo»**                             | El conductor publica una salida de hoy en tres toques y los pasajeros la reservan (ADR-056)                                                                                        |
+| **Abono semanal**                              | Con un paquete de viajes, apartar de lunes a viernes la misma salida y puesto (ADR-057)                                                                                            |
+| **Recogida en la puerta**                      | Recargo por ruta para que el conductor recoja al pasajero en su casa, con un punto de referencia (ADR-054)                                                                         |
+| **Entorno de EAS / compilación de desarrollo** | Las variables de cada perfil de `eas.json`; y la app compilada con el cliente de desarrollo, que sí trae el push y los módulos nativos que Expo Go no                              |

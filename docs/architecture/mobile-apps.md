@@ -3,38 +3,51 @@
 Dos apps separadas, ambas con Expo SDK 58 + Expo Router (rutas en `src/app/`):
 
 - `apps/passenger-mobile` (_VTP Pasajeros_, en español, inglés y portugués): búsqueda de viajes
-  (sin cuenta), reserva de puestos, pago y boletos QR, cancelación de un viaje pagado con
-  reembolso, taxis desde y hacia los terminales, notificaciones push, inicio de sesión y cuenta.
+  (sin cuenta, con la tarifa oficial al lado), reserva de puestos (también como invitado), pago y
+  boletos QR con PIN (guardados para mostrarlos sin señal), cancelación de un viaje pagado con
+  reembolso, paquetes de viajes y abono semanal, taxis y motos (desde un terminal o por tramo) con
+  el conductor en un mapa, compartir el viaje y Emergencia, reportar un problema, notificaciones
+  push, inicio de sesión y cuenta.
 - `apps/transport-mobile` (_VTP Transportistas_, en español): conductores y personal de empresas
-  de autobuses, líneas de taxis y terminales. Inicio de sesión, invitaciones, la solicitud KYC,
-  el escáner de boletos, los viajes del conductor, las solicitudes de taxi y notificaciones
-  push.
+  de autobuses, líneas de taxis, terminales y **conductores independientes** («Conduce con VTP»).
+  Inicio de sesión, invitaciones, la solicitud KYC y la renovación de documentos, el escáner de
+  boletos (también sin señal), los viajes del conductor (también sin señal), «Voy saliendo»,
+  las ventas en efectivo, las solicitudes de taxi y moto (en línea o desconectado, con ubicación),
+  Mis cobros, Mi foto y notificaciones push.
 
 El código que necesitan las dos apps está en `packages/mobile-core` (`@vtp/mobile-core`, ver
 ADR-016). Los contratos vienen de `@vtp/shared-types`.
 
 ## Pantallas
 
-| App            | Ruta                | Qué                                                                                                                                                                                                                                    |
-| -------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ambas          | `/sign-in`          | Código por SMS, WhatsApp o correo (crea la cuenta en el primer uso), o correo + contraseña                                                                                                                                             |
-| Ambas          | `/register`         | Crear una cuenta con correo + contraseña                                                                                                                                                                                               |
-| Pasajeros      | `/`                 | Búsqueda de viajes: origen, destino (selector de paradas), fechas de los próximos 7 días; funciona sin sesión                                                                                                                          |
-| Pasajeros      | `/stop-picker`      | Búsqueda en ventana modal entre los terminales y paradas activos (`GET /stops?q=`)                                                                                                                                                     |
-| Pasajeros      | `/results`          | Salidas con horas (`+1 d` si llegan al día siguiente), duración, empresa, clase, puestos y tarifa                                                                                                                                      |
-| Pasajeros      | `/trip`             | Mapa de puestos de una salida: puestos ocupados deshabilitados, hasta 6 puestos, precio; público hasta apartar                                                                                                                         |
-| Pasajeros      | `/passengers`       | Con sesión: nombre y documento por puesto (el primero se llena con la cuenta), luego apartar los puestos                                                                                                                               |
-| Pasajeros      | `/booking/:id`      | Código de reserva, estado, cuenta regresiva del apartado; política de cancelación de la empresa; pagar (método, instrucciones, referencia); boleto QR por puesto; **Cancelar viaje** con el reembolso y la política antes de confirmar |
-| Pasajeros      | `/bookings`         | "Mis viajes": las reservas del usuario, de la más reciente a la más antigua                                                                                                                                                            |
-| Pasajeros      | `/taxi`             | Pedir un taxi desde o hacia un terminal: terminal, sentido, dirección, pasajeros, notas, teléfono; taxis anteriores                                                                                                                    |
-| Pasajeros      | `/taxi/:id`         | El taxi pedido: estado (se actualiza cada 5 s), placa, conductor, tarifa; cancelar antes de subir                                                                                                                                      |
-| Pasajeros      | `/account`          | Solo con sesión: cuenta y contactos verificados, "Mis viajes", cerrar sesión                                                                                                                                                           |
-| Transportistas | `/`                 | "Mis viajes" (conductores), invitaciones pendientes (aceptar / rechazar), mis organizaciones y roles, mi solicitud                                                                                                                     |
-| Transportistas | `/taxi`             | Taxistas: solicitudes de sus terminales, tomar una con vehículo y tarifa, pasajero a bordo, terminar o liberar el viaje                                                                                                                |
-| Transportistas | `/trip/:tripId`     | Viaje del conductor: horas, vehículo, puestos ocupados y pasajeros con su tramo, pago y abordaje (sin documentos); **Marcar salida** y **Marcar llegada**                                                                              |
-| Transportistas | `/application`      | Datos de la solicitud, documentos requeridos con carga y veredictos de la revisión, enviar a revisión                                                                                                                                  |
-| Transportistas | `/application/edit` | Rol, organización (buscada en el directorio), datos personales, vehículo para taxistas                                                                                                                                                 |
-| Transportistas | `/scan`             | "Validar boletos" (`tickets.validate`): escaneo del QR con la cámara o código de reserva + puesto; veredicto al instante                                                                                                               |
+| App            | Ruta                | Qué                                                                                                                                                                                                                                                                                                                             |
+| -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ambas          | `/sign-in`          | Código por correo (crea la cuenta en el primer uso; los códigos por SMS y WhatsApp aún no existen), o correo + contraseña                                                                                                                                                                                                       |
+| Ambas          | `/register`         | Crear una cuenta con correo + contraseña                                                                                                                                                                                                                                                                                        |
+| Pasajeros      | `/`                 | Búsqueda de viajes: origen, destino (selector de paradas), fechas de los próximos 7 días; funciona sin sesión                                                                                                                                                                                                                   |
+| Pasajeros      | `/stop-picker`      | Búsqueda en ventana modal entre los terminales y paradas activos (`GET /stops?q=`)                                                                                                                                                                                                                                              |
+| Pasajeros      | `/results`          | Salidas con horas (`+1 d` si llegan al día siguiente), duración, empresa, clase, puestos y tarifa                                                                                                                                                                                                                               |
+| Pasajeros      | `/trip`             | Mapa de puestos de una salida: puestos ocupados deshabilitados, hasta 6 puestos, precio; público hasta apartar                                                                                                                                                                                                                  |
+| Pasajeros      | `/passengers`       | Con sesión: nombre y documento por puesto (el primero se llena con la cuenta), luego apartar los puestos                                                                                                                                                                                                                        |
+| Pasajeros      | `/booking/:id`      | Código de reserva, estado, cuenta regresiva del apartado; política de cancelación de la empresa; pagar (método, instrucciones, referencia); boleto QR por puesto; **Cancelar viaje** con el reembolso y la política antes de confirmar                                                                                          |
+| Pasajeros      | `/bookings`         | "Mis viajes": las reservas del usuario, de la más reciente a la más antigua                                                                                                                                                                                                                                                     |
+| Pasajeros      | `/taxi`             | Pedir un taxi desde o hacia un terminal: terminal, sentido, dirección, pasajeros, notas, teléfono; taxis anteriores                                                                                                                                                                                                             |
+| Pasajeros      | `/taxi/:id`         | El taxi pedido: estado (se actualiza cada 5 s), placa, conductor, tarifa, y el conductor en un mapa con la llegada estimada (ADR-041, ADR-047); **Compartir mi viaje** y **Emergencia** (ADR-043); cancelar antes de subir                                                                                                      |
+| Pasajeros      | `/account`          | Solo con sesión: cuenta y contactos verificados, "Mis viajes", cerrar sesión                                                                                                                                                                                                                                                    |
+| Transportistas | `/`                 | "Mis viajes" (conductores), invitaciones pendientes (aceptar / rechazar), mis organizaciones y roles, mi solicitud                                                                                                                                                                                                              |
+| Transportistas | `/taxi`             | Taxistas: **Conectarme / Desconectarme** (ADR-040), solicitudes de sus terminales y tramos (las cercanas primero, con la distancia; comparte la ubicación mientras está en línea, ADR-041), tomar una con vehículo y tarifa, pasajero a bordo, terminar o liberar el viaje, **Emergencia** y su calificación (ADR-043, ADR-044) |
+| Transportistas | `/trip/:tripId`     | Viaje del conductor: horas, vehículo, puestos ocupados y pasajeros con su tramo, pago y abordaje (sin documentos); **Marcar salida** y **Marcar llegada**                                                                                                                                                                       |
+| Transportistas | `/application`      | Datos de la solicitud, documentos requeridos con carga y veredictos de la revisión, enviar a revisión; ya aprobada, **Renovar documento** de la licencia, el certificado y la póliza por vencer (ADR-042)                                                                                                                       |
+| Transportistas | `/application/edit` | Carro o moto, datos personales y el vehículo propio («Conduce con VTP», ADR-039)                                                                                                                                                                                                                                                |
+| Transportistas | `/scan`             | "Validar boletos" (`tickets.validate`): escaneo del QR con la cámara o código de reserva + puesto; veredicto al instante                                                                                                                                                                                                        |
+| Pasajeros      | `/saved-tickets`    | Los boletos pagados guardados en el teléfono (nombres, documento enmascarado, QR y PIN), para mostrarlos sin señal (ADR-050)                                                                                                                                                                                                    |
+| Pasajeros      | `/trip-packs`       | Paquetes de viajes: los que se pueden comprar y los propios, con sus viajes y vencimiento (ADR-035)                                                                                                                                                                                                                             |
+| Pasajeros      | `/trip-packs/:id`   | Un paquete: viajes que quedan, vencimiento y pago                                                                                                                                                                                                                                                                               |
+| Pasajeros      | `/trip-packs/week`  | **Apartar mi semana**: la misma salida de lunes a viernes, pagada con el paquete (ADR-057)                                                                                                                                                                                                                                      |
+| Transportistas | `/cash`             | Ventas en efectivo del bus suburbano (solo para reportes, ADR-033)                                                                                                                                                                                                                                                              |
+| Transportistas | `/depart-now`       | **Voy saliendo**: publicar una salida de hoy en tres toques (ADR-056)                                                                                                                                                                                                                                                           |
+| Transportistas | `/earnings`         | **Mis cobros**: saldo, cuenta de pago, comisión, deuda y su reporte de pago, pagos semanales (ADR-030, ADR-045, ADR-046)                                                                                                                                                                                                        |
+| Transportistas | `/photo`            | **Mi foto**: la foto de conductor que ven los pasajeros con la reserva pagada (ADR-053)                                                                                                                                                                                                                                         |
 
 La navegación sigue el estado de la sesión: `Stack.Protected` en cada layout raíz muestra las
 pantallas con sesión solo cuando hay sesión, y las de inicio de sesión solo cuando no la hay, así
@@ -127,6 +140,21 @@ y revisar pantallas sin emulador. Es una ayuda de desarrollo, no un producto:
   la primera vez; los teléfonos usan el escáner nativo. Sin internet, escribe el código de reserva
   y el puesto.
 
+## Sin señal
+
+Las dos apps guardan en el teléfono lo mínimo para seguir sirviendo: la de pasajeros, sus boletos
+pagados (ADR-050); la de transportistas, el perfil, los viajes, la lista de pasajeros y los boletos
+de las salidas de hoy, y la cola de lo que hizo sin señal (marcar salida, abordajes, ventas en
+efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de lo guardado están en
+[conservación y borrado](../legal/conservacion-y-borrado.md).
+
+## Compilarlas y probarlas
+
+Expo Go sirve para el trabajo diario, pero no trae todos los módulos nativos. Para el push, el
+mapa de Android y compartir un APK, cada app trae su `eas.json`: ver
+[Probar las apps en Android](../development/android-testing.md) y las opciones del menú
+(`pnpm menu`: túnel, compilar el APK, revisar versiones de Expo).
+
 ## Limitaciones conocidas
 
 - Los mensajes de validación de la API están en inglés. Las pantallas reemplazan los más comunes
@@ -135,5 +163,6 @@ y revisar pantallas sin emulador. Es una ayuda de desarrollo, no un producto:
 - Las fechas se escriben como `AAAA-MM-DD`; un selector de fecha nativo puede reemplazarlo más
   adelante.
 - El push necesita un proyecto de EAS (`extra.eas.projectId` en `app.json`); hasta crearlo, las
-  apps no se registran y solo llegan los correos. La revisión KYC todavía no avisa por push: el
-  usuario desliza hacia abajo para ver el resultado.
+  apps no se registran y solo llegan los correos. En Expo Go el push no funciona en absoluto (ver
+  [notifications.md](notifications.md)); la app no se cae, solo no lo registra.
+- Los códigos de acceso solo llegan por correo: no hay proveedor de SMS ni de WhatsApp.

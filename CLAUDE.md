@@ -34,8 +34,18 @@ that app.
   fare currency, commission, payouts, refund queue; ADR-024/025), notifications (Expo push + SMTP
   e-mail, ADR-026: call `NotificationsService.send/later` after the action, never inside its
   transaction), reports (read-only sales/occupancy per operator, platform metrics), fiscal (service-fee
-  invoices, BCV rates, sales/purchases books; ADR-031), cash sales recorded by drivers (ADR-033). Money admin
-  routes are `admin` role only.
+  invoices, BCV rates, sales/purchases books; ADR-031), cash sales recorded by drivers (ADR-033), trip packs
+  (ADR-035/057), the WhatsApp bot (ADR-038), the BCV rate job (ADR-048), retention purges. Suburban and
+  on-demand rides (ADR-028..060): mototaxis, stretch rides, drivers online/nearby with location, "Conduce
+  con VTP" independent drivers on a platform-run line (ADR-039..047: document renewals, SOS and ride
+  sharing, rating suspension, commission, weekly payouts, debt payments), offline work in both apps
+  (ADR-049..051) and the Casacoima features (ADR-052..060). Money admin routes need `finance.manage`
+  (platform roles `admin` and `finance`); platform roles and permissions are in
+  `PLATFORM_ROLE_PERMISSIONS`.
+- Periodic jobs (`setInterval` in `onApplicationBootstrap`: widening taxi requests, trip reminders,
+  document expiry, weekly payouts, BCV rates) skip `NODE_ENV=test`; e2e tests call `sweep()`/`run()`
+  themselves. Record each item (unique index or a log table) so a job acts once even with several API
+  instances.
 - Passenger texts are translated (es source, en, pt-BR; see `docs/architecture/i18n.md`): add new
   strings to the dictionaries (`shared-types/src/i18n`, `mobile-core/src/i18n`,
   `apps/passenger-mobile/src/i18n`, `apps/web/src/i18n`), never inline. Public web pages live in

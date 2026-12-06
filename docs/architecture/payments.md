@@ -207,5 +207,6 @@ Eventos de auditoría: `payment.created`, `payment.confirmed`, `payment.refund_d
 
 ## Todavía no
 
-Adaptadores de proveedores reales (primero contratos y revisión legal, ver ADR-018) y la validación
-sin conexión.
+Adaptadores de proveedores reales (primero contratos y revisión legal, ver ADR-018). Los pagos a
+las empresas y a los conductores independientes siguen siendo transferencias manuales que finanzas
+registra (ADR-024, ADR-045).

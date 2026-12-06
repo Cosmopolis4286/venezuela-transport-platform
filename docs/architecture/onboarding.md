@@ -101,8 +101,22 @@ existentes con sus mismos nombres.
 | `GET /admin/applications/:id/documents/:documentId/file`                       | Revisor de la plataforma (auditado) |
 | `POST /admin/applications/:id/review` — `approve \| reject \| request_changes` | Revisor de la plataforma            |
 
+## Renovación de documentos (ADR-042)
+
+Una vez aprobado, el conductor mantiene al día su licencia, su certificado médico y su póliza RCV:
+
+- Cada hora, `DocumentExpiryService` avisa (push y correo) `DOCUMENT_EXPIRY_NOTICE_DAYS` (30) días
+  antes de que venza cada uno y otra vez al vencer; también avisa a quienes manejan la flota de una
+  empresa cuando vence un documento de sus vehículos. Cada aviso se registra
+  (`document_expiry_notices`) y sale una sola vez por fecha de vencimiento.
+- El conductor sube la copia nueva con su vencimiento (`PUT /me/application/renewals/:kind`); queda
+  pendiente hasta que el personal con `applications.review` la aprueba o la rechaza con un motivo
+  (`/admin/document-renewals`). Al aprobarla reemplaza el documento; la póliza también pasa al
+  vehículo.
+- Con la licencia o el certificado médico vencidos, el conductor queda desconectado y no puede
+  conectarse ni aceptar viajes (`DRIVER_DOCUMENTS_EXPIRED`).
+
 ## Todavía no implementado
 
-Recordatorios
-automáticos de vencimiento de licencias y pólizas, proveedores de verificación de identidad
-(prueba de vida / selfie) y el driver de almacenamiento en la nube.
+Proveedores de verificación de identidad (prueba de vida / selfie) y el driver de almacenamiento
+en la nube.
