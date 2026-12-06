@@ -42,7 +42,7 @@ línea de cada ruta. Complementa la [revisión de seguridad](../deployment/secur
 
 ## Mejoras para el piloto (lo esencial)
 
-1. **Mapa en tiempo real de los carros** (en construcción, ADR-062): la línea decide si es público,
+1. ✅ **Mapa en tiempo real de los carros** (hecho, ADR-062): la línea decide si es público,
    solo para quien tiene boleto o apagado, y cómo comparte su posición el conductor.
 2. Datos reales: paradas, sectores, horarios y tarifas de la línea piloto.
 3. Una persona de la empresa y otra de la plataforma que respondan en el horario del piloto.

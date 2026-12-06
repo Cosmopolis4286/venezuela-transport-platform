@@ -22,6 +22,7 @@ import { tripWithPending } from '@/lib/outbox';
 import { enqueue, useOutbox } from '@/lib/outbox-store';
 import { pickupList, waitLeft } from '@/lib/pickup';
 import { PickupStopCard, PinCheck } from '@/lib/trip-cards';
+import { useTripPosition } from '@/lib/use-trip-position';
 import { SavedAt } from '@/lib/saved-at';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
@@ -73,6 +74,27 @@ export default function TripScreen() {
     } finally {
       setNow(Date.now());
       setArriving(null);
+    }
+  };
+
+  // The real-time map (ADR-062): shares the car's position while the trip is in course.
+  const mapOn = !!trip?.live && trip.live.map !== 'off';
+  const [sharingChoice, setSharingChoice] = useState<boolean | null>(null);
+  const sharing = sharingChoice ?? trip?.live?.sharing ?? false;
+  const inCourse = !!trip?.departedAt && !trip.arrivedAt;
+  const position = useTripPosition(tripId, mapOn && inCourse && sharing);
+  const setSharing = async (on: boolean) => {
+    setError(null);
+    try {
+      await withTimeout(
+        api.request(`/me/driving/${encodeURIComponent(tripId)}/sharing`, {
+          method: 'PUT',
+          body: { on },
+        }),
+      );
+      setSharingChoice(on);
+    } catch (e) {
+      setError(noSignal(e) ? 'Sin señal: no se pudo cambiar. Inténtalo de nuevo.' : userMessage(e));
     }
   };
 
@@ -157,6 +179,26 @@ export default function TripScreen() {
             ) : null}
             {error ? <Banner tone="error">{error}</Banner> : null}
           </Card>
+
+          {mapOn && inCourse ? (
+            <Card>
+              <Subheading>Mapa en vivo</Subheading>
+              <Body muted>
+                {sharing
+                  ? position === 'denied'
+                    ? 'Sin permiso de ubicación: actívalo en los ajustes del teléfono para que los pasajeros te vean.'
+                    : position === 'unavailable'
+                      ? 'No se pudo leer la ubicación del teléfono.'
+                      : 'Compartiendo dónde estás con los pasajeros (mantén la app abierta).'
+                  : 'No estás compartiendo tu ubicación: los pasajeros no te ven en el mapa.'}
+              </Body>
+              <Button
+                variant={sharing ? 'secondary' : 'primary'}
+                title={sharing ? 'Pausar' : 'Compartir mi ubicación'}
+                onPress={() => void setSharing(!sharing)}
+              />
+            </Card>
+          ) : null}
 
           <PinCheck
             organizationId={trip.organization.id}

@@ -118,10 +118,17 @@ export const routes = pgTable(
     /** "Sin servicio" (ADR-058): why the line says the route is not running, and since when. */
     serviceNoticeReason: text(),
     serviceNoticeAt: timestamp({ withTimezone: true }),
+    /** Who sees its cars on a map, and how its drivers share their position (ADR-062). */
+    liveMap: text().notNull().default('off'),
+    liveSharing: text().notNull().default('auto'),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },
-  (t) => [index('routes_organization_idx').on(t.organizationId, t.status)],
+  (t) => [
+    index('routes_organization_idx').on(t.organizationId, t.status),
+    check('routes_live_map_check', sql`${t.liveMap} in ('off', 'public', 'ticket_holders')`),
+    check('routes_live_sharing_check', sql`${t.liveSharing} in ('auto', 'driver')`),
+  ],
 );
 
 export const routeStops = pgTable(

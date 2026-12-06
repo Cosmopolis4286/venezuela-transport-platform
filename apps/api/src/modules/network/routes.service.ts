@@ -7,6 +7,8 @@ import {
   MOTORCYCLE_SEATS,
   runsRoutes,
   type Fare,
+  type LiveMapVisibility,
+  type LiveSharing,
   type Route,
   type RouteInput,
   type RouteStatus,
@@ -137,6 +139,8 @@ export class RoutesService {
           payeeOverride: input.payeeOverride ?? null,
           doorPickupSurcharge: input.doorPickupSurcharge ?? null,
           driverDepartures: input.driverDepartures ?? false,
+          liveMap: input.liveMap ?? 'off',
+          liveSharing: input.liveSharing ?? 'auto',
           mode,
           createdBy: actor.user.id,
         })
@@ -168,7 +172,9 @@ export class RoutesService {
         input.scope ||
         input.payeeOverride !== undefined ||
         input.doorPickupSurcharge !== undefined ||
-        input.driverDepartures !== undefined
+        input.driverDepartures !== undefined ||
+        input.liveMap !== undefined ||
+        input.liveSharing !== undefined
       ) {
         await tx
           .update(routes)
@@ -182,6 +188,8 @@ export class RoutesService {
             ...(input.driverDepartures !== undefined
               ? { driverDepartures: input.driverDepartures }
               : {}),
+            ...(input.liveMap !== undefined ? { liveMap: input.liveMap } : {}),
+            ...(input.liveSharing !== undefined ? { liveSharing: input.liveSharing } : {}),
           })
           .where(eq(routes.id, route.id));
       }
@@ -215,6 +223,8 @@ export class RoutesService {
       ...(input.doorPickupSurcharge !== undefined
         ? { doorPickupSurcharge: input.doorPickupSurcharge }
         : {}),
+      ...(input.liveMap !== undefined ? { liveMap: input.liveMap } : {}),
+      ...(input.liveSharing !== undefined ? { liveSharing: input.liveSharing } : {}),
       droppedFares,
     });
     return this.load(route);
@@ -532,6 +542,8 @@ export class RoutesService {
       payee: row.payeeOverride ?? defaultPayee(row.scope),
       doorPickupSurcharge: row.doorPickupSurcharge,
       driverDepartures: row.driverDepartures,
+      liveMap: row.liveMap as LiveMapVisibility,
+      liveSharing: row.liveSharing as LiveSharing,
       serviceNotice: serviceNoticeOf(row),
       stops: stopRows.map(({ routeStop, stop }) => ({
         stop: toSummary(stop),

@@ -156,6 +156,15 @@ function DepartureCard({ departure }: { departure: Departure }) {
       {departure.aboveOfficialFare ? (
         <Banner tone="warning">{t.results.aboveOfficial}</Banner>
       ) : null}
+      {departure.liveMap === 'public' ? (
+        <Button
+          variant="link"
+          title={t.liveMap.viewRoute}
+          onPress={() =>
+            router.push({ pathname: '/route-live', params: { routeId: departure.route.id } })
+          }
+        />
+      ) : null}
       {departure.fare && departure.seatsAvailable > 0 ? (
         <Button
           variant="secondary"

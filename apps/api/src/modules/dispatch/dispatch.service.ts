@@ -14,6 +14,8 @@ import {
   type DriverManifest,
   type DriverRouteOption,
   type DriverTrip,
+  type LiveMapVisibility,
+  type LiveSharing,
   type PublishDepartureRequest,
   type SetServiceNoticeRequest,
   type SetServiceNoticeResult,
@@ -29,6 +31,7 @@ import {
   bookingPassengers,
   bookings,
   trips,
+  tripPositions,
   tripStopArrivals,
   type TripRow,
 } from '../bookings/bookings.schema.js';
@@ -47,6 +50,7 @@ import {
 } from '../network/departures.js';
 import { routes, routeSchedules, routeStops } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
+import { LiveMapService, sharingNow } from './live-map.service.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { memberships, organizations } from '../organizations/organizations.schema.js';
 
@@ -82,6 +86,7 @@ export class DispatchService {
     private readonly vehicles: VehiclesService,
     private readonly stops: StopsService,
     private readonly notifications: NotificationsService,
+    private readonly liveMap: LiveMapService,
   ) {}
 
   /** Every departure of the organization on `date`, booked or not, with its assignment. */
@@ -344,6 +349,8 @@ export class DispatchService {
         'TRIP_WRONG_STEP',
       );
     }
+    // The car arrived: its position is not kept (ADR-062).
+    if (step === 'arrive') await this.liveMap.clear(tripId);
     await this.audit.record({
       action: step === 'depart' ? 'trip.departed' : 'trip.arrived',
       actorUserId: actor.user.id,
@@ -771,6 +778,7 @@ export class DispatchService {
       .select({
         trip: trips,
         route: { id: routes.id, name: routes.name },
+        live: { map: routes.liveMap, sharing: routes.liveSharing, choice: tripPositions.sharing },
         serviceClass: routeSchedules.serviceClass,
         organization: {
           id: organizations.id,
@@ -792,6 +800,7 @@ export class DispatchService {
         ),
       )
       .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
+      .leftJoin(tripPositions, eq(tripPositions.tripId, trips.id))
       .where(
         and(
           eq(trips.driverUserId, userId),
@@ -839,6 +848,12 @@ export class DispatchService {
           from: stops.get(end.firstStopId)!,
           to: stops.get(end.lastStopId)!,
           vehicle: row.vehicle,
+          live: {
+            map: row.live.map as LiveMapVisibility,
+            sharing:
+              row.live.map !== 'off' &&
+              sharingNow(row.live.choice, row.live.sharing as LiveSharing),
+          },
         },
       ];
     });

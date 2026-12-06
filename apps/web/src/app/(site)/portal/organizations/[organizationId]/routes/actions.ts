@@ -115,6 +115,20 @@ export async function setDriverDepartures(_: FormState, form: FormData): Promise
   };
 }
 
+/** The real-time map (ADR-062): who sees the cars and how the drivers share their position. */
+export async function setLiveMap(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(routePath(form), {
+      method: 'PATCH',
+      body: { liveMap: text(form, 'liveMap'), liveSharing: text(form, 'liveSharing') },
+    });
+  } catch (error) {
+    return failure(error, ROUTE_RULES);
+  }
+  refresh();
+  return { success: 'Mapa en tiempo real actualizado.' };
+}
+
 export async function changeRouteStatus(_: FormState, form: FormData): Promise<FormState> {
   const status = text(form, 'status');
   try {

@@ -145,6 +145,7 @@ const es: SharedMessages = {
     PROBLEM_WINDOW_CLOSED: 'Ya pasó el plazo para reportar un problema en esta reserva.',
     ACCESS_CODE_NOT_FOR_DRIVER:
       'El código de acceso es solo para conductores: elige un conductor de esta empresa.',
+    LIVE_MAP_OFF: 'Esta ruta no tiene mapa en tiempo real: la empresa lo activa en su portal.',
     ROUTE_PUBLISHED: 'Una ruta publicada no se elimina: desactívala.',
     ROUTE_WRONG_STATUS: 'La ruta no puede pasar a ese estado.',
     ROUTE_NEEDS_SCHEDULE: 'Agrega al menos un horario activo antes de publicar la ruta.',
@@ -343,6 +344,7 @@ const en: SharedMessages = {
     PROBLEM_WINDOW_CLOSED: 'The time to report a problem on this booking has passed.',
     ACCESS_CODE_NOT_FOR_DRIVER:
       'An access code is only for drivers: choose a driver of this company.',
+    LIVE_MAP_OFF: 'This route has no live map: the company turns it on in its portal.',
     ROUTE_PUBLISHED: 'A published route is not deleted: deactivate it.',
     ROUTE_WRONG_STATUS: 'The route cannot change to that status.',
     ROUTE_NEEDS_SCHEDULE: 'Add at least one active schedule before publishing the route.',
@@ -538,6 +540,7 @@ const ptBR: SharedMessages = {
     PROBLEM_WINDOW_CLOSED: 'O prazo para relatar um problema nesta reserva já passou.',
     ACCESS_CODE_NOT_FOR_DRIVER:
       'O código de acesso é só para motoristas: escolha um motorista desta empresa.',
+    LIVE_MAP_OFF: 'Esta rota não tem mapa em tempo real: a empresa o ativa no portal.',
     ROUTE_PUBLISHED: 'Uma rota publicada não é excluída: desative-a.',
     ROUTE_WRONG_STATUS: 'A rota não pode mudar para esse estado.',
     ROUTE_NEEDS_SCHEDULE: 'Adicione pelo menos um horário ativo antes de publicar a rota.',

@@ -3,6 +3,8 @@ import {
   DRIVER_DEPARTURE_MAX_SEATS,
   type AssignTripRequest,
   type CancelDepartureRequest,
+  type DriverPositionRequest,
+  type DriverSharingRequest,
   type MarkTripRequest,
   type MovePassengersRequest,
   type PublishDepartureRequest,
@@ -11,7 +13,10 @@ import {
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsDateString,
+  IsLatitude,
+  IsLongitude,
   IsInt,
   IsOptional,
   IsString,
@@ -127,4 +132,20 @@ export class SetServiceNoticeDto implements SetServiceNoticeRequest {
   @ValidateIf((o: SetServiceNoticeDto) => o.reason !== null)
   @IsString()
   reason!: string | null;
+}
+
+export class DriverPositionDto implements DriverPositionRequest {
+  @ApiProperty({ example: 8.3725, minimum: -90, maximum: 90 })
+  @IsLatitude()
+  latitude!: number;
+
+  @ApiProperty({ example: -62.642, minimum: -180, maximum: 180 })
+  @IsLongitude()
+  longitude!: number;
+}
+
+export class DriverSharingDto implements DriverSharingRequest {
+  @ApiProperty({ description: 'true: share the position now; false: pause' })
+  @IsBoolean()
+  on!: boolean;
 }

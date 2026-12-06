@@ -75,6 +75,7 @@ function RootNavigator() {
       <Stack.Screen name="results" options={{ title: t.nav.results }} />
       <Stack.Screen name="trip" options={{ title: t.nav.trip }} />
       <Stack.Screen name="saved-tickets" options={{ title: t.nav.savedTickets }} />
+      <Stack.Screen name="route-live" options={{ title: t.liveMap.routeTitle }} />
       <Stack.Screen
         name="stop-picker"
         options={{ title: t.nav.stopPicker, presentation: 'modal' }}

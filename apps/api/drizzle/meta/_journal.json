@@ -407,6 +407,13 @@
       "when": 1796501097610,
       "tag": "0057_access_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796570932373,
+      "tag": "0058_live_map",
+      "breakpoints": true
     }
   ]
 }

@@ -27,6 +27,10 @@ import {
   type StopKind,
   type TransportMode,
   type SetOfficialFareRequest,
+  LIVE_MAP_VISIBILITIES,
+  LIVE_SHARINGS,
+  type LiveMapVisibility,
+  type LiveSharing,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
 import {
@@ -185,6 +189,17 @@ export class RouteDto implements RouteInput {
   @IsOptional()
   @IsBoolean()
   driverDepartures?: boolean;
+
+  @ApiPropertyOptional({ enum: LIVE_MAP_VISIBILITIES, description: 'Who sees the cars (ADR-062)' })
+  @IsOptional()
+  @IsIn(LIVE_MAP_VISIBILITIES)
+  liveMap?: LiveMapVisibility;
+
+  @ApiPropertyOptional({ enum: LIVE_SHARINGS, description: 'How drivers share their position' })
+  @IsOptional()
+  @IsIn(LIVE_SHARINGS)
+  liveSharing?: LiveSharing;
+
   @ApiPropertyOptional({
     enum: TRANSPORT_MODES,
     description: "Only on creation; defaults to the organization's first mode",

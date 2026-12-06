@@ -39,7 +39,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Mientras estás en línea, tu ubicación se usa para ofrecerte primero los viajes cercanos y mostrarle al pasajero que vas en camino.",
+          "locationWhenInUsePermission": "Mientras estás en línea o en un viaje con mapa en vivo, tu ubicación se usa para ofrecerte primero los viajes cercanos y mostrarles a los pasajeros por dónde vas.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "isIosBackgroundLocationEnabled": false,

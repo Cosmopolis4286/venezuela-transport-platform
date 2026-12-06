@@ -29,6 +29,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { DriverCard } from '@/components/driver-card';
+import { LiveCar } from '@/components/live-car';
 import { InvoicePanel } from '@/components/invoice-panel';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { ProblemReport } from '@/components/problem-report';
@@ -214,6 +215,7 @@ export default function BookingScreen() {
         </Banner>
       ) : null}
       {status === 'confirmed' && !operatorCancelled ? <DriverCard booking={data} /> : null}
+      {status === 'confirmed' && !operatorCancelled ? <LiveCar booking={data} /> : null}
       <ProblemReport booking={data} />
 
       <Subheading>{status === 'confirmed' ? t.booking.tickets : t.booking.passengers}</Subheading>

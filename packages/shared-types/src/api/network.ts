@@ -2,6 +2,7 @@ import { DEFAULT_LOCALE, INTL_LOCALES, type Locale } from '../i18n/locales.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { Organization, OrganizationType } from './organizations.js';
 import type { RouteOfficialFare } from './official-fares.js';
+import type { LiveMapVisibility, LiveSharing } from './live-map.js';
 
 /**
  * The transport network: stops (terminals and roadside stops) curated by the platform, and the
@@ -258,6 +259,10 @@ export interface Route {
   doorPickupSurcharge: string | null;
   /** Its drivers may publish departures themselves with "Voy saliendo" (ADR-056). */
   driverDepartures: boolean;
+  /** Who sees the cars of this route on a map (ADR-062). */
+  liveMap: LiveMapVisibility;
+  /** How its drivers share where they are. */
+  liveSharing: LiveSharing;
   serviceNotice: ServiceNotice | null;
   /** The official fare (US$) of each stretch the route prices that has one (ADR-060). */
   officialFares: RouteOfficialFare[];
@@ -309,6 +314,10 @@ export interface RouteInput {
   doorPickupSurcharge?: string | null;
   /** Let its drivers publish departures with "Voy saliendo" (ADR-056). */
   driverDepartures?: boolean;
+  /** Who sees the cars on a map (ADR-062). */
+  liveMap?: LiveMapVisibility;
+  /** How the drivers share their position. */
+  liveSharing?: LiveSharing;
 }
 
 /** `PUT …/routes/:routeId/fares` replaces every fare of the route. */
@@ -350,6 +359,8 @@ export interface Departure {
   doorPickupSurcharge: string | null;
   /** The line says this route is not running now (ADR-058): it cannot be booked. */
   serviceNotice: ServiceNotice | null;
+  /** Who sees the cars of this route on a map (ADR-062); `public`: `GET /routes/:id/live`. */
+  liveMap: LiveMapVisibility;
   /** The official fare (US$) of this stretch for this vehicle type; null when none (ADR-060). */
   officialFare: string | null;
   /** The line charges more than the official fare (compared in US$ at the BCV rate). */

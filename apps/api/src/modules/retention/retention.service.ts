@@ -10,7 +10,12 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
 import { auditEvents } from '../audit/audit.schema.js';
-import { bookingPassengers, bookings, problemReports } from '../bookings/bookings.schema.js';
+import {
+  bookingPassengers,
+  bookings,
+  problemReports,
+  tripPositions,
+} from '../bookings/bookings.schema.js';
 import { otpChallenges, sessions, users } from '../identity/identity.schema.js';
 import { notifications } from '../notifications/notifications.schema.js';
 import { accessCodes } from '../organizations/organizations.schema.js';
@@ -67,6 +72,7 @@ export interface RetentionResult {
   pickups: number;
   problemComments: number;
   accessCodes: number;
+  positions: number;
 }
 
 /**
@@ -201,6 +207,17 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       )
       .returning({ id: accessCodes.id });
 
+    // A live-map position nobody erased (the driver never marked the arrival), ADR-062.
+    const positions = await db
+      .delete(tripPositions)
+      .where(
+        and(
+          isNotNull(tripPositions.locatedAt),
+          lt(tripPositions.locatedAt, new Date(Date.now() - 6 * 3_600_000)),
+        ),
+      )
+      .returning({ tripId: tripPositions.tripId });
+
     const { applications: erased, files } = await this.eraseKyc(yearsAgo(RETENTION.kycYears));
 
     const guests = await db
@@ -239,6 +256,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       pickups: pickups.length,
       problemComments: problems.length,
       accessCodes: spentCodes.length,
+      positions: positions.length,
     };
   }
 
