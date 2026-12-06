@@ -244,6 +244,20 @@ export const tripStopArrivals = pgTable(
   (t) => [primaryKey({ columns: [t.tripId, t.stopId] })],
 );
 
+/**
+ * The last position of a trip in course (ADR-062): one row per trip, no history. `sharing` is the
+ * driver's choice for this trip (null: the route's default). Erased when the trip arrives.
+ */
+export const tripPositions = pgTable('trip_positions', {
+  tripId: uuid()
+    .primaryKey()
+    .references(() => trips.id, { onDelete: 'cascade' }),
+  sharing: boolean(),
+  latitude: doublePrecision(),
+  longitude: doublePrecision(),
+  locatedAt: timestamp({ withTimezone: true }),
+});
+
 export const problemKind = pgEnum('problem_kind', PROBLEM_KINDS);
 export const problemStatus = pgEnum('problem_status', PROBLEM_STATUSES);
 

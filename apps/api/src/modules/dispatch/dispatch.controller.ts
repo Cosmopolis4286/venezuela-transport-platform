@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
+  BookingLive,
   CancelDepartureResult,
   DispatchBoard,
   DispatchDeparture,
@@ -19,9 +20,10 @@ import type {
   DriverRouteOption,
   DriverTrip,
   MovePassengersResult,
+  RouteLive,
   SetServiceNoticeResult,
 } from '@vtp/shared-types';
-import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
+import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
   CurrentOrganization,
@@ -33,12 +35,15 @@ import {
   AssignTripDto,
   CancelDepartureDto,
   DispatchDateQueryDto,
+  DriverPositionDto,
+  DriverSharingDto,
   MovePassengersDto,
   PublishDepartureDto,
   SetServiceNoticeDto,
   MarkTripDto,
 } from './dispatch.dto.js';
 import { DispatchService } from './dispatch.service.js';
+import { LiveMapService } from './live-map.service.js';
 
 /** Dispatchers assign a vehicle and a driver to each departure. */
 @ApiTags('dispatch')
@@ -115,7 +120,10 @@ export class DispatchController {
 @ApiBearerAuth()
 @Controller({ path: 'me/driving', version: '1' })
 export class DriverController {
-  constructor(private readonly dispatch: DispatchService) {}
+  constructor(
+    private readonly dispatch: DispatchService,
+    private readonly liveMap: LiveMapService,
+  ) {}
 
   @Get()
   trips(@CurrentAuth() auth: Authenticated): Promise<DriverTrip[]> {
@@ -136,6 +144,28 @@ export class DriverController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<DriverTrip> {
     return this.dispatch.publishDeparture(auth, body, meta);
+  }
+
+  /** The phone reports where the car is, every few seconds while sharing (ADR-062). */
+  @Put(':tripId/position')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async position(
+    @CurrentAuth() auth: Authenticated,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Body() body: DriverPositionDto,
+  ): Promise<void> {
+    await this.liveMap.report(auth.user.id, tripId, body);
+  }
+
+  /** Turns sharing on, or pauses it (ADR-062). */
+  @Put(':tripId/sharing')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async sharing(
+    @CurrentAuth() auth: Authenticated,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Body() body: DriverSharingDto,
+  ): Promise<void> {
+    await this.liveMap.setSharing(auth.user.id, tripId, body.on);
   }
 
   @Post(':tripId/depart')
@@ -177,5 +207,29 @@ export class DriverController {
     @Param('tripId', ParseUUIDPipe) tripId: string,
   ): Promise<DriverManifest> {
     return this.dispatch.driverManifest(auth.user.id, tripId);
+  }
+}
+
+/** The map of a route's cars (ADR-062). */
+@ApiTags('dispatch')
+@Controller({ version: '1' })
+export class LiveMapController {
+  constructor(private readonly liveMap: LiveMapService) {}
+
+  /** Public: the cars on the way, only when the line shows its map to everyone. */
+  @Public()
+  @Get('routes/:routeId/live')
+  route(@Param('routeId', ParseUUIDPipe) routeId: string): Promise<RouteLive> {
+    return this.liveMap.routeLive(routeId);
+  }
+
+  /** Where the passenger's car is. */
+  @ApiBearerAuth()
+  @Get('me/bookings/:bookingId/live')
+  booking(
+    @CurrentAuth() auth: Authenticated,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ): Promise<BookingLive> {
+    return this.liveMap.bookingLive(auth.user.id, bookingId);
   }
 }

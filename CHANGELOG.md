@@ -16,6 +16,12 @@ pull request.
 - **Auditoría previa al piloto** ([documento](docs/analisis/auditoria-piloto-2026-12.md)): las apps
   Android ya no permiten la copia de seguridad de Google (guardan boletos y nombres sin señal) y la
   guía de lanzamiento trae los límites de peticiones recomendados para redes móviles.
+- **Mapa en tiempo real de los carros** (ADR-062): la empresa elige por ruta quién ve el mapa
+  (nadie, cualquiera o solo quien tiene boleto) y cómo comparte el conductor (automática desde la
+  salida o cuando él la activa). La app de transportistas envía la posición durante el viaje, la
+  app de pasajeros muestra el carro en la reserva y los carros de la ruta con sus puestos libres, y
+  la web los abre en un mapa. Solo se guarda la última posición y se borra al llegar. Migración
+  `0058`.
 - **Menú: túnel de Expo con cuenta**: antes de abrir una app por túnel el menú comprueba que haya
   sesión de Expo, ofrece iniciar sesión y, si no, indica la opción sin túnel (antes Expo se detenía
   con «not logged in»).

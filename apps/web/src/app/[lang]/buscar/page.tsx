@@ -209,6 +209,14 @@ async function DepartureCard({ departure }: { departure: Departure }) {
                 {t.results.officialFare(formatMoney(departure.officialFare, 'USD', locale))}
               </span>
             ) : null}
+            {departure.liveMap === 'public' ? (
+              <Link
+                href={`/${localeSegment(locale)}/ruta/${departure.route.id}`}
+                className="block text-xs font-medium underline"
+              >
+                {t.liveMap.viewCars}
+              </Link>
+            ) : null}
             {departure.aboveOfficialFare ? (
               <span className="block text-xs font-medium text-destructive">
                 {t.results.aboveOfficial}

@@ -5,8 +5,9 @@ import { FleetModule } from '../fleet/fleet.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { NetworkModule } from '../network/network.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
-import { DispatchController, DriverController } from './dispatch.controller.js';
+import { DispatchController, DriverController, LiveMapController } from './dispatch.controller.js';
 import { DispatchService } from './dispatch.service.js';
+import { LiveMapService } from './live-map.service.js';
 
 /** Vehicle and driver assignment of trips, and the drivers' view of them. */
 @Module({
@@ -18,7 +19,8 @@ import { DispatchService } from './dispatch.service.js';
     FleetModule,
     BookingsModule,
   ],
-  controllers: [DispatchController, DriverController],
-  providers: [DispatchService],
+  controllers: [DispatchController, DriverController, LiveMapController],
+  providers: [DispatchService, LiveMapService],
+  exports: [LiveMapService],
 })
 export class DispatchModule {}

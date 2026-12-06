@@ -4,6 +4,20 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Every text of the passenger app. Spanish is the source; the others must match its keys. */
 const es = {
+  liveMap: {
+    title: 'Dónde viene tu carro',
+    waiting: 'Cuando el conductor salga y comparta su ubicación, verás aquí por dónde viene.',
+    car: 'Tu carro',
+    updated: (seconds: number) => `Actualizado hace ${seconds} s`,
+    viewRoute: 'Ver los carros en el mapa',
+    routeTitle: 'Carros en camino',
+    none: 'Ahora no hay carros compartiendo su ubicación en esta ruta.',
+    seatsFree: (n: number) => (n === 1 ? '1 puesto libre' : `${n} puestos libres`),
+    full: 'Lleno',
+    onlyTicketHolders: 'En esta ruta solo ve el mapa quien tiene boleto.',
+    off: 'Esta línea no tiene mapa en tiempo real.',
+    webOnly: 'El mapa está en la app de Android.',
+  },
   nav: {
     home: 'VTP Pasajeros',
     results: 'Salidas',
@@ -434,6 +448,20 @@ const es = {
 export type Messages = typeof es;
 
 const en: Messages = {
+  liveMap: {
+    title: 'Where your car is',
+    waiting: 'Once the driver leaves and shares their location, you will see where they are here.',
+    car: 'Your car',
+    updated: (seconds: number) => `Updated ${seconds} s ago`,
+    viewRoute: 'See the cars on the map',
+    routeTitle: 'Cars on the way',
+    none: 'No car is sharing its location on this route right now.',
+    seatsFree: (n: number) => (n === 1 ? '1 seat free' : `${n} seats free`),
+    full: 'Full',
+    onlyTicketHolders: 'On this route only people with a ticket see the map.',
+    off: 'This line has no live map.',
+    webOnly: 'The map is in the Android app.',
+  },
   nav: {
     home: 'VTP Passengers',
     results: 'Departures',
@@ -847,6 +875,21 @@ const en: Messages = {
 };
 
 const ptBR: Messages = {
+  liveMap: {
+    title: 'Onde está o seu carro',
+    waiting:
+      'Quando o motorista sair e compartilhar a localização, você verá aqui por onde ele vem.',
+    car: 'Seu carro',
+    updated: (seconds: number) => `Atualizado há ${seconds} s`,
+    viewRoute: 'Ver os carros no mapa',
+    routeTitle: 'Carros a caminho',
+    none: 'Agora nenhum carro está compartilhando a localização nesta rota.',
+    seatsFree: (n: number) => (n === 1 ? '1 lugar livre' : `${n} lugares livres`),
+    full: 'Lotado',
+    onlyTicketHolders: 'Nesta rota só quem tem bilhete vê o mapa.',
+    off: 'Esta linha não tem mapa em tempo real.',
+    webOnly: 'O mapa está no app Android.',
+  },
   nav: {
     home: 'VTP Passageiros',
     results: 'Partidas',

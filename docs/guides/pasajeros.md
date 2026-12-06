@@ -97,6 +97,14 @@ factura se emita; después la reserva muestra su número, número de control y f
   QR. Funciona aunque tu sesión haya vencido. Si cierras sesión se borran; cada boleto se borra 2
   días después del viaje.
 
+### Dónde viene el carro
+
+Si la línea activó el mapa en tiempo real, en la búsqueda verás **Ver los carros en camino**: los
+carros de esa ruta que ya salieron, con sus puestos libres. Con boleto pagado, tu reserva muestra
+**Dónde viene tu carro** desde poco antes de la salida. Si el conductor no tiene señal o no comparte
+su ubicación, el carro no aparece. El mapa en la app es de Android; en la web se abre en tu app de
+mapas.
+
 ## 5. Cancelar un viaje pagado
 
 En la reserva, toca **Cancelar viaje**. Antes de confirmar, la app te dice cuánto se te devuelve y

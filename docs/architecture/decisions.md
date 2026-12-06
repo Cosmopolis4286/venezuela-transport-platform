@@ -1208,3 +1208,34 @@ conductores de Casacoima no tienen correo y su teléfono es compartido o cambia 
 **Compromisos.** Quien tenga el código antes que el conductor entra como él (por eso es de un
 solo uso, vence y se puede anular); la cuenta sin correo no puede recuperarse sola: depende de la
 empresa. La empresa conoce el nombre que ella misma escribió, nada más.
+
+## ADR-062: Mapa en tiempo real de los carros de una ruta
+
+**Decisión** (del dueño del producto). Cada ruta, de cualquier modo (autobús, carrito, mototaxi),
+tiene dos ajustes que fija la empresa en su portal (`routes.live_map`, `routes.live_sharing`):
+
+- **Quién ve el mapa:** `off` (por defecto), `public` (cualquiera, sin cuenta: carros en camino y
+  puestos libres, en `GET /routes/:id/live`) o `ticket_holders` (solo el pasajero con reserva
+  pagada ve su carro, en `GET /me/bookings/:id/live`). Con `public` el pasajero con boleto también
+  ve su carro.
+- **Cómo comparte el conductor** (híbrido): `auto` (desde «Marcar salida» hasta «Marcar llegada»; el
+  conductor puede pausar y reanudar) o `driver` (solo cuando el conductor toca «Compartir mi
+  ubicación»).
+
+El teléfono del conductor envía su posición cada 10 s con la app abierta
+(`PUT /me/driving/:tripId/position`; se ignora si la ruta no tiene mapa o si está en pausa) y la
+decisión del conductor para ese viaje se guarda en `trip_positions.sharing`. La API solo guarda la
+**última posición** de cada viaje en curso (`trip_positions`, sin historial): se borra al marcar la
+llegada, al pausar y, por si el conductor nunca llega, a las 6 horas (retención). Una posición de
+más de 2 minutos no se muestra (el carro probablemente no tiene señal). El mapa público muestra el
+carro, la hora de salida y los puestos libres: **nunca** el nombre, la foto ni la placa del
+conductor. La app de pasajeros usa `react-native-maps` (la web abre cada carro en una app de mapas).
+
+**Por qué.** En Casacoima el pasajero espera sin saber si el carro ya salió ni si queda cupo; ver
+dónde viene y cuántos puestos lleva ahorra esperas y ventas perdidas.
+
+**Compromisos.** Solo funciona con la app del conductor abierta y con señal: no hay ubicación en
+segundo plano (se evita el permiso permanente y el consumo de batería); en zonas sin señal el carro
+desaparece del mapa hasta que vuelva. Es un dato personal del conductor (su ubicación): se informa
+en la política de privacidad y la empresa decide si lo usa. No cubre aún la disponibilidad de taxis
+en línea en un mapa público (los taxis siguen con su seguimiento por viaje, ADR-041/047).

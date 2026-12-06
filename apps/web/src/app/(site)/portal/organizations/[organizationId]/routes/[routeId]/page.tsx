@@ -1,4 +1,8 @@
 import {
+  LIVE_MAP_LABELS,
+  LIVE_MAP_VISIBILITIES,
+  LIVE_SHARING_LABELS,
+  LIVE_SHARINGS,
   PAYEE_LABELS,
   PAYEES,
   ROUTE_SCOPE_LABELS,
@@ -38,6 +42,7 @@ import {
   updateRoute,
   setDoorPickup,
   setDriverDepartures,
+  setLiveMap,
   setRoutePayee,
 } from '../actions';
 
@@ -203,6 +208,45 @@ async function RouteDetail({
             </div>
           </ActionForm>
         ) : null}
+      </Card>
+
+      <Card>
+        <div className="flex flex-col gap-1">
+          <CardTitle>Mapa en tiempo real</CardTitle>
+          <CardDescription>
+            Los pasajeros ven por dónde viene el carro y cuántos puestos libres lleva. Solo se
+            comparte la ubicación mientras el viaje está en curso (de «Marcar salida» a «Marcar
+            llegada»): no se guarda historial y se borra al llegar. No se muestra el nombre ni la
+            foto del conductor. La app del conductor debe estar abierta.
+          </CardDescription>
+        </div>
+        {canManage ? (
+          <ActionForm action={setLiveMap} hidden={hidden}>
+            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+              <Field label="Quién ve el mapa" htmlFor="liveMap">
+                <Select id="liveMap" name="liveMap" defaultValue={route.liveMap}>
+                  {LIVE_MAP_VISIBILITIES.map((v) => (
+                    <option key={v} value={v}>
+                      {LIVE_MAP_LABELS[v]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Cómo comparte el conductor" htmlFor="liveSharing">
+                <Select id="liveSharing" name="liveSharing" defaultValue={route.liveSharing}>
+                  {LIVE_SHARINGS.map((v) => (
+                    <option key={v} value={v}>
+                      {LIVE_SHARING_LABELS[v]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <SubmitButton variant="outline">Guardar</SubmitButton>
+            </div>
+          </ActionForm>
+        ) : (
+          <p className="text-sm text-muted-foreground">{LIVE_MAP_LABELS[route.liveMap]}</p>
+        )}
       </Card>
 
       <Card>

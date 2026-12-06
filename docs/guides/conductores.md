@@ -83,6 +83,13 @@ a qué hora sales (ya, en 10, 20, 30… minutos) y cuántos puestos tienes libre
 salida**. Los pasajeros la ven y reservan al momento, y tú quedas como conductor: la abres como
 cualquier viaje. Si necesitas cambiarla o cancelarla, avísale a tu despachador.
 
+### Mapa en vivo
+
+Si tu empresa lo activó en la ruta, mientras el viaje está en curso la app comparte por dónde vas
+para que los pasajeros vean el carro y los puestos libres (no ven tu nombre ni tu foto). Mantén la
+app abierta. En **Mapa en vivo** puedes **Pausar** y **Compartir mi ubicación** cuando quieras; si tu
+empresa eligió que lo actives tú, tócalo al salir. Al marcar la llegada se borra tu ubicación.
+
 ### Mi foto
 
 En el inicio toca **Mi foto** y tómate una selfie de frente, con buena luz. Tu empresa (o VTP) la

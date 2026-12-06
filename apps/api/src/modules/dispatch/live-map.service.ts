@@ -1,0 +1,212 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import {
+  LIVE_POSITION_MAX_AGE_SECONDS,
+  type BookingLive,
+  type DriverPositionRequest,
+  type LiveMapVisibility,
+  type LiveSharing,
+  type LiveVehicle,
+  type RouteLive,
+} from '@vtp/shared-types';
+import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
+import { ApiException } from '../../common/errors/api.exception.js';
+import { DatabaseService } from '../../database/database.service.js';
+import { bookings, tripPositions, trips } from '../bookings/bookings.schema.js';
+import { BookingsService } from '../bookings/bookings.service.js';
+import { routes } from '../network/network.schema.js';
+import { organizations } from '../organizations/organizations.schema.js';
+
+const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
+
+/**
+ * The real-time map of a route's cars (ADR-062). Only the last position of a trip in course is
+ * kept: it is erased when the driver marks the arrival, and the daily retention sweep removes forgotten ones.
+ */
+@Injectable()
+export class LiveMapService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly bookings: BookingsService,
+  ) {}
+
+  /**
+   * The driver's phone reports where the car is. Ignored (not an error) when the route has no map
+   * or the driver is not sharing, so a phone that keeps sending after a pause costs nothing.
+   */
+  async report(driverUserId: string, tripId: string, input: DriverPositionRequest): Promise<void> {
+    const trip = await this.drivenTrip(driverUserId, tripId);
+    if (!trip.departedAt || trip.arrivedAt) {
+      throw ApiException.conflict('The trip is not in course', 'TRIP_WRONG_STEP');
+    }
+    if (trip.liveMap === 'off' || !sharingNow(trip.sharing, trip.liveSharing)) return;
+    await this.database.db
+      .insert(tripPositions)
+      .values({
+        tripId,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        locatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: tripPositions.tripId,
+        set: { latitude: input.latitude, longitude: input.longitude, locatedAt: new Date() },
+      });
+  }
+
+  /** The driver turns sharing on (routes where it is theirs to start) or pauses it. */
+  async setSharing(driverUserId: string, tripId: string, on: boolean): Promise<void> {
+    const trip = await this.drivenTrip(driverUserId, tripId);
+    if (trip.liveMap === 'off') {
+      throw ApiException.conflict('This route has no live map', 'LIVE_MAP_OFF');
+    }
+    await this.database.db
+      .insert(tripPositions)
+      .values({ tripId, sharing: on })
+      .onConflictDoUpdate({
+        target: tripPositions.tripId,
+        // Pausing hides the car at once: the last position is erased.
+        set: on
+          ? { sharing: true }
+          : { sharing: false, latitude: null, longitude: null, locatedAt: null },
+      });
+  }
+
+  /** Erases a trip's position (arrival). */
+  async clear(tripId: string): Promise<void> {
+    await this.database.db.delete(tripPositions).where(eq(tripPositions.tripId, tripId));
+  }
+
+  /** Public: the cars of a route on the way, when the line shows its map to everyone. */
+  async routeLive(routeId: string): Promise<RouteLive> {
+    const [route] = await this.database.db
+      .select({ id: routes.id, name: routes.name, liveMap: routes.liveMap })
+      .from(routes)
+      .innerJoin(organizations, eq(organizations.id, routes.organizationId))
+      .where(
+        and(
+          eq(routes.id, routeId),
+          eq(routes.status, 'active'),
+          eq(organizations.status, 'active'),
+        ),
+      );
+    if (!route) throw notFound('Route not found');
+    const visibility = route.liveMap as LiveMapVisibility;
+    const empty: RouteLive = { routeId: route.id, routeName: route.name, visibility, vehicles: [] };
+    if (visibility !== 'public') return empty;
+
+    const rows = await this.database.db
+      .select({
+        tripId: trips.id,
+        departsAt: trips.departsAt,
+        capacity: trips.capacity,
+        latitude: tripPositions.latitude,
+        longitude: tripPositions.longitude,
+        locatedAt: tripPositions.locatedAt,
+      })
+      .from(tripPositions)
+      .innerJoin(trips, eq(trips.id, tripPositions.tripId))
+      .where(
+        and(
+          eq(trips.routeId, routeId),
+          eq(trips.status, 'scheduled'),
+          isNotNull(trips.departedAt),
+          isNull(trips.arrivedAt),
+          gt(tripPositions.locatedAt, freshSince()),
+        ),
+      );
+    if (!rows.length) return empty;
+    const taken = new Map<string, number>();
+    for (const count of await this.bookings.seatCounts(rows.map((r) => r.tripId))) {
+      taken.set(count.tripId, (taken.get(count.tripId) ?? 0) + count.seats);
+    }
+    const vehicles: LiveVehicle[] = rows.map((row) => ({
+      tripId: row.tripId,
+      departsAt: row.departsAt.toISOString(),
+      seats: row.capacity,
+      seatsAvailable: Math.max(0, row.capacity - (taken.get(row.tripId) ?? 0)),
+      position: {
+        latitude: row.latitude!,
+        longitude: row.longitude!,
+        updatedAt: row.locatedAt!.toISOString(),
+      },
+    }));
+    return { ...empty, vehicles };
+  }
+
+  /** Where the car of the passenger's paid booking is (any visibility but `off`). */
+  async bookingLive(userId: string, bookingId: string): Promise<BookingLive> {
+    const [row] = await this.database.db
+      .select({
+        liveMap: routes.liveMap,
+        departedAt: trips.departedAt,
+        arrivedAt: trips.arrivedAt,
+        latitude: tripPositions.latitude,
+        longitude: tripPositions.longitude,
+        locatedAt: tripPositions.locatedAt,
+      })
+      .from(bookings)
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .leftJoin(tripPositions, eq(tripPositions.tripId, trips.id))
+      .where(
+        and(
+          eq(bookings.id, bookingId),
+          eq(bookings.userId, userId),
+          eq(bookings.status, 'confirmed'),
+        ),
+      );
+    if (!row) throw notFound('Booking not found');
+    const visibility = row.liveMap as LiveMapVisibility;
+    const fresh =
+      visibility !== 'off' &&
+      row.departedAt &&
+      !row.arrivedAt &&
+      row.locatedAt &&
+      row.locatedAt.getTime() > freshSince().getTime();
+    return {
+      visibility,
+      position: fresh
+        ? {
+            latitude: row.latitude!,
+            longitude: row.longitude!,
+            updatedAt: row.locatedAt!.toISOString(),
+          }
+        : null,
+    };
+  }
+
+  /** A trip the user drives, with the route's map settings and the driver's choice for it. */
+  private async drivenTrip(driverUserId: string, tripId: string) {
+    const [row] = await this.database.db
+      .select({
+        departedAt: trips.departedAt,
+        arrivedAt: trips.arrivedAt,
+        liveMap: routes.liveMap,
+        liveSharing: routes.liveSharing,
+        sharing: tripPositions.sharing,
+      })
+      .from(trips)
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .leftJoin(tripPositions, eq(tripPositions.tripId, trips.id))
+      .where(
+        and(
+          eq(trips.id, tripId),
+          eq(trips.driverUserId, driverUserId),
+          eq(trips.status, 'scheduled'),
+        ),
+      );
+    if (!row) throw notFound('Trip not found');
+    return {
+      ...row,
+      liveMap: row.liveMap as LiveMapVisibility,
+      liveSharing: row.liveSharing as LiveSharing,
+    };
+  }
+}
+
+/** Sharing now: the driver's own choice for the trip, else the route's default. */
+export function sharingNow(choice: boolean | null, routeDefault: LiveSharing): boolean {
+  return choice ?? routeDefault === 'auto';
+}
+
+const freshSince = () => new Date(Date.now() - LIVE_POSITION_MAX_AGE_SECONDS * 1000);

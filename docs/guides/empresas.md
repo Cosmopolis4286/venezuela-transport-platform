@@ -77,6 +77,10 @@ En la página de la organización:
 - **Cancelar una salida** (en Despacho, antes de que salga): escribe el motivo. Se cancelan todas
   sus reservas, las pagadas se reembolsan **completas** (la comisión de VTP la asume tu empresa),
   y cada pasajero recibe un aviso con el motivo. La salida deja de venderse.
+- **Mapa en tiempo real** (ADR-062): en la página de cada ruta elige quién ve los carros (nadie,
+  cualquiera, o solo el pasajero con boleto) y cómo comparten tus conductores (automática desde que
+  marcan la salida, o solo cuando ellos lo activan). Solo se comparte durante el viaje, no se guarda
+  historial y no se muestra el nombre ni la foto del conductor.
 - **Problemas reportados** (en la página de la empresa): lo que los pasajeros cuentan de sus viajes
   (cobros de más, rutas incompletas, salidas que no ocurrieron), con la ruta, el conductor y el
   teléfono del pasajero. Un despachador escribe la respuesta y toca **Responder y cerrar**; el

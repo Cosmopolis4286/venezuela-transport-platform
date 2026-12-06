@@ -69,7 +69,11 @@ salvo obligación legal.
 
 Solo usamos la ubicación GPS del teléfono de los **conductores de taxi y moto mientras están en
 línea** y con la app abierta, con el permiso que el teléfono les pide: para ofrecerles primero los
-viajes cercanos y para que el pasajero que llevan vea que van en camino. No usamos la ubicación de
+viajes cercanos y para que el pasajero que llevan vea que van en camino. En las rutas de autobús,
+carrito o mototaxi cuya empresa activa el **mapa en tiempo real**, también la ubicación del teléfono
+del conductor **mientras el viaje está en curso** (desde que marca la salida hasta que marca la
+llegada) y con la app abierta, para que los pasajeros vean por dónde viene el carro y cuántos
+puestos libres lleva; solo guardamos la última posición y se borra al llegar. No usamos la ubicación de
 los pasajeros (salvo la que nos compartan por WhatsApp) ni ubicaciones en segundo plano. No
 tratamos datos biométricos.
 

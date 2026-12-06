@@ -1,5 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { aboveOfficial, fareInUsd, type Departure, type TransportMode } from '@vtp/shared-types';
+import {
+  aboveOfficial,
+  fareInUsd,
+  type Departure,
+  type LiveMapVisibility,
+  type TransportMode,
+} from '@vtp/shared-types';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -59,6 +65,7 @@ export class SearchService {
         route: { id: routes.id, name: routes.name },
         mode: routes.mode,
         doorPickupSurcharge: routes.doorPickupSurcharge,
+        liveMap: routes.liveMap,
         serviceNoticeReason: routes.serviceNoticeReason,
         serviceNoticeAt: routes.serviceNoticeAt,
         operator: {
@@ -157,6 +164,7 @@ export class SearchService {
           fare: row.fare?.amount && row.fare.currency ? (row.fare as Departure['fare']) : null,
           doorPickupSurcharge: row.doorPickupSurcharge,
           serviceNotice: serviceNoticeOf(row),
+          liveMap: row.liveMap as LiveMapVisibility,
           officialFare: official.get(row.mode) ?? null,
           aboveOfficialFare:
             row.fare?.amount && row.fare.currency && official.has(row.mode)

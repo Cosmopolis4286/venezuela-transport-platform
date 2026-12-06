@@ -13,6 +13,7 @@ import {
   type OtpChallengeResponse,
   type ReceivedInvitation,
   type Route,
+  type RouteLive,
   type SeatLayout,
   type Stop,
   type TripSummary,
@@ -476,6 +477,79 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(Date.parse(departed.departedAt!)).toBe(tappedAt.getTime());
       expect(departed.arrivedAt).toBeNull();
       expect((await mark('depart').expect(409)).body.error.reason).toBe('TRIP_WRONG_STEP');
+      // --- The real-time map (ADR-062): off by default, the line chooses who sees it.
+      const liveUrl = `/api/v1/routes/${route.id}/live`;
+      const send = (latitude: number, auth = driver.auth) =>
+        http()
+          .put(`/api/v1/me/driving/${afternoonTrip!.id}/position`)
+          .set('Authorization', auth)
+          .send({ latitude, longitude: -62.64 });
+      await send(8.37).expect(204); // ignored: the route has no map
+      expect((await http().get(liveUrl).expect(200)).body).toMatchObject({
+        visibility: 'off',
+        vehicles: [],
+      });
+      await http()
+        .put(`/api/v1/me/driving/${afternoonTrip!.id}/sharing`)
+        .set('Authorization', driver.auth)
+        .send({ on: true })
+        .expect(409);
+      await http()
+        .patch(routeUrl)
+        .set('Authorization', owner.auth)
+        .send({ liveMap: 'public', liveSharing: 'auto' })
+        .expect(200);
+      const driving = (
+        await http().get('/api/v1/me/driving').set('Authorization', driver.auth).expect(200)
+      ).body as DriverTrip[];
+      expect(driving[0]!.live).toEqual({ map: 'public', sharing: true });
+      await send(8.37, ana.auth).expect(404); // not the driver of that trip
+      await http()
+        .put(`/api/v1/me/driving/${afternoonTrip!.id}/position`)
+        .set('Authorization', driver.auth)
+        .send({ latitude: 200, longitude: 0 })
+        .expect(400);
+      await send(8.37).expect(204);
+      const live = (await http().get(liveUrl).expect(200)).body as RouteLive;
+      expect(live.visibility).toBe('public');
+      expect(live.vehicles).toHaveLength(1);
+      expect(live.vehicles[0]).toMatchObject({
+        tripId: afternoonTrip!.id,
+        position: { latitude: 8.37, longitude: -62.64 },
+      });
+      expect(live.vehicles[0]).not.toHaveProperty('driver');
+      // Pausing hides the car at once; resuming and reporting shows it again.
+      const sharing = (on: boolean) =>
+        http()
+          .put(`/api/v1/me/driving/${afternoonTrip!.id}/sharing`)
+          .set('Authorization', driver.auth)
+          .send({ on });
+      await sharing(false).expect(204);
+      await send(8.38).expect(204); // ignored while paused
+      expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toEqual([]);
+      await sharing(true).expect(204);
+      await send(8.39).expect(204);
+      expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toHaveLength(1);
+      // Only ticket holders: the public sees nothing.
+      await http()
+        .patch(routeUrl)
+        .set('Authorization', owner.auth)
+        .send({ liveMap: 'ticket_holders' })
+        .expect(200);
+      expect((await http().get(liveUrl).expect(200)).body).toMatchObject({
+        visibility: 'ticket_holders',
+        vehicles: [],
+      });
+      await http()
+        .patch(routeUrl)
+        .set('Authorization', owner.auth)
+        .send({ liveMap: 'public' })
+        .expect(200);
+      // Ana has no paid booking on this trip: nothing to show her.
+      await http()
+        .get(`/api/v1/me/bookings/${randomUUID()}/live`)
+        .set('Authorization', ana.auth)
+        .expect(404);
       // A phone clock behind never arrives before leaving.
       const arrived = (
         await mark('arrive', driver.auth, {
@@ -483,6 +557,8 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         }).expect(200)
       ).body as DriverTrip;
       expect(arrived.arrivedAt).toBe(departed.departedAt);
+      // The arrival erases the car's position (ADR-062).
+      expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toEqual([]);
       await mark('arrive').expect(409);
       const progress = (
         (
