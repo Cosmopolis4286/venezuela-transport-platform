@@ -1,3 +1,4 @@
+import type { HistoryPageQuery } from '../../common/pagination.dto.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   TRANSPORT_MODE_LABELS,
@@ -172,14 +173,31 @@ export class SettlementsService {
     });
   }
 
-  async payouts(organizationId: string): Promise<Payout[]> {
+  /** Newest first, 100 per page; `before` is the `createdAt` of the last payout already shown. */
+  async payouts(organizationId: string, page: HistoryPageQuery = {}): Promise<Payout[]> {
     const rows = await this.database.db
       .select({ payout: payouts, driverName: fullName })
       .from(payouts)
       .leftJoin(users, eq(users.id, payouts.driverUserId))
-      .where(eq(payouts.organizationId, organizationId))
-      .orderBy(desc(payouts.createdAt));
+      .where(
+        and(
+          eq(payouts.organizationId, organizationId),
+          page.before ? lt(payouts.createdAt, new Date(page.before)) : undefined,
+        ),
+      )
+      .orderBy(desc(payouts.createdAt))
+      .limit(page.limit ?? 100);
     return rows.map(({ payout, driverName }) => toPayout(payout, driverName));
+  }
+
+  private async payoutById(organizationId: string, payoutId: string): Promise<Payout> {
+    const [row] = await this.database.db
+      .select({ payout: payouts, driverName: fullName })
+      .from(payouts)
+      .leftJoin(users, eq(users.id, payouts.driverUserId))
+      .where(and(eq(payouts.organizationId, organizationId), eq(payouts.id, payoutId)))
+      .limit(1);
+    return toPayout(row!.payout, row!.driverName);
   }
 
   // --- Drivers (ADR-030) ----------------------------------------------------------------------
@@ -682,7 +700,7 @@ export class SettlementsService {
         ...(payout.driverUserId ? { driverUserId: payout.driverUserId } : {}),
       },
     });
-    return (await this.payouts(organizationId)).find((p) => p.id === payout.id)!;
+    return await this.payoutById(organizationId, payout.id);
   }
 
   async voidPayout(
@@ -712,7 +730,7 @@ export class SettlementsService {
       ip: meta.ip,
       metadata: { organizationId: row.organizationId, reason: row.voidReason },
     });
-    return (await this.payouts(row.organizationId)).find((p) => p.id === row.id)!;
+    return await this.payoutById(row.organizationId, row.id);
   }
 
   /**
