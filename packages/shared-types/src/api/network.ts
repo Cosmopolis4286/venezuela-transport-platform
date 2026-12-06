@@ -428,6 +428,20 @@ export function todayInVenezuela(now = new Date()): string {
   return toNetworkIso(now).slice(0, 10);
 }
 
+/** A real calendar day written `YYYY-MM-DD` (rejects `2026-02-30` and `2026-13-45`). */
+export function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+/** `from`/`to` of a report: both real days, in order, and no longer than `maxDays` days. */
+export function isValidDayRange(from: string, to: string, maxDays: number): boolean {
+  if (!isCalendarDate(from) || !isCalendarDate(to) || from > to) return false;
+  const days = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1;
+  return days <= maxDays;
+}
+
 /** `HH:MM` of a local ISO timestamp such as `2026-10-20T21:30:00-04:00`. */
 export function localTime(iso: string): string {
   return iso.slice(11, 16);

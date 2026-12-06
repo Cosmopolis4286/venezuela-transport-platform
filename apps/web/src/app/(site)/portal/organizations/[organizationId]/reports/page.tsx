@@ -1,11 +1,7 @@
-import {
-  formatPaymentAmount,
-  todayInVenezuela,
-  type OccupancyReport,
-  type SalesReport,
-} from '@vtp/shared-types';
+import { formatPaymentAmount, type OccupancyReport, type SalesReport } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { periodFromQuery } from '@/lib/period';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -24,10 +20,6 @@ export default function ReportsPage({
   );
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const day = (raw: string | string[] | undefined) =>
-  typeof raw === 'string' && DATE.test(raw) ? raw : undefined;
-
 /** "10/2026" style label for a YYYY-MM-DD in Venezuelan time. */
 const shortDate = (isoDate: string) => formatDate(`${isoDate}T12:00:00-04:00`);
 
@@ -40,10 +32,7 @@ async function Reports({
 }) {
   const { organizationId } = await params;
   const query = await searchParams;
-  const to = day(query.to) ?? todayInVenezuela();
-  const from =
-    day(query.from) ??
-    new Date(Date.parse(`${to}T00:00:00Z`) - 29 * 86_400_000).toISOString().slice(0, 10);
+  const { from, to } = periodFromQuery(query);
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
   const range = `from=${from}&to=${to}`;
   // Occupancy needs reports.view; sales, which show money, also finance.view.

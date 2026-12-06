@@ -96,7 +96,14 @@ describe.runIf(expectDatabase)('Periods and filters (e2e)', () => {
       [a, `/api/v1/admin/fiscal/invoices?month=2026-00`, 'invoices: month 00'],
       [a, `/api/v1/admin/fiscal/books/sales?month=2026-13`, 'sales book: month 13'],
       [a, `/api/v1/admin/fiscal/books/purchases?month=abcd-ef`, 'purchases book: garbage month'],
-      [o, `/api/v1/search/departures?fromStopId=${randomUUID()}&toStopId=${randomUUID()}&date=${impossible}`, 'search: impossible date'],
+      [o, `/api/v1/me/bookings?before=ayer`, 'my bookings: bad cursor'],
+      [o, `/api/v1/me/bookings?limit=0`, 'my bookings: limit 0'],
+      [o, `/api/v1/me/taxi-rides?limit=1000`, 'my rides: limit too big'],
+      [
+        o,
+        `/api/v1/search/departures?fromStopId=${randomUUID()}&toStopId=${randomUUID()}&date=${impossible}`,
+        'search: impossible date',
+      ],
     ];
     const failures: string[] = [];
     for (const [auth, path, what] of checks) {
@@ -104,5 +111,11 @@ describe.runIf(expectDatabase)('Periods and filters (e2e)', () => {
       if (res.status !== 400) failures.push(`${what} → ${res.status}`);
     }
     expect(failures).toEqual([]);
+
+    // A valid cursor and page size are accepted (the lists are empty for a new user).
+    const before = encodeURIComponent(new Date().toISOString());
+    for (const path of ['me/bookings', 'me/taxi-rides']) {
+      await get(o, `/api/v1/${path}?limit=5&before=${before}`).expect(200);
+    }
   });
 });

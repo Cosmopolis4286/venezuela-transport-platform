@@ -1,8 +1,11 @@
-import type { OccupancyReport, SalesReport } from '@vtp/shared-types';
+import {
+  isValidDayRange,
+  MAX_REPORT_DAYS,
+  type OccupancyReport,
+  type SalesReport,
+} from '@vtp/shared-types';
 import { toCsv } from '@/lib/csv';
 import { ApiError, apiRequest } from '@/lib/server/api';
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * CSV of a report (`?kind=sales|occupancy&from=&to=`). The API checks the caller's permission;
@@ -17,7 +20,7 @@ export async function GET(
   const kind = url.searchParams.get('kind');
   const from = url.searchParams.get('from') ?? '';
   const to = url.searchParams.get('to') ?? '';
-  if ((kind !== 'sales' && kind !== 'occupancy') || !DATE.test(from) || !DATE.test(to)) {
+  if ((kind !== 'sales' && kind !== 'occupancy') || !isValidDayRange(from, to, MAX_REPORT_DAYS)) {
     return new Response('Solicitud inválida', { status: 400 });
   }
   const path = `/organizations/${encodeURIComponent(organizationId)}/reports/${kind}?from=${from}&to=${to}`;

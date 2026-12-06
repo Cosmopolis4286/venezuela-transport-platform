@@ -1,6 +1,7 @@
 import {
   SERVICE_CLASS_LABELS,
   longDate,
+  isCalendarDate,
   todayInVenezuela,
   vehicleName,
   type DispatchBoard,
@@ -55,10 +56,7 @@ async function Dispatch({
   const { organizationId } = await params;
   await requireOrganizationPermission(organizationId, 'operations.dispatch');
   const { date: rawDate } = await searchParams;
-  const date =
-    typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
-      ? rawDate
-      : todayInVenezuela();
+  const date = isCalendarDate(rawDate) ? rawDate : todayInVenezuela();
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
   const [{ organization }, board, routeList] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),

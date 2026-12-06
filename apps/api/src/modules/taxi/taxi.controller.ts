@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
   AvailabilityMapSetting,
   TerminalAvailability,
@@ -100,8 +101,8 @@ export class TaxiController {
 
   @ApiBearerAuth()
   @Get('me/taxi-rides')
-  mine(@CurrentAuth() auth: Authenticated): Promise<TaxiRide[]> {
-    return this.taxi.listMine(auth.user.id);
+  mine(@CurrentAuth() auth: Authenticated, @Query() page: HistoryPageQuery): Promise<TaxiRide[]> {
+    return this.taxi.listMine(auth.user.id, page);
   }
 
   /** Late-cancellation fees still owed: the next driver collects them with the fare. */

@@ -38,6 +38,8 @@ cd apps/api && E2E_EXPECT_DATABASE=true pnpm exec vitest run --config ./vitest.c
   cambia (y comprueba la lista exacta); otras pruebas que las necesiten van en ese archivo. Los
   barridos periódicos (`DocumentExpiryService.sweep()`, `IndependentPayoutsService.run()`) se
   llaman a mano, y los pagos semanales se prueban con `PAYOUT_PROVIDER=manual`.
+- `periods.e2e-spec.ts` recorre todos los filtros de fechas, meses y páginas de las listas: una
+  entrada inválida debe dar 400, nunca 500. Agrega ahí cada filtro nuevo.
 - Para mover el tiempo (un apartado vencido, un viaje a 10 horas), las pruebas actualizan la fila
   con SQL (`departs_at = now() + interval '10 hours'`), nunca esperan.
 - `NotificationsService.settled()` espera a que terminen los avisos en segundo plano;
