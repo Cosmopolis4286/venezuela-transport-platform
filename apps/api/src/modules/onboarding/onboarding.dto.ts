@@ -23,14 +23,12 @@ import {
   IsString,
   IsUUID,
   Length,
-  Matches,
   Max,
   MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 export class VehicleDto implements Vehicle {
   @ApiProperty({ example: 'AB123CD' })
@@ -89,7 +87,7 @@ export class ApplicationDto implements ApplicationInput {
   documentNumber!: string;
 
   @ApiProperty({ example: '1990-04-21' })
-  @Matches(ISO_DATE, { message: 'birthDate must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'birthDate must be YYYY-MM-DD' })
   birthDate!: string;
 
   @ApiPropertyOptional({ example: 'Lara' })
@@ -124,7 +122,7 @@ export class UploadDocumentDto {
     description: 'Expiry date, if the document has one',
   })
   @IsOptional()
-  @Matches(ISO_DATE, { message: 'expiresOn must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'expiresOn must be YYYY-MM-DD' })
   expiresOn?: string;
 }
 

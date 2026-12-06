@@ -11,10 +11,10 @@ import {
   IsString,
   IsUUID,
   Length,
-  Matches,
   Max,
   Min,
 } from 'class-validator';
+import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 export class CreateCashSaleDto implements CreateCashSaleRequest {
   @ApiProperty()
@@ -56,6 +56,6 @@ export class VoidCashSaleDto implements VoidCashSaleRequest {
 export class CashSalesDayQueryDto {
   @ApiProperty({ required: false, example: '2026-11-12', description: 'Default: today' })
   @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'date must look like 2026-11-12' })
+  @IsCalendarDate({ message: 'date must look like 2026-11-12' })
   date?: string;
 }
