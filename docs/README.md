@@ -25,6 +25,7 @@ Por dónde empezar según lo que necesites.
 - [Decisiones de arquitectura (ADR)](architecture/decisions.md).
 - [Registro de cambios](../CHANGELOG.md).
 - [Casacoima: transporte y auditoría](analisis/casacoima-2026-11.md): el contexto de El Triunfo y Sierra Imataca y lo que le falta a la plataforma para el piloto.
+- [Auditoría previa al piloto](analisis/auditoria-piloto-2026-12.md): fugas de datos revisadas, lo corregido y lo que sigue abierto antes de abrir en Casacoima.
 
 ## Arquitectura
 

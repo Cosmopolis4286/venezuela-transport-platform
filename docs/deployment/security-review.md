@@ -32,7 +32,7 @@ No sustituye una auditoría profesional (pentest), recomendable cuando haya volu
 
 | Qué                                                                       | Por qué no ahora                                                                                                                             |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 16 avisos en dependencias de `@expo/cli` (`node-forge`, `glob`, `zod`, …) | Son de la herramienta de compilación de Expo, no viajan en las apps ni en el servidor; se resuelven al actualizar el SDK de Expo             |
+| 33 avisos en dependencias de `@expo/cli` (`node-forge`, `glob`, `zod`, …) | Son de la herramienta de compilación de Expo, no viajan en las apps ni en el servidor; se resuelven al actualizar el SDK de Expo             |
 | CSP completa (`script-src` con _nonces_)                                  | Next.js la permite, pero obliga a renderizar todo dinámicamente; la CSP actual ya bloquea el _clickjacking_ y las inyecciones de formularios |
 | Límite de peticiones en memoria                                           | Correcto con una sola instancia de la API; pasar a Redis antes de usar varias                                                                |
 | Pentest profesional                                                       | Antes de mover volúmenes grandes de dinero                                                                                                   |
