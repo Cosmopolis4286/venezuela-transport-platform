@@ -136,10 +136,15 @@ export const envSchema = z
     INVOICE_ISSUER: z.enum(['draft', 'digital_printer']).default('draft'),
     /**
      * Every how many hours the BCV's official rate is fetched (ADR-048): from bcv.org.ve, or
-     * ve.dolarapi.com when it fails. Bolívar prices always use it. 0 turns the job off (then an
-     * admin types the rate in Administración → Facturación).
+     * ve.dolarapi.com when it fails. Bolívar prices always use it, so it runs at least 3 times a
+     * day (1 to 8 hours; blank means the default, never "off"). A failed run is retried within
+     * 15 minutes. If both sources are down for good, an admin types the rate in Administración →
+     * Facturación.
      */
-    BCV_RATE_SYNC_HOURS: z.coerce.number().int().min(0).max(24).default(6),
+    BCV_RATE_SYNC_HOURS: z.preprocess(
+      (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(8).default(6),
+    ),
     /**
      * Optional. Support WhatsApp number (international, e.g. +58 412 123 4567), shown as a
      * "Write to us on WhatsApp" button in the web and the apps. Public: it is not a secret.

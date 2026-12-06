@@ -215,9 +215,10 @@ Ver [fiscal.md](../architecture/fiscal.md).
 
 1. **Datos fiscales**: razón social, RIF, domicilio, tipo de contribuyente (ordinario o formal) e
    IVA. Sin ellos no se puede emitir.
-2. **Tasa BCV**: se actualiza sola cada 6 horas desde bcv.org.ve (o DolarApi si la página del
-   BCV falla); con ella se cobra en bolívares y se factura. **Actualizar ahora desde el BCV** la
-   busca en el momento. Si ninguna fuente responde, escríbela a mano: una tasa escrita a mano no
+2. **Tasa BCV**: se actualiza sola al menos 3 veces al día (cada 6 horas por defecto) desde
+   bcv.org.ve (o DolarApi si la página del BCV falla); con ella se cobra en bolívares y se
+   factura. Si pasan más de 9 horas sin actualizarse, la página lo avisa en rojo. **Actualizar ahora
+   desde el BCV** la busca en el momento y, si falla, dice por qué falló cada fuente. Si ninguna fuente responde, escríbela a mano: una tasa escrita a mano no
    se reemplaza. Sin una tasa de los últimos 5 días no se ofrece pagar en bolívares.
 3. **Facturas** (`/admin/fiscal/invoices`): cada pago deja un borrador. Créalo en el portal del
    SENIAT con esos datos y anota el número de factura, el número de control y la fecha: el sistema
