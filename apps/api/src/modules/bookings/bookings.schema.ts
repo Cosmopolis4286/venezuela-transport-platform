@@ -141,6 +141,10 @@ export const bookings = pgTable(
     reminderSentAt: timestamp({ withTimezone: true }),
     /** Paid with this trip pack (one trip per seat) instead of money (ADR-028). */
     tripPackId: uuid().references(() => tripPacks.id, { onDelete: 'restrict' }),
+    /** Reserved to pay the driver in cash when boarding (ADR-077); the earning exists once collected. */
+    payOnBoarding: boolean().notNull().default(false),
+    /** When the driver validated the ticket and so collected the cash; null until then. */
+    cashCollectedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [

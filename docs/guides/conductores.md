@@ -160,6 +160,13 @@ faltan por enviar. Por eso:
 - Si la lista tiene más de 3 horas, la app lo avisa: puede faltar algún boleto vendido después.
 - Del documento solo se guardan los últimos dígitos (V-•••5678): compáralos con la cédula.
 
+### Reservas para pagar al abordar
+
+Si el pasajero reservó para pagar en efectivo, al validar su boleto la pantalla dice **Cobra en
+efectivo X por toda la reserva**. Cobra ese monto al abordar: la comisión de VTP queda a cargo de la
+empresa o del conductor, como en las ventas en efectivo. Sin señal, el aviso sale igual con los
+boletos guardados.
+
 ## 5. Taxis (taxistas)
 
 1. En el inicio, **Solicitudes de taxi** (o **Solicitudes de moto** si tu línea es de mototaxis)

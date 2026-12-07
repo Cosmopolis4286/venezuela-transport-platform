@@ -224,7 +224,10 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
           .post(`/api/v1/me/bookings/${bookingId}/payments`)
           .set('Authorization', auth)
           .send({ method });
-      const report = (auth: string, paymentId: string, operationNumber = '004512873301') =>
+      // Operation numbers are unique per payment, so each run uses its own.
+      const opSuffix = String(Date.now()).slice(-8);
+      const operation = (n: string) => `${n}${opSuffix}`;
+      const report = (auth: string, paymentId: string, operationNumber = operation('1')) =>
         http()
           .post(`/api/v1/me/payments/${paymentId}/report`)
           .set('Authorization', auth)
@@ -309,7 +312,7 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       expect(reported.status).toBe('held');
       expect(reported.payment).toMatchObject({
         status: 'reported',
-        payerReference: '004512873301',
+        payerReference: operation('1'),
       });
       expect(Date.parse(reported.expiresAt!) - Date.now()).toBeGreaterThan(5 * 3_600_000);
       await report(ana.auth, first.id).expect(409);
@@ -358,7 +361,7 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
 
       // --- Second try: found, the booking is confirmed and the operator earns it.
       const second = (await pay(ana.auth, held.id, 'pago_movil').expect(201)).body as Payment;
-      await report(ana.auth, second.id, '009988776655').expect(200);
+      await report(ana.auth, second.id, operation('2')).expect(200);
       // Two simultaneous staff confirmations must still confirm once and create one ledger entry.
       const confirmations = await Promise.all([
         asAdmin(http().post(`/api/v1/admin/payments/${second.id}/confirm`)).send({}),
@@ -403,6 +406,16 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       ).toBe('refund_due');
       const [shortBooking] = await db.select().from(bookings).where(eq(bookings.id, short.id));
       expect(shortBooking!.status).toBe('held');
+
+      // --- The same operation number cannot pay two things, and staff cannot verify their own payment.
+      const staffBooking = await book(admin.auth, ['4']);
+      const staffPayment = (await pay(admin.auth, staffBooking.id, 'pago_movil').expect(201))
+        .body as Payment;
+      await report(admin.auth, staffPayment.id, operation('1')).expect(409);
+      await report(admin.auth, staffPayment.id, operation('3')).expect(200);
+      await asAdmin(http().post(`/api/v1/admin/payments/${staffPayment.id}/confirm`))
+        .send({})
+        .expect(409);
 
       // --- An inactive account stops the method; no account at all: nothing to offer.
       await asAdmin(http().put('/api/v1/admin/payment-accounts/pago_movil'))

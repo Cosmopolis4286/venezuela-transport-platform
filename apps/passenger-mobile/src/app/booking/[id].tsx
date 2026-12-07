@@ -207,6 +207,19 @@ export default function BookingScreen() {
         />
       ) : null}
 
+      {status === 'held' ? (
+        <CashReservation
+          bookingId={data.id}
+          disabled={data.payment?.status === 'reported'}
+          onReserved={(b) => booking.mutate(b)}
+        />
+      ) : null}
+      {status === 'confirmed' && data.payOnBoarding && !data.payOnBoarding.collected ? (
+        <Banner tone="info">
+          {t.booking.cashDue(formatMoney(data.total.amount, data.total.currency, locale))}
+        </Banner>
+      ) : null}
+
       {data.pickup && status !== 'cancelled' && status !== 'expired' ? (
         <Banner tone="info">
           {t.booking.pickupAt(
@@ -290,10 +303,60 @@ export default function BookingScreen() {
           onPress={() => void cancel()}
         />
       ) : null}
-      {status === 'confirmed' ? (
+      {status === 'confirmed' && data.payOnBoarding && !data.payOnBoarding.collected ? (
+        <Button
+          variant="secondary"
+          title={t.booking.cancelReservation}
+          loading={busy}
+          onPress={() => void cancel()}
+        />
+      ) : status === 'confirmed' ? (
         <CancelPaid bookingId={data.id} onCancelled={(b) => booking.mutate(b)} />
       ) : null}
     </Screen>
+  );
+}
+
+/** Reserve the held seats and pay the driver in cash when boarding (ADR-077). */
+function CashReservation({
+  bookingId,
+  disabled,
+  onReserved,
+}: {
+  bookingId: string;
+  disabled: boolean;
+  onReserved: (booking: Booking) => void;
+}) {
+  const { api } = useAuth();
+  const { t } = useT();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const reserve = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      onReserved(
+        await api.request<Booking>(`/me/bookings/${bookingId}/pay-on-boarding`, { method: 'POST' }),
+      );
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card>
+      <Subheading>{t.booking.cashTitle}</Subheading>
+      <Body muted>{t.booking.cashHint}</Body>
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Button
+        variant="secondary"
+        title={t.booking.cashButton}
+        disabled={disabled}
+        loading={busy}
+        onPress={() => void reserve()}
+      />
+    </Card>
   );
 }
 

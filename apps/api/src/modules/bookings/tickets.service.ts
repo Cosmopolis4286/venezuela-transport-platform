@@ -22,6 +22,8 @@ import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
+import { draftFeeInvoice } from '../fiscal/fiscal-ledger.js';
+import { recordEarning } from '../settlements/ledger.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { users } from '../identity/identity.schema.js';
 import { boardingIssues, bookingPassengers, bookings, trips } from './bookings.schema.js';
@@ -93,6 +95,7 @@ export class TicketsService {
 
     let result: TicketValidation['result'];
     let boardedAt = passenger.boardedAt;
+    let cashDue: TicketValidation['cashDue'] = null;
     if (booking.status !== 'confirmed' || !passenger.active) {
       result = 'not_paid';
     } else if (!inBoardingWindow(booking, open, now)) {
@@ -106,6 +109,7 @@ export class TicketsService {
       if (boarded) {
         result = 'boarded';
         boardedAt = boarded.boardedAt;
+        cashDue = await this.collectCash(booking, boardedAt ?? new Date(now));
         // On a frequency day many units run the same trip: the first driver who validates the
         // ticket is the one a route paid to drivers pays (ADR-032).
         if (open) {
@@ -141,7 +145,33 @@ export class TicketsService {
       departsAt: toNetworkIso(booking.departsAt),
       from: stops.get(booking.fromStopId)!,
       to: stops.get(booking.toStopId)!,
+      cashDue,
     };
+  }
+
+  /**
+   * A booking reserved to pay in cash (ADR-077) is paid when its first passenger boards: the
+   * driver collects the whole total, so the operator's earning and the service-fee invoice start
+   * here, once, and the commission is what the operator owes the platform. Returns what to collect.
+   */
+  private async collectCash(
+    booking: typeof bookings.$inferSelect,
+    at: Date,
+  ): Promise<TicketValidation['cashDue']> {
+    if (!booking.payOnBoarding) return null;
+    let claimedNow = false;
+    await this.database.db.transaction(async (tx) => {
+      const [claimed] = await tx
+        .update(bookings)
+        .set({ cashCollectedAt: at })
+        .where(and(eq(bookings.id, booking.id), isNull(bookings.cashCollectedAt)))
+        .returning({ id: bookings.id });
+      if (!claimed) return;
+      claimedNow = true;
+      await recordEarning(tx, booking.id, 'operator');
+      await draftFeeInvoice(tx, booking.id);
+    });
+    return claimedNow ? { amount: booking.totalAmount, currency: booking.currency } : null;
   }
 
   // --- Without signal (ADR-049) --------------------------------------------------------------
@@ -161,6 +191,10 @@ export class TicketsService {
           arrivesAt: bookings.arrivesAt,
           fromStopId: bookings.fromStopId,
           toStopId: bookings.toStopId,
+          totalAmount: bookings.totalAmount,
+          currency: bookings.currency,
+          payOnBoarding: bookings.payOnBoarding,
+          cashCollectedAt: bookings.cashCollectedAt,
         },
         serviceDate: trips.serviceDate,
         route: { id: routes.id, name: routes.name },
@@ -191,6 +225,10 @@ export class TicketsService {
         ticketId: r.passenger.id,
         tripId: r.passenger.tripId,
         pin: r.passenger.pin,
+        cashDue:
+          r.booking.payOnBoarding && !r.booking.cashCollectedAt
+            ? { amount: r.booking.totalAmount, currency: r.booking.currency }
+            : null,
         bookingCode: r.booking.code,
         seatNumber: r.passenger.seatNumber,
         passengerName: `${r.passenger.firstName} ${r.passenger.lastName}`,
@@ -271,6 +309,7 @@ export class TicketsService {
         .where(and(eq(bookingPassengers.id, passenger.id), isNull(bookingPassengers.boardedAt)))
         .returning({ boardedAt: bookingPassengers.boardedAt });
       if (boarded) {
+        await this.collectCash(booking, at);
         if (row.headway !== null) {
           await this.database.db
             .update(bookings)

@@ -1,5 +1,6 @@
 import {
   BOOKING_STATUS_LABELS,
+  formatMoney,
   localTime,
   longDate,
   networkClock,
@@ -19,7 +20,15 @@ export interface TicketVerdict {
 export function ticketVerdict(validation: TicketValidation): TicketVerdict {
   switch (validation.result) {
     case 'boarded':
-      return { ok: true, tone: 'success', title: 'Boleto válido: puede abordar', detail: null };
+      return {
+        ok: true,
+        tone: 'success',
+        title: 'Boleto válido: puede abordar',
+        // A seat reserved to pay on boarding (ADR-077): the driver collects it now.
+        detail: validation.cashDue
+          ? `Cobra en efectivo ${formatMoney(validation.cashDue.amount, validation.cashDue.currency)} por toda la reserva.`
+          : null,
+      };
     case 'already_boarded':
       return {
         ok: false,
