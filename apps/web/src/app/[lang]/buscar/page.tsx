@@ -178,6 +178,15 @@ async function DepartureCard({ departure }: { departure: Departure }) {
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-medium">{operator}</p>
+          {departure.operator.rating?.average ? (
+            <Link
+              href={`/${localeSegment(locale)}/lineas/${departure.operator.id}`}
+              className="text-sm text-muted-foreground underline-offset-2 hover:underline"
+              aria-label={t.lineReviews.see}
+            >
+              ★ {departure.operator.rating.average.toFixed(1)} ({departure.operator.rating.count})
+            </Link>
+          ) : null}
           <Badge variant="secondary">{shared.transportMode[departure.mode]}</Badge>
           <Badge variant="outline">{shared.serviceClass[departure.serviceClass]}</Badge>
         </div>

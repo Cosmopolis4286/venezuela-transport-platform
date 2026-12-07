@@ -400,6 +400,14 @@ const es = {
     lateCancel: (fee: string) =>
       `Si cancelas ahora, pagarás una tasa de ${fee} en tu próximo viaje de taxi o moto (si usaste un paquete, el viaje vuelve a él).`,
   },
+  reviews: {
+    lineTitle: (line: string) => `¿Cómo estuvo ${line}?`,
+    comment: 'Comentario (opcional)',
+    send: 'Enviar reseña',
+    thanks: (n: number) => `Reseñaste a la línea con ${n} de 5. ¡Gracias!`,
+    average: (value: string, count: number) => `★ ${value} (${count})`,
+    driverAverage: (value: string) => `Conductor ★ ${value}`,
+  },
   taxi: {
     heading: 'Taxi desde o hacia el terminal',
     intro:
@@ -844,6 +852,14 @@ const en: Messages = {
     driverLate: 'The driver has not arrived yet: you can cancel for free if you need to.',
     lateCancel: (fee) =>
       `If you cancel now, you will pay a ${fee} fee on your next taxi or motorcycle ride (a trip paid with a pack goes back to it).`,
+  },
+  reviews: {
+    lineTitle: (line) => `How was ${line}?`,
+    comment: 'Comment (optional)',
+    send: 'Send review',
+    thanks: (n) => `You reviewed the line with ${n} out of 5. Thank you!`,
+    average: (value, count) => `★ ${value} (${count})`,
+    driverAverage: (value) => `Driver ★ ${value}`,
   },
   taxi: {
     heading: 'Taxi to or from the terminal',
@@ -1293,6 +1309,14 @@ const ptBR: Messages = {
     driverLate: 'O motorista ainda não chegou: se precisar, você pode cancelar sem custo.',
     lateCancel: (fee) =>
       `Se cancelar agora, você pagará uma taxa de ${fee} na sua próxima viagem de táxi ou moto (se usou um pacote, a viagem volta para ele).`,
+  },
+  reviews: {
+    lineTitle: (line) => `Como foi ${line}?`,
+    comment: 'Comentário (opcional)',
+    send: 'Enviar avaliação',
+    thanks: (n) => `Você avaliou a linha com ${n} de 5. Obrigado!`,
+    average: (value, count) => `★ ${value} (${count})`,
+    driverAverage: (value) => `Motorista ★ ${value}`,
   },
   taxi: {
     heading: 'Táxi para ou do terminal',

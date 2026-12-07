@@ -27,6 +27,7 @@ import {
 } from '@vtp/shared-types';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, RefreshControl } from 'react-native';
+import { RatePassengerCard } from '@/components/rate-passenger-card';
 import { parseFare, requestSummary, rideRoute, feesNotice } from '@/lib/taxi-board';
 import { useDriverLocation } from '@/lib/use-driver-location';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -47,6 +48,8 @@ export default function TaxiScreen() {
   const [taking, setTaking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pickupCode, setPickupCode] = useState('');
+  // The ride just finished, to rate its passenger (ADR-073).
+  const [finished, setFinished] = useState<OperatorTaxiRide | null>(null);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   // Pause polling while the driver is filling in the fare.
@@ -56,15 +59,17 @@ export default function TaxiScreen() {
     return () => clearInterval(timer);
   }, [taking, reload]);
 
-  const run = async (action: () => Promise<unknown>, success: string) => {
+  const run = async <T,>(action: () => Promise<T>, success: string): Promise<T | undefined> => {
     setBusy(true);
     setMessage(null);
     try {
-      await action();
+      const result = await action();
       setMessage({ tone: 'success', text: success });
       setTaking(null);
+      return result;
     } catch (e) {
       setMessage({ tone: 'error', text: userMessage(e) });
+      return undefined;
     } finally {
       setBusy(false);
       await reload();
@@ -79,7 +84,7 @@ export default function TaxiScreen() {
   ) =>
     run(
       () =>
-        api.request(`/me/taxi/rides/${ride.id}/${name}`, {
+        api.request<OperatorTaxiRide>(`/me/taxi/rides/${ride.id}/${name}`, {
           method: 'POST',
           ...(body ? { body } : {}),
         }),
@@ -117,6 +122,7 @@ export default function TaxiScreen() {
             : ''}
         </Body>
       ) : null}
+      {finished ? <RatePassengerCard ride={finished} onDone={() => setFinished(null)} /> : null}
       {data && data.lines.length > 0 ? (
         // "En línea" / "Desconectado": only online drivers see, take and hear about requests.
         <Card>
@@ -223,7 +229,11 @@ export default function TaxiScreen() {
                     current.feesDue.length ? 'Terminar viaje (cobré la tasa)' : 'Terminar viaje'
                   }
                   loading={busy}
-                  onPress={() => void step(current, 'complete', 'Viaje terminado.')}
+                  onPress={() =>
+                    void step(current, 'complete', 'Viaje terminado.').then((ride) => {
+                      if (ride?.canRatePassenger) setFinished(ride);
+                    })
+                  }
                 />
                 {/* The passenger did not pay the earlier fee: it stays owed, the line owes nothing. */}
                 {current.feesDue.length ? (
@@ -372,7 +382,17 @@ function RequestCard({
       {request.paidWithPack ? <Badge label="Pagado con paquete" tone="success" /> : null}
       {feesNotice(request.feesDue) ? <Body muted>{feesNotice(request.feesDue)}</Body> : null}
       {request.passengerFirstName || request.notes ? (
-        <Body muted>{[request.passengerFirstName, request.notes].filter(Boolean).join(' · ')}</Body>
+        <Body muted>
+          {[
+            request.passengerFirstName,
+            request.passengerRating?.average
+              ? `★ ${request.passengerRating.average.toLocaleString('es-VE')}`
+              : null,
+            request.notes,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Body>
       ) : null}
       {open && line ? (
         <>

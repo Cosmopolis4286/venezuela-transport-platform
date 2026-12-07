@@ -33,6 +33,7 @@ import { Alert, Linking, RefreshControl, Share } from 'react-native';
 import { DriverMap } from '@/components/driver-map';
 import { useFeeTotal } from '@/components/pending-fees';
 import { useT } from '@/i18n/use-t';
+import { LineReviewCard } from '@/components/line-review-card';
 import { driverLine, isOpenRide, ridePlace } from '@/lib/taxi';
 import { formatClock, useSecondsLeft } from '@/lib/use-countdown';
 
@@ -180,6 +181,9 @@ export default function TaxiRideScreen() {
               </Subheading>
               <Body>{t.taxi.plate(vehicleName(data.vehicle))}</Body>
               <Body>{driverLine(data.driver, t.taxi.driver)}</Body>
+              {data.driver?.rating?.average ? (
+                <Body muted>{t.reviews.driverAverage(data.driver.rating.average.toFixed(1))}</Body>
+              ) : null}
               {data.organization ? (
                 <Body muted>{data.organization.tradeName ?? data.organization.legalName}</Body>
               ) : null}
@@ -286,6 +290,14 @@ export default function TaxiRideScreen() {
                 </>
               )}
             </Card>
+          ) : null}
+          {data.status === 'completed' && data.organization ? (
+            <LineReviewCard
+              path={`/me/taxi-rides/${id}/line-review`}
+              line={data.organization.tradeName ?? data.organization.legalName}
+              status={data.lineReview}
+              onDone={reload}
+            />
           ) : null}
 
           {sosSent ? <Banner tone="warning">{t.taxi.sosSent}</Banner> : null}

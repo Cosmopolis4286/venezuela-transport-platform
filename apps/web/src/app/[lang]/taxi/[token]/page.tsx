@@ -16,7 +16,7 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import type { Messages } from '@/i18n/messages';
 import { ApiError, apiFetch } from '@/lib/server/api';
-import { cancelTrackedRide, rateTrackedRide } from './actions';
+import { cancelTrackedRide, rateTrackedRide, reviewTrackedLine } from './actions';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -143,7 +143,27 @@ async function TrackedRide({ params }: { params: Promise<{ lang: string; token: 
       ) : null}
 
       {ride.rating ? <p className="text-lg">{t.track.rated(ride.rating)}</p> : null}
-      {ride.canRate ? <RateForm t={t.track} hidden={hidden} /> : null}
+      {ride.canRate ? (
+        <RateForm
+          action={rateTrackedRide}
+          title={t.track.rateTitle}
+          send={t.track.send}
+          t={t.track}
+          hidden={hidden}
+        />
+      ) : null}
+      {ride.lineReview.rating && ride.line ? (
+        <p className="text-lg">{t.track.lineReviewed(ride.lineReview.rating)}</p>
+      ) : null}
+      {ride.lineReview.canReview && ride.line ? (
+        <RateForm
+          action={reviewTrackedLine}
+          title={t.track.lineTitle(ride.line)}
+          send={t.track.lineSend}
+          t={t.track}
+          hidden={hidden}
+        />
+      ) : null}
     </>
   );
 }
@@ -157,13 +177,25 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-function RateForm({ t, hidden }: { t: Messages['track']; hidden: Record<string, string> }) {
+function RateForm({
+  action,
+  title,
+  send,
+  t,
+  hidden,
+}: {
+  action: typeof rateTrackedRide;
+  title: string;
+  send: string;
+  t: Messages['track'];
+  hidden: Record<string, string>;
+}) {
   return (
     <Card>
-      <CardTitle>{t.rateTitle}</CardTitle>
-      <ActionForm action={rateTrackedRide} hidden={hidden}>
+      <CardTitle>{title}</CardTitle>
+      <ActionForm action={action} hidden={hidden}>
         <fieldset className="flex flex-wrap gap-2">
-          <legend className="sr-only">{t.rateTitle}</legend>
+          <legend className="sr-only">{title}</legend>
           {[1, 2, 3, 4, 5].map((n) => (
             <label
               key={n}
@@ -193,7 +225,7 @@ function RateForm({ t, hidden }: { t: Messages['track']; hidden: Record<string, 
           />
         </label>
         <div>
-          <SubmitButton size="lg">{t.send}</SubmitButton>
+          <SubmitButton size="lg">{send}</SubmitButton>
         </div>
       </ActionForm>
     </Card>

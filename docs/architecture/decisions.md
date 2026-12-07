@@ -1526,7 +1526,7 @@ RCV solo detiene al vehículo en líneas de independientes.
 
 ## ADR-073 — Reseñas en los dos sentidos y de las líneas
 
-**Estado:** aceptada (API; las pantallas llegan en el siguiente cambio).
+**Estado:** aceptada.
 
 **Decisión.** Estrellas (1 a 5) y comentario de hasta 300 caracteres, como en las apps de transporte:
 
