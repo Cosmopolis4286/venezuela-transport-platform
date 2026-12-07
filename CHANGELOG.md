@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Revisión de las apps móviles** ([documento](docs/analisis/auditoria-apps-2026-12.md)): cerrar
+  sesión en la app de transportistas borra las listas de abordaje y la cola de envíos (avisa si hay
+  trabajo sin enviar); el token de avisos se retira al cerrar sesión aunque la app se haya
+  reiniciado; las compilaciones de producción exigen `https://`; y el permiso de ubicación de
+  pasajeros dice también que se usa para sugerir la parada más cercana.
 - **Más historial en la app y el portal**: `GET /me/trip-packs` (50) y los pagos a empresas
   (`GET /organizations/:id/payouts` y `/admin/organizations/:id/payouts`, 100) ya no son ilimitados:
   aceptan `before` y `limit`. Los pagos tienen el enlace «Ver pagos anteriores» en el portal y en

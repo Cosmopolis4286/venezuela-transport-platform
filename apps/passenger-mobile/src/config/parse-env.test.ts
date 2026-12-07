@@ -9,4 +9,11 @@ describe('normaliseApiBaseUrl', () => {
     expect(() => normaliseApiBaseUrl(undefined)).toThrow(/EXPO_PUBLIC_API_BASE_URL/);
     expect(() => normaliseApiBaseUrl('localhost:4000')).toThrow();
   });
+
+  it('requires https in a release build', () => {
+    expect(() => normaliseApiBaseUrl('http://api.example.com/api/v1', false)).toThrow(/https/);
+    expect(normaliseApiBaseUrl('https://api.example.com/api/v1/', false)).toBe(
+      'https://api.example.com/api/v1',
+    );
+  });
 });

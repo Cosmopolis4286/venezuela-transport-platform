@@ -31,8 +31,9 @@ import {
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { RefreshControl } from 'react-native';
+import { Alert, RefreshControl } from 'react-native';
 import { tripLoad, tripWhen } from '@/lib/driver-trip';
+import { unsentWork } from '@/lib/local-data';
 import { dismissFailed, useOutbox } from '@/lib/outbox-store';
 import { useKeepRoutesSaved } from '@/lib/keep-routes';
 import { useOfflineSync } from '@/lib/offline-store';
@@ -331,7 +332,27 @@ export default function Home() {
         </>
       ) : null}
       <Button variant="secondary" title="Mis cobros" onPress={() => router.push('/earnings')} />
-      <Button variant="secondary" title="Cerrar sesión" onPress={() => void signOut()} />
+      <Button
+        variant="secondary"
+        title="Cerrar sesión"
+        onPress={() => {
+          const unsent = unsentWork();
+          if (unsent === 0) return void signOut();
+          // Without signal the sales, departures and boardings waiting here would be lost.
+          Alert.alert(
+            'Hay trabajo sin enviar',
+            `Tienes ${unsent} ${unsent === 1 ? 'registro' : 'registros'} hechos sin señal que aún no se enviaron. Si cierras sesión ahora se pierden. Espera a tener señal o cierra de todos modos.`,
+            [
+              { text: 'Esperar', style: 'cancel' },
+              {
+                text: 'Cerrar de todos modos',
+                style: 'destructive',
+                onPress: () => void signOut(),
+              },
+            ],
+          );
+        }}
+      />
       <DeleteAccount />
       <SupportButton />
     </Screen>
