@@ -50,6 +50,21 @@ busca la existente en **Revisiones**. Tras un rechazo el conductor espera 7 día
 enviarla, y con 3 rechazos solo soporte reabre el caso. Si pierde el teléfono, genera un código
 nuevo para la misma persona.
 
+## Excepciones de documentos (`/admin/document-exceptions`, solo administradores)
+
+Por defecto **todos los documentos son obligatorios**. Aquí decides si el equipo puede dispensar
+por un tiempo el certificado médico, el carnet de circulación o la póliza RCV (la cédula y la
+licencia nunca) y por cuántos días como máximo (hasta 90). Antes de activar la póliza RCV,
+consúltalo con tu abogado y tu aseguradora: un conductor sin póliza deja a un pasajero lesionado
+sin cobertura (ADR-072).
+
+Quien revisa una solicitud, en su página, ve **Excepciones de documentos**: elige el documento,
+los días y escribe el motivo (después de ver el comprobante del trámite, en persona). La excepción
+**no cuenta hasta que el conductor la acepta en su app**. Puedes anularla cuando quieras. Al
+vencer el plazo sin el documento, el conductor deja de recibir viajes (y, si era la póliza, su
+vehículo también) hasta que suba el documento y lo apruebes. No se prorroga: una por solicitud y
+documento.
+
 ## Taxis por WhatsApp (`/admin/taxi`)
 
 Para pedir un taxi o una moto por alguien que escribió al WhatsApp (opción 2 del menú). Llena el

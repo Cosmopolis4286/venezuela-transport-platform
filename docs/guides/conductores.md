@@ -57,6 +57,13 @@ avisa; al aprobarla reemplaza la anterior. Si la licencia o el certificado vence
 desconectado y no puedes conectarte hasta que aprobemos la copia nueva; si vence la póliza, tu
 vehículo no toma viajes.
 
+**Si tienes un documento en trámite.** El equipo puede darte un plazo para presentarlo (certificado
+médico, carnet de circulación o póliza RCV; la cédula y la licencia no). En **Ver mi solicitud**
+verás «Plazo para presentar un documento»: lee las condiciones y toca **He leído y acepto**; hasta
+entonces el plazo no cuenta. Sube el documento antes de la fecha: no se prorroga. Si vence sin él,
+no podrás recibir viajes (ni tu vehículo, si era la póliza). Mientras trabajes sin póliza RCV,
+**nadie cubre los daños que causes: los pagas tú**.
+
 ## Taxis y motos: en línea o desconectado
 
 En **Solicitudes de taxi** (o de moto) toca **Conectarme** cuando empieces a trabajar y

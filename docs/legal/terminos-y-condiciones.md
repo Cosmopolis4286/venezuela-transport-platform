@@ -305,11 +305,32 @@ responde por la prestación del transporte: puntualidad, seguridad, estado de lo
 vehículos, conductores, equipaje, seguros (incluida la póliza de responsabilidad civil de
 vehículos) y por los daños que ocurran durante el viaje, conforme a la ley.
 
-10.3. {{nombre_comercial}} no responde por interrupciones causadas por fallas del servicio
+10.3. **Seguros y cobertura.** {{nombre_comercial}} no es aseguradora ni garante y **no asegura
+al pasajero ni responde por los daños, lesiones o muertes que ocurran durante un viaje**: eso
+corresponde a quien presta el transporte (la Empresa o, en la línea de conductores independientes,
+el conductor), con su póliza de responsabilidad civil de vehículos (RCV) y conforme a la ley. La
+revisión de documentos que hace {{nombre_comercial}} es documental: no garantiza que el conductor
+o el vehículo estén asegurados o cubiertos en un caso concreto, ni que no ocurra un accidente.
+
+10.4. **Conductores con un documento en trámite.** En la línea de conductores independientes,
+{{nombre_comercial}} puede permitir, por un plazo limitado y bajo reglas que ella fija, que un
+conductor presente más tarde su certificado médico, el carnet de circulación del vehículo o su
+póliza RCV, nunca su identidad ni su licencia. El Usuario entiende que, en ese caso, el
+conductor responde por los daños que cause con su patrimonio, y puede **no pedir o cancelar el
+viaje** si no quiere viajar así: pide al conductor que le diga si su póliza está vigente y, si no
+lo está o no quiere responder, cancela el viaje según la [Política de Cancelación y
+Reembolsos](cancelacion-y-reembolsos).
+
+10.5. **Reclamos por daños.** El Usuario dirige su reclamo por un daño ocurrido durante el viaje
+a quien prestó el transporte. {{nombre_comercial}} colaborará con el Usuario y con las
+autoridades facilitando, cuando la ley lo permita o lo exija, los datos del viaje, del conductor
+y del vehículo que conserva, para que pueda reclamar o denunciar.
+
+10.6. {{nombre_comercial}} no responde por interrupciones causadas por fallas del servicio
 eléctrico, de telecomunicaciones, de los bancos o redes de pago, ni por caso fortuito o fuerza
 mayor, sin perjuicio de los reembolsos que correspondan según estos Términos.
 
-10.4. Nada en estos Términos limita los derechos irrenunciables que la ley reconoce al Usuario
+10.7. Nada en estos Términos limita los derechos irrenunciables que la ley reconoce al Usuario
 como persona que accede a bienes y servicios.
 
 ## 11. Reclamos

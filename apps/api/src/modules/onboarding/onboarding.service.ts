@@ -46,6 +46,7 @@ import {
   type ApplicationRow,
   type DocumentRenewalRow,
 } from './onboarding.schema.js';
+import { exceptionsOf, syncInsuranceException, waivedKinds } from './document-exceptions.js';
 import { ageOn, normalizeDocumentNumber, normalizePlate, sanitizeFileName } from './validation.js';
 
 const EDITABLE = ['draft', 'changes_requested'] as const;
@@ -628,7 +629,9 @@ export class OnboardingService {
         const accepted = new Set(
           documents.filter((d) => d.status === 'accepted').map((d) => d.kind),
         );
-        if (!required.every((kind) => accepted.has(kind))) {
+        // A document waived by a confirmed, current exception counts as covered (ADR-072).
+        const waived = await waivedKinds(tx, applicationId);
+        if (!required.every((kind) => accepted.has(kind) || waived.has(kind))) {
           throw badRequest('Accept every required document before approving');
         }
       }
@@ -757,6 +760,14 @@ export class OnboardingService {
           eq(applicationDocuments.kind, 'liability_insurance'),
         ),
       );
+    if (!policy?.expiresOn) {
+      // No policy on file: an active RCV exception stands in for it until its last day, and the
+      // vehicle stops taking rides then (ADR-072).
+      const exception = (await exceptionsOf(tx, application.id)).find(
+        (e) => e.kind === 'liability_insurance' && e.state === 'active',
+      );
+      if (exception) await syncInsuranceException(tx, application, exception.expiresOn);
+    }
     if (policy?.expiresOn) {
       await tx
         .insert(vehicleDocuments)
@@ -1028,6 +1039,7 @@ export class OnboardingService {
       .orderBy(desc(documentRenewals.uploadedAt));
     const today = todayInVenezuela();
     const soon = addDays(today, DOCUMENT_EXPIRY_NOTICE_DAYS);
+    const exceptions = await exceptionsOf(this.database.db, row.id, today);
     return {
       id: row.id,
       userId: row.userId,
@@ -1059,8 +1071,9 @@ export class OnboardingService {
         uploadedAt: d.uploadedAt.toISOString(),
       })),
       missingDocuments: requiredDocuments(row.desiredRole, row.providesVehicle).filter(
-        (k) => !uploaded.has(k),
+        (k) => !uploaded.has(k) && !exceptions.some((e) => e.kind === k && e.state === 'active'),
       ),
+      exceptions,
       expiring:
         row.status === 'approved'
           ? documents.flatMap((d) =>

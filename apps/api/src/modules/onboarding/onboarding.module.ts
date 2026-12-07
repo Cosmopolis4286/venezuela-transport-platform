@@ -10,6 +10,12 @@ import {
   AdminDocumentRenewalsController,
 } from './admin-applications.controller.js';
 import { ApplicantController } from './applicant.controller.js';
+import {
+  AdminApplicationExceptionsController,
+  AdminDocumentExceptionRulesController,
+  MyDocumentExceptionsController,
+} from './document-exceptions.controller.js';
+import { DocumentExceptionsService } from './document-exceptions.service.js';
 import { DocumentExpiryService } from './document-expiry.service.js';
 import {
   AdminDriverPhotosController,
@@ -41,7 +47,15 @@ import { OnboardingService } from './onboarding.service.js';
     MyDriverPhotoController,
     AdminDriverPhotosController,
     OrganizationDriverPhotosController,
+    AdminDocumentExceptionRulesController,
+    AdminApplicationExceptionsController,
+    MyDocumentExceptionsController,
   ],
-  providers: [OnboardingService, DocumentExpiryService, DriverPhotosService],
+  providers: [
+    OnboardingService,
+    DocumentExpiryService,
+    DriverPhotosService,
+    DocumentExceptionsService,
+  ],
 })
 export class OnboardingModule {}

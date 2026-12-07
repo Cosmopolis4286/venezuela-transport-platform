@@ -42,6 +42,7 @@ const SECTIONS: [href: string, label: string, permission: PlatformPermission][] 
   ['/admin/trip-packs', 'Paquetes', 'products.manage'],
   ['/admin/independents', 'Independientes', 'independents.manage'],
   ['/admin/independent-codes', 'Sin correo', 'applications.review'],
+  ['/admin/document-exceptions', 'Excepciones de documentos', 'kyc.configure'],
   ['/admin/metrics', 'Métricas', 'metrics.view'],
 ];
 
