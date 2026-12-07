@@ -13,6 +13,12 @@ pull request.
 
 ### Agregado
 
+- **Historial de comisiones y reembolsos** (ADR-066, migración `0061`): cada cambio del cargo por
+  servicio, los reembolsos, la cancelación de taxis y motos, la comisión de independientes, quién
+  cobra y los paquetes de una empresa queda con valor anterior y nuevo, quién, motivo opcional y
+  desde cuándo rige. `GET /admin/settings-history` y la página **Liquidaciones → Historial de
+  cambios**; los formularios tienen el campo «Motivo». La migración carga el valor vigente como
+  primera línea.
 - **Revisión de las apps móviles** ([documento](docs/analisis/auditoria-apps-2026-12.md)): cerrar
   sesión en la app de transportistas borra las listas de abordaje y la cola de envíos (avisa si hay
   trabajo sin enviar); el token de avisos se retira al cerrar sesión aunque la app se haya
@@ -24,7 +30,7 @@ pull request.
   el admin. «Taxis anteriores» en la app de pasajeros muestra hasta 20 y «Ver viajes anteriores»
   trae más.
 - **Alta asistida de independientes sin correo y freno a solicitudes repetidas** (ADR-065,
-  migración `0060`): el personal crea el código de acceso en `/admin/independent-codes`; el
+  migración `0061`): el personal crea el código de acceso en `/admin/independent-codes`; el
   conductor entra y llena su KYC como siempre. Una cédula o placa no puede tener dos solicitudes
   abiertas, tras un rechazo hay que esperar 7 días y con 3 rechazos solo soporte reabre.
 - **Historiales con «ver anteriores»**: `GET /me/bookings` y `GET /me/taxi-rides` aceptan `before`

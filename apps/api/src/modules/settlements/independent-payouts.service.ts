@@ -30,6 +30,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { toScaled } from '../payments/money.js';
 import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { independentCommission, independentCommissionAt } from './ledger.js';
+import { recordSettingChanges } from './settings-history.js';
 import { driverPayoutAccounts, payouts, platformSettings } from './settlements.schema.js';
 import { SettlementsService, toPayout } from './settlements.service.js';
 
@@ -102,6 +103,7 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
     auth: Authenticated,
     rate: string,
     meta: RequestMeta,
+    reason?: string,
     now = new Date(),
   ): Promise<IndependentCommission> {
     if (!COMMISSION_PATTERN.test(rate)) throw invalid('Use a percentage from 0 to 100');
@@ -111,25 +113,32 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
     const from = raise
       ? new Date(now.getTime() + INDEPENDENT_COMMISSION_NOTICE_DAYS * 86_400_000)
       : now;
-    await this.database.db
-      .update(platformSettings)
-      .set(
-        raise
-          ? {
-              // What already applies stays until the new rate starts.
-              independentCommissionRate: current,
-              independentCommissionNextRate: value,
-              independentCommissionNextFrom: from,
-              updatedByUserId: auth.user.id,
-            }
-          : {
-              independentCommissionRate: value,
-              independentCommissionNextRate: null,
-              independentCommissionNextFrom: null,
-              updatedByUserId: auth.user.id,
-            },
-      )
-      .where(eq(platformSettings.id, 1));
+    await this.database.db.transaction(async (tx) => {
+      await tx
+        .update(platformSettings)
+        .set(
+          raise
+            ? {
+                // What already applies stays until the new rate starts.
+                independentCommissionRate: current,
+                independentCommissionNextRate: value,
+                independentCommissionNextFrom: from,
+                updatedByUserId: auth.user.id,
+              }
+            : {
+                independentCommissionRate: value,
+                independentCommissionNextRate: null,
+                independentCommissionNextFrom: null,
+                updatedByUserId: auth.user.id,
+              },
+        )
+        .where(eq(platformSettings.id, 1));
+      await recordSettingChanges(tx, {
+        userId: auth.user.id,
+        reason,
+        changes: [{ key: 'independent_commission', from: current, to: value, effectiveFrom: from }],
+      });
+    });
     await this.audit.record({
       action: 'settlement.independent_commission_set',
       actorUserId: auth.user.id,

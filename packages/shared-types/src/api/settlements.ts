@@ -229,6 +229,7 @@ export interface IndependentCommission {
 /** `PUT /admin/independent-commission` */
 export interface SetIndependentCommissionRequest {
   rate: string;
+  reason?: string;
 }
 
 /** `POST /admin/payouts/:id/sent`: an automatic payout was transferred. */
@@ -389,6 +390,7 @@ export type UpdateSettlementPolicyRequest = Omit<
   SettlementPolicy,
   'suburbanRefundTiers' | 'rideCancellation'
 > & {
+  reason?: string;
   suburbanRefundTiers?: RefundTier[];
   rideCancellation?: RideCancellationPolicy;
 };
@@ -401,8 +403,42 @@ export function refundTiersForScope(
   return scope === 'suburban' ? policy.suburbanRefundTiers : policy.refundTiers;
 }
 
+/** Why a setting changed; optional, shown in the settings history (ADR-066). */
+export const MAX_SETTING_REASON_LENGTH = 300;
+
+/** The settings whose changes are kept in the history (ADR-066). */
+export const SETTING_KEYS = [
+  'commission_rate',
+  'refund_tiers',
+  'suburban_refund_tiers',
+  'ride_cancellation',
+  'independent_commission',
+  'payment_collection',
+  'accepts_trip_packs',
+] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
+
+/** One line of `GET /admin/settings-history`: a setting went from `from` to `to`. */
+export interface SettingChange {
+  id: string;
+  /** `platform`: the defaults for everyone; `organization`: one operator's own agreement. */
+  scope: 'platform' | 'organization';
+  organization: { id: string; name: string } | null;
+  key: SettingKey;
+  /** Null when the setting did not exist before (first value, or an operator's first override). */
+  from: unknown;
+  /** Null when an operator's override was removed (back to the platform default). */
+  to: unknown;
+  reason: string | null;
+  /** When it starts to apply (a raise announced for later is in the future). */
+  effectiveFrom: string;
+  changedBy: { id: string; name: string } | null;
+  createdAt: string;
+}
+
 /** `PUT /admin/organizations/:id/policy` — null fields go back to the platform default. */
 export interface SetOrganizationPolicyRequest {
+  reason?: string;
   commissionRate: string | null;
   refundTiers: RefundTier[] | null;
   /** Omitted: unchanged. */

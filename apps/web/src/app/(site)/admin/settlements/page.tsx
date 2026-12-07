@@ -82,6 +82,18 @@ export default async function AdminSettlementsPage() {
                 defaultValue={commission.next?.rate ?? commission.rate}
               />
             </Field>
+            <Field
+              label="Motivo (opcional)"
+              htmlFor="independentReason"
+              hint="Queda en el historial"
+            >
+              <Input
+                id="independentReason"
+                name="reason"
+                maxLength={300}
+                className="w-full max-w-md"
+              />
+            </Field>
             <SubmitButton>Guardar comisión</SubmitButton>
           </div>
         </ActionForm>
@@ -180,6 +192,9 @@ export default async function AdminSettlementsPage() {
             desde ahora.
           </CardDescription>
         </div>
+        <Link href="/admin/settlements/history?scope=platform" className="text-sm underline">
+          Ver historial de cambios
+        </Link>
         <ActionForm action={setPlatformPolicy}>
           <Field
             label="Cargo por servicio (%)"
@@ -231,6 +246,9 @@ export default async function AdminSettlementsPage() {
               />
             </Field>
           </div>
+          <Field label="Motivo (opcional)" htmlFor="platformReason" hint="Queda en el historial">
+            <Input id="platformReason" name="reason" maxLength={300} className="w-full max-w-md" />
+          </Field>
           <div>
             <SubmitButton variant="outline">Guardar política general</SubmitButton>
           </div>
