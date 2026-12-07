@@ -34,6 +34,10 @@ cd apps/api && E2E_EXPECT_DATABASE=true pnpm exec vitest run --config ./vitest.c
   la política general sin volver a dejarla como estaba.
 - Los envíos externos se reemplazan por dobles que capturan lo enviado: `OTP_SENDER` (códigos),
   `PUSH_SENDER` y `MAILER` (notificaciones). Ver `test/notifications.e2e-spec.ts`.
+- `access.e2e-spec.ts` recorre todas las rutas: cada una debe ser pública, de staff, de empresa o
+  estar en `test/support/signed-in-routes.ts` (datos propios). Al agregar una ruta que solo pide
+  sesión, revisa que no toque datos ajenos y agrégala a esa lista. Los usuarios de las pruebas que
+  administran o usan rutas de empresa inician sesión con `client: 'web'`.
 - Las cuentas de pago de la plataforma son compartidas: solo `manual-payments.e2e-spec.ts` las
   cambia (y comprueba la lista exacta); otras pruebas que las necesiten van en ese archivo. Los
   barridos periódicos (`DocumentExpiryService.sweep()`, `IndependentPayoutsService.run()`) se

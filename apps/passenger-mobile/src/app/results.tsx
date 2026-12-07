@@ -124,6 +124,9 @@ function DepartureCard({ departure }: { departure: Departure }) {
       )}
       <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>
         {departure.operator.tradeName ?? departure.operator.legalName}
+        {departure.operator.rating?.average
+          ? `  ${t.reviews.average(departure.operator.rating.average.toFixed(1), departure.operator.rating.count)}`
+          : ''}
       </Text>
       {departure.serviceNotice ? (
         <Banner tone="warning">{t.trip.noService(departure.serviceNotice.reason)}</Banner>

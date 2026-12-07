@@ -1,3 +1,4 @@
+import { inReviewWindow, lineReviewStatuses } from '../reviews/ratings.js';
 import { randomInt } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
@@ -1271,6 +1272,17 @@ export class BookingsService {
     for (const operatorId of new Set(tripRows.map((t) => t.operator.id))) {
       policies.set(operatorId, await policyFor(this.database.db, operatorId));
     }
+    const reviewed = await lineReviewStatuses(
+      this.database.db,
+      'booking',
+      rows.map((b) => ({
+        id: b.id,
+        eligible:
+          b.status === 'confirmed' &&
+          b.departsAt.getTime() <= Date.now() &&
+          inReviewWindow(b.departsAt),
+      })),
+    );
     return rows.map((booking) => {
       const payment = currentPayment(
         paymentRows.filter((p) => p.bookingId === booking.id),
@@ -1359,6 +1371,7 @@ export class BookingsService {
               issuedOn: invoice.issuedOn,
             }
           : null,
+        review: reviewed.get(booking.id)!,
         createdAt: booking.createdAt.toISOString(),
       };
     });

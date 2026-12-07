@@ -65,6 +65,13 @@ vencer el plazo sin el documento, el conductor deja de recibir viajes (y, si era
 vehículo también) hasta que suba el documento y lo apruebes. No se prorroga: una por solicitud y
 documento.
 
+## Reseñas de líneas (`/admin/line-reviews`, administradores y soporte)
+
+Lista las reseñas que los pasajeros escriben sobre cada línea (más nuevas primero). Oculta con un
+motivo las que tengan insultos, amenazas o datos personales; una reseña oculta no se muestra al
+público ni cuenta en el promedio, y se puede **restaurar**. Una crítica dura pero respetuosa se
+queda. Cada ocultamiento queda en la auditoría.
+
 ## Taxis por WhatsApp (`/admin/taxi`)
 
 Para pedir un taxi o una moto por alguien que escribió al WhatsApp (opción 2 del menú). Llena el

@@ -15,6 +15,7 @@ import { ApiException } from '../../common/errors/api.exception.js';
 import { and, eq } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import type { AuthenticatedRequest } from '../identity/auth.decorators.js';
+import { assertSessionClient, ORGANIZATION_CLIENTS } from '../identity/session-client.js';
 import {
   memberships,
   organizations,
@@ -60,6 +61,7 @@ export class OrganizationAccessGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AccessRequest>();
     const organizationId = request.params.organizationId;
     const userId = request.auth?.user.id;
+    if (userId) assertSessionClient(request, ORGANIZATION_CLIENTS);
     if (!userId || typeof organizationId !== 'string' || !UUID.test(organizationId)) {
       throw new NotFoundException('Organization not found');
     }

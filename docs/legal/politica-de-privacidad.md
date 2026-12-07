@@ -62,6 +62,14 @@ actualización y cancelación. No vendemos datos personales.
 Si trabaja como **conductor independiente**, además registramos su vehículo a su nombre (placa,
 marca, modelo, año y color), los viajes que acepta, sus calificaciones (con su promedio y los avisos o suspensiones por calificación, que revisa una persona) y lo que gana y se le paga.
 
+**Reseñas y calificaciones.** Guardamos las estrellas y el comentario que usted da a una línea o a
+un conductor, y, si es conductor, los que da a un pasajero. Las reseñas de una línea se publican sin
+su nombre; el promedio de una línea, de un conductor o de un pasajero se muestra a otras personas
+solo con al menos tres calificaciones. Su calificación como pasajero la ve el conductor al que
+usted le pide un viaje, en forma de promedio. Los comentarios se borran al borrar su cuenta (las
+estrellas se conservan sin su nombre) y a los plazos de la sección 7. El personal puede leer las
+reseñas para ocultar las abusivas.
+
 El **certificado médico** es un dato de salud y por tanto **sensible**: lo tratamos solo para
 verificar la aptitud para conducir que exige la normativa de transporte, con su consentimiento
 expreso al subirlo, con acceso restringido al personal de revisión y sin compartirlo con nadie,
@@ -156,6 +164,7 @@ usted inició).
 | Códigos de un solo uso                                                    | Vencen en minutos; el registro de su uso, hasta 12 meses                                                                                                                                          |
 | Sesiones e identificadores push                                           | Hasta que cierra la sesión, la sesión vence o desinstala la aplicación                                                                                                                            |
 | Registros de seguridad y auditoría                                        | Hasta **2 años**, salvo que se necesiten en una investigación o proceso                                                                                                                           |
+| Comentarios de reseñas y calificaciones                                   | Hasta **2 años**; las estrellas se conservan sin el comentario                                                                                                                                    |
 | Avisos enviados                                                           | Hasta 12 meses                                                                                                                                                                                    |
 
 ## 8. Borrar la cuenta

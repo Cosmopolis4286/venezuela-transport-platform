@@ -9,10 +9,12 @@ describe('taxi helpers', () => {
   });
 
   it('shows the driver with a local phone number', () => {
-    expect(driverLine({ firstName: 'Carlos', lastName: 'Pérez', phone: '+584141234567' })).toBe(
-      'Carlos Pérez · 0414-1234567',
+    expect(
+      driverLine({ firstName: 'Carlos', lastName: 'Pérez', phone: '+584141234567', rating: null }),
+    ).toBe('Carlos Pérez · 0414-1234567');
+    expect(driverLine({ firstName: null, lastName: null, phone: null, rating: null })).toBe(
+      'Conductor',
     );
-    expect(driverLine({ firstName: null, lastName: null, phone: null })).toBe('Conductor');
     expect(driverLine(null)).toBeNull();
   });
 });

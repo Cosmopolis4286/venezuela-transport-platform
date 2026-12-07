@@ -38,6 +38,8 @@ La app de pasajeros puede comprar sin cuenta: `POST /api/v1/auth/guest` (`client
   devuelve un **token de acceso** (15 min) y un **token de renovación** (30 días). Ambos son
   cadenas aleatorias opacas (`vtp_at_…`, `vtp_rt_…`); la base de datos solo guarda su HMAC-SHA256
   (con la clave `AUTH_SECRET`).
+- El cliente de la sesión limita las rutas (ADR-074): las de personal de la plataforma solo desde
+  `web`; las de empresa desde `web` y `transport`. Otro cliente recibe 403.
 - Envía `Authorization: Bearer <accessToken>`. Cuando una solicitud falla con `SESSION_EXPIRED`,
   llama una vez a `POST /auth/refresh` y reintenta. Si la renovación también falla, lleva al
   usuario a iniciar sesión.

@@ -32,6 +32,7 @@ import { DriverCard } from '@/components/driver-card';
 import { LiveCar } from '@/components/live-car';
 import { InvoicePanel } from '@/components/invoice-panel';
 import { PriceBreakdown } from '@/components/price-breakdown';
+import { LineReviewCard } from '@/components/line-review-card';
 import { ProblemReport } from '@/components/problem-report';
 import { PaymentPanel } from '@/components/payment-panel';
 import { QrCode } from '@/components/qr-code';
@@ -217,6 +218,12 @@ export default function BookingScreen() {
       {status === 'confirmed' && !operatorCancelled ? <DriverCard booking={data} /> : null}
       {status === 'confirmed' && !operatorCancelled ? <LiveCar booking={data} /> : null}
       <ProblemReport booking={data} />
+      <LineReviewCard
+        path={`/me/bookings/${data.id}/review`}
+        line={data.operator.tradeName ?? data.operator.legalName}
+        status={data.review}
+        onDone={booking.reload}
+      />
 
       <Subheading>{status === 'confirmed' ? t.booking.tickets : t.booking.passengers}</Subheading>
       {data.passengers.map((p) =>

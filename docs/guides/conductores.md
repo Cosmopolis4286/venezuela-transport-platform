@@ -181,6 +181,13 @@ Solo puedes tener un viaje de taxi activo a la vez.
 Durante el viaje, **Emergencia** (en la tarjeta de tu viaje) llama al 911 y avisa al equipo de VTP
 con los datos del viaje y tu ubicación. Úsalo solo si estás en peligro.
 
+### Calificar al pasajero y ver tus reseñas
+
+Al tocar **Terminar viaje** aparece «Califica al pasajero»: estrellas y un comentario corto (o
+«Ahora no»). Solo puedes calificar una vez por viaje, hasta 14 días después. En las solicitudes ves
+las estrellas de cada pasajero si tiene 3 o más calificaciones. Tu propio promedio y los
+comentarios de tus pasajeros están en tu pantalla de Taxis y motos.
+
 ## 6. Ventas en efectivo (urbano y suburbano)
 
 Si un pasajero te paga en efectivo, anótalo en **Ventas en efectivo**: eliges la ruta, dónde sube

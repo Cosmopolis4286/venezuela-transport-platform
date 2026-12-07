@@ -1,3 +1,4 @@
+import type { LineReviewStatus } from './reviews.js';
 import type { InvoiceBuyer, InvoiceStatus } from './fiscal.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { TripDriver, TripVehicle } from './dispatch.js';
@@ -186,6 +187,8 @@ export interface Booking {
   contactPhone: string | null;
   /** The platform's invoice for the service fee, once the booking is paid. */
   invoice: BookingInvoice | null;
+  /** Reviewing the company after the trip (ADR-073). */
+  review: LineReviewStatus;
   createdAt: string;
 }
 

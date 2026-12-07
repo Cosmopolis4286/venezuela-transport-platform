@@ -2,13 +2,16 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type {
+  AdminLineReview,
   AuthResponse,
   DriverTaxiBoard,
   FleetVehicle,
+  LineReviews,
   OperatorTaxiRide,
   OrganizationMembershipSummary,
   OtpChallengeResponse,
   ReceivedInvitation,
+  ReceivedReviews,
   Stop,
   TaxiDispatchBoard,
   TaxiRide,
@@ -74,7 +77,7 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
     const res = (
       await http()
         .post('/api/v1/auth/otp/verify')
-        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'passenger' })
+        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'web' })
         .expect(200)
     ).body as AuthResponse;
     return { auth: `Bearer ${res.tokens.accessToken}`, user: res.user, email };
@@ -364,6 +367,103 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
           .send({ rating });
       await rateRide(5).expect(200);
       await rateRide(4).expect(409);
+
+      // --- Reviews both ways and of the line (ADR-073).
+      const rideView = async () =>
+        (
+          await http()
+            .get(`/api/v1/me/taxi-rides/${ride1.id}`)
+            .set('Authorization', ana.auth)
+            .expect(200)
+        ).body as TaxiRide;
+      expect((await rideView()).lineReview).toEqual({ canReview: true, rating: null });
+      await http()
+        .post(`/api/v1/me/taxi-rides/${ride1.id}/line-review`)
+        .set('Authorization', ana.auth)
+        .send({ rating: 6 })
+        .expect(400);
+      await http()
+        .post(`/api/v1/me/taxi-rides/${ride1.id}/line-review`)
+        .set('Authorization', luis.auth)
+        .send({ rating: 5 })
+        .expect(404);
+      await http()
+        .post(`/api/v1/me/taxi-rides/${ride1.id}/line-review`)
+        .set('Authorization', ana.auth)
+        .send({ rating: 4, comment: 'Puntuales y limpios' })
+        .expect(200);
+      expect(
+        (
+          await http()
+            .post(`/api/v1/me/taxi-rides/${ride1.id}/line-review`)
+            .set('Authorization', ana.auth)
+            .send({ rating: 1 })
+            .expect(409)
+        ).body.error,
+      ).toMatchObject({ reason: 'REVIEW_ALREADY_SENT' });
+      expect((await rideView()).lineReview).toEqual({ canReview: false, rating: 4 });
+      // Anyone reads the line's comments, anonymous; with fewer than 3 ratings no average yet.
+      const publicLine = (await http().get(`/api/v1/lines/${lineA.id}/reviews`).expect(200))
+        .body as LineReviews;
+      expect(publicLine.rating).toEqual({ average: null, count: 1 });
+      expect(publicLine.reviews).toEqual([
+        { rating: 4, comment: 'Puntuales y limpios', createdAt: expect.any(String) },
+      ]);
+      // The driver rates the passenger once; only the ride's own driver can.
+      const ratePassenger = (auth: string, rating: number) =>
+        http()
+          .post(`/api/v1/me/taxi/rides/${ride1.id}/rate-passenger`)
+          .set('Authorization', auth)
+          .send({ rating, comment: 'Amable' });
+      await ratePassenger(b1.auth, 5).expect(404);
+      await ratePassenger(a1.auth, 0).expect(400);
+      await ratePassenger(a1.auth, 5).expect(204);
+      expect((await ratePassenger(a1.auth, 4).expect(409)).body.error).toMatchObject({
+        reason: 'REVIEW_ALREADY_SENT',
+      });
+      const driverReviews = (
+        await http().get('/api/v1/me/taxi/reviews').set('Authorization', a1.auth).expect(200)
+      ).body as ReceivedReviews;
+      expect(driverReviews.reviews.map((r) => r.rating)).toEqual([5]);
+      // A ride that is not finished cannot be reviewed or rated.
+      await http()
+        .post(`/api/v1/me/taxi-rides/${ride2.id}/line-review`)
+        .set('Authorization', luis.auth)
+        .send({ rating: 5 })
+        .expect(409);
+      // Staff hide an abusive review; the line's page no longer shows it.
+      const moderator = await signIn();
+      await db
+        .update(users)
+        .set({ platformRole: 'support' })
+        .where(eq(users.id, moderator.user.id));
+      await http().get('/api/v1/admin/line-reviews').set('Authorization', ana.auth).expect(403);
+      const queue = (
+        await http()
+          .get('/api/v1/admin/line-reviews')
+          .set('Authorization', moderator.auth)
+          .expect(200)
+      ).body as AdminLineReview[];
+      const target = queue.find((r) => r.organization.id === lineA.id)!;
+      expect(target).toMatchObject({ rating: 4, source: 'taxi', hiddenAt: null });
+      await http()
+        .post(`/api/v1/admin/line-reviews/${target.id}/hide`)
+        .set('Authorization', moderator.auth)
+        .send({ reason: 'ab' })
+        .expect(400);
+      await http()
+        .post(`/api/v1/admin/line-reviews/${target.id}/hide`)
+        .set('Authorization', moderator.auth)
+        .send({ reason: 'Insultos al conductor' })
+        .expect(204);
+      expect(
+        ((await http().get(`/api/v1/lines/${lineA.id}/reviews`).expect(200)).body as LineReviews)
+          .reviews,
+      ).toEqual([]);
+      await http()
+        .post(`/api/v1/admin/line-reviews/${target.id}/unhide`)
+        .set('Authorization', moderator.auth)
+        .expect(204);
 
       // The winner gives ride 2 back; a dispatcher of line A assigns it.
       await step(winner.auth, ride2.id, 'release').expect(204);

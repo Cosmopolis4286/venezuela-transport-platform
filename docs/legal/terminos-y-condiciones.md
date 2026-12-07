@@ -288,6 +288,16 @@ Está prohibido:
 - publicar calificaciones o comentarios falsos, ofensivos o con datos personales de terceros, o
   compartir el enlace de seguimiento de un viaje ajeno.
 
+**Reseñas.** Al terminar un viaje, el pasajero puede calificar a la Empresa (de 1 a 5 estrellas y
+un comentario) y, en taxi y mototaxi, a su conductor; el conductor puede calificar al pasajero. Las
+reseñas de una Empresa se muestran de forma anónima y su promedio se publica solo cuando hay al
+menos tres. La calificación que un conductor da a un pasajero la ve el conductor y se usa para
+mostrar al conductor un promedio del pasajero que le pide un viaje: no es una sanción automática y
+no impide por sí sola pedir viajes. {{nombre_comercial}} puede ocultar una reseña que incumpla la
+sección 8 (por ejemplo, insultos o datos personales), dejando constancia del motivo. Las
+reseñas son opiniones de quien las escribe; {{nombre_comercial}} no las verifica ni responde por
+ellas.
+
 ## 9. Propiedad intelectual
 
 El software, las marcas, los diseños y los contenidos de la Plataforma pertenecen a

@@ -162,6 +162,8 @@ export const PLATFORM_PERMISSIONS = [
   'metrics.view',
   /** Create the lines the platform runs for independent drivers (ADR-039). */
   'independents.manage',
+  /** Hide or show a line's review that breaks the rules (ADR-073). */
+  'reviews.moderate',
   /** Choose which required documents can be waived for a limited time, and for how long (ADR-072). */
   'kyc.configure',
 ] as const;
@@ -193,6 +195,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
     'bookings.search',
     'taxi.assist',
     'safety.manage',
+    'reviews.moderate',
   ],
 };
 

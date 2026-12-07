@@ -76,7 +76,7 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
     const res = (
       await http()
         .post('/api/v1/auth/otp/verify')
-        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'passenger' })
+        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'web' })
         .expect(200)
     ).body as AuthResponse;
     return { auth: `Bearer ${res.tokens.accessToken}`, user: res.user, email };
@@ -290,6 +290,39 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       expect(mine.map((b) => [b.id, b.status])).toEqual([[held.id, 'expired']]);
       expect(mine[0]!.expiresAt).toBeNull();
       const rebooked = (await book(luis.auth, ['1']).expect(201)).body as Booking;
+
+      // --- Reviewing the company after the trip (ADR-073): only once the trip was taken.
+      const review = (auth: string, body: object) =>
+        http()
+          .post(`/api/v1/me/bookings/${rebooked.id}/review`)
+          .set('Authorization', auth)
+          .send(body);
+      await review(luis.auth, { rating: 5 }).expect(409);
+      const [original] = await db.select().from(bookings).where(eq(bookings.id, rebooked.id));
+      await db
+        .update(bookings)
+        .set({ status: 'confirmed', departsAt: sql`now() - interval '2 hours'` })
+        .where(eq(bookings.id, rebooked.id));
+      expect(
+        (
+          (
+            await http()
+              .get(`/api/v1/me/bookings/${rebooked.id}`)
+              .set('Authorization', luis.auth)
+              .expect(200)
+          ).body as Booking
+        ).review,
+      ).toEqual({ canReview: true, rating: null });
+      await review(ana.auth, { rating: 5 }).expect(404);
+      await review(luis.auth, { rating: 0 }).expect(400);
+      await review(luis.auth, { rating: 5, comment: 'Cómodo y a tiempo' }).expect(200);
+      expect((await review(luis.auth, { rating: 1 }).expect(409)).body.error).toMatchObject({
+        reason: 'REVIEW_ALREADY_SENT',
+      });
+      await db
+        .update(bookings)
+        .set({ status: original!.status, departsAt: original!.departsAt })
+        .where(eq(bookings.id, rebooked.id));
 
       // --- Cancelling.
       await http()
