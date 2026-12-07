@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Más historial en la app y el portal**: `GET /me/trip-packs` (50) y los pagos a empresas
+  (`GET /organizations/:id/payouts` y `/admin/organizations/:id/payouts`, 100) ya no son ilimitados:
+  aceptan `before` y `limit`. Los pagos tienen el enlace «Ver pagos anteriores» en el portal y en
+  el admin. «Taxis anteriores» en la app de pasajeros muestra hasta 20 y «Ver viajes anteriores»
+  trae más.
 - **Alta asistida de independientes sin correo y freno a solicitudes repetidas** (ADR-065,
   migración `0060`): el personal crea el código de acceso en `/admin/independent-codes`; el
   conductor entra y llena su KYC como siempre. Una cédula o placa no puede tener dos solicitudes

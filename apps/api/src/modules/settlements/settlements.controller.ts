@@ -11,6 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
   AdminSettlementSummary,
   DriverDebt,
@@ -74,8 +75,11 @@ export class OrganizationSettlementsController {
   }
 
   @Get('payouts')
-  payouts(@CurrentOrganization() access: OrganizationAccess): Promise<Payout[]> {
-    return this.settlements.payouts(access.organization.id);
+  payouts(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() page: HistoryPageQuery,
+  ): Promise<Payout[]> {
+    return this.settlements.payouts(access.organization.id, page);
   }
 }
 
@@ -108,8 +112,11 @@ export class AdminSettlementsController {
   }
 
   @Get('organizations/:organizationId/payouts')
-  payouts(@Param('organizationId', ParseUUIDPipe) organizationId: string): Promise<Payout[]> {
-    return this.settlements.payouts(organizationId);
+  payouts(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Query() page: HistoryPageQuery,
+  ): Promise<Payout[]> {
+    return this.settlements.payouts(organizationId, page);
   }
 
   @Get('settlement-policy')

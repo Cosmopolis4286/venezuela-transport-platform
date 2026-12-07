@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { periodFromQuery } from './period';
+import { cursorFromQuery, periodFromQuery } from './period';
 
 describe('periodFromQuery', () => {
   const today = '2026-12-06';
@@ -22,5 +22,14 @@ describe('periodFromQuery', () => {
       to: '2026-12-06',
       custom: false,
     });
+  });
+});
+
+describe('cursorFromQuery', () => {
+  it('keeps an ISO instant and drops anything else', () => {
+    expect(cursorFromQuery('2026-12-06T10:00:00.000Z')).toBe('2026-12-06T10:00:00.000Z');
+    expect(cursorFromQuery('ayer')).toBeUndefined();
+    expect(cursorFromQuery(undefined)).toBeUndefined();
+    expect(cursorFromQuery(['a', 'b'])).toBeUndefined();
   });
 });
