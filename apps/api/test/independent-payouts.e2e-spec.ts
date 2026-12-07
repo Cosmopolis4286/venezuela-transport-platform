@@ -156,7 +156,7 @@ describe.runIf(expectDatabase)('Independent commission and payouts (e2e)', () =>
           .expect(200)
       ).body as IndependentCommission;
       await commission().send({ rate: '150' }).expect(400);
-      const announced = (await commission().send({ rate: '12.5' }).expect(200))
+      const announced = (await commission().send({ rate: '12.5', reason: 'Piloto' }).expect(200))
         .body as IndependentCommission;
       expect(announced.rate).toBe(before.rate);
       expect(announced.next?.rate).toBe('12.50');
@@ -164,6 +164,17 @@ describe.runIf(expectDatabase)('Independent commission and payouts (e2e)', () =>
       expect(startsIn).toBeGreaterThan(29.9 * 86_400_000);
       expect(await independentCommissionAt(db, new Date(Date.now() + 31 * 86_400_000))).toBe(
         '12.50',
+      );
+      // The history keeps it with its future start and the reason.
+      const logged = (
+        await http()
+          .get('/api/v1/admin/settings-history?scope=platform&key=independent_commission&limit=1')
+          .set('Authorization', finance.auth)
+          .expect(200)
+      ).body as { from: unknown; to: unknown; reason: string | null; effectiveFrom: string }[];
+      expect(logged[0]).toMatchObject({ from: before.rate, to: '12.50', reason: 'Piloto' });
+      expect(new Date(logged[0]!.effectiveFrom).getTime() - Date.now()).toBeGreaterThan(
+        29.9 * 86_400_000,
       );
       const earnings = async () =>
         (await http().get('/api/v1/me/earnings').set('Authorization', driver.auth).expect(200))

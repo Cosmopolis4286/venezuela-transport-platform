@@ -1,4 +1,5 @@
 import type { HistoryPageQuery } from '../../common/pagination.dto.js';
+import { listSettingChanges, recordSettingChanges } from './settings-history.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   TRANSPORT_MODE_LABELS,
@@ -16,6 +17,8 @@ import {
   type Payout,
   type RefundTier,
   type SetOrganizationPolicyRequest,
+  type SettingChange,
+  type SettingKey,
   type SettlementPolicy,
   type UpdateSettlementPolicyRequest,
   ROUTE_OPERATOR_TYPES,
@@ -451,6 +454,22 @@ export class SettlementsService {
     return { ...(await this.settlement(organizationId)), organization };
   }
 
+  /** The commission and refund history, newest first (ADR-066). */
+  settingsHistory(
+    filter: {
+      organizationId?: string;
+      platformOnly?: boolean;
+      key?: SettingKey;
+    },
+    page: HistoryPageQuery = {},
+  ): Promise<SettingChange[]> {
+    return listSettingChanges(this.database.db, {
+      ...filter,
+      before: page.before ? new Date(page.before) : undefined,
+      limit: page.limit ?? 50,
+    });
+  }
+
   async platformPolicy(): Promise<SettlementPolicy> {
     const [row] = await this.database.db
       .select()
@@ -479,22 +498,59 @@ export class SettlementsService {
       ? checkTiers(input.suburbanRefundTiers)
       : undefined;
     const commissionRate = normalizeRate(input.commissionRate);
-    await this.database.db
-      .update(platformSettings)
-      .set({
-        commissionRate,
-        refundTiers,
-        ...(suburbanRefundTiers ? { suburbanRefundTiers } : {}),
-        ...(input.rideCancellation
-          ? {
-              rideFreeCancelMinutes: input.rideCancellation.freeMinutes,
-              rideCancelFeePercent: input.rideCancellation.feePercent,
-            }
-          : {}),
-        updatedByUserId: auth.user.id,
-        updatedAt: new Date(),
-      })
-      .where(eq(platformSettings.id, 1));
+    await this.database.db.transaction(async (tx) => {
+      const [before] = await tx
+        .select()
+        .from(platformSettings)
+        .where(eq(platformSettings.id, 1))
+        .for('update');
+      if (!before) throw new Error('platform_settings has no row: run the migrations');
+      await tx
+        .update(platformSettings)
+        .set({
+          commissionRate,
+          refundTiers,
+          ...(suburbanRefundTiers ? { suburbanRefundTiers } : {}),
+          ...(input.rideCancellation
+            ? {
+                rideFreeCancelMinutes: input.rideCancellation.freeMinutes,
+                rideCancelFeePercent: input.rideCancellation.feePercent,
+              }
+            : {}),
+          updatedByUserId: auth.user.id,
+          updatedAt: new Date(),
+        })
+        .where(eq(platformSettings.id, 1));
+      await recordSettingChanges(tx, {
+        userId: auth.user.id,
+        reason: input.reason,
+        changes: [
+          { key: 'commission_rate', from: before.commissionRate, to: commissionRate },
+          { key: 'refund_tiers', from: before.refundTiers, to: refundTiers },
+          ...(suburbanRefundTiers
+            ? [
+                {
+                  key: 'suburban_refund_tiers' as const,
+                  from: before.suburbanRefundTiers,
+                  to: suburbanRefundTiers,
+                },
+              ]
+            : []),
+          ...(input.rideCancellation
+            ? [
+                {
+                  key: 'ride_cancellation' as const,
+                  from: {
+                    freeMinutes: before.rideFreeCancelMinutes,
+                    feePercent: before.rideCancelFeePercent,
+                  },
+                  to: input.rideCancellation,
+                },
+              ]
+            : []),
+        ],
+      });
+    });
     await this.audit.record({
       action: 'settlement.platform_policy_set',
       actorUserId: auth.user.id,
@@ -520,46 +576,61 @@ export class SettlementsService {
     const commissionRate =
       input.commissionRate === null ? null : normalizeRate(input.commissionRate);
     const refundTiers = input.refundTiers === null ? null : checkTiers(input.refundTiers);
-    const [current] = await this.database.db
-      .select({
-        paymentCollection: organizationPolicies.paymentCollection,
-        acceptsTripPacks: organizationPolicies.acceptsTripPacks,
-      })
-      .from(organizationPolicies)
-      .where(eq(organizationPolicies.organizationId, organizationId));
-    // Stored only when the operator collects; null means the platform does.
-    const collection: PaymentCollection | null =
-      input.paymentCollection === undefined
-        ? (current?.paymentCollection ?? null)
-        : input.paymentCollection === 'operator'
-          ? 'operator'
-          : null;
-    const acceptsTripPacks = input.acceptsTripPacks ?? current?.acceptsTripPacks ?? false;
-    if (
-      commissionRate === null &&
-      refundTiers === null &&
-      collection === null &&
-      !acceptsTripPacks
-    ) {
-      await this.database.db
-        .delete(organizationPolicies)
+    const { collection, acceptsTripPacks } = await this.database.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(organizationPolicies)
         .where(eq(organizationPolicies.organizationId, organizationId));
-    } else {
-      const values = {
-        commissionRate,
-        refundTiers,
-        paymentCollection: collection,
-        acceptsTripPacks,
-        updatedByUserId: auth.user.id,
-      };
-      await this.database.db
-        .insert(organizationPolicies)
-        .values({ organizationId, ...values })
-        .onConflictDoUpdate({
-          target: organizationPolicies.organizationId,
-          set: { ...values, updatedAt: new Date() },
-        });
-    }
+      // Stored only when the operator collects; null means the platform does.
+      const collection: PaymentCollection | null =
+        input.paymentCollection === undefined
+          ? (current?.paymentCollection ?? null)
+          : input.paymentCollection === 'operator'
+            ? 'operator'
+            : null;
+      const acceptsTripPacks = input.acceptsTripPacks ?? current?.acceptsTripPacks ?? false;
+      if (
+        commissionRate === null &&
+        refundTiers === null &&
+        collection === null &&
+        !acceptsTripPacks
+      ) {
+        await tx
+          .delete(organizationPolicies)
+          .where(eq(organizationPolicies.organizationId, organizationId));
+      } else {
+        const values = {
+          commissionRate,
+          refundTiers,
+          paymentCollection: collection,
+          acceptsTripPacks,
+          updatedByUserId: auth.user.id,
+        };
+        await tx
+          .insert(organizationPolicies)
+          .values({ organizationId, ...values })
+          .onConflictDoUpdate({
+            target: organizationPolicies.organizationId,
+            set: { ...values, updatedAt: new Date() },
+          });
+      }
+      await recordSettingChanges(tx, {
+        organizationId,
+        userId: auth.user.id,
+        reason: input.reason,
+        changes: [
+          { key: 'commission_rate', from: current?.commissionRate, to: commissionRate },
+          { key: 'refund_tiers', from: current?.refundTiers, to: refundTiers },
+          { key: 'payment_collection', from: current?.paymentCollection, to: collection },
+          {
+            key: 'accepts_trip_packs',
+            from: current?.acceptsTripPacks ?? false,
+            to: acceptsTripPacks,
+          },
+        ],
+      });
+      return { collection, acceptsTripPacks };
+    });
     await this.audit.record({
       action: 'settlement.organization_policy_set',
       actorUserId: auth.user.id,
