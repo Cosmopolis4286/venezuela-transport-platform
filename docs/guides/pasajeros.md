@@ -194,6 +194,20 @@ del conductor. VTP no reemplaza a los servicios de emergencia: si estás en peli
 moto y te mandamos un enlace para seguirlo (con la hora estimada de llegada), cancelarlo y
 calificarlo desde el navegador.
 
+## 7. Calificar y dejar una reseña
+
+Al terminar un viaje puedes dar tu opinión, con estrellas (de 1 a 5) y, si quieres, un comentario
+corto:
+
+- **Taxi o moto:** en la pantalla del viaje terminado calificas al conductor y, en otra tarjeta, a
+  la **línea**. También se puede desde el enlace que recibes por WhatsApp, sin cuenta.
+- **Autobús o carrito:** en la reserva, cuando el viaje ya salió, aparece «¿Cómo estuvo la línea?».
+- Cada viaje se reseña **una sola vez** y hasta **14 días** después.
+- En la búsqueda, cada salida muestra las estrellas de la línea (por ejemplo «★ 4,3 (12)») y al tocarlas
+  ves las reseñas, **sin nombres**. El promedio aparece cuando la línea tiene al menos 3.
+- El conductor también te califica a ti. Los conductores ven tu promedio (cuando tienes 3 o más) al
+  recibir tu solicitud; una mala calificación no te impide pedir viajes.
+
 ## Ayuda
 
 En **Mi cuenta** y en cada reserva está **Escríbenos por WhatsApp**: abre un chat con soporte con

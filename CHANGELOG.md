@@ -23,6 +23,9 @@ pull request.
   al pasajero de un viaje de taxi o moto, el pasajero reseña a la línea (taxi, moto o bus) una vez
   por viaje con estrellas y comentario, el promedio sale en la búsqueda y en el viaje cuando hay 3
   o más, y el personal (`reviews.moderate`) oculta las reseñas abusivas. Versión legal 2026-12-08.
+  Pantallas: reseña de la línea y estrellas en la app de pasajeros y el enlace de WhatsApp, página
+  pública de reseñas de cada línea, calificar al pasajero al terminar en la app de transportistas y
+  `/admin/line-reviews`.
 - **Excepciones temporales de documentos y límites de responsabilidad** (ADR-072, migración
   `0065`): un administrador elige qué documentos se pueden dispensar (certificado médico, carnet de
   circulación, póliza RCV; nunca la cédula ni la licencia) y por cuántos días como máximo, en

@@ -43,6 +43,7 @@ const SECTIONS: [href: string, label: string, permission: PlatformPermission][] 
   ['/admin/independents', 'Independientes', 'independents.manage'],
   ['/admin/independent-codes', 'Sin correo', 'applications.review'],
   ['/admin/document-exceptions', 'Excepciones de documentos', 'kyc.configure'],
+  ['/admin/line-reviews', 'Reseñas', 'reviews.moderate'],
   ['/admin/metrics', 'Métricas', 'metrics.view'],
 ];
 
