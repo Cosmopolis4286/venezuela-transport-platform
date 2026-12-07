@@ -178,7 +178,9 @@ async function Reports({
             <div className="flex flex-col gap-1">
               <CardTitle>Ocupación</CardTitle>
               <CardDescription>
-                Puestos vendidos y abordados de cada salida con reservas.
+                Puestos vendidos y abordados de cada salida con reservas en la plataforma. No
+                incluye a los pasajeros que pagaron en efectivo al conductor ni las salidas
+                canceladas.
               </CardDescription>
             </div>
             <Button asChild size="sm" variant="outline">

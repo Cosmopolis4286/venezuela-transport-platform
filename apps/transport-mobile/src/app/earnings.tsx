@@ -243,7 +243,7 @@ export default function EarningsScreen() {
           )}
           <Body muted>
             Ganado {formatPaymentAmount(b.earned, b.currency)} · ya pagado{' '}
-            {formatPaymentAmount(b.paidOut, b.currency)}
+            {formatPaymentAmount((Number(b.paidOut) - Number(b.pending)).toFixed(2), b.currency)}
             {b.collected !== '0.00'
               ? ` · pagaste de comisiones ${formatPaymentAmount(b.collected, b.currency)}`
               : ''}
