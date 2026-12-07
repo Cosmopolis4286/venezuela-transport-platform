@@ -17,6 +17,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NearMeButton } from '@/components/near-me';
 import { useT } from '@/i18n/use-t';
+import { saveRecentRoute, useRecentRoutes } from '@/lib/recent-routes-store';
 import { useSavedTickets } from '@/lib/saved-tickets-store';
 import { useSellingZones } from '@/lib/zones';
 import { upcomingDays } from '@/lib/dates';
@@ -53,7 +54,8 @@ export default function SearchScreen() {
   const { state } = useAuth();
   const saved = useSavedTickets();
   const zones = useSellingZones();
-  const { from, to, date, setDate, swap } = useSearch();
+  const { from, to, date, setDate, swap, setStop } = useSearch();
+  const usual = useRecentRoutes();
   const { t, locale } = useT();
   const days = upcomingDays(7, undefined, locale, t.home);
   const ready = from && to && from.id !== to.id;
@@ -95,8 +97,37 @@ export default function SearchScreen() {
           onChange={setDate}
         />
         {from && to && from.id === to.id ? <Body muted>{t.home.sameStop}</Body> : null}
-        <Button title={t.home.search} disabled={!ready} onPress={() => router.push('/results')} />
+        <Button
+          title={t.home.search}
+          disabled={!ready}
+          onPress={() => {
+            if (from && to) saveRecentRoute({ from, to });
+            router.push('/results');
+          }}
+        />
       </Card>
+
+      {/* "Mi ruta de siempre": one tap to search the same trip again, for today. */}
+      {usual.length ? (
+        <Card>
+          <Subheading>{t.home.usualTitle}</Subheading>
+          <Body muted>{t.home.usualHint}</Body>
+          {usual.map((r) => (
+            <Button
+              key={`${r.from.id}-${r.to.id}`}
+              variant="secondary"
+              title={`${r.from.city} → ${r.to.city}`}
+              onPress={() => {
+                setStop('from', r.from);
+                setStop('to', r.to);
+                setDate(days[0]!.value);
+                saveRecentRoute(r);
+                router.push('/results');
+              }}
+            />
+          ))}
+        </Card>
+      ) : null}
 
       {/* Where a zone sells (ADR-028): trip packs and taxis or motorcycles by stretch (ADR-035). */}
       {zones.length ? (
