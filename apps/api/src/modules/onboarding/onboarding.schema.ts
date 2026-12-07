@@ -77,6 +77,15 @@ export const applications = pgTable(
     uniqueIndex('provider_applications_open_key')
       .on(t.userId)
       .where(sql`${t.status} in ('draft', 'submitted', 'changes_requested')`),
+    // One open application per ID document and per plate, whoever the account (ADR-065).
+    uniqueIndex('provider_applications_open_document_key')
+      .on(t.documentType, t.documentNumber)
+      .where(sql`${t.status} in ('draft', 'submitted', 'changes_requested')`),
+    uniqueIndex('provider_applications_open_plate_key')
+      .on(sql`(${t.vehicle}->>'plate')`)
+      .where(
+        sql`${t.status} in ('draft', 'submitted', 'changes_requested') and ${t.vehicle} is not null`,
+      ),
     index('provider_applications_status_idx').on(t.status, t.submittedAt),
     index('provider_applications_organization_idx').on(t.organizationId, t.organizationDecision),
   ],

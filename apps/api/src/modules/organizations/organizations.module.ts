@@ -5,6 +5,7 @@ import {
   AdminIndependentLinesController,
   AdminOrganizationsController,
 } from './admin-organizations.controller.js';
+import { AdminIndependentCodesController } from './independent-codes.controller.js';
 import { AccessCodesService } from './access-codes.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MeOrganizationsController } from './me-organizations.controller.js';
@@ -24,6 +25,7 @@ import { OrganizationsService } from './organizations.service.js';
     AdminOrganizationsController,
     AdminIndependentLinesController,
     AccessCodeAuthController,
+    AdminIndependentCodesController,
   ],
   providers: [
     OrganizationsService,

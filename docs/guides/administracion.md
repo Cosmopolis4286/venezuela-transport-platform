@@ -33,6 +33,23 @@ aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca d
   empresas también revisan las de los suyos). Aprueba solo una foto real y reconocible de la cara;
   para rechazar indica el motivo, que el conductor ve.
 
+## Conductores sin correo (`/admin/independent-codes`, administradores y revisores)
+
+Para un taxista o mototaxista independiente que no usa correo (ADR-065):
+
+1. Que venga **en persona** con sus documentos originales; comprueba que la cédula es de quien
+   está delante.
+2. En **Sin correo**, escribe su nombre, cédula y vehículo y toca **Generar código**. Se muestra
+   una sola vez: dáselo (8 letras y números; vence a los 7 días; sirve una vez).
+3. El conductor lo escribe en **Tengo un código de acceso**, acepta las condiciones y llena su
+   solicitud en su teléfono contigo al lado (cédula, licencia, certificado médico, carnet y RCV).
+4. La revisas en **Revisiones** como cualquier otra. Si la apruebas, entra a la línea de VTP.
+
+Una cédula o una placa no puede tener dos solicitudes abiertas; si sale «ya tiene una solicitud»,
+busca la existente en **Revisiones**. Tras un rechazo el conductor espera 7 días para volver a
+enviarla, y con 3 rechazos solo soporte reabre el caso. Si pierde el teléfono, genera un código
+nuevo para la misma persona.
+
 ## Taxis por WhatsApp (`/admin/taxi`)
 
 Para pedir un taxi o una moto por alguien que escribió al WhatsApp (opción 2 del menú). Llena el

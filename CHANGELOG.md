@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Alta asistida de independientes sin correo y freno a solicitudes repetidas** (ADR-065,
+  migración `0060`): el personal crea el código de acceso en `/admin/independent-codes`; el
+  conductor entra y llena su KYC como siempre. Una cédula o placa no puede tener dos solicitudes
+  abiertas, tras un rechazo hay que esperar 7 días y con 3 rechazos solo soporte reabre.
 - **Auditoría para el arranque con independientes o línea propia** ([documento](docs/analisis/auditoria-independientes-2026-12.md)): bloqueantes, decisiones de negocio, riesgos de taxis y motos y un guion de piloto. Hallazgo: el conductor independiente sin correo no puede entrar.
 - **«Usar mi ubicación» en el buscador** (ADR-064): en la web pública y en la app de pasajeros, un
   botón elige como origen la parada más cercana. La distancia se calcula en el teléfono y la
