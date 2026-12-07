@@ -1,5 +1,5 @@
 {
-  "id": "480d5f48-b197-46b2-ad81-b84121feb8a7",
+  "id": "8eb64541-d720-44b1-9ac8-22f9b452030f",
   "prevId": "21345ce3-bf0f-4792-8519-60bf4ce060cb",
   "version": "7",
   "dialect": "postgresql",
@@ -8473,12 +8473,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "session_id": {
-          "name": "session_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "token": {
           "name": "token",
           "type": "text",
@@ -8552,21 +8546,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "push_devices_session_idx": {
-          "name": "push_devices_session_idx",
-          "columns": [
-            {
-              "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -8576,19 +8555,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "push_devices_session_id_sessions_id_fk": {
-          "name": "push_devices_session_id_sessions_id_fk",
-          "tableFrom": "push_devices",
-          "tableTo": "sessions",
-          "columnsFrom": [
-            "session_id"
           ],
           "columnsTo": [
             "id"
@@ -10274,6 +10240,7 @@
         "safety_alert",
         "driver_quality",
         "commission_changed",
+        "setting_scheduled",
         "payout_sent",
         "debt_payment",
         "driver_at_stop",

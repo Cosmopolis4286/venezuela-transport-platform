@@ -1416,12 +1416,32 @@ sin que nadie esté pendiente. Las reservas ya pagadas no cambian: guardan su `c
 
 **Compromisos.** No se impone un plazo mínimo de aviso para las empresas (sí lo hay para los
 independientes): es una decisión de negocio que conviene tomar con las empresas reales y
-contratos; el plazo mínimo de 5 minutos solo evita errores. Tampoco se avisa por correo ni push a
-la empresa al programar: hoy el aviso es de la persona que administra. Queda pendiente: ese aviso
-automático, un plazo mínimo de aviso para subidas a empresas si el contrato lo exige, tasas por
+contratos; el plazo mínimo de 5 minutos solo evita errores. El aviso a la empresa llegó
+con el ADR-069. Queda pendiente: un plazo mínimo de aviso para subidas a empresas si el contrato lo exige, tasas por
 tipo de servicio y un simulador del efecto de una tasa antes de guardarla.
 
-## ADR-069: Los dispositivos de avisos dependen de la sesión
+## ADR-069: Aviso automático a las empresas de los cambios programados
+
+**Decisión.** Al programar o cancelar un cambio (ADR-067), la plataforma avisa por **push y correo**
+(`setting_scheduled`, migración `0063`) a los **dueños, administradores y contadores** de la
+empresa. Si el cambio es de la **política general**, avisa a los de cada empresa activa que **no
+tiene un valor propio** para ese ajuste (la que tiene su comisión o sus tramos propios no cambia, así
+que no recibe nada); los tramos suburbanos, que son de todos, llegan a todas las empresas activas.
+El texto dice qué cambia, el valor nuevo (o que vuelve al general) y desde qué fecha, en español,
+inglés y portugués, y remite a Liquidaciones y a su historial. Se envía **después** de guardar y
+fuera de la transacción (`NotificationsService.later`), un aviso por empresa, y un fallo al enviar
+no deshace el cambio.
+
+**Por qué.** El valor de programar es poder avisar con tiempo; si el aviso dependía de que alguien
+se acordara, el cambio seguía pudiendo sorprender. Avisar solo a quien lo siente evita ruido: una
+empresa con comisión pactada no debe enterarse de un cambio que no le toca.
+
+**Compromisos.** No se avisa al aplicarse (ya se avisó al programarlo y queda en el historial) ni se
+exige un plazo mínimo de aviso a las empresas: sigue siendo una decisión de negocio y de contrato
+(ADR-067). Cambiar sin programar («desde ahora») tampoco avisa; el aviso es parte de programar.
+Queda pendiente: tasas por tipo de servicio y un simulador del efecto de una tasa antes de guardarla.
+
+## ADR-070: Los dispositivos de avisos dependen de la sesión
 
 **Decisión.** `push_devices.session_id` (nulo, con `ON DELETE CASCADE` hacia `sessions`) guarda la
 sesión que registró el dispositivo. `SessionsService.revoke` borra los dispositivos de esa sesión
