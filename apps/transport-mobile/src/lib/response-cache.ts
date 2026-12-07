@@ -1,4 +1,4 @@
-import type { ResponseCache } from '@vtp/mobile-core';
+import { openText, sealText, type ResponseCache } from '@vtp/mobile-core';
 import { File, Paths } from 'expo-file-system';
 
 /** Older answers are deleted: they can hold passengers' names (same as ADR-049). */
@@ -13,7 +13,8 @@ function load(): Entries {
   if (entries) return entries;
   try {
     const f = file();
-    entries = f.exists ? (JSON.parse(f.textSync()) as Entries) : {};
+    const text = f.exists ? openText(f.textSync()) : null;
+    entries = text ? (JSON.parse(text) as Entries) : {};
   } catch {
     entries = {};
   }
@@ -28,7 +29,7 @@ function save(): void {
   try {
     const f = file();
     if (!f.exists) f.create();
-    f.write(JSON.stringify(entries ?? {}));
+    f.write(sealText(JSON.stringify(entries ?? {})));
   } catch {
     // Kept in memory; written again with the next answer.
   }

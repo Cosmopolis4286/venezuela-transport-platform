@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Archivos sin señal cifrados** (ADR-067): boletos guardados, listas de abordaje, respuestas
+  guardadas y cola de envíos de las dos apps se escriben con AES-256-GCM y una llave del almacén
+  seguro del teléfono. Los archivos antiguos se leen y se vuelven a guardar cifrados. Requiere un
+  APK nuevo (`expo-crypto`).
 - **Historial de comisiones y reembolsos** (ADR-066, migración `0061`): cada cambio del cargo por
   servicio, los reembolsos, la cancelación de taxis y motos, la comisión de independientes, quién
   cobra y los paquetes de una empresa queda con valor anterior y nuevo, quién, motivo opcional y

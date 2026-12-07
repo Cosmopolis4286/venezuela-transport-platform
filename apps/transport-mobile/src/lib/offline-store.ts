@@ -1,4 +1,4 @@
-import type { ApiClient } from '@vtp/mobile-core';
+import { openText, sealText, type ApiClient } from '@vtp/mobile-core';
 import type { OfflineBoardingOutcome, OfflineTicketList } from '@vtp/shared-types';
 import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -25,7 +25,8 @@ function read(organizationId: string): OfflineTickets {
   try {
     const file = fileOf(organizationId);
     if (file.exists) {
-      saved = JSON.parse(file.textSync()) as OfflineTickets;
+      const text = openText(file.textSync());
+      saved = text ? (JSON.parse(text) as OfflineTickets) : EMPTY_OFFLINE;
       const old = saved.list && Date.now() - Date.parse(saved.list.generatedAt) > KEEP_MS;
       if (old && !saved.pending.length) {
         file.delete();
@@ -50,7 +51,7 @@ export function updateOffline(
   try {
     const file = fileOf(organizationId);
     if (!file.exists) file.create();
-    file.write(JSON.stringify(next));
+    file.write(sealText(JSON.stringify(next)));
   } catch {
     // Kept in memory; written again with the next change.
   }
@@ -145,7 +146,8 @@ export function offlinePendingCount(): number {
   let total = 0;
   for (const file of savedFiles()) {
     try {
-      total += (JSON.parse(file.textSync()) as OfflineTickets).pending.length;
+      const text = openText(file.textSync());
+      if (text) total += (JSON.parse(text) as OfflineTickets).pending.length;
     } catch {
       // An unreadable file has nothing that can be sent.
     }

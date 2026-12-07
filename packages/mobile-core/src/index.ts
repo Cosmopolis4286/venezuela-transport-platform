@@ -10,6 +10,7 @@ export { memoryResponseCache, responseKey, type ResponseCache } from './api/resp
 export { AuthProvider, useAuth, useCurrentUser, type AuthState } from './auth/auth-context';
 export { memoryTokenStore, type TokenStore } from './session/token-store';
 export { secureTokenStore } from './session/secure-token-store';
+export { openText, sealText } from './storage/sealed-text';
 export { formatDate, statusTone } from './format';
 export * from './ui/components';
 export { AuthImage } from './ui/auth-image';

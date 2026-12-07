@@ -1364,3 +1364,25 @@ se calcula nada: es un registro, no una fuente de verdad. Queda pendiente, como 
 **cambios programados** también para la comisión de las empresas y los reembolsos (hoy solo los
 independientes tienen aviso de 30 días), tasas por tipo de servicio y un simulador del efecto de
 una tasa antes de guardarla.
+
+## ADR-067: Cifrado de los archivos sin señal de las apps
+
+**Decisión.** Los archivos que las apps guardan para trabajar sin señal (boletos guardados del
+pasajero, respuestas guardadas, listas de abordaje y cola de envíos del transportista) se escriben
+**cifrados** con AES-256-GCM (`@noble/ciphers`, JavaScript puro). El formato es `v1:` más el hex de
+`nonce (12 bytes) + texto cifrado + etiqueta`. La llave de 32 bytes se crea al primer uso con
+`expo-crypto` y vive en el almacén seguro del teléfono (`vtp.file-key`, `expo-secure-store`,
+`WHEN_UNLOCKED_THIS_DEVICE_ONLY`: no pasa a respaldos ni a otro teléfono). El código está en
+`packages/mobile-core/src/storage` (`sealText` / `openText`) y lo usan los cuatro almacenes.
+
+**Por qué.** Sin acceso de administrador, la carpeta privada de la app no se lee; un teléfono con
+root o un respaldo manual sí, y esos archivos llevan nombres, cédulas y códigos de boleto. La llave
+queda en un lugar distinto al de los archivos, así que copiar la carpeta no basta.
+
+**Compromisos.** Un archivo antiguo sin cifrar (JSON que empieza con `{` o `[`) se lee una vez y se
+vuelve a escribir cifrado en el siguiente guardado: la actualización no pierde nada. Un archivo
+dañado o con otra llave se lee como **vacío**, no como error: para el usuario es lo mismo que no
+tener datos guardados y se vuelve a bajar con señal. Si el teléfono pierde la llave (reinstalar,
+borrar datos), los archivos guardados dejan de abrirse, y es lo esperado. La llave **no** protege
+contra quien desbloquea el teléfono ni contra un teléfono con root que corre la app. `expo-crypto`
+es una dependencia nativa: hace falta compilar un APK nuevo. No se probó en teléfonos reales.

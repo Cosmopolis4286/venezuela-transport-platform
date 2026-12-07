@@ -1,4 +1,4 @@
-import type { ApiClient } from '@vtp/mobile-core';
+import { openText, sealText, type ApiClient } from '@vtp/mobile-core';
 import type { Booking } from '@vtp/shared-types';
 import { File, Paths } from 'expo-file-system';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -23,7 +23,8 @@ function read(): SavedTickets {
   let saved = NO_SAVED_TICKETS;
   try {
     const f = file();
-    if (f.exists) saved = JSON.parse(f.textSync()) as SavedTickets;
+    const text = f.exists ? openText(f.textSync()) : null;
+    if (text) saved = JSON.parse(text) as SavedTickets;
   } catch {
     saved = NO_SAVED_TICKETS;
   }
@@ -47,7 +48,7 @@ function persist(next: SavedTickets): void {
       return;
     }
     if (!f.exists) f.create();
-    f.write(JSON.stringify(next));
+    f.write(sealText(JSON.stringify(next)));
   } catch {
     // Kept in memory; written again with the next change.
   }
