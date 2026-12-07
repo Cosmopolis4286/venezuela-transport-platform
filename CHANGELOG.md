@@ -13,7 +13,7 @@ pull request.
 
 ### Cambiado
 
-- **Acceso por app y por panel** (ADR-073): las rutas de personal de la plataforma solo aceptan
+- **Acceso por app y por panel** (ADR-074): las rutas de personal de la plataforma solo aceptan
   sesiones del panel web y las de empresa, de la web y la app de transportistas, no de la app de
   pasajeros. Una prueba recorre todas las rutas y falla si alguna no declara su acceso.
 - **GitHub Actions es la única CI** (ADR-070): se elimina `.circleci/config.yml` y la documentación
@@ -22,6 +22,10 @@ pull request.
 
 ### Agregado
 
+- **Reseñas en los dos sentidos y de las líneas** (ADR-073, migración `0066`): el conductor califica
+  al pasajero de un viaje de taxi o moto, el pasajero reseña a la línea (taxi, moto o bus) una vez
+  por viaje con estrellas y comentario, el promedio sale en la búsqueda y en el viaje cuando hay 3
+  o más, y el personal (`reviews.moderate`) oculta las reseñas abusivas. Versión legal 2026-12-08.
 - **Excepciones temporales de documentos y límites de responsabilidad** (ADR-072, migración
   `0065`): un administrador elige qué documentos se pueden dispensar (certificado médico, carnet de
   circulación, póliza RCV; nunca la cédula ni la licencia) y por cuántos días como máximo, en

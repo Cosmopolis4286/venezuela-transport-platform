@@ -1,3 +1,4 @@
+import type { Rating } from './reviews.js';
 import { DEFAULT_LOCALE, INTL_LOCALES, type Locale } from '../i18n/locales.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { Organization, OrganizationType } from './organizations.js';
@@ -341,7 +342,10 @@ export interface Departure {
   mode: TransportMode;
   /** Date the bus leaves the route's origin (may be the day before `departsAt` at an intermediate stop). */
   serviceDate: string;
-  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'>;
+  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'> & {
+    /** The line's stars from its passengers (ADR-073); null with too few reviews. */
+    rating: Rating | null;
+  };
   route: { id: string; name: string };
   from: StopSummary;
   to: StopSummary;

@@ -10,6 +10,7 @@ import { pushDevices } from '../notifications/notifications.schema.js';
 import { driverPhotos } from '../onboarding/onboarding.schema.js';
 import { accessCodes, memberships } from '../organizations/organizations.schema.js';
 import { payments } from '../payments/payments.schema.js';
+import { lineReviews } from '../reviews/reviews.schema.js';
 import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { otpChallenges, sessions, users } from './identity.schema.js';
@@ -151,6 +152,20 @@ export class AccountDeletionService {
         .set({ revokedAt: new Date(), revokedReason: 'account_deleted' })
         .where(eq(sessions.userId, userId));
       await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
+      // What the person wrote about lines and passengers can name people: the stars stay, the
+      // words go (ADR-073).
+      await tx
+        .update(lineReviews)
+        .set({ comment: null })
+        .where(eq(lineReviews.authorUserId, userId));
+      await tx
+        .update(taxiRides)
+        .set({ ratingComment: null })
+        .where(eq(taxiRides.passengerUserId, userId));
+      await tx
+        .update(taxiRides)
+        .set({ passengerRatingComment: null })
+        .where(eq(taxiRides.driverUserId, userId));
       await tx.delete(driverPresence).where(eq(driverPresence.userId, userId));
       // Fiscal documents (`invoices`) keep the buyer's name and ID: the tax code requires keeping
       // issued invoices, and a paid booking's draft is issued all the same (ADR-031).

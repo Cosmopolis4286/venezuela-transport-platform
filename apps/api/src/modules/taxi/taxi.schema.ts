@@ -132,6 +132,10 @@ export const taxiRides = pgTable(
     rating: smallint(),
     ratingComment: text(),
     ratedAt: timestamp({ withTimezone: true }),
+    /** What the driver gave the passenger, once (ADR-073). */
+    passengerRating: smallint(),
+    passengerRatingComment: text(),
+    passengerRatedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [
@@ -142,6 +146,10 @@ export const taxiRides = pgTable(
       .on(t.shareToken)
       .where(sql`${t.shareToken} is not null`),
     check('taxi_rides_rating_check', sql`${t.rating} is null or ${t.rating} between 1 and 5`),
+    check(
+      'taxi_rides_passenger_rating_check',
+      sql`${t.passengerRating} is null or ${t.passengerRating} between 1 and 5`,
+    ),
     // One open ride per passenger, one active ride per driver and per vehicle.
     uniqueIndex('taxi_rides_passenger_open_key')
       .on(t.passengerUserId)
