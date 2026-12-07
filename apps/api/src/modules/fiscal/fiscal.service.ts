@@ -22,6 +22,7 @@ import {
 } from '@vtp/shared-types';
 import { and, asc, desc, eq, gte, lt, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { toScaled } from '../payments/money.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -217,9 +218,10 @@ export class FiscalService {
     if (current.status !== 'draft') {
       throw ApiException.conflict('This document is not a draft', 'INVOICE_NOT_DRAFT');
     }
+    let relatedRate: string | null = null;
     if (current.relatedInvoiceId) {
       const [related] = await this.database.db
-        .select({ status: invoices.status })
+        .select({ status: invoices.status, exchangeRate: invoices.exchangeRate })
         .from(invoices)
         .where(eq(invoices.id, current.relatedInvoiceId));
       if (related?.status !== 'issued') {
@@ -228,8 +230,12 @@ export class FiscalService {
           'INVOICE_RELATED_NOT_ISSUED',
         );
       }
+      relatedRate = related.exchangeRate;
     }
-    const exchangeRate = current.currency === 'VES' ? '1.000000' : await this.rateOn(issuedOn);
+    // A credit note reverses the invoice it corrects, so it uses that invoice's rate: with the
+    // rate of its own day the bolívares would not cancel out in the sales book.
+    const exchangeRate =
+      current.currency === 'VES' ? '1.000000' : (relatedRate ?? (await this.rateOn(issuedOn)));
     const amounts = splitVatIncluded(
       convertAmount(current.amount, exchangeRate),
       settings.vatRate,
@@ -380,6 +386,13 @@ export class FiscalService {
     if (input.date > todayInVenezuela()) throw invalid('The invoice date cannot be in the future');
     const supplierRif = normalizeRif(input.supplierRif);
     if (!supplierRif) throw invalid('supplierRif must look like J-12345678-9');
+    // The VAT typed must match the base at the rate (a few cents of rounding allowed).
+    const expectedVat =
+      (toScaled(input.base, 2) * toScaled(normalizeRate(input.vatRate), 2)) / 10_000n;
+    const typedVat = toScaled(input.vat, 2);
+    if ((typedVat > expectedVat ? typedVat - expectedVat : expectedVat - typedVat) > 5n) {
+      throw invalid('vat does not match base × vatRate');
+    }
     let row: PurchaseRow | undefined;
     try {
       [row] = await this.database.db

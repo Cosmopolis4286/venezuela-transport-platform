@@ -55,7 +55,9 @@ Al emitir se fijan: tipo de contribuyente y alícuota vigentes, la tasa BCV del 
 - **Ordinario**: base = total ÷ (1 + alícuota), redondeada al céntimo; IVA = total − base.
 - **Formal**: no cobra IVA; todo el monto va como venta no gravada.
 
-Una nota de crédito se emite solo después de su factura. Si el SENIAT anula un documento, se anula
+Una nota de crédito se emite solo después de su factura y **usa la tasa BCV de esa factura** (no la
+del día en que se emite), para que sus bolívares la anulen exacta en el libro de ventas. En las
+compras, el IVA escrito debe salir de la base y la alícuota (tolerancia de 0,05 Bs). Si el SENIAT anula un documento, se anula
 aquí (`/void`): queda en el libro con montos en cero. El comprador de un borrador se puede cambiar
 si pidió la factura a otro nombre (`PATCH /buyer`).
 

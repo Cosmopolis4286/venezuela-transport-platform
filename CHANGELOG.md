@@ -13,6 +13,11 @@ pull request.
 
 ### Corregido
 
+- **Facturación fiscal y métricas del administrador** (auditoría): la nota de crédito usa la tasa
+  BCV de la factura que corrige (antes la del día en que se emitía, y los bolívares no se
+  cancelaban en el libro de ventas); una compra se rechaza si su IVA no sale de la base y la
+  alícuota (tolerancia de 0,05 Bs); «Usuarios nuevos» ya no cuenta a los invitados de la app de
+  pasajeros.
 - **Métricas y balances** (auditoría): las ventas por ruta incluyen una fila por taxi/mototaxi y ya
   suman el total; la ocupación ignora las salidas canceladas; el total de problemas reportados de
   la plataforma cuenta todas las empresas (no solo las diez listadas); el CSV de ventas alinea las

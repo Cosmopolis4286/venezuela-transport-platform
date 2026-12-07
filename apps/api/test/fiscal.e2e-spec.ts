@@ -351,9 +351,16 @@ describe.runIf(expectDatabase)('Fiscal: service-fee invoices and books (e2e)', (
       expect(secondVoided).toMatchObject({ reason: 'service_fee', status: 'voided' });
       expect(secondOperator).toMatchObject({ reason: 'operator_cancellation', status: 'draft' });
 
-      await asAdmin('post', `/invoices/${creditNote!.id}/issue`)
-        .send({ number: `NC${run}`, controlNumber: `03-${run}` })
-        .expect(200);
+      // The rate moves before the credit note is issued: it still reverses the original's bolívares.
+      await asAdmin('put', '/bcv-rates').send({ date: today, unitsPerUsd: '40' }).expect(200);
+      const issuedNote = (
+        await asAdmin('post', `/invoices/${creditNote!.id}/issue`)
+          .send({ number: `NC${run}`, controlNumber: `03-${run}` })
+          .expect(200)
+      ).body as Invoice;
+      expect(issuedNote.exchangeRate).toBe('36.500000');
+      expect(issuedNote.amountsVes!.total).toBe('54.75');
+      await asAdmin('put', '/bcv-rates').send({ date: today, unitsPerUsd: '36.5' }).expect(200);
       // A formal taxpayer charges no VAT: everything is recorded as not taxed.
       await asAdmin('put', '/settings')
         .send({ ...settings, taxpayerType: 'formal' })
@@ -426,6 +433,10 @@ describe.runIf(expectDatabase)('Fiscal: service-fee invoices and books (e2e)', (
         .expect((res) => expect(res.body.error.reason).toBe('PURCHASE_TAKEN'));
       await asAdmin('post', '/purchases')
         .send({ ...purchaseInput, total: '5' })
+        .expect(400);
+      // The VAT must follow from the base and the rate.
+      await asAdmin('post', '/purchases')
+        .send({ ...purchaseInput, invoiceNumber: `Q${run}`, vat: '10.00' })
         .expect(400);
       const purchases = (await asAdmin('get', `/books/purchases?month=${month}`).expect(200))
         .body as PurchasesBook;
