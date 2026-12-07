@@ -52,6 +52,14 @@ sesión** y los viajes de este teléfono pasan a tu cuenta.
 
 ## 3. Pagar
 
+### Reservar y pagar en efectivo al abordar
+
+En la pantalla de tu reserva, además de pagar por adelantado, puedes tocar **Reservar y pagar al
+abordar**: el puesto queda tuyo, con su código QR, y pagas el total en efectivo al conductor cuando
+subas. Reglas: necesitas tu cuenta (no vale como invitado), hasta **2 reservas así a la vez**, no
+en las últimas 2 horas antes de la salida, y si **no abordas dos reservas** no podrás reservar así
+por 90 días (sí pagando por adelantado). Cancelar una reserva sin pagar es gratis.
+
 Elige cómo pagar: **pago móvil**, **transferencia** (en bolívares), **PIX** (en reales) o
 **USDT**. La app muestra el monto ya convertido y los datos para pagar, con una **referencia**:
 escríbela en el concepto de la transferencia.

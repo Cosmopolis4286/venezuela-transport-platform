@@ -84,6 +84,7 @@ export function checkOffline(
       departsAt: ticket.departsAt,
       from: ticket.from,
       to: ticket.to,
+      cashDue: result === 'boarded' ? ticket.cashDue : null,
     },
   };
 }

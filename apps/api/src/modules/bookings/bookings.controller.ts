@@ -150,6 +150,17 @@ export class BookingsController {
   }
 
   @ApiBearerAuth()
+  @Post('me/bookings/:bookingId/pay-on-boarding')
+  @HttpCode(HttpStatus.OK)
+  payOnBoarding(
+    @CurrentAuth() auth: Authenticated,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<Booking> {
+    return this.bookings.reserveForCash(auth, bookingId, meta);
+  }
+
+  @ApiBearerAuth()
   @Post('me/bookings/:bookingId/cancel')
   @HttpCode(HttpStatus.OK)
   cancel(

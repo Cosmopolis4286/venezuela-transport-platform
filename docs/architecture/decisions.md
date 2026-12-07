@@ -1636,3 +1636,31 @@ costo para la plataforma, y reutilizan los avisos que ya existían (ADR-026, ADR
 **Compromisos.** Sin GPS ni sensores: el kilometraje es el que escribe el conductor. Los gastos no
 se comparten con la empresa ni con la plataforma, ni entran en reportes. Los premios por racha y
 los convenios con talleres quedan para una segunda versión, cuando haya aliados que los financien.
+
+## ADR-077: Reservar sin pagar y pagar en efectivo al abordar
+
+**Contexto.** Muchos pasajeros de Casacoima pagan en efectivo y no tienen cuenta bancaria a la mano.
+Hoy solo pueden reservar un puesto pagando antes (pago manual o simulado) o comprando en efectivo
+al conductor sin reserva (ventas en efectivo, ADR-033).
+
+**Decisión.**
+
+- Un pasajero con cuenta (no invitado) puede **reservar sin pagar** una reserva retenida:
+  `POST /me/bookings/:id/pay-on-boarding`. La reserva pasa a `confirmed` con `pay_on_boarding = true`
+  y `cash_collected_at` nulo; el puesto y el boleto (QR/PIN) quedan como en una reserva pagada.
+- **Nada se gana hasta cobrar.** Cuando el conductor valida el primer boleto (en línea o sin señal) se
+  marca `cash_collected_at` una sola vez y se registra la ganancia con `collectedBy = operator`
+  (la empresa cobró; la comisión es lo que debe a la plataforma, igual que los pagos que cobra la
+  empresa) y se prepara la factura del cargo de servicio. El conductor ve **«Cobra en efectivo X»**.
+- **Límites** (constantes en `bookings.service.ts`): como máximo **2** reservas en efectivo abiertas a
+  la vez, ninguna nueva tras **2 reservas en efectivo sin abordar** en los últimos 90 días, y no en las
+  últimas **2 horas** antes de la salida. El conteo se hace bajo bloqueo de la cuenta del pasajero.
+- **Cancelar** una reserva sin cobrar es gratis, no mueve dinero ni reembolsos: el cotizador y la
+  cancelación de salida por la empresa omiten el asiento contable cuando no hubo ganancia.
+- **La comisión del 15 %** la debe el conductor/empresa a la plataforma (decisión del fundador); no se
+  cobra por adelantado al pasajero.
+
+**Consecuencias.** `confirmed` ya no implica «pagado»: el dinero está en `settlement_entries`, y
+`payOnBoarding` en la reserva dice si falta cobrar. Si una empresa nunca valida boletos, no se
+registra ganancia ni comisión: esto se vigila con las ausencias y el cruce de manifiestos.
+**Pendiente:** liberar el puesto automáticamente si el pasajero no confirma (no incluido).

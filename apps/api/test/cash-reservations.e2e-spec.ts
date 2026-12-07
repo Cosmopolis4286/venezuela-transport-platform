@@ -1,0 +1,278 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import {
+  todayInVenezuela,
+  type AuthResponse,
+  type Booking,
+  type OrganizationMembershipSummary,
+  type OtpChallengeResponse,
+  type Route,
+  type Stop,
+  type TicketValidation,
+} from '@vtp/shared-types';
+import { eq, sql } from 'drizzle-orm';
+import request from 'supertest';
+import { DatabaseService } from '../src/database/database.service.js';
+import { setOfficialRate } from './support/official-rate.js';
+import { bookings } from '../src/modules/bookings/bookings.schema.js';
+import { users } from '../src/modules/identity/identity.schema.js';
+import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
+import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
+import { addDays } from '../src/modules/network/departures.js';
+
+const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
+
+class CapturingOtpSender implements OtpSender {
+  readonly sent: OtpMessage[] = [];
+  async send(message: OtpMessage): Promise<void> {
+    this.sent.push(message);
+  }
+  codeFor(destination: string): string {
+    const message = this.sent.findLast((m) => m.destination === destination);
+    if (!message) throw new Error(`No code sent to ${destination}`);
+    return message.code;
+  }
+}
+
+describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
+  let app: NestExpressApplication;
+  const otp = new CapturingOtpSender();
+  const http = () => request(app.getHttpServer());
+  const run = randomUUID().slice(0, 8);
+
+  beforeAll(async () => {
+    process.env.AUTH_RATE_LIMIT_MAX = '1000';
+    process.env.RATE_LIMIT_MAX = '10000';
+    process.env.OTP_RESEND_SECONDS = '0';
+    process.env.OTP_MAX_PER_HOUR = '100';
+    const { AppModule } = await import('../src/app.module.js');
+    const { configureApp } = await import('../src/app.setup.js');
+    const { OTP_SENDER } = await import('../src/modules/identity/otp/otp-sender.js');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(OTP_SENDER)
+      .useValue(otp)
+      .compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const signIn = async (email = `cash-e2e-${randomUUID()}@example.com`) => {
+    const challenge = (
+      await http()
+        .post('/api/v1/auth/otp/request')
+        .send({ channel: 'email', destination: email })
+        .expect(202)
+    ).body as OtpChallengeResponse;
+    const res = (
+      await http()
+        .post('/api/v1/auth/otp/verify')
+        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'web' })
+        .expect(200)
+    ).body as AuthResponse;
+    return { auth: `Bearer ${res.tokens.accessToken}`, user: res.user, email };
+  };
+
+  it(
+    'reserves without paying, limits open ones, charges the operator when the driver validates',
+    { timeout: 30_000 },
+    async () => {
+      const db = app.get(DatabaseService).db;
+      const staff = async (role: 'admin' | 'reviewer') => {
+        const user = await signIn();
+        await db.update(users).set({ platformRole: role }).where(eq(users.id, user.user.id));
+        return user;
+      };
+      const reviewer = await staff('reviewer');
+
+      // --- Setup: an approved bus company with a route priced in dollars.
+      const stop = async (name: string) =>
+        (
+          await http()
+            .post('/api/v1/admin/stops')
+            .set('Authorization', reviewer.auth)
+            .send({ kind: 'terminal', name: `${name} ${run}`, city: name, state: 'Estado' })
+            .expect(201)
+        ).body as Stop;
+      const [valencia, merida] = [await stop('Valencia'), await stop('Mérida')];
+      const owner = await signIn();
+      const { organization } = (
+        await http()
+          .post('/api/v1/organizations')
+          .set('Authorization', owner.auth)
+          .send({
+            type: 'bus_company',
+            legalName: `Cancelaciones ${run}`,
+            rif: `J-${randomInt(10_000_000, 99_999_999)}-${randomInt(0, 9)}`,
+          })
+          .expect(201)
+      ).body as OrganizationMembershipSummary;
+      await http()
+        .post(`/api/v1/admin/organizations/${organization.id}/review`)
+        .set('Authorization', reviewer.auth)
+        .send({ decision: 'approve' })
+        .expect(200);
+      const org = `/api/v1/organizations/${organization.id}`;
+      const route = (
+        await http()
+          .post(`${org}/routes`)
+          .set('Authorization', owner.auth)
+          .send({
+            name: 'Valencia – Mérida',
+            stops: [
+              { stopId: valencia.id, minutesFromOrigin: 0 },
+              { stopId: merida.id, minutesFromOrigin: 600 },
+            ],
+          })
+          .expect(201)
+      ).body as Route;
+      const routeUrl = `${org}/routes/${route.id}`;
+      await http()
+        .put(`${routeUrl}/fares`)
+        .set('Authorization', owner.auth)
+        .send({
+          fares: [{ fromStopId: valencia.id, toStopId: merida.id, amount: '25', currency: 'USD' }],
+        })
+        .expect(200);
+      const today = todayInVenezuela();
+      const scheduled = (
+        await http()
+          .post(`${routeUrl}/schedules`)
+          .set('Authorization', owner.auth)
+          .send({
+            departureTime: '21:00',
+            daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+            validFrom: today,
+            serviceClass: 'standard',
+            seats: 40,
+          })
+          .expect(201)
+      ).body as Route;
+      await http()
+        .post(`${routeUrl}/status`)
+        .set('Authorization', owner.auth)
+        .send({ status: 'active' })
+        .expect(200);
+      const date = addDays(today, 3);
+      const passenger = await signIn();
+      const book = async (seats: string[]) =>
+        (
+          await http()
+            .post('/api/v1/bookings')
+            .set('Authorization', passenger.auth)
+            .send({
+              scheduleId: scheduled.schedules[0]!.id,
+              serviceDate: date,
+              fromStopId: valencia.id,
+              toStopId: merida.id,
+              passengers: seats.map((seatNumber) => ({
+                seatNumber,
+                firstName: 'Rosa',
+                lastName: `Pasajera ${run}`,
+                documentType: 'V',
+                documentNumber: `${randomInt(10_000_000, 30_000_000)}`,
+              })),
+            })
+            .expect(201)
+        ).body as Booking;
+      await setOfficialRate(app);
+      const reserve = (booking: Booking, auth = passenger.auth) =>
+        http().post(`/api/v1/me/bookings/${booking.id}/pay-on-boarding`).set('Authorization', auth);
+      const cancel = (booking: Booking) =>
+        http()
+          .post(`/api/v1/me/bookings/${booking.id}/cancel`)
+          .set('Authorization', passenger.auth);
+      const mine = async (booking: Booking) =>
+        (
+          await http()
+            .get(`/api/v1/me/bookings/${booking.id}`)
+            .set('Authorization', passenger.auth)
+            .expect(200)
+        ).body as Booking;
+      const earningsOf = (bookingId: string) =>
+        db.select().from(settlementEntries).where(eq(settlementEntries.bookingId, bookingId));
+      const departsIn = (booking: Booking, interval: string) =>
+        db
+          .update(bookings)
+          .set({
+            departsAt: sql`now() + ${interval}::interval`,
+            arrivesAt: sql`now() + ${interval}::interval + interval '5 hours'`,
+          })
+          .where(eq(bookings.id, booking.id));
+
+      // --- Reserving keeps the seat and a ticket, but nothing is earned until the driver collects.
+      const first = await book(['1']);
+      const reserved = (await reserve(first).expect(200)).body as Booking;
+      expect(reserved).toMatchObject({ status: 'confirmed', payOnBoarding: { collected: false } });
+      expect(reserved.passengers[0]!.ticket).not.toBeNull();
+      expect(await earningsOf(first.id)).toHaveLength(0);
+      await reserve(first).expect(409); // no longer waiting for payment
+
+      // --- At most two open at once.
+      const second = await book(['2']);
+      await reserve(second).expect(200);
+      const third = await book(['3']);
+      await reserve(third)
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('CASH_RESERVATION_LIMIT'));
+
+      // --- Too close to the departure: pay in advance.
+      await departsIn(third, '90 minutes');
+      await cancel(second).expect(200); // frees a place under the limit
+      await reserve(third)
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('CASH_RESERVATION_TOO_LATE'));
+      await departsIn(third, '1 day');
+
+      // --- Cancelling an unpaid reservation frees the seat and moves no money.
+      await cancel(second).expect(409); // already cancelled
+      expect(await earningsOf(second.id)).toHaveLength(0);
+
+      // --- The driver validates the ticket: cash is due, once, and the operator earns it.
+      const ticket = reserved.passengers[0]!.ticket!;
+      await departsIn(first, '30 minutes');
+      const validation = (
+        await http()
+          .post(`${org}/tickets/validate`)
+          .set('Authorization', owner.auth)
+          .send({ qr: ticket.qr })
+          .expect(200)
+      ).body as TicketValidation;
+      expect(validation).toMatchObject({
+        result: 'boarded',
+        cashDue: { amount: first.total.amount, currency: first.total.currency },
+      });
+      const entries = await earningsOf(first.id);
+      expect(entries).toHaveLength(1);
+      expect(entries[0]).toMatchObject({ collectedBy: 'operator', kind: 'booking' });
+      expect(await mine(first)).toMatchObject({ payOnBoarding: { collected: true } });
+      const again = (
+        await http()
+          .post(`${org}/tickets/validate`)
+          .set('Authorization', owner.auth)
+          .send({ qr: ticket.qr })
+          .expect(200)
+      ).body as TicketValidation;
+      expect(again).toMatchObject({ result: 'already_boarded', cashDue: null });
+      expect(await earningsOf(first.id)).toHaveLength(1);
+
+      // --- Two reservations that departed unboarded block more of them.
+      const missedA = await book(['6']);
+      await reserve(missedA).expect(200);
+      const missedB = await book(['7']);
+      await reserve(missedB).expect(200);
+      await departsIn(missedA, '-10 hours');
+      await departsIn(missedB, '-9 hours');
+      const blocked = await book(['8']);
+      await reserve(blocked)
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('CASH_RESERVATION_BLOCKED'));
+      expect((await mine(blocked)).status).toBe('held'); // still payable in advance
+    },
+  );
+});

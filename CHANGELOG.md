@@ -21,6 +21,10 @@ pull request.
 
 ### Agregado
 
+- **Reservar y pagar en efectivo al abordar** (ADR-077, migración `0069`): el pasajero con cuenta
+  reserva sin pagar (hasta 2 abiertas, no en las últimas 2 h, bloqueo tras 2 ausencias) y el
+  conductor ve «Cobra en efectivo X» al validar el boleto; la ganancia y la factura del cargo de
+  servicio se registran al cobrar. `POST /me/bookings/:id/pay-on-boarding`.
 - **Mi ruta de siempre** (app de pasajeros): las últimas 4 rutas buscadas quedan en el inicio para
   buscar de nuevo con un toque. Se guardan solo en el teléfono.
 - **Mi ganancia y Mi carro** (ADR-076, migración `0068`): en la app de transportistas, los

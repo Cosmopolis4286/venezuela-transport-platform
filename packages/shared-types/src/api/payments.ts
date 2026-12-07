@@ -284,6 +284,8 @@ export interface TicketValidation {
   departsAt: string;
   from: StopSummary;
   to: StopSummary;
+  /** To collect in cash from this booking when boarding (ADR-077); null when it is paid. */
+  cashDue: { amount: string; currency: Currency } | null;
 }
 
 // --- Boarding without signal (ADR-049) -------------------------------------------------------
@@ -338,6 +340,8 @@ export interface OfflineTicket {
   tripId: string;
   /** 4 digits; null on tickets issued before PINs existed. */
   pin: string | null;
+  /** To collect in cash when this passenger boards (ADR-077); null when it is paid. */
+  cashDue: { amount: string; currency: Currency } | null;
   bookingCode: string;
   seatNumber: string;
   passengerName: string;

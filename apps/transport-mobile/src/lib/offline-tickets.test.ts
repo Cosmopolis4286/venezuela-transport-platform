@@ -13,6 +13,7 @@ const ticket: OfflineTicket = {
   ticketId: ANA,
   tripId: 'trip-1',
   pin: '0427',
+  cashDue: null,
   bookingCode: 'VTP-7K3QXA',
   seatNumber: '3',
   passengerName: 'Ana Pérez',

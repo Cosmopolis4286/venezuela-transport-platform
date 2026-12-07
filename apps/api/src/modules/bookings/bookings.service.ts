@@ -28,7 +28,7 @@ import {
   type BookWeekRequest,
   type BookWeekResult,
 } from '@vtp/shared-types';
-import { and, asc, count, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { HistoryPageQuery } from '../../common/pagination.dto.js';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -81,6 +81,11 @@ const MAX_ACTIVE_HOLDS_PER_USER = 3;
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const conflict = ApiException.conflict;
+
+/** Cash reservations (ADR-077): open at once, unboarded ones that block, and hours before closing. */
+export const CASH_RESERVATIONS_OPEN = 2;
+export const CASH_RESERVATION_NO_SHOW_LIMIT = 2;
+export const CASH_RESERVATION_CLOSES_HOURS = 2;
 const invalid = (message: string) =>
   new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
 const notFound = (message = 'Booking not found') =>
@@ -731,6 +736,100 @@ export class BookingsService {
   }
 
   /**
+   * Reserves a held booking without paying: the passenger pays the driver in cash when boarding
+   * (ADR-077). At most `CASH_RESERVATIONS_OPEN` open at once, none after
+   * `CASH_RESERVATION_NO_SHOW_LIMIT` unboarded ones in the last 90 days, and not in the last
+   * `CASH_RESERVATION_CLOSES_HOURS` before the departure. The earning is recorded when the driver
+   * validates the ticket.
+   */
+  async reserveForCash(
+    auth: Authenticated,
+    bookingId: string,
+    meta: RequestMeta,
+  ): Promise<Booking> {
+    if (auth.user.guest) throw conflict('Create your account first', 'ACCOUNT_REQUIRED');
+    const booking = await this.requireMine(auth.user.id, bookingId);
+    if (booking.status !== 'held') {
+      throw conflict(
+        'This booking is no longer waiting for payment',
+        'BOOKING_NOT_AWAITING_PAYMENT',
+      );
+    }
+    if (booking.departsAt.getTime() - Date.now() < CASH_RESERVATION_CLOSES_HOURS * 3_600_000) {
+      throw conflict('Too close to the departure', 'CASH_RESERVATION_TOO_LATE');
+    }
+    const confirmed = await this.database.db.transaction(async (tx) => {
+      // The passenger's open reservations are counted under a lock on their account row, so two
+      // requests at once cannot both pass the limit.
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, auth.user.id)).for('update');
+      const [open] = await tx
+        .select({ n: count() })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.userId, auth.user.id),
+            eq(bookings.status, 'confirmed'),
+            eq(bookings.payOnBoarding, true),
+            isNull(bookings.cashCollectedAt),
+            gt(bookings.arrivesAt, new Date()),
+          ),
+        );
+      if ((open?.n ?? 0) >= CASH_RESERVATIONS_OPEN) {
+        throw conflict('Too many open cash reservations', 'CASH_RESERVATION_LIMIT');
+      }
+      const [missed] = await tx
+        .select({ n: count() })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.userId, auth.user.id),
+            eq(bookings.status, 'confirmed'),
+            eq(bookings.payOnBoarding, true),
+            isNull(bookings.cashCollectedAt),
+            lt(bookings.arrivesAt, new Date()),
+            gt(bookings.arrivesAt, new Date(Date.now() - 90 * 86_400_000)),
+          ),
+        );
+      if ((missed?.n ?? 0) >= CASH_RESERVATION_NO_SHOW_LIMIT) {
+        throw conflict(
+          'Cash reservations are blocked after missed ones',
+          'CASH_RESERVATION_BLOCKED',
+        );
+      }
+      // A payment still pending on this hold is void now; the booking stays held until confirmed.
+      await tx
+        .update(payments)
+        .set({ status: 'cancelled' })
+        .where(and(eq(payments.bookingId, booking.id), eq(payments.status, 'pending')));
+      const [row] = await tx
+        .update(bookings)
+        .set({
+          status: 'confirmed',
+          confirmedAt: new Date(),
+          expiresAt: null,
+          payOnBoarding: true,
+        })
+        .where(and(eq(bookings.id, booking.id), eq(bookings.status, 'held')))
+        .returning();
+      if (!row) {
+        throw conflict(
+          'This booking is no longer waiting for payment',
+          'BOOKING_NOT_AWAITING_PAYMENT',
+        );
+      }
+      return row;
+    });
+    await this.audit.record({
+      action: 'booking.reserved_for_cash',
+      actorUserId: auth.user.id,
+      targetType: 'booking',
+      targetId: booking.id,
+      ip: meta.ip,
+    });
+    return (await this.toBookings([confirmed]))[0]!;
+  }
+
+  /**
    * Cancels a booking and frees its seats. A held one simply goes; a paid one is refunded per the
    * operator's policy (the refund joins the admins' queue) until the bus leaves or someone boards.
    */
@@ -881,8 +980,11 @@ export class BookingsService {
               );
             await this.packs.giveBack(tx, booking.tripPackId, seats?.n ?? 0);
           }
-          await recordCancellation(tx, booking.id, booking.totalAmount, true);
-          await correctFeeInvoice(tx, booking.id);
+          // Reserved to pay in cash and never collected: no earning, no invoice to correct.
+          if (!booking.payOnBoarding || booking.cashCollectedAt) {
+            await recordCancellation(tx, booking.id, booking.totalAmount, true);
+            await correctFeeInvoice(tx, booking.id);
+          }
         } else {
           await tx
             .update(payments)
@@ -1052,7 +1154,9 @@ export class BookingsService {
         fareRefund: '0.00',
       };
     }
-    const refundPercent = cancellable ? refundPercentFor(refundTiers, hoursLeft) : 0;
+    // Reserved to pay in cash and not collected yet: nothing was paid, so nothing is refunded.
+    const unpaidCash = booking.payOnBoarding && !booking.cashCollectedAt;
+    const refundPercent = cancellable && !unpaidCash ? refundPercentFor(refundTiers, hoursLeft) : 0;
     // The refund tiers apply to the fares; the service fee is not refunded when the passenger
     // cancels (ADR-029). `faresOf` is the whole total for bookings made before the fee existed.
     const fares = faresOf(booking);
@@ -1351,6 +1455,9 @@ export class BookingsService {
         expiresAt:
           booking.status === 'held' && booking.expiresAt ? booking.expiresAt.toISOString() : null,
         payment: payment ? toPayment(payment) : null,
+        payOnBoarding: booking.payOnBoarding
+          ? { collected: booking.cashCollectedAt !== null }
+          : null,
         tripPack: booking.tripPackId
           ? { id: booking.tripPackId, code: packCodes.get(booking.tripPackId) ?? '' }
           : null,

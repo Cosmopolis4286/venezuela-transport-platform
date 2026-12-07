@@ -172,6 +172,11 @@ export interface Booking {
   expiresAt: string | null;
   /** The payment in progress, or the one that confirmed (or must be refunded for) the booking. */
   payment: Payment | null;
+  /**
+   * Reserved without paying (ADR-077): the passenger pays the driver in cash when boarding.
+   * `collected` turns true when the driver validates the ticket. Null for every other booking.
+   */
+  payOnBoarding: { collected: boolean } | null;
   /** The trip pack it was paid with; null when paid with money. */
   tripPack: { id: string; code: string } | null;
   /** Picked up at the door (ADR-054), with the surcharge per passenger included in the fares. */

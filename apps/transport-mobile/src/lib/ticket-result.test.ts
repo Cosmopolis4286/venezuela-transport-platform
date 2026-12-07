@@ -14,11 +14,18 @@ const base: TicketValidation = {
   departsAt: '2026-10-27T21:30:00-04:00',
   from: { id: 'a', kind: 'terminal', name: 'La Bandera', city: 'Caracas', state: 'DC' },
   to: { id: 'b', kind: 'terminal', name: 'Maracaibo', city: 'Maracaibo', state: 'Zulia' },
+  cashDue: null,
 };
 
 describe('ticketVerdict', () => {
   it('lets on only a first valid scan', () => {
     expect(ticketVerdict(base)).toMatchObject({ ok: true, tone: 'success' });
+  });
+
+  it('tells the driver how much to collect for a reservation paid on boarding', () => {
+    expect(
+      ticketVerdict({ ...base, cashDue: { amount: '20.00', currency: 'USD' } }).detail,
+    ).toMatch(/^Cobra en efectivo .*20/);
   });
 
   it('shows the Venezuelan boarding time of a used ticket', () => {

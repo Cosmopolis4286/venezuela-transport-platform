@@ -167,6 +167,12 @@ const es = {
     refundDue: 'Tu pago llegó cuando la reserva ya no estaba activa. Te lo devolveremos.',
     refunded: 'Te devolvimos el pago de esta reserva.',
     cancelPaid: 'Cancelar viaje',
+    cashTitle: 'Pagar en efectivo al abordar',
+    cashHint:
+      'Reserva tu puesto ahora y paga al conductor cuando subas. Puedes tener 2 reservas así a la vez; si no abordas dos veces, solo podrás reservar pagando por adelantado.',
+    cashButton: 'Reservar y pagar al abordar',
+    cashDue: (amount: string) => `Pagas ${amount} en efectivo al conductor cuando abordes.`,
+    cancelReservation: 'Cancelar la reserva',
     cancelQuote: (amount: string, percent: number) =>
       `Si cancelas ahora te devolvemos ${amount} (${percent} % de lo que pagaste).`,
     cancelNoRefund:
@@ -633,6 +639,12 @@ const en: Messages = {
     refundDue: 'Your payment arrived after the booking was no longer active. We will refund it.',
     refunded: 'We refunded the payment for this booking.',
     cancelPaid: 'Cancel trip',
+    cashTitle: 'Pay in cash when boarding',
+    cashHint:
+      'Reserve your seat now and pay the driver when you get on. You can have 2 such reservations at once; if you miss two, you can only reserve by paying in advance.',
+    cashButton: 'Reserve and pay when boarding',
+    cashDue: (amount) => `You pay ${amount} in cash to the driver when you board.`,
+    cancelReservation: 'Cancel the reservation',
     cancelQuote: (amount, percent) =>
       `If you cancel now we refund ${amount} (${percent} % of what you paid).`,
     cancelNoRefund:
@@ -1089,6 +1101,12 @@ const ptBR: Messages = {
     refundDue: 'Seu pagamento chegou quando a reserva já não estava ativa. Vamos devolvê-lo.',
     refunded: 'Devolvemos o pagamento desta reserva.',
     cancelPaid: 'Cancelar viagem',
+    cashTitle: 'Pagar em dinheiro ao embarcar',
+    cashHint:
+      'Reserve seu lugar agora e pague ao motorista quando subir. Você pode ter 2 reservas assim ao mesmo tempo; se faltar a duas, só poderá reservar pagando antecipado.',
+    cashButton: 'Reservar e pagar ao embarcar',
+    cashDue: (amount) => `Você paga ${amount} em dinheiro ao motorista quando embarcar.`,
+    cancelReservation: 'Cancelar a reserva',
     cancelQuote: (amount, percent) =>
       `Se cancelar agora devolvemos ${amount} (${percent} % do que você pagou).`,
     cancelNoRefund:
