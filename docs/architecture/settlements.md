@@ -67,6 +67,15 @@ Las entradas del libro son de una reserva o de un **viaje de taxi o moto pagado 
 (`settlement_entries.taxi_ride_id`, ADR-035): la línea gana su tarifa del tramo, sin cargo ni
 comisión (hasta el tope por viaje del paquete), cuando termina el viaje.
 
+### Historial de cambios (ADR-065)
+
+Cada cambio de la política general, de la política de una empresa o de la comisión de los
+independientes queda en `settings_changes` (qué ajuste, de qué a qué, quién, motivo opcional y desde
+cuándo rige), en la misma transacción que el cambio. Guardar los mismos valores no deja línea.
+`GET /admin/settings-history?organizationId=&scope=platform&key=&before=&limit=` lo lista, y los
+tres `PUT` (`settlement-policy`, `organizations/:id/policy`, `independent-commission`) aceptan un
+`reason`. Las reservas ya pagadas no cambian: guardan su propia comisión.
+
 ## Saldo y pagos a las empresas
 
 El saldo se calcula por moneda:
@@ -176,6 +185,7 @@ lo pagado de lo ganado.
 | `GET /admin/organizations/:id/settlement/entries?month=YYYY-MM` | Administrador    |
 | `GET /admin/organizations/:id/payouts`                          | Administrador    |
 | `GET /admin/settlement-policy`, `PUT /admin/settlement-policy`  | Administrador    |
+| `GET /admin/settings-history` (ADR-065)                         | Administrador    |
 | `PUT /admin/organizations/:id/policy`                           | Administrador    |
 | `GET /me/bookings/:id/cancellation`                             | El pasajero      |
 | `POST /me/bookings/:id/cancel`                                  | El pasajero      |

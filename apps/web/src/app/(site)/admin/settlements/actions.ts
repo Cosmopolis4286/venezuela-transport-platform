@@ -32,6 +32,7 @@ export async function setPlatformPolicy(_: FormState, form: FormData): Promise<F
     await apiRequest('/admin/settlement-policy', {
       method: 'PUT',
       body: {
+        reason: text(form, 'reason') || undefined,
         commissionRate: decimal(form, 'commissionRate'),
         refundTiers: tiersFrom(form),
         suburbanRefundTiers: tiersFrom(form, 'suburban'),
@@ -57,6 +58,7 @@ export async function setOrganizationPolicy(_: FormState, form: FormData): Promi
       {
         method: 'PUT',
         body: {
+          reason: text(form, 'reason') || undefined,
           commissionRate: commissionRate || null,
           refundTiers: ownTiers ? tiersFrom(form) : null,
           paymentCollection:
@@ -135,7 +137,7 @@ export async function setIndependentCommission(_: FormState, form: FormData): Pr
   try {
     await apiRequest('/admin/independent-commission', {
       method: 'PUT',
-      body: { rate: decimal(form, 'rate') },
+      body: { rate: decimal(form, 'rate'), reason: text(form, 'reason') || undefined },
     });
   } catch (error) {
     return failure(error, {

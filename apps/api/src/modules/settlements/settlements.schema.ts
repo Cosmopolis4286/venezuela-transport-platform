@@ -16,6 +16,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import {
   PAYMENT_COLLECTIONS,
+  SETTING_KEYS,
   PAYOUT_DIRECTIONS,
   PAYOUT_METHODS,
   DEFAULT_RIDE_CANCELLATION,
@@ -38,6 +39,7 @@ export const settlementEntryKind = pgEnum('settlement_entry_kind', [
 ]);
 export const payoutStatus = pgEnum('payout_status', ['pending', 'sent']);
 export const paymentCollection = pgEnum('payment_collection', PAYMENT_COLLECTIONS);
+export const settingKey = pgEnum('setting_key', SETTING_KEYS);
 export const payoutDirection = pgEnum('payout_direction', PAYOUT_DIRECTIONS);
 
 /** The platform's defaults, editable by platform admins. A single row (`id = 1`). */
@@ -223,3 +225,28 @@ export const driverDebtReports = pgTable(
 export type DriverDebtReportRow = typeof driverDebtReports.$inferSelect;
 export type SettlementEntryRow = typeof settlementEntries.$inferSelect;
 export type PayoutRow = typeof payouts.$inferSelect;
+
+/**
+ * Every change to a commission or refund setting (ADR-065), append-only: what it was, what it is,
+ * who changed it, why and from when. The settings tables keep only the current value.
+ */
+export const settingsChanges = pgTable(
+  'settings_changes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** Null: the platform defaults; set: one operator's own agreement. */
+    organizationId: uuid().references(() => organizations.id, { onDelete: 'cascade' }),
+    key: settingKey().notNull(),
+    /** JSON text (`"7.50"`, `[{…}]`): jsonb would turn a string back into a number on read. */
+    fromValue: text(),
+    toValue: text(),
+    reason: text(),
+    effectiveFrom: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    changedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('settings_changes_created_idx').on(t.createdAt),
+    index('settings_changes_org_idx').on(t.organizationId, t.createdAt),
+  ],
+);

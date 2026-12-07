@@ -13,6 +13,12 @@ pull request.
 
 ### Agregado
 
+- **Historial de comisiones y reembolsos** (ADR-065, migración `0060`): cada cambio del cargo por
+  servicio, los reembolsos, la cancelación de taxis y motos, la comisión de independientes, quién
+  cobra y los paquetes de una empresa queda con valor anterior y nuevo, quién, motivo opcional y
+  desde cuándo rige. `GET /admin/settings-history` y la página **Liquidaciones → Historial de
+  cambios**; los formularios tienen el campo «Motivo». La migración carga el valor vigente como
+  primera línea.
 - **Más historial en la app y el portal**: `GET /me/trip-packs` (50) y los pagos a empresas
   (`GET /organizations/:id/payouts` y `/admin/organizations/:id/payouts`, 100) ya no son ilimitados:
   aceptan `before` y `limit`. Los pagos tienen el enlace «Ver pagos anteriores» en el portal y en

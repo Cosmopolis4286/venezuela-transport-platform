@@ -1302,3 +1302,30 @@ lista como antes. Las paradas sin coordenadas no se consideran. Con el permiso c
 navegador pregunta cada vez; no se guarda nada. La política de privacidad no cambia (no se recibe la
 ubicación del pasajero). Queda pendiente, si hay datos reales de la línea piloto, publicar rutas y
 horarios en formato GTFS para que Google Maps y Moovit los muestren.
+
+## ADR-065: Historial de cambios de comisión y reembolsos
+
+**Decisión.** Cada cambio de un ajuste de dinero queda en `settings_changes`, una tabla **solo de
+inserción**: qué ajuste (`key`), de qué valor a cuál (`from_value`, `to_value`, texto JSON), de
+quién (la política general o una empresa), quién lo cambió, el **motivo** (opcional, 300
+caracteres) y desde cuándo rige (`effective_from`; una subida anunciada de los independientes rige
+30 días después, y queda con esa fecha). Se escribe **en la misma transacción** que el cambio y
+solo si el valor cambió de verdad (guardar lo mismo no deja línea). Cubre: cargo por servicio,
+reembolsos entre ciudades y suburbanos, cancelación de taxis y motos, comisión de independientes,
+quién cobra al pasajero y si la empresa acepta paquetes. La migración `0060` carga el valor vigente
+como primera línea («Valor inicial al activar el historial») para que todo cambio posterior tenga
+un «de». `GET /admin/settings-history` (`finance.manage`; filtros `organizationId`, `scope=platform`,
+`key`; `before`/`limit`) y la página **Liquidaciones → Historial de cambios**.
+
+**Por qué.** `platform_settings` y `organization_policies` guardan solo el valor actual: ante una
+disputa («¿cuánto era la comisión el 3 de octubre?») o una revisión fiscal solo quedaba el registro
+de auditoría, que dice que hubo un cambio pero no es una línea de tiempo que se pueda consultar. Las
+reservas ya liquidadas no dependen de esto (guardan su `commission_rate`); el historial explica por
+qué.
+
+**Compromisos.** Los valores se guardan como **texto JSON**, no `jsonb`: con el controlador de
+Postgres un texto como `"7.50"` en `jsonb` vuelve como el número `7.5`. El historial no cambia cómo
+se calcula nada: es un registro, no una fuente de verdad. Queda pendiente, como siguiente paso:
+**cambios programados** también para la comisión de las empresas y los reembolsos (hoy solo los
+independientes tienen aviso de 30 días), tasas por tipo de servicio y un simulador del efecto de
+una tasa antes de guardarla.

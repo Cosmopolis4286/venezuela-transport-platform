@@ -119,6 +119,11 @@ regístralo en **Registrar un pago** con el tipo «Pago de la empresa a la plata
 
 ### Política general
 
+Cada cambio de comisión o de reembolsos queda en **Liquidaciones → Historial de cambios** (también
+desde la política general y desde cada empresa): de qué valor a cuál, quién lo hizo, desde cuándo
+rige y el **motivo** que escribas en el campo opcional «Motivo». Úsalo: dentro de seis meses es lo
+que responde «¿por qué se cambió?».
+
 Comisión de la plataforma (hoy **8 %**) y **tramos de reembolso** (hoy 100 % con 48 h o más de
 anticipación, 50 % con 2 h o más, nada después) para las empresas sin política propia, y los
 **tramos suburbanos** (hoy 100 % con 24 h, 75 % con 2 h, 50 % con 30 min, nada después), que valen

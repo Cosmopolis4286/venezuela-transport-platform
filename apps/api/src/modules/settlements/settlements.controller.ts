@@ -26,6 +26,7 @@ import type {
   PendingDriverPayout,
   RefundDuePayment,
   SettlementEntry,
+  SettingChange,
   SettlementPolicy,
 } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
@@ -46,6 +47,7 @@ import {
   SetIndependentCommissionDto,
   SetOrganizationPolicyDto,
   SettlementEntriesQueryDto,
+  SettingsHistoryQueryDto,
   SettlementPolicyDto,
   VoidPayoutDto,
 } from './settlements.dto.js';
@@ -122,6 +124,19 @@ export class AdminSettlementsController {
   @Get('settlement-policy')
   platformPolicy(): Promise<SettlementPolicy> {
     return this.settlements.platformPolicy();
+  }
+
+  /** Who changed a commission or refund setting, when and why (ADR-065). */
+  @Get('settings-history')
+  settingsHistory(@Query() query: SettingsHistoryQueryDto): Promise<SettingChange[]> {
+    return this.settlements.settingsHistory(
+      {
+        organizationId: query.organizationId,
+        platformOnly: query.scope === 'platform',
+        key: query.key,
+      },
+      query,
+    );
   }
 
   @Put('settlement-policy')
@@ -255,7 +270,7 @@ export class AdminIndependentPayoutsController {
     @Body() body: SetIndependentCommissionDto,
     @ReqMeta() meta: RequestMeta,
   ): Promise<IndependentCommission> {
-    return this.payouts.setCommission(auth, body.rate, meta);
+    return this.payouts.setCommission(auth, body.rate, meta, body.reason);
   }
 
   @Get('driver-payouts/pending')

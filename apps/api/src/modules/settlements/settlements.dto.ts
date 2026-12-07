@@ -3,6 +3,9 @@ import {
   COMMISSION_PATTERN,
   CURRENCIES,
   MAX_REFUND_TIERS,
+  MAX_SETTING_REASON_LENGTH,
+  SETTING_KEYS,
+  type SettingKey,
   PAYMENT_COLLECTIONS,
   PAYOUT_DIRECTIONS,
   PAYOUT_METHODS,
@@ -27,6 +30,7 @@ import {
   type VoidPayoutRequest,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
+import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -93,6 +97,15 @@ export class RideCancellationPolicyDto implements RideCancellationPolicy {
 }
 
 export class SettlementPolicyDto implements UpdateSettlementPolicyRequest {
+  @ApiPropertyOptional({
+    maxLength: MAX_SETTING_REASON_LENGTH,
+    description: 'Shown in the history',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_SETTING_REASON_LENGTH)
+  reason?: string;
+
   @ApiProperty({ example: '8.00' })
   @IsString()
   @Matches(COMMISSION_PATTERN, commissionMessage)
@@ -127,6 +140,15 @@ export class SettlementPolicyDto implements UpdateSettlementPolicyRequest {
 }
 
 export class SetOrganizationPolicyDto implements SetOrganizationPolicyRequest {
+  @ApiPropertyOptional({
+    maxLength: MAX_SETTING_REASON_LENGTH,
+    description: 'Shown in the history',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_SETTING_REASON_LENGTH)
+  reason?: string;
+
   @ApiProperty({
     type: String,
     nullable: true,
@@ -241,6 +263,15 @@ export class SetIndependentCommissionDto implements SetIndependentCommissionRequ
   @IsString()
   @Matches(COMMISSION_PATTERN, { message: 'rate must be a percentage from 0 to 100' })
   rate!: string;
+
+  @ApiPropertyOptional({
+    maxLength: MAX_SETTING_REASON_LENGTH,
+    description: 'Shown in the history',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_SETTING_REASON_LENGTH)
+  reason?: string;
 }
 
 export class MarkPayoutSentDto implements MarkPayoutSentRequest {
@@ -279,4 +310,21 @@ export class RejectDebtReportDto implements RejectDebtReportRequest {
   @MinLength(3)
   @MaxLength(300)
   reason!: string;
+}
+
+export class SettingsHistoryQueryDto extends HistoryPageQuery {
+  @ApiPropertyOptional({ description: "Only this operator's changes" })
+  @IsOptional()
+  @IsUUID()
+  organizationId?: string;
+
+  @ApiPropertyOptional({ enum: ['platform'], description: 'Only the platform defaults' })
+  @IsOptional()
+  @IsIn(['platform'])
+  scope?: 'platform';
+
+  @ApiPropertyOptional({ enum: SETTING_KEYS })
+  @IsOptional()
+  @IsIn(SETTING_KEYS)
+  key?: SettingKey;
 }

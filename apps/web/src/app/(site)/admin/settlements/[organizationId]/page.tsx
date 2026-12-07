@@ -142,6 +142,12 @@ async function OrganizationSettlementView({
             cambios se aplican desde ahora: las reservas ya pagadas conservan su comisión.
           </CardDescription>
         </div>
+        <Link
+          href={`/admin/settlements/history?organizationId=${organizationId}`}
+          className="text-sm underline"
+        >
+          Ver historial de cambios
+        </Link>
         <ActionForm action={setOrganizationPolicy} hidden={hidden}>
           <Field label="Comisión (%)" htmlFor="commissionRate">
             <Input
@@ -190,6 +196,9 @@ async function OrganizationSettlementView({
               acordarlo con la empresa.
             </span>
           </label>
+          <Field label="Motivo (opcional)" htmlFor="orgReason" hint="Queda en el historial">
+            <Input id="orgReason" name="reason" maxLength={300} className="w-full max-w-md" />
+          </Field>
           <div>
             <SubmitButton variant="outline">Guardar política</SubmitButton>
           </div>
