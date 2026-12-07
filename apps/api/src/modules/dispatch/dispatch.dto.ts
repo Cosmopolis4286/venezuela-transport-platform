@@ -27,12 +27,11 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 export class DispatchDateQueryDto {
   @ApiProperty({ example: '2026-11-20' })
-  @Matches(ISO_DATE, { message: 'date must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'date must be YYYY-MM-DD' })
   date!: string;
 }
 
@@ -42,7 +41,7 @@ export class AssignTripDto implements AssignTripRequest {
   scheduleId!: string;
 
   @ApiProperty({ example: '2026-11-20', description: 'Date the vehicle leaves the route origin' })
-  @Matches(ISO_DATE, { message: 'serviceDate must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'serviceDate must be YYYY-MM-DD' })
   serviceDate!: string;
 
   @ApiProperty({ type: String, nullable: true, description: 'null clears the vehicle' })
@@ -62,7 +61,7 @@ export class CancelDepartureDto implements CancelDepartureRequest {
   scheduleId!: string;
 
   @ApiProperty({ example: '2026-11-20' })
-  @Matches(ISO_DATE, { message: 'serviceDate must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'serviceDate must be YYYY-MM-DD' })
   serviceDate!: string;
 
   @ApiProperty({
@@ -91,7 +90,7 @@ export class MovePassengersDto implements MovePassengersRequest {
   scheduleId!: string;
 
   @ApiProperty({ example: '2026-11-20' })
-  @Matches(ISO_DATE, { message: 'serviceDate must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'serviceDate must be YYYY-MM-DD' })
   serviceDate!: string;
 
   @ApiProperty({ required: false, type: [String], description: 'Only these bookings' })

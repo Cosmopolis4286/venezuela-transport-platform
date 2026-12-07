@@ -27,7 +27,8 @@ import {
   type BookWeekRequest,
   type BookWeekResult,
 } from '@vtp/shared-types';
-import { and, asc, count, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import type { HistoryPageQuery } from '../../common/pagination.dto.js';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import {
@@ -353,14 +354,19 @@ export class BookingsService {
     return (await this.toBookings([booking]))[0]!;
   }
 
-  async listMine(userId: string): Promise<Booking[]> {
+  async listMine(userId: string, page: HistoryPageQuery = {}): Promise<Booking[]> {
     await expireHolds(this.database.db, { userId });
     const rows = await this.database.db
       .select()
       .from(bookings)
-      .where(eq(bookings.userId, userId))
+      .where(
+        and(
+          eq(bookings.userId, userId),
+          page.before ? lt(bookings.createdAt, new Date(page.before)) : undefined,
+        ),
+      )
       .orderBy(desc(bookings.createdAt))
-      .limit(50);
+      .limit(page.limit ?? 50);
     return this.toBookings(rows);
   }
 

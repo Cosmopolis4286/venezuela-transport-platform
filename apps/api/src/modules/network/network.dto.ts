@@ -55,8 +55,8 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { MAX_MINUTES_FROM_ORIGIN } from './departures.js';
+import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const AMOUNT = /^\d{1,8}(\.\d{1,2})?$/;
 
@@ -262,12 +262,12 @@ export class ScheduleDto implements ScheduleInput {
   daysOfWeek!: number[];
 
   @ApiProperty({ example: '2026-11-01' })
-  @Matches(ISO_DATE, { message: 'validFrom must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'validFrom must be YYYY-MM-DD' })
   validFrom!: string;
 
   @ApiPropertyOptional({ example: '2027-01-31', nullable: true })
   @IsOptional()
-  @Matches(ISO_DATE, { message: 'validUntil must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'validUntil must be YYYY-MM-DD' })
   validUntil?: string | null;
 
   @ApiProperty({ enum: SERVICE_CLASSES })
@@ -320,7 +320,7 @@ export class DepartureSearchQueryDto {
   to!: string;
 
   @ApiProperty({ example: '2026-11-20', description: 'Local date of departure from `from`' })
-  @Matches(ISO_DATE, { message: 'date must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'date must be YYYY-MM-DD' })
   date!: string;
 
   @ApiPropertyOptional({ enum: TRANSPORT_MODES, description: 'Only this kind of vehicle' })

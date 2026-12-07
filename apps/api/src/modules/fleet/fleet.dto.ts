@@ -20,11 +20,11 @@ import {
   IsString,
   IsUUID,
   Length,
-  Matches,
   Max,
   Min,
   ValidateNested,
 } from 'class-validator';
+import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 export class LayoutSeatDto implements LayoutSeat {
   @ApiProperty({ example: '12' })
@@ -130,6 +130,6 @@ export class VehicleDocumentDto implements VehicleDocumentInput {
   number!: string;
 
   @ApiProperty({ example: '2027-03-31', description: 'Last valid day' })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'expiresOn must look like 2027-03-31' })
+  @IsCalendarDate({ message: 'expiresOn must look like 2027-03-31' })
   expiresOn!: string;
 }

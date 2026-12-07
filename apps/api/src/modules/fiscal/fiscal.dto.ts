@@ -15,11 +15,11 @@ import {
   type VoidInvoiceRequest,
 } from '@vtp/shared-types';
 import { IsIn, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
+import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 const RATE = /^\d{1,2}(\.\d{1,2})?$/;
 const AMOUNT = /^\d{1,14}(\.\d{1,2})?$/;
 const BCV = /^\d{1,12}(\.\d{1,6})?$/;
-const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const dateMessage = { message: 'must be a date like 2026-11-08' };
 const monthMessage = { message: 'month must look like 2026-11' };
@@ -51,7 +51,7 @@ export class FiscalSettingsDto implements FiscalSettingsInput {
 
 export class BcvRateDto implements BcvRateInput {
   @ApiProperty({ example: '2026-11-08' })
-  @Matches(DATE, dateMessage)
+  @IsCalendarDate(dateMessage)
   date!: string;
 
   @ApiProperty({ example: '245.123456', description: 'Bolívares per US dollar' })
@@ -92,7 +92,7 @@ export class IssueInvoiceDto implements IssueInvoiceRequest {
 
   @ApiPropertyOptional({ example: '2026-11-08' })
   @IsOptional()
-  @Matches(DATE, dateMessage)
+  @IsCalendarDate(dateMessage)
   issuedOn?: string;
 }
 
@@ -126,7 +126,7 @@ export class VoidInvoiceDto implements VoidInvoiceRequest {
 
 export class PurchaseDto implements PurchaseInput {
   @ApiProperty({ example: '2026-11-08' })
-  @Matches(DATE, dateMessage)
+  @IsCalendarDate(dateMessage)
   date!: string;
 
   @ApiProperty({ example: 'J-12345678-9' })

@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import type { HistoryPageQuery } from '../../common/pagination.dto.js';
 import {
   AVAILABILITY_RADIUS_KM,
   publicAvailability,
@@ -678,14 +679,19 @@ export class TaxiService {
     return this.faresOf(access);
   }
 
-  async listMine(userId: string): Promise<TaxiRide[]> {
+  async listMine(userId: string, page: HistoryPageQuery = {}): Promise<TaxiRide[]> {
     await expireTaxiRequests(this.database.db);
     const rows = await this.database.db
       .select()
       .from(taxiRides)
-      .where(eq(taxiRides.passengerUserId, userId))
+      .where(
+        and(
+          eq(taxiRides.passengerUserId, userId),
+          page.before ? lt(taxiRides.createdAt, new Date(page.before)) : undefined,
+        ),
+      )
       .orderBy(desc(taxiRides.createdAt))
-      .limit(20);
+      .limit(page.limit ?? 20);
     return this.toRides(rows);
   }
 
