@@ -1,4 +1,4 @@
-import type { LineReviewStatus } from './reviews.js';
+import type { LineReviewStatus, Rating } from './reviews.js';
 import type { InvoiceBuyer, InvoiceStatus } from './fiscal.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { TripDriver, TripVehicle } from './dispatch.js';
@@ -149,9 +149,10 @@ export interface Booking {
     /**
      * Who drives and in what, once the booking is paid and the company assigned them
      * ("Vecino verificado", ADR-053). `photo`: an approved photo is at
-     * `GET /me/bookings/:id/driver-photo`.
+     * `GET /me/bookings/:id/driver-photo`. `rating`: the driver's stars from passengers, with an
+     * average only from `RATING_PUBLIC_MIN_COUNT` ratings (ADR-073); a new driver has none yet.
      */
-    driver: { name: string; photo: boolean } | null;
+    driver: { name: string; photo: boolean; rating: Rating } | null;
     vehicle: { plate: string; label: string | null } | null;
   };
   operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'>;

@@ -330,7 +330,7 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
             .expect(200)
         ).body as Booking;
       expect((await myBooking(paid.id)).trip).toMatchObject({
-        driver: { name: 'Jose Prueba', photo: false },
+        driver: { name: 'Jose Prueba', photo: false, rating: { average: null, count: 0 } },
         vehicle: null,
       });
       expect((await myBooking(unpaid.id)).trip.driver).toBeNull();
@@ -365,7 +365,11 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       expect((await review({ decision: 'approve' }).expect(409)).body.error.reason).toBe(
         'RELOAD_AND_RETRY',
       );
-      expect((await myBooking(paid.id)).trip.driver).toEqual({ name: 'Jose Prueba', photo: true });
+      expect((await myBooking(paid.id)).trip.driver).toEqual({
+        name: 'Jose Prueba',
+        photo: true,
+        rating: { average: null, count: 0 },
+      });
       expect((await photoOf(paid.id).expect(200)).headers['content-type']).toBe('image/jpeg');
       // Only to whoever paid that booking.
       await photoOf(paid.id, maria).expect(404);

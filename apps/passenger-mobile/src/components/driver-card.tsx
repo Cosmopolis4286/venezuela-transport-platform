@@ -35,6 +35,11 @@ export function DriverCard({ booking }: { booking: Booking }) {
           ) : null}
           <Heading>{driver.name}</Heading>
           {car ? <Body>{car}</Body> : null}
+          <Body>
+            {driver.rating.average !== null
+              ? t.booking.driverRating(driver.rating.average, driver.rating.count)
+              : t.booking.driverNew}
+          </Body>
           <Body muted>{t.booking.driverCheck}</Body>
         </View>
       ) : (

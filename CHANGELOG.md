@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Calificación del conductor en tu reserva**: la tarjeta «Tu conductor» muestra el promedio y
+  el número de calificaciones (o «Conductor nuevo» con menos de 3). `trip.driver.rating` en
+  `GET /me/bookings/:id`. Guía «Viaje seguro» para familias en `docs/guides/pasajeros.md`.
 - **Mi ganancia y Mi carro** (ADR-076, migración `0068`): en la app de transportistas, los
   conductores anotan gastos y ven cuánto les queda (app + efectivo − gastos) por 7 o 30 días, y
   reciben avisos de mantenimiento por fecha y kilometraje (aceite, cauchos, frenos, batería).

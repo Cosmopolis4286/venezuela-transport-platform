@@ -89,13 +89,20 @@ factura se emita; después la reserva muestra su número, número de control y f
   un reporte por reserva.
 - Cuando el carro llega a tu parada te llega el aviso **Tu carro llegó**: te espera 2 minutos.
 - En tu reserva pagada, **Tu conductor** muestra su foto, su nombre y la placa del carro en cuanto la
-  empresa lo asigna: revisa que coincidan antes de subir. **Compartir mi viaje** manda los datos por
+  empresa lo asigna: revisa que coincidan antes de subir. Debajo del nombre ves su **calificación**
+  (promedio de otros pasajeros) o **Conductor nuevo** si todavía tiene menos de 3. **Compartir mi viaje** manda los datos por
   WhatsApp (u otra app) a tu familia.
 - Tus reservas están en **Mi cuenta → Mis viajes**.
 - **Sin señal en la parada:** la app guarda sola tus boletos pagados cada vez que la abres con
   señal. Sin señal, toca **Mis boletos guardados** (en el inicio o en **Mis viajes**) y muestra el
   QR. Funciona aunque tu sesión haya vencido. Si cierras sesión se borran; cada boleto se borra 2
   días después del viaje.
+
+### Viaje seguro para tu familia
+
+Antes de subir, toca **Compartir mi viaje**: tu familia recibe por WhatsApp la ruta, la hora, el
+nombre del conductor y la placa. Pídeles que te escriban al llegar. Si algo no coincide (la cara o
+la placa), no subas y repórtalo a la línea desde tu reserva.
 
 ### Encontrar la parada más cercana
 
