@@ -10,6 +10,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { platformRoleHasPermission, type PlatformPermission } from '@vtp/shared-types';
 import type { AuthenticatedRequest } from './auth.decorators.js';
+import { assertSessionClient, PLATFORM_CLIENTS } from './session-client.js';
 
 const PLATFORM_PERMISSION_KEY = 'vtp:platformPermission';
 
@@ -28,10 +29,14 @@ export class PlatformPermissionGuard implements CanActivate {
       PLATFORM_PERMISSION_KEY,
       [context.getHandler(), context.getClass()],
     );
-    const role = context.switchToHttp().getRequest<AuthenticatedRequest>().auth?.user.platformRole;
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const role = request.auth?.user.platformRole;
     // No permission set by mistake: nobody but platform admins gets through.
-    if (permission ? platformRoleHasPermission(role, permission) : role === 'admin') return true;
-    throw new ForbiddenException('Platform staff only');
+    if (!(permission ? platformRoleHasPermission(role, permission) : role === 'admin')) {
+      throw new ForbiddenException('Platform staff only');
+    }
+    assertSessionClient(request, PLATFORM_CLIENTS);
+    return true;
   }
 }
 

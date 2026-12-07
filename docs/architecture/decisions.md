@@ -1462,3 +1462,26 @@ GitHub Actions: `Lint, typecheck, test, build`, `API e2e (PostgreSQL + PostGIS)`
 entorno de GitHub, restringidos al trabajo de despliegue. El historial conserva el archivo por si
 algún día se quisiera volver. Las entradas antiguas del CHANGELOG y de los ADR-019, 022 y 023 se
 dejan como estaban: son la historia de la decisión.
+
+## ADR-071: La sesión pertenece a una app; rutas de staff y de empresa solo desde las apps que las usan
+
+**Decisión.** Cada sesión ya guardaba el cliente que la creó (`web`, `passenger`, `transport`) pero
+la API no lo miraba: un token de cualquier app servía en cualquier ruta. Ahora el cliente decide:
+las rutas de **personal de la plataforma** (`@RequirePlatformPermission`) solo aceptan sesiones
+`web` (el panel de administración); las rutas de **empresa** (`@RequireOrganizationAccess`) aceptan
+`web` y `transport`, nunca `passenger`. Responden 403 `FORBIDDEN`. La regla vive en
+`identity/session-client.ts` y la aplican los dos guards, así ninguna ruta nueva puede olvidarla.
+Una prueba (`test/access.e2e-spec.ts`) recorre todas las rutas y exige que cada una sea pública, de
+staff, de empresa o esté en la lista revisada `test/support/signed-in-routes.ts` (solo datos propios:
+`/me/*` y compras); una ruta nueva que no declare acceso hace fallar el CI.
+
+**Por qué.** Defensa en profundidad: un token robado de la app de pasajeros (guardado en un
+teléfono) ya no abre las rutas de administración aunque su dueño sea staff, y un pasajero que
+descubre una ruta de empresa no la usa desde su app. El panel web ya impedía entrar a `/admin` sin
+rol (`requirePlatformStaff`) y a `/portal/organizations/:id` sin ser miembro (la API responde 404);
+esto cierra el mismo camino por el lado de la API.
+
+**Compromisos.** La misma persona que es staff necesita iniciar sesión en el panel web para
+administrar (no desde las apps). Las rutas de datos propios (`/me/*`, reservas, taxis del pasajero,
+viajes del conductor) siguen abiertas a cualquier app: allí manda quién es el usuario, no la app.
+Las acciones de servidor del panel no repiten el permiso; lo exige la API en cada llamada.

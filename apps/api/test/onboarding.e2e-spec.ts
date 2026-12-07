@@ -107,7 +107,7 @@ describe.runIf(expectDatabase)('Driver applications / KYC (e2e)', () => {
     const res = (
       await http()
         .post('/api/v1/auth/otp/verify')
-        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'transport' })
+        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'web' })
         .expect(200)
     ).body as AuthResponse;
     return { auth: `Bearer ${res.tokens.accessToken}`, user: res.user };

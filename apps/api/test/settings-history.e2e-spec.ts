@@ -43,7 +43,7 @@ describe.runIf(expectDatabase)('Settings history (e2e)', () => {
           password: 'una frase larga de prueba',
           firstName: 'Persona',
           lastName: 'Prueba',
-          client: 'transport',
+          client: 'web',
           acceptTerms: true,
         })
         .expect(201)
