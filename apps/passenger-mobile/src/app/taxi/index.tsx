@@ -27,6 +27,7 @@ import { PendingFeesBanner } from '@/components/pending-fees';
 import { TerminalAvailabilityNote } from '@/components/terminal-availability';
 import { useT } from '@/i18n/use-t';
 import { isOpenRide, ridePlace } from '@/lib/taxi';
+import { useOlder } from '@/lib/use-older';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 import { useSellingZones } from '@/lib/zones';
 
@@ -51,6 +52,7 @@ export default function RequestTaxiScreen() {
   const terminals = useApi<TaxiTerminal[]>('/taxi/terminals', { auth: false });
   const rides = useApi<TaxiRide[]>('/me/taxi-rides');
   useRefreshOnFocus(rides.reload);
+  const history = useOlder<TaxiRide>('/me/taxi-rides', rides.data, 20, (r) => r.requestedAt);
   const [terminalId, setTerminalId] = useState<string | null>(null);
   const [direction, setDirection] = useState<TaxiDirection>('from_terminal');
   const [address, setAddress] = useState('');
@@ -197,9 +199,8 @@ export default function RequestTaxiScreen() {
       {rides.data?.some((r) => !isOpenRide(r)) ? (
         <>
           <Subheading>{t.taxi.previous}</Subheading>
-          {rides.data
+          {history.items
             .filter((r) => !isOpenRide(r))
-            .slice(0, 5)
             .map((ride) => (
               <Pressable
                 key={ride.id}
@@ -214,6 +215,15 @@ export default function RequestTaxiScreen() {
                 </Card>
               </Pressable>
             ))}
+          {history.error ? <Banner tone="error">{history.error}</Banner> : null}
+          {history.canLoadMore ? (
+            <Button
+              variant="secondary"
+              title={t.bookings.older}
+              loading={history.loading}
+              onPress={() => void history.loadMore()}
+            />
+          ) : null}
         </>
       ) : null}
     </Screen>

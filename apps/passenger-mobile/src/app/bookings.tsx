@@ -7,16 +7,16 @@ import {
   Row,
   Screen,
   useApi,
-  useAuth,
   useColors,
   useCurrentUser,
 } from '@vtp/mobile-core';
 import { localTime, longDate, type Booking } from '@vtp/shared-types';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, Text } from 'react-native';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
+import { useOlder } from '@/lib/use-older';
 import { saveBookings, useSavedTickets } from '@/lib/saved-tickets-store';
 import { useSellingZones } from '@/lib/zones';
 
@@ -26,36 +26,11 @@ export default function MyBookings() {
   const user = useCurrentUser();
   const bookings = useApi<Booking[]>('/me/bookings');
   const saved = useSavedTickets();
-  // Older pages: the API returns the newest 50; each tap asks for the 50 before the last one shown.
-  const { api } = useAuth();
-  const [older, setOlder] = useState<Booking[]>([]);
-  const [exhausted, setExhausted] = useState(false);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const [olderError, setOlderError] = useState<string | null>(null);
-  const first = bookings.data ?? [];
-  const all = [...first, ...older];
-  const showOlder = !exhausted && first.length >= 50;
-  async function loadOlder() {
-    const last = all.at(-1);
-    if (!last) return;
-    setLoadingOlder(true);
-    setOlderError(null);
-    try {
-      const page = await api.request<Booking[]>(
-        `/me/bookings?before=${encodeURIComponent(last.createdAt)}`,
-      );
-      setOlder((current) => [...current, ...page]);
-      if (page.length < 50) setExhausted(true);
-    } catch (error) {
-      setOlderError(error instanceof Error ? error.message : String(error));
-    } finally {
-      setLoadingOlder(false);
-    }
-  }
   // Each list loaded with signal refreshes the tickets kept on the phone.
   useEffect(() => {
     if (bookings.data) saveBookings(user.id, bookings.data);
   }, [bookings.data, user.id]);
+  const history = useOlder<Booking>('/me/bookings', bookings.data, 50, (b) => b.createdAt);
   // Trip packs live next to the trips, not in a tab of their own; only where a zone sells.
   const zones = useSellingZones();
   return (
@@ -64,8 +39,7 @@ export default function MyBookings() {
         <RefreshControl
           refreshing={bookings.loading}
           onRefresh={() => {
-            setOlder([]);
-            setExhausted(false);
+            history.reset();
             void bookings.reload();
           }}
         />
@@ -90,7 +64,7 @@ export default function MyBookings() {
       ) : null}
       {bookings.loading && !bookings.data ? <ActivityIndicator color={colors.text} /> : null}
       {bookings.data?.length === 0 ? <Body muted>{t.bookings.none}</Body> : null}
-      {all.map((booking) => (
+      {history.items.map((booking) => (
         <Pressable
           key={booking.id}
           accessibilityRole="button"
@@ -114,13 +88,13 @@ export default function MyBookings() {
           </Card>
         </Pressable>
       ))}
-      {olderError ? <Banner tone="error">{olderError}</Banner> : null}
-      {showOlder ? (
+      {history.error ? <Banner tone="error">{history.error}</Banner> : null}
+      {history.canLoadMore ? (
         <Button
           variant="secondary"
           title={t.bookings.older}
-          loading={loadingOlder}
-          onPress={() => void loadOlder()}
+          loading={history.loading}
+          onPress={() => void history.loadMore()}
         />
       ) : null}
     </Screen>

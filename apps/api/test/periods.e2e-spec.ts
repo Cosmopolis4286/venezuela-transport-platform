@@ -98,6 +98,8 @@ describe.runIf(expectDatabase)('Periods and filters (e2e)', () => {
       [a, `/api/v1/admin/fiscal/books/purchases?month=abcd-ef`, 'purchases book: garbage month'],
       [o, `/api/v1/me/bookings?before=ayer`, 'my bookings: bad cursor'],
       [o, `/api/v1/me/bookings?limit=0`, 'my bookings: limit 0'],
+      [o, `${org}/payouts?before=ayer`, 'payouts: bad cursor'],
+      [o, `/api/v1/me/trip-packs?limit=0`, 'trip packs: limit 0'],
       [o, `/api/v1/me/taxi-rides?limit=1000`, 'my rides: limit too big'],
       [
         o,
@@ -114,8 +116,9 @@ describe.runIf(expectDatabase)('Periods and filters (e2e)', () => {
 
     // A valid cursor and page size are accepted (the lists are empty for a new user).
     const before = encodeURIComponent(new Date().toISOString());
-    for (const path of ['me/bookings', 'me/taxi-rides']) {
+    for (const path of ['me/bookings', 'me/taxi-rides', 'me/trip-packs']) {
       await get(o, `/api/v1/${path}?limit=5&before=${before}`).expect(200);
     }
+    await get(o, `${org}/payouts?limit=5&before=${before}`).expect(200);
   });
 });
