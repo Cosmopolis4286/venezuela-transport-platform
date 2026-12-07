@@ -146,7 +146,7 @@ export class AdminSettlementsController {
     );
   }
 
-  /** Commission and refund changes waiting for their date (ADR-067). */
+  /** Commission and refund changes waiting for their date (ADR-068). */
   @Get('scheduled-settings')
   scheduled(): Promise<ScheduledSetting[]> {
     return this.scheduledSettings.list();

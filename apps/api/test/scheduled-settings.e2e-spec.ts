@@ -18,7 +18,7 @@ import { users } from '../src/modules/identity/identity.schema.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 
-/** Commission and refund changes set to start later (ADR-067). */
+/** Commission and refund changes set to start later (ADR-068). */
 describe.runIf(expectDatabase)('Scheduled settings (e2e)', () => {
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());

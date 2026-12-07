@@ -13,19 +13,28 @@ pull request.
 
 ### Agregado
 
-- **Cambios programados de comisión y reembolsos** (ADR-067, migración `0062`): el cargo por
+- **Cambios programados de comisión y reembolsos** (ADR-068, migración `0062`): el cargo por
   servicio y los tramos de reembolso de la política general, y la comisión y los tramos de una
   empresa, pueden dejarse para que rijan solos desde una fecha (de 5 minutos a un año), verse junto
   a lo que rige hoy y cancelarse antes. Al llegar la fecha se aplican, con su línea del historial,
   antes de que se lea la política y por un barrido cada 5 minutos. `GET`/`POST
 /admin/scheduled-settings` y `DELETE /admin/scheduled-settings/:id`; en **Liquidaciones** y en la
   página de cada empresa.
+- **Archivos sin señal cifrados** (ADR-067): boletos guardados, listas de abordaje, respuestas
+  guardadas y cola de envíos de las dos apps se escriben con AES-256-GCM y una llave del almacén
+  seguro del teléfono. Los archivos antiguos se leen y se vuelven a guardar cifrados. Requiere un
+  APK nuevo (`expo-crypto`).
 - **Historial de comisiones y reembolsos** (ADR-066, migración `0061`): cada cambio del cargo por
   servicio, los reembolsos, la cancelación de taxis y motos, la comisión de independientes, quién
   cobra y los paquetes de una empresa queda con valor anterior y nuevo, quién, motivo opcional y
   desde cuándo rige. `GET /admin/settings-history` y la página **Liquidaciones → Historial de
   cambios**; los formularios tienen el campo «Motivo». La migración carga el valor vigente como
   primera línea.
+- **Revisión de las apps móviles** ([documento](docs/analisis/auditoria-apps-2026-12.md)): cerrar
+  sesión en la app de transportistas borra las listas de abordaje y la cola de envíos (avisa si hay
+  trabajo sin enviar); el token de avisos se retira al cerrar sesión aunque la app se haya
+  reiniciado; las compilaciones de producción exigen `https://`; y el permiso de ubicación de
+  pasajeros dice también que se usa para sugerir la parada más cercana.
 - **Más historial en la app y el portal**: `GET /me/trip-packs` (50) y los pagos a empresas
   (`GET /organizations/:id/payouts` y `/admin/organizations/:id/payouts`, 100) ya no son ilimitados:
   aceptan `before` y `limit`. Los pagos tienen el enlace «Ver pagos anteriores» en el portal y en

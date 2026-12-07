@@ -215,7 +215,7 @@ const SCHEDULE_RULES = {
 
 /**
  * Schedules the commission and/or the refund tiers filled in the form to start at `effectiveFrom`
- * (Venezuelan time, ADR-067). With `organizationId` they are that operator's own; without, the
+ * (Venezuelan time, ADR-068). With `organizationId` they are that operator's own; without, the
  * platform's.
  */
 export async function scheduleSettings(_: FormState, form: FormData): Promise<FormState> {

@@ -8,7 +8,7 @@ import { formatDateTime } from '@/lib/labels';
 import { describeSettingValue, SETTING_LABELS } from '@/lib/setting-history';
 import { cancelScheduledSetting, scheduleSettings } from './actions';
 
-/** Changes waiting for their date, with what applies now beside what will (ADR-067). */
+/** Changes waiting for their date, with what applies now beside what will (ADR-068). */
 export function ScheduledList({ items }: { items: ScheduledSetting[] }) {
   if (items.length === 0) {
     return <p className="text-sm text-muted-foreground">No hay cambios programados.</p>;

@@ -103,7 +103,7 @@ export async function policyFor(
     acceptsTripPacks: boolean;
   }
 > {
-  // A change scheduled for a date that has come applies before anything is priced (ADR-067).
+  // A change scheduled for a date that has come applies before anything is priced (ADR-068).
   await applyDueSettings(db);
   const [platform] = await db.select().from(platformSettings).where(eq(platformSettings.id, 1));
   if (!platform) throw new Error('platform_settings has no row: run the migrations');

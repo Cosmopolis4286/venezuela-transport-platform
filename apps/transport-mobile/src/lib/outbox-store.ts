@@ -1,4 +1,4 @@
-import { ApiError, userMessage, type ApiClient } from '@vtp/mobile-core';
+import { ApiError, openText, sealText, userMessage, type ApiClient } from '@vtp/mobile-core';
 import { File, Paths } from 'expo-file-system';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
@@ -28,7 +28,8 @@ function read(): Outbox {
   if (cache) return cache;
   try {
     const f = file();
-    cache = f.exists ? (JSON.parse(f.textSync()) as Outbox) : EMPTY_OUTBOX;
+    const text = f.exists ? openText(f.textSync()) : null;
+    cache = text ? (JSON.parse(text) as Outbox) : EMPTY_OUTBOX;
   } catch {
     cache = EMPTY_OUTBOX;
   }
@@ -43,7 +44,7 @@ function update(change: (outbox: Outbox) => Outbox): void {
   try {
     const f = file();
     if (!f.exists) f.create();
-    f.write(JSON.stringify(next));
+    f.write(sealText(JSON.stringify(next)));
   } catch {
     // Kept in memory; written again with the next change.
   }
@@ -112,4 +113,21 @@ export function useSendPending(api: ApiClient, userId: string | null): void {
       subscription.remove();
     };
   }, [api, userId]);
+}
+
+/** Work still waiting for signal (cash sales, departures, arrivals). */
+export function outboxPendingCount(): number {
+  return read().pending.length;
+}
+
+/** Deletes everything kept for sending: on signing out, it has passengers' data. */
+export function clearOutbox(): void {
+  cache = EMPTY_OUTBOX;
+  listeners.forEach((notify) => notify());
+  try {
+    const f = file();
+    if (f.exists) f.delete();
+  } catch {
+    // Overwritten with the next change.
+  }
 }

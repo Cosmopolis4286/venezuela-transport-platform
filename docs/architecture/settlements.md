@@ -76,7 +76,7 @@ cuándo rige), en la misma transacción que el cambio. Guardar los mismos valore
 tres `PUT` (`settlement-policy`, `organizations/:id/policy`, `independent-commission`) aceptan un
 `reason`. Las reservas ya pagadas no cambian: guardan su propia comisión.
 
-### Cambios programados (ADR-067)
+### Cambios programados (ADR-068)
 
 `POST /admin/scheduled-settings` deja un cambio para una fecha (`key`: `commission_rate`,
 `refund_tiers` o `suburban_refund_tiers`; con `organizationId` es el valor propio de la empresa y
@@ -196,7 +196,7 @@ lo pagado de lo ganado.
 | `GET /admin/organizations/:id/payouts`                           | Administrador    |
 | `GET /admin/settlement-policy`, `PUT /admin/settlement-policy`   | Administrador    |
 | `GET /admin/settings-history` (ADR-066)                          | Administrador    |
-| `GET`/`POST /admin/scheduled-settings`, `DELETE …/:id` (ADR-067) | Administrador    |
+| `GET`/`POST /admin/scheduled-settings`, `DELETE …/:id` (ADR-068) | Administrador    |
 | `PUT /admin/organizations/:id/policy`                            | Administrador    |
 | `GET /me/bookings/:id/cancellation`                              | El pasajero      |
 | `POST /me/bookings/:id/cancel`                                   | El pasajero      |

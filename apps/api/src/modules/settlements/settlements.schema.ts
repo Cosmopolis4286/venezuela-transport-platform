@@ -252,7 +252,7 @@ export const settingsChanges = pgTable(
 );
 
 /**
- * A commission or refund change set to start later (ADR-067). It is applied by
+ * A commission or refund change set to start later (ADR-068). It is applied by
  * `applyDueSettings` the first time anything needs the policy after `effectiveFrom` (and by a
  * periodic job), which writes the new value, a `settings_changes` line, and marks it `appliedAt`.
  */

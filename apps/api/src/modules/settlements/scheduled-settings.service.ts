@@ -30,7 +30,7 @@ const SWEEP_EVERY_MS = 5 * 60_000;
 const fullName = sql<string>`trim(coalesce(${users.firstName}, '') || ' ' || coalesce(${users.lastName}, ''))`;
 
 /**
- * Commission and refund changes set to start on a date (ADR-067). The readers of the policy apply
+ * Commission and refund changes set to start on a date (ADR-068). The readers of the policy apply
  * what is due before they price anything; this service creates, lists and cancels them, and a
  * periodic sweep applies them even when nobody is buying, so the history and the screens catch up.
  */

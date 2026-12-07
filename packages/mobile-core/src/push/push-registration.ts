@@ -1,12 +1,38 @@
 import type { PushApp, RegisterPushDeviceRequest } from '@vtp/shared-types';
 import Constants from 'expo-constants';
+import * as SecureStore from 'expo-secure-store';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import type { ApiClient } from '../api/client';
 import { currentLocale } from '../i18n/active-locale';
 
-/** The token this device registered for the signed-in person, to remove it on sign-out. */
+/**
+ * The token this device registered for the signed-in person, to remove it on sign-out. Also kept in
+ * the secure store: after the app restarts the memory is gone, and the person's notices must not
+ * keep arriving on a phone that signed out.
+ */
 let registeredToken: string | null = null;
+const TOKEN_KEY = 'vtp.push-token';
+
+async function rememberToken(token: string | null): Promise<void> {
+  registeredToken = token;
+  if (Platform.OS === 'web') return;
+  try {
+    if (token) await SecureStore.setItemAsync(TOKEN_KEY, token);
+    else await SecureStore.deleteItemAsync(TOKEN_KEY);
+  } catch {
+    // Without the secure store it still works while the app stays open.
+  }
+}
+
+async function storedToken(): Promise<string | null> {
+  if (registeredToken || Platform.OS === 'web') return registeredToken;
+  try {
+    return await SecureStore.getItemAsync(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
 
 type NotificationsModule = typeof import('expo-notifications');
 
@@ -66,7 +92,7 @@ export async function registerForPush(api: ApiClient, app: PushApp): Promise<voi
       locale: currentLocale(),
     };
     await api.request('/me/push-devices', { body });
-    registeredToken = token;
+    await rememberToken(token);
   } catch {
     // Permissions denied, no Play Services, offline…: e-mail still works.
   }
@@ -74,8 +100,8 @@ export async function registerForPush(api: ApiClient, app: PushApp): Promise<voi
 
 /** Removes this device from the person's notices; called before signing out. */
 export async function unregisterFromPush(api: ApiClient): Promise<void> {
-  const token = registeredToken;
-  registeredToken = null;
+  const token = await storedToken();
+  await rememberToken(null);
   if (!token) return;
   await api
     .request('/me/push-devices', { method: 'DELETE', body: { token } })

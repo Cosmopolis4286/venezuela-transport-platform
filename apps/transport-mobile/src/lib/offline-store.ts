@@ -1,6 +1,6 @@
-import type { ApiClient } from '@vtp/mobile-core';
+import { openText, sealText, type ApiClient } from '@vtp/mobile-core';
 import type { OfflineBoardingOutcome, OfflineTicketList } from '@vtp/shared-types';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { EMPTY_OFFLINE, withList, withoutSent, type OfflineTickets } from './offline-tickets';
@@ -25,7 +25,8 @@ function read(organizationId: string): OfflineTickets {
   try {
     const file = fileOf(organizationId);
     if (file.exists) {
-      saved = JSON.parse(file.textSync()) as OfflineTickets;
+      const text = openText(file.textSync());
+      saved = text ? (JSON.parse(text) as OfflineTickets) : EMPTY_OFFLINE;
       const old = saved.list && Date.now() - Date.parse(saved.list.generatedAt) > KEEP_MS;
       if (old && !saved.pending.length) {
         file.delete();
@@ -50,7 +51,7 @@ export function updateOffline(
   try {
     const file = fileOf(organizationId);
     if (!file.exists) file.create();
-    file.write(JSON.stringify(next));
+    file.write(sealText(JSON.stringify(next)));
   } catch {
     // Kept in memory; written again with the next change.
   }
@@ -125,4 +126,44 @@ export function useOfflineSync(
     };
   }, [api, organizationId]);
   return { syncing: busy };
+}
+
+const savedFiles = (): File[] => {
+  try {
+    return new Directory(Paths.document)
+      .list()
+      .filter(
+        (entry): entry is File =>
+          entry instanceof File && entry.name.startsWith('offline-tickets-'),
+      );
+  } catch {
+    return [];
+  }
+};
+
+/** Boardings made without signal and not sent yet, in every line's file. */
+export function offlinePendingCount(): number {
+  let total = 0;
+  for (const file of savedFiles()) {
+    try {
+      const text = openText(file.textSync());
+      if (text) total += (JSON.parse(text) as OfflineTickets).pending.length;
+    } catch {
+      // An unreadable file has nothing that can be sent.
+    }
+  }
+  return total;
+}
+
+/** Deletes every line's saved tickets (PINs and passengers' names): on signing out. */
+export function clearAllOffline(): void {
+  cache.clear();
+  for (const file of savedFiles()) {
+    try {
+      file.delete();
+    } catch {
+      // Deleted on the next start by the age rule.
+    }
+  }
+  listeners.forEach((set) => set.forEach((notify) => notify()));
 }

@@ -436,7 +436,7 @@ export interface SettingChange {
   createdAt: string;
 }
 
-/** Settings that can be scheduled to start later (ADR-067). */
+/** Settings that can be scheduled to start later (ADR-068). */
 export const SCHEDULABLE_SETTING_KEYS = [
   'commission_rate',
   'refund_tiers',
