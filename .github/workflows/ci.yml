@@ -1,5 +1,5 @@
 # CI on GitHub-hosted runners: free and without minute limits while the repository is public.
-# Same jobs and images as .circleci/config.yml. Every job starts on a fresh virtual machine, so
+# The only CI of the project (ADR-070). Every job starts on a fresh virtual machine, so
 # pull requests from forks are safe to build (their token is read-only and they get no secrets).
 name: CI
 

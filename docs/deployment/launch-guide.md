@@ -142,7 +142,7 @@ pasa la app de prueba cerrada a producción en Google Play y anuncia la web.
 
 ## Antes de cada despliegue
 
-- CI verde en `main` (GitHub Actions y CircleCI).
+- CI verde en `main` (GitHub Actions).
 - Copia de seguridad del día.
 - `deploy.sh` corre las migraciones antes de cambiar los servicios; si algo falla, vuelve a la
   imagen anterior ([volver atrás](vps-preparation.md#8-volver-atrás)).

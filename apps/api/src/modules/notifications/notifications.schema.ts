@@ -18,7 +18,7 @@ export const pushDevices = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     // The session that registered it: when that session is revoked (sign-out, password reset,
-    // reissued code) the device stops getting this person's notices (ADR-070).
+    // reissued code) the device stops getting this person's notices (ADR-071).
     sessionId: uuid().references(() => sessions.id, { onDelete: 'cascade' }),
     token: text().notNull(),
     app: pushApp().notNull(),

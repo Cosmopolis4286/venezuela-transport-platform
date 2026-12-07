@@ -131,8 +131,8 @@ Reinicia Metro con `--clear` después de cambiar estos valores.
 
 ## CI
 
-CircleCI y el runner propio definen en su configuración (`.circleci/config.yml`,
+GitHub Actions define en su configuración (`.github/workflows/ci.yml`,
 `.github/workflows/self-hosted-ci.yml`) URLs públicas de ejemplo y credenciales de base de datos
-desechables. No son secretos. Los secretos reales de despliegue irán en los **contexts** de
-CircleCI o en los secretos de entorno de GitHub (restringidos al trabajo de despliegue), nunca en
+desechables. No son secretos. Los secretos reales de despliegue irán en los secretos de
+entorno de GitHub (restringidos al trabajo de despliegue), nunca en
 los archivos de configuración.
