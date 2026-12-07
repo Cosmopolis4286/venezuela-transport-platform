@@ -41,6 +41,7 @@ const SECTIONS: [href: string, label: string, permission: PlatformPermission][] 
   ['/admin/fiscal', 'Facturación', 'finance.manage'],
   ['/admin/trip-packs', 'Paquetes', 'products.manage'],
   ['/admin/independents', 'Independientes', 'independents.manage'],
+  ['/admin/independent-codes', 'Sin correo', 'applications.review'],
   ['/admin/metrics', 'Métricas', 'metrics.view'],
 ];
 

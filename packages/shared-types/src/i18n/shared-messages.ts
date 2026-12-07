@@ -133,6 +133,13 @@ const es: SharedMessages = {
     TAXI_NO_FARE: 'Tu línea no tiene tarifa para ese tramo en ese vehículo.',
     STOPS_OUTSIDE_ZONE: 'Las dos paradas deben ser de la misma zona.',
     APPLICATION_OPEN: 'Ya tienes una solicitud abierta.',
+    APPLICATION_DUPLICATE:
+      'Ya hay una solicitud con esa cédula o esa placa. Si es tuya, entra con tu cuenta.',
+    APPLICATION_COOLDOWN:
+      'Tu última solicitud fue rechazada hace poco. Podrás enviar otra pasados 7 días.',
+    APPLICATION_LIMIT:
+      'Ya enviaste 3 solicitudes rechazadas. Escríbenos a soporte para revisar tu caso.',
+    ACCESS_CODE_PENDING: 'Esa cédula ya tiene un código sin usar. Anúlalo o espera a que venza.',
     APPLICATION_UNDER_REVIEW: 'Tu solicitud está en revisión y no se puede cambiar ahora.',
     APPLICATION_WRONG_STATUS: 'La solicitud no está esperando revisión.',
     STOP_NAME_TAKEN: 'Ya existe una parada con ese nombre en esa ciudad.',
@@ -332,6 +339,14 @@ const en: SharedMessages = {
     TAXI_NO_FARE: 'Your line has no fare for that stretch and vehicle.',
     STOPS_OUTSIDE_ZONE: 'Both stops must belong to the same zone.',
     APPLICATION_OPEN: 'You already have an open application.',
+    APPLICATION_DUPLICATE:
+      'There is already an application with that ID number or plate. If it is yours, sign in with your account.',
+    APPLICATION_COOLDOWN:
+      'Your last application was rejected recently. You can send another after 7 days.',
+    APPLICATION_LIMIT:
+      'You already sent 3 rejected applications. Contact support to review your case.',
+    ACCESS_CODE_PENDING:
+      'That ID number already has an unused code. Revoke it or wait for it to expire.',
     APPLICATION_UNDER_REVIEW: 'Your application is under review and cannot be changed now.',
     APPLICATION_WRONG_STATUS: 'The application is not waiting for review.',
     STOP_NAME_TAKEN: 'A stop with that name already exists in that city.',
@@ -528,6 +543,13 @@ const ptBR: SharedMessages = {
     TAXI_NO_FARE: 'Sua linha não tem tarifa para esse trecho nesse veículo.',
     STOPS_OUTSIDE_ZONE: 'As duas paradas devem ser da mesma zona.',
     APPLICATION_OPEN: 'Você já tem uma solicitação aberta.',
+    APPLICATION_DUPLICATE:
+      'Já existe uma solicitação com esse documento ou essa placa. Se for sua, entre com sua conta.',
+    APPLICATION_COOLDOWN:
+      'Sua última solicitação foi rejeitada há pouco. Você poderá enviar outra após 7 dias.',
+    APPLICATION_LIMIT:
+      'Você já enviou 3 solicitações rejeitadas. Fale com o suporte para revisar seu caso.',
+    ACCESS_CODE_PENDING: 'Esse documento já tem um código sem uso. Anule-o ou espere vencer.',
     APPLICATION_UNDER_REVIEW: 'Sua solicitação está em análise e não pode ser alterada agora.',
     APPLICATION_WRONG_STATUS: 'A solicitação não está aguardando análise.',
     STOP_NAME_TAKEN: 'Já existe uma parada com esse nome nessa cidade.',

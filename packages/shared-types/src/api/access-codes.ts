@@ -4,6 +4,9 @@
  * the phone. A lost phone gets a new code for the same account.
  */
 
+import type { IdentityDocumentType } from './onboarding.js';
+import type { OnDemandMode } from './taxi.js';
+
 /** Letters and digits without look-alikes (no I, O, 0, 1): easy to read out and to type. */
 export const ACCESS_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const ACCESS_CODE_LENGTH = 8;
@@ -52,6 +55,28 @@ export interface UseAccessCodeRequest {
   client: 'transport';
   /** The screen showed that using the code accepts the Terms and Privacy Policy. */
   acceptTerms: true;
+}
+
+/**
+ * `POST /admin/independent-access-codes` (`applications.review`): staff create the account of an
+ * independent driver who has no e-mail, with a one-use code (ADR-065). The driver enters the code,
+ * accepts the terms and fills in the usual application with the staff member beside them.
+ */
+export interface CreateIndependentAccessCodeRequest {
+  firstName: string;
+  lastName: string;
+  mode: OnDemandMode;
+  documentType: IdentityDocumentType;
+  documentNumber: string;
+}
+
+export interface IndependentAccessCode extends AccessCode {
+  mode: OnDemandMode;
+}
+
+export interface CreatedIndependentAccessCode extends IndependentAccessCode {
+  /** Shown once. */
+  code: string;
 }
 
 /** The code as typed (spaces and dashes ignored, any case), or null if it cannot be one. */

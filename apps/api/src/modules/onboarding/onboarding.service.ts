@@ -18,8 +18,10 @@ import {
   type OnDemandMode,
   type ProviderApplication,
   type ReviewApplicationRequest,
+  APPLICATION_MAX_REJECTIONS,
+  APPLICATION_RETRY_DAYS,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
@@ -102,6 +104,8 @@ export class OnboardingService {
   ): Promise<ProviderApplication> {
     assertNotGuest(auth);
     const values = await this.validated(input);
+    await this.assertMayApply(auth.user.id);
+    await this.assertNotDuplicate(auth.user.id, values);
     const [row] = await this.database.db
       .insert(applications)
       .values({ ...values, userId: auth.user.id })
@@ -129,6 +133,7 @@ export class OnboardingService {
       ...(await this.toInput(current)),
       ...input,
     } as ApplicationInput);
+    await this.assertNotDuplicate(auth.user.id, values);
     const [row] = await this.database.db
       .update(applications)
       .set(values)
@@ -769,6 +774,72 @@ export class OnboardingService {
   }
 
   // ── Internals ───────────────────────────────────────────────────────────
+
+  /**
+   * Against spam and retyping (ADR-065): after a rejection the same person waits
+   * `APPLICATION_RETRY_DAYS` before applying again, and after `APPLICATION_MAX_REJECTIONS`
+   * rejections only support reopens the door.
+   */
+  private async assertMayApply(userId: string): Promise<void> {
+    const rejected = await this.database.db
+      .select({ reviewedAt: applications.reviewedAt })
+      .from(applications)
+      .where(and(eq(applications.userId, userId), eq(applications.status, 'rejected')))
+      .orderBy(desc(applications.reviewedAt));
+    if (rejected.length >= APPLICATION_MAX_REJECTIONS) {
+      throw ApiException.conflict('Too many rejected applications', 'APPLICATION_LIMIT');
+    }
+    const last = rejected[0]?.reviewedAt;
+    if (last && Date.now() - +last < APPLICATION_RETRY_DAYS * 24 * 3_600_000) {
+      throw ApiException.conflict(
+        'A rejected application must wait to be sent again',
+        'APPLICATION_COOLDOWN',
+      );
+    }
+  }
+
+  /**
+   * One open application per ID document and per plate, whoever the account; an approved one for
+   * the same line also counts, so a second account cannot repeat an approved driver.
+   */
+  private async assertNotDuplicate(
+    userId: string,
+    values: {
+      documentType: string;
+      documentNumber: string;
+      organizationId: string | null;
+      vehicle: { plate: string } | null;
+    },
+  ): Promise<void> {
+    const open = inArray(applications.status, ['draft', 'submitted', 'changes_requested']);
+    const sameDocument = and(
+      eq(applications.documentType, values.documentType as ApplicationRow['documentType']),
+      eq(applications.documentNumber, values.documentNumber),
+    );
+    const samePlate = values.vehicle
+      ? sql`${applications.vehicle}->>'plate' = ${values.vehicle.plate}`
+      : sql`false`;
+    const approvedHere = and(
+      eq(applications.status, 'approved'),
+      values.organizationId ? eq(applications.organizationId, values.organizationId) : sql`false`,
+    );
+    const [duplicate] = await this.database.db
+      .select({ id: applications.id })
+      .from(applications)
+      .where(
+        and(
+          ne(applications.userId, userId),
+          sql`((${open} and (${sameDocument} or ${samePlate})) or (${approvedHere} and ${sameDocument}))`,
+        ),
+      )
+      .limit(1);
+    if (duplicate) {
+      throw ApiException.conflict(
+        'There is already an application for this person or plate',
+        'APPLICATION_DUPLICATE',
+      );
+    }
+  }
 
   private async validated(input: ApplicationInput) {
     const documentNumber = normalizeDocumentNumber(input.documentType, input.documentNumber);

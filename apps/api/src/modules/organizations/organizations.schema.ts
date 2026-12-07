@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   pgEnum,
   pgTable,
@@ -133,6 +134,11 @@ export const accessCodes = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: 'cascade' }),
     userId: uuid().references(() => users.id, { onDelete: 'cascade' }),
+    /** `independent`: made by platform staff for a driver without e-mail (ADR-065). */
+    kind: text().notNull().default('driver'),
+    /** Independent codes only, until used: to refuse a second code for the same person. */
+    documentType: text(),
+    documentNumber: text(),
     firstName: text().notNull(),
     lastName: text().notNull(),
     codeHash: text().notNull(),
@@ -145,6 +151,7 @@ export const accessCodes = pgTable(
   (t) => [
     uniqueIndex('access_codes_hash_key').on(t.codeHash),
     index('access_codes_organization_idx').on(t.organizationId, t.createdAt),
+    check('access_codes_kind_check', sql`${t.kind} in ('driver', 'independent')`),
   ],
 );
 

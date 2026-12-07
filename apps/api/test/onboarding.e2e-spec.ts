@@ -15,6 +15,7 @@ import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { vehicleDocuments, vehicles } from '../src/modules/fleet/fleet.schema.js';
+import { applications } from '../src/modules/onboarding/onboarding.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
@@ -42,9 +43,12 @@ const nextYear = `${new Date().getFullYear() + 1}-12-31`;
 
 /** Plates are unique within a line, and every test shares the platform's line. */
 const plate = `AB${randomInt(100, 999)}CD`;
+const letter = () => String.fromCharCode(65 + randomInt(26));
+/** Only one open application can have a plate (ADR-065): every other test gets its own. */
+const freshPlate = () => `${letter()}${letter()}${randomInt(100, 999)}${letter()}${letter()}`;
 
 /** An independent driver's application (ADR-039): no role or company, only their vehicle. */
-const driverApplication = (mode: 'car' | 'motorcycle' = 'car') => ({
+const driverApplication = (mode: 'car' | 'motorcycle' = 'car', own = freshPlate()) => ({
   mode,
   firstName: 'José',
   lastName: 'Rodríguez',
@@ -54,7 +58,7 @@ const driverApplication = (mode: 'car' | 'motorcycle' = 'car') => ({
   state: 'Lara',
   city: 'Barquisimeto',
   vehicle: {
-    plate: `${plate.slice(0, 2).toLowerCase()} ${plate.slice(2, 5)} ${plate.slice(5)}`,
+    plate: `${own.slice(0, 2).toLowerCase()} ${own.slice(2, 5)} ${own.slice(5)}`,
     make: 'Toyota',
     model: 'Corolla',
     year: 2015,
@@ -168,7 +172,7 @@ describe.runIf(expectDatabase)('Driver applications / KYC (e2e)', () => {
       await http()
         .post('/api/v1/me/application')
         .set('Authorization', driver.auth)
-        .send(driverApplication())
+        .send(driverApplication('car', plate))
         .expect(201)
     ).body as ProviderApplication;
     // The driver never chose a company: the platform's taxi line was picked from the vehicle.
@@ -190,7 +194,7 @@ describe.runIf(expectDatabase)('Driver applications / KYC (e2e)', () => {
     await http()
       .post('/api/v1/me/application')
       .set('Authorization', driver.auth)
-      .send(driverApplication())
+      .send(driverApplication('car', plate))
       .expect(409);
     await http()
       .post('/api/v1/me/application/submit')
@@ -454,6 +458,21 @@ describe.runIf(expectDatabase)('Driver applications / KYC (e2e)', () => {
       await http().get('/api/v1/me/application').set('Authorization', person.auth).expect(200)
     ).body;
     expect(latest.status).toBe('rejected');
+    // Starting over has to wait a week (ADR-065): same day, no; after a week, yes.
+    expect(
+      (
+        await http()
+          .post('/api/v1/me/application')
+          .set('Authorization', person.auth)
+          .send(driverApplication('car'))
+          .expect(409)
+      ).body.error.reason,
+    ).toBe('APPLICATION_COOLDOWN');
+    await app
+      .get(DatabaseService)
+      .db.update(applications)
+      .set({ reviewedAt: new Date(Date.now() - 8 * 24 * 3_600_000) })
+      .where(eq(applications.userId, person.user.id));
     await http()
       .post('/api/v1/me/application')
       .set('Authorization', person.auth)

@@ -11,9 +11,12 @@ import {
   type AccessCodeStatus,
   type AuthResponse,
   type CreateAccessCodeRequest,
+  type CreateIndependentAccessCodeRequest,
   type CreatedAccessCode,
+  type CreatedIndependentAccessCode,
+  type IndependentAccessCode,
 } from '@vtp/shared-types';
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -22,6 +25,8 @@ import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { SessionsService } from '../identity/sessions.service.js';
 import { UsersService } from '../identity/users.service.js';
+import { applications } from '../onboarding/onboarding.schema.js';
+import { normalizeDocumentNumber } from '../onboarding/validation.js';
 import type { OrganizationAccess } from './organization-access.js';
 import { OrganizationsService } from './organizations.service.js';
 import {
@@ -84,7 +89,7 @@ export class AccessCodesService {
     const rows = await this.database.db
       .select()
       .from(accessCodes)
-      .where(eq(accessCodes.organizationId, organizationId))
+      .where(and(eq(accessCodes.organizationId, organizationId), eq(accessCodes.kind, 'driver')))
       .orderBy(desc(accessCodes.createdAt))
       .limit(100);
     return rows.map(view);
@@ -181,6 +186,143 @@ export class AccessCodesService {
     });
   }
 
+  // ── Independent drivers without e-mail (ADR-065) ───────────────────────────
+
+  private independentView(row: AccessCodeRow, type: string): IndependentAccessCode {
+    return { ...view(row), mode: type === 'moto_line' ? 'motorcycle' : 'car' };
+  }
+
+  /** Platform staff make the account of an independent driver who has no e-mail. */
+  async createIndependent(
+    input: CreateIndependentAccessCodeRequest,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<CreatedIndependentAccessCode> {
+    const documentNumber = normalizeDocumentNumber(input.documentType, input.documentNumber);
+    if (!documentNumber) {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        'Enter a valid identity document number',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const [line] = await this.database.db
+      .select({ id: organizations.id, type: organizations.type })
+      .from(organizations)
+      .where(
+        and(
+          eq(organizations.operatedByPlatform, true),
+          eq(organizations.status, 'active'),
+          eq(organizations.type, input.mode === 'motorcycle' ? 'moto_line' : 'taxi_line'),
+        ),
+      )
+      .orderBy(asc(organizations.createdAt))
+      .limit(1);
+    if (!line) {
+      throw ApiException.conflict(
+        'The platform is not taking independent drivers with this vehicle yet',
+        'INDEPENDENTS_NOT_AVAILABLE',
+      );
+    }
+    // The same person cannot have two applications or two codes.
+    const [existing] = await this.database.db
+      .select({ id: applications.id })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.documentType, input.documentType),
+          eq(applications.documentNumber, documentNumber),
+          or(
+            inArray(applications.status, ['draft', 'submitted', 'changes_requested']),
+            and(eq(applications.status, 'approved'), eq(applications.organizationId, line.id)),
+          ),
+        ),
+      )
+      .limit(1);
+    if (existing) {
+      throw ApiException.conflict(
+        'There is already an application for this person',
+        'APPLICATION_DUPLICATE',
+      );
+    }
+    const [pending] = await this.database.db
+      .select({ id: accessCodes.id })
+      .from(accessCodes)
+      .where(
+        and(
+          eq(accessCodes.kind, 'independent'),
+          eq(accessCodes.documentType, input.documentType),
+          eq(accessCodes.documentNumber, documentNumber),
+          isNull(accessCodes.usedAt),
+          isNull(accessCodes.revokedAt),
+          gt(accessCodes.expiresAt, new Date()),
+        ),
+      )
+      .limit(1);
+    if (pending) {
+      throw ApiException.conflict('This person already has an unused code', 'ACCESS_CODE_PENDING');
+    }
+    const code = newCode();
+    const [row] = await this.database.db
+      .insert(accessCodes)
+      .values({
+        organizationId: line.id,
+        kind: 'independent',
+        documentType: input.documentType,
+        documentNumber,
+        firstName: input.firstName.trim(),
+        lastName: input.lastName.trim(),
+        codeHash: this.hash(code),
+        createdByUserId: actor.user.id,
+        expiresAt: new Date(Date.now() + ACCESS_CODE_VALID_DAYS * DAY_MS),
+      })
+      .returning();
+    await this.audit.record({
+      action: 'access_code.created_independent',
+      actorUserId: actor.user.id,
+      targetType: 'organization',
+      targetId: line.id,
+      ip: meta.ip,
+      metadata: { codeId: row!.id },
+    });
+    return { ...this.independentView(row!, line.type), code: formatAccessCode(code) };
+  }
+
+  async listIndependent(): Promise<IndependentAccessCode[]> {
+    const rows = await this.database.db
+      .select({ code: accessCodes, type: organizations.type })
+      .from(accessCodes)
+      .innerJoin(organizations, eq(organizations.id, accessCodes.organizationId))
+      .where(eq(accessCodes.kind, 'independent'))
+      .orderBy(desc(accessCodes.createdAt))
+      .limit(100);
+    return rows.map((r) => this.independentView(r.code, r.type));
+  }
+
+  async revokeIndependent(codeId: string, actor: Authenticated, meta: RequestMeta): Promise<void> {
+    const [row] = await this.database.db
+      .update(accessCodes)
+      .set({ revokedAt: new Date(), documentType: null, documentNumber: null })
+      .where(
+        and(
+          eq(accessCodes.id, codeId),
+          eq(accessCodes.kind, 'independent'),
+          isNull(accessCodes.usedAt),
+          isNull(accessCodes.revokedAt),
+        ),
+      )
+      .returning({ id: accessCodes.id, organizationId: accessCodes.organizationId });
+    if (!row) throw new ApiException('NOT_FOUND', 'Code not found', HttpStatus.NOT_FOUND);
+    await this.audit.record({
+      action: 'access_code.revoked',
+      actorUserId: actor.user.id,
+      targetType: 'organization',
+      targetId: row.organizationId,
+      ip: meta.ip,
+      metadata: { codeId },
+    });
+  }
+
   /**
    * The driver's first sign-in on a phone. The code is claimed in one statement (so two phones
    * cannot use it), then the account is created (or, for a new code of a driver who already
@@ -191,7 +333,7 @@ export class AccessCodesService {
     if (!code) throw invalidCode();
     const [claimed] = await this.database.db
       .update(accessCodes)
-      .set({ usedAt: new Date() })
+      .set({ usedAt: new Date(), documentType: null, documentNumber: null })
       .where(
         and(
           eq(accessCodes.codeHash, this.hash(code)),
@@ -214,8 +356,17 @@ export class AccessCodesService {
       throw invalidCode();
     }
 
+    const independent = claimed.kind === 'independent';
     let userId = claimed.userId;
-    if (userId) {
+    if (userId && independent) {
+      // A new code for an independent driver who lost the phone: the account only has to be active.
+      const [account] = await this.database.db
+        .select({ status: users.status })
+        .from(users)
+        .where(eq(users.id, userId));
+      if (account?.status !== 'active') throw invalidCode();
+      await this.sessions.revokeAll(userId, 'access_code_reissued');
+    } else if (userId) {
       const [still] = await this.database.db
         .select({ role: memberships.role, status: users.status })
         .from(memberships)
@@ -241,7 +392,10 @@ export class AccessCodesService {
             termsAcceptedAt: new Date(),
           })
           .returning({ id: users.id });
-        await this.organizations.addMember(tx, claimed.organizationId, created!.id, 'driver');
+        // An independent driver joins the line only when their application is approved.
+        if (!independent) {
+          await this.organizations.addMember(tx, claimed.organizationId, created!.id, 'driver');
+        }
         await tx
           .update(accessCodes)
           .set({ userId: created!.id })
