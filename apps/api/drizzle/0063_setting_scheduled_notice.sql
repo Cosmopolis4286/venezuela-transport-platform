@@ -1,0 +1,1 @@
+ALTER TYPE "public"."notification_kind" ADD VALUE 'setting_scheduled' BEFORE 'payout_sent';

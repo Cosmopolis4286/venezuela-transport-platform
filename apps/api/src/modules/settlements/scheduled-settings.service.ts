@@ -9,22 +9,27 @@ import {
   COMMISSION_PATTERN,
   MAX_SCHEDULE_DAYS,
   MIN_SCHEDULE_MINUTES,
+  longDate,
+  toNetworkIso,
   type RefundTier,
+  type SchedulableSettingKey,
   type ScheduledSetting,
   type ScheduleSettingRequest,
 } from '@vtp/shared-types';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
-import { organizations } from '../organizations/organizations.schema.js';
+import type { Notice } from '../notifications/notifications.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { normalizeRate, policyFor } from './ledger.js';
 import { applyDueSettings } from './scheduled-settings.js';
 import { checkTiers } from './settlements.service.js';
-import { platformSettings, scheduledSettings } from './settlements.schema.js';
+import { organizationPolicies, platformSettings, scheduledSettings } from './settlements.schema.js';
 
 const SWEEP_EVERY_MS = 5 * 60_000;
 const fullName = sql<string>`trim(coalesce(${users.firstName}, '') || ' ' || coalesce(${users.lastName}, ''))`;
@@ -43,6 +48,7 @@ export class ScheduledSettingsService implements OnApplicationBootstrap, OnAppli
     private readonly database: DatabaseService,
     private readonly config: AppConfigService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -106,6 +112,7 @@ export class ScheduledSettingsService implements OnApplicationBootstrap, OnAppli
       ip: meta.ip,
       metadata: { key: input.key, value, effectiveFrom: from.toISOString() },
     });
+    this.notify({ organizationId: input.organizationId ?? null, key: input.key, value, from });
     const [created] = (await this.list()).filter((s) => s.id === row!.id);
     return created!;
   }
@@ -174,7 +181,12 @@ export class ScheduledSettingsService implements OnApplicationBootstrap, OnAppli
           isNull(scheduledSettings.cancelledAt),
         ),
       )
-      .returning({ key: scheduledSettings.key, organizationId: scheduledSettings.organizationId });
+      .returning({
+        key: scheduledSettings.key,
+        organizationId: scheduledSettings.organizationId,
+        value: scheduledSettings.value,
+        effectiveFrom: scheduledSettings.effectiveFrom,
+      });
     if (!cancelled.length) {
       throw ApiException.conflict(
         'That change already applied or was cancelled',
@@ -188,6 +200,100 @@ export class ScheduledSettingsService implements OnApplicationBootstrap, OnAppli
       targetId: cancelled[0]!.organizationId ?? '1',
       ip: meta.ip,
       metadata: { key: cancelled[0]!.key, scheduledSettingId: id },
+    });
+    this.notify(
+      {
+        organizationId: cancelled[0]!.organizationId,
+        key: cancelled[0]!.key as SchedulableSettingKey,
+        value: null,
+        from: cancelled[0]!.effectiveFrom,
+      },
+      true,
+    );
+  }
+
+  /**
+   * Tells the people who will feel it (ADR-069): an operator's owners, admins and accountants for
+   * its own change; for the platform's, those of every active operator that has no value of its
+   * own for that setting. After the action, never inside its transaction.
+   */
+  private notify(
+    change: {
+      organizationId: string | null;
+      key: SchedulableSettingKey;
+      value: string | RefundTier[] | null;
+      from: Date;
+    },
+    cancelled = false,
+  ): void {
+    const db = this.database.db;
+    const suburban = change.key === 'suburban_refund_tiers';
+    this.notifications.later(async () => {
+      const targets = change.organizationId
+        ? [change.organizationId]
+        : (
+            await db
+              .select({ id: organizations.id })
+              .from(organizations)
+              .leftJoin(
+                organizationPolicies,
+                eq(organizationPolicies.organizationId, organizations.id),
+              )
+              .where(
+                and(
+                  eq(organizations.status, 'active'),
+                  change.key === 'commission_rate'
+                    ? isNull(organizationPolicies.commissionRate)
+                    : change.key === 'refund_tiers'
+                      ? isNull(organizationPolicies.refundTiers)
+                      : undefined,
+                ),
+              )
+          ).map((o) => o.id);
+      if (!targets.length) return null;
+      const people = await db
+        .select({ organizationId: memberships.organizationId, userId: memberships.userId })
+        .from(memberships)
+        .where(
+          and(
+            inArray(memberships.organizationId, targets),
+            inArray(memberships.role, ['owner', 'admin', 'accountant']),
+          ),
+        );
+      const byOrganization = new Map<string, string[]>();
+      for (const p of people) {
+        byOrganization.set(p.organizationId, [
+          ...(byOrganization.get(p.organizationId) ?? []),
+          p.userId,
+        ]);
+      }
+      const text: Notice['text'] = (m, locale) => {
+        if (cancelled) {
+          return m.settingScheduleCancelled(
+            change.key === 'commission_rate' ? 'commission' : 'refunds',
+          );
+        }
+        const date = longDate(toNetworkIso(change.from.toISOString()), locale);
+        return change.key === 'commission_rate'
+          ? m.commissionScheduled(
+              change.value === null
+                ? null
+                : Number(change.value).toLocaleString(locale, { maximumFractionDigits: 2 }),
+              date,
+            )
+          : m.refundsScheduled(change.value as RefundTier[] | null, date, suburban);
+      };
+      for (const [organizationId, userIds] of byOrganization) {
+        this.notifications.send({
+          kind: 'setting_scheduled',
+          userIds,
+          app: 'transport',
+          email: true,
+          reference: { key: 'organizationId', id: organizationId },
+          text,
+        });
+      }
+      return null;
     });
   }
 
