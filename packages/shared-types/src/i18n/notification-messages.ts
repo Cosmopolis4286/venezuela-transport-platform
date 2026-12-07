@@ -1,4 +1,6 @@
 import type { VehicleDocumentKind } from '../api/fleet.js';
+import type { RefundTier } from '../api/settlements.js';
+import { formatHoursBefore } from '../api/settlements.js';
 import type { RenewableDocumentKind } from '../api/onboarding.js';
 import { DEFAULT_LOCALE, type Locale } from './locales.js';
 
@@ -99,6 +101,16 @@ export interface NotificationMessages {
   lineDriverRatingLow: (driver: string, average: string) => NotificationText;
   /** To independent drivers (ADR-045): the commission changes to `rate` from `from`. */
   commissionChanged: (rate: string, from: string) => NotificationText;
+  /** To an operator's owners (ADR-068): its commission changes to `rate` (null: the platform's) from `from`. */
+  commissionScheduled: (rate: string | null, from: string) => NotificationText;
+  /** To an operator's owners: its refund tiers change from `from` (null tiers: the platform's). */
+  refundsScheduled: (
+    tiers: RefundTier[] | null,
+    from: string,
+    suburban: boolean,
+  ) => NotificationText;
+  /** To the same people: the scheduled change was cancelled. */
+  settingScheduleCancelled: (what: 'commission' | 'refunds') => NotificationText;
   /** To a driver: the platform transferred `amount` to their account. */
   payoutSent: (amount: string, reference: string) => NotificationText;
   /** To finance (ADR-046): a driver reported paying their commission debt. */
@@ -310,6 +322,24 @@ const es: NotificationMessages = {
     title: 'Cambia la comisión de VTP',
     body: `Desde el ${from}, la comisión por cada viaje que hagas con VTP será del ${rate} %. Lo ves en Mis cobros.`,
   }),
+  commissionScheduled: (rate, from) => ({
+    title: 'Cambia la comisión de VTP',
+    body: rate
+      ? `Desde el ${from}, el cargo por servicio de tus boletos será del ${rate} %. Lo ves en Liquidaciones, con el historial.`
+      : `Desde el ${from}, tu cargo por servicio vuelve al valor general de VTP.`,
+  }),
+  refundsScheduled: (tiers, from, suburban) => ({
+    title: 'Cambian los reembolsos',
+    body: `Desde el ${from}, ${suburban ? 'en las rutas suburbanas' : 'en las rutas entre ciudades'}, ${
+      tiers
+        ? `el pasajero recibirá: ${tiers.map((t) => `${t.percent} % si cancela con ${t.hoursBefore === 0 ? 'hasta la salida' : `al menos ${formatHoursBefore(t.hoursBefore)} de anticipación`}`).join('; ')}; después, nada`
+        : 'vuelven las reglas generales de VTP'
+    }.`,
+  }),
+  settingScheduleCancelled: (what) => ({
+    title: 'Cambio cancelado',
+    body: `VTP canceló el cambio programado de ${what === 'commission' ? 'tu comisión' : 'los reembolsos'}: sigue rigiendo lo de hoy.`,
+  }),
   payoutSent: (amount, reference) => ({
     title: 'Te pagamos',
     body: `Te transferimos ${amount} a tu cuenta de Mis cobros. Referencia: ${reference}.`,
@@ -495,6 +525,24 @@ const en: NotificationMessages = {
   commissionChanged: (rate, from) => ({
     title: "VTP's commission is changing",
     body: `From ${from}, the commission on each ride you do with VTP will be ${rate}%. See it in My earnings.`,
+  }),
+  commissionScheduled: (rate, from) => ({
+    title: "VTP's commission is changing",
+    body: rate
+      ? `From ${from}, the service fee on your tickets will be ${rate}%. See it in Settlements, with its history.`
+      : `From ${from}, your service fee goes back to VTP's general rate.`,
+  }),
+  refundsScheduled: (tiers, from, suburban) => ({
+    title: 'Refunds are changing',
+    body: `From ${from}, on ${suburban ? 'suburban routes' : 'intercity routes'}, ${
+      tiers
+        ? `passengers will get: ${tiers.map((t) => `${t.percent}% if they cancel ${t.hoursBefore === 0 ? 'up to departure' : `at least ${formatHoursBefore(t.hoursBefore)} ahead`}`).join('; ')}; after that, nothing`
+        : "VTP's general rules apply again"
+    }.`,
+  }),
+  settingScheduleCancelled: (what) => ({
+    title: 'Change cancelled',
+    body: `VTP cancelled the scheduled change to ${what === 'commission' ? 'your commission' : 'refunds'}: today's values still apply.`,
   }),
   payoutSent: (amount, reference) => ({
     title: 'We paid you',
@@ -684,6 +732,24 @@ const ptBR: NotificationMessages = {
   commissionChanged: (rate, from) => ({
     title: 'A comissão da VTP vai mudar',
     body: `A partir de ${from}, a comissão de cada corrida que você fizer com a VTP será de ${rate}%. Veja em Meus ganhos.`,
+  }),
+  commissionScheduled: (rate, from) => ({
+    title: 'A comissão da VTP vai mudar',
+    body: rate
+      ? `A partir de ${from}, a taxa de serviço dos seus bilhetes será de ${rate}%. Veja em Liquidações, com o histórico.`
+      : `A partir de ${from}, a sua taxa de serviço volta ao valor geral da VTP.`,
+  }),
+  refundsScheduled: (tiers, from, suburban) => ({
+    title: 'Os reembolsos vão mudar',
+    body: `A partir de ${from}, ${suburban ? 'nas rotas suburbanas' : 'nas rotas entre cidades'}, ${
+      tiers
+        ? `o passageiro receberá: ${tiers.map((t) => `${t.percent}% se cancelar ${t.hoursBefore === 0 ? 'até a saída' : `com pelo menos ${formatHoursBefore(t.hoursBefore)} de antecedência`}`).join('; ')}; depois, nada`
+        : 'voltam as regras gerais da VTP'
+    }.`,
+  }),
+  settingScheduleCancelled: (what) => ({
+    title: 'Mudança cancelada',
+    body: `A VTP cancelou a mudança programada ${what === 'commission' ? 'da sua comissão' : 'dos reembolsos'}: continuam valendo os valores de hoje.`,
   }),
   payoutSent: (amount, reference) => ({
     title: 'Pagamos você',

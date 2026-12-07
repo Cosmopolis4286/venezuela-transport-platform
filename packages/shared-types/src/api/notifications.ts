@@ -50,6 +50,7 @@ export const NOTIFICATION_KINDS = [
   'safety_alert',
   'driver_quality',
   'commission_changed',
+  'setting_scheduled',
   'payout_sent',
   'debt_payment',
   'driver_at_stop',

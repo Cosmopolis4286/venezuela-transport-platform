@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Aviso automático de los cambios programados** (ADR-068, migración `0063`): al programar o
+  cancelar un cambio de comisión o reembolsos, push y correo a los dueños, administradores y
+  contadores de la empresa; si es de la política general, a las empresas sin valor propio para ese
+  ajuste.
 - **Cambios programados de comisión y reembolsos** (ADR-067, migración `0062`): el cargo por
   servicio y los tramos de reembolso de la política general, y la comisión y los tramos de una
   empresa, pueden dejarse para que rijan solos desde una fecha (de 5 minutos a un año), verse junto

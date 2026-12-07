@@ -9,10 +9,11 @@ import type {
   SettingChange,
   SettlementPolicy,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../src/database/database.service.js';
+import { notifications } from '../src/modules/notifications/notifications.schema.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { ScheduledSettingsService } from '../src/modules/settlements/scheduled-settings.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 
@@ -107,6 +108,22 @@ describe.runIf(expectDatabase)('Scheduled settings (e2e)', () => {
         sql`update scheduled_settings set effective_from = now() - interval '1 minute' where id = ${id}`,
       );
     const base = { organizationId: organization.id, key: 'commission_rate' };
+    // E-mails the owner got about scheduled changes (ADR-068).
+    const heard = async () => {
+      await app.get(NotificationsService).settled();
+      return (
+        await db
+          .select({ id: notifications.id })
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.userId, owner.user.id),
+              eq(notifications.kind, 'setting_scheduled'),
+              eq(notifications.channel, 'email'),
+            ),
+          )
+      ).length;
+    };
 
     // What is refused.
     await schedule({ ...base, value: '6.00', effectiveFrom: inMinutes(1) }).expect(400);
@@ -162,6 +179,8 @@ describe.runIf(expectDatabase)('Scheduled settings (e2e)', () => {
     });
     expect((await summary()).commissionRate).toBe(before.commissionRate);
     expect(await mine()).toHaveLength(1);
+    // The operator's owner is told as soon as it is scheduled.
+    expect(await heard()).toBe(1);
 
     // Its date comes: the first reader applies it, with a history line dated at the schedule.
     await dueNow(created.id);
@@ -192,10 +211,13 @@ describe.runIf(expectDatabase)('Scheduled settings (e2e)', () => {
       .delete(`/api/v1/admin/scheduled-settings/${second.id}`)
       .set('Authorization', owner.auth)
       .expect(403);
+    expect(await heard()).toBe(2);
     await http()
       .delete(`/api/v1/admin/scheduled-settings/${second.id}`)
       .set('Authorization', admin.auth)
       .expect(204);
+    // ...and when it is cancelled.
+    expect(await heard()).toBe(3);
     const again = await http()
       .delete(`/api/v1/admin/scheduled-settings/${second.id}`)
       .set('Authorization', admin.auth)
@@ -232,6 +254,8 @@ describe.runIf(expectDatabase)('Scheduled settings (e2e)', () => {
         }).expect(201)
       ).body as ScheduledSetting;
       expect(platform).toMatchObject({ organization: null, current: current.commissionRate });
+      // A platform change reaches the operators without a value of their own for it: this one has none now.
+      expect(await heard()).toBe(5);
       await dueNow(platform.id);
       expect(await app.get(ScheduledSettingsService).sweep()).toBe(1);
       const applied = (
