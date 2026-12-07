@@ -1,6 +1,6 @@
 import { index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { LOCALES, NOTIFICATION_KINDS, PUSH_APPS, PUSH_PLATFORMS } from '@vtp/shared-types';
-import { users } from '../identity/identity.schema.js';
+import { sessions, users } from '../identity/identity.schema.js';
 
 export const pushApp = pgEnum('push_app', PUSH_APPS);
 export const pushPlatform = pgEnum('push_platform', PUSH_PLATFORMS);
@@ -17,6 +17,9 @@ export const pushDevices = pgTable(
     userId: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    // The session that registered it: when that session is revoked (sign-out, password reset,
+    // reissued code) the device stops getting this person's notices (ADR-071).
+    sessionId: uuid().references(() => sessions.id, { onDelete: 'cascade' }),
     token: text().notNull(),
     app: pushApp().notNull(),
     platform: pushPlatform().notNull(),
@@ -28,6 +31,7 @@ export const pushDevices = pgTable(
     // A token belongs to whoever signed in last on that device.
     uniqueIndex('push_devices_token_key').on(t.token),
     index('push_devices_user_idx').on(t.userId),
+    index('push_devices_session_idx').on(t.sessionId),
   ],
 );
 

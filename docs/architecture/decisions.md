@@ -1463,7 +1463,68 @@ entorno de GitHub, restringidos al trabajo de despliegue. El historial conserva 
 algún día se quisiera volver. Las entradas antiguas del CHANGELOG y de los ADR-019, 022 y 023 se
 dejan como estaban: son la historia de la decisión.
 
-## ADR-071: La sesión pertenece a una app; rutas de staff y de empresa solo desde las apps que las usan
+## ADR-071: Los dispositivos de avisos dependen de la sesión
+
+**Decisión.** `push_devices.session_id` (nulo, con `ON DELETE CASCADE` hacia `sessions`) guarda la
+sesión que registró el dispositivo. `SessionsService.revoke` borra los dispositivos de esa sesión
+y `revokeAll` (restablecer la clave, reemitir un código de acceso, reclamar un invitado) borra los
+de la persona, **en la misma transacción** que la revocación. Registrar otra vez el mismo token
+(otro inicio de sesión en el teléfono) lo ata a la sesión nueva.
+
+**Por qué.** Hasta ahora el servidor solo quitaba el token si la app lo pedía al cerrar sesión; si
+la app se cerraba mal, o la sesión se revocaba desde otro lugar, el teléfono seguía recibiendo los
+avisos (reservas, carreras) de esa persona. Ahora no depende de la app.
+
+**Compromisos.** Los dispositivos ya registrados quedan con `session_id` nulo: se vuelven a ligar
+la próxima vez que la app los registra (cada inicio de sesión) y, mientras tanto, solo los quitan
+`revokeAll` o la propia app. Una sesión vencida por inactividad (sin revocar) no borra el
+dispositivo: el aviso sigue llegando hasta que haya un cierre de sesión.
+
+## ADR-072: Excepciones temporales de documentos y límites de la responsabilidad de la plataforma
+
+**Decisión.** Un administrador decide, en `/admin/document-exceptions`, qué documentos obligatorios
+se pueden dispensar y por cuántos días como máximo (`document_exception_rules`; tope de 90). Pueden
+ser el certificado médico, el carnet de circulación y la póliza RCV; **nunca la cédula ni la
+licencia**, y sin reglas (lo predeterminado) no hay excepciones. El personal que revisa solicitudes
+concede una excepción a una solicitud (`document_exceptions`) con un motivo de al menos 10
+caracteres y un plazo dentro de la regla. **Solo cuenta cuando el conductor la acepta** en la
+app («He leído y acepto»), tras leer las condiciones; hasta entonces el documento sigue faltando.
+Una excepción activa cuenta como documento cubierto al enviar y al aprobar. No se prorroga (una por
+solicitud y documento), el personal puede anularla, y vence sola.
+
+**Qué pasa al terminar.** El conductor se trata como con la licencia vencida: no puede conectarse
+(`DRIVER_DOCUMENTS_EXPIRED`) y el barrido horario lo saca de línea, **si el documento sigue sin
+subirse y aprobarse**. Para la póliza RCV, además, un vehículo de independiente recibe un seguro
+«de reemplazo» (`vehicle_documents`, nota «Excepción temporal: sin póliza RCV verificada») con la
+fecha de la excepción: la regla que ya impedía tomar viajes con la póliza vencida detiene el
+vehículo sola, sin código nuevo. Anular la excepción lo vence el mismo día. Una póliza real nunca se
+sobrescribe. No hay aviso push de fin de plazo (la app lo muestra); queda como mejora.
+
+**Por qué.** En Casacoima muchos conductores tendrán un papel en trámite; exigirlo todo los dejaría
+fuera o trabajando sin que nadie lo vea. La excepción lo hace visible, con plazo, motivo y
+confirmación del conductor, y con la plataforma lista para detenerlo.
+
+**Responsabilidad frente a los pasajeros.** Ningún texto legal elimina por sí solo la
+responsabilidad de la plataforma ante un pasajero lesionado; lo que la reduce es: (1) que sea
+intermediaria y no transportista, (2) que el conductor asuma por escrito su responsabilidad y la
+falta de póliza, y lo acepte antes de que la excepción cuente, (3) la indemnidad del conductor y de
+la empresa hacia la plataforma, (4) que el pasajero sepa que existe la posibilidad y pueda no
+viajar, y (5) que las excepciones sean pocas, cortas, auditadas y apagadas por defecto. Se
+actualizaron los Términos (sección 10: seguros y cobertura, conductores con un documento en
+trámite, reclamos), las Condiciones para Conductores Independientes (2.4 excepción temporal y 7
+responsabilidad e indemnidad) y las Condiciones para Empresas (8.2 seguros), y se subió la versión
+legal a 2026-12-07: todos los usuarios deben aceptar de nuevo.
+
+**Compromisos y límites.** Son borradores para un abogado: los límites de responsabilidad pueden no
+valer frente a un pasajero lesionado o a normas de protección al consumidor, y la plataforma podría
+seguir respondiendo ante un tercero (con derecho a repetir contra el conductor). Una póliza propia
+de la plataforma para riesgos que el conductor no cubre sigue siendo la protección real, y se
+recomienda **no activar la excepción de la póliza RCV** sin consultarlo con el abogado y una
+aseguradora. No se avisa todavía al pasajero dentro de la app cuando su conductor tiene una
+excepción (los Términos lo advierten y le permiten cancelar), y la anulación de una excepción de
+RCV solo detiene al vehículo en líneas de independientes.
+
+## ADR-073: La sesión pertenece a una app; rutas de staff y de empresa solo desde las apps que las usan
 
 **Decisión.** Cada sesión ya guardaba el cliente que la creó (`web`, `passenger`, `transport`) pero
 la API no lo miraba: un token de cualquier app servía en cualquier ruta. Ahora el cliente decide:

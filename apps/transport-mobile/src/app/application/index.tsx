@@ -25,6 +25,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl } from 'react-native';
 import { DocumentRow } from '@/components/document-row';
+import { ExceptionsCard } from '@/components/exceptions-card';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 const EDITABLE = new Set(['draft', 'changes_requested']);
@@ -105,6 +106,11 @@ export default function ApplicationScreen() {
           Tienes documentos por vencer. Renuévalos abajo con tiempo para no dejar de recibir viajes.
         </Banner>
       ) : null}
+
+      <ExceptionsCard
+        exceptions={application.exceptions}
+        onChange={(exceptions) => resource.mutate({ ...application, exceptions })}
+      />
 
       <Card>
         <Subheading>Tus datos</Subheading>

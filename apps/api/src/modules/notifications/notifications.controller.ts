@@ -15,7 +15,7 @@ export class PushDevicesController {
   @Post()
   @HttpCode(HttpStatus.NO_CONTENT)
   register(@CurrentAuth() auth: Authenticated, @Body() body: RegisterPushDeviceDto): Promise<void> {
-    return this.notifications.register(auth.user.id, body);
+    return this.notifications.register(auth.user.id, auth.session.id, body);
   }
 
   @Delete()

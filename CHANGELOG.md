@@ -13,7 +13,7 @@ pull request.
 
 ### Cambiado
 
-- **Acceso por app y por panel** (ADR-071): las rutas de personal de la plataforma solo aceptan
+- **Acceso por app y por panel** (ADR-073): las rutas de personal de la plataforma solo aceptan
   sesiones del panel web y las de empresa, de la web y la app de transportistas, no de la app de
   pasajeros. Una prueba recorre todas las rutas y falla si alguna no declara su acceso.
 - **GitHub Actions es la única CI** (ADR-070): se elimina `.circleci/config.yml` y la documentación
@@ -22,8 +22,19 @@ pull request.
 
 ### Agregado
 
+- **Excepciones temporales de documentos y límites de responsabilidad** (ADR-072, migración
+  `0065`): un administrador elige qué documentos se pueden dispensar (certificado médico, carnet de
+  circulación, póliza RCV; nunca la cédula ni la licencia) y por cuántos días como máximo, en
+  `/admin/document-exceptions`; por defecto no hay excepciones. El personal concede una con motivo,
+  el conductor la acepta en la app, vence sola y no se prorroga: al terminar sin el documento, el
+  conductor sale de línea y, si era la póliza, su vehículo deja de tomar viajes. Términos y
+  Condiciones para Conductores y Empresas actualizados (seguros, indemnidad, conductores con un
+  documento en trámite); **versión legal 2026-12-07**: todos los usuarios deben aceptar de nuevo.
+- **Avisos ligados a la sesión** (ADR-071, migración `0064`): cada dispositivo de avisos queda
+  ligado a la sesión que lo registró; cerrar sesión lo borra en el servidor (sin depender de la
+  app) y restablecer la clave o reemitir un código de acceso borra todos los de esa persona.
 - **Cambios programados de comisión y reembolsos** (ADR-068, migración `0062`): el cargo por
-- **Aviso automático de los cambios programados** (ADR-069, migración `0063`): al programar o
+- **Aviso automático de los cambios programados** (ADR-071, migración `0064`): al programar o
   cancelar un cambio de comisión o reembolsos, push y correo a los dueños, administradores y
   contadores de la empresa; si es de la política general, a las empresas sin valor propio para ese
   ajuste.

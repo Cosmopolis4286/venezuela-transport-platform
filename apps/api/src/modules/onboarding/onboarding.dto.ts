@@ -1,12 +1,19 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   APPLICATION_STATUSES,
+  DOCUMENT_EXCEPTION_CEILING_DAYS,
+  DOCUMENT_EXCEPTION_REASON_MAX,
   DOCUMENT_KINDS,
+  EXCEPTIONABLE_DOCUMENT_KINDS,
   IDENTITY_DOCUMENT_TYPES,
   ON_DEMAND_MODES,
   type ApplicationInput,
   type ApplicationStatus,
+  type DocumentExceptionRule,
   type DocumentKind,
+  type ExceptionableDocumentKind,
+  type GrantDocumentExceptionRequest,
+  type SetDocumentExceptionRulesRequest,
   type IdentityDocumentType,
   type OnDemandMode,
   type ReviewApplicationRequest,
@@ -187,4 +194,41 @@ export class ReviewDriverPhotoDto implements ReviewDriverPhotoRequest {
   @IsString()
   @MaxLength(300)
   reason?: string;
+}
+
+export class DocumentExceptionRuleDto implements DocumentExceptionRule {
+  @ApiProperty({ enum: EXCEPTIONABLE_DOCUMENT_KINDS })
+  @IsIn([...EXCEPTIONABLE_DOCUMENT_KINDS])
+  kind!: ExceptionableDocumentKind;
+
+  @ApiProperty({ minimum: 1, maximum: DOCUMENT_EXCEPTION_CEILING_DAYS })
+  @IsInt()
+  @Min(1)
+  @Max(DOCUMENT_EXCEPTION_CEILING_DAYS)
+  maxDays!: number;
+}
+
+export class SetDocumentExceptionRulesDto implements SetDocumentExceptionRulesRequest {
+  @ApiProperty({ type: [DocumentExceptionRuleDto] })
+  @ArrayMaxSize(EXCEPTIONABLE_DOCUMENT_KINDS.length)
+  @ValidateNested({ each: true })
+  @Type(() => DocumentExceptionRuleDto)
+  rules!: DocumentExceptionRuleDto[];
+}
+
+export class GrantDocumentExceptionDto implements GrantDocumentExceptionRequest {
+  @ApiProperty({ enum: EXCEPTIONABLE_DOCUMENT_KINDS })
+  @IsIn([...EXCEPTIONABLE_DOCUMENT_KINDS])
+  kind!: ExceptionableDocumentKind;
+
+  @ApiProperty({ minimum: 1, maximum: DOCUMENT_EXCEPTION_CEILING_DAYS })
+  @IsInt()
+  @Min(1)
+  @Max(DOCUMENT_EXCEPTION_CEILING_DAYS)
+  days!: number;
+
+  @ApiProperty({ description: "Why, in the reviewer's words; kept in the audit log" })
+  @IsString()
+  @MaxLength(DOCUMENT_EXCEPTION_REASON_MAX)
+  reason!: string;
 }

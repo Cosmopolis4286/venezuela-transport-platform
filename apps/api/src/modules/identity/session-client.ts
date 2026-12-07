@@ -3,7 +3,7 @@ import type { AuthClient } from '@vtp/shared-types';
 import type { AuthenticatedRequest } from './auth.decorators.js';
 
 /**
- * Which app a session may use for a kind of route (ADR-071). A session belongs to the app that
+ * Which app a session may use for a kind of route (ADR-073). A session belongs to the app that
  * created it (`sessions.client`): a passenger-app token must not open the admin panel's routes
  * even if its owner is also staff, and a leaked mobile token must not become a staff token.
  * - platform staff routes: the web panel only;
