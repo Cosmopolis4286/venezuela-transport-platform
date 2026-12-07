@@ -21,6 +21,8 @@ pull request.
 
 ### Agregado
 
+- **Mi ruta de siempre** (app de pasajeros): las últimas 4 rutas buscadas quedan en el inicio para
+  buscar de nuevo con un toque. Se guardan solo en el teléfono.
 - **Mi ganancia y Mi carro** (ADR-076, migración `0068`): en la app de transportistas, los
   conductores anotan gastos y ven cuánto les queda (app + efectivo − gastos) por 7 o 30 días, y
   reciben avisos de mantenimiento por fecha y kilometraje (aceite, cauchos, frenos, batería).

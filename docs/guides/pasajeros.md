@@ -12,6 +12,12 @@ cambia en **Idioma**, en el inicio o en **Mi cuenta**.
 
 También puedes buscar en la web: `/es/buscar` (o `/en`, `/pt-br`).
 
+### Mi ruta de siempre
+
+Cada vez que buscas, la app recuerda el tramo (hasta 4). En el inicio, debajo del buscador,
+aparece **Mis rutas de siempre**: toca una y ves las salidas de hoy sin elegir las paradas otra vez.
+Se guardan solo en tu teléfono, no en nuestros servidores.
+
 ## 2. Elegir los puestos y apartarlos
 
 1. Abre una salida: verás el mapa del bus con los puestos libres y ocupados.
