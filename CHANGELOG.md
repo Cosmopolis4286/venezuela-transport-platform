@@ -21,6 +21,9 @@ pull request.
 
 ### Agregado
 
+- **Calificación del conductor en tu reserva**: la tarjeta «Tu conductor» muestra el promedio y
+  el número de calificaciones (o «Conductor nuevo» con menos de 3). `trip.driver.rating` en
+  `GET /me/bookings/:id`. Guía «Viaje seguro» para familias en `docs/guides/pasajeros.md`.
 - **Reservar y pagar en efectivo al abordar** (ADR-077, migración `0069`): el pasajero con cuenta
   reserva sin pagar (hasta 2 abiertas, no en las últimas 2 h, bloqueo tras 2 ausencias) y el
   conductor ve «Cobra en efectivo X» al validar el boleto; la ganancia y la factura del cargo de

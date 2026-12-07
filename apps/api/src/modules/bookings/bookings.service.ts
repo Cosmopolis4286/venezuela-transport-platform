@@ -1,4 +1,4 @@
-import { inReviewWindow, lineReviewStatuses } from '../reviews/ratings.js';
+import { driverRatings, inReviewWindow, lineReviewStatuses, noRating } from '../reviews/ratings.js';
 import { randomInt } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
@@ -1322,6 +1322,7 @@ export class BookingsService {
           ).map((r) => r.userId)
         : [],
     );
+    const ratings = await driverRatings(this.database.db, driverIds);
     const passengers = await this.database.db
       .select()
       .from(bookingPassengers)
@@ -1412,6 +1413,7 @@ export class BookingsService {
               ? {
                   name: [trip.driver.firstName, trip.driver.lastName].filter(Boolean).join(' '),
                   photo: withPhoto.has(trip.driver.userId),
+                  rating: ratings.get(trip.driver.userId) ?? noRating(),
                 }
               : null,
           vehicle:
