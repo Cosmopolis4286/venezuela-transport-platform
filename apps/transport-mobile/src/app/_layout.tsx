@@ -6,9 +6,10 @@ import {
   usePushNotifications,
 } from '@vtp/mobile-core';
 import { Stack, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { api } from '@/lib/api';
+import { clearLocalData } from '@/lib/local-data';
 import { useSendPending } from '@/lib/outbox-store';
 import { responseCache } from '@/lib/response-cache';
 
@@ -25,6 +26,20 @@ function RootNavigator() {
     [router],
   );
   usePushNotifications(api, 'transport', signedIn, openNotice);
+  // Signing out (or deleting the account) leaves nothing on the phone; an expired session keeps
+  // what is pending, because the driver signs in again and it still has to be sent.
+  const previous = useRef(state.status);
+  useEffect(() => {
+    const was = previous.current;
+    previous.current = state.status;
+    if (
+      state.status === 'signedOut' &&
+      !state.expired &&
+      (was === 'signedIn' || was === 'unavailable')
+    ) {
+      clearLocalData();
+    }
+  }, [state]);
   // Cash sales, departures and arrivals done without signal go out when it comes back (ADR-051).
   useSendPending(api, signedIn ? state.user.id : null);
   if (state.status === 'loading' || state.status === 'unavailable') return <SplashScreen />;

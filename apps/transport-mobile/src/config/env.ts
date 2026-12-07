@@ -5,5 +5,5 @@ import { normaliseApiBaseUrl } from './parse-env';
  * so they must be referenced literally (no dynamic process.env[name] lookups).
  */
 export const env = {
-  apiBaseUrl: normaliseApiBaseUrl(process.env.EXPO_PUBLIC_API_BASE_URL),
+  apiBaseUrl: normaliseApiBaseUrl(process.env.EXPO_PUBLIC_API_BASE_URL, __DEV__),
 } as const;

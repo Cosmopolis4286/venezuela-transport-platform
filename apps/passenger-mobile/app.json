@@ -31,7 +31,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Tu ubicación se usa solo si la compartes para que el conductor te busque en tu puerta.",
+          "locationWhenInUsePermission": "Tu ubicación se usa solo en tu teléfono para sugerirte la parada más cercana, y se envía solo si decides compartirla para que el conductor te busque en tu puerta.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "isIosBackgroundLocationEnabled": false,

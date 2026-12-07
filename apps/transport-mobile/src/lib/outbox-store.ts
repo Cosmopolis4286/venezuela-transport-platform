@@ -113,3 +113,20 @@ export function useSendPending(api: ApiClient, userId: string | null): void {
     };
   }, [api, userId]);
 }
+
+/** Work still waiting for signal (cash sales, departures, arrivals). */
+export function outboxPendingCount(): number {
+  return read().pending.length;
+}
+
+/** Deletes everything kept for sending: on signing out, it has passengers' data. */
+export function clearOutbox(): void {
+  cache = EMPTY_OUTBOX;
+  listeners.forEach((notify) => notify());
+  try {
+    const f = file();
+    if (f.exists) f.delete();
+  } catch {
+    // Overwritten with the next change.
+  }
+}
