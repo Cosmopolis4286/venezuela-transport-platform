@@ -86,20 +86,6 @@ las URLs públicas son valores de prueba desechables.
 3. _Settings → Code security_: activa **Secret scanning** con **Push protection** (bloquea un push
    que traiga una clave) y, si quieres, **Code scanning** (CodeQL).
 
-### CircleCI (opcional)
-
-`.circleci/config.yml` corre los mismos cuatro trabajos y sigue funcionando si se configura;
-ya no hace falta.
-
-1. En CircleCI, _Projects → Set Up Project_ para `venezuela-transport-platform`, eligiendo usar el
-   `.circleci/config.yml` existente (mejor con la GitHub App de CircleCI, que publica los
-   resultados como checks de GitHub).
-2. _Project Settings → Advanced_: activa **Auto-cancel redundant workflows** (un push nuevo
-   cancela la corrida anterior de la misma rama) y deja desactivado **Only build pull requests**,
-   para que `main` se compile después de cada fusión.
-   `docker-images` usa una máquina virtual (executor `machine`), que cuesta más créditos que los
-   trabajos con Docker.
-
 ### Runner propio (GitHub Actions)
 
 `.github/workflows/self-hosted-ci.yml` corre los mismos cuatro trabajos en un runner de GitHub
@@ -114,7 +100,7 @@ Actions en la computadora del mantenedor (ADR-022). Con el repositorio público 
   mantenedor lo decide: `pnpm outdated -r`, sube las versiones, `pnpm install`, y verifica con
   `pnpm check`, `pnpm build` y las pruebas e2e. Las alertas de seguridad de GitHub (Settings →
   Code security) siguen activas aparte: atiéndelas cuando lleguen. Para volver a recibir PRs,
-  sube los límites. Las imágenes de `.circleci/config.yml` se fijan a mano: sube la imagen de
+  sube los límites. Las imágenes de `.github/workflows/ci.yml` se fijan a mano: sube la imagen de
   Node junto con `.nvmrc` y los Dockerfiles de producción.
 - **Tipos de Node:** `@types/node` se queda en la versión mayor del runtime (24). Dependabot ignora
   sus versiones mayores; súbelas en el mismo PR que cambie `.nvmrc`, los Dockerfiles y la CI.

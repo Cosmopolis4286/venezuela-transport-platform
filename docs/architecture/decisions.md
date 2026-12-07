@@ -263,6 +263,8 @@ a las empresas.
 
 ## ADR-019: CircleCI para los pipelines
 
+> Reemplazado por ADR-023 y ADR-070: la CI es solo GitHub Actions; `.circleci/` ya no existe.
+
 **Decisión.** La integración continua corre en CircleCI (`.circleci/config.yml`) en lugar de
 GitHub Actions, por decisión del dueño del producto. Los trabajos son los mismos de antes:
 calidad, pruebas e2e de la API con PostGIS, bundles móviles e imágenes de producción. La
@@ -316,7 +318,7 @@ pagos simulados nunca deben activarse donde reservan pasajeros reales.
 
 ## ADR-022: Un runner propio de GitHub Actions junto a CircleCI
 
-> Reemplazado en parte por ADR-023: el runner propio queda solo para ejecuciones manuales.
+> Reemplazado en parte por ADR-023: el runner propio queda solo para ejecuciones manuales. CircleCI desapareció (ADR-070).
 
 **Decisión.** `.github/workflows/self-hosted-ci.yml` corre los trabajos de CircleCI en un runner de
 GitHub Actions instalado en la computadora Windows del mantenedor, dentro de Ubuntu en WSL 2 con
@@ -1420,3 +1422,23 @@ contratos; el plazo mínimo de 5 minutos solo evita errores. Tampoco se avisa po
 la empresa al programar: hoy el aviso es de la persona que administra. Queda pendiente: ese aviso
 automático, un plazo mínimo de aviso para subidas a empresas si el contrato lo exige, tasas por
 tipo de servicio y un simulador del efecto de una tasa antes de guardarla.
+
+## ADR-070: GitHub Actions es la única CI; se elimina CircleCI
+
+**Decisión.** La integración continua corre **solo en GitHub Actions** (`.github/workflows/ci.yml`
+en las máquinas de GitHub; `self-hosted-ci.yml`, a mano, en un runner propio y `publish-images.yml`
+para las imágenes). Se borra `.circleci/config.yml` y la documentación deja de mencionar CircleCI
+como pipeline, como requisito de fusión o como lugar de secretos.
+
+**Por qué.** Desde el ADR-023 CircleCI ya no era necesario: los mismos cuatro trabajos corren gratis
+en GitHub, junto al código, con el mismo resultado. Mantener dos pipelines idénticos duplicaba el
+trabajo (una imagen de Node más que fijar a mano, dos archivos que cambiar con cada trabajo nuevo) y
+dejaba checks `ci/circleci: …` que podían bloquear una fusión sin créditos.
+
+**Compromisos.** Si en _Settings → Branches_ la regla de `main` todavía exige algún check
+`ci/circleci: …`, hay que quitarlo (es un ajuste del repositorio, no del código) y dejar los de
+GitHub Actions: `Lint, typecheck, test, build`, `API e2e (PostgreSQL + PostGIS)`, `Mobile bundles
+(Android + iOS JS)` y `Production images`. Los secretos de despliegue irán en los secretos de
+entorno de GitHub, restringidos al trabajo de despliegue. El historial conserva el archivo por si
+algún día se quisiera volver. Las entradas antiguas del CHANGELOG y de los ADR-019, 022 y 023 se
+dejan como estaban: son la historia de la decisión.

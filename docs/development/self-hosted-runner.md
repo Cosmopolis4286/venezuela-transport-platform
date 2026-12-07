@@ -6,7 +6,7 @@
 > porque en un repositorio público cualquiera puede abrir uno. Esta guía sirve si algún día el
 > repositorio vuelve a ser privado.
 
-`.github/workflows/self-hosted-ci.yml` ejecuta los mismos cuatro trabajos que CircleCI (calidad,
+`.github/workflows/self-hosted-ci.yml` ejecuta los mismos cuatro trabajos que `ci.yml` (calidad,
 pruebas e2e de la API con PostGIS, bundles de las apps móviles e imágenes de producción) en un
 **runner de GitHub Actions instalado en tu propia computadora**. GitHub no cobra minutos por los
 runners propios, así que los checks siguen funcionando aunque se acaben los créditos de la CI en la
@@ -23,7 +23,7 @@ Cómo se comporta:
 
 ## Por qué WSL 2 y no Windows directamente
 
-Los trabajos corren dentro de los mismos contenedores que en CircleCI (`node:24.22.0-trixie` y,
+Los trabajos corren dentro de los mismos contenedores que en `ci.yml` (`node:24.22.0-trixie` y,
 para las pruebas e2e, `postgis/postgis:18-3.6`). GitHub Actions solo admite contenedores de
 trabajo y de servicio en runners **Linux**, por eso el runner se instala dentro de Ubuntu en WSL 2,
 usando el Docker Desktop que ya tienes.
@@ -83,8 +83,7 @@ trabajos que estaban en cola arrancan solos.
 
 _Settings → Branches_ (regla de `main`) → _Require status checks to pass_ y elige los trabajos de
 **CI (self-hosted)**: `Lint, typecheck, test, build`, `API e2e (PostgreSQL + PostGIS)`,
-`Mobile bundles (Android + iOS JS)` y `Production images`. Mientras no haya créditos de CircleCI,
-no exijas los checks `ci/circleci: …`, o no se podrá fusionar ningún pull request.
+`Mobile bundles (Android + iOS JS)` y `Production images`. No exijas checks `ci/circleci: …` (CircleCI ya no existe, ADR-070): no se podría fusionar ningún pull request.
 
 ## Mantenimiento
 
