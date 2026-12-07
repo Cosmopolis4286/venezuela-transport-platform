@@ -184,6 +184,8 @@ export interface ProviderApplication {
   expiring: { kind: RenewableDocumentKind; expiresOn: string; expired: boolean }[];
   /** The latest renewal of each kind: pending, or the last rejected one. */
   renewals: DocumentRenewal[];
+  /** Temporary exceptions to a required document (ADR-072). */
+  exceptions: DocumentException[];
   reviewNotes: string | null;
   submittedAt: string | null;
   reviewedAt: string | null;
@@ -215,4 +217,66 @@ export interface ReviewApplicationRequest {
   notes?: string;
   /** Per-document verdicts; documents not listed keep their status. */
   documents?: { documentId: string; status: 'accepted' | 'rejected'; reason?: string }[];
+}
+
+// --- Temporary exceptions to a required document (ADR-072) ------------------------------------
+
+/**
+ * Documents the platform may waive for a limited time. Never the identity document or the
+ * driver's licence: without them the person cannot be identified or drive legally.
+ */
+export const EXCEPTIONABLE_DOCUMENT_KINDS = [
+  'medical_certificate',
+  'vehicle_registration',
+  'liability_insurance',
+] as const satisfies readonly DocumentKind[];
+export type ExceptionableDocumentKind = (typeof EXCEPTIONABLE_DOCUMENT_KINDS)[number];
+
+export function isExceptionableDocument(kind: string): kind is ExceptionableDocumentKind {
+  return (EXCEPTIONABLE_DOCUMENT_KINDS as readonly string[]).includes(kind);
+}
+
+/** The longest an exception can ever last, whatever the rule says. */
+export const DOCUMENT_EXCEPTION_CEILING_DAYS = 90;
+export const DOCUMENT_EXCEPTION_REASON_MIN = 10;
+export const DOCUMENT_EXCEPTION_REASON_MAX = 500;
+
+/** A document kind the platform allows to be waived, and for how many days at most. */
+export interface DocumentExceptionRule {
+  kind: ExceptionableDocumentKind;
+  maxDays: number;
+}
+
+/** `PUT /api/v1/admin/document-exception-rules`: replaces the rules; none = no exceptions. */
+export interface SetDocumentExceptionRulesRequest {
+  rules: DocumentExceptionRule[];
+}
+
+/**
+ * - `pending`: granted, waiting for the driver to confirm they read the conditions.
+ * - `active`: confirmed and not expired; the document is not required meanwhile.
+ * - `expired`: the term ended and the document was not uploaded: the driver cannot take rides.
+ * - `revoked`: staff cancelled it.
+ * - `resolved`: the document was uploaded after all.
+ */
+export type DocumentExceptionState = 'pending' | 'active' | 'expired' | 'revoked' | 'resolved';
+
+export interface DocumentException {
+  id: string;
+  kind: ExceptionableDocumentKind;
+  reason: string;
+  /** ISO date (YYYY-MM-DD): the last day without the document. */
+  expiresOn: string;
+  state: DocumentExceptionState;
+  grantedAt: string;
+  acknowledgedAt: string | null;
+  revokedAt: string | null;
+}
+
+/** `POST /api/v1/admin/applications/:applicationId/exceptions` */
+export interface GrantDocumentExceptionRequest {
+  kind: ExceptionableDocumentKind;
+  /** From 1 to the rule's `maxDays`. */
+  days: number;
+  reason: string;
 }

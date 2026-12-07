@@ -169,7 +169,16 @@ mantiene indemne a {{nombre_comercial}} frente a reclamos, sanciones o daños de
 transporte, de la falta de permisos, seguros o documentos, de sus obligaciones laborales y
 tributarias o del incumplimiento de estas Condiciones.
 
-8.2. {{nombre_comercial}} responde por el funcionamiento de la Plataforma y por los fondos que
+8.2. La Empresa mantiene vigentes, por cada vehículo y conductor que use en la Plataforma, la
+póliza de responsabilidad civil de vehículos (RCV), los permisos del INTT o de la autoridad
+municipal, la licencia y el certificado médico del conductor. {{nombre_comercial}} no es
+aseguradora ni garante de la Empresa ni de sus conductores, y no cubre daños, lesiones ni muertes
+ocurridos durante el transporte. La Empresa responde por ellos, **con su póliza y, si no la hay o
+no alcanza, con su patrimonio**, y reembolsa a {{nombre_comercial}} lo que deba pagar —incluidos
+honorarios razonables de abogados y costas— por reclamos de pasajeros, terceros, aseguradoras o
+autoridades derivados de su servicio.
+
+8.3. {{nombre_comercial}} responde por el funcionamiento de la Plataforma y por los fondos que
 recibe por cuenta de la Empresa, y no responde por lucro cesante derivado de interrupciones del
 servicio no imputables a su culpa.
 

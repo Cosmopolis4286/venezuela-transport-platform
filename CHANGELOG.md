@@ -19,6 +19,14 @@ pull request.
 
 ### Agregado
 
+- **Excepciones temporales de documentos y límites de responsabilidad** (ADR-072, migración
+  `0065`): un administrador elige qué documentos se pueden dispensar (certificado médico, carnet de
+  circulación, póliza RCV; nunca la cédula ni la licencia) y por cuántos días como máximo, en
+  `/admin/document-exceptions`; por defecto no hay excepciones. El personal concede una con motivo,
+  el conductor la acepta en la app, vence sola y no se prorroga: al terminar sin el documento, el
+  conductor sale de línea y, si era la póliza, su vehículo deja de tomar viajes. Términos y
+  Condiciones para Conductores y Empresas actualizados (seguros, indemnidad, conductores con un
+  documento en trámite); **versión legal 2026-12-07**: todos los usuarios deben aceptar de nuevo.
 - **Avisos ligados a la sesión** (ADR-071, migración `0064`): cada dispositivo de avisos queda
   ligado a la sesión que lo registró; cerrar sesión lo borra en el servidor (sin depender de la
   app) y restablecer la clave o reemitir un código de acceso borra todos los de esa persona.

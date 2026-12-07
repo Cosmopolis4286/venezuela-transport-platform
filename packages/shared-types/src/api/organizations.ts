@@ -162,6 +162,8 @@ export const PLATFORM_PERMISSIONS = [
   'metrics.view',
   /** Create the lines the platform runs for independent drivers (ADR-039). */
   'independents.manage',
+  /** Choose which required documents can be waived for a limited time, and for how long (ADR-072). */
+  'kyc.configure',
 ] as const;
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
 

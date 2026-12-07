@@ -37,12 +37,28 @@ puede usarlo** en la Plataforma, y él solo puede tomar viajes con un vehículo 
 revisada queda como seguro del vehículo: cuando vence, el vehículo no puede tomar viajes hasta que
 se registre una vigente.
 
-2.3. El Conductor se obliga a mantener vigentes, mientras use la Plataforma, su licencia, su
+2.3. Salvo durante una excepción temporal (2.4), el Conductor se obliga a mantener vigentes, mientras use la Plataforma, su licencia, su
 certificado médico, el carnet de circulación y la póliza RCV, y los **permisos que exija el INTT o
 la autoridad municipal** para prestar el servicio de taxi o mototaxi donde trabaja, y a actualizar
 sus documentos antes de que venzan.
 
-2.4. {{nombre_comercial}} le recuerda por la Plataforma y por correo, con 30 días de anticipación,
+2.4. **Plazo para presentar un documento (excepción temporal).** Excepcionalmente, y solo si la
+regla vigente de {{nombre_comercial}} lo permite para ese documento, una persona de
+{{nombre_comercial}} puede dispensar al Conductor, por un plazo limitado y por escrito en la
+Plataforma, de presentar su certificado médico, su carnet de circulación o su póliza RCV mientras
+los tramita. Esto no se aplica nunca al documento de identidad ni a la licencia de conducir. La
+excepción: (a) la concede una persona de {{nombre_comercial}}, tras ver el comprobante del trámite
+y con el motivo anotado; (b) **solo cuenta cuando el Conductor la acepta en la aplicación**, después
+de leer sus condiciones; (c) dura el plazo indicado, que no puede superar el máximo que fije
+{{nombre_comercial}}; (d) **no se prorroga**: el Conductor debe subir el documento antes de que
+termine; y (e) termina sola o cuando {{nombre_comercial}} la anula. Al terminar sin que el
+documento esté aprobado, el Conductor no puede conectarse ni aceptar viajes y, si el documento era
+la póliza RCV, su vehículo tampoco, hasta que se apruebe. La excepción es una facilidad de
+{{nombre_comercial}} para el Conductor: **no es una autorización de ninguna autoridad, no sustituye
+el documento ni una póliza, y no traslada a {{nombre_comercial}} responsabilidad alguna** (sección
+7).
+
+2.5. {{nombre_comercial}} le recuerda por la Plataforma y por correo, con 30 días de anticipación,
 cuándo vencen su licencia, su certificado médico y su póliza RCV. El Conductor sube la copia
 vigente desde la aplicación y una persona de {{nombre_comercial}} la revisa. Mientras su licencia o
 su certificado médico estén vencidos, el Conductor no puede conectarse ni aceptar viajes, y mientras
@@ -124,13 +140,42 @@ cancele los viajes que ya aceptó.
 
 ## 7. Responsabilidad
 
-7.1. El Conductor responde frente a los pasajeros y terceros por la prestación del transporte y por
-los daños que ocurran durante el viaje, con su póliza RCV y conforme a la ley, y mantiene indemne a
-{{nombre_comercial}} frente a reclamos o sanciones derivados de su servicio, de la falta de permisos,
-seguros o documentos, o del incumplimiento de estas Condiciones.
+7.1. El Conductor responde frente a los pasajeros y terceros por la prestación del transporte y
+por los daños, lesiones o muertes que ocurran durante el viaje o con motivo de él, con su póliza
+RCV y, **si esa póliza no existe, está vencida o no cubre el daño, con su propio patrimonio**,
+conforme a la ley.
 
-7.2. {{nombre_comercial}} responde por el funcionamiento de la Plataforma, por la verificación de
-documentos que hace y por el manejo de los datos y de los fondos que recibe, conforme a la ley.
+7.2. **{{nombre_comercial}} no es el transportista, no emplea ni dirige al Conductor, no es su
+aseguradora ni garante, y no cubre daños, lesiones ni muertes ocasionados por el Conductor, su
+vehículo o el viaje.** La Plataforma no contrata por el Conductor ni por el pasajero ningún seguro
+de accidentes o de responsabilidad civil. Que {{nombre_comercial}} haya revisado los documentos,
+haya concedido una excepción temporal (2.4) o haya dejado a un Conductor recibir viajes no es una
+garantía de su conducta, de la autenticidad ni de la cobertura de sus documentos, ni una
+asunción de su responsabilidad.
+
+7.3. El Conductor **mantiene indemne a {{nombre_comercial}}**, a sus socios, administradores y
+empleados, y le reembolsa lo que deba pagar —incluidos honorarios razonables de abogados y costas—
+por reclamos, demandas, sanciones o indemnizaciones de pasajeros, terceros, aseguradoras o
+autoridades derivados del servicio del Conductor, de la falta, vencimiento o insuficiencia de
+permisos, seguros o documentos, de la falsedad de lo que declaró, o del incumplimiento de estas
+Condiciones. {{nombre_comercial}} podrá compensar esos montos con lo que deba pagarle al Conductor,
+hasta donde la ley lo permita.
+
+7.4. El Conductor declara que los datos y documentos que presenta son verdaderos, propios y
+vigentes (salvo lo que esté bajo una excepción temporal), y que conoce que presentar un documento
+falso o ajeno es causa de salida inmediata y puede ser denunciado a las autoridades.
+
+7.5. Cuando el Conductor trabaja bajo una excepción temporal (2.4), declara además que: (a)
+conduce bajo su exclusiva responsabilidad; (b) si el documento es la póliza RCV, sabe que **ningún
+seguro cubrirá los daños que cause** y que los pagará él; y (c) debe informar la situación a
+cualquier pasajero o autoridad que se lo pregunte. {{nombre_comercial}} puede informar a los
+pasajeros, a las autoridades y a las aseguradoras, cuando la ley lo permita o lo exija, que un
+Conductor trabaja con un documento en trámite.
+
+7.6. {{nombre_comercial}} responde por el funcionamiento de la Plataforma, por el manejo de los
+datos y de los fondos que recibe, y por la revisión documental que hace, conforme a la ley. Nada
+en estas Condiciones limita los derechos irrenunciables que la ley reconoce a los pasajeros ni
+las obligaciones del Conductor frente a ellos.
 
 ## 8. Datos personales
 

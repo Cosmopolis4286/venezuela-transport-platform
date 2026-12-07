@@ -1,4 +1,8 @@
-import { ORGANIZATION_ROLE_LABELS, type ProviderApplication } from '@vtp/shared-types';
+import {
+  ORGANIZATION_ROLE_LABELS,
+  type DocumentExceptionRule,
+  type ProviderApplication,
+} from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -6,6 +10,7 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { APPLICATION_STATUS_LABELS, statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+import { Exceptions } from './exceptions';
 import { ReviewForm } from './review-form';
 
 export default function ApplicationReviewPage({
@@ -25,6 +30,7 @@ async function Application({ params }: { params: Promise<{ applicationId: string
   const application = await apiFetch<ProviderApplication>(
     `/admin/applications/${encodeURIComponent(applicationId)}`,
   );
+  const rules = await apiFetch<DocumentExceptionRule[]>('/admin/document-exception-rules');
   const rows: [string, string][] = [
     ['Rol solicitado', ORGANIZATION_ROLE_LABELS[application.desiredRole]],
     ['Documento', `${application.documentType}-${application.documentNumber}`],
@@ -64,6 +70,12 @@ async function Application({ params }: { params: Promise<{ applicationId: string
           ))}
         </dl>
       </Card>
+      <Exceptions
+        applicationId={application.id}
+        exceptions={application.exceptions}
+        rules={rules}
+        canGrant={application.status !== 'rejected'}
+      />
       <Card>
         <CardTitle>Documentos y decisión</CardTitle>
         {application.status === 'submitted' ? (

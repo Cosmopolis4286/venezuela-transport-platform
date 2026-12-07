@@ -15,6 +15,7 @@ import {
 } from '@vtp/shared-types';
 import { and, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
+import { cannotDriveSql } from './document-exceptions.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { vehicleDocuments, vehicles } from '../fleet/fleet.schema.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -153,18 +154,11 @@ export class DocumentExpiryService implements OnApplicationBootstrap, OnApplicat
       reminded += 1;
     }
 
-    // Nobody drives with an expired licence or medical certificate.
+    // Nobody drives with an expired licence or medical certificate, or after an exception ended
+    // with the document still missing (ADR-072).
     const offline = await db
       .delete(driverPresence)
-      .where(
-        sql`${driverPresence.userId} in (
-          select ${applications.userId} from ${applications}
-          join ${applicationDocuments} on ${applicationDocuments.applicationId} = ${applications.id}
-          where ${applications.status} = 'approved'
-            and ${applicationDocuments.kind} in ('driver_license', 'medical_certificate')
-            and ${applicationDocuments.expiresOn} < ${today}
-        )`,
-      )
+      .where(sql`${driverPresence.userId} in (${cannotDriveSql(today)})`)
       .returning({ userId: driverPresence.userId });
     return { reminded, offline: offline.length };
   }

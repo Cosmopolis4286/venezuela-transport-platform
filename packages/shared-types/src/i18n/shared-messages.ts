@@ -140,6 +140,11 @@ const es: SharedMessages = {
     APPLICATION_LIMIT:
       'Ya enviaste 3 solicitudes rechazadas. Escríbenos a soporte para revisar tu caso.',
     ACCESS_CODE_PENDING: 'Esa cédula ya tiene un código sin usar. Anúlalo o espera a que venza.',
+    DOCUMENT_EXCEPTION_NOT_ALLOWED: 'No se permite una excepción para ese documento.',
+    DOCUMENT_EXCEPTION_TOO_LONG: 'La excepción pedida es más larga de lo que permite la regla.',
+    DOCUMENT_EXCEPTION_EXISTS: 'Esta solicitud ya tuvo una excepción para ese documento.',
+    DOCUMENT_EXCEPTION_UNNEEDED:
+      'Ese documento ya está en la solicitud: no hace falta una excepción.',
     APPLICATION_UNDER_REVIEW: 'Tu solicitud está en revisión y no se puede cambiar ahora.',
     APPLICATION_WRONG_STATUS: 'La solicitud no está esperando revisión.',
     STOP_NAME_TAKEN: 'Ya existe una parada con ese nombre en esa ciudad.',
@@ -348,6 +353,11 @@ const en: SharedMessages = {
       'You already sent 3 rejected applications. Contact support to review your case.',
     ACCESS_CODE_PENDING:
       'That ID number already has an unused code. Revoke it or wait for it to expire.',
+    DOCUMENT_EXCEPTION_NOT_ALLOWED: 'An exception is not allowed for that document.',
+    DOCUMENT_EXCEPTION_TOO_LONG: 'The exception asked is longer than the rule allows.',
+    DOCUMENT_EXCEPTION_EXISTS: 'This application already had an exception for that document.',
+    DOCUMENT_EXCEPTION_UNNEEDED:
+      'That document is already in the application: no exception is needed.',
     APPLICATION_UNDER_REVIEW: 'Your application is under review and cannot be changed now.',
     APPLICATION_WRONG_STATUS: 'The application is not waiting for review.',
     STOP_NAME_TAKEN: 'A stop with that name already exists in that city.',
@@ -552,6 +562,10 @@ const ptBR: SharedMessages = {
     APPLICATION_LIMIT:
       'Você já enviou 3 solicitações rejeitadas. Fale com o suporte para revisar seu caso.',
     ACCESS_CODE_PENDING: 'Esse documento já tem um código sem uso. Anule-o ou espere vencer.',
+    DOCUMENT_EXCEPTION_NOT_ALLOWED: 'Não é permitida exceção para esse documento.',
+    DOCUMENT_EXCEPTION_TOO_LONG: 'A exceção pedida é mais longa do que a regra permite.',
+    DOCUMENT_EXCEPTION_EXISTS: 'Esta solicitação já teve uma exceção para esse documento.',
+    DOCUMENT_EXCEPTION_UNNEEDED: 'Esse documento já está na solicitação: não é preciso exceção.',
     APPLICATION_UNDER_REVIEW: 'Sua solicitação está em análise e não pode ser alterada agora.',
     APPLICATION_WRONG_STATUS: 'A solicitação não está aguardando análise.',
     STOP_NAME_TAKEN: 'Já existe uma parada com esse nome nessa cidade.',

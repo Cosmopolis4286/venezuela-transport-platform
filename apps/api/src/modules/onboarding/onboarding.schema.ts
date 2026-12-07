@@ -8,6 +8,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -115,6 +116,41 @@ export const applicationDocuments = pgTable(
     // Uploading a kind again replaces the previous file.
     uniqueIndex('provider_application_documents_kind_key').on(t.applicationId, t.kind),
   ],
+);
+
+/**
+ * Which required documents the platform allows to be waived for a limited time, and for how long
+ * at most (ADR-072). No row = no exception for that kind. Edited by platform admins.
+ */
+export const documentExceptionRules = pgTable('document_exception_rules', {
+  kind: documentKind().primaryKey(),
+  maxDays: smallint().notNull(),
+  updatedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * A required document waived until `expires_on` for one application (ADR-072). It counts only
+ * after the driver confirmed (`acknowledged_at`) and while not revoked. One per application and
+ * kind, ever: there are no extensions, the driver must upload the document.
+ */
+export const documentExceptions = pgTable(
+  'document_exceptions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    applicationId: uuid()
+      .notNull()
+      .references(() => applications.id, { onDelete: 'cascade' }),
+    kind: documentKind().notNull(),
+    reason: text().notNull(),
+    expiresOn: date({ mode: 'string' }).notNull(),
+    grantedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    grantedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    acknowledgedAt: timestamp({ withTimezone: true }),
+    revokedAt: timestamp({ withTimezone: true }),
+    revokedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [uniqueIndex('document_exceptions_application_kind_key').on(t.applicationId, t.kind)],
 );
 
 /**
