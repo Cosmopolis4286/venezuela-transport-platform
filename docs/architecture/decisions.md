@@ -1582,3 +1582,57 @@ esto cierra el mismo camino por el lado de la API.
 administrar (no desde las apps). Las rutas de datos propios (`/me/*`, reservas, taxis del pasajero,
 viajes del conductor) siguen abiertas a cualquier app: allí manda quién es el usuario, no la app.
 Las acciones de servidor del panel no repiten el permiso; lo exige la API en cada llamada.
+
+## ADR-075: Niveles de los conductores independientes, configurables, con pagos al día y financiamiento apagable
+
+**Decisión.** Los conductores independientes (rol `driver` en una línea operada por la plataforma)
+tienen un **nivel** que sube solo. El administrador define la escalera en `/admin/driver-levels`:
+hasta 8 niveles, de menor a mayor, cada uno con viajes terminados, meses en la plataforma,
+calificación promedio mínima (sobre al menos N calificaciones) y un texto libre de «para qué
+sirve». Cada hora (`DriverLevelsService.sweep`, también al guardar) cada conductor queda en el
+nivel más alto cuyos requisitos cumple; los cambios se guardan en `driver_level_changes`. Un
+conductor suspendido por calificaciones (ADR-044) o **atrasado en pagos** baja al primer nivel hasta
+corregirlo. Atrasado: debe a la plataforma desde hace más de `paymentGraceDays` (2 por defecto,
+máximo 30) y no tiene un pago reportado o confirmado después; el administrador puede apagar la
+regla. El **financiamiento** es un interruptor (`financingEnabled`, apagado por defecto) y una marca
+por nivel: encendido, el conductor ve qué niveles dan acceso y el administrador ve la columna;
+apagado, la API no devuelve esos campos, el panel y la app no muestran nada, y las marcas guardadas
+se conservan sin poder editarse.
+
+**Por qué.** Se quiere premiar y financiar después a quien cumpla viajes, tiempo y reputación; hoy
+solo hace falta que el camino exista y sea visible. Los requisitos se calculan con datos que ya
+existen (viajes, membresía, calificaciones, deudas), sin pedir nada nuevo al conductor.
+
+**Compromisos.** El atraso se mide desde que la revisión horaria ve la deuda por primera vez: el
+libro de deudas no tiene fecha de vencimiento. No hay lógica de financiamiento (monto, plazos,
+cobro): solo la marca de elegibilidad. Los beneficios son texto, no premios automáticos. No hay
+aviso push al cambiar de nivel (requeriría ampliar los tipos de notificación). Los textos legales
+no cambian porque el nivel se deriva de datos ya tratados; un abogado debe confirmarlo antes de
+ofrecer financiamiento.
+
+## ADR-076: Herramientas privadas para conductores: gastos, ganancia neta y mantenimiento
+
+**Decisión.** La app de transportistas suma dos pantallas, **Mi ganancia** y **Mi carro**, hechas
+para que el conductor la use todos los días sin que la plataforma ponga dinero:
+
+- _Mi ganancia_: el conductor anota gastos (gasolina, repuestos, mantenimiento, comida, otro) y ve,
+  por moneda y para 7 o 30 días, lo que le queda: lo que le pagó la plataforma (las mismas filas del
+  libro que sus cobros, ya con los reembolsos restados) más el efectivo que anotó (ADR-033) menos
+  sus gastos. Tablas `driver_expenses`; nada se toca en el libro de liquidaciones.
+- _Mi carro_: avisos de mantenimiento por fecha y/o kilometraje (aceite, cauchos, frenos, batería,
+  revisión, otro) con intervalos sugeridos que el conductor puede cambiar. Lo vencido se calcula
+  con la fecha de hoy y el último kilometraje que escribió (`driver_odometers`); sin kilometraje,
+  cuenta solo la fecha. Un barrido cada hora avisa por push (`maintenance_due`, en los tres
+  idiomas) una sola vez por etapa («ya casi», «vencido») y fecha de vencimiento: la etapa se
+  reserva con un UPDATE, así que varias instancias de la API envían un aviso (`notice_key`).
+
+Todo es **privado del conductor**: las rutas son `/me/*` (datos propios) y borrar la cuenta borra
+estas tablas (`account-deletion.service.ts`).
+
+**Por qué.** Antes de pensar en premios hace falta que el conductor abra la app aunque no tenga
+viajes: saber cuánto gana de verdad y no quedarse parado por un aceite vencido son valor propio, sin
+costo para la plataforma, y reutilizan los avisos que ya existían (ADR-026, ADR-042).
+
+**Compromisos.** Sin GPS ni sensores: el kilometraje es el que escribe el conductor. Los gastos no
+se comparten con la empresa ni con la plataforma, ni entran en reportes. Los premios por racha y
+los convenios con talleres quedan para una segunda versión, cuando haya aliados que los financien.

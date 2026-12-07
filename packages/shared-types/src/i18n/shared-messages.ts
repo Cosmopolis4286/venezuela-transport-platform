@@ -147,6 +147,8 @@ const es: SharedMessages = {
       'Ese documento ya está en la solicitud: no hace falta una excepción.',
     APPLICATION_UNDER_REVIEW: 'Tu solicitud está en revisión y no se puede cambiar ahora.',
     APPLICATION_WRONG_STATUS: 'La solicitud no está esperando revisión.',
+    DRIVER_LEVELS_INVALID:
+      'Revisa los niveles: el primero no pide nada y cada uno pide lo mismo o más que el anterior.',
     REVIEW_NOT_ALLOWED: 'Todavía no se puede reseñar este viaje.',
     REVIEW_ALREADY_SENT: 'Ya enviaste tu reseña de este viaje.',
     REVIEW_WINDOW_CLOSED: 'Ya pasó el plazo para reseñar este viaje.',
@@ -363,6 +365,8 @@ const en: SharedMessages = {
       'That document is already in the application: no exception is needed.',
     APPLICATION_UNDER_REVIEW: 'Your application is under review and cannot be changed now.',
     APPLICATION_WRONG_STATUS: 'The application is not waiting for review.',
+    DRIVER_LEVELS_INVALID:
+      'Check the levels: the first asks for nothing and each one asks for the same or more than the one before.',
     REVIEW_NOT_ALLOWED: 'This trip cannot be reviewed yet.',
     REVIEW_ALREADY_SENT: 'You already sent your review of this trip.',
     REVIEW_WINDOW_CLOSED: 'The time to review this trip has passed.',
@@ -574,6 +578,8 @@ const ptBR: SharedMessages = {
     DOCUMENT_EXCEPTION_UNNEEDED: 'Esse documento já está na solicitação: não é preciso exceção.',
     APPLICATION_UNDER_REVIEW: 'Sua solicitação está em análise e não pode ser alterada agora.',
     APPLICATION_WRONG_STATUS: 'A solicitação não está aguardando análise.',
+    DRIVER_LEVELS_INVALID:
+      'Revise os níveis: o primeiro não exige nada e cada um exige o mesmo ou mais que o anterior.',
     REVIEW_NOT_ALLOWED: 'Ainda não é possível avaliar esta viagem.',
     REVIEW_ALREADY_SENT: 'Você já enviou sua avaliação desta viagem.',
     REVIEW_WINDOW_CLOSED: 'O prazo para avaliar esta viagem acabou.',

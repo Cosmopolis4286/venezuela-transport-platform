@@ -72,6 +72,16 @@ motivo las que tengan insultos, amenazas o datos personales; una reseña oculta 
 público ni cuenta en el promedio, y se puede **restaurar**. Una crítica dura pero respetuosa se
 queda. Cada ocultamiento queda en la auditoría.
 
+## Niveles de conductores (`/admin/driver-levels`, permiso de independientes)
+
+Define la escalera de niveles de los conductores independientes: nombre, viajes, meses, calificación
+mínima (y cuántas calificaciones hacen falta) y «para qué sirve». Ordena de menor a mayor; deja el
+nombre vacío para quitar un nivel (los conductores se reubican). **Pagos al día**: quien debe a la
+plataforma más allá de la prórroga (2 días por defecto) baja al primer nivel hasta pagar; un pago ya
+reportado cuenta. **Financiamiento**: interruptor apagado por defecto; encendido aparece la marca
+«Financiamiento» por nivel y una columna en la lista; apagado, desaparece todo de aquí y de la app
+del conductor. Abajo ves a cada independiente con su nivel, cifras y si está atrasado.
+
 ## Taxis por WhatsApp (`/admin/taxi`)
 
 Para pedir un taxi o una moto por alguien que escribió al WhatsApp (opción 2 del menú). Llena el

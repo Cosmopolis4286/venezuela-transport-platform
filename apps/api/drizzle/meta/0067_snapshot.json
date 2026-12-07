@@ -1,5 +1,5 @@
 {
-  "id": "f5a8e88f-6f77-4f8c-90b6-5659137ca6f9",
+  "id": "ff77dbff-3471-4e81-a3b7-d1be1a1dfd51",
   "prevId": "6aee3111-5439-4ff3-afd8-d57b569c2384",
   "version": "7",
   "dialect": "postgresql",
@@ -10223,8 +10223,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.driver_expenses": {
-      "name": "driver_expenses",
+    "public.driver_level_changes": {
+      "name": "driver_level_changes",
       "schema": "",
       "columns": {
         "id": {
@@ -10240,34 +10240,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "kind": {
-          "name": "kind",
-          "type": "expense_kind",
-          "typeSchema": "public",
+        "from_name": {
+          "name": "from_name",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "amount": {
-          "name": "amount",
-          "type": "numeric(12, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
-          "type": "currency",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "spent_on": {
-          "name": "spent_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
+        "to_name": {
+          "name": "to_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -10281,8 +10261,8 @@
         }
       },
       "indexes": {
-        "driver_expenses_user_date_idx": {
-          "name": "driver_expenses_user_date_idx",
+        "driver_level_changes_user_idx": {
+          "name": "driver_level_changes_user_idx",
           "columns": [
             {
               "expression": "user_id",
@@ -10291,7 +10271,7 @@
               "nulls": "last"
             },
             {
-              "expression": "spent_on",
+              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -10304,60 +10284,9 @@
         }
       },
       "foreignKeys": {
-        "driver_expenses_user_id_users_id_fk": {
-          "name": "driver_expenses_user_id_users_id_fk",
-          "tableFrom": "driver_expenses",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "driver_expenses_amount_check": {
-          "name": "driver_expenses_amount_check",
-          "value": "\"driver_expenses\".\"amount\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.driver_odometers": {
-      "name": "driver_odometers",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "km": {
-          "name": "km",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "driver_odometers_user_id_users_id_fk": {
-          "name": "driver_odometers_user_id_users_id_fk",
-          "tableFrom": "driver_odometers",
+        "driver_level_changes_user_id_users_id_fk": {
+          "name": "driver_level_changes_user_id_users_id_fk",
+          "tableFrom": "driver_level_changes",
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
@@ -10375,8 +10304,155 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.maintenance_items": {
-      "name": "maintenance_items",
+    "public.driver_level_settings": {
+      "name": "driver_level_settings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "punctual_payments": {
+          "name": "punctual_payments",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "payment_grace_days": {
+          "name": "payment_grace_days",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 2
+        },
+        "financing_enabled": {
+          "name": "financing_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.driver_level_status": {
+      "name": "driver_level_status",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "level_id": {
+          "name": "level_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "since": {
+          "name": "since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "trips": {
+          "name": "trips",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "months": {
+          "name": "months",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "rating_average": {
+          "name": "rating_average",
+          "type": "numeric(3, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rating_count": {
+          "name": "rating_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "debt_since": {
+          "name": "debt_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "evaluated_at": {
+          "name": "evaluated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "driver_level_status_user_id_users_id_fk": {
+          "name": "driver_level_status_user_id_users_id_fk",
+          "tableFrom": "driver_level_status",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "driver_level_status_level_id_driver_levels_id_fk": {
+          "name": "driver_level_status_level_id_driver_levels_id_fk",
+          "tableFrom": "driver_level_status",
+          "tableTo": "driver_levels",
+          "columnsFrom": [
+            "level_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.driver_levels": {
+      "name": "driver_levels",
       "schema": "",
       "columns": {
         "id": {
@@ -10386,16 +10462,9 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "maintenance_kind",
-          "typeSchema": "public",
+        "position": {
+          "name": "position",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
@@ -10405,35 +10474,45 @@
           "primaryKey": false,
           "notNull": true
         },
-        "every_days": {
-          "name": "every_days",
+        "min_trips": {
+          "name": "min_trips",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "min_months": {
+          "name": "min_months",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "min_rating": {
+          "name": "min_rating",
+          "type": "numeric(3, 2)",
           "primaryKey": false,
           "notNull": false
         },
-        "every_km": {
-          "name": "every_km",
+        "min_rated_trips": {
+          "name": "min_rated_trips",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": 0
         },
-        "last_done_on": {
-          "name": "last_done_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_done_km": {
-          "name": "last_done_km",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "notice_key": {
-          "name": "notice_key",
+        "benefits": {
+          "name": "benefits",
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "financing": {
+          "name": "financing",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -10441,14 +10520,21 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {
-        "maintenance_items_user_idx": {
-          "name": "maintenance_items_user_idx",
+        "driver_levels_position_idx": {
+          "name": "driver_levels_position_idx",
           "columns": [
             {
-              "expression": "user_id",
+              "expression": "position",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -10460,30 +10546,11 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "maintenance_items_user_id_users_id_fk": {
-          "name": "maintenance_items_user_id_users_id_fk",
-          "tableFrom": "maintenance_items",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "maintenance_items_interval_check": {
-          "name": "maintenance_items_interval_check",
-          "value": "\"maintenance_items\".\"every_days\" > 0 or \"maintenance_items\".\"every_km\" > 0"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },
@@ -10965,8 +11032,7 @@
         "debt_payment",
         "driver_at_stop",
         "booking_moved",
-        "service_suspended",
-        "maintenance_due"
+        "service_suspended"
       ]
     },
     "public.notification_locale": {
@@ -11089,29 +11155,6 @@
         "logged",
         "outside_window",
         "failed"
-      ]
-    },
-    "public.expense_kind": {
-      "name": "expense_kind",
-      "schema": "public",
-      "values": [
-        "fuel",
-        "parts",
-        "maintenance",
-        "food",
-        "other"
-      ]
-    },
-    "public.maintenance_kind": {
-      "name": "maintenance_kind",
-      "schema": "public",
-      "values": [
-        "oil",
-        "tires",
-        "brakes",
-        "battery",
-        "service",
-        "other"
       ]
     }
   },

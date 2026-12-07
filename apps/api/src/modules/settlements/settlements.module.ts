@@ -37,6 +37,6 @@ import { SettlementsService } from './settlements.service.js';
     DebtPaymentsService,
     ScheduledSettingsService,
   ],
-  exports: [IndependentPayoutsService, ScheduledSettingsService],
+  exports: [IndependentPayoutsService, ScheduledSettingsService, DebtPaymentsService],
 })
 export class SettlementsModule {}
