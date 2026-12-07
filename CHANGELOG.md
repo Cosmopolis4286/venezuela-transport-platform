@@ -11,6 +11,14 @@ pull request.
 
 ## Sin publicar
 
+### Agregado
+
+- **Niveles de conductores independientes** (ADR-075): escalera configurable en
+  `/admin/driver-levels` (viajes, meses, calificación), baja al primer nivel quien se atrasa en
+  pagos a la plataforma (prórroga de 2 días por defecto, configurable), interruptor de
+  financiamiento que oculta todo lo relacionado cuando está apagado, y tarjeta «Mi nivel» en la
+  app del conductor.
+
 ### Corregido
 
 - **Métricas y balances** (auditoría): las ventas por ruta incluyen una fila por taxi/mototaxi y ya

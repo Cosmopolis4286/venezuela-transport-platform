@@ -1582,3 +1582,30 @@ esto cierra el mismo camino por el lado de la API.
 administrar (no desde las apps). Las rutas de datos propios (`/me/*`, reservas, taxis del pasajero,
 viajes del conductor) siguen abiertas a cualquier app: allí manda quién es el usuario, no la app.
 Las acciones de servidor del panel no repiten el permiso; lo exige la API en cada llamada.
+
+## ADR-075: Niveles de los conductores independientes, configurables, con pagos al día y financiamiento apagable
+
+**Decisión.** Los conductores independientes (rol `driver` en una línea operada por la plataforma)
+tienen un **nivel** que sube solo. El administrador define la escalera en `/admin/driver-levels`:
+hasta 8 niveles, de menor a mayor, cada uno con viajes terminados, meses en la plataforma,
+calificación promedio mínima (sobre al menos N calificaciones) y un texto libre de «para qué
+sirve». Cada hora (`DriverLevelsService.sweep`, también al guardar) cada conductor queda en el
+nivel más alto cuyos requisitos cumple; los cambios se guardan en `driver_level_changes`. Un
+conductor suspendido por calificaciones (ADR-044) o **atrasado en pagos** baja al primer nivel hasta
+corregirlo. Atrasado: debe a la plataforma desde hace más de `paymentGraceDays` (2 por defecto,
+máximo 30) y no tiene un pago reportado o confirmado después; el administrador puede apagar la
+regla. El **financiamiento** es un interruptor (`financingEnabled`, apagado por defecto) y una marca
+por nivel: encendido, el conductor ve qué niveles dan acceso y el administrador ve la columna;
+apagado, la API no devuelve esos campos, el panel y la app no muestran nada, y las marcas guardadas
+se conservan sin poder editarse.
+
+**Por qué.** Se quiere premiar y financiar después a quien cumpla viajes, tiempo y reputación; hoy
+solo hace falta que el camino exista y sea visible. Los requisitos se calculan con datos que ya
+existen (viajes, membresía, calificaciones, deudas), sin pedir nada nuevo al conductor.
+
+**Compromisos.** El atraso se mide desde que la revisión horaria ve la deuda por primera vez: el
+libro de deudas no tiene fecha de vencimiento. No hay lógica de financiamiento (monto, plazos,
+cobro): solo la marca de elegibilidad. Los beneficios son texto, no premios automáticos. No hay
+aviso push al cambiar de nivel (requeriría ampliar los tipos de notificación). Los textos legales
+no cambian porque el nivel se deriva de datos ya tratados; un abogado debe confirmarlo antes de
+ofrecer financiamiento.

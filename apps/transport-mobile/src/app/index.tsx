@@ -32,6 +32,7 @@ import {
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, RefreshControl } from 'react-native';
+import { DriverLevelCard } from '@/components/driver-level-card';
 import { tripLoad, tripWhen } from '@/lib/driver-trip';
 import { unsentWork } from '@/lib/local-data';
 import { dismissFailed, useOutbox } from '@/lib/outbox-store';
@@ -289,6 +290,8 @@ export default function Home() {
           si quieres conducir por tu cuenta, envía tu solicitud.
         </Body>
       ) : null}
+
+      <DriverLevelCard />
 
       <Subheading>Conduce con VTP</Subheading>
       {application.data ? (
