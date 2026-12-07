@@ -11,6 +11,12 @@ pull request.
 
 ## Sin publicar
 
+### Seguridad
+
+- **Pagos manuales y deudas**: un mismo número de operación ya no sirve para dos pagos (reportes de
+  pago y de deuda de conductores), y quien verifica pagos no puede confirmar uno hecho por sí mismo
+  (`OPERATION_NUMBER_USED`, `CANNOT_VERIFY_OWN_PAYMENT`).
+
 ### Agregado
 
 - **Mi ganancia y Mi carro** (ADR-076, migración `0068`): en la app de transportistas, los

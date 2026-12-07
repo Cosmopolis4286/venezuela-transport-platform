@@ -22,7 +22,7 @@ import {
   type TripPack,
   type Currency,
 } from '@vtp/shared-types';
-import { and, asc, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -569,6 +569,22 @@ export class PaymentsService {
       if (row.payment.status !== 'pending' && !expired) {
         throw conflict('This payment can no longer be reported', 'PAYMENT_NOT_REPORTABLE');
       }
+      // One bank transfer cannot pay two things: the same operation number is refused if another
+      // payment already reported or had it confirmed.
+      const [used] = await tx
+        .select({ id: payments.id })
+        .from(payments)
+        .where(
+          and(
+            eq(payments.provider, 'manual'),
+            eq(payments.method, row.payment.method),
+            sql`lower(${payments.payerReference}) = lower(${operationNumber.trim()})`,
+            inArray(payments.status, ['reported', 'confirmed', 'refund_due']),
+            ne(payments.id, paymentId),
+          ),
+        )
+        .limit(1);
+      if (used) throw conflict('That operation number was already used', 'OPERATION_NUMBER_USED');
       if (row.booking?.status === 'held') {
         const review = new Date(
           Math.min(
@@ -698,6 +714,8 @@ export class PaymentsService {
     meta: RequestMeta,
   ): Promise<Payment> {
     const payment = await this.requireReported(paymentId, collector);
+    if (payment.userId === auth.user.id)
+      throw conflict('Staff cannot verify their own payment', 'CANNOT_VERIFY_OWN_PAYMENT');
     await this.database.db
       .update(payments)
       .set({ reviewedByUserId: auth.user.id })

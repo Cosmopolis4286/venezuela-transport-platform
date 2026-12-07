@@ -9,7 +9,7 @@ import {
   type DriverDebtReportForReview,
   type ReportDebtPaymentRequest,
 } from '@vtp/shared-types';
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -104,6 +104,26 @@ export class DebtPaymentsService {
     if (!debt.accounts.some((a) => a.method === input.method)) {
       throw conflict('The platform has no account for that method', 'PAYMENT_METHOD_UNAVAILABLE');
     }
+    // The same bank operation cannot settle two reports.
+    const [used] = await this.database.db
+      .select({ id: driverDebtReports.id })
+      .from(driverDebtReports)
+      .where(
+        and(
+          eq(driverDebtReports.method, input.method),
+          sql`lower(${driverDebtReports.reference}) = lower(${reference})`,
+          // The driver's own pending report is answered by DEBT_REPORT_PENDING below.
+          or(
+            eq(driverDebtReports.status, 'confirmed'),
+            and(
+              eq(driverDebtReports.status, 'reported'),
+              ne(driverDebtReports.userId, auth.user.id),
+            ),
+          ),
+        ),
+      )
+      .limit(1);
+    if (used) throw conflict('That operation number was already used', 'OPERATION_NUMBER_USED');
     const [row] = await this.database.db
       .insert(driverDebtReports)
       .values({
