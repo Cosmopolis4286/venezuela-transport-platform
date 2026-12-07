@@ -365,7 +365,14 @@ export class ReportsService {
     const [newUsers] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(users)
-      .where(and(gte(users.createdAt, range.start), lt(users.createdAt, range.end)));
+      // Guests of the passenger app (ADR-034) are not people who signed up.
+      .where(
+        and(
+          eq(users.guest, false),
+          gte(users.createdAt, range.start),
+          lt(users.createdAt, range.end),
+        ),
+      );
     const active = await db
       .select({ type: organizations.type, n: sql<number>`count(*)::int` })
       .from(organizations)
