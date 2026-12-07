@@ -188,6 +188,14 @@ Al tocar **Terminar viaje** aparece «Califica al pasajero»: estrellas y un com
 las estrellas de cada pasajero si tiene 3 o más calificaciones. Tu propio promedio y los
 comentarios de tus pasajeros están en tu pantalla de Taxis y motos.
 
+### Mi nivel
+
+Si trabajas como independiente, en la pantalla de inicio ves **Mi nivel**: en qué nivel estás, qué
+beneficio da y qué te falta para el siguiente (viajes, meses y calificación). El nivel sube solo.
+Si debes dinero a la plataforma por más de los días de prórroga (2 por defecto), vuelves al primer
+nivel hasta ponerte al día: paga o reporta tu pago desde **Mis deudas**. Si la plataforma ofrece
+financiamiento, te lo indica el nivel; si no, no aparece nada.
+
 ## 6. Ventas en efectivo (urbano y suburbano)
 
 Si un pasajero te paga en efectivo, anótalo en **Ventas en efectivo**: eliges la ruta, dónde sube

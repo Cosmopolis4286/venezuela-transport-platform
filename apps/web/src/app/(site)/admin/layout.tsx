@@ -41,6 +41,7 @@ const SECTIONS: [href: string, label: string, permission: PlatformPermission][] 
   ['/admin/fiscal', 'Facturación', 'finance.manage'],
   ['/admin/trip-packs', 'Paquetes', 'products.manage'],
   ['/admin/independents', 'Independientes', 'independents.manage'],
+  ['/admin/driver-levels', 'Niveles', 'independents.manage'],
   ['/admin/independent-codes', 'Sin correo', 'applications.review'],
   ['/admin/document-exceptions', 'Excepciones de documentos', 'kyc.configure'],
   ['/admin/line-reviews', 'Reseñas', 'reviews.moderate'],
