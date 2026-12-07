@@ -185,6 +185,8 @@ const es: SharedMessages = {
     BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva ya no está esperando el pago.',
     PAYMENT_METHOD_UNAVAILABLE: 'Ese método de pago no está disponible para esta reserva.',
     PAYMENT_UNDER_REVIEW: 'Estamos verificando el pago que reportaste; espera la respuesta.',
+    OPERATION_NUMBER_USED: 'Ese número de operación ya se usó en otro pago. Revisa el comprobante.',
+    CANNOT_VERIFY_OWN_PAYMENT: 'No puedes verificar un pago hecho por ti.',
     PAYMENT_NOT_REPORTABLE: 'Este pago ya no se puede reportar.',
     PAYMENT_NOT_REPORTED: 'Este pago no está esperando verificación.',
     VEHICLE_PLATE_TAKEN: 'Ya tienes un vehículo con esa placa.',
@@ -402,6 +404,9 @@ const en: SharedMessages = {
     BOOKING_NOT_AWAITING_PAYMENT: 'This booking is no longer waiting for payment.',
     PAYMENT_METHOD_UNAVAILABLE: 'That payment method is not available for this booking.',
     PAYMENT_UNDER_REVIEW: 'We are checking the payment you reported; please wait for the answer.',
+    OPERATION_NUMBER_USED:
+      'That operation number was already used for another payment. Check your receipt.',
+    CANNOT_VERIFY_OWN_PAYMENT: 'You cannot verify a payment you made yourself.',
     PAYMENT_NOT_REPORTABLE: 'This payment can no longer be reported.',
     PAYMENT_NOT_REPORTED: 'This payment is not waiting for verification.',
     VEHICLE_PLATE_TAKEN: 'You already have a vehicle with that plate.',
@@ -616,6 +621,9 @@ const ptBR: SharedMessages = {
     BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva não está mais aguardando pagamento.',
     PAYMENT_METHOD_UNAVAILABLE: 'Essa forma de pagamento não está disponível para esta reserva.',
     PAYMENT_UNDER_REVIEW: 'Estamos verificando o pagamento que você informou; aguarde a resposta.',
+    OPERATION_NUMBER_USED:
+      'Esse número de operação já foi usado em outro pagamento. Confira o comprovante.',
+    CANNOT_VERIFY_OWN_PAYMENT: 'Você não pode verificar um pagamento feito por você.',
     PAYMENT_NOT_REPORTABLE: 'Este pagamento não pode mais ser informado.',
     PAYMENT_NOT_REPORTED: 'Este pagamento não está aguardando verificação.',
     VEHICLE_PLATE_TAKEN: 'Você já tem um veículo com essa placa.',
