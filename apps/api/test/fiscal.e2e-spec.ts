@@ -380,6 +380,17 @@ describe.runIf(expectDatabase)('Fiscal: service-fee invoices and books (e2e)', (
       await asAdmin('put', '/settings')
         .send({ ...settings, taxpayerType: 'ordinary' })
         .expect(200);
+      // Two simultaneous issues of one draft: one wins, the other stops before asking for numbers.
+      const race = await Promise.all(
+        ['a', 'b'].map((n) =>
+          asAdmin('post', `/invoices/${secondOperator!.id}/issue`).send({
+            number: `RACE-${n}-${run}z`,
+            controlNumber: `05-${n}-${run}z`,
+          }),
+        ),
+      );
+      expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+      expect(race.find((r) => r.status === 409)!.body.error.code).toBe('CONFLICT');
       await asAdmin('post', `/invoices/${secondOperator!.id}/void`)
         .send({ reason: 'Error de prueba' })
         .expect(200);

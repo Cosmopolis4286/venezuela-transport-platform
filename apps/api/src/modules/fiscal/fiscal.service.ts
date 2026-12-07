@@ -38,7 +38,7 @@ import {
   type InvoiceRow,
   type PurchaseRow,
 } from './fiscal.schema.js';
-import { INVOICE_ISSUER, type InvoiceIssuer } from './invoice-issuer.js';
+import { INVOICE_ISSUER, type InvoiceIssuer, type IssuedNumbers } from './invoice-issuer.js';
 
 const DEFAULTS: FiscalSettingsInput = {
   legalName: '',
@@ -210,60 +210,65 @@ export class FiscalService {
     }
     const issuedOn = request.issuedOn ?? todayInVenezuela();
     if (issuedOn > todayInVenezuela()) throw invalid('The issue date cannot be in the future');
-    const [current] = await this.database.db
-      .select()
-      .from(invoices)
-      .where(eq(invoices.id, invoiceId));
-    if (!current) throw notFound('Invoice');
-    if (current.status !== 'draft') {
-      throw ApiException.conflict('This document is not a draft', 'INVOICE_NOT_DRAFT');
-    }
-    let relatedRate: string | null = null;
-    if (current.relatedInvoiceId) {
-      const [related] = await this.database.db
-        .select({ status: invoices.status, exchangeRate: invoices.exchangeRate })
-        .from(invoices)
-        .where(eq(invoices.id, current.relatedInvoiceId));
-      if (related?.status !== 'issued') {
-        throw ApiException.conflict(
-          'Issue the invoice this credit note corrects first',
-          'INVOICE_RELATED_NOT_ISSUED',
-        );
-      }
-      relatedRate = related.exchangeRate;
-    }
-    // A credit note reverses the invoice it corrects, so it uses that invoice's rate: with the
-    // rate of its own day the bolívares would not cancel out in the sales book.
-    const exchangeRate =
-      current.currency === 'VES' ? '1.000000' : (relatedRate ?? (await this.rateOn(issuedOn)));
-    const amounts = splitVatIncluded(
-      convertAmount(current.amount, exchangeRate),
-      settings.vatRate,
-      settings.taxpayerType,
-    );
-    const numbers = await this.issuer.issue(current, settings, request);
-    let updated: { id: string } | undefined;
+    // The draft is locked until the numbers are saved: a second, simultaneous issue waits, finds
+    // the document issued and stops before asking the issuer for numbers it would waste.
+    let current: InvoiceRow | undefined;
+    let numbers: IssuedNumbers | undefined;
     try {
-      [updated] = await this.database.db
-        .update(invoices)
-        .set({
-          status: 'issued',
-          number: numbers.number,
-          controlNumber: numbers.controlNumber,
-          issuerReference: numbers.reference,
-          issuedOn,
-          taxpayerType: settings.taxpayerType,
-          exchangeRate,
-          vatRate: amounts.vatRate,
-          baseVes: amounts.base,
-          notTaxedVes: amounts.notTaxed,
-          vatVes: amounts.vat,
-          totalVes: amounts.total,
-          issuedByUserId: actor.user.id,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(invoices.id, invoiceId), eq(invoices.status, 'draft')))
-        .returning({ id: invoices.id });
+      await this.database.db.transaction(async (tx) => {
+        [current] = await tx
+          .select()
+          .from(invoices)
+          .where(eq(invoices.id, invoiceId))
+          .for('update');
+        if (!current) throw notFound('Invoice');
+        if (current.status !== 'draft') {
+          throw ApiException.conflict('This document is not a draft', 'INVOICE_NOT_DRAFT');
+        }
+        let relatedRate: string | null = null;
+        if (current.relatedInvoiceId) {
+          const [related] = await tx
+            .select({ status: invoices.status, exchangeRate: invoices.exchangeRate })
+            .from(invoices)
+            .where(eq(invoices.id, current.relatedInvoiceId));
+          if (related?.status !== 'issued') {
+            throw ApiException.conflict(
+              'Issue the invoice this credit note corrects first',
+              'INVOICE_RELATED_NOT_ISSUED',
+            );
+          }
+          relatedRate = related.exchangeRate;
+        }
+        // A credit note reverses the invoice it corrects, so it uses that invoice's rate: with the
+        // rate of its own day the bolívares would not cancel out in the sales book.
+        const exchangeRate =
+          current.currency === 'VES' ? '1.000000' : (relatedRate ?? (await this.rateOn(issuedOn)));
+        const amounts = splitVatIncluded(
+          convertAmount(current.amount, exchangeRate),
+          settings.vatRate,
+          settings.taxpayerType,
+        );
+        numbers = await this.issuer.issue(current, settings, request);
+        await tx
+          .update(invoices)
+          .set({
+            status: 'issued',
+            number: numbers.number,
+            controlNumber: numbers.controlNumber,
+            issuerReference: numbers.reference,
+            issuedOn,
+            taxpayerType: settings.taxpayerType,
+            exchangeRate,
+            vatRate: amounts.vatRate,
+            baseVes: amounts.base,
+            notTaxedVes: amounts.notTaxed,
+            vatVes: amounts.vat,
+            totalVes: amounts.total,
+            issuedByUserId: actor.user.id,
+            updatedAt: new Date(),
+          })
+          .where(eq(invoices.id, invoiceId));
+      });
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw ApiException.conflict(
@@ -273,11 +278,10 @@ export class FiscalService {
       }
       throw error;
     }
-    if (!updated) throw ApiException.conflict('This document is not a draft', 'INVOICE_NOT_DRAFT');
     await this.record('fiscal.invoice_issued', 'invoice', invoiceId, actor, meta, {
-      kind: current.kind,
-      number: numbers.number,
-      controlNumber: numbers.controlNumber,
+      kind: current!.kind,
+      number: numbers!.number,
+      controlNumber: numbers!.controlNumber,
     });
     return this.invoice(invoiceId);
   }
