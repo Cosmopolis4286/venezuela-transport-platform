@@ -454,7 +454,7 @@ export class SettlementsService {
     return { ...(await this.settlement(organizationId)), organization };
   }
 
-  /** The commission and refund history, newest first (ADR-065). */
+  /** The commission and refund history, newest first (ADR-066). */
   settingsHistory(
     filter: {
       organizationId?: string;

@@ -227,7 +227,7 @@ export type SettlementEntryRow = typeof settlementEntries.$inferSelect;
 export type PayoutRow = typeof payouts.$inferSelect;
 
 /**
- * Every change to a commission or refund setting (ADR-065), append-only: what it was, what it is,
+ * Every change to a commission or refund setting (ADR-066), append-only: what it was, what it is,
  * who changed it, why and from when. The settings tables keep only the current value.
  */
 export const settingsChanges = pgTable(

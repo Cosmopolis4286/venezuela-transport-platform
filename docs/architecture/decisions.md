@@ -1303,7 +1303,42 @@ navegador pregunta cada vez; no se guarda nada. La política de privacidad no ca
 ubicación del pasajero). Queda pendiente, si hay datos reales de la línea piloto, publicar rutas y
 horarios en formato GTFS para que Google Maps y Moovit los muestren.
 
-## ADR-065: Historial de cambios de comisión y reembolsos
+## ADR-065: Alta asistida de conductores independientes sin correo y freno a las solicitudes repetidas
+
+**Decisión.** El independiente («Conduce con VTP») necesitaba un correo para crear su cuenta; el
+código de acceso (ADR-061) solo existía para los conductores de una empresa. Ahora el personal que
+revisa solicitudes (`applications.review`: administradores y revisores) crea la cuenta desde
+`/admin/independent-codes`: nombre, cédula y tipo de vehículo, y el sistema entrega un código de un
+solo uso (8 caracteres, vence a los 7 días). El conductor, que viene **en persona** con sus
+documentos originales, lo escribe en la app, acepta él mismo las condiciones y llena su solicitud
+con el agente al lado. La solicitud, los documentos y la revisión son **los mismos de siempre**: el
+código no da acceso a la línea (no crea la membresía); eso ocurre solo al aprobarse el KYC.
+
+Freno a duplicados y spam:
+
+- Una cédula y una placa solo pueden estar en **una solicitud abierta** (borrador, enviada o con
+  cambios pedidos), sea cual sea la cuenta: índices únicos parciales en `provider_applications` y
+  una comprobación previa que responde `APPLICATION_DUPLICATE`. Una cédula con un conductor ya
+  aprobado en esa línea también cuenta.
+- Tras un rechazo, la misma cuenta espera **7 días** para enviar otra (`APPLICATION_COOLDOWN`) y,
+  con **3 rechazos**, solo soporte reabre el caso (`APPLICATION_LIMIT`).
+- No se puede dar un segundo código a una cédula que ya tiene uno sin usar (`ACCESS_CODE_PENDING`).
+- La solicitud guardada en el servidor sigue siendo una por cuenta: no se vuelve a llenar.
+
+**Por qué.** Muchos taxistas y mototaxistas de Casacoima no tienen correo o no saben usarlo. Un
+agente presente comprueba que la cédula es de quien está delante: un KYC más fuerte que subir fotos
+desde casa, sin otra pantalla de captura que mantener. Un código solo da una cuenta vacía, así que el
+riesgo de que lo use otra persona es el de ya existir (ADR-061), pero sin acceso a nada.
+
+**Compromisos.** El sistema no puede comprobar que el alta fue presencial: es una regla de
+operación. No exige que quien captura y quien aprueba sean personas distintas (con un solo
+administrador no se podría operar); queda en la auditoría quién creó cada código
+(`access_code.created_independent`) y quién aprobó. La cédula se guarda en el código solo hasta que
+se usa o se anula, para evitar un segundo código. No hay límite por IP para solicitudes nuevas: crear
+una cuenta ya tiene el límite de inicio de sesión, y la cédula y la placa únicas frenan el resto. Un
+conductor sin correo que pierde el teléfono necesita que el personal le dé un código nuevo.
+
+## ADR-066: Historial de cambios de comisión y reembolsos
 
 **Decisión.** Cada cambio de un ajuste de dinero queda en `settings_changes`, una tabla **solo de
 inserción**: qué ajuste (`key`), de qué valor a cuál (`from_value`, `to_value`, texto JSON), de
@@ -1312,7 +1347,7 @@ caracteres) y desde cuándo rige (`effective_from`; una subida anunciada de los 
 30 días después, y queda con esa fecha). Se escribe **en la misma transacción** que el cambio y
 solo si el valor cambió de verdad (guardar lo mismo no deja línea). Cubre: cargo por servicio,
 reembolsos entre ciudades y suburbanos, cancelación de taxis y motos, comisión de independientes,
-quién cobra al pasajero y si la empresa acepta paquetes. La migración `0060` carga el valor vigente
+quién cobra al pasajero y si la empresa acepta paquetes. La migración `0061` carga el valor vigente
 como primera línea («Valor inicial al activar el historial») para que todo cambio posterior tenga
 un «de». `GET /admin/settings-history` (`finance.manage`; filtros `organizationId`, `scope=platform`,
 `key`; `before`/`limit`) y la página **Liquidaciones → Historial de cambios**.

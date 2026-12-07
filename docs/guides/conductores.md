@@ -12,6 +12,11 @@ toca **¿Olvidaste tu contraseña?** y elige una nueva con el código que te lle
 de acceso**, escribe las 8 letras y números y entra. Sirve una sola vez y vence a los 7 días; después
 tu sesión queda en el teléfono. Si pierdes el teléfono, pide otro código a tu empresa.
 
+**¿Quieres conducir por tu cuenta y no tienes correo?** Ve en persona con tus documentos originales
+adonde te indique VTP. Una persona del equipo comprueba tu cédula, te da un **código de acceso**
+y te ayuda a llenar tu solicitud en tu propio teléfono (sección 2A). Tú aceptas las condiciones.
+Tu cédula y tu placa solo pueden estar en una solicitud a la vez.
+
 ## 2. Si trabajas con una empresa o línea
 
 Tu empresa te invita con tu correo (o tu teléfono). Te llega un aviso y la invitación aparece en el

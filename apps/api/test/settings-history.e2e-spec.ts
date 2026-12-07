@@ -14,7 +14,7 @@ import { users } from '../src/modules/identity/identity.schema.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 
-/** Commission and refund changes leave a history line each (ADR-065). */
+/** Commission and refund changes leave a history line each (ADR-066). */
 describe.runIf(expectDatabase)('Settings history (e2e)', () => {
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());

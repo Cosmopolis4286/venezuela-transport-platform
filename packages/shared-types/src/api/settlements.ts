@@ -403,10 +403,10 @@ export function refundTiersForScope(
   return scope === 'suburban' ? policy.suburbanRefundTiers : policy.refundTiers;
 }
 
-/** Why a setting changed; optional, shown in the settings history (ADR-065). */
+/** Why a setting changed; optional, shown in the settings history (ADR-066). */
 export const MAX_SETTING_REASON_LENGTH = 300;
 
-/** The settings whose changes are kept in the history (ADR-065). */
+/** The settings whose changes are kept in the history (ADR-066). */
 export const SETTING_KEYS = [
   'commission_rate',
   'refund_tiers',

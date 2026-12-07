@@ -31,6 +31,11 @@ export type IdentityDocumentType = (typeof IDENTITY_DOCUMENT_TYPES)[number];
  * `draft` → editable by the applicant. `submitted` → waiting for a platform reviewer.
  * `changes_requested` → editable again, see review notes. `approved` / `rejected` are final.
  */
+/** After a rejection, the same person waits this many days to apply again (ADR-065)... */
+export const APPLICATION_RETRY_DAYS = 7;
+/** ...and after this many rejections only support can reopen the door. */
+export const APPLICATION_MAX_REJECTIONS = 3;
+
 export const APPLICATION_STATUSES = [
   'draft',
   'submitted',

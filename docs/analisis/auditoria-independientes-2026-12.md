@@ -24,7 +24,7 @@ código real**: un conductor independiente **sin correo no puede entrar**.
 | 5   | Datos reales de Casacoima: zona activa, paradas, tarifas de cada tramo (taxi y moto) y la tarifa oficial                                   | Dueño, en campo | La base trae una sola «Parada Casacoima» aproximada. Sin tramos con tarifa no hay viajes por WhatsApp ni en la app                                   |
 | 6   | **Quién verifica los pagos y los reclamos, en qué horario**                                                                                | Dueño           | Los pagos son manuales (ADR-027). Para taxis el cobro es directo al conductor, pero soporte, SOS y suspensiones siguen necesitando una persona       |
 
-## 2. Hueco de código: el conductor independiente sin correo no entra
+## 2. ✅ Hueco de código resuelto (ADR-065): el conductor independiente sin correo no entraba
 
 **Verificado en el código.** El código de acceso (ADR-061) lo genera el dueño de una empresa para
 **sus** conductores (`access-codes.service.ts` exige una membresía con rol conductor). El
@@ -32,7 +32,7 @@ independiente se registra por su cuenta desde «Conduce con VTP», y esa cuenta 
 Quien no tiene correo, o no sabe usarlo, no puede ni enviar la solicitud. La línea propia sí lo
 resuelve (tú generas el código), pero los independientes no.
 
-**Propuesta (mediana):** «alta asistida»: una persona de la plataforma o de la línea crea la
+**Resuelto con el «alta asistida»** (ADR-065, `/admin/independent-codes`); además, una cédula o una placa no puede tener dos solicitudes abiertas y tras un rechazo hay que esperar 7 días. Propuesta original: «alta asistida»: una persona de la plataforma o de la línea crea la
 solicitud del conductor con sus datos y le genera un código de acceso de un solo uso; el conductor
 lo escribe en la app y completa los documentos desde su teléfono. Hay que cubrir también la
 renovación de documentos y la recuperación de la cuenta (hoy sin correo depende de quien la creó).

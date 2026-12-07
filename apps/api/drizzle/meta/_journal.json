@@ -425,8 +425,15 @@
     {
       "idx": 60,
       "version": "7",
-      "when": 1796602723855,
-      "tag": "0060_settings_history",
+      "when": 1796601434347,
+      "tag": "0060_assisted_independents",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796603698039,
+      "tag": "0061_settings_history",
       "breakpoints": true
     }
   ]

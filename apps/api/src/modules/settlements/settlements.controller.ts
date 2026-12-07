@@ -126,7 +126,7 @@ export class AdminSettlementsController {
     return this.settlements.platformPolicy();
   }
 
-  /** Who changed a commission or refund setting, when and why (ADR-065). */
+  /** Who changed a commission or refund setting, when and why (ADR-066). */
   @Get('settings-history')
   settingsHistory(@Query() query: SettingsHistoryQueryDto): Promise<SettingChange[]> {
     return this.settlements.settingsHistory(

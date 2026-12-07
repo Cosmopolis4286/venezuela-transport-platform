@@ -2,8 +2,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ORGANIZATION_ROLES,
   ORGANIZATION_STATUSES,
+  IDENTITY_DOCUMENT_TYPES,
+  ON_DEMAND_MODES,
   ORGANIZATION_TYPES,
   type CreateAccessCodeRequest,
+  type CreateIndependentAccessCodeRequest,
+  type IdentityDocumentType,
+  type OnDemandMode,
   type CreateIndependentLineRequest,
   type CreateInvitationRequest,
   type CreateOrganizationRequest,
@@ -179,6 +184,32 @@ export class CreateAccessCodeDto implements CreateAccessCodeRequest {
   @IsOptional()
   @IsUUID()
   userId?: string;
+}
+
+/** Staff create the account of an independent driver without e-mail (ADR-065). */
+export class CreateIndependentAccessCodeDto implements CreateIndependentAccessCodeRequest {
+  @ApiProperty({ example: 'José' })
+  @IsString()
+  @Length(1, 80)
+  firstName!: string;
+
+  @ApiProperty({ example: 'Rodríguez' })
+  @IsString()
+  @Length(1, 80)
+  lastName!: string;
+
+  @ApiProperty({ enum: ON_DEMAND_MODES, description: 'car (taxi) or motorcycle (mototaxi)' })
+  @IsIn(ON_DEMAND_MODES)
+  mode!: OnDemandMode;
+
+  @ApiProperty({ enum: IDENTITY_DOCUMENT_TYPES })
+  @IsIn(IDENTITY_DOCUMENT_TYPES)
+  documentType!: IdentityDocumentType;
+
+  @ApiProperty({ example: '12345678' })
+  @IsString()
+  @Length(4, 20)
+  documentNumber!: string;
 }
 
 export class UseAccessCodeDto implements UseAccessCodeRequest {

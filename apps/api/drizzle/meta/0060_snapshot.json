@@ -1,5 +1,5 @@
 {
-  "id": "9a6e3ae2-0292-4357-b4bc-2fa7940126f5",
+  "id": "e5a4f1bc-9d66-4cc6-a55c-c22413c44ac2",
   "prevId": "155c20d0-6200-41cc-ab55-90ab6ec37140",
   "version": "7",
   "dialect": "postgresql",
@@ -602,6 +602,25 @@
           "primaryKey": false,
           "notNull": false
         },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'driver'"
+        },
+        "document_type": {
+          "name": "document_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "document_number": {
+          "name": "document_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "first_name": {
           "name": "first_name",
           "type": "text",
@@ -734,7 +753,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "access_codes_kind_check": {
+          "name": "access_codes_kind_check",
+          "value": "\"access_codes\".\"kind\" in ('driver', 'independent')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.organization_invitations": {
@@ -1505,6 +1529,44 @@
           ],
           "isUnique": true,
           "where": "\"provider_applications\".\"status\" in ('draft', 'submitted', 'changes_requested')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "provider_applications_open_document_key": {
+          "name": "provider_applications_open_document_key",
+          "columns": [
+            {
+              "expression": "document_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "document_number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"provider_applications\".\"status\" in ('draft', 'submitted', 'changes_requested')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "provider_applications_open_plate_key": {
+          "name": "provider_applications_open_plate_key",
+          "columns": [
+            {
+              "expression": "(\"vehicle\"->>'plate')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"provider_applications\".\"status\" in ('draft', 'submitted', 'changes_requested') and \"provider_applications\".\"vehicle\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -7797,141 +7859,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.settings_changes": {
-      "name": "settings_changes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "key": {
-          "name": "key",
-          "type": "setting_key",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "from_value": {
-          "name": "from_value",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "to_value": {
-          "name": "to_value",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "effective_from": {
-          "name": "effective_from",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "changed_by_user_id": {
-          "name": "changed_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "settings_changes_created_idx": {
-          "name": "settings_changes_created_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "settings_changes_org_idx": {
-          "name": "settings_changes_org_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "settings_changes_organization_id_organizations_id_fk": {
-          "name": "settings_changes_organization_id_organizations_id_fk",
-          "tableFrom": "settings_changes",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "settings_changes_changed_by_user_id_users_id_fk": {
-          "name": "settings_changes_changed_by_user_id_users_id_fk",
-          "tableFrom": "settings_changes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "changed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.settlement_entries": {
       "name": "settlement_entries",
       "schema": "",
@@ -9982,19 +9909,6 @@
       "values": [
         "pending",
         "sent"
-      ]
-    },
-    "public.setting_key": {
-      "name": "setting_key",
-      "schema": "public",
-      "values": [
-        "commission_rate",
-        "refund_tiers",
-        "suburban_refund_tiers",
-        "ride_cancellation",
-        "independent_commission",
-        "payment_collection",
-        "accepts_trip_packs"
       ]
     },
     "public.settlement_entry_kind": {
