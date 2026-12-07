@@ -37,6 +37,7 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'POST /bookings signed-in',
   'POST /me/account signed-in',
   'POST /me/application/ signed-in',
+  'POST /me/application/exceptions/:exceptionId/acknowledge signed-in',
   'POST /me/application/submit signed-in',
   'POST /me/bookings/:bookingId/cancel signed-in',
   'POST /me/bookings/:bookingId/payments signed-in',
