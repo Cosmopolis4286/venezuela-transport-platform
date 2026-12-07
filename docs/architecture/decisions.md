@@ -1523,3 +1523,39 @@ recomienda **no activar la excepción de la póliza RCV** sin consultarlo con el
 aseguradora. No se avisa todavía al pasajero dentro de la app cuando su conductor tiene una
 excepción (los Términos lo advierten y le permiten cancelar), y la anulación de una excepción de
 RCV solo detiene al vehículo en líneas de independientes.
+
+## ADR-073 — Reseñas en los dos sentidos y de las líneas
+
+**Estado:** aceptada (API; las pantallas llegan en el siguiente cambio).
+
+**Decisión.** Estrellas (1 a 5) y comentario de hasta 300 caracteres, como en las apps de transporte:
+
+- el **pasajero califica al conductor** de un taxi o mototaxi (ya existía, ADR-044);
+- el **conductor califica al pasajero** de ese viaje (`taxi_rides.passenger_rating*`), una vez, hasta
+  14 días después de terminado;
+- el **pasajero reseña a la línea** (taxi, mototaxi o bus) una vez por viaje de taxi o por reserva ya
+  tomada, hasta 14 días después (`line_reviews`, una fila por viaje o reserva: índices únicos
+  parciales y un `check` que exige exactamente una de las dos referencias). También se puede desde el
+  enlace de seguimiento de WhatsApp, sin cuenta.
+
+**Qué se ve.** Los promedios (línea, conductor, pasajero) se muestran a otras personas **solo con 3 o
+más calificaciones** (`RATING_PUBLIC_MIN_COUNT`), para que un voto enojado no sea un veredicto; el de
+una persona usa sus últimas 30. El promedio de la línea aparece en cada salida de la búsqueda
+(`Departure.operator.rating`) y en el viaje de taxi (`TaxiRide.organization.rating`); el del
+conductor, en el viaje (`TaxiRide.driver.rating`); el del pasajero, en la solicitud que ve el
+conductor (`TaxiRequest.passengerRating`). Las reseñas de una línea son públicas y **anónimas**
+(`GET /lines/:id/reviews`); el conductor ve las suyas (`GET /me/taxi/reviews`). La calificación del
+pasajero **no sanciona sola**: es una señal para el conductor.
+
+**Moderación.** El personal con `reviews.moderate` (administrador y soporte) oculta una reseña con
+motivo y puede restaurarla (`/admin/line-reviews`); la fila se conserva y queda en auditoría. Las
+ocultas no cuentan en el promedio.
+
+**Privacidad.** Al borrar la cuenta se borran los comentarios escritos (las estrellas quedan sin
+nombre); la retención borra los comentarios a los 2 años. Política de privacidad, Términos y registro
+de tratamientos actualizados; versión legal 2026-12-08.
+
+**Compromisos.** No hay «ciego doble» (que el comentario de cada parte se revele solo cuando la otra
+también calificó): se descartó por sencillez y se puede agregar después. Un pasajero no ve los
+comentarios que le dejan los conductores, solo su promedio. No hay respuesta de la línea a una
+reseña. Migración `0066`.

@@ -1,3 +1,4 @@
+import { lineRatings } from '../reviews/ratings.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   aboveOfficial,
@@ -140,6 +141,10 @@ export class SearchService {
     for (const operatorId of new Set(rows.map((row) => row.operator.id))) {
       feeRates.set(operatorId, await commissionFor(this.database.db, operatorId, from));
     }
+    const lines = await lineRatings(
+      this.database.db,
+      rows.map((row) => row.operator.id),
+    );
     const departures: Departure[] = rows.flatMap((row) =>
       occurrencesOn(date, row.schedule, row.fromOffset, row.toOffset)
         .filter((trip) => !cancelled.has(`${row.schedule.id}:${trip.serviceDate}`))
@@ -147,7 +152,7 @@ export class SearchService {
           scheduleId: row.schedule.id,
           mode: row.mode,
           serviceDate: trip.serviceDate,
-          operator: row.operator,
+          operator: { ...row.operator, rating: lines.get(row.operator.id) ?? null },
           route: row.route,
           from: stops.get(from)!,
           to: stops.get(to)!,

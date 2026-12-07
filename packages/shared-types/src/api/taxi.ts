@@ -1,3 +1,4 @@
+import type { LineReviewStatus, Rating } from './reviews.js';
 import { DEFAULT_LOCALE, type Locale } from '../i18n/locales.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { TripVehicle } from './dispatch.js';
@@ -134,8 +135,15 @@ export interface TaxiRide {
   notes: string | null;
   passengers: number;
   fare: { amount: string; currency: Currency } | null;
-  organization: Pick<Organization, 'id' | 'legalName' | 'tradeName'> | null;
-  driver: { firstName: string | null; lastName: string | null; phone: string | null } | null;
+  organization:
+    (Pick<Organization, 'id' | 'legalName' | 'tradeName'> & { rating: Rating | null }) | null;
+  driver: {
+    firstName: string | null;
+    lastName: string | null;
+    phone: string | null;
+    /** Their passengers' stars (ADR-044); null with too few ratings. */
+    rating: Rating | null;
+  } | null;
   vehicle: TripVehicle | null;
   requestedAt: string;
   /** Until when a `requested` ride waits for a taxi. */
@@ -147,6 +155,8 @@ export interface TaxiRide {
   channel: TaxiChannel;
   /** 1–5 once the passenger rated the finished ride. */
   rating: number | null;
+  /** Reviewing the line (ADR-073). */
+  lineReview: LineReviewStatus;
   /** While accepted or on board: where the driver is (if their app shares it) and when they arrive. */
   driverApproach: DriverApproach | null;
 }
@@ -169,6 +179,8 @@ export interface TaxiRequest {
   notes: string | null;
   passengers: number;
   passengerFirstName: string | null;
+  /** The passenger's stars from drivers (ADR-073); null with too few ratings. */
+  passengerRating: Rating | null;
   requestedAt: string;
   expiresAt: string;
   /** For a driver with a known location: km to the pickup point (nearest first); else null. */
@@ -176,7 +188,7 @@ export interface TaxiRequest {
 }
 
 /** A ride a line has taken, for its driver and dispatchers. */
-export interface OperatorTaxiRide extends TaxiRequest {
+export interface OperatorTaxiRide extends Omit<TaxiRequest, 'passengerRating'> {
   status: TaxiRideStatus;
   organizationId: string;
   passenger: { firstName: string | null; lastName: string | null; phone: string | null };
@@ -189,6 +201,10 @@ export interface OperatorTaxiRide extends TaxiRequest {
   /** The passenger's rating of the finished ride (1–5) and comment. */
   rating: number | null;
   ratingComment: string | null;
+  /** What the driver gave the passenger (1–5), once. */
+  passengerRating: number | null;
+  /** Finished, inside the window and not rated yet (ADR-073). */
+  canRatePassenger: boolean;
 }
 
 /** Taking a request: by the driver (`POST /me/taxi/rides/:id/accept`) or a dispatcher. */
@@ -478,6 +494,8 @@ export interface PublicTaxiRide {
   canCancel: boolean;
   /** Completed and not rated yet. */
   canRate: boolean;
+  /** Reviewing the line from the link (ADR-073). */
+  lineReview: LineReviewStatus;
   /** While the driver comes to pick them up: estimated minutes, if the driver's app shares where they are. */
   etaMinutes: number | null;
   /** While the ride is open, the driver's last location, if their app shares it (ADR-041). */

@@ -24,6 +24,7 @@ import {
   applications,
   documentRenewals,
 } from '../onboarding/onboarding.schema.js';
+import { lineReviews } from '../reviews/reviews.schema.js';
 import { taxiRides } from '../taxi/taxi.schema.js';
 import { whatsappChats, whatsappMessages } from '../whatsapp/whatsapp.schema.js';
 
@@ -151,7 +152,13 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
 
     const rides = await db
       .update(taxiRides)
-      .set({ address: ERASED, notes: null, contactPhone: null, ratingComment: null })
+      .set({
+        address: ERASED,
+        notes: null,
+        contactPhone: null,
+        ratingComment: null,
+        passengerRatingComment: null,
+      })
       .where(
         and(
           lt(taxiRides.createdAt, yearsAgo(RETENTION.taxiRidesYears)),
@@ -159,6 +166,17 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
         ),
       )
       .returning({ id: taxiRides.id });
+
+    // Line reviews keep their stars; the words go with the rides' (ADR-073).
+    await db
+      .update(lineReviews)
+      .set({ comment: null })
+      .where(
+        and(
+          lt(lineReviews.createdAt, yearsAgo(RETENTION.taxiRidesYears)),
+          isNotNull(lineReviews.comment),
+        ),
+      );
 
     // The buyer's contact phone goes with the passengers' data.
     await db

@@ -29,6 +29,7 @@ import {
   type AssistedTaxiRide,
   type PublicTaxiRide,
   type RateTaxiRideRequest,
+  type ReviewRequest,
   type TaxiChannel,
   type OnDemandFare,
   type OnDemandMode,
@@ -77,6 +78,14 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import { drivingDocumentsExpired } from '../onboarding/driving-documents.js';
 import { IndependentPayoutsService } from '../settlements/independent-payouts.service.js';
 import { DriverQualityService } from './driver-quality.service.js';
+import {
+  driverRatings,
+  inReviewWindow,
+  lineRatings,
+  lineReviewStatuses,
+  passengerRatings,
+} from '../reviews/ratings.js';
+import { ReviewsService } from '../reviews/reviews.service.js';
 import {
   DatabaseService,
   type Database,
@@ -316,6 +325,7 @@ export class TaxiService {
     private readonly packs: TripPacksService,
     private readonly config: AppConfigService,
     private readonly quality: DriverQualityService,
+    private readonly reviews: ReviewsService,
     private readonly payouts: IndependentPayoutsService,
   ) {}
 
@@ -941,6 +951,13 @@ export class TaxiService {
     return this.toPublic(await this.rate(ride.id, input));
   }
 
+  /** The person reviews the line from the tracking link (ADR-073). */
+  async trackingLineReview(token: string, input: ReviewRequest): Promise<PublicTaxiRide> {
+    const ride = await this.requireTracked(token);
+    await this.reviews.reviewRide(ride, input);
+    return this.toPublic(ride);
+  }
+
   /** The passenger rates a finished ride from the app. */
   async rateMine(userId: string, rideId: string, input: RateTaxiRideRequest): Promise<TaxiRide> {
     const ride = await this.requireMine(userId, rideId);
@@ -1034,6 +1051,7 @@ export class TaxiService {
       canCancel: ride.status === 'requested' || ride.status === 'accepted',
       canRate: ride.status === 'completed' && ride.ratedAt === null,
       rating: ride.rating,
+      lineReview: (await this.stars([ride])).reviewed.get(ride.id)!,
       etaMinutes: approach?.etaMinutes ?? null,
       driverLocation: approach
         ? {
@@ -1077,7 +1095,13 @@ export class TaxiService {
       : [];
     const ended = ride?.completedAt ?? ride?.cancelledAt ?? null;
     if (!ride || (ended && Date.now() - ended.getTime() > SHARED_AFTER_END_MS)) throw notFound();
-    return { ...(await this.toPublic(ride)), canCancel: false, canRate: false, rating: null };
+    return {
+      ...(await this.toPublic(ride)),
+      canCancel: false,
+      canRate: false,
+      rating: null,
+      lineReview: { canReview: false, rating: null },
+    };
   }
 
   /**
@@ -1952,10 +1976,15 @@ export class TaxiService {
       });
     }
     const { stop, feesDue } = await this.related(rows.map((r) => r.ride));
+    const passengers = await passengerRatings(
+      this.database.db,
+      rows.map((r) => r.ride.passengerUserId),
+    );
     return rows.map(({ ride, firstName }) => ({
       ...requestFields(ride, stop),
       feesDue: feesDue(ride),
       passengerFirstName: firstName,
+      passengerRating: passengers.get(ride.passengerUserId) ?? null,
       distanceKm: distance.has(ride.id) ? Math.round(distance.get(ride.id)! * 10) / 10 : null,
     }));
   }
@@ -2211,6 +2240,26 @@ export class TaxiService {
     return ride;
   }
 
+  /** Stars of the lines, drivers and passengers of these rides, and each ride's line review. */
+  private async stars(rows: TaxiRideRow[]) {
+    const db = this.database.db;
+    const some = <T>(values: (T | null)[]) => [...new Set(values.filter((v): v is T => !!v))];
+    const [lines, drivers, passengers, reviewed] = await Promise.all([
+      lineRatings(db, some(rows.map((r) => r.organizationId))),
+      driverRatings(db, some(rows.map((r) => r.driverUserId))),
+      passengerRatings(db, some(rows.map((r) => r.passengerUserId))),
+      lineReviewStatuses(
+        db,
+        'taxi',
+        rows.map((r) => ({
+          id: r.id,
+          eligible: r.status === 'completed' && !!r.organizationId && inReviewWindow(r.completedAt),
+        })),
+      ),
+    ]);
+    return { lines, drivers, passengers, reviewed };
+  }
+
   /** Loads the people, lines, vehicles and terminals the rides refer to. */
   private async related(rows: TaxiRideRow[]) {
     const ids = <K extends keyof TaxiRideRow>(key: K) =>
@@ -2269,6 +2318,7 @@ export class TaxiService {
   /** The passenger's view: the driver's name, verified phone and vehicle once taken. */
   private async toRides(rows: TaxiRideRow[]): Promise<TaxiRide[]> {
     const { user, line, vehicle, stop, feesDue } = await this.related(rows);
+    const stars = await this.stars(rows);
     const policies = new Map<string, RideCancellationPolicy>();
     for (const id of new Set(rows.flatMap((r) => (r.organizationId ? [r.organizationId] : [])))) {
       policies.set(id, (await policyFor(this.database.db, id)).rideCancellation);
@@ -2337,12 +2387,18 @@ export class TaxiService {
         lateCancellationFee: late?.fee ?? null,
         lateCancellationEndsAt: late ? new Date(late.until).toISOString() : null,
         feesDue: feesDue(ride),
-        organization: (ride.organizationId && line.get(ride.organizationId)) || null,
+        organization: ride.organizationId
+          ? {
+              ...line.get(ride.organizationId)!,
+              rating: stars.lines.get(ride.organizationId) ?? null,
+            }
+          : null,
         driver: driver
           ? {
               firstName: driver.firstName,
               lastName: driver.lastName,
               phone: driver.phoneVerifiedAt ? driver.phone : null,
+              rating: stars.drivers.get(driver.id) ?? null,
             }
           : null,
         vehicle: (ride.vehicleId && vehicle.get(ride.vehicleId)) || null,
@@ -2354,6 +2410,7 @@ export class TaxiService {
         cancelledAt: ride.cancelledAt?.toISOString() ?? null,
         channel: ride.channel,
         rating: ride.rating,
+        lineReview: stars.reviewed.get(ride.id)!,
         driverApproach: approachOf(ride),
       };
     });
@@ -2373,6 +2430,11 @@ export class TaxiService {
           ...requestFields(ride, stop),
           feesDue: feesDue(ride),
           passengerFirstName: passenger.firstName,
+          passengerRating: ride.passengerRating,
+          canRatePassenger:
+            ride.status === 'completed' &&
+            ride.passengerRatedAt === null &&
+            inReviewWindow(ride.completedAt),
           status: ride.status,
           organizationId: ride.organizationId,
           passenger: {

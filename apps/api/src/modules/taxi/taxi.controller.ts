@@ -31,6 +31,7 @@ import type {
   TaxiRide,
   TaxiTerminal,
 } from '@vtp/shared-types';
+import { ReviewDto } from '../reviews/reviews.dto.js';
 import { AuthThrottle, CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -256,6 +257,14 @@ export class TaxiTrackingController {
   @HttpCode(HttpStatus.OK)
   rate(@Param('token') token: string, @Body() body: RateTaxiRideDto): Promise<PublicTaxiRide> {
     return this.taxi.trackingRate(token, body);
+  }
+
+  @Public()
+  @AuthThrottle()
+  @Post('line-review')
+  @HttpCode(HttpStatus.OK)
+  lineReview(@Param('token') token: string, @Body() body: ReviewDto): Promise<PublicTaxiRide> {
+    return this.taxi.trackingLineReview(token, body);
   }
 }
 
