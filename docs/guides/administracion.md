@@ -145,8 +145,10 @@ que responde «¿por qué se cambió?».
 programados** (y en la página de cada empresa) puedes dejar una comisión o unos tramos de reembolso
 para que rijan solos desde una fecha y hora (de Venezuela, entre 5 minutos y un año). Mientras
 llega, ves lo que rige hoy al lado de lo que va a regir, y puedes **cancelarlo**. Al llegar la fecha
-rige solo y queda en el historial. Las reservas ya pagadas conservan su comisión. La plataforma no
-avisa a la empresa por ti: avísale tú con tiempo.
+rige solo y queda en el historial. Las reservas ya pagadas conservan su comisión. Al programarlo (y al
+cancelarlo) la plataforma **avisa por push y correo** a los dueños, administradores y contadores de
+la empresa; si es de la política general, a las empresas que no tienen un valor propio. Cambiar
+«desde ahora» no avisa a nadie: para eso, programa.
 
 Comisión de la plataforma (hoy **8 %**) y **tramos de reembolso** (hoy 100 % con 48 h o más de
 anticipación, 50 % con 2 h o más, nada después) para las empresas sin política propia, y los
