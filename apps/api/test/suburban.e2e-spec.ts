@@ -2,6 +2,8 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import {
+  type DriverExpense,
+  type ProfitSummary,
   todayInVenezuela,
   type AdminBookingLookup,
   type AuthResponse,
@@ -318,6 +320,42 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
           balance: '1.00',
         }),
       ]);
+
+      // --- "My profit" (ADR-075): what the app paid, minus the driver's own expenses.
+      const profit = async () =>
+        (await http().get('/api/v1/me/profit').set('Authorization', driver.auth).expect(200))
+          .body as ProfitSummary;
+      expect((await profit()).byCurrency).toEqual([
+        expect.objectContaining({
+          currency: 'USD',
+          appEarned: '1.00',
+          expenses: '0.00',
+          net: '1.00',
+        }),
+      ]);
+      const fuel = (
+        await http()
+          .post('/api/v1/me/expenses')
+          .set('Authorization', driver.auth)
+          .send({ kind: 'fuel', amount: '0.25', currency: 'USD' })
+          .expect(201)
+      ).body as DriverExpense;
+      expect((await profit()).byCurrency).toEqual([
+        expect.objectContaining({
+          currency: 'USD',
+          appEarned: '1.00',
+          expenses: '0.25',
+          net: '0.75',
+        }),
+      ]);
+      await http()
+        .delete(`/api/v1/me/expenses/${fuel.id}`)
+        .set('Authorization', passenger.auth)
+        .expect(404);
+      await http()
+        .delete(`/api/v1/me/expenses/${fuel.id}`)
+        .set('Authorization', driver.auth)
+        .expect(204);
 
       // --- Cash: the driver records who paid in cash; the amount is the published fare.
       const cash = (body: object, auth = driver.auth) =>

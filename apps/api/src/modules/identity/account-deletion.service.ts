@@ -1,3 +1,8 @@
+import {
+  driverExpenses,
+  driverOdometers,
+  maintenanceItems,
+} from '../driver-tools/driver-tools.schema.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, eq, gt, inArray, or } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -152,6 +157,10 @@ export class AccountDeletionService {
         .set({ revokedAt: new Date(), revokedReason: 'account_deleted' })
         .where(eq(sessions.userId, userId));
       await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
+      // A driver's private tools (ADR-075).
+      await tx.delete(driverExpenses).where(eq(driverExpenses.userId, userId));
+      await tx.delete(maintenanceItems).where(eq(maintenanceItems.userId, userId));
+      await tx.delete(driverOdometers).where(eq(driverOdometers.userId, userId));
       // What the person wrote about lines and passengers can name people: the stars stay, the
       // words go (ADR-073).
       await tx

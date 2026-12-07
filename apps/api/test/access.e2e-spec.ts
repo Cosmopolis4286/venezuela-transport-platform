@@ -38,7 +38,7 @@ describe.runIf(expectDatabase)('Access control (e2e)', () => {
   const inventory = () => {
     const rows: { route: string; kind: 'public' | 'platform' | 'organization' | 'signed-in' }[] =
       [];
-    const methods = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'all'];
+    const methods = ['get', 'post', 'put', 'delete', 'patch', 'all', 'options', 'head'];
     const wrappers = [...app.get(ModulesContainer).values()].flatMap((m) => [
       ...m.controllers.values(),
     ]);
