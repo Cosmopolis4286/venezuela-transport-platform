@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -26,6 +27,7 @@ import type {
   PendingDriverPayout,
   RefundDuePayment,
   SettlementEntry,
+  ScheduledSetting,
   SettingChange,
   SettlementPolicy,
 } from '@vtp/shared-types';
@@ -46,6 +48,7 @@ import {
   MarkRefundedDto,
   SetIndependentCommissionDto,
   SetOrganizationPolicyDto,
+  ScheduleSettingDto,
   SettlementEntriesQueryDto,
   SettingsHistoryQueryDto,
   SettlementPolicyDto,
@@ -53,6 +56,7 @@ import {
 } from './settlements.dto.js';
 import { DebtPaymentsService } from './debt-payments.service.js';
 import { IndependentPayoutsService } from './independent-payouts.service.js';
+import { ScheduledSettingsService } from './scheduled-settings.service.js';
 import { SettlementsService } from './settlements.service.js';
 
 /** An operator's balance with the platform, its paid bookings and the payouts it received. */
@@ -91,7 +95,10 @@ export class OrganizationSettlementsController {
 @RequirePlatformPermission('finance.manage')
 @Controller({ path: 'admin', version: '1' })
 export class AdminSettlementsController {
-  constructor(private readonly settlements: SettlementsService) {}
+  constructor(
+    private readonly settlements: SettlementsService,
+    private readonly scheduledSettings: ScheduledSettingsService,
+  ) {}
 
   @Get('settlements')
   list(): Promise<AdminSettlementSummary[]> {
@@ -137,6 +144,31 @@ export class AdminSettlementsController {
       },
       query,
     );
+  }
+
+  /** Commission and refund changes waiting for their date (ADR-068). */
+  @Get('scheduled-settings')
+  scheduled(): Promise<ScheduledSetting[]> {
+    return this.scheduledSettings.list();
+  }
+
+  @Post('scheduled-settings')
+  schedule(
+    @Body() body: ScheduleSettingDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<ScheduledSetting> {
+    return this.scheduledSettings.schedule(body, auth, meta);
+  }
+
+  @Delete('scheduled-settings/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  cancelScheduled(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.scheduledSettings.cancel(id, auth, meta);
   }
 
   @Put('settlement-policy')

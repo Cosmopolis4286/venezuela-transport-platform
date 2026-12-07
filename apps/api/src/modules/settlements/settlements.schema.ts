@@ -250,3 +250,32 @@ export const settingsChanges = pgTable(
     index('settings_changes_org_idx').on(t.organizationId, t.createdAt),
   ],
 );
+
+/**
+ * A commission or refund change set to start later (ADR-068). It is applied by
+ * `applyDueSettings` the first time anything needs the policy after `effectiveFrom` (and by a
+ * periodic job), which writes the new value, a `settings_changes` line, and marks it `appliedAt`.
+ */
+export const scheduledSettings = pgTable(
+  'scheduled_settings',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** Null: the platform defaults; set: one operator's own agreement. */
+    organizationId: uuid().references(() => organizations.id, { onDelete: 'cascade' }),
+    key: settingKey().notNull(),
+    /** JSON text; null on an operator's row means "back to the platform's value". */
+    value: text(),
+    reason: text(),
+    effectiveFrom: timestamp({ withTimezone: true }).notNull(),
+    createdByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    appliedAt: timestamp({ withTimezone: true }),
+    cancelledAt: timestamp({ withTimezone: true }),
+    cancelledByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    index('scheduled_settings_pending_idx')
+      .on(t.effectiveFrom)
+      .where(sql`${t.appliedAt} is null and ${t.cancelledAt} is null`),
+  ],
+);

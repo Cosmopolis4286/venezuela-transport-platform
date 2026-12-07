@@ -5,6 +5,7 @@ import {
   ORGANIZATION_TYPE_LABELS,
   type AdminSettlementSummary,
   type Payout,
+  type ScheduledSetting,
   type SettlementEntry,
 } from '@vtp/shared-types';
 import Link from 'next/link';
@@ -26,6 +27,7 @@ import { monthParam } from '@/lib/month';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { createPayout, setOrganizationPolicy, voidPayout } from '../actions';
+import { ScheduleForm, ScheduledList } from '../scheduled-settings';
 
 export default function AdminOrganizationSettlementPage({
   params,
@@ -51,13 +53,15 @@ async function OrganizationSettlementView({
   const month = monthParam(query.month);
   const payoutsBefore = cursorFromQuery(query.payoutsBefore);
   const base = `/admin/organizations/${encodeURIComponent(organizationId)}`;
-  const [settlement, entries, payouts] = await Promise.all([
+  const [settlement, entries, payouts, allScheduled] = await Promise.all([
     apiFetch<AdminSettlementSummary>(`${base}/settlement`),
     apiFetch<SettlementEntry[]>(`${base}/settlement/entries?month=${month}`),
     apiFetch<Payout[]>(
       `${base}/payouts${payoutsBefore ? `?before=${encodeURIComponent(payoutsBefore)}` : ''}`,
     ),
+    apiFetch<ScheduledSetting[]>('/admin/scheduled-settings'),
   ]);
+  const scheduled = allScheduled.filter((item) => item.organization?.id === organizationId);
   const hidden = { organizationId: settlement.organizationId };
   const owed = settlement.balances.filter((b) => b.balance !== '0.00');
 
@@ -203,6 +207,18 @@ async function OrganizationSettlementView({
             <SubmitButton variant="outline">Guardar política</SubmitButton>
           </div>
         </ActionForm>
+      </Card>
+
+      <Card>
+        <div className="flex flex-col gap-1">
+          <CardTitle>Cambios programados · {scheduled.length}</CardTitle>
+          <CardDescription>
+            Una comisión o unos tramos propios de esta empresa que empiezan a regir solos en una
+            fecha; así se le puede avisar con tiempo. Las reservas ya pagadas conservan su comisión.
+          </CardDescription>
+        </div>
+        <ScheduledList items={scheduled} />
+        <ScheduleForm organizationId={organizationId} tiers={settlement.refundTiers} />
       </Card>
 
       <Card>

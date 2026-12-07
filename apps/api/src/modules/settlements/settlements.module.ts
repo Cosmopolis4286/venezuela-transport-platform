@@ -13,6 +13,7 @@ import {
 } from './settlements.controller.js';
 import { DebtPaymentsService } from './debt-payments.service.js';
 import { IndependentPayoutsService } from './independent-payouts.service.js';
+import { ScheduledSettingsService } from './scheduled-settings.service.js';
 import { SettlementsService } from './settlements.service.js';
 
 /**
@@ -30,7 +31,12 @@ import { SettlementsService } from './settlements.service.js';
     DriverEarningsController,
     DriverDebtsController,
   ],
-  providers: [SettlementsService, IndependentPayoutsService, DebtPaymentsService],
-  exports: [IndependentPayoutsService],
+  providers: [
+    SettlementsService,
+    IndependentPayoutsService,
+    DebtPaymentsService,
+    ScheduledSettingsService,
+  ],
+  exports: [IndependentPayoutsService, ScheduledSettingsService],
 })
 export class SettlementsModule {}

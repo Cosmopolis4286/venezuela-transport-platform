@@ -22,7 +22,7 @@ export async function recordSettingChanges(
   db: Database | Transaction,
   input: {
     organizationId?: string;
-    userId: string;
+    userId?: string;
     reason?: string;
     changes: SettingDelta[];
   },
@@ -37,7 +37,7 @@ export async function recordSettingChanges(
       toValue: c.to === null || c.to === undefined ? null : JSON.stringify(c.to),
       reason: input.reason?.trim() || null,
       effectiveFrom: c.effectiveFrom ?? new Date(),
-      changedByUserId: input.userId,
+      changedByUserId: input.userId ?? null,
     })),
   );
   return changed.length;

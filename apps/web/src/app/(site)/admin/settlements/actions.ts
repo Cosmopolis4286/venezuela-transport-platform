@@ -206,3 +206,59 @@ export async function reviewDebtReport(_: FormState, form: FormData): Promise<Fo
         : 'Pago rechazado; avisamos al conductor.',
   };
 }
+
+const SCHEDULE_RULES = {
+  VALIDATION_FAILED:
+    'Revisa el cambio: la fecha debe ser al menos 5 minutos en el futuro y dentro de un año; comisión entre 0 y 100 con hasta dos decimales; de 1 a 4 tramos con horas distintas y porcentajes enteros de 0 a 100.',
+  SCHEDULED_SETTING_CLOSED: 'Ese cambio ya se aplicó o se canceló.',
+};
+
+/**
+ * Schedules the commission and/or the refund tiers filled in the form to start at `effectiveFrom`
+ * (Venezuelan time, ADR-068). With `organizationId` they are that operator's own; without, the
+ * platform's.
+ */
+export async function scheduleSettings(_: FormState, form: FormData): Promise<FormState> {
+  const organizationId = text(form, 'organizationId') || undefined;
+  const local = text(form, 'effectiveFrom');
+  if (!local) return { error: 'Elige la fecha y la hora en que empieza a regir.' };
+  // The field is Venezuelan time (UTC−4, no daylight saving).
+  const effectiveFrom = `${local.length === 16 ? `${local}:00` : local}-04:00`;
+  const reason = text(form, 'reason') || undefined;
+  const changes: { key: string; value: unknown }[] = [];
+  const commission = decimal(form, 'commissionRate');
+  if (commission) changes.push({ key: 'commission_rate', value: commission });
+  if (form.get('scheduleTiers') === 'on') {
+    changes.push({ key: 'refund_tiers', value: tiersFrom(form) });
+  }
+  if (!organizationId && form.get('scheduleSuburban') === 'on') {
+    changes.push({ key: 'suburban_refund_tiers', value: tiersFrom(form, 'suburban') });
+  }
+  if (!changes.length) {
+    return { error: 'Escribe una comisión o marca los tramos que quieres programar.' };
+  }
+  try {
+    for (const change of changes) {
+      await apiRequest('/admin/scheduled-settings', {
+        method: 'POST',
+        body: { organizationId, ...change, effectiveFrom, reason },
+      });
+    }
+  } catch (error) {
+    return failure(error, SCHEDULE_RULES);
+  }
+  refresh();
+  return { success: 'Cambio programado. Rige solo, a la fecha indicada; puedes cancelarlo antes.' };
+}
+
+export async function cancelScheduledSetting(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/admin/scheduled-settings/${encodeURIComponent(text(form, 'id'))}`, {
+      method: 'DELETE',
+    });
+  } catch (error) {
+    return failure(error, SCHEDULE_RULES);
+  }
+  refresh();
+  return { success: 'Cambio cancelado.' };
+}
