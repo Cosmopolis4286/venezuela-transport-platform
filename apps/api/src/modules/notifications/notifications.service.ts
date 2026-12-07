@@ -64,9 +64,14 @@ export class NotificationsService {
   // --- Devices --------------------------------------------------------------------------------
 
   /** Registers a device token for the caller; a token used by someone else moves to them. */
-  async register(userId: string, input: RegisterPushDeviceRequest): Promise<void> {
+  async register(
+    userId: string,
+    sessionId: string,
+    input: RegisterPushDeviceRequest,
+  ): Promise<void> {
     const values = {
       userId,
+      sessionId,
       app: input.app,
       platform: input.platform,
       locale: input.locale,

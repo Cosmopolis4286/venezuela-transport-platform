@@ -1462,3 +1462,20 @@ GitHub Actions: `Lint, typecheck, test, build`, `API e2e (PostgreSQL + PostGIS)`
 entorno de GitHub, restringidos al trabajo de despliegue. El historial conserva el archivo por si
 algún día se quisiera volver. Las entradas antiguas del CHANGELOG y de los ADR-019, 022 y 023 se
 dejan como estaban: son la historia de la decisión.
+
+## ADR-071: Los dispositivos de avisos dependen de la sesión
+
+**Decisión.** `push_devices.session_id` (nulo, con `ON DELETE CASCADE` hacia `sessions`) guarda la
+sesión que registró el dispositivo. `SessionsService.revoke` borra los dispositivos de esa sesión
+y `revokeAll` (restablecer la clave, reemitir un código de acceso, reclamar un invitado) borra los
+de la persona, **en la misma transacción** que la revocación. Registrar otra vez el mismo token
+(otro inicio de sesión en el teléfono) lo ata a la sesión nueva.
+
+**Por qué.** Hasta ahora el servidor solo quitaba el token si la app lo pedía al cerrar sesión; si
+la app se cerraba mal, o la sesión se revocaba desde otro lugar, el teléfono seguía recibiendo los
+avisos (reservas, carreras) de esa persona. Ahora no depende de la app.
+
+**Compromisos.** Los dispositivos ya registrados quedan con `session_id` nulo: se vuelven a ligar
+la próxima vez que la app los registra (cada inicio de sesión) y, mientras tanto, solo los quitan
+`revokeAll` o la propia app. Una sesión vencida por inactividad (sin revocar) no borra el
+dispositivo: el aviso sigue llegando hasta que haya un cierre de sesión.

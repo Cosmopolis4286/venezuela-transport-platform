@@ -19,8 +19,11 @@ pull request.
 
 ### Agregado
 
+- **Avisos ligados a la sesión** (ADR-071, migración `0064`): cada dispositivo de avisos queda
+  ligado a la sesión que lo registró; cerrar sesión lo borra en el servidor (sin depender de la
+  app) y restablecer la clave o reemitir un código de acceso borra todos los de esa persona.
 - **Cambios programados de comisión y reembolsos** (ADR-068, migración `0062`): el cargo por
-- **Aviso automático de los cambios programados** (ADR-069, migración `0063`): al programar o
+- **Aviso automático de los cambios programados** (ADR-071, migración `0064`): al programar o
   cancelar un cambio de comisión o reembolsos, push y correo a los dueños, administradores y
   contadores de la empresa; si es de la política general, a las empresas sin valor propio para ese
   ajuste.

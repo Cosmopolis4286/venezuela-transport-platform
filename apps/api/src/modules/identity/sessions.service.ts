@@ -5,6 +5,7 @@ import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { pushDevices } from '../notifications/notifications.schema.js';
 import { TokenService } from './crypto/token.service.js';
 import { sessions, users, type Session, type User } from './identity.schema.js';
 
@@ -136,17 +137,24 @@ export class SessionsService {
 
   /** Signs a user out everywhere (after a password reset). */
   async revokeAll(userId: string, reason: string): Promise<void> {
-    await this.database.db
-      .update(sessions)
-      .set({ revokedAt: new Date(), revokedReason: reason })
-      .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+    await this.database.db.transaction(async (tx) => {
+      await tx
+        .update(sessions)
+        .set({ revokedAt: new Date(), revokedReason: reason })
+        .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+      // Their phones stop getting notices: a device registered in a session is tied to it.
+      await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
+    });
   }
 
   async revoke(sessionId: string, reason: string): Promise<void> {
-    await this.database.db
-      .update(sessions)
-      .set({ revokedAt: new Date(), revokedReason: reason })
-      .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)));
+    await this.database.db.transaction(async (tx) => {
+      await tx
+        .update(sessions)
+        .set({ revokedAt: new Date(), revokedReason: reason })
+        .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)));
+      await tx.delete(pushDevices).where(eq(pushDevices.sessionId, sessionId));
+    });
   }
 
   private issueTokens() {
