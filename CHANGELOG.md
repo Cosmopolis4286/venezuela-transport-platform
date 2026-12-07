@@ -13,6 +13,13 @@ pull request.
 
 ### Agregado
 
+- **Cambios programados de comisión y reembolsos** (ADR-067, migración `0062`): el cargo por
+  servicio y los tramos de reembolso de la política general, y la comisión y los tramos de una
+  empresa, pueden dejarse para que rijan solos desde una fecha (de 5 minutos a un año), verse junto
+  a lo que rige hoy y cancelarse antes. Al llegar la fecha se aplican, con su línea del historial,
+  antes de que se lea la política y por un barrido cada 5 minutos. `GET`/`POST
+/admin/scheduled-settings` y `DELETE /admin/scheduled-settings/:id`; en **Liquidaciones** y en la
+  página de cada empresa.
 - **Historial de comisiones y reembolsos** (ADR-066, migración `0061`): cada cambio del cargo por
   servicio, los reembolsos, la cancelación de taxis y motos, la comisión de independientes, quién
   cobra y los paquetes de una empresa queda con valor anterior y nuevo, quién, motivo opcional y

@@ -1360,7 +1360,40 @@ qué.
 
 **Compromisos.** Los valores se guardan como **texto JSON**, no `jsonb`: con el controlador de
 Postgres un texto como `"7.50"` en `jsonb` vuelve como el número `7.5`. El historial no cambia cómo
-se calcula nada: es un registro, no una fuente de verdad. Queda pendiente, como siguiente paso:
-**cambios programados** también para la comisión de las empresas y los reembolsos (hoy solo los
-independientes tienen aviso de 30 días), tasas por tipo de servicio y un simulador del efecto de
-una tasa antes de guardarla.
+se calcula nada: es un registro, no una fuente de verdad. Los cambios programados llegaron
+con el ADR-067. Queda pendiente: tasas por tipo de servicio y un simulador del efecto de una tasa
+antes de guardarla.
+
+## ADR-067: Cambios programados de comisión y reembolsos
+
+**Decisión.** Un administrador de finanzas puede dejar una comisión o unos tramos de reembolso
+**programados** para que rijan solos desde una fecha (`scheduled_settings`, migración `0062`): el
+cargo por servicio, los tramos entre ciudades y los suburbanos de la política general, y la
+comisión y los tramos propios de una empresa (también «volver al valor de la plataforma»). La fecha
+debe estar al menos 5 minutos en el futuro y dentro de 366 días. Un cambio pendiente se puede
+cancelar; uno aplicado o cancelado responde 409 `SCHEDULED_SETTING_CLOSED`. Las demás cosas
+(cancelación de taxis y motos, quién cobra, paquetes) siguen siendo inmediatas, y la comisión de los
+independientes conserva su aviso de 30 días (ADR-045).
+
+**Cómo se aplica.** No hay una segunda fuente de verdad: al llegar la fecha, el cambio se **escribe
+en `platform_settings` u `organization_policies`** como cualquier otro, con su línea del historial
+(ADR-066, con `effective_from` = la fecha programada, el autor y el motivo de quien lo programó).
+Lo hace `applyDueSettings`: lo llaman **antes de leer la política** `policyFor` (la usa todo cálculo
+de comisión, reembolso y cancelación) y `platformPolicy`, de modo que nada se cobra con un valor
+vencido aunque nadie haya abierto el panel; y un barrido cada 5 minutos (`ScheduledSettingsService`,
+no corre en `NODE_ENV=test`) para que el historial y las pantallas se pongan al día sin tráfico.
+Cada cambio se **reclama con un `UPDATE … WHERE applied_at IS NULL`** dentro de la misma transacción
+que lo aplica: con varias instancias, o si la transacción de quien lo dispara se revierte, se aplica
+una sola vez. Si hay varios para el mismo ajuste, se aplican en orden de fecha y gana el último.
+Cuando no hay nada vencido cuesta una consulta indexada (índice parcial sobre los pendientes).
+
+**Por qué.** Cambiar una comisión «desde ahora» sorprende a las empresas, y la única salida era
+hacerlo a mano a una hora exacta. Programarlo permite avisarles con tiempo y que el cambio ocurra
+sin que nadie esté pendiente. Las reservas ya pagadas no cambian: guardan su `commission_rate`.
+
+**Compromisos.** No se impone un plazo mínimo de aviso para las empresas (sí lo hay para los
+independientes): es una decisión de negocio que conviene tomar con las empresas reales y
+contratos; el plazo mínimo de 5 minutos solo evita errores. Tampoco se avisa por correo ni push a
+la empresa al programar: hoy el aviso es de la persona que administra. Queda pendiente: ese aviso
+automático, un plazo mínimo de aviso para subidas a empresas si el contrato lo exige, tasas por
+tipo de servicio y un simulador del efecto de una tasa antes de guardarla.

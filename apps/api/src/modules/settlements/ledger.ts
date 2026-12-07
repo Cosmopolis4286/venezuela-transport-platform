@@ -11,6 +11,7 @@ import type { Database, Transaction } from '../../database/database.service.js';
 import { bookingPassengers, bookings, trips } from '../bookings/bookings.schema.js';
 import { operatingZones, routes, stops } from '../network/network.schema.js';
 import { fromScaled, toScaled } from '../payments/money.js';
+import { applyDueSettings } from './scheduled-settings.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { organizationPolicies, platformSettings, settlementEntries } from './settlements.schema.js';
 
@@ -102,6 +103,8 @@ export async function policyFor(
     acceptsTripPacks: boolean;
   }
 > {
+  // A change scheduled for a date that has come applies before anything is priced (ADR-067).
+  await applyDueSettings(db);
   const [platform] = await db.select().from(platformSettings).where(eq(platformSettings.id, 1));
   if (!platform) throw new Error('platform_settings has no row: run the migrations');
   const [own] = await db

@@ -1,4 +1,5 @@
 import type { HistoryPageQuery } from '../../common/pagination.dto.js';
+import { applyDueSettings } from './scheduled-settings.js';
 import { listSettingChanges, recordSettingChanges } from './settings-history.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
@@ -471,6 +472,7 @@ export class SettlementsService {
   }
 
   async platformPolicy(): Promise<SettlementPolicy> {
+    await applyDueSettings(this.database.db);
     const [row] = await this.database.db
       .select()
       .from(platformSettings)
@@ -1006,7 +1008,7 @@ export class SettlementsService {
 }
 
 /** Validated tiers, or a 400 explaining what is wrong. */
-function checkTiers(tiers: RefundTier[]): RefundTier[] {
+export function checkTiers(tiers: RefundTier[]): RefundTier[] {
   const problem = refundTiersProblem(tiers);
   if (problem) throw invalid(problem);
   return tiers.map(({ hoursBefore, percent }) => ({ hoursBefore, percent }));

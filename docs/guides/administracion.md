@@ -141,6 +141,13 @@ desde la política general y desde cada empresa): de qué valor a cuál, quién 
 rige y el **motivo** que escribas en el campo opcional «Motivo». Úsalo: dentro de seis meses es lo
 que responde «¿por qué se cambió?».
 
+**Cambios programados.** Para no sorprender a las empresas, en **Liquidaciones → Cambios
+programados** (y en la página de cada empresa) puedes dejar una comisión o unos tramos de reembolso
+para que rijan solos desde una fecha y hora (de Venezuela, entre 5 minutos y un año). Mientras
+llega, ves lo que rige hoy al lado de lo que va a regir, y puedes **cancelarlo**. Al llegar la fecha
+rige solo y queda en el historial. Las reservas ya pagadas conservan su comisión. La plataforma no
+avisa a la empresa por ti: avísale tú con tiempo.
+
 Comisión de la plataforma (hoy **8 %**) y **tramos de reembolso** (hoy 100 % con 48 h o más de
 anticipación, 50 % con 2 h o más, nada después) para las empresas sin política propia, y los
 **tramos suburbanos** (hoy 100 % con 24 h, 75 % con 2 h, 50 % con 30 min, nada después), que valen

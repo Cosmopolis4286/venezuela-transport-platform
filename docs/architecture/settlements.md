@@ -76,6 +76,16 @@ cuándo rige), en la misma transacción que el cambio. Guardar los mismos valore
 tres `PUT` (`settlement-policy`, `organizations/:id/policy`, `independent-commission`) aceptan un
 `reason`. Las reservas ya pagadas no cambian: guardan su propia comisión.
 
+### Cambios programados (ADR-067)
+
+`POST /admin/scheduled-settings` deja un cambio para una fecha (`key`: `commission_rate`,
+`refund_tiers` o `suburban_refund_tiers`; con `organizationId` es el valor propio de la empresa y
+`value: null` la devuelve al de la plataforma). `GET` lista los pendientes con lo que rige hoy al
+lado; `DELETE /admin/scheduled-settings/:id` cancela. Al llegar la fecha se escribe en la tabla de
+la política con su línea del historial, antes de que `policyFor` o `platformPolicy` lean (y por un
+barrido cada 5 minutos), así que ningún cálculo usa un valor vencido. Las reservas ya pagadas no
+cambian.
+
 ## Saldo y pagos a las empresas
 
 El saldo se calcula por moneda:
@@ -175,26 +185,27 @@ lo pagado de lo ganado.
 
 ## Endpoints (`/api/v1`)
 
-| Método y ruta                                                   | Quién            |
-| --------------------------------------------------------------- | ---------------- |
-| `GET /organizations/:id/settlement`                             | `finance.view`   |
-| `GET /organizations/:id/settlement/entries?month=YYYY-MM`       | `finance.view`   |
-| `GET /organizations/:id/payouts`                                | `finance.view`   |
-| `GET /admin/settlements`                                        | Administrador    |
-| `GET /admin/organizations/:id/settlement`                       | Administrador    |
-| `GET /admin/organizations/:id/settlement/entries?month=YYYY-MM` | Administrador    |
-| `GET /admin/organizations/:id/payouts`                          | Administrador    |
-| `GET /admin/settlement-policy`, `PUT /admin/settlement-policy`  | Administrador    |
-| `GET /admin/settings-history` (ADR-066)                         | Administrador    |
-| `PUT /admin/organizations/:id/policy`                           | Administrador    |
-| `GET /me/bookings/:id/cancellation`                             | El pasajero      |
-| `POST /me/bookings/:id/cancel`                                  | El pasajero      |
-| `POST /admin/organizations/:id/payouts`                         | Administrador    |
-| `POST /admin/payouts/:id/void`                                  | Administrador    |
-| `GET /admin/refunds`                                            | Administrador    |
-| `POST /admin/refunds/:paymentId`                                | Administrador    |
-| `GET /organizations/:id/refunds`                                | `finance.manage` |
-| `POST /organizations/:id/refunds/:paymentId`                    | `finance.manage` |
+| Método y ruta                                                    | Quién            |
+| ---------------------------------------------------------------- | ---------------- |
+| `GET /organizations/:id/settlement`                              | `finance.view`   |
+| `GET /organizations/:id/settlement/entries?month=YYYY-MM`        | `finance.view`   |
+| `GET /organizations/:id/payouts`                                 | `finance.view`   |
+| `GET /admin/settlements`                                         | Administrador    |
+| `GET /admin/organizations/:id/settlement`                        | Administrador    |
+| `GET /admin/organizations/:id/settlement/entries?month=YYYY-MM`  | Administrador    |
+| `GET /admin/organizations/:id/payouts`                           | Administrador    |
+| `GET /admin/settlement-policy`, `PUT /admin/settlement-policy`   | Administrador    |
+| `GET /admin/settings-history` (ADR-066)                          | Administrador    |
+| `GET`/`POST /admin/scheduled-settings`, `DELETE …/:id` (ADR-067) | Administrador    |
+| `PUT /admin/organizations/:id/policy`                            | Administrador    |
+| `GET /me/bookings/:id/cancellation`                              | El pasajero      |
+| `POST /me/bookings/:id/cancel`                                   | El pasajero      |
+| `POST /admin/organizations/:id/payouts`                          | Administrador    |
+| `POST /admin/payouts/:id/void`                                   | Administrador    |
+| `GET /admin/refunds`                                             | Administrador    |
+| `POST /admin/refunds/:paymentId`                                 | Administrador    |
+| `GET /organizations/:id/refunds`                                 | `finance.manage` |
+| `POST /organizations/:id/refunds/:paymentId`                     | `finance.manage` |
 
 El mes de `entries` es el calendario venezolano (por defecto, el actual) y se cuenta por la fecha
 en que se confirmó el pago. `GET /admin/settlements` lista las empresas de autobuses activas y

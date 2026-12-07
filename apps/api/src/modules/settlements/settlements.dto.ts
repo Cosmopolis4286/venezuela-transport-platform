@@ -4,6 +4,9 @@ import {
   CURRENCIES,
   MAX_REFUND_TIERS,
   MAX_SETTING_REASON_LENGTH,
+  SCHEDULABLE_SETTING_KEYS,
+  type SchedulableSettingKey,
+  type ScheduleSettingRequest,
   SETTING_KEYS,
   type SettingKey,
   PAYMENT_COLLECTIONS,
@@ -34,7 +37,9 @@ import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  Allow,
   IsArray,
+  IsDateString,
   IsBoolean,
   IsIn,
   IsInt,
@@ -327,4 +332,33 @@ export class SettingsHistoryQueryDto extends HistoryPageQuery {
   @IsOptional()
   @IsIn(SETTING_KEYS)
   key?: SettingKey;
+}
+
+export class ScheduleSettingDto implements ScheduleSettingRequest {
+  @ApiPropertyOptional({ description: 'Omitted: the platform defaults' })
+  @IsOptional()
+  @IsUUID()
+  organizationId?: string;
+
+  @ApiProperty({ enum: SCHEDULABLE_SETTING_KEYS })
+  @IsIn(SCHEDULABLE_SETTING_KEYS)
+  key!: SchedulableSettingKey;
+
+  @ApiProperty({
+    nullable: true,
+    description:
+      'A rate ("9.00") or a list of refund tiers; null: the operator goes back to the platform value',
+  })
+  @Allow()
+  value!: ScheduleSettingRequest['value'];
+
+  @ApiProperty({ example: '2027-01-01T00:00:00-04:00' })
+  @IsDateString()
+  effectiveFrom!: string;
+
+  @ApiPropertyOptional({ maxLength: MAX_SETTING_REASON_LENGTH })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_SETTING_REASON_LENGTH)
+  reason?: string;
 }
