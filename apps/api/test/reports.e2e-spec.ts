@@ -19,7 +19,7 @@ import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { setOfficialRate } from './support/official-rate.js';
-import { bookings } from '../src/modules/bookings/bookings.schema.js';
+import { bookings, trips } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { addDays } from '../src/modules/network/departures.js';
@@ -75,7 +75,7 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
     const res = (
       await http()
         .post('/api/v1/auth/otp/verify')
-        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'passenger' })
+        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'web' })
         .expect(200)
     ).body as AuthResponse;
     return { auth: `Bearer ${res.tokens.accessToken}`, user: res.user, email };
@@ -296,6 +296,25 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
         expect.objectContaining({ departures: 1, soldSeats: 2, occupancy: 5 }),
       ]);
 
+      // Routes (and rides) add up to the totals.
+      const routeSeats = sales.byRoute.reduce((n, r) => n + r.seats, 0);
+      expect(routeSeats).toBe(sales.totals.reduce((n, t) => n + t.seats, 0));
+
+      // A cancelled departure no longer counts as capacity.
+      await db
+        .update(trips)
+        .set({ status: 'cancelled' })
+        .where(eq(trips.id, occupancy.departures[0]!.tripId));
+      const afterCancel = (
+        await http()
+          .get(`${reportsUrl}/occupancy`)
+          .query({ from: today, to: addDays(today, 7) })
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as OccupancyReport;
+      expect(afterCancel.departures).toEqual([]);
+      expect(afterCancel.byRoute).toEqual([]);
+
       // --- Ranges and permissions.
       await http()
         .get(`${reportsUrl}/sales`)
@@ -322,6 +341,10 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
         1,
       );
       expect(metrics.refundsPending).toBeGreaterThanOrEqual(1);
+      // The headline count covers every company, not only the ten listed.
+      expect(metrics.problemReports.opened).toBeGreaterThanOrEqual(
+        metrics.problemReports.byOrganization.reduce((n, o) => n + o.opened, 0),
+      );
       expect(metrics.newUsers).toBeGreaterThanOrEqual(3);
       expect(metrics.activeOrganizations.bus_company).toBeGreaterThanOrEqual(1);
       expect(metrics.taxiRides).toEqual({

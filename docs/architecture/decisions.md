@@ -1559,3 +1559,26 @@ de tratamientos actualizados; versión legal 2026-12-08.
 también calificó): se descartó por sencillez y se puede agregar después. Un pasajero no ve los
 comentarios que le dejan los conductores, solo su promedio. No hay respuesta de la línea a una
 reseña. Migración `0066`.
+
+## ADR-074: La sesión pertenece a una app; rutas de staff y de empresa solo desde las apps que las usan
+
+**Decisión.** Cada sesión ya guardaba el cliente que la creó (`web`, `passenger`, `transport`) pero
+la API no lo miraba: un token de cualquier app servía en cualquier ruta. Ahora el cliente decide:
+las rutas de **personal de la plataforma** (`@RequirePlatformPermission`) solo aceptan sesiones
+`web` (el panel de administración); las rutas de **empresa** (`@RequireOrganizationAccess`) aceptan
+`web` y `transport`, nunca `passenger`. Responden 403 `FORBIDDEN`. La regla vive en
+`identity/session-client.ts` y la aplican los dos guards, así ninguna ruta nueva puede olvidarla.
+Una prueba (`test/access.e2e-spec.ts`) recorre todas las rutas y exige que cada una sea pública, de
+staff, de empresa o esté en la lista revisada `test/support/signed-in-routes.ts` (solo datos propios:
+`/me/*` y compras); una ruta nueva que no declare acceso hace fallar el CI.
+
+**Por qué.** Defensa en profundidad: un token robado de la app de pasajeros (guardado en un
+teléfono) ya no abre las rutas de administración aunque su dueño sea staff, y un pasajero que
+descubre una ruta de empresa no la usa desde su app. El panel web ya impedía entrar a `/admin` sin
+rol (`requirePlatformStaff`) y a `/portal/organizations/:id` sin ser miembro (la API responde 404);
+esto cierra el mismo camino por el lado de la API.
+
+**Compromisos.** La misma persona que es staff necesita iniciar sesión en el panel web para
+administrar (no desde las apps). Las rutas de datos propios (`/me/*`, reservas, taxis del pasajero,
+viajes del conductor) siguen abiertas a cualquier app: allí manda quién es el usuario, no la app.
+Las acciones de servidor del panel no repiten el permiso; lo exige la API en cada llamada.

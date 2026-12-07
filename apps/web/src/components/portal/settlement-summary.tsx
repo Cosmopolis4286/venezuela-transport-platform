@@ -153,8 +153,14 @@ export function DriverBalances({
             </span>
             <span className="tabular-nums">
               Ganado {formatPaymentAmount(row.earned, row.currency)} · pagado{' '}
-              {formatPaymentAmount(row.paidOut, row.currency)} · saldo{' '}
-              <strong>{formatPaymentAmount(row.balance, row.currency)}</strong>
+              {formatPaymentAmount(
+                (Number(row.paidOut) - Number(row.pending)).toFixed(2),
+                row.currency,
+              )}
+              {row.pending !== '0.00'
+                ? ` (+ ${formatPaymentAmount(row.pending, row.currency)} en camino)`
+                : ''}{' '}
+              · saldo <strong>{formatPaymentAmount(row.balance, row.currency)}</strong>
             </span>
           </div>
           {row.driver ? (

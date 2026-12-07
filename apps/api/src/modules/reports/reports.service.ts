@@ -14,6 +14,7 @@ import {
   type ProblemReportMetrics,
   type SalesFigures,
   type SalesReport,
+  TRANSPORT_MODE_LABELS,
   type TripPackMetrics,
 } from '@vtp/shared-types';
 import {
@@ -138,6 +139,15 @@ export class ReportsService {
       .where(where)
       .groupBy(routes.id, routes.name, settlementEntries.currency)
       .orderBy(asc(routes.name));
+    // Rides (taxi, mototaxi) have no route: one row per mode, so the rows add up to the totals.
+    const byRide = await db
+      .select({ ...salesColumns, mode: taxiRides.mode })
+      .from(settlementEntries)
+      .leftJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
+      .innerJoin(taxiRides, eq(taxiRides.id, settlementEntries.taxiRideId))
+      .where(where)
+      .groupBy(taxiRides.mode, settlementEntries.currency)
+      .orderBy(asc(taxiRides.mode));
     // The zone is a fixed constant written into the SQL (not a parameter), so the same expression
     // matches in SELECT and GROUP BY.
     const zone = sql.raw(`'${NETWORK_TIME_ZONE}'`);
@@ -174,7 +184,13 @@ export class ReportsService {
       from: range.from,
       to: range.to,
       totals: byCurrency(totals as SalesFigures[]),
-      byRoute: byRoute as SalesReport['byRoute'],
+      byRoute: [
+        ...(byRoute as SalesReport['byRoute']),
+        ...byRide.map(({ mode, ...figures }) => ({
+          ...figures,
+          route: { id: `ride:${mode}`, name: TRANSPORT_MODE_LABELS[mode] },
+        })),
+      ],
       byDay: byDay as SalesReport['byDay'],
       cash: { totals: cashTotals(cashRows), byRoute: cashRows },
     };
@@ -201,6 +217,7 @@ export class ReportsService {
       .where(
         and(
           eq(trips.organizationId, organizationId),
+          ne(trips.status, 'cancelled'),
           gte(trips.serviceDate, range.from),
           lte(trips.serviceDate, range.to),
         ),
@@ -404,8 +421,15 @@ export class ReportsService {
       .groupBy(organizations.id, organizations.legalName, organizations.tradeName)
       .orderBy(desc(count()))
       .limit(10);
+    // The whole range, not just the ten companies listed.
+    const [{ opened } = { opened: 0 }] = await db
+      .select({ opened: count() })
+      .from(problemReports)
+      .where(
+        and(gte(problemReports.createdAt, range.start), lt(problemReports.createdAt, range.end)),
+      );
     return {
-      opened: rows.reduce((total, r) => total + r.opened, 0),
+      opened,
       open,
       byOrganization: rows.map((r) => ({
         organization: { id: r.id, name: r.tradeName ?? r.name },
