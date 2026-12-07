@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Avisos ligados a la sesión** (ADR-068, migración `0062`): cada dispositivo de avisos queda
+  ligado a la sesión que lo registró; cerrar sesión lo borra en el servidor (sin depender de la
+  app) y restablecer la clave o reemitir un código de acceso borra todos los de esa persona.
 - **Archivos sin señal cifrados** (ADR-067): boletos guardados, listas de abordaje, respuestas
   guardadas y cola de envíos de las dos apps se escriben con AES-256-GCM y una llave del almacén
   seguro del teléfono. Los archivos antiguos se leen y se vuelven a guardar cifrados. Requiere un

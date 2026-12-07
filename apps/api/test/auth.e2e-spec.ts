@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { pushDevices } from '../src/modules/notifications/notifications.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
 // Full sign-in flows against the real database (run `pnpm db:migrate` first).
@@ -227,6 +228,44 @@ describe.runIf(expectDatabase)('Authentication (e2e)', () => {
         .get('/api/v1/me')
         .set('Authorization', `Bearer ${other.tokens.accessToken}`)
         .expect(200);
+    });
+
+    it('removes the phone from notices when its session ends, and only that one (ADR-068)', async () => {
+      const { email, body } = await register();
+      const other = (
+        await http()
+          .post('/api/v1/auth/login')
+          .send({ email, password: PASSWORD, client: 'web' })
+          .expect(200)
+      ).body as AuthResponse;
+      const device = (token: string) =>
+        http()
+          .post('/api/v1/me/push-devices')
+          .set('Authorization', `Bearer ${token}`)
+          .send({
+            token: `ExponentPushToken[${randomUUID().slice(0, 12)}]`,
+            app: 'passenger',
+            platform: 'android',
+            locale: 'es',
+          })
+          .expect(204);
+      await device(body.tokens.accessToken);
+      await device(other.tokens.accessToken);
+      const db = app.get(DatabaseService).db;
+      const count = async () =>
+        (await db.select().from(pushDevices).where(eq(pushDevices.userId, body.user.id))).length;
+      expect(await count()).toBe(2);
+
+      await http()
+        .post('/api/v1/auth/logout')
+        .set('Authorization', `Bearer ${body.tokens.accessToken}`)
+        .expect(204);
+      expect(await count()).toBe(1);
+
+      // A password reset signs out everywhere: no phone keeps getting this person's notices.
+      const { SessionsService } = await import('../src/modules/identity/sessions.service.js');
+      await app.get(SessionsService).revokeAll(body.user.id, 'password_reset');
+      expect(await count()).toBe(0);
     });
   });
 

@@ -106,7 +106,7 @@ Las reglas que no pueden fallar con solicitudes simultáneas las impone PostgreS
 - una fila del libro por reserva y tipo (`settlement_entries_booking_kind_key`);
 - una sola fila de política general (`platform_settings_single_row`) y de datos fiscales;
 - un documento fiscal por reserva y motivo, y números de factura y de control únicos;
-- un token de push por dispositivo (`push_devices_token_key`).
+- un token de push por dispositivo (`push_devices_token_key`); `push_devices.session_id` lo liga a la sesión que lo registró y se borra con ella (ADR-068).
 
 Las demás carreras (asignar el mismo conductor a dos viajes, pagar más que el saldo) se ordenan con
 bloqueos de fila o `pg_advisory_xact_lock` dentro de una transacción.
