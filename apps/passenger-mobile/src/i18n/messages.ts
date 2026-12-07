@@ -327,6 +327,7 @@ const es = {
   },
   bookings: {
     none: 'Aún no tienes reservas.',
+    older: 'Ver viajes anteriores',
     a11y: (code: string) => `Reserva ${code}`,
   },
   saved: {
@@ -771,6 +772,7 @@ const en: Messages = {
   },
   bookings: {
     none: 'You have no bookings yet.',
+    older: 'Show earlier trips',
     a11y: (code) => `Booking ${code}`,
   },
   saved: {
@@ -1217,6 +1219,7 @@ const ptBR: Messages = {
   },
   bookings: {
     none: 'Você ainda não tem reservas.',
+    older: 'Ver viagens anteriores',
     a11y: (code) => `Reserva ${code}`,
   },
   saved: {

@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Historiales con «ver anteriores»**: `GET /me/bookings` y `GET /me/taxi-rides` aceptan `before`
+  (el `createdAt` del último elemento mostrado) y `limit` (1–100); sin ellos devuelven lo mismo que
+  antes. «Mis viajes» en la app de pasajeros tiene el botón «Ver viajes anteriores».
+
 - **Auditoría para el arranque con independientes o línea propia** ([documento](docs/analisis/auditoria-independientes-2026-12.md)): bloqueantes, decisiones de negocio, riesgos de taxis y motos y un guion de piloto. Hallazgo: el conductor independiente sin correo no puede entrar.
 - **«Usar mi ubicación» en el buscador** (ADR-064): en la web pública y en la app de pasajeros, un
   botón elige como origen la parada más cercana. La distancia se calcula en el teléfono y la
@@ -80,6 +84,14 @@ pull request.
   que el pasajero le dice al conductor (también sin señal); la pantalla del viaje ordena la recogida
   por parada en el orden de la ruta, y el botón **Llegué** avisa a los pasajeros de esa parada y
   cuenta 2 minutos de espera. Migración `0049`.
+
+### Corregido
+
+- **Fechas imposibles** (`2026-02-30`, `2026-13-45`) en viajes, despacho, abordajes, ventas en
+  efectivo, reportes, métricas y demás filtros de la API ahora dan 400 y no 500
+  (`@IsCalendarDate`). En la web, esas fechas o un rango invertido o de más de 366 días en la URL
+  de reportes y métricas vuelven al valor por defecto en vez de mostrar un error.
+  Prueba: `apps/api/test/periods.e2e-spec.ts`.
 
 ### Cambiado
 

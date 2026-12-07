@@ -11,6 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
   AdminBookingLookup,
   BoardingIssue,
@@ -116,8 +117,8 @@ export class BookingsController {
 
   @ApiBearerAuth()
   @Get('me/bookings')
-  mine(@CurrentAuth() auth: Authenticated): Promise<Booking[]> {
-    return this.bookings.listMine(auth.user.id);
+  mine(@CurrentAuth() auth: Authenticated, @Query() page: HistoryPageQuery): Promise<Booking[]> {
+    return this.bookings.listMine(auth.user.id, page);
   }
 
   @ApiBearerAuth()

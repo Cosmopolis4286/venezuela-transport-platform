@@ -1,14 +1,11 @@
-import { formatPaymentAmount, todayInVenezuela, type PlatformMetrics } from '@vtp/shared-types';
+import { formatPaymentAmount, type PlatformMetrics } from '@vtp/shared-types';
 import { Suspense } from 'react';
+import { periodFromQuery } from '@/lib/period';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const day = (raw: string | string[] | undefined) =>
-  typeof raw === 'string' && DATE.test(raw) ? raw : undefined;
 
 export default function AdminMetricsPage({ searchParams }: PageProps<'/admin/metrics'>) {
   return (
@@ -25,10 +22,7 @@ async function Metrics({
 }) {
   await requirePlatformPermission('metrics.view');
   const query = await searchParams;
-  const to = day(query.to) ?? todayInVenezuela();
-  const from =
-    day(query.from) ??
-    new Date(Date.parse(`${to}T00:00:00Z`) - 29 * 86_400_000).toISOString().slice(0, 10);
+  const { from, to } = periodFromQuery(query);
   const m = await apiFetch<PlatformMetrics>(`/admin/metrics?from=${from}&to=${to}`);
 
   const tile = (label: string, value: string | number, detail?: string) => (

@@ -40,8 +40,7 @@ import {
   IsLongitude,
   MaxLength,
 } from 'class-validator';
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 export class TripQueryDto {
   @ApiProperty()
@@ -49,7 +48,7 @@ export class TripQueryDto {
   scheduleId!: string;
 
   @ApiProperty({ example: '2026-11-20', description: 'Date the vehicle leaves the route origin' })
-  @Matches(ISO_DATE, { message: 'serviceDate must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'serviceDate must be YYYY-MM-DD' })
   serviceDate!: string;
 
   @ApiProperty()
@@ -112,7 +111,7 @@ export class CreateBookingDto implements CreateBookingRequest {
   scheduleId!: string;
 
   @ApiProperty({ example: '2026-11-20' })
-  @Matches(ISO_DATE, { message: 'serviceDate must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'serviceDate must be YYYY-MM-DD' })
   serviceDate!: string;
 
   @ApiProperty()
@@ -152,7 +151,7 @@ export class CreateBookingDto implements CreateBookingRequest {
 
 export class TripsDateQueryDto {
   @ApiProperty({ example: '2026-11-20' })
-  @Matches(ISO_DATE, { message: 'date must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'date must be YYYY-MM-DD' })
   date!: string;
 }
 
@@ -209,7 +208,7 @@ export class OfflineBoardingsDto implements OfflineBoardingsRequest {
 export class BoardingIssuesQueryDto {
   @ApiPropertyOptional({ example: '2026-11-22' })
   @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'date must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'date must be YYYY-MM-DD' })
   date?: string;
 }
 
@@ -260,7 +259,7 @@ export class WeekLegDto implements WeekLeg {
 export class BookWeekDto implements BookWeekRequest {
   @ApiPropertyOptional({ example: '2026-12-07', description: 'Monday; default: the next one' })
   @IsOptional()
-  @Matches(ISO_DATE, { message: 'weekStart must be YYYY-MM-DD' })
+  @IsCalendarDate({ message: 'weekStart must be YYYY-MM-DD' })
   weekStart?: string;
 
   @ApiProperty({ type: WeekLegDto })
