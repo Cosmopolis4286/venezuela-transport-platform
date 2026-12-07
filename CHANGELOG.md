@@ -13,6 +13,9 @@ pull request.
 
 ### Cambiado
 
+- **Acceso por app y por panel** (ADR-074): las rutas de personal de la plataforma solo aceptan
+  sesiones del panel web y las de empresa, de la web y la app de transportistas, no de la app de
+  pasajeros. Una prueba recorre todas las rutas y falla si alguna no declara su acceso.
 - **GitHub Actions es la única CI** (ADR-070): se elimina `.circleci/config.yml` y la documentación
   deja de mencionar CircleCI. Si la regla de `main` aún exige un check `ci/circleci: …`, hay que
   quitarlo en _Settings → Branches_.

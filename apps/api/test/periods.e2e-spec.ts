@@ -38,7 +38,7 @@ describe.runIf(expectDatabase)('Periods and filters (e2e)', () => {
           password: 'una frase larga de prueba',
           firstName: 'Persona',
           lastName: 'Prueba',
-          client: 'transport',
+          client: 'web',
           acceptTerms: true,
         })
         .expect(201)
