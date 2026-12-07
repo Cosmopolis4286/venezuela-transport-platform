@@ -180,22 +180,25 @@ export async function expireTaxiRequests(db: Database, now = new Date()) {
  */
 async function closeAbandonedRides(db: Database, now: Date) {
   const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3600_000);
-  const notPickedUp = await db
-    .update(taxiRides)
-    .set({ status: 'cancelled', cancelledAt: now })
-    .where(
-      and(
-        eq(taxiRides.status, 'accepted'),
-        lte(
-          sql`greatest(${taxiRides.acceptedAt}, coalesce(${taxiRides.scheduledFor}, ${taxiRides.acceptedAt}))`,
-          hoursAgo(RIDE_ABANDONED_HOURS.accepted),
+  // Cancelling and giving the trips back happen together, so a crash cannot lose a pack's trip.
+  await db.transaction(async (tx) => {
+    const notPickedUp = await tx
+      .update(taxiRides)
+      .set({ status: 'cancelled', cancelledAt: now })
+      .where(
+        and(
+          eq(taxiRides.status, 'accepted'),
+          lte(
+            sql`greatest(${taxiRides.acceptedAt}, coalesce(${taxiRides.scheduledFor}, ${taxiRides.acceptedAt}))`,
+            hoursAgo(RIDE_ABANDONED_HOURS.accepted),
+          ),
         ),
-      ),
-    )
-    .returning({ tripPackId: taxiRides.tripPackId, passengers: taxiRides.passengers });
-  for (const ride of notPickedUp) {
-    if (ride.tripPackId) await giveTripsBack(db, ride.tripPackId, ride.passengers);
-  }
+      )
+      .returning({ tripPackId: taxiRides.tripPackId, passengers: taxiRides.passengers });
+    for (const ride of notPickedUp) {
+      if (ride.tripPackId) await giveTripsBack(tx, ride.tripPackId, ride.passengers);
+    }
+  });
   await db.transaction(async (tx) => {
     const forgotten = await tx
       .update(taxiRides)

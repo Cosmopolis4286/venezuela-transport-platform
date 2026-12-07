@@ -16,6 +16,8 @@ pull request.
 - **Pagos manuales y deudas**: un mismo número de operación ya no sirve para dos pagos (reportes de
   pago y de deuda de conductores), y quien verifica pagos no puede confirmar uno hecho por sí mismo
   (`OPERATION_NUMBER_USED`, `CANNOT_VERIFY_OWN_PAYMENT`).
+- **Taxi**: al cerrar carreras abandonadas, cancelar y devolver el viaje al paquete ocurren en una
+  sola transacción (un fallo ya no puede perder un viaje del paquete).
 
 ### Agregado
 
