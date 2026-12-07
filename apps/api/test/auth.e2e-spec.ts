@@ -230,7 +230,7 @@ describe.runIf(expectDatabase)('Authentication (e2e)', () => {
         .expect(200);
     });
 
-    it('removes the phone from notices when its session ends, and only that one (ADR-068)', async () => {
+    it('removes the phone from notices when its session ends, and only that one (ADR-069)', async () => {
       const { email, body } = await register();
       const other = (
         await http()

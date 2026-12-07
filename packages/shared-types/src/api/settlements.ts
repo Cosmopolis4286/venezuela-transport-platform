@@ -436,6 +436,46 @@ export interface SettingChange {
   createdAt: string;
 }
 
+/** Settings that can be scheduled to start later (ADR-068). */
+export const SCHEDULABLE_SETTING_KEYS = [
+  'commission_rate',
+  'refund_tiers',
+  'suburban_refund_tiers',
+] as const;
+export type SchedulableSettingKey = (typeof SCHEDULABLE_SETTING_KEYS)[number];
+
+/** A scheduled change must start at least this many minutes from now, and within a year. */
+export const MIN_SCHEDULE_MINUTES = 5;
+export const MAX_SCHEDULE_DAYS = 366;
+
+/**
+ * `POST /admin/scheduled-settings`: `value` is a rate string (`"9.00"`) for `commission_rate` or a
+ * list of tiers; with `organizationId`, `null` goes back to the platform's value. Suburban tiers
+ * are the platform's only.
+ */
+export interface ScheduleSettingRequest {
+  organizationId?: string;
+  key: SchedulableSettingKey;
+  value: string | RefundTier[] | null;
+  effectiveFrom: string;
+  reason?: string;
+}
+
+/** A change waiting for its date (`GET /admin/scheduled-settings`). */
+export interface ScheduledSetting {
+  id: string;
+  organization: { id: string; name: string } | null;
+  key: SchedulableSettingKey;
+  /** The value that will apply; null: the operator goes back to the platform's value. */
+  value: unknown;
+  /** What applies now, for comparison. */
+  current: unknown;
+  reason: string | null;
+  effectiveFrom: string;
+  createdBy: { id: string; name: string } | null;
+  createdAt: string;
+}
+
 /** `PUT /admin/organizations/:id/policy` — null fields go back to the platform default. */
 export interface SetOrganizationPolicyRequest {
   reason?: string;

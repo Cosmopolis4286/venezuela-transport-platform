@@ -13,9 +13,16 @@ pull request.
 
 ### Agregado
 
-- **Avisos ligados a la sesión** (ADR-068, migración `0062`): cada dispositivo de avisos queda
+- **Avisos ligados a la sesión** (ADR-069, migración `0063`): cada dispositivo de avisos queda
   ligado a la sesión que lo registró; cerrar sesión lo borra en el servidor (sin depender de la
   app) y restablecer la clave o reemitir un código de acceso borra todos los de esa persona.
+- **Cambios programados de comisión y reembolsos** (ADR-068, migración `0062`): el cargo por
+  servicio y los tramos de reembolso de la política general, y la comisión y los tramos de una
+  empresa, pueden dejarse para que rijan solos desde una fecha (de 5 minutos a un año), verse junto
+  a lo que rige hoy y cancelarse antes. Al llegar la fecha se aplican, con su línea del historial,
+  antes de que se lea la política y por un barrido cada 5 minutos. `GET`/`POST
+/admin/scheduled-settings` y `DELETE /admin/scheduled-settings/:id`; en **Liquidaciones** y en la
+  página de cada empresa.
 - **Archivos sin señal cifrados** (ADR-067): boletos guardados, listas de abordaje, respuestas
   guardadas y cola de envíos de las dos apps se escriben con AES-256-GCM y una llave del almacén
   seguro del teléfono. Los archivos antiguos se leen y se vuelven a guardar cifrados. Requiere un

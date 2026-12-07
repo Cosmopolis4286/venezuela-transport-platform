@@ -10,6 +10,7 @@ import {
   type DriverDebtReportForReview,
   type IndependentCommission,
   type PendingDriverPayout,
+  type ScheduledSetting,
   type SettlementPolicy,
 } from '@vtp/shared-types';
 import Link from 'next/link';
@@ -30,13 +31,15 @@ import {
   setIndependentCommission,
   setPlatformPolicy,
 } from './actions';
+import { ScheduleForm, ScheduledList } from './scheduled-settings';
 
 export default async function AdminSettlementsPage() {
   await requirePlatformPermission('finance.manage');
-  const [summaries, policy, commission, pending, debtReports] = await Promise.all([
+  const [summaries, policy, commission, scheduled, pending, debtReports] = await Promise.all([
     apiFetch<AdminSettlementSummary[]>('/admin/settlements'),
     apiFetch<SettlementPolicy>('/admin/settlement-policy'),
     apiFetch<IndependentCommission>('/admin/independent-commission'),
+    apiFetch<ScheduledSetting[]>('/admin/scheduled-settings'),
     apiFetch<PendingDriverPayout[]>('/admin/driver-payouts/pending'),
     apiFetch<DriverDebtReportForReview[]>('/admin/driver-debt-reports'),
   ]);
@@ -253,6 +256,18 @@ export default async function AdminSettlementsPage() {
             <SubmitButton variant="outline">Guardar política general</SubmitButton>
           </div>
         </ActionForm>
+      </Card>
+      <Card>
+        <div className="flex flex-col gap-1">
+          <CardTitle>Cambios programados · {scheduled.length}</CardTitle>
+          <CardDescription>
+            Una comisión o unos tramos de reembolso que empiezan a regir solos en una fecha, para
+            avisar con tiempo a las empresas. Las reservas ya pagadas conservan su comisión. Para
+            una empresa en particular, prográmalo en su página.
+          </CardDescription>
+        </div>
+        <ScheduledList items={scheduled} />
+        <ScheduleForm tiers={policy.refundTiers} suburbanTiers={policy.suburbanRefundTiers} />
       </Card>
       <Card>
         <CardTitle>Empresas · {summaries.length}</CardTitle>
