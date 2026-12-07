@@ -23,6 +23,8 @@ export interface NotificationMessages {
   bookingCancelled: (bookingCode: string, refund: string | null) => NotificationText;
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
+  /** A driver's maintenance item is due `when` (a date or a kilometre reading) or already is (ADR-075). */
+  maintenanceDue: (name: string, overdue: boolean, when: string) => NotificationText;
   /** The line says the route is not running (fuel, road, rain), ADR-058. */
   serviceSuspended: (route: string, reason: string) => NotificationText;
   /** The company moved the booking to another departure, e.g. a backup car (ADR-055). */
@@ -178,6 +180,16 @@ const es: NotificationMessages = {
     title: 'Te devolvimos tu dinero',
     body: `Te devolvimos ${amount} de la reserva ${code}. Referencia de la devolución: ${reference}.`,
   }),
+  maintenanceDue: (name, overdue, when) =>
+    overdue
+      ? {
+          title: `${name}: ya toca`,
+          body: `${name} se pasó (${when}). Hazlo pronto: un carro parado no gana.`,
+        }
+      : {
+          title: `${name}: ya casi`,
+          body: `${name} toca ${when}. Anótalo como hecho en la app cuando lo hagas.`,
+        },
   serviceSuspended: (route, reason) => ({
     title: 'Sin servicio por ahora',
     body: `${route}: ${reason}. Revisa tu reserva antes de ir a la parada.`,
@@ -384,6 +396,16 @@ const en: NotificationMessages = {
     title: 'We refunded your money',
     body: `We refunded ${amount} for booking ${code}. Refund reference: ${reference}.`,
   }),
+  maintenanceDue: (name, overdue, when) =>
+    overdue
+      ? {
+          title: `${name}: overdue`,
+          body: `${name} is overdue (${when}). Do it soon: a car that is parked earns nothing.`,
+        }
+      : {
+          title: `${name}: coming up`,
+          body: `${name} is due ${when}. Mark it done in the app when you do it.`,
+        },
   serviceSuspended: (route, reason) => ({
     title: 'No service for now',
     body: `${route}: ${reason}. Check your booking before going to the stop.`,
@@ -588,6 +610,16 @@ const ptBR: NotificationMessages = {
     title: 'Devolvemos seu dinheiro',
     body: `Devolvemos ${amount} da reserva ${code}. Referência da devolução: ${reference}.`,
   }),
+  maintenanceDue: (name, overdue, when) =>
+    overdue
+      ? {
+          title: `${name}: atrasado`,
+          body: `${name} passou do prazo (${when}). Faça logo: carro parado não ganha.`,
+        }
+      : {
+          title: `${name}: chegando`,
+          body: `${name} vence ${when}. Marque como feito no app quando fizer.`,
+        },
   serviceSuspended: (route, reason) => ({
     title: 'Sem serviço por enquanto',
     body: `${route}: ${reason}. Confira sua reserva antes de ir à parada.`,

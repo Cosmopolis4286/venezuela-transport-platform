@@ -335,6 +335,8 @@ export default function Home() {
         </>
       ) : null}
       <Button variant="secondary" title="Mis cobros" onPress={() => router.push('/earnings')} />
+      <Button variant="secondary" title="Mi ganancia" onPress={() => router.push('/profit')} />
+      <Button variant="secondary" title="Mi carro" onPress={() => router.push('/maintenance')} />
       <Button
         variant="secondary"
         title="Cerrar sesión"

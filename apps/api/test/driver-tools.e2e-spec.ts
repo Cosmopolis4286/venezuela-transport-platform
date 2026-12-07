@@ -1,0 +1,210 @@
+import { randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import {
+  todayInVenezuela,
+  type AuthResponse,
+  type MaintenanceItem,
+  type MaintenanceOverview,
+  type ProfitSummary,
+} from '@vtp/shared-types';
+import { and, eq } from 'drizzle-orm';
+import request from 'supertest';
+import { DatabaseService } from '../src/database/database.service.js';
+import { DriverToolsService } from '../src/modules/driver-tools/driver-tools.service.js';
+import { notifications } from '../src/modules/notifications/notifications.schema.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+
+const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
+const daysAgo = (days: number) => {
+  const date = new Date(`${todayInVenezuela()}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+};
+
+/** A driver's expenses and maintenance reminders (ADR-075). */
+describe.runIf(expectDatabase)('Driver tools (e2e)', () => {
+  let app: NestExpressApplication;
+  const http = () => request(app.getHttpServer());
+  const run = randomUUID().slice(0, 8);
+
+  beforeAll(async () => {
+    process.env.AUTH_RATE_LIMIT_MAX = '1000';
+    process.env.RATE_LIMIT_MAX = '10000';
+    const { AppModule } = await import('../src/app.module.js');
+    const { configureApp } = await import('../src/app.setup.js');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const person = async (name: string) => {
+    const res = (
+      await http()
+        .post('/api/v1/auth/register')
+        .send({
+          email: `tools-${name}-${run}@example.test`,
+          password: 'una frase larga de prueba',
+          firstName: name,
+          lastName: 'Prueba',
+          client: 'transport',
+          acceptTerms: true,
+        })
+        .expect(201)
+    ).body as AuthResponse;
+    return { auth: `Bearer ${res.tokens.accessToken}`, user: res.user };
+  };
+
+  it('adds up expenses by kind and currency, privately', async () => {
+    const driver = await person('conductor');
+    const other = await person('otro');
+    const add = (body: object, auth = driver.auth) =>
+      http().post('/api/v1/me/expenses').set('Authorization', auth).send(body);
+    await add({ kind: 'fuel', amount: '10.50', currency: 'USD' }).expect(201);
+    await add({ kind: 'fuel', amount: '4.50', currency: 'USD', note: 'Cola larga' }).expect(201);
+    await add({ kind: 'food', amount: '300', currency: 'VES' }).expect(201);
+    await add({ kind: 'fuel', amount: '0', currency: 'USD' }).expect(400);
+    await add({ kind: 'fuel', amount: '1', currency: 'USD', spentOn: '2999-01-01' }).expect(400);
+    await add({ kind: 'oops', amount: '1', currency: 'USD' }).expect(400);
+
+    const profit = (
+      await http().get('/api/v1/me/profit').set('Authorization', driver.auth).expect(200)
+    ).body as ProfitSummary;
+    expect(profit.byCurrency).toEqual([
+      { currency: 'USD', appEarned: '0.00', cash: '0.00', expenses: '15.00', net: '-15.00' },
+      { currency: 'VES', appEarned: '0.00', cash: '0.00', expenses: '300.00', net: '-300.00' },
+    ]);
+    expect(profit.expensesByKind).toEqual([
+      { kind: 'food', currency: 'VES', amount: '300.00' },
+      { kind: 'fuel', currency: 'USD', amount: '15.00' },
+    ]);
+    expect(profit.expenses).toHaveLength(3);
+
+    // Nobody else sees them, and a range outside them is empty.
+    const theirs = (
+      await http().get('/api/v1/me/profit').set('Authorization', other.auth).expect(200)
+    ).body as ProfitSummary;
+    expect(theirs.byCurrency).toEqual([]);
+    const old = (
+      await http()
+        .get('/api/v1/me/profit')
+        .query({ from: daysAgo(60), to: daysAgo(40) })
+        .set('Authorization', driver.auth)
+        .expect(200)
+    ).body as ProfitSummary;
+    expect(old.byCurrency).toEqual([]);
+    await http()
+      .get('/api/v1/me/profit')
+      .query({ from: '2026-02-30' })
+      .set('Authorization', driver.auth)
+      .expect(400);
+  });
+
+  it('reminds once when maintenance is soon due or overdue, and again after it is done', async () => {
+    const driver = await person('mecanico');
+    const db = app.get(DatabaseService).db;
+    const create = (body: object) =>
+      http().post('/api/v1/me/maintenance').set('Authorization', driver.auth).send(body);
+    const overview = async () =>
+      (await http().get('/api/v1/me/maintenance').set('Authorization', driver.auth).expect(200))
+        .body as MaintenanceOverview;
+
+    await create({ kind: 'other' }).expect(400); // needs a name and an interval
+    await create({ kind: 'oil', everyDays: 0 }).expect(400);
+    // Oil: defaults (120 days, 5,000 km), last done 118 days ago: due in 2 days.
+    const oil = (
+      await create({ kind: 'oil', lastDoneOn: daysAgo(118), lastDoneKm: 40000 }).expect(201)
+    ).body as MaintenanceItem;
+    expect(oil).toMatchObject({
+      name: 'Cambio de aceite',
+      everyDays: 120,
+      everyKm: 5000,
+      status: 'soon',
+      daysLeft: 2,
+    });
+    // Tyres: done today, far from due.
+    const tires = (await create({ kind: 'tires' }).expect(201)).body as MaintenanceItem;
+    expect(tires.status).toBe('ok');
+
+    // The kilometres count once the driver types the odometer.
+    await http()
+      .put('/api/v1/me/odometer')
+      .set('Authorization', driver.auth)
+      .send({ km: -1 })
+      .expect(400);
+    const read = (
+      await http()
+        .put('/api/v1/me/odometer')
+        .set('Authorization', driver.auth)
+        .send({ km: 45100 })
+        .expect(200)
+    ).body as MaintenanceOverview;
+    expect(read.odometerKm).toBe(45100);
+    expect(read.items[0]).toMatchObject({ id: oil.id, status: 'overdue', kmLeft: -100 });
+
+    const heard = async () => {
+      await app.get(NotificationsService).settled();
+      return (
+        await db
+          .select({ id: notifications.id })
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.userId, driver.user.id),
+              eq(notifications.kind, 'maintenance_due'),
+              eq(notifications.channel, 'push'),
+            ),
+          )
+      ).length;
+    };
+    // Reminders go to the phone: register one.
+    await http()
+      .post('/api/v1/me/push-devices')
+      .set('Authorization', driver.auth)
+      .send({
+        token: `ExponentPushToken[tools${run}]`,
+        app: 'transport',
+        platform: 'android',
+        locale: 'es',
+      })
+      .expect(204);
+    const sweeper = app.get(DriverToolsService);
+    expect(await sweeper.sweep()).toBeGreaterThanOrEqual(1);
+    expect(await heard()).toBe(1);
+    expect(await sweeper.sweep()).toBe(0); // once per stage
+    expect(await heard()).toBe(1);
+
+    // Done again: the clock restarts, and nothing is due.
+    const done = (
+      await http()
+        .post(`/api/v1/me/maintenance/${oil.id}/done`)
+        .set('Authorization', driver.auth)
+        .send({ km: 45150 })
+        .expect(200)
+    ).body as MaintenanceItem;
+    expect(done).toMatchObject({ status: 'ok', lastDoneKm: 45150, dueKm: 50150 });
+    expect(await sweeper.sweep()).toBe(0);
+
+    // Private: someone else cannot touch it.
+    const other = await person('otro-mecanico');
+    await http()
+      .post(`/api/v1/me/maintenance/${oil.id}/done`)
+      .set('Authorization', other.auth)
+      .send({})
+      .expect(404);
+    await http()
+      .delete(`/api/v1/me/maintenance/${oil.id}`)
+      .set('Authorization', other.auth)
+      .expect(404);
+    await http()
+      .delete(`/api/v1/me/maintenance/${oil.id}`)
+      .set('Authorization', driver.auth)
+      .expect(204);
+    expect((await overview()).items.map((i) => i.id)).toEqual([tires.id]);
+  });
+});

@@ -1,0 +1,162 @@
+import type { Currency } from './network.js';
+
+/**
+ * Tools for drivers (ADR-075): their own expenses, what is left after them, and maintenance
+ * reminders. All of it is private to the driver who writes it.
+ */
+
+export const EXPENSE_KINDS = ['fuel', 'parts', 'maintenance', 'food', 'other'] as const;
+export type ExpenseKind = (typeof EXPENSE_KINDS)[number];
+export const EXPENSE_KIND_LABELS: Record<ExpenseKind, string> = {
+  fuel: 'Gasolina',
+  parts: 'Repuestos',
+  maintenance: 'Mantenimiento',
+  food: 'Comida',
+  other: 'Otro',
+};
+
+export interface DriverExpense {
+  id: string;
+  kind: ExpenseKind;
+  amount: string;
+  currency: Currency;
+  /** Venezuelan calendar day. */
+  spentOn: string;
+  note: string | null;
+}
+
+/** `POST /me/expenses`. `spentOn` defaults to today (Venezuela). */
+export interface CreateExpenseRequest {
+  kind: ExpenseKind;
+  amount: string;
+  currency: Currency;
+  spentOn?: string;
+  note?: string;
+}
+
+export const MAX_EXPENSE_NOTE_LENGTH = 120;
+
+/** What one currency left the driver in a period. All amounts have two decimals. */
+export interface ProfitFigures {
+  currency: Currency;
+  /** Earned on rides and trips paid through the app (net of refunds). */
+  appEarned: string;
+  /** Cash fares the driver recorded (ADR-033). */
+  cash: string;
+  expenses: string;
+  /** `appEarned + cash − expenses`; negative when the period cost more than it earned. */
+  net: string;
+}
+
+/** `GET /me/profit?from&to` */
+export interface ProfitSummary {
+  from: string;
+  to: string;
+  byCurrency: ProfitFigures[];
+  expensesByKind: { kind: ExpenseKind; currency: Currency; amount: string }[];
+  expenses: DriverExpense[];
+}
+
+export const MAINTENANCE_KINDS = ['oil', 'tires', 'brakes', 'battery', 'service', 'other'] as const;
+export type MaintenanceKind = (typeof MAINTENANCE_KINDS)[number];
+export const MAINTENANCE_KIND_LABELS: Record<MaintenanceKind, string> = {
+  oil: 'Cambio de aceite',
+  tires: 'Cauchos',
+  brakes: 'Frenos',
+  battery: 'Batería',
+  service: 'Revisión general',
+  other: 'Otro',
+};
+/** Suggested intervals; the driver can change them. */
+export const MAINTENANCE_DEFAULTS: Record<
+  MaintenanceKind,
+  { everyDays: number | null; everyKm: number | null }
+> = {
+  oil: { everyDays: 120, everyKm: 5000 },
+  tires: { everyDays: 365, everyKm: 40000 },
+  brakes: { everyDays: 180, everyKm: 20000 },
+  battery: { everyDays: 730, everyKm: null },
+  service: { everyDays: 180, everyKm: 10000 },
+  other: { everyDays: null, everyKm: null },
+};
+
+/** A reminder goes out this many days (or kilometres) before it is due. */
+export const MAINTENANCE_NOTICE_DAYS = 7;
+export const MAINTENANCE_NOTICE_KM = 300;
+
+export type MaintenanceStatus = 'ok' | 'soon' | 'overdue';
+
+export interface MaintenanceItem {
+  id: string;
+  kind: MaintenanceKind;
+  name: string;
+  everyDays: number | null;
+  everyKm: number | null;
+  lastDoneOn: string;
+  lastDoneKm: number | null;
+  dueOn: string | null;
+  dueKm: number | null;
+  status: MaintenanceStatus;
+  /** Negative when overdue; null when the item is not counted in days. */
+  daysLeft: number | null;
+  kmLeft: number | null;
+}
+
+export interface MaintenanceOverview {
+  /** The last odometer reading the driver typed, or null. */
+  odometerKm: number | null;
+  items: MaintenanceItem[];
+}
+
+/** `POST /me/maintenance`: at least one of `everyDays` and `everyKm`. */
+export interface CreateMaintenanceRequest {
+  kind: MaintenanceKind;
+  /** Required for `other`; otherwise the kind's label. */
+  name?: string;
+  everyDays?: number;
+  everyKm?: number;
+  lastDoneOn?: string;
+  lastDoneKm?: number;
+}
+
+/** `POST /me/maintenance/:id/done`: done today unless told otherwise. */
+export interface MaintenanceDoneRequest {
+  doneOn?: string;
+  km?: number;
+}
+
+/** `PUT /me/odometer` */
+export interface SetOdometerRequest {
+  km: number;
+}
+
+export const MAX_ODOMETER_KM = 2_000_000;
+
+const DAY_MS = 86_400_000;
+const dayNumber = (isoDate: string) => Math.floor(Date.parse(`${isoDate}T00:00:00Z`) / DAY_MS);
+
+/** The date `days` after `isoDate`. */
+export function addDaysIso(isoDate: string, days: number): string {
+  return new Date((dayNumber(isoDate) + days) * DAY_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * Where an item stands today. It is due on `lastDoneOn + everyDays` and at `lastDoneKm + everyKm`
+ * (only when both the interval and the last reading are known); whichever comes first counts. The
+ * kilometres left need the driver's latest odometer reading.
+ */
+export function maintenanceStatus(
+  item: Pick<MaintenanceItem, 'everyDays' | 'everyKm' | 'lastDoneOn' | 'lastDoneKm'>,
+  today: string,
+  odometerKm: number | null,
+): Pick<MaintenanceItem, 'dueOn' | 'dueKm' | 'daysLeft' | 'kmLeft' | 'status'> {
+  const dueOn = item.everyDays ? addDaysIso(item.lastDoneOn, item.everyDays) : null;
+  const dueKm = item.everyKm && item.lastDoneKm !== null ? item.lastDoneKm + item.everyKm : null;
+  const daysLeft = dueOn ? dayNumber(dueOn) - dayNumber(today) : null;
+  const kmLeft = dueKm !== null && odometerKm !== null ? dueKm - odometerKm : null;
+  const overdue = (daysLeft !== null && daysLeft < 0) || (kmLeft !== null && kmLeft < 0);
+  const soon =
+    (daysLeft !== null && daysLeft <= MAINTENANCE_NOTICE_DAYS) ||
+    (kmLeft !== null && kmLeft <= MAINTENANCE_NOTICE_KM);
+  return { dueOn, dueKm, daysLeft, kmLeft, status: overdue ? 'overdue' : soon ? 'soon' : 'ok' };
+}

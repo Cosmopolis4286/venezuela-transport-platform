@@ -221,3 +221,17 @@ registraste tu cuenta: te avisamos con la referencia. Si debes más de US$ 20 o 
 conectarte hasta pagarla. Para pagarla, en **Pagar mi deuda** ves las cuentas de VTP: transfiere,
 escribe el monto y el número de operación y toca **Ya pagué**. Te avisamos cuando lo confirmemos
 (o por qué no pudimos).
+
+## 8. Mi ganancia y Mi carro
+
+**Mi ganancia** te dice cuánto te queda. Elige 7 o 30 días: ves, por moneda, lo que te pagó la
+plataforma, el efectivo que anotaste y tus gastos, y abajo **Te quedó**. Para anotar un gasto elige
+el tipo (gasolina, repuestos, mantenimiento, comida u otro), la moneda y el monto, y toca **Guardar
+gasto**; si te equivocas, **Borrar**. Solo tú ves tus gastos.
+
+**Mi carro** te avisa antes de que algo toque. Escribe el kilometraje del tablero (actualízalo de
+vez en cuando) y agrega avisos: aceite, cauchos, frenos, batería, revisión u otro. Cada uno trae un
+intervalo sugerido (por días y por kilómetros) que puedes cambiar. La tarjeta dice **Al día**, **Ya
+casi** o **Vencido**; cuando lo hagas toca **Ya lo hice** y el reloj vuelve a empezar. Te llega un
+aviso al teléfono una vez cuando se acerca y otra cuando se vence. Sin kilometraje, el aviso cuenta
+solo los días.

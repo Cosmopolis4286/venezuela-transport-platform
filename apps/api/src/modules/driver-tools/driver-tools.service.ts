@@ -1,0 +1,386 @@
+import {
+  HttpStatus,
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import {
+  addAmounts,
+  CURRENCIES,
+  longDate,
+  MAINTENANCE_DEFAULTS,
+  MAINTENANCE_KIND_LABELS,
+  MAINTENANCE_NOTICE_DAYS,
+  maintenanceStatus,
+  negateAmount,
+  todayInVenezuela,
+  type CreateExpenseRequest,
+  type CreateMaintenanceRequest,
+  type Currency,
+  type DriverExpense,
+  type MaintenanceDoneRequest,
+  type MaintenanceItem,
+  type MaintenanceOverview,
+  type ProfitFigures,
+  type ProfitSummary,
+} from '@vtp/shared-types';
+import { and, asc, desc, eq, gte, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { ApiException } from '../../common/errors/api.exception.js';
+import { AppConfigService } from '../../config/app-config.service.js';
+import { DatabaseService } from '../../database/database.service.js';
+import { bookings, trips } from '../bookings/bookings.schema.js';
+import { cashSales } from '../cash-sales/cash-sales.schema.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { reportRange } from '../reports/reports.service.js';
+import { settlementEntries } from '../settlements/settlements.schema.js';
+import { taxiRides } from '../taxi/taxi.schema.js';
+import {
+  driverExpenses,
+  driverOdometers,
+  maintenanceItems,
+  type MaintenanceRow,
+} from './driver-tools.schema.js';
+
+const SWEEP_EVERY_MS = 60 * 60_000;
+const invalid = (message: string) =>
+  new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
+const notFound = (what: string) =>
+  new ApiException('NOT_FOUND', `${what} not found`, HttpStatus.NOT_FOUND);
+
+const sumOf = (rows: Map<Currency, string>, currency: Currency, amount: string) =>
+  rows.set(currency, addAmounts(rows.get(currency) ?? '0.00', amount));
+
+/**
+ * Drivers' own tools (ADR-075): expenses and what is left after them, and maintenance reminders.
+ * Everything is scoped to the signed-in driver; nothing here touches the settlement ledger.
+ */
+@Injectable()
+export class DriverToolsService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger(DriverToolsService.name);
+  private timer: NodeJS.Timeout | undefined;
+
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly config: AppConfigService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    // Tests call sweep() themselves.
+    if (this.config.get('NODE_ENV') === 'test') return;
+    this.timer = setInterval(() => {
+      this.sweep().catch((error: unknown) =>
+        this.logger.error(`Maintenance sweep failed: ${(error as Error).message}`),
+      );
+    }, SWEEP_EVERY_MS);
+    this.timer.unref();
+  }
+
+  onApplicationShutdown(): void {
+    clearInterval(this.timer);
+  }
+
+  // --- Expenses and profit ----------------------------------------------------------------
+
+  async addExpense(userId: string, input: CreateExpenseRequest): Promise<DriverExpense> {
+    const today = todayInVenezuela();
+    const spentOn = input.spentOn ?? today;
+    if (spentOn > today) throw invalid('The expense date cannot be in the future');
+    if (Number(input.amount) <= 0) throw invalid('The amount must be greater than zero');
+    const [row] = await this.database.db
+      .insert(driverExpenses)
+      .values({
+        userId,
+        kind: input.kind,
+        amount: Number(input.amount).toFixed(2),
+        currency: input.currency,
+        spentOn,
+        note: input.note?.trim() || null,
+      })
+      .returning();
+    return toExpense(row!);
+  }
+
+  async deleteExpense(userId: string, expenseId: string): Promise<void> {
+    const deleted = await this.database.db
+      .delete(driverExpenses)
+      .where(and(eq(driverExpenses.id, expenseId), eq(driverExpenses.userId, userId)))
+      .returning({ id: driverExpenses.id });
+    if (!deleted.length) throw notFound('Expense');
+  }
+
+  /** Earned (app and cash) minus expenses, by currency, for a range of Venezuelan days. */
+  async profit(userId: string, from?: string, to?: string): Promise<ProfitSummary> {
+    const range = reportRange(from, to);
+    const db = this.database.db;
+    const earned = new Map<Currency, string>();
+    const cash = new Map<Currency, string>();
+    const spent = new Map<Currency, string>();
+
+    // What the app paid this driver: trips they drove (or validated, on open tickets) …
+    const driver = sql<
+      string | null
+    >`coalesce(${bookings.boardingDriverUserId}, ${trips.driverUserId})`;
+    const inRange = and(
+      eq(settlementEntries.payee, 'driver'),
+      gte(settlementEntries.createdAt, range.start),
+      lt(settlementEntries.createdAt, range.end),
+    );
+    const trip = await db
+      .select({
+        currency: settlementEntries.currency,
+        amount: sql<string>`coalesce(sum(${settlementEntries.earned}), 0)::numeric(14, 2)::text`,
+      })
+      .from(settlementEntries)
+      .innerJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .where(and(inRange, sql`${driver} = ${userId}`))
+      .groupBy(settlementEntries.currency);
+    // … and rides they completed.
+    const rides = await db
+      .select({
+        currency: settlementEntries.currency,
+        amount: sql<string>`coalesce(sum(${settlementEntries.earned}), 0)::numeric(14, 2)::text`,
+      })
+      .from(settlementEntries)
+      .innerJoin(taxiRides, eq(taxiRides.id, settlementEntries.taxiRideId))
+      .where(and(inRange, eq(taxiRides.driverUserId, userId)))
+      .groupBy(settlementEntries.currency);
+    for (const row of [...trip, ...rides]) sumOf(earned, row.currency, row.amount);
+
+    const cashRows = await db
+      .select({
+        currency: cashSales.currency,
+        amount: sql<string>`coalesce(sum(${cashSales.amount}), 0)::numeric(14, 2)::text`,
+      })
+      .from(cashSales)
+      .where(
+        and(
+          eq(cashSales.driverUserId, userId),
+          isNull(cashSales.voidedAt),
+          gte(cashSales.serviceDate, range.from),
+          lte(cashSales.serviceDate, range.to),
+        ),
+      )
+      .groupBy(cashSales.currency);
+    for (const row of cashRows) sumOf(cash, row.currency, row.amount);
+
+    const expenseRows = await db
+      .select()
+      .from(driverExpenses)
+      .where(
+        and(
+          eq(driverExpenses.userId, userId),
+          gte(driverExpenses.spentOn, range.from),
+          lte(driverExpenses.spentOn, range.to),
+        ),
+      )
+      .orderBy(desc(driverExpenses.spentOn), desc(driverExpenses.createdAt));
+    const byKind = new Map<
+      string,
+      { kind: DriverExpense['kind']; currency: Currency; amount: string }
+    >();
+    for (const row of expenseRows) {
+      sumOf(spent, row.currency, row.amount);
+      const key = `${row.kind}:${row.currency}`;
+      const current = byKind.get(key);
+      byKind.set(key, {
+        kind: row.kind,
+        currency: row.currency,
+        amount: addAmounts(current?.amount ?? '0.00', row.amount),
+      });
+    }
+
+    const byCurrency: ProfitFigures[] = CURRENCIES.flatMap((currency) => {
+      if (!earned.has(currency) && !cash.has(currency) && !spent.has(currency)) return [];
+      const appEarned = earned.get(currency) ?? '0.00';
+      const cashTotal = cash.get(currency) ?? '0.00';
+      const expenses = spent.get(currency) ?? '0.00';
+      return [
+        {
+          currency,
+          appEarned,
+          cash: cashTotal,
+          expenses,
+          net: addAmounts(appEarned, cashTotal, negateAmount(expenses)),
+        },
+      ];
+    });
+    return {
+      from: range.from,
+      to: range.to,
+      byCurrency,
+      expensesByKind: [...byKind.values()].sort(
+        (a, b) => a.kind.localeCompare(b.kind) || a.currency.localeCompare(b.currency),
+      ),
+      expenses: expenseRows.map(toExpense),
+    };
+  }
+
+  // --- Maintenance ---------------------------------------------------------------------------
+
+  async maintenance(userId: string): Promise<MaintenanceOverview> {
+    const odometerKm = await this.odometer(userId);
+    const rows = await this.database.db
+      .select()
+      .from(maintenanceItems)
+      .where(eq(maintenanceItems.userId, userId))
+      .orderBy(asc(maintenanceItems.createdAt));
+    const today = todayInVenezuela();
+    const items = rows
+      .map((row) => toItem(row, today, odometerKm))
+      // The most urgent first: overdue, then soon, then the rest.
+      .sort((a, b) => rank(a) - rank(b) || (a.daysLeft ?? 1e9) - (b.daysLeft ?? 1e9));
+    return { odometerKm, items };
+  }
+
+  async addMaintenance(userId: string, input: CreateMaintenanceRequest): Promise<MaintenanceItem> {
+    const defaults = MAINTENANCE_DEFAULTS[input.kind];
+    const everyDays = input.everyDays ?? (input.everyKm ? null : defaults.everyDays);
+    const everyKm = input.everyKm ?? (input.everyDays ? null : defaults.everyKm);
+    if (!everyDays && !everyKm) throw invalid('Say every how many days or kilometres');
+    const name =
+      input.name?.trim() || (input.kind === 'other' ? '' : MAINTENANCE_KIND_LABELS[input.kind]);
+    if (!name) throw invalid('Give the reminder a name');
+    const today = todayInVenezuela();
+    const lastDoneOn = input.lastDoneOn ?? today;
+    if (lastDoneOn > today) throw invalid('The date cannot be in the future');
+    const odometerKm = await this.odometer(userId);
+    const [row] = await this.database.db
+      .insert(maintenanceItems)
+      .values({
+        userId,
+        kind: input.kind,
+        name,
+        everyDays: everyDays ?? null,
+        everyKm: everyKm ?? null,
+        lastDoneOn,
+        // Without a reading of its own, today's odometer is the best guess for "just done".
+        lastDoneKm: input.lastDoneKm ?? (lastDoneOn === today ? odometerKm : null),
+      })
+      .returning();
+    return toItem(row!, today, odometerKm);
+  }
+
+  async markDone(
+    userId: string,
+    itemId: string,
+    input: MaintenanceDoneRequest,
+  ): Promise<MaintenanceItem> {
+    const today = todayInVenezuela();
+    const doneOn = input.doneOn ?? today;
+    if (doneOn > today) throw invalid('The date cannot be in the future');
+    if (input.km !== undefined) await this.setOdometer(userId, input.km);
+    const odometerKm = await this.odometer(userId);
+    const [row] = await this.database.db
+      .update(maintenanceItems)
+      .set({
+        lastDoneOn: doneOn,
+        lastDoneKm: input.km ?? (doneOn === today ? odometerKm : null),
+        noticeKey: null,
+      })
+      .where(and(eq(maintenanceItems.id, itemId), eq(maintenanceItems.userId, userId)))
+      .returning();
+    if (!row) throw notFound('Reminder');
+    return toItem(row, today, odometerKm);
+  }
+
+  async deleteMaintenance(userId: string, itemId: string): Promise<void> {
+    const deleted = await this.database.db
+      .delete(maintenanceItems)
+      .where(and(eq(maintenanceItems.id, itemId), eq(maintenanceItems.userId, userId)))
+      .returning({ id: maintenanceItems.id });
+    if (!deleted.length) throw notFound('Reminder');
+  }
+
+  async odometer(userId: string): Promise<number | null> {
+    const [row] = await this.database.db
+      .select({ km: driverOdometers.km })
+      .from(driverOdometers)
+      .where(eq(driverOdometers.userId, userId));
+    return row?.km ?? null;
+  }
+
+  async setOdometer(userId: string, km: number): Promise<MaintenanceOverview> {
+    await this.database.db
+      .insert(driverOdometers)
+      .values({ userId, km })
+      .onConflictDoUpdate({ target: driverOdometers.userId, set: { km, updatedAt: new Date() } });
+    return this.maintenance(userId);
+  }
+
+  /**
+   * Reminds each driver of the items that are soon due or overdue, once per stage and due date
+   * (`noticeKey`, claimed with an UPDATE so several API instances send one). Returns how many.
+   */
+  async sweep(now = new Date()): Promise<number> {
+    const today = todayInVenezuela(now);
+    const rows = await this.database.db
+      .select({ item: maintenanceItems, km: driverOdometers.km })
+      .from(maintenanceItems)
+      .leftJoin(driverOdometers, eq(driverOdometers.userId, maintenanceItems.userId));
+    let reminded = 0;
+    for (const { item, km } of rows) {
+      const status = toItem(item, today, km);
+      if (status.status === 'ok') continue;
+      const key = `${status.status}:${status.dueOn ?? ''}:${status.dueKm ?? ''}`;
+      const claimed = await this.database.db
+        .update(maintenanceItems)
+        .set({ noticeKey: key })
+        .where(
+          and(
+            eq(maintenanceItems.id, item.id),
+            or(isNull(maintenanceItems.noticeKey), ne(maintenanceItems.noticeKey, key)),
+          ),
+        )
+        .returning({ id: maintenanceItems.id });
+      if (!claimed.length) continue;
+      const overdue = status.status === 'overdue';
+      this.notifications.send({
+        kind: 'maintenance_due',
+        userIds: [item.userId],
+        app: 'transport',
+        email: false,
+        text: (m, locale) => m.maintenanceDue(item.name, overdue, whenText(status, locale)),
+      });
+      reminded += 1;
+    }
+    return reminded;
+  }
+}
+
+/** What made the item due: its date, or else its kilometres. */
+function whenText(item: MaintenanceItem, locale: Parameters<typeof longDate>[1]): string {
+  const byDate = item.daysLeft !== null && item.daysLeft <= MAINTENANCE_NOTICE_DAYS;
+  if (byDate && item.dueOn) return longDate(item.dueOn, locale);
+  if (item.dueKm !== null) return `${item.dueKm.toLocaleString(locale)} km`;
+  return item.dueOn ? longDate(item.dueOn, locale) : '';
+}
+
+const rank = (item: MaintenanceItem) =>
+  item.status === 'overdue' ? 0 : item.status === 'soon' ? 1 : 2;
+
+function toExpense(row: typeof driverExpenses.$inferSelect): DriverExpense {
+  return {
+    id: row.id,
+    kind: row.kind,
+    amount: row.amount,
+    currency: row.currency,
+    spentOn: row.spentOn,
+    note: row.note,
+  };
+}
+
+function toItem(row: MaintenanceRow, today: string, odometerKm: number | null): MaintenanceItem {
+  return {
+    id: row.id,
+    kind: row.kind,
+    name: row.name,
+    everyDays: row.everyDays,
+    everyKm: row.everyKm,
+    lastDoneOn: row.lastDoneOn,
+    lastDoneKm: row.lastDoneKm,
+    ...maintenanceStatus(row, today, odometerKm),
+  };
+}

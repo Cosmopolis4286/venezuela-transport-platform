@@ -1609,3 +1609,30 @@ cobro): solo la marca de elegibilidad. Los beneficios son texto, no premios auto
 aviso push al cambiar de nivel (requeriría ampliar los tipos de notificación). Los textos legales
 no cambian porque el nivel se deriva de datos ya tratados; un abogado debe confirmarlo antes de
 ofrecer financiamiento.
+
+## ADR-076: Herramientas privadas para conductores: gastos, ganancia neta y mantenimiento
+
+**Decisión.** La app de transportistas suma dos pantallas, **Mi ganancia** y **Mi carro**, hechas
+para que el conductor la use todos los días sin que la plataforma ponga dinero:
+
+- _Mi ganancia_: el conductor anota gastos (gasolina, repuestos, mantenimiento, comida, otro) y ve,
+  por moneda y para 7 o 30 días, lo que le queda: lo que le pagó la plataforma (las mismas filas del
+  libro que sus cobros, ya con los reembolsos restados) más el efectivo que anotó (ADR-033) menos
+  sus gastos. Tablas `driver_expenses`; nada se toca en el libro de liquidaciones.
+- _Mi carro_: avisos de mantenimiento por fecha y/o kilometraje (aceite, cauchos, frenos, batería,
+  revisión, otro) con intervalos sugeridos que el conductor puede cambiar. Lo vencido se calcula
+  con la fecha de hoy y el último kilometraje que escribió (`driver_odometers`); sin kilometraje,
+  cuenta solo la fecha. Un barrido cada hora avisa por push (`maintenance_due`, en los tres
+  idiomas) una sola vez por etapa («ya casi», «vencido») y fecha de vencimiento: la etapa se
+  reserva con un UPDATE, así que varias instancias de la API envían un aviso (`notice_key`).
+
+Todo es **privado del conductor**: las rutas son `/me/*` (datos propios) y borrar la cuenta borra
+estas tablas (`account-deletion.service.ts`).
+
+**Por qué.** Antes de pensar en premios hace falta que el conductor abra la app aunque no tenga
+viajes: saber cuánto gana de verdad y no quedarse parado por un aceite vencido son valor propio, sin
+costo para la plataforma, y reutilizan los avisos que ya existían (ADR-026, ADR-042).
+
+**Compromisos.** Sin GPS ni sensores: el kilometraje es el que escribe el conductor. Los gastos no
+se comparten con la empresa ni con la plataforma, ni entran en reportes. Los premios por racha y
+los convenios con talleres quedan para una segunda versión, cuando haya aliados que los financien.

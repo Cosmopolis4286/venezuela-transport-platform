@@ -56,5 +56,6 @@ export const NOTIFICATION_KINDS = [
   'driver_at_stop',
   'booking_moved',
   'service_suspended',
+  'maintenance_due',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

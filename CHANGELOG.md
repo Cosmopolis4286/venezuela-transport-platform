@@ -13,6 +13,13 @@ pull request.
 
 ### Agregado
 
+- **Mi ganancia y Mi carro** (ADR-076, migración `0068`): en la app de transportistas, los
+  conductores anotan gastos y ven cuánto les queda (app + efectivo − gastos) por 7 o 30 días, y
+  reciben avisos de mantenimiento por fecha y kilometraje (aceite, cauchos, frenos, batería).
+  Privado del conductor; `GET /me/profit`, `/me/expenses`, `/me/maintenance`, `/me/odometer`.
+
+### Agregado
+
 - **Niveles de conductores independientes** (ADR-075): escalera configurable en
   `/admin/driver-levels` (viajes, meses, calificación), baja al primer nivel quien se atrasa en
   pagos a la plataforma (prórroga de 2 días por defecto, configurable), interruptor de

@@ -3,8 +3,8 @@
  * the service). Reviewed by hand; a new route must be added here on purpose (access.e2e-spec.ts).
  */
 export const SIGNED_IN_ROUTES: readonly string[] = [
-  'DELETE /me/ signed-in',
-  'DELETE /me/application/ signed-in',
+  'PATCH /me/ signed-in',
+  'PATCH /me/application/ signed-in',
   'GET /me/ signed-in',
   'GET /me/application/ signed-in',
   'GET /me/application/documents/:documentId/file signed-in',
@@ -32,8 +32,8 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'GET /me/trip-packs signed-in',
   'GET /me/trip-packs/:packId signed-in',
   'GET /me/trip-packs/:packId/payment-options signed-in',
-  'PATCH /me/ signed-in',
-  'PATCH /me/push-devices/ signed-in',
+  'DELETE /me/ signed-in',
+  'DELETE /me/push-devices/ signed-in',
   'POST /auth/logout signed-in',
   'POST /bookings signed-in',
   'POST /me/account signed-in',
@@ -84,4 +84,12 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'POST /me/bookings/:bookingId/review signed-in',
   'POST /me/taxi-rides/:rideId/line-review signed-in',
   'POST /me/taxi/rides/:rideId/rate-passenger signed-in',
+  'DELETE /me/expenses/:expenseId signed-in',
+  'DELETE /me/maintenance/:itemId signed-in',
+  'GET /me/maintenance signed-in',
+  'GET /me/profit signed-in',
+  'POST /me/expenses signed-in',
+  'POST /me/maintenance signed-in',
+  'POST /me/maintenance/:itemId/done signed-in',
+  'PUT /me/odometer signed-in',
 ];

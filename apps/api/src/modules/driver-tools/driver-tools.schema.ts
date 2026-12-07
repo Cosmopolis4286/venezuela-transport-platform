@@ -1,0 +1,79 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  date,
+  index,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { EXPENSE_KINDS, MAINTENANCE_KINDS } from '@vtp/shared-types';
+import { users } from '../identity/identity.schema.js';
+import { currency } from '../network/network.schema.js';
+
+export const expenseKind = pgEnum('expense_kind', EXPENSE_KINDS);
+export const maintenanceKind = pgEnum('maintenance_kind', MAINTENANCE_KINDS);
+
+/** A driver's own expense (ADR-075): private, only they read it. */
+export const driverExpenses = pgTable(
+  'driver_expenses',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: expenseKind().notNull(),
+    amount: numeric({ precision: 12, scale: 2 }).notNull(),
+    currency: currency().notNull(),
+    /** Venezuelan calendar day. */
+    spentOn: date({ mode: 'string' }).notNull(),
+    note: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('driver_expenses_amount_check', sql`${t.amount} > 0`),
+    index('driver_expenses_user_date_idx').on(t.userId, t.spentOn),
+  ],
+);
+
+/** A maintenance reminder of the driver's vehicle: due by date and/or kilometres. */
+export const maintenanceItems = pgTable(
+  'maintenance_items',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: maintenanceKind().notNull(),
+    name: text().notNull(),
+    everyDays: integer(),
+    everyKm: integer(),
+    lastDoneOn: date({ mode: 'string' }).notNull(),
+    lastDoneKm: integer(),
+    /**
+     * `status:dueOn:dueKm` of the last reminder sent, so each stage of each due date is reminded
+     * once (claimed with an UPDATE) even with several API instances; reset when it is done again.
+     */
+    noticeKey: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('maintenance_items_interval_check', sql`${t.everyDays} > 0 or ${t.everyKm} > 0`),
+    index('maintenance_items_user_idx').on(t.userId),
+  ],
+);
+
+/** The last odometer reading the driver typed. */
+export const driverOdometers = pgTable('driver_odometers', {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  km: integer().notNull(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export type MaintenanceRow = typeof maintenanceItems.$inferSelect;
