@@ -11,6 +11,12 @@ pull request.
 
 ## Sin publicar
 
+### Cambiado
+
+- **GitHub Actions es la única CI** (ADR-070): se elimina `.circleci/config.yml` y la documentación
+  deja de mencionar CircleCI. Si la regla de `main` aún exige un check `ci/circleci: …`, hay que
+  quitarlo en _Settings → Branches_.
+
 ### Agregado
 
 - **Cambios programados de comisión y reembolsos** (ADR-068, migración `0062`): el cargo por
