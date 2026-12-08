@@ -60,3 +60,19 @@ teléfono.
 
 Para validar desde el teléfono, abre en su navegador
 `http://<IP-LAN-DE-LA-PC>:4000/api/v1/health`. Debe responder con el estado de salud de la API.
+
+
+Si el menú selecciona una interfaz equivocada, puedes indicar la dirección IPv4 privada correcta
+antes de abrirlo:
+
+```powershell
+$env:VTP_LAN_IP = "192.168.1.25"
+pnpm menu
+```
+
+Si Windows bloquea el acceso, abre PowerShell como administrador y permite el puerto solo en la
+red privada local:
+
+```powershell
+New-NetFirewallRule -DisplayName "VTP API 4000" -Direction Inbound -Protocol TCP -LocalPort 4000 -Action Allow -Profile Private -RemoteAddress LocalSubnet
+```
