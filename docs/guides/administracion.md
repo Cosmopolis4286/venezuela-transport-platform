@@ -109,6 +109,15 @@ Arriba de la lista está **Qué se considera bajo**: el porcentaje de lo usual (
 viajes mínimos de referencia (5) y los días que se miran (30). Si el terminal tiene pocos viajes,
 baja el mínimo o amplía los días; cada cambio queda en auditoría.
 
+## Horarios para Google Maps y Moovit (feed GTFS)
+
+La plataforma publica sus rutas y horarios en el archivo estándar **GTFS**, en
+`/api/v1/public/gtfs.zip` de la dirección de la API. Es público y se actualiza solo (se guarda una
+hora). Solo salen las rutas activas de empresas activas cuyas paradas tengan coordenadas: si una
+ruta no aparece, revisa que todas sus paradas tengan ubicación. Las salidas de «Voy saliendo» no
+entran. Para que Google o Moovit lo muestren hay que pedírselo a ellos con esa dirección; ese trámite
+lo haces tú.
+
 ## Taxis por WhatsApp (`/admin/taxi`)
 
 Para pedir un taxi o una moto por alguien que escribió al WhatsApp (opción 2 del menú). Llena el

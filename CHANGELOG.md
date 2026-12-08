@@ -21,6 +21,8 @@ pull request.
 - **Tarifas bajas** (ADR-079, `/admin/low-fares`): viajes de terminal cobrados por debajo de la
   mitad de lo usual en su terminal, para detectar quien declara menos para pagar menos comisión.
   El porcentaje, los viajes mínimos y los días se configuran en la misma pantalla (ADR-080).
+- **Feed GTFS** (ADR-081, `GET /api/v1/public/gtfs.zip`): paradas, rutas y horarios de las líneas
+  activas en formato estándar, listo para Google Maps y Moovit.
 
 ### Seguridad
 
