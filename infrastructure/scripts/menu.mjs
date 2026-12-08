@@ -373,11 +373,12 @@ function stopChild(child) {
   }
 }
 
-
 async function monitor() {
   releaseInput();
   let active = true;
-  const stop = () => { active = false; };
+  const stop = () => {
+    active = false;
+  };
   process.once('SIGINT', stop);
   try {
     while (active) {
@@ -396,8 +397,10 @@ async function monitor() {
       const memoryUsed = memoryTotal - freemem();
       const gb = (bytes) => (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
       const docker = output('docker', [
-        'stats', '--no-stream',
-        '--format', '{{.Name}} | CPU {{.CPUPerc}} | RAM {{.MemUsage}} ({{.MemPerc}})',
+        'stats',
+        '--no-stream',
+        '--format',
+        '{{.Name}} | CPU {{.CPUPerc}} | RAM {{.MemUsage}} ({{.MemPerc}})',
       ]);
       if (process.stdout.isTTY) process.stdout.write(String.fromCharCode(27) + 'c');
       step('Métricas locales en tiempo real · actualización cada 2 s');
@@ -452,7 +455,6 @@ async function expoFix() {
   }
   ok('Versiones alineadas. Revisa package.json y pnpm-lock.yaml y reinicia Metro con caché limpia.');
 }
-
 
 async function preflight({ docker = true } = {}) {
   step('Revisando lo necesario');
