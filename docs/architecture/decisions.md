@@ -1713,3 +1713,16 @@ legítimos (un descuento a un conocido) ni depender de que el conductor sea hone
 **Compromisos.** Solo avisa; no sanciona ni bloquea. Un terminal nuevo, con pocos viajes, no tiene
 mediana. Los umbrales (50 %, 5 viajes, 30 días) son constantes en shared-types, no configurables
 todavía. Para el piloto se recomienda usar tarifas fijas por tramo.
+
+## ADR-080: Umbral de tarifas bajas configurable
+
+**Decisión.** El porcentaje de la mediana (50 %), los viajes mínimos para tener mediana (5) y la
+ventana (30 días) del detector de ADR-079 pasan de constantes a columnas de `platform_settings`
+(`low_fare_ratio_percent`, `low_fare_min_rides`, `low_fare_window_days`, migración `0071`). Finanzas
+(`finance.manage`) los edita en `/admin/low-fares` (`GET|PUT /admin/taxi/low-fares/settings`) dentro
+de límites (10–90 %, 3–50 viajes, 7–90 días); cada cambio queda en auditoría con el antes y el
+después.
+
+**Por qué.** El piloto de Casacoima tendrá pocos viajes por terminal: poder bajar el mínimo o
+ampliar la ventana sin publicar una versión evita que el detector calle o se pase de ruidoso.
+Siguen siendo solo un aviso: no bloquean ni descuentan nada.

@@ -1,4 +1,4 @@
-import { LOW_FARE_MIN_RIDES, LOW_FARE_RATIO } from '@vtp/shared-types';
+import { DEFAULT_LOW_FARE_SETTINGS, type LowFareSettings } from '@vtp/shared-types';
 
 export interface FareSample {
   rideId: string;
@@ -20,10 +20,13 @@ const median = (sorted: number[]): number => {
 };
 
 /**
- * Rides whose fare is below `LOW_FARE_RATIO` of the median of their terminal and currency, once
- * that group has `LOW_FARE_MIN_RIDES` rides; newest first. Pure: the service reads the rides.
+ * Rides whose fare is below `ratioPercent` of the median of their terminal and currency, once
+ * that group has `minRides` rides; newest first. Pure: the service reads the rides.
  */
-export function lowFares(samples: FareSample[]): LowFare[] {
+export function lowFares(
+  samples: FareSample[],
+  settings: LowFareSettings = DEFAULT_LOW_FARE_SETTINGS,
+): LowFare[] {
   const groups = new Map<string, FareSample[]>();
   for (const sample of samples) {
     const key = `${sample.terminalStopId}|${sample.currency}`;
@@ -31,10 +34,10 @@ export function lowFares(samples: FareSample[]): LowFare[] {
   }
   const flagged: LowFare[] = [];
   for (const group of groups.values()) {
-    if (group.length < LOW_FARE_MIN_RIDES) continue;
+    if (group.length < settings.minRides) continue;
     const usual = median(group.map((s) => s.amount).sort((a, b) => a - b));
     for (const sample of group) {
-      if (sample.amount < usual * LOW_FARE_RATIO) {
+      if (sample.amount < (usual * settings.ratioPercent) / 100) {
         flagged.push({ ...sample, median: usual, rides: group.length });
       }
     }

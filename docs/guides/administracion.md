@@ -101,10 +101,13 @@ cada semana.
 
 ## Tarifas bajas (`/admin/low-fares`, administradores y finanzas)
 
-Viajes de terminal de los últimos 30 días cobrados por debajo de la mitad de lo usual en ese
-terminal (con al menos 5 viajes de referencia), con cuántas veces aparece el mismo conductor. Es
-para detectar a quien declara menos para pagar menos comisión: uno solo puede ser un descuento; si
-se repite, llámalo. Los viajes por tramo tienen tarifa fija y no aparecen.
+Viajes de terminal cobrados por debajo de lo usual en ese terminal, con cuántas veces aparece el
+mismo conductor. Es para detectar a quien declara menos para pagar menos comisión: uno solo puede
+ser un descuento; si se repite, llámalo. Los viajes por tramo tienen tarifa fija y no aparecen.
+
+Arriba de la lista está **Qué se considera bajo**: el porcentaje de lo usual (por defecto 50 %), los
+viajes mínimos de referencia (5) y los días que se miran (30). Si el terminal tiene pocos viajes,
+baja el mínimo o amplía los días; cada cambio queda en auditoría.
 
 ## Taxis por WhatsApp (`/admin/taxi`)
 

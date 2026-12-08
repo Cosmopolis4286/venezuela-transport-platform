@@ -15,6 +15,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
   LowFareRide,
+  LowFareSettings,
   AvailabilityMapSetting,
   TerminalAvailability,
   AssistedTaxiRide,
@@ -57,6 +58,7 @@ import {
   ResolveSafetyIncidentDto,
   StretchOptionsQueryDto,
   AvailabilityMapDto,
+  LowFareSettingsDto,
 } from './taxi.dto.js';
 import { DriverQualityService } from './driver-quality.service.js';
 import { LowFaresService } from './low-fares.service.js';
@@ -483,5 +485,19 @@ export class AdminLowFaresController {
   @Get()
   list(): Promise<LowFareRide[]> {
     return this.lowFares.list();
+  }
+
+  @Get('settings')
+  settings(): Promise<LowFareSettings> {
+    return this.lowFares.settings();
+  }
+
+  @Put('settings')
+  saveSettings(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: LowFareSettingsDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<LowFareSettings> {
+    return this.lowFares.saveSettings(auth, body, meta);
   }
 }

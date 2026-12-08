@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import {
+  LOW_FARE_LIMITS,
+  type LowFareSettings,
   type AssistedTaxiRequest,
   type DriverAvailabilityRequest,
   type DriverLocationRequest,
@@ -281,4 +283,27 @@ export class AvailabilityMapDto implements AvailabilityMapSetting {
   @ApiProperty({ description: 'Show how many drivers are available near the terminals (ADR-063)' })
   @IsBoolean()
   on!: boolean;
+}
+
+export class LowFareSettingsDto implements LowFareSettings {
+  @ApiProperty({
+    minimum: LOW_FARE_LIMITS.ratioPercent.min,
+    maximum: LOW_FARE_LIMITS.ratioPercent.max,
+  })
+  @IsInt()
+  @Min(LOW_FARE_LIMITS.ratioPercent.min)
+  @Max(LOW_FARE_LIMITS.ratioPercent.max)
+  ratioPercent!: number;
+
+  @ApiProperty({ minimum: LOW_FARE_LIMITS.minRides.min, maximum: LOW_FARE_LIMITS.minRides.max })
+  @IsInt()
+  @Min(LOW_FARE_LIMITS.minRides.min)
+  @Max(LOW_FARE_LIMITS.minRides.max)
+  minRides!: number;
+
+  @ApiProperty({ minimum: LOW_FARE_LIMITS.windowDays.min, maximum: LOW_FARE_LIMITS.windowDays.max })
+  @IsInt()
+  @Min(LOW_FARE_LIMITS.windowDays.min)
+  @Max(LOW_FARE_LIMITS.windowDays.max)
+  windowDays!: number;
 }
