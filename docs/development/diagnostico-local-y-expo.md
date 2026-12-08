@@ -39,3 +39,24 @@ para ocultar este error.
 Los avisos de rutas sin exportación por defecto que aparecen después del error de carga de
 mobile-core deben volver a evaluarse una vez que el módulo nativo esté disponible: el fallo
 inicial de importación puede impedir que Expo Router evalúe correctamente los módulos de ruta.
+
+
+## Conectar un teléfono físico
+
+Las opciones **App de pasajeros (Metro por túnel + API por Wi-Fi)** y
+**App de transportistas (Metro por túnel + API por Wi-Fi)** hacen dos cosas: Expo Tunnel publica
+Metro para cargar el bundle JavaScript, mientras que la API se inicia escuchando en
+`0.0.0.0:4000`. El menú detecta una IPv4 privada de la PC e inyecta esa dirección como
+`EXPO_PUBLIC_API_BASE_URL` al iniciar Metro.
+
+**Importante:** el túnel de Expo no publica la API. El teléfono y la PC deben estar conectados a
+la misma red Wi-Fi/LAN para alcanzar la API. Permite Node.js en el Firewall de Windows para redes
+privadas cuando se solicite. No abras el puerto 4000 a redes públicas.
+
+Si la API ya estaba iniciada solo en `127.0.0.1`, detén ese proceso y vuelve a ejecutar la opción
+del menú; una API ligada a loopback no acepta conexiones del teléfono. Si hay varias interfaces
+de red (VPN, Ethernet y Wi-Fi), verifica que la IP mostrada por el menú corresponda a la red del
+teléfono.
+
+Para validar desde el teléfono, abre en su navegador
+`http://<IP-LAN-DE-LA-PC>:4000/api/v1/health`. Debe responder con el estado de salud de la API.
