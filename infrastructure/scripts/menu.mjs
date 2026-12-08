@@ -709,9 +709,11 @@ function localNetworkAddress() {
 async function serveMobileTunnel(key) {
   const app = MOBILE_APPS[key];
   const overrideAddress = process.env.VTP_LAN_IP;
-  const address = overrideAddress && /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(overrideAddress)
-    ? overrideAddress
-    : localNetworkAddress();
+  const address =
+    overrideAddress &&
+    /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[0-1])\\.)/.test(overrideAddress)
+      ? overrideAddress
+      : localNetworkAddress();
   if (!address) {
     throw new StepError(
       'No encontré una dirección IPv4 privada para el teléfono.',
@@ -773,7 +775,9 @@ async function serveMobileTunnel(key) {
   step(`${app.title} por túnel de Expo`);
   console.log(`  API para el teléfono: ${apiUrl}`);
   console.log(
-    dim('  Expo túnel conecta Metro; la API usa la red local. El teléfono y la PC deben compartir Wi-Fi.'),
+    dim(
+      '  Expo túnel conecta Metro; la API usa la red local. El teléfono y la PC deben compartir Wi-Fi.',
+    ),
   );
   console.log(dim('  Si Windows Firewall pregunta, permite Node.js en redes privadas.'));
   console.log(dim('  Para Expo Go: algunas funciones nativas requieren un development build.'));
