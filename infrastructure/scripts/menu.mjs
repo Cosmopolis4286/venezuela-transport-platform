@@ -700,7 +700,11 @@ function isPrivateIPv4(address) {
     return false;
   }
   const [first, second] = octets;
-  return first === 10 || (first === 192 && second === 168) || (first === 172 && second >= 16 && second <= 31);
+  return (
+    first === 10 ||
+    (first === 192 && second === 168) ||
+    (first === 172 && second >= 16 && second <= 31)
+  );
 }
 
 /** Returns a reachable private IPv4 address for a physical device on the same LAN. */
@@ -712,6 +716,7 @@ function localNetworkAddress() {
     .filter(isPrivateIPv4);
   return addresses[0] ?? null;
 }
+
 /**
  * Expo's tunnel exposes Metro only, never the VTP API. Start the API on the LAN interface and
  * inject its LAN URL into Metro so the phone can reach both services.
