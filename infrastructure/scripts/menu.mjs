@@ -355,6 +355,7 @@ function portFree(port) {
 
 
 async function monitor() {
+  releaseInput();
   let active = true;
   const stop = () => { active = false; };
   process.once('SIGINT', stop);
