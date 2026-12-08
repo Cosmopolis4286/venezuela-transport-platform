@@ -40,7 +40,6 @@ Los avisos de rutas sin exportación por defecto que aparecen después del error
 mobile-core deben volver a evaluarse una vez que el módulo nativo esté disponible: el fallo
 inicial de importación puede impedir que Expo Router evalúe correctamente los módulos de ruta.
 
-
 ## Conectar un teléfono físico
 
 Para iniciar solo la API escuchando en la red local, ejecuta `pnpm dev:api:lan`. El comando
@@ -65,7 +64,6 @@ teléfono.
 
 Para validar desde el teléfono, abre en su navegador
 `http://<IP-LAN-DE-LA-PC>:4000/api/v1/health`. Debe responder con el estado de salud de la API.
-
 
 Si el menú selecciona una interfaz equivocada, puedes indicar la dirección IPv4 privada correcta
 antes de abrirlo:
