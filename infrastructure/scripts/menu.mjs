@@ -22,7 +22,7 @@ import {
 import { createServer } from 'node:net';
 import { delimiter, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { freemem, totalmem } from 'node:os';
+import { freemem, networkInterfaces, totalmem } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -687,18 +687,112 @@ const MOBILE_APPS = {
   transport: { dir: 'apps/transport-mobile', port: 8082, title: 'app de transportistas' },
 };
 
+/** Returns a reachable private IPv4 address for a physical device on the same LAN. */
+function localNetworkAddress() {
+  const addresses = Object.values(networkInterfaces())
+    .flatMap((items) => items ?? [])
+    .filter((item) => !item.internal && item.family === 'IPv4')
+    .map((item) => item.address)
+    .filter((address) =>
+      /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[0-1])\\.)/.test(address),
+    );
+  return addresses[0] ?? null;
+}
+
 /**
- * An app with Expo's tunnel (ngrok): the phone does not need to be on the same network. Expo Go,
- * the app that opens it, lacks some native modules; a development build has them all.
+ * Expo's tunnel exposes Metro only, never the VTP API. Start the API on the LAN interface and
+ * inject its LAN URL into Metro so the phone can reach both services.
  */
+async function serveMobileTunnel(key) {
+  const app = MOBILE_APPS[key];
+  const address = localNetworkAddress();
+  if (!address) {
+    throw new StepError(
+      'No encontré una dirección IPv4 privada para el teléfono.',
+      'Conecta la PC a una red Wi-Fi/LAN y vuelve a intentar.',
+    );
+  }
+
+  await preflight();
+  if (needsInstall()) await install();
+  await database();
+
+  const apiUrl = `http://${address}:4000/api/v1`;
+  let api;
+  if (await apiUp()) {
+    try {
+      await fetch(`http://${address}:4000/api/v1/health`, {
+        signal: AbortSignal.timeout(2000),
+      });
+    } catch {
+      throw new StepError(
+        'La API ya está activa, pero solo acepta conexiones locales.',
+        'Detén la API y vuelve a ejecutar esta opción; la iniciaré escuchando en 0.0.0.0.',
+      );
+    }
+  } else {
+    step('Iniciando API para el teléfono');
+    api = spawn('pnpm', ['--filter', '@vtp/api', 'dev'], {
+      cwd: ROOT,
+      stdio: 'inherit',
+      shell: WINDOWS,
+      env: { ...process.env, API_HOST: '0.0.0.0', API_PORT: '4000' },
+    });
+    for (let attempt = 0; attempt < 60; attempt++) {
+      if (api.exitCode !== null) {
+        throw new StepError('La API terminó antes de estar disponible.');
+      }
+      try {
+        const response = await fetch(`http://${address}:4000/api/v1/health`, {
+          signal: AbortSignal.timeout(1500),
+        });
+        if (response.ok) break;
+      } catch {
+        // The API is still compiling or starting.
+      }
+      if (attempt === 59) {
+        api.kill();
+        throw new StepError('La API no respondió en 60 segundos.');
+      }
+      await sleep(1000);
+    }
+  }
+
+  step(`${app.title} por túnel de Expo`);
+  console.log(`  API para el teléfono: ${apiUrl}`);
+  console.log(dim('  Expo túnel conecta Metro; la API usa la red local. El teléfono y la PC deben compartir Wi-Fi.'));
+  console.log(dim('  Si Windows Firewall pregunta, permite Node.js en redes privadas.'));
+  console.log(dim('  Para Expo Go: algunas funciones nativas requieren un development build.'));
+  const mobile = spawn('pnpm', [`tunnel:${key}`], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    shell: WINDOWS,
+    env: { ...process.env, EXPO_PUBLIC_API_BASE_URL: apiUrl },
+  });
+
+  await new Promise((resolve, reject) => {
+    const stop = () => {
+      if (mobile.exitCode === null) mobile.kill('SIGINT');
+      if (api && api.exitCode === null) api.kill('SIGINT');
+    };
+    process.once('SIGINT', stop);
+    mobile.once('error', reject);
+    mobile.once('close', (code, signal) => {
+      process.removeListener('SIGINT', stop);
+      if (api && api.exitCode === null) api.kill('SIGINT');
+      if (signal && signal !== 'SIGINT') reject(new StepError(`Expo terminó por la señal ${signal}.`));
+      else if (code !== 0) reject(new StepError(`Expo terminó con código ${code ?? 'desconocido'}.`));
+      else resolve();
+    });
+  });
+}
+
+/** Starts Expo's Metro tunnel and the API reachable by the physical device. */
 function tunnel(key) {
   const app = MOBILE_APPS[key];
   return async () => {
-    // Expo's tunnel needs a (free) Expo account; without it Expo stops with "not logged in".
     if (!(await expoLogin(app))) return;
-    warn('Expo Go no trae todos los módulos nativos (por ejemplo, las notificaciones push).');
-    console.log(dim('  Para probarlos, compila la app con la opción build-' + key + '.'));
-    return serve(`${app.title} por túnel`, `tunnel:${key}`, [[app.port, 'Metro']]);
+    await serveMobileTunnel(key);
   };
 }
 
@@ -890,7 +984,12 @@ function releaseInput() {
 }
 function ask(question) {
   if (!rl) {
-    rl = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY), crlfDelay: Infinity });
+    rl = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: Boolean(process.stdin.isTTY),
+      crlfDelay: Infinity,
+    });
     rl.on('line', (line) => (waiting.length ? waiting.shift()(line) : lines.push(line)));
     rl.on('close', () => {
       rl = undefined;
@@ -937,12 +1036,12 @@ const OPTIONS = [
   ],
   [
     'passenger-tunnel',
-    'App de pasajeros por túnel (el teléfono no necesita tu red)',
+    'App de pasajeros (Metro por túnel + API por Wi-Fi)',
     tunnel('passenger'),
   ],
   [
     'transport-tunnel',
-    'App de transportistas por túnel (el teléfono no necesita tu red)',
+    'App de transportistas (Metro por túnel + API por Wi-Fi)',
     tunnel('transport'),
   ],
   [
