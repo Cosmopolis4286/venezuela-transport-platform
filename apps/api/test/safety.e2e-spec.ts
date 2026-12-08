@@ -134,6 +134,12 @@ describe.runIf(expectDatabase)('Ride sharing and SOS (e2e)', () => {
           .send({ plate: `SG${randomInt(100, 999)}OS` })
           .expect(201)
       ).body as FleetVehicle;
+      // A vehicle takes rides only with an RCV policy on record.
+      await http()
+        .put(`${url}/vehicles/${vehicle.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({ number: 'RCV-1', expiresOn: '2035-01-01' })
+        .expect(200);
       await http()
         .put(`${url}/taxi/stretch-fares`)
         .set('Authorization', owner.auth)

@@ -149,6 +149,12 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
               .send({ plate })
               .expect(201)
           ).body as FleetVehicle;
+          // A vehicle takes rides only with an RCV policy on record.
+          await http()
+            .put(`${url}/vehicles/${created.id}/documents/insurance`)
+            .set('Authorization', owner.auth)
+            .send({ number: 'RCV-1', expiresOn: '2035-01-01' })
+            .expect(200);
           // Taxi lines register cars (ADR-028).
           expect(created.mode).toBe(type === 'taxi_line' ? 'car' : 'bus');
           return created;

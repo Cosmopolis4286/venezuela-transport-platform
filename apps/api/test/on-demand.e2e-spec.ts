@@ -175,6 +175,12 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
             .send({ plate })
             .expect(201)
         ).body as FleetVehicle;
+        // A vehicle takes rides only with an RCV policy on record.
+        await http()
+          .put(`${url}/vehicles/${vehicle.id}/documents/insurance`)
+          .set('Authorization', owner.auth)
+          .send({ number: 'RCV-1', expiresOn: '2035-01-01' })
+          .expect(200);
         const fares = (body: object) =>
           http().put(`${url}/taxi/stretch-fares`).set('Authorization', owner.auth).send(body);
         return { id: organization.id, url, owner, vehicle, fares };
@@ -239,6 +245,20 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           .body as DriverTaxiBoard;
       expect((await board(motos.owner)).requests.map((r) => r.id)).toContain(ride.id);
       expect((await board(taxis.owner)).requests.map((r) => r.id)).not.toContain(ride.id);
+      // No RCV policy on record: the vehicle takes no rides until staff register it.
+      const policy = `${motos.url}/vehicles/${motos.vehicle.id}/documents/insurance`;
+      await http().delete(policy).set('Authorization', motos.owner.auth).expect(200);
+      const withoutPolicy = await http()
+        .post(`/api/v1/me/taxi/rides/${ride.id}/accept`)
+        .set('Authorization', motos.owner.auth)
+        .send({ organizationId: motos.id, vehicleId: motos.vehicle.id })
+        .expect(409);
+      expect(reason(withoutPolicy)).toBe('VEHICLE_INSURANCE_EXPIRED');
+      await http()
+        .put(policy)
+        .set('Authorization', motos.owner.auth)
+        .send({ number: 'RCV-1', expiresOn: '2035-01-01' })
+        .expect(200);
       // Taking it: the line's fixed fare, no quote.
       const accepted = (
         await http()
@@ -350,6 +370,12 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           .send({ plate: `MP${randomInt(100, 999)}AB` })
           .expect(201)
       ).body as FleetVehicle;
+      // A vehicle takes rides only with an RCV policy on record.
+      await http()
+        .put(`${url}/vehicles/${vehicle.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({ number: 'RCV-1', expiresOn: '2035-01-01' })
+        .expect(200);
       await http()
         .put(`${url}/taxi/stretch-fares`)
         .set('Authorization', owner.auth)
@@ -552,6 +578,12 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
             .send({ plate: `MF${randomInt(100, 999)}AB` })
             .expect(201)
         ).body as FleetVehicle;
+        // A vehicle takes rides only with an RCV policy on record.
+        await http()
+          .put(`${url}/vehicles/${vehicle.id}/documents/insurance`)
+          .set('Authorization', owner.auth)
+          .send({ number: 'RCV-1', expiresOn: '2035-01-01' })
+          .expect(200);
         await http()
           .put(`${url}/taxi/stretch-fares`)
           .set('Authorization', owner.auth)

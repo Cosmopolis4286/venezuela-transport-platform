@@ -1729,9 +1729,11 @@ export class TaxiService {
       .where(
         and(eq(vehicleDocuments.vehicleId, vehicle.id), eq(vehicleDocuments.kind, 'insurance')),
       );
-    if (insurance && insurance.expiresOn < todayInVenezuela()) {
+    // A vehicle with no policy on record is refused too, not only an expired one: staff must
+    // register the RCV before it takes rides (a passenger hurt in an uninsured car, ADR-072).
+    if (!insurance || insurance.expiresOn < todayInVenezuela()) {
       throw conflict(
-        'The vehicle liability insurance (RCV) has expired',
+        'The vehicle has no valid liability insurance (RCV) on record',
         'VEHICLE_INSURANCE_EXPIRED',
       );
     }
