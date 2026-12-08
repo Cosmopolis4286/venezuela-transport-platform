@@ -364,7 +364,7 @@ async function monitor() {
       let apiLabel = 'sin respuesta';
       try {
         const response = await fetch(API_HEALTH, { signal: AbortSignal.timeout(2500) });
-        apiLabel = \`HTTP \${response.status} · \${Date.now() - started} ms\`;
+        apiLabel = 'HTTP ' + response.status + ' · ' + (Date.now() - started) + ' ms';
       } catch (error) {
         apiLabel = error.name === 'TimeoutError' ? 'timeout (>2.5 s)' : 'apagada / no accesible';
       }
@@ -373,26 +373,26 @@ async function monitor() {
       );
       const memoryTotal = totalmem();
       const memoryUsed = memoryTotal - freemem();
-      const gb = (bytes) => \`\${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB\`;
+      const gb = (bytes) => (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
       const docker = output('docker', [
         'stats', '--no-stream',
         '--format', '{{.Name}} | CPU {{.CPUPerc}} | RAM {{.MemUsage}} ({{.MemPerc}})',
       ]);
-      if (process.stdout.isTTY) process.stdout.write('\x1Bc');
+      if (process.stdout.isTTY) process.stdout.write(String.fromCharCode(27) + 'c');
       step('Métricas locales en tiempo real · actualización cada 2 s');
-      console.log(\`API       \${apiLabel}\`);
-      console.log(\`Web       \${webBusy ? 'activa :3000' : 'apagada :3000'}\`);
-      console.log(\`Pasajeros \${passengerBusy ? 'activo :8081' : 'apagada :8081'}\`);
-      console.log(\`Transp.   \${transportBusy ? 'activo :8082' : 'apagada :8082'}\`);
-      console.log(\`RAM host  \${gb(memoryUsed)} / \${gb(memoryTotal)} (\${((memoryUsed / memoryTotal) * 100).toFixed(1)} %)\`);
+      console.log('API       ' + apiLabel);
+      console.log('Web       ' + (webBusy ? 'activa :3000' : 'apagada :3000'));
+      console.log('Pasajeros ' + (passengerBusy ? 'activo :8081' : 'apagada :8081'));
+      console.log('Transp.   ' + (transportBusy ? 'activo :8082' : 'apagada :8082'));
+      console.log('RAM host  ' + gb(memoryUsed) + ' / ' + gb(memoryTotal) + ' (' + ((memoryUsed / memoryTotal) * 100).toFixed(1) + ' %)');
       console.log('Docker');
       console.log(docker || '  Sin contenedores activos o Docker no disponible');
-      console.log(dim('\nCtrl+C para volver al menú.'));
+      console.log(dim('Ctrl+C para volver al menú.'));
       await sleep(2000);
     }
   } finally {
     process.removeListener('SIGINT', stop);
-    console.log('\nMonitor detenido.');
+    console.log('Monitor detenido.');
   }
 }
 
@@ -401,10 +401,10 @@ async function nativeBuild(key) {
   const app = MOBILE_APPS[key];
   await preflight({ docker: false });
   if (needsInstall()) await install();
-  step(\`Reconstruyendo el cliente nativo de la \${app.title} (Android)\`);
+  step('Reconstruyendo el cliente nativo de la ' + app.title + ' (Android)');
   console.log(dim('  Requiere Android SDK/Android Studio y un dispositivo o emulador conectado.'));
   releaseInput();
-  if (!run('pnpm', ['--filter', \`@vtp/\${key}-mobile\`, 'exec', 'expo', 'run:android'])) {
+  if (!run('pnpm', ['--filter', '@vtp/' + key + '-mobile', 'exec', 'expo', 'run:android'])) {
     throw new StepError(
       'No se pudo compilar/instalar el cliente nativo.',
       'Revisa Android SDK, adb y la salida de Gradle. Después vuelve a iniciar la app desde el menú.',
@@ -418,10 +418,10 @@ async function expoFix() {
   await preflight({ docker: false });
   if (needsInstall()) await install();
   for (const app of Object.values(MOBILE_APPS)) {
-    step(\`Alineando dependencias Expo: \${app.title}\`);
+    step('Alineando dependencias Expo: ' + app.title);
     if (!run('pnpm', ['exec', 'expo', 'install', '--fix'], { cwd: join(ROOT, app.dir) })) {
       throw new StepError(
-        \`No se pudieron alinear las dependencias de \${app.title}.\`,
+        'No se pudieron alinear las dependencias de ' + app.title + '.',
         'Revisa la conexión y los cambios de package.json/pnpm-lock.yaml antes de continuar.',
       );
     }

@@ -8,7 +8,7 @@ sigue aceptando entrada canalizada.
 
 ## Métricas en tiempo real
 
-Ejecuta el comando de menú **monitor** o elige **Métricas en tiempo real**.
+Ejecuta el comando de menú monitor o elige **Métricas en tiempo real**.
 Actualiza cada dos segundos:
 
 - Respuesta HTTP y latencia del health check de la API.
@@ -29,7 +29,7 @@ a un APK/cliente de desarrollo que ya estaba compilado. Cuando aparece
 2. Si hay paquetes desalineados, ejecuta **Alinear dependencias Expo**. Revisa el diff de
    package.json y pnpm-lock.yaml.
 3. Reconstruye e instala el cliente Android de la app afectada con **Reconstruir cliente nativo**.
-   También puedes ejecutar el comando expo run:android filtrando por la app correspondiente.
+   También puedes ejecutar expo run:android filtrando por la app correspondiente.
 4. Inicia Metro y abre la aplicación VTP instalada, no una copia antigua de Expo Go.
 
 La compilación nativa necesita Android SDK/Android Studio y un dispositivo o emulador. No se debe
