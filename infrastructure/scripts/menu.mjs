@@ -353,6 +353,26 @@ function portFree(port) {
   });
 }
 
+/** Returns whether the local API health endpoint is responding. */
+async function apiUp() {
+  try {
+    const response = await fetch(API_HEALTH, { signal: AbortSignal.timeout(2000) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Stops a spawned command and its descendants (pnpm.cmd -> node) on Windows. */
+function stopChild(child) {
+  if (!child || child.exitCode !== null || child.killed) return;
+  if (WINDOWS && child.pid) {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+  } else {
+    child.kill('SIGINT');
+  }
+}
+
 
 async function monitor() {
   releaseInput();
@@ -723,12 +743,14 @@ function localNetworkAddress() {
  */
 async function serveMobileTunnel(key) {
   const app = MOBILE_APPS[key];
-  const overrideAddress = process.env.VTP_LAN_IP;
-  const address =
-    overrideAddress &&
-    /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(overrideAddress)
-      ? overrideAddress
-      : localNetworkAddress();
+  const overrideAddress = process.env.VTP_LAN_IP?.trim();
+  if (overrideAddress && !isPrivateIPv4(overrideAddress)) {
+    throw new StepError(
+      'VTP_LAN_IP no contiene una dirección IPv4 privada válida.',
+      'Usa una dirección RFC 1918, por ejemplo 192.168.1.25, o elimina la variable para autodetectarla.',
+    );
+  }
+  const address = overrideAddress || localNetworkAddress();
   if (!address) {
     throw new StepError(
       'No encontré una dirección IPv4 privada para el teléfono.',
@@ -780,7 +802,7 @@ async function serveMobileTunnel(key) {
         // The API is still compiling or starting.
       }
       if (attempt === 59) {
-        api.kill();
+        stopChild(api);
         throw new StepError('La API no respondió en 60 segundos.');
       }
       await sleep(1000);
@@ -805,8 +827,8 @@ async function serveMobileTunnel(key) {
 
   await new Promise((resolve, reject) => {
     const stop = () => {
-      if (mobile.exitCode === null) mobile.kill('SIGINT');
-      if (api && api.exitCode === null) api.kill('SIGINT');
+      stopChild(mobile);
+      stopChild(api);
     };
     const cleanup = () => {
       process.removeListener('SIGINT', stop);
