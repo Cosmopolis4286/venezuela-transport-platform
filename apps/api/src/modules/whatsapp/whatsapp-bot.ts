@@ -441,6 +441,17 @@ export class WhatsappBot {
           ],
         };
       }
+      if (error instanceof ApiException && error.reason === 'ACCOUNT_BLOCKED') {
+        return {
+          state: 'menu',
+          draft: {},
+          replies: [
+            {
+              text: 'No podemos atender pedidos desde este número. Si crees que es un error, escribe a soporte.',
+            },
+          ],
+        };
+      }
       if (error instanceof ApiException && error.getStatus() < 500) {
         return this.human('No pude pedirlo: ese tramo ya no está disponible.');
       }

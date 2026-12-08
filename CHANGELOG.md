@@ -11,6 +11,16 @@ pull request.
 
 ## Sin publicar
 
+### Agregado
+
+- **Bloquear cuentas** (ADR-078, migración `0070`): `/admin/accounts` busca por correo, teléfono,
+  nombre o id y bloquea con un motivo (administradores y soporte); cierra sesiones y avisos, retira
+  los pedidos de taxi sin tomar y rechaza nuevos pedidos por cualquier canal, incluido WhatsApp.
+- **Pólizas RCV** (`/admin/rcv`): lista de vehículos de taxi y moto sin póliza vigente, que no
+  pueden tomar viajes; el portal de la línea los marca y el mensaje al conductor es más claro.
+- **Tarifas bajas** (ADR-079, `/admin/low-fares`): viajes de terminal cobrados por debajo de la
+  mitad de lo usual en su terminal, para detectar quien declara menos para pagar menos comisión.
+
 ### Seguridad
 
 - **Auditoría del piloto de taxis y motos** (`docs/analisis/auditoria-piloto-taxis-motos-2026-12.md`):

@@ -154,7 +154,12 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
                     </div>
                   </ActionForm>
                 ) : null}
-                <VehicleDocuments vehicle={vehicle} canManage={canManage} hidden={hidden} />
+                <VehicleDocuments
+                  vehicle={vehicle}
+                  canManage={canManage}
+                  hidden={hidden}
+                  needsPolicy={organization.type === 'taxi_line' || motorcycles}
+                />
               </li>
             ))}
           </ul>
@@ -178,15 +183,24 @@ function VehicleDocuments({
   vehicle,
   canManage,
   hidden,
+  needsPolicy,
 }: {
   vehicle: FleetVehicle;
   canManage: boolean;
   hidden: Record<string, string>;
+  /** Taxi and moto lines: a vehicle without a valid RCV policy takes no rides (ADR-072). */
+  needsPolicy: boolean;
 }) {
+  const policy = vehicle.documents.find((d) => d.kind === 'insurance');
+  const noPolicy = needsPolicy && vehicle.active && (!policy || policy.status === 'expired');
   return (
-    <details className="rounded-md border px-3 py-2 text-sm" open={vehicle.documentAlert !== null}>
+    <details
+      className="rounded-md border px-3 py-2 text-sm"
+      open={vehicle.documentAlert !== null || noPolicy}
+    >
       <summary className="cursor-pointer">
         Documentos{' '}
+        {noPolicy ? <Badge variant="destructive">Sin póliza RCV: no toma viajes</Badge> : null}{' '}
         {vehicle.documentAlert ? (
           <Badge variant={DOCUMENT_BADGE[vehicle.documentAlert].variant}>
             {vehicle.documentAlert === 'expired'

@@ -491,6 +491,13 @@
       "when": 1796687027764,
       "tag": "0069_cash_reservations",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1796691999331,
+      "tag": "0070_blocked_accounts",
+      "breakpoints": true
     }
   ]
 }

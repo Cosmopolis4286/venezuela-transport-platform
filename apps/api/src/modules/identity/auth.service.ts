@@ -261,7 +261,12 @@ export class AuthService {
 
   private assertActive(user: User): void {
     if (user.status !== 'active') {
-      throw new ApiException('FORBIDDEN', 'This account is suspended', HttpStatus.FORBIDDEN);
+      throw new ApiException(
+        'FORBIDDEN',
+        'This account is suspended',
+        HttpStatus.FORBIDDEN,
+        user.blockedAt ? 'ACCOUNT_BLOCKED' : undefined,
+      );
     }
   }
 }

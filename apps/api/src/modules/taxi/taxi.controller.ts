@@ -14,6 +14,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
+  LowFareRide,
   AvailabilityMapSetting,
   TerminalAvailability,
   AssistedTaxiRide,
@@ -58,6 +59,7 @@ import {
   AvailabilityMapDto,
 } from './taxi.dto.js';
 import { DriverQualityService } from './driver-quality.service.js';
+import { LowFaresService } from './low-fares.service.js';
 import { TaxiService } from './taxi.service.js';
 
 /** Passengers ask for a taxi at a terminal and follow it. */
@@ -467,5 +469,19 @@ export class AdminDriverQualityController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
     return this.quality.lift(auth, suspensionId, body, meta);
+  }
+}
+
+/** Terminal rides quoted far below their terminal's usual fare, for finance to look at (ADR-079). */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('finance.manage')
+@Controller({ path: 'admin/taxi/low-fares', version: '1' })
+export class AdminLowFaresController {
+  constructor(private readonly lowFares: LowFaresService) {}
+
+  @Get()
+  list(): Promise<LowFareRide[]> {
+    return this.lowFares.list();
   }
 }
