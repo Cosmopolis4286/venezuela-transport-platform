@@ -823,8 +823,9 @@ async function serveMobileTunnel(key) {
         reject(new StepError(`Expo terminó por la señal ${signal}.`));
       } else if (code !== 0) {
         reject(new StepError(`Expo terminó con código ${code ?? 'desconocido'}.`));
+      } else {
+        resolve();
       }
-      else resolve();
     });
   });
 }
