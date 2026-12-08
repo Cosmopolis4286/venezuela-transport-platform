@@ -22,11 +22,12 @@ import {
 import { createServer } from 'node:net';
 import { delimiter, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { freemem, networkInterfaces, totalmem } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WINDOWS = process.platform === 'win32';
-const API_HEALTH = 'http://localhost:4000/api/v1/health';
+const API_HEALTH = 'http://127.0.0.1:4000/api/v1/health';
 const color = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code) => (text) => (color ? `\x1b[${code}m${text}\x1b[0m` : text);
 const bold = paint(1);
@@ -352,13 +353,109 @@ function portFree(port) {
   });
 }
 
+/** Returns whether the local API health endpoint is responding. */
 async function apiUp() {
   try {
-    const res = await fetch(API_HEALTH, { signal: AbortSignal.timeout(2000) });
-    return res.ok;
+    const response = await fetch(API_HEALTH, { signal: AbortSignal.timeout(2000) });
+    return response.ok;
   } catch {
     return false;
   }
+}
+
+/** Stops a spawned command and its descendants (pnpm.cmd -> node) on Windows. */
+function stopChild(child) {
+  if (!child || child.exitCode !== null || child.killed) return;
+  if (WINDOWS && child.pid) {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+  } else {
+    child.kill('SIGINT');
+  }
+}
+
+async function monitor() {
+  releaseInput();
+  let active = true;
+  const stop = () => {
+    active = false;
+  };
+  process.once('SIGINT', stop);
+  try {
+    while (active) {
+      const started = Date.now();
+      let apiLabel = 'sin respuesta';
+      try {
+        const response = await fetch(API_HEALTH, { signal: AbortSignal.timeout(2500) });
+        apiLabel = 'HTTP ' + response.status + ' · ' + (Date.now() - started) + ' ms';
+      } catch (error) {
+        apiLabel = error.name === 'TimeoutError' ? 'timeout (>2.5 s)' : 'apagada / no accesible';
+      }
+      const [webBusy, passengerBusy, transportBusy] = await Promise.all(
+        [3000, 8081, 8082].map(async (port) => !(await portFree(port))),
+      );
+      const memoryTotal = totalmem();
+      const memoryUsed = memoryTotal - freemem();
+      const gb = (bytes) => (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+      const docker = output('docker', [
+        'stats',
+        '--no-stream',
+        '--format',
+        '{{.Name}} | CPU {{.CPUPerc}} | RAM {{.MemUsage}} ({{.MemPerc}})',
+      ]);
+      if (process.stdout.isTTY) process.stdout.write(String.fromCharCode(27) + 'c');
+      step('Métricas locales en tiempo real · actualización cada 2 s');
+      console.log('API       ' + apiLabel);
+      console.log('Web       ' + (webBusy ? 'activa :3000' : 'apagada :3000'));
+      console.log('Pasajeros ' + (passengerBusy ? 'activo :8081' : 'apagada :8081'));
+      console.log('Transp.   ' + (transportBusy ? 'activo :8082' : 'apagada :8082'));
+      const memoryPercent = ((memoryUsed / memoryTotal) * 100).toFixed(1);
+      console.log(
+        'RAM host  ' + gb(memoryUsed) + ' / ' + gb(memoryTotal) + ' (' + memoryPercent + ' %)',
+      );
+      console.log('Docker');
+      console.log(docker || '  Sin contenedores activos o Docker no disponible');
+      console.log(dim('Ctrl+C para volver al menú.'));
+      await sleep(2000);
+    }
+  } finally {
+    process.removeListener('SIGINT', stop);
+    console.log('Monitor detenido.');
+  }
+}
+
+/**
+ * Rebuilds the native development client so newly added Expo modules exist in the installed app.
+ */
+async function nativeBuild(key) {
+  const app = MOBILE_APPS[key];
+  await preflight({ docker: false });
+  if (needsInstall()) await install();
+  step('Reconstruyendo el cliente nativo de la ' + app.title + ' (Android)');
+  console.log(dim('  Requiere Android SDK/Android Studio y un dispositivo o emulador conectado.'));
+  releaseInput();
+  if (!run('pnpm', ['--filter', '@vtp/' + key + '-mobile', 'exec', 'expo', 'run:android'])) {
+    throw new StepError(
+      'No se pudo compilar/instalar el cliente nativo.',
+      'Revisa Android SDK, adb y la salida de Gradle. Después vuelve a iniciar la app desde el menú.',
+    );
+  }
+  ok('Cliente nativo actualizado. ExpoCrypto y los demás módulos nativos ya pueden cargarse.');
+}
+
+/** Aligns Expo SDK dependencies using the versions declared by the installed Expo SDK. */
+async function expoFix() {
+  await preflight({ docker: false });
+  if (needsInstall()) await install();
+  for (const app of Object.values(MOBILE_APPS)) {
+    step('Alineando dependencias Expo: ' + app.title);
+    if (!run('pnpm', ['exec', 'expo', 'install', '--fix'], { cwd: join(ROOT, app.dir) })) {
+      throw new StepError(
+        'No se pudieron alinear las dependencias de ' + app.title + '.',
+        'Revisa la conexión y los cambios de package.json/pnpm-lock.yaml antes de continuar.',
+      );
+    }
+  }
+  ok('Versiones alineadas. Revisa package.json y pnpm-lock.yaml y reinicia Metro con caché limpia.');
 }
 
 async function preflight({ docker = true } = {}) {
@@ -617,18 +714,154 @@ const MOBILE_APPS = {
   transport: { dir: 'apps/transport-mobile', port: 8082, title: 'app de transportistas' },
 };
 
+/** True for a syntactically valid RFC 1918 IPv4 address. */
+function isPrivateIPv4(address) {
+  const octets = address.split('.').map(Number);
+  if (
+    octets.length !== 4 ||
+    octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)
+  ) {
+    return false;
+  }
+  const [first, second] = octets;
+  return (
+    first === 10 ||
+    (first === 192 && second === 168) ||
+    (first === 172 && second >= 16 && second <= 31)
+  );
+}
+
+/** Returns a reachable private IPv4 address for a physical device on the same LAN. */
+function localNetworkAddress() {
+  const addresses = Object.values(networkInterfaces())
+    .flatMap((items) => items ?? [])
+    .filter((item) => !item.internal && item.family === 'IPv4')
+    .map((item) => item.address)
+    .filter(isPrivateIPv4);
+  return addresses[0] ?? null;
+}
+
 /**
- * An app with Expo's tunnel (ngrok): the phone does not need to be on the same network. Expo Go,
- * the app that opens it, lacks some native modules; a development build has them all.
+ * Expo's tunnel exposes Metro only, never the VTP API. Start the API on the LAN interface and
+ * inject its LAN URL into Metro so the phone can reach both services.
  */
+async function serveMobileTunnel(key) {
+  const app = MOBILE_APPS[key];
+  const overrideAddress = process.env.VTP_LAN_IP?.trim();
+  if (overrideAddress && !isPrivateIPv4(overrideAddress)) {
+    throw new StepError(
+      'VTP_LAN_IP no contiene una dirección IPv4 privada válida.',
+      'Usa una dirección RFC 1918, por ejemplo 192.168.1.25, o elimina la variable para autodetectarla.',
+    );
+  }
+  const address = overrideAddress || localNetworkAddress();
+  if (!address) {
+    throw new StepError(
+      'No encontré una dirección IPv4 privada para el teléfono.',
+      'Conecta la PC a una red Wi-Fi/LAN o define VTP_LAN_IP con la IPv4 privada correcta.',
+    );
+  }
+
+  await preflight();
+  if (needsInstall()) await install();
+  await database();
+
+  const apiUrl = `http://${address}:4000/api/v1`;
+  let api;
+  if (await apiUp()) {
+    try {
+      const response = await fetch(`http://${address}:4000/api/v1/health`, {
+        signal: AbortSignal.timeout(2000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    } catch {
+      throw new StepError(
+        'La API ya está activa, pero solo acepta conexiones locales.',
+        'Detén la API y vuelve a ejecutar esta opción; la iniciaré escuchando en 0.0.0.0.',
+      );
+    }
+  } else {
+    step('Iniciando API para el teléfono');
+    api = spawn('pnpm', ['--filter', '@vtp/api', 'dev'], {
+      cwd: ROOT,
+      stdio: 'inherit',
+      shell: WINDOWS,
+      env: { ...process.env, API_HOST: '0.0.0.0', API_PORT: '4000' },
+    });
+    let apiSpawnError;
+    api.once('error', (error) => {
+      apiSpawnError = error;
+    });
+    for (let attempt = 0; attempt < 60; attempt++) {
+      if (apiSpawnError) {
+        throw new StepError(`No se pudo iniciar la API: ${apiSpawnError.message}`);
+      }
+      if (api.exitCode !== null) {
+        throw new StepError('La API terminó antes de estar disponible.');
+      }
+      try {
+        const response = await fetch(API_HEALTH, { signal: AbortSignal.timeout(1500) });
+        if (response.ok) break;
+      } catch {
+        // The API is still compiling or starting.
+      }
+      if (attempt === 59) {
+        stopChild(api);
+        throw new StepError('La API no respondió en 60 segundos.');
+      }
+      await sleep(1000);
+    }
+  }
+
+  step(`${app.title} por túnel de Expo`);
+  console.log(`  API para el teléfono: ${apiUrl}`);
+  console.log(
+    dim(
+      '  Expo túnel conecta Metro; la API usa la red local. El teléfono y la PC deben compartir Wi-Fi.',
+    ),
+  );
+  console.log(dim('  Si Windows Firewall pregunta, permite Node.js en redes privadas.'));
+  console.log(dim('  Para Expo Go: algunas funciones nativas requieren un development build.'));
+  const mobile = spawn('pnpm', [`tunnel:${key}`], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    shell: WINDOWS,
+    env: { ...process.env, EXPO_PUBLIC_API_BASE_URL: apiUrl },
+  });
+
+  await new Promise((resolve, reject) => {
+    const stop = () => {
+      stopChild(mobile);
+      stopChild(api);
+    };
+    const cleanup = () => {
+      process.removeListener('SIGINT', stop);
+      if (api && api.exitCode === null) api.kill('SIGINT');
+    };
+    process.once('SIGINT', stop);
+    mobile.once('error', (error) => {
+      cleanup();
+      reject(new StepError(`No se pudo iniciar Expo: ${error.message}`));
+    });
+    mobile.once('close', (code, signal) => {
+      cleanup();
+      if (signal && signal !== 'SIGINT') {
+        reject(new StepError(`Expo terminó por la señal ${signal}.`));
+      } else if (code !== 0) {
+        reject(new StepError(`Expo terminó con código ${code ?? 'desconocido'}.`));
+      } else {
+        resolve();
+      }
+    });
+  });
+}
+
+/** Starts Expo's Metro tunnel and the API reachable by the physical device. */
 function tunnel(key) {
   const app = MOBILE_APPS[key];
   return async () => {
-    // Expo's tunnel needs a (free) Expo account; without it Expo stops with "not logged in".
     if (!(await expoLogin(app))) return;
-    warn('Expo Go no trae todos los módulos nativos (por ejemplo, las notificaciones push).');
-    console.log(dim('  Para probarlos, compila la app con la opción build-' + key + '.'));
-    return serve(`${app.title} por túnel`, `tunnel:${key}`, [[app.port, 'Metro']]);
+    await serveMobileTunnel(key);
   };
 }
 
@@ -820,7 +1053,12 @@ function releaseInput() {
 }
 function ask(question) {
   if (!rl) {
-    rl = createInterface({ input: process.stdin, terminal: process.stdin.isTTY });
+    rl = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: Boolean(process.stdin.isTTY),
+      crlfDelay: Infinity,
+    });
     rl.on('line', (line) => (waiting.length ? waiting.shift()(line) : lines.push(line)));
     rl.on('close', () => {
       rl = undefined;
@@ -867,12 +1105,12 @@ const OPTIONS = [
   ],
   [
     'passenger-tunnel',
-    'App de pasajeros por túnel (el teléfono no necesita tu red)',
+    'App de pasajeros (Metro por túnel + API por Wi-Fi)',
     tunnel('passenger'),
   ],
   [
     'transport-tunnel',
-    'App de transportistas por túnel (el teléfono no necesita tu red)',
+    'App de transportistas (Metro por túnel + API por Wi-Fi)',
     tunnel('transport'),
   ],
   [
@@ -911,6 +1149,18 @@ const OPTIONS = [
   ['expo-check', 'Revisar las versiones de Expo de las apps', expoCheck],
   'Revisar y reparar',
   ['status', 'Ver el estado (Node, Docker, base de datos, servidores)', status],
+  ['monitor', 'Métricas en tiempo real (API, puertos, RAM y Docker)', monitor],
+  [
+    'native-passenger',
+    'Reconstruir cliente nativo Android de pasajeros (ExpoCrypto)',
+    () => nativeBuild('passenger'),
+  ],
+  [
+    'native-transport',
+    'Reconstruir cliente nativo Android de transportistas (ExpoCrypto)',
+    () => nativeBuild('transport'),
+  ],
+  ['expo-fix', 'Alinear dependencias de Expo en ambas apps (expo install --fix)', expoFix],
   ['check', 'Verificar el código (pnpm check)', check],
   ['e2e', 'Pruebas e2e de la API', e2e],
   ['repair', 'Reparar (borrar cachés y reinstalar)', repair],
