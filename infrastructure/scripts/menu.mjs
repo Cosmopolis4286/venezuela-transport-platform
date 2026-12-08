@@ -705,11 +705,14 @@ function localNetworkAddress() {
  */
 async function serveMobileTunnel(key) {
   const app = MOBILE_APPS[key];
-  const address = localNetworkAddress();
+  const overrideAddress = process.env.VTP_LAN_IP;
+  const address = overrideAddress && /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[0-1])\\.)/.test(overrideAddress)
+    ? overrideAddress
+    : localNetworkAddress();
   if (!address) {
     throw new StepError(
       'No encontré una dirección IPv4 privada para el teléfono.',
-      'Conecta la PC a una red Wi-Fi/LAN y vuelve a intentar.',
+      'Conecta la PC a una red Wi-Fi/LAN o define VTP_LAN_IP con la IPv4 privada correcta.',
     );
   }
 
@@ -751,9 +754,7 @@ async function serveMobileTunnel(key) {
         throw new StepError('La API terminó antes de estar disponible.');
       }
       try {
-        const response = await fetch(`http://${address}:4000/api/v1/health`, {
-          signal: AbortSignal.timeout(1500),
-        });
+        const response = await fetch(API_HEALTH, { signal: AbortSignal.timeout(1500) });
         if (response.ok) break;
       } catch {
         // The API is still compiling or starting.
