@@ -1,10 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { LOW_FARE_WINDOW_DAYS, type LowFareRide } from '@vtp/shared-types';
+import {
+  DEFAULT_LOW_FARE_SETTINGS,
+  type LowFareRide,
+  type LowFareSettings,
+} from '@vtp/shared-types';
 import { and, desc, eq, gt, inArray, isNotNull } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { users } from '../identity/identity.schema.js';
 import { stops } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { platformSettings } from '../settlements/settlements.schema.js';
 import { lowFares } from './low-fares.js';
 import { taxiRides } from './taxi.schema.js';
 
@@ -15,10 +22,54 @@ const DAY_MS = 86_400_000;
 /** Finished terminal rides quoted far below the usual fare of their terminal (ADR-079). */
 @Injectable()
 export class LowFaresService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async settings(): Promise<LowFareSettings> {
+    const [row] = await this.database.db
+      .select({
+        ratioPercent: platformSettings.lowFareRatioPercent,
+        minRides: platformSettings.lowFareMinRides,
+        windowDays: platformSettings.lowFareWindowDays,
+      })
+      .from(platformSettings);
+    return row ?? DEFAULT_LOW_FARE_SETTINGS;
+  }
+
+  async saveSettings(
+    staff: Authenticated,
+    input: LowFareSettings,
+    meta: RequestMeta,
+  ): Promise<LowFareSettings> {
+    const before = await this.settings();
+    await this.database.db.transaction(async (tx) => {
+      await tx
+        .update(platformSettings)
+        .set({
+          lowFareRatioPercent: input.ratioPercent,
+          lowFareMinRides: input.minRides,
+          lowFareWindowDays: input.windowDays,
+          updatedByUserId: staff.user.id,
+          updatedAt: new Date(),
+        })
+        .where(eq(platformSettings.id, 1));
+      await this.audit.record({
+        action: 'low_fares.settings_changed',
+        actorUserId: staff.user.id,
+        targetType: 'platform_settings',
+        targetId: '1',
+        ip: meta.ip,
+        metadata: { before, after: input },
+      });
+    });
+    return input;
+  }
 
   async list(now = new Date()): Promise<LowFareRide[]> {
     const db = this.database.db;
+    const settings = await this.settings();
     const rows = await db
       .select({
         rideId: taxiRides.id,
@@ -36,7 +87,7 @@ export class LowFaresService {
           eq(taxiRides.status, 'completed'),
           isNotNull(taxiRides.fareAmount),
           isNotNull(taxiRides.driverUserId),
-          gt(taxiRides.completedAt, new Date(now.getTime() - LOW_FARE_WINDOW_DAYS * DAY_MS)),
+          gt(taxiRides.completedAt, new Date(now.getTime() - settings.windowDays * DAY_MS)),
         ),
       )
       .orderBy(desc(taxiRides.completedAt))
@@ -51,6 +102,7 @@ export class LowFaresService {
         driverUserId: r.driverUserId!,
         completedAt: r.completedAt!,
       })),
+      settings,
     );
     if (!flagged.length) return [];
     const perDriver = new Map<string, number>();

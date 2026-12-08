@@ -210,6 +210,7 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
     const support = await person('reports-support', 'support');
     const nobody = await person('nobody');
     const get = (path: string, auth: string) => http().get(path).set('Authorization', auth);
+    const put = (path: string, auth: string) => http().put(path).set('Authorization', auth);
     await get('/api/v1/admin/vehicles/rcv-gaps', nobody.auth).expect(403);
     expect(
       Array.isArray((await get('/api/v1/admin/vehicles/rcv-gaps', support.auth).expect(200)).body),
@@ -220,5 +221,15 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
     expect((await get('/api/v1/admin/taxi/low-fares', finance.auth).expect(200)).body).toEqual(
       expect.any(Array),
     );
+    // Thresholds: finance edits them within limits, and the change is audited.
+    const settings = { ratioPercent: 40, minRides: 8, windowDays: 14 };
+    await put('/api/v1/admin/taxi/low-fares/settings', support.auth).send(settings).expect(403);
+    await put('/api/v1/admin/taxi/low-fares/settings', finance.auth)
+      .send({ ...settings, ratioPercent: 5 })
+      .expect(400);
+    await put('/api/v1/admin/taxi/low-fares/settings', finance.auth).send(settings).expect(200);
+    expect(
+      (await get('/api/v1/admin/taxi/low-fares/settings', finance.auth).expect(200)).body,
+    ).toEqual(settings);
   });
 });

@@ -63,6 +63,10 @@ export const platformSettings = pgTable(
     independentCommissionRate: numeric({ precision: 5, scale: 2 }).notNull().default('0.00'),
     independentCommissionNextRate: numeric({ precision: 5, scale: 2 }),
     independentCommissionNextFrom: timestamp({ withTimezone: true }),
+    /** Low-fare detector thresholds (ADR-080). */
+    lowFareRatioPercent: smallint().notNull().default(50),
+    lowFareMinRides: smallint().notNull().default(5),
+    lowFareWindowDays: smallint().notNull().default(30),
     updatedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },

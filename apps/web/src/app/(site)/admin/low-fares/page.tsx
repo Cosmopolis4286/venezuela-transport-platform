@@ -1,15 +1,13 @@
-import {
-  LOW_FARE_MIN_RIDES,
-  LOW_FARE_RATIO,
-  LOW_FARE_WINDOW_DAYS,
-  type LowFareRide,
-} from '@vtp/shared-types';
+import { LOW_FARE_LIMITS, type LowFareRide, type LowFareSettings } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Card, CardDescription } from '@/components/ui/card';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+import { saveLowFareSettings } from './actions';
 
 export const metadata: Metadata = { title: 'Tarifas bajas' };
 
@@ -19,7 +17,10 @@ export const metadata: Metadata = { title: 'Tarifas bajas' };
  */
 export default async function LowFaresPage() {
   await requirePlatformPermission('finance.manage');
-  const rides = await apiFetch<LowFareRide[]>('/admin/taxi/low-fares');
+  const [rides, settings] = await Promise.all([
+    apiFetch<LowFareRide[]>('/admin/taxi/low-fares'),
+    apiFetch<LowFareSettings>('/admin/taxi/low-fares/settings'),
+  ]);
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -28,13 +29,49 @@ export default async function LowFaresPage() {
         </Link>
         <h1 className="text-2xl font-semibold">Tarifas bajas</h1>
         <p className="text-sm text-muted-foreground">
-          Viajes de terminal terminados en los últimos {LOW_FARE_WINDOW_DAYS} días con un precio
-          menor a la mitad ({Math.round(LOW_FARE_RATIO * 100)} %) de lo que suele costar en ese
-          terminal y moneda (se compara con al menos {LOW_FARE_MIN_RIDES} viajes). Uno solo puede
-          ser un descuento o un error; si el mismo conductor repite, llámalo y revisa sus viajes.
-          Los viajes por tramo tienen tarifa fija y no aparecen aquí.
+          Viajes de terminal terminados en los últimos {settings.windowDays} días con un precio
+          menor al {settings.ratioPercent} % de lo que suele costar en ese terminal y moneda (se
+          compara con al menos {settings.minRides} viajes). Uno solo puede ser un descuento o un
+          error; si el mismo conductor repite, llámalo y revisa sus viajes. Los viajes por tramo
+          tienen tarifa fija y no aparecen aquí.
         </p>
       </div>
+      <Card>
+        <CardTitle>Qué se considera bajo</CardTitle>
+        <ActionForm action={saveLowFareSettings}>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            Menos del
+            <Input
+              name="ratioPercent"
+              type="number"
+              min={LOW_FARE_LIMITS.ratioPercent.min}
+              max={LOW_FARE_LIMITS.ratioPercent.max}
+              defaultValue={settings.ratioPercent}
+              className="w-20"
+            />
+            % de lo usual, con al menos
+            <Input
+              name="minRides"
+              type="number"
+              min={LOW_FARE_LIMITS.minRides.min}
+              max={LOW_FARE_LIMITS.minRides.max}
+              defaultValue={settings.minRides}
+              className="w-20"
+            />
+            viajes, en los últimos
+            <Input
+              name="windowDays"
+              type="number"
+              min={LOW_FARE_LIMITS.windowDays.min}
+              max={LOW_FARE_LIMITS.windowDays.max}
+              defaultValue={settings.windowDays}
+              className="w-20"
+            />
+            días
+          </div>
+          <SubmitButton>Guardar</SubmitButton>
+        </ActionForm>
+      </Card>
       {rides.length === 0 ? (
         <Card>
           <CardDescription>No hay tarifas sospechosamente bajas.</CardDescription>

@@ -46,11 +46,29 @@ export interface RcvGap {
  * quotes the fare of terminal rides and collects it in cash, so quoting less is a way to pay less
  * commission (ADR-079). `GET /api/v1/admin/taxi/low-fares`.
  */
-export const LOW_FARE_WINDOW_DAYS = 30;
-/** Flagged below this share of the terminal's median fare, in the same currency. */
+export const LOW_FARE_WINDOW_DAYS = 30; // default; configurable (ADR-080)
+/** Flagged below this share of the terminal's median fare, in the same currency (default). */
 export const LOW_FARE_RATIO = 0.5;
 /** A terminal needs at least this many finished rides in the window to have a median. */
 export const LOW_FARE_MIN_RIDES = 5;
+
+/** The detector's thresholds, editable by finance (ADR-080). `GET|PUT /admin/taxi/low-fares/settings`. */
+export interface LowFareSettings {
+  /** Flagged below this percentage of the terminal's median fare. */
+  ratioPercent: number;
+  minRides: number;
+  windowDays: number;
+}
+export const DEFAULT_LOW_FARE_SETTINGS: LowFareSettings = {
+  ratioPercent: LOW_FARE_RATIO * 100,
+  minRides: LOW_FARE_MIN_RIDES,
+  windowDays: LOW_FARE_WINDOW_DAYS,
+};
+export const LOW_FARE_LIMITS = {
+  ratioPercent: { min: 10, max: 90 },
+  minRides: { min: 3, max: 50 },
+  windowDays: { min: 7, max: 90 },
+} as const;
 
 export interface LowFareRide {
   rideId: string;
