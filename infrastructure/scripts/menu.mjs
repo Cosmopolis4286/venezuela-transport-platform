@@ -711,7 +711,7 @@ async function serveMobileTunnel(key) {
   const overrideAddress = process.env.VTP_LAN_IP;
   const address =
     overrideAddress &&
-    /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[0-1])\\.)/.test(overrideAddress)
+    /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(overrideAddress)
       ? overrideAddress
       : localNetworkAddress();
   if (!address) {
