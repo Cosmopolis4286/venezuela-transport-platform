@@ -14,12 +14,13 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "env": ["API_HOST", "API_PORT"]
+      "env": ["API_HOST", "API_PORT", "EXPO_PUBLIC_*"]
     },
     "tunnel": {
       "dependsOn": ["^build"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "env": ["EXPO_PUBLIC_*"]
     },
     "lint": {
       "dependsOn": ["^build"]

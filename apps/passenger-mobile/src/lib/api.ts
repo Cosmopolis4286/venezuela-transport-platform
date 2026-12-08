@@ -6,4 +6,5 @@ export const api = new ApiClient({
   baseUrl: env.apiBaseUrl,
   client: 'passenger',
   store: secureTokenStore('vtp.passenger.session'),
+  debug: __DEV__,
 });
