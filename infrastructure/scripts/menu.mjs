@@ -721,9 +721,10 @@ async function serveMobileTunnel(key) {
   let api;
   if (await apiUp()) {
     try {
-      await fetch(`http://${address}:4000/api/v1/health`, {
+      const response = await fetch(`http://${address}:4000/api/v1/health`, {
         signal: AbortSignal.timeout(2000),
       });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
     } catch {
       throw new StepError(
         'La API ya está activa, pero solo acepta conexiones locales.',
@@ -738,7 +739,14 @@ async function serveMobileTunnel(key) {
       shell: WINDOWS,
       env: { ...process.env, API_HOST: '0.0.0.0', API_PORT: '4000' },
     });
+    let apiSpawnError;
+    api.once('error', (error) => {
+      apiSpawnError = error;
+    });
     for (let attempt = 0; attempt < 60; attempt++) {
+      if (apiSpawnError) {
+        throw new StepError(`No se pudo iniciar la API: ${apiSpawnError.message}`);
+      }
       if (api.exitCode !== null) {
         throw new StepError('La API terminó antes de estar disponible.');
       }
@@ -775,11 +783,17 @@ async function serveMobileTunnel(key) {
       if (mobile.exitCode === null) mobile.kill('SIGINT');
       if (api && api.exitCode === null) api.kill('SIGINT');
     };
-    process.once('SIGINT', stop);
-    mobile.once('error', reject);
-    mobile.once('close', (code, signal) => {
+    const cleanup = () => {
       process.removeListener('SIGINT', stop);
       if (api && api.exitCode === null) api.kill('SIGINT');
+    };
+    process.once('SIGINT', stop);
+    mobile.once('error', (error) => {
+      cleanup();
+      reject(new StepError(`No se pudo iniciar Expo: ${error.message}`));
+    });
+    mobile.once('close', (code, signal) => {
+      cleanup();
       if (signal && signal !== 'SIGINT') reject(new StepError(`Expo terminó por la señal ${signal}.`));
       else if (code !== 0) reject(new StepError(`Expo terminó con código ${code ?? 'desconocido'}.`));
       else resolve();
