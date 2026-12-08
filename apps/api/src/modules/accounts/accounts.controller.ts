@@ -10,7 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { AdminAccount } from '@vtp/shared-types';
+import type { AdminAccount, GuestBurst } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -29,6 +29,12 @@ export class AccountsController {
   @Get()
   search(@Query('q') q = ''): Promise<AdminAccount[]> {
     return this.accounts.search(String(q).slice(0, 100));
+  }
+
+  /** Addresses that created many guests in a day: a warning, not a block (ADR-082). */
+  @Get('bursts')
+  bursts(): Promise<GuestBurst[]> {
+    return this.accounts.guestBursts();
   }
 
   @Get('blocked')
