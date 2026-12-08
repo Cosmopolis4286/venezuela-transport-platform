@@ -385,7 +385,10 @@ async function monitor() {
       console.log('Web       ' + (webBusy ? 'activa :3000' : 'apagada :3000'));
       console.log('Pasajeros ' + (passengerBusy ? 'activo :8081' : 'apagada :8081'));
       console.log('Transp.   ' + (transportBusy ? 'activo :8082' : 'apagada :8082'));
-      console.log('RAM host  ' + gb(memoryUsed) + ' / ' + gb(memoryTotal) + ' (' + ((memoryUsed / memoryTotal) * 100).toFixed(1) + ' %)');
+      const memoryPercent = ((memoryUsed / memoryTotal) * 100).toFixed(1);
+      console.log(
+        'RAM host  ' + gb(memoryUsed) + ' / ' + gb(memoryTotal) + ' (' + memoryPercent + ' %)',
+      );
       console.log('Docker');
       console.log(docker || '  Sin contenedores activos o Docker no disponible');
       console.log(dim('Ctrl+C para volver al menú.'));
@@ -769,7 +772,9 @@ async function serveMobileTunnel(key) {
 
   step(`${app.title} por túnel de Expo`);
   console.log(`  API para el teléfono: ${apiUrl}`);
-  console.log(dim('  Expo túnel conecta Metro; la API usa la red local. El teléfono y la PC deben compartir Wi-Fi.'));
+  console.log(
+    dim('  Expo túnel conecta Metro; la API usa la red local. El teléfono y la PC deben compartir Wi-Fi.'),
+  );
   console.log(dim('  Si Windows Firewall pregunta, permite Node.js en redes privadas.'));
   console.log(dim('  Para Expo Go: algunas funciones nativas requieren un development build.'));
   const mobile = spawn('pnpm', [`tunnel:${key}`], {
@@ -795,8 +800,11 @@ async function serveMobileTunnel(key) {
     });
     mobile.once('close', (code, signal) => {
       cleanup();
-      if (signal && signal !== 'SIGINT') reject(new StepError(`Expo terminó por la señal ${signal}.`));
-      else if (code !== 0) reject(new StepError(`Expo terminó con código ${code ?? 'desconocido'}.`));
+      if (signal && signal !== 'SIGINT') {
+        reject(new StepError(`Expo terminó por la señal ${signal}.`));
+      } else if (code !== 0) {
+        reject(new StepError(`Expo terminó con código ${code ?? 'desconocido'}.`));
+      }
       else resolve();
     });
   });
@@ -1096,8 +1104,16 @@ const OPTIONS = [
   'Revisar y reparar',
   ['status', 'Ver el estado (Node, Docker, base de datos, servidores)', status],
   ['monitor', 'Métricas en tiempo real (API, puertos, RAM y Docker)', monitor],
-  ['native-passenger', 'Reconstruir cliente nativo Android de pasajeros (ExpoCrypto)', () => nativeBuild('passenger')],
-  ['native-transport', 'Reconstruir cliente nativo Android de transportistas (ExpoCrypto)', () => nativeBuild('transport')],
+  [
+    'native-passenger',
+    'Reconstruir cliente nativo Android de pasajeros (ExpoCrypto)',
+    () => nativeBuild('passenger'),
+  ],
+  [
+    'native-transport',
+    'Reconstruir cliente nativo Android de transportistas (ExpoCrypto)',
+    () => nativeBuild('transport'),
+  ],
   ['expo-fix', 'Alinear dependencias de Expo en ambas apps (expo install --fix)', expoFix],
   ['check', 'Verificar el código (pnpm check)', check],
   ['e2e', 'Pruebas e2e de la API', e2e],
