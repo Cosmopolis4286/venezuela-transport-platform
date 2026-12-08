@@ -518,11 +518,70 @@ async function setup() {
   );
 }
 
-/** First time, all in one: prepare, load the sample data and start the API and web. */
+/**
+ * Ask how this development session will be accessed. The choice is temporary: it never edits
+ * .env files and never changes production settings.
+ */
+async function chooseDevelopmentMode() {
+  step('¿Cómo quieres ejecutar VTP?');
+  console.log('  1. Local (solo este PC)');
+  console.log(dim('     API en 127.0.0.1:4000; web en localhost:3000. Recomendada para desarrollo normal.'));
+  console.log('  2. Red local (PC + teléfono por la misma Wi-Fi)');
+  console.log(dim('     API en 0.0.0.0:4000; permite que dispositivos de tu red privada accedan a la API.'));
+  console.log('  3. Móvil · pasajeros (Expo Tunnel + API por Wi-Fi)');
+  console.log(dim('     Expo conecta Metro mediante túnel; el teléfono llega a la API por la IP LAN del PC.'));
+  console.log('  4. Móvil · transportistas (Expo Tunnel + API por Wi-Fi)');
+  console.log(dim('     Igual que pasajeros, pero inicia la app de transportistas.'));
+  console.log('  0. Cancelar');
+  for (;;) {
+    const answer = (await ask('Elige modalidad: ')).trim();
+    if (answer === '0') return null;
+    if (answer === '1') return { type: 'server', host: '127.0.0.1', label: 'Desarrollo local' };
+    if (answer === '2') return { type: 'server', host: '0.0.0.0', label: 'Desarrollo en red local' };
+    if (answer === '3') return { type: 'tunnel', key: 'passenger' };
+    if (answer === '4') return { type: 'tunnel', key: 'transport' };
+    warn('Opción no válida. Escribe 1, 2, 3, 4 o 0.');
+  }
+}
+
+/** Launches the selected mode without persisting host or URL settings. */
+async function launchDevelopmentMode(mode) {
+  if (!mode) return;
+  if (mode.type === 'tunnel') {
+    const app = MOBILE_APPS[mode.key];
+    if (!(await expoLogin(app))) return;
+    await serveMobileTunnel(mode.key);
+    return;
+  }
+  step(mode.label);
+  console.log('  API: http://' + mode.host + ':4000/api/v1');
+  if (mode.host === '0.0.0.0') {
+    console.log(dim('  Usa la IP privada del PC desde el teléfono. Permite Node.js solo en redes privadas si Windows Firewall pregunta.'));
+    console.log(dim('  No expongas esta API en redes Wi-Fi públicas ni directamente a Internet.'));
+  }
+  await serve('API y web', 'dev', WEB_PORTS, 'http://localhost:3000/es', {
+    API_HOST: mode.host,
+    API_PORT: '4000',
+  });
+}
+
+/** First time, all in one: prepare, load samples and launch the selected development mode. */
 async function start() {
+  const mode = await chooseDevelopmentMode();
+  if (!mode) {
+    warn('Inicio cancelado.');
+    return;
+  }
   await setup();
   await seed();
-  await serve('API y web', 'dev', WEB_PORTS, 'http://localhost:3000/es');
+  await launchDevelopmentMode(mode);
+}
+
+/** Starts API + web after asking whether this session is local or reachable from a phone. */
+async function startDevelopment() {
+  const mode = await chooseDevelopmentMode();
+  if (mode) await launchDevelopmentMode(mode);
+  else warn('Inicio cancelado.');
 }
 
 /** Brings the latest code: git pull, install if the lockfile changed, migrations. */
@@ -591,7 +650,7 @@ function watchAndOpen(url) {
 }
 
 /** Long-running servers: they take over the terminal until Ctrl+C. */
-async function serve(label, script, ports, openWhenReady = null) {
+async function serve(label, script, ports, openWhenReady = null, env = {}) {
   await preflight();
   if (needsInstall()) await install();
   await database();
@@ -601,7 +660,7 @@ async function serve(label, script, ports, openWhenReady = null) {
   // The server owns the terminal meanwhile (and Ctrl+C reaches it): release the menu's input.
   releaseInput();
   await new Promise((resolve, reject) => {
-    const child = spawn('pnpm', [script], { cwd: ROOT, stdio: 'inherit', shell: WINDOWS });
+    const child = spawn('pnpm', [script], { cwd: ROOT, stdio: 'inherit', shell: WINDOWS, env: { ...process.env, ...env } });
     const stop = () => child.kill('SIGINT');
     process.once('SIGINT', stop);
     let spawnError;
@@ -1090,8 +1149,8 @@ const OPTIONS = [
   'Arrancar',
   [
     'dev',
-    'API y web (http://localhost:3000)',
-    () => serve('API y web', 'dev', WEB_PORTS, 'http://localhost:3000/es'),
+    'API y web: elegir modalidad local, LAN o móvil',
+    startDevelopment,
   ],
   [
     'passenger',
