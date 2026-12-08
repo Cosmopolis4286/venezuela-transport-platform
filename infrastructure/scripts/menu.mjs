@@ -423,7 +423,9 @@ async function monitor() {
   }
 }
 
-/** Rebuilds the native development client so newly added Expo modules exist in the installed app. */
+/**
+ * Rebuilds the native development client so newly added Expo modules exist in the installed app.
+ */
 async function nativeBuild(key) {
   const app = MOBILE_APPS[key];
   await preflight({ docker: false });
