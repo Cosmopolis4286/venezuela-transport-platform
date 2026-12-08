@@ -1726,3 +1726,21 @@ después.
 **Por qué.** El piloto de Casacoima tendrá pocos viajes por terminal: poder bajar el mínimo o
 ampliar la ventana sin publicar una versión evita que el detector calle o se pase de ruidoso.
 Siguen siendo solo un aviso: no bloquean ni descuentan nada.
+
+## ADR-081: Feed GTFS público de rutas y horarios
+
+**Decisión.** `GET /api/v1/public/gtfs.zip` (público, sin sesión, caché de 1 hora) entrega en
+formato GTFS las paradas, rutas y horarios de las líneas activas, para que Google Maps, Moovit y
+apps parecidas puedan mostrarlos. Sale solo de lo que ya es público (rutas `active` de empresas
+`active`, paradas activas con coordenadas). Cada empresa es una agencia; la zona horaria es
+`America/Caracas`. Los horarios por frecuencia salen en `frequencies.txt`. Taxis y motos usan el
+tipo extendido 1501 (taxi colectivo), porque GTFS no tiene uno propio.
+
+**Sin dependencias nuevas.** El ZIP se escribe a mano (`zip.ts`, sin compresión, con
+`zlib.crc32` de Node): el feed es texto pequeño y no vale la pena una librería más que mantener.
+
+**Compromisos.** Quedan fuera las rutas con una parada sin coordenadas (un viaje GTFS necesita
+todas), las salidas de un solo día publicadas por el conductor con «Voy saliendo» (no son un horario)
+y las tarifas (`fare_attributes` es opcional). El feed no incluye ubicación en vivo ni datos de
+personas. Publicarlo en Google (Transit Partner) o Moovit es un trámite del dueño del producto: este
+cambio solo deja el archivo listo.

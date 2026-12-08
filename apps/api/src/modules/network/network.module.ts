@@ -3,6 +3,8 @@ import { AuditModule } from '../audit/audit.module.js';
 import { FleetModule } from '../fleet/fleet.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
+import { GtfsController } from './gtfs.controller.js';
+import { GtfsService } from './gtfs.service.js';
 import { RoutesController } from './routes.controller.js';
 import { RoutesService } from './routes.service.js';
 import { SearchController } from './search.controller.js';
@@ -31,8 +33,16 @@ import { ZonesService } from './zones.service.js';
     AdminOfficialFaresController,
     RoutesController,
     SearchController,
+    GtfsController,
   ],
-  providers: [StopsService, ZonesService, RoutesService, SearchService, OfficialFaresService],
+  providers: [
+    StopsService,
+    ZonesService,
+    RoutesService,
+    SearchService,
+    OfficialFaresService,
+    GtfsService,
+  ],
   exports: [StopsService],
 })
 export class NetworkModule {}
