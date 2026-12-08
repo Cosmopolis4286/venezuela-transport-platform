@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "build": "nest build",
-    "dev": "node ../../infrastructure/scripts/api-lan.mjs",
+    "dev": "nest start --watch --preserveWatchOutput",
     "start": "node --enable-source-maps dist/main.js",
     "start:debug": "nest start --debug --watch",
     "lint": "eslint .",
