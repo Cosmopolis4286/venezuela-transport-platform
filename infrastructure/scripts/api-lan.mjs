@@ -4,16 +4,22 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WINDOWS = process.platform === 'win32';
-const child = spawn('pnpm', ['--filter', '@vtp/api', 'dev'], {
-  cwd: ROOT,
-  stdio: 'inherit',
-  shell: WINDOWS,
-  env: {
-    ...process.env,
-    API_HOST: '0.0.0.0',
-    API_PORT: process.env.API_PORT || '4000',
+const child = spawn(
+  'pnpm',
+  ['--filter', '@vtp/api', 'exec', 'nest', 'start', '--watch', '--preserveWatchOutput'],
+  {
+    cwd: ROOT,
+    stdio: 'inherit',
+    shell: WINDOWS,
+    env: {
+      ...process.env,
+      // Development defaults to LAN access for physical-device testing.
+      // Set API_HOST=127.0.0.1 explicitly to restrict access to this computer.
+      API_HOST: process.env.API_HOST || '0.0.0.0',
+      API_PORT: process.env.API_PORT || '4000',
+    },
   },
-});
+);
 
 let stopping = false;
 function stop(signal = 'SIGINT') {
