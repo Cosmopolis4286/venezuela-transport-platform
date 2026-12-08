@@ -43,6 +43,11 @@ inicial de importación puede impedir que Expo Router evalúe correctamente los 
 
 ## Conectar un teléfono físico
 
+Para iniciar solo la API escuchando en la red local, ejecuta `pnpm dev:api:lan`. El comando
+establece `API_HOST=0.0.0.0` y `API_PORT=4000` solo para ese proceso; no modifica los archivos
+`.env` ni deja el servidor expuesto después de detenerlo. Para iniciar Metro y la API juntos,
+usa las opciones de pasajeros/transportistas del menú.
+
 Las opciones **App de pasajeros (Metro por túnel + API por Wi-Fi)** y
 **App de transportistas (Metro por túnel + API por Wi-Fi)** hacen dos cosas: Expo Tunnel publica
 Metro para cargar el bundle JavaScript, mientras que la API se inicia escuchando en
