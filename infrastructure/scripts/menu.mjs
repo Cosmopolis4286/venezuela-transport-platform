@@ -22,11 +22,12 @@ import {
 import { createServer } from 'node:net';
 import { delimiter, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { freemem, totalmem } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WINDOWS = process.platform === 'win32';
-const API_HEALTH = 'http://localhost:4000/api/v1/health';
+const API_HEALTH = 'http://127.0.0.1:4000/api/v1/health';
 const color = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code) => (text) => (color ? `\x1b[${code}m${text}\x1b[0m` : text);
 const bold = paint(1);
@@ -352,14 +353,82 @@ function portFree(port) {
   });
 }
 
-async function apiUp() {
+
+async function monitor() {
+  let active = true;
+  const stop = () => { active = false; };
+  process.once('SIGINT', stop);
   try {
-    const res = await fetch(API_HEALTH, { signal: AbortSignal.timeout(2000) });
-    return res.ok;
-  } catch {
-    return false;
+    while (active) {
+      const started = Date.now();
+      let apiLabel = 'sin respuesta';
+      try {
+        const response = await fetch(API_HEALTH, { signal: AbortSignal.timeout(2500) });
+        apiLabel = \`HTTP \${response.status} · \${Date.now() - started} ms\`;
+      } catch (error) {
+        apiLabel = error.name === 'TimeoutError' ? 'timeout (>2.5 s)' : 'apagada / no accesible';
+      }
+      const [webBusy, passengerBusy, transportBusy] = await Promise.all(
+        [3000, 8081, 8082].map(async (port) => !(await portFree(port))),
+      );
+      const memoryTotal = totalmem();
+      const memoryUsed = memoryTotal - freemem();
+      const gb = (bytes) => \`\${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB\`;
+      const docker = output('docker', [
+        'stats', '--no-stream',
+        '--format', '{{.Name}} | CPU {{.CPUPerc}} | RAM {{.MemUsage}} ({{.MemPerc}})',
+      ]);
+      if (process.stdout.isTTY) process.stdout.write('\x1Bc');
+      step('Métricas locales en tiempo real · actualización cada 2 s');
+      console.log(\`API       \${apiLabel}\`);
+      console.log(\`Web       \${webBusy ? 'activa :3000' : 'apagada :3000'}\`);
+      console.log(\`Pasajeros \${passengerBusy ? 'activo :8081' : 'apagada :8081'}\`);
+      console.log(\`Transp.   \${transportBusy ? 'activo :8082' : 'apagada :8082'}\`);
+      console.log(\`RAM host  \${gb(memoryUsed)} / \${gb(memoryTotal)} (\${((memoryUsed / memoryTotal) * 100).toFixed(1)} %)\`);
+      console.log('Docker');
+      console.log(docker || '  Sin contenedores activos o Docker no disponible');
+      console.log(dim('\nCtrl+C para volver al menú.'));
+      await sleep(2000);
+    }
+  } finally {
+    process.removeListener('SIGINT', stop);
+    console.log('\nMonitor detenido.');
   }
 }
+
+/** Rebuilds the native development client so newly added Expo modules exist in the installed app. */
+async function nativeBuild(key) {
+  const app = MOBILE_APPS[key];
+  await preflight({ docker: false });
+  if (needsInstall()) await install();
+  step(\`Reconstruyendo el cliente nativo de la \${app.title} (Android)\`);
+  console.log(dim('  Requiere Android SDK/Android Studio y un dispositivo o emulador conectado.'));
+  releaseInput();
+  if (!run('pnpm', ['--filter', \`@vtp/\${key}-mobile\`, 'exec', 'expo', 'run:android'])) {
+    throw new StepError(
+      'No se pudo compilar/instalar el cliente nativo.',
+      'Revisa Android SDK, adb y la salida de Gradle. Después vuelve a iniciar la app desde el menú.',
+    );
+  }
+  ok('Cliente nativo actualizado. ExpoCrypto y los demás módulos nativos ya pueden cargarse.');
+}
+
+/** Aligns Expo SDK dependencies using the versions declared by the installed Expo SDK. */
+async function expoFix() {
+  await preflight({ docker: false });
+  if (needsInstall()) await install();
+  for (const app of Object.values(MOBILE_APPS)) {
+    step(\`Alineando dependencias Expo: \${app.title}\`);
+    if (!run('pnpm', ['exec', 'expo', 'install', '--fix'], { cwd: join(ROOT, app.dir) })) {
+      throw new StepError(
+        \`No se pudieron alinear las dependencias de \${app.title}.\`,
+        'Revisa la conexión y los cambios de package.json/pnpm-lock.yaml antes de continuar.',
+      );
+    }
+  }
+  ok('Versiones alineadas. Revisa package.json y pnpm-lock.yaml y reinicia Metro con caché limpia.');
+}
+
 
 async function preflight({ docker = true } = {}) {
   step('Revisando lo necesario');
@@ -820,7 +889,7 @@ function releaseInput() {
 }
 function ask(question) {
   if (!rl) {
-    rl = createInterface({ input: process.stdin, terminal: process.stdin.isTTY });
+    rl = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY), crlfDelay: Infinity });
     rl.on('line', (line) => (waiting.length ? waiting.shift()(line) : lines.push(line)));
     rl.on('close', () => {
       rl = undefined;
@@ -911,6 +980,10 @@ const OPTIONS = [
   ['expo-check', 'Revisar las versiones de Expo de las apps', expoCheck],
   'Revisar y reparar',
   ['status', 'Ver el estado (Node, Docker, base de datos, servidores)', status],
+  ['monitor', 'Métricas en tiempo real (API, puertos, RAM y Docker)', monitor],
+  ['native-passenger', 'Reconstruir cliente nativo Android de pasajeros (ExpoCrypto)', () => nativeBuild('passenger')],
+  ['native-transport', 'Reconstruir cliente nativo Android de transportistas (ExpoCrypto)', () => nativeBuild('transport')],
+  ['expo-fix', 'Alinear dependencias de Expo en ambas apps (expo install --fix)', expoFix],
   ['check', 'Verificar el código (pnpm check)', check],
   ['e2e', 'Pruebas e2e de la API', e2e],
   ['repair', 'Reparar (borrar cachés y reinstalar)', repair],
