@@ -46,7 +46,8 @@
     "db:check": "pnpm --filter @vtp/api db:check",
     "db:migrate": "turbo run db:migrate --filter=@vtp/api",
     "db:generate": "pnpm --filter @vtp/api db:generate",
-    "platform:grant": "pnpm --filter @vtp/api platform:grant"
+    "platform:grant": "pnpm --filter @vtp/api platform:grant",
+    "dev:api:lan": "node infrastructure/scripts/api-lan.mjs"
   },
   "devDependencies": {
     "prettier": "3.9.10",
