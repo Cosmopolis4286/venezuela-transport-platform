@@ -525,11 +525,17 @@ async function setup() {
 async function chooseDevelopmentMode() {
   step('¿Cómo quieres ejecutar VTP?');
   console.log('  1. Local (solo este PC)');
-  console.log(dim('     API en 127.0.0.1:4000; web en localhost:3000. Recomendada para desarrollo normal.'));
+  console.log(
+    dim('     API en 127.0.0.1:4000; web en localhost:3000. Recomendada para desarrollo normal.'),
+  );
   console.log('  2. Red local (PC + teléfono por la misma Wi-Fi)');
-  console.log(dim('     API en 0.0.0.0:4000; permite que dispositivos de tu red privada accedan a la API.'));
+  console.log(
+    dim('     API en 0.0.0.0:4000; permite que dispositivos de tu red privada accedan a la API.'),
+  );
   console.log('  3. Móvil · pasajeros (Expo Tunnel + API por Wi-Fi)');
-  console.log(dim('     Expo conecta Metro mediante túnel; el teléfono llega a la API por la IP LAN del PC.'));
+  console.log(
+    dim('     Expo conecta Metro mediante túnel; el teléfono llega a la API por la IP LAN del PC.'),
+  );
   console.log('  4. Móvil · transportistas (Expo Tunnel + API por Wi-Fi)');
   console.log(dim('     Igual que pasajeros, pero inicia la app de transportistas.'));
   console.log('  0. Cancelar');
@@ -556,8 +562,12 @@ async function launchDevelopmentMode(mode) {
   step(mode.label);
   console.log('  API: http://' + mode.host + ':4000/api/v1');
   if (mode.host === '0.0.0.0') {
-    console.log(dim('  Usa la IP privada del PC desde el teléfono. Permite Node.js solo en redes privadas si Windows Firewall pregunta.'));
-    console.log(dim('  No expongas esta API en redes Wi-Fi públicas ni directamente a Internet.'));
+    console.log(
+      dim('  Usa la IP privada del PC desde el teléfono. Permite Node.js solo en redes privadas si Windows Firewall pregunta.'),
+    );
+    console.log(
+      dim('  No expongas esta API en redes Wi-Fi públicas ni directamente a Internet.'),
+    );
   }
   await serve('API y web', 'dev', WEB_PORTS, 'http://localhost:3000/es', {
     API_HOST: mode.host,
@@ -660,7 +670,12 @@ async function serve(label, script, ports, openWhenReady = null, env = {}) {
   // The server owns the terminal meanwhile (and Ctrl+C reaches it): release the menu's input.
   releaseInput();
   await new Promise((resolve, reject) => {
-    const child = spawn('pnpm', [script], { cwd: ROOT, stdio: 'inherit', shell: WINDOWS, env: { ...process.env, ...env } });
+    const child = spawn('pnpm', [script], {
+      cwd: ROOT,
+      stdio: 'inherit',
+      shell: WINDOWS,
+      env: { ...process.env, ...env },
+    });
     const stop = () => child.kill('SIGINT');
     process.once('SIGINT', stop);
     let spawnError;
