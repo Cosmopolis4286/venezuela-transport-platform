@@ -1,4 +1,11 @@
-import { BLOCK_REASON_MAX, BLOCK_REASON_MIN, type AdminAccount } from '@vtp/shared-types';
+import {
+  BLOCK_REASON_MAX,
+  BLOCK_REASON_MIN,
+  GUEST_BURST_HOURS,
+  GUEST_BURST_THRESHOLD,
+  type AdminAccount,
+  type GuestBurst,
+} from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -7,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { formatDate } from '@/lib/labels';
+import { formatDate, formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { blockAccount, unblockAccount } from './actions';
@@ -30,11 +37,12 @@ async function Accounts({
   await requirePlatformPermission('accounts.block');
   const query = await searchParams;
   const q = typeof query.q === 'string' ? query.q.trim() : '';
-  const [found, blocked] = await Promise.all([
+  const [found, blocked, bursts] = await Promise.all([
     q.length >= 3
       ? apiFetch<AdminAccount[]>(`/admin/accounts?q=${encodeURIComponent(q)}`)
       : Promise.resolve([] as AdminAccount[]),
     apiFetch<AdminAccount[]>('/admin/accounts/blocked'),
+    apiFetch<GuestBurst[]>('/admin/accounts/bursts'),
   ]);
 
   return (
@@ -52,6 +60,28 @@ async function Accounts({
           auditoría con tu nombre y el motivo.
         </p>
       </div>
+      {bursts.length > 0 ? (
+        <Card>
+          <CardTitle>Muchos invitados desde una misma red</CardTitle>
+          <CardDescription>
+            {GUEST_BURST_THRESHOLD} invitados nuevos o más en {GUEST_BURST_HOURS} horas desde la
+            misma dirección. Es solo un aviso: muchos teléfonos comparten una dirección (datos
+            móviles, wifi de un terminal), así que no se bloquea a nadie. Si ves pedidos falsos,
+            busca abajo uno de los ids y bloquea esa cuenta.
+          </CardDescription>
+          {bursts.map((burst) => (
+            <div key={burst.ip} className="flex flex-col gap-1 text-sm">
+              <p>
+                <span className="font-medium">{burst.ip}</span>: {burst.guests} invitados, del{' '}
+                {formatDateTime(burst.firstAt)} al {formatDateTime(burst.lastAt)}
+              </p>
+              <p className="break-all text-muted-foreground">
+                Últimos: {burst.recentGuestIds.join(' · ')}
+              </p>
+            </div>
+          ))}
+        </Card>
+      ) : null}
       <Card>
         <form className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm">

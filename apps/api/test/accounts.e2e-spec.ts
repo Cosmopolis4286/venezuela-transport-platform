@@ -221,6 +221,20 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
     expect((await get('/api/v1/admin/taxi/low-fares', finance.auth).expect(200)).body).toEqual(
       expect.any(Array),
     );
+    // Many guests from one address are flagged to staff, not blocked.
+    await get('/api/v1/admin/accounts/bursts', nobody.auth).expect(403);
+    for (let i = 0; i < 30; i++) {
+      await http()
+        .post('/api/v1/auth/guest')
+        .send({ client: 'passenger', acceptTerms: true })
+        .expect(201);
+    }
+    const bursts = (await get('/api/v1/admin/accounts/bursts', support.auth).expect(200)).body as {
+      guests: number;
+      recentGuestIds: string[];
+    }[];
+    expect(bursts.length).toBeGreaterThan(0);
+    expect(bursts[0]!.guests).toBeGreaterThanOrEqual(30);
     // Thresholds: finance edits them within limits, and the change is audited.
     const settings = { ratioPercent: 40, minRides: 8, windowDays: 14 };
     await put('/api/v1/admin/taxi/low-fares/settings', support.auth).send(settings).expect(403);

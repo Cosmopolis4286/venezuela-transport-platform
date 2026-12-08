@@ -1744,3 +1744,19 @@ todas), las salidas de un solo día publicadas por el conductor con «Voy salien
 y las tarifas (`fare_attributes` es opcional). El feed no incluye ubicación en vivo ni datos de
 personas. Publicarlo en Google (Transit Partner) o Moovit es un trámite del dueño del producto: este
 cambio solo deja el archivo listo.
+
+## ADR-082: Aviso de muchos invitados desde una misma IP (sin bloquear)
+
+**Decisión.** El administrador y soporte ven en `/admin/accounts` un aviso cuando **30 invitados o
+más** se crearon en las últimas 24 horas desde la misma dirección IP
+(`GET /admin/accounts/bursts`, permiso `accounts.block`). Sale del registro de auditoría
+(`auth.guest` guarda la IP): no hay tabla nueva. El aviso muestra la IP, cuántos, desde cuándo y los
+5 ids más recientes para buscarlos y bloquearlos con ADR-078.
+
+**Por qué no es un tope.** Con datos móviles (CGNAT) y wifi compartida, muchas personas reales
+salen por la misma IP; un tope las dejaría sin servicio y a quien abusa le basta cambiar de red.
+Avisar no perjudica a nadie y dice si el abuso existe. Los invitados de WhatsApp no tienen IP (se
+identifican por el teléfono) y no entran.
+
+**Compromisos.** La IP es un dato personal: solo la ve quien tiene `accounts.block` y se borra con la
+retención de la auditoría. El umbral (30) y la ventana (24 h) son constantes en `shared-types`.
