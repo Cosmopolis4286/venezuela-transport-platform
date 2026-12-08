@@ -150,6 +150,12 @@ describe.runIf(expectDatabase)('Taxi by WhatsApp (e2e)', () => {
           .send({ plate: 'TX301AA' })
           .expect(201)
       ).body as FleetVehicle;
+      // A vehicle takes rides only with an RCV policy on record.
+      await http()
+        .put(`${url}/vehicles/${moto.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({ number: 'RCV-1', expiresOn: '2035-01-01' })
+        .expect(200);
 
       // --- Staff take the order written on WhatsApp. Its own phone per run: the same phone is
       // the same guest passenger, with one open ride at a time.

@@ -13,6 +13,13 @@ pull request.
 
 ### Seguridad
 
+- **Auditoría del piloto de taxis y motos** (`docs/analisis/auditoria-piloto-taxis-motos-2026-12.md`):
+  un vehículo sin póliza RCV registrada ya no toma viajes de taxi ni moto (antes solo se bloqueaba
+  la vencida); «Mi ruta de siempre» se borra al cerrar sesión, borrar la cuenta o entrar otra
+  cuenta; borrar la cuenta elimina también el nivel del conductor.
+
+### Seguridad
+
 - **Pagos manuales y deudas**: un mismo número de operación ya no sirve para dos pagos (reportes de
   pago y de deuda de conductores), y quien verifica pagos no puede confirmar uno hecho por sí mismo
   (`OPERATION_NUMBER_USED`, `CANNOT_VERIFY_OWN_PAYMENT`).

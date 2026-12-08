@@ -38,3 +38,15 @@ export function saveRecentRoute(route: RecentRoute): void {
     // Kept in memory; written again with the next search.
   }
 }
+
+/** Forgets the saved routes: the next person on this phone must not see where the last one went. */
+export function clearRecentRoutes(): void {
+  cache = [];
+  listeners.forEach((notify) => notify());
+  try {
+    const f = file();
+    if (f.exists) f.delete();
+  } catch {
+    // Nothing to delete.
+  }
+}

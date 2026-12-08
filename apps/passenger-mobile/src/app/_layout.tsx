@@ -13,6 +13,7 @@ import { useT } from '@/i18n/use-t';
 import { api } from '@/lib/api';
 import { SavedTicketsView } from '@/components/saved-tickets-view';
 import { BookingDraftProvider } from '@/lib/booking-draft';
+import { clearRecentRoutes } from '@/lib/recent-routes-store';
 import { clearSavedTickets, useKeepTicketsSaved, useSavedTickets } from '@/lib/saved-tickets-store';
 import { SearchProvider } from '@/lib/search-context';
 
@@ -49,7 +50,10 @@ function RootNavigator() {
       (was === 'signedIn' || was === 'unavailable');
     // Another account on this phone never sees the previous one's tickets.
     const otherAccount = userId !== null && saved.userId !== null && saved.userId !== userId;
-    if (signedOutOnPurpose || otherAccount) clearSavedTickets();
+    if (signedOutOnPurpose || otherAccount) {
+      clearSavedTickets();
+      clearRecentRoutes();
+    }
   }, [state, userId, saved.userId]);
 
   if (state.status === 'loading') return <SplashScreen />;
