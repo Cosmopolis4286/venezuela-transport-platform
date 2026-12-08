@@ -9,6 +9,7 @@ import { SettlementsModule } from '../settlements/settlements.module.js';
 import { TripPacksModule } from '../trip-packs/trip-packs.module.js';
 import {
   AdminDriverQualityController,
+  AdminLowFaresController,
   AdminSafetyController,
   AdminTaxiController,
   TaxiController,
@@ -18,6 +19,7 @@ import {
   TaxiTrackingController,
 } from './taxi.controller.js';
 import { DriverQualityService } from './driver-quality.service.js';
+import { LowFaresService } from './low-fares.service.js';
 import { TaxiService } from './taxi.service.js';
 
 /** Taxis to and from the terminals: requests, taking them, and the ride's lifecycle. */
@@ -41,8 +43,9 @@ import { TaxiService } from './taxi.service.js';
     TaxiSharedController,
     AdminSafetyController,
     AdminDriverQualityController,
+    AdminLowFaresController,
   ],
-  providers: [TaxiService, DriverQualityService],
+  providers: [TaxiService, DriverQualityService, LowFaresService],
   exports: [TaxiService],
 })
 export class TaxiModule {}

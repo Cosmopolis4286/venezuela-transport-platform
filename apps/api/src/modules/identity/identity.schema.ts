@@ -61,6 +61,9 @@ export const users = pgTable(
      * the session lives on the phone and the company gives a new code if it is lost.
      */
     codeOnly: boolean().notNull().default(false),
+    /** When and why staff blocked the account (`status = suspended`, ADR-078); null otherwise. */
+    blockedAt: timestamp({ withTimezone: true }),
+    blockedReason: text(),
     ...timestamps,
   },
   (t) => [

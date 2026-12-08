@@ -1,0 +1,66 @@
+/**
+ * Blocking accounts (ADR-078): staff find an account and block it with a reason when it abuses the
+ * service (false ride requests, insults). A blocked account cannot sign in, ask for rides or buy.
+ */
+
+export const BLOCK_REASON_MIN = 5;
+export const BLOCK_REASON_MAX = 300;
+
+/** `GET /api/v1/admin/accounts?q=`: one account, as support needs to see it. */
+export interface AdminAccount {
+  userId: string;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  /** A guest of the passenger app or of WhatsApp: no e-mail and no password (ADR-034). */
+  guest: boolean;
+  /** Platform staff are never blocked from here. */
+  staff: boolean;
+  status: 'active' | 'suspended' | 'deleted';
+  createdAt: string;
+  blockedAt: string | null;
+  blockedReason: string | null;
+  /** Taxi and moto rides asked for: all, and those nobody took (they expired). */
+  rides: { total: number; unanswered: number };
+}
+
+/** `POST /api/v1/admin/accounts/:userId/block` */
+export interface BlockAccountRequest {
+  reason: string;
+}
+
+/**
+ * A taxi or moto of an active line that cannot take rides: no RCV policy on record, or it expired
+ * (ADR-072). `GET /api/v1/admin/vehicles/rcv-gaps`.
+ */
+export interface RcvGap {
+  organization: { id: string; name: string; phone: string | null; operatedByPlatform: boolean };
+  vehicle: { id: string; plate: string; label: string | null };
+  status: 'missing' | 'expired';
+  /** Last valid day of the expired policy. */
+  expiredOn: string | null;
+}
+
+/**
+ * A finished terminal ride whose fare is far below what that terminal usually costs. The driver
+ * quotes the fare of terminal rides and collects it in cash, so quoting less is a way to pay less
+ * commission (ADR-079). `GET /api/v1/admin/taxi/low-fares`.
+ */
+export const LOW_FARE_WINDOW_DAYS = 30;
+/** Flagged below this share of the terminal's median fare, in the same currency. */
+export const LOW_FARE_RATIO = 0.5;
+/** A terminal needs at least this many finished rides in the window to have a median. */
+export const LOW_FARE_MIN_RIDES = 5;
+
+export interface LowFareRide {
+  rideId: string;
+  completedAt: string;
+  terminal: string | null;
+  line: string | null;
+  driver: { userId: string; name: string | null };
+  fare: { amount: string; currency: string };
+  /** What the terminal's finished rides usually cost in that currency, and how many there were. */
+  median: { amount: string; rides: number };
+  /** Flagged rides of this driver in the window: repeated ones are the signal. */
+  driverFlagged: number;
+}

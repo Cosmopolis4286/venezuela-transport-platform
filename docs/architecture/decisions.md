@@ -1664,3 +1664,52 @@ al conductor sin reserva (ventas en efectivo, ADR-033).
 `payOnBoarding` en la reserva dice si falta cobrar. Si una empresa nunca valida boletos, no se
 registra ganancia ni comisión: esto se vigila con las ausencias y el cruce de manifiestos.
 **Pendiente:** liberar el puesto automáticamente si el pasajero no confirma (no incluido).
+
+## ADR-078: Bloquear cuentas, y ver qué vehículos no pueden tomar viajes por falta de póliza
+
+**Decisión.** Hasta ahora no había forma de apartar a un pasajero (o invitado) que pide viajes
+falsos o insulta a los conductores. El personal con el permiso `accounts.block` (administradores y
+soporte) busca la cuenta en `/admin/accounts` por correo, teléfono, nombre o id y la **bloquea con
+un motivo**. Para un pasajero sin cuenta (invitado de la app o de WhatsApp) se encuentra por el
+teléfono que escribió en un viaje o por su número de WhatsApp. Bloquear usa lo que ya existía: el
+usuario pasa a `status = suspended` (con `blocked_at` y `blocked_reason`, migración `0070`), y la
+autenticación, el inicio de sesión y la renovación ya rechazan ese estado. Además se cierran sus
+sesiones y avisos, el conductor queda fuera de línea y se retiran los pedidos de taxi que nadie
+tomó. Un viaje ya aceptado sigue su curso. `TaxiService.request` rechaza cuentas no activas con
+`ACCOUNT_BLOCKED`, porque WhatsApp y el personal reutilizan al mismo invitado por teléfono y esa
+vía no pasa por la autenticación. No se puede bloquear a personal de la plataforma, a uno mismo ni
+una cuenta borrada. Al iniciar sesión, una cuenta bloqueada recibe `ACCOUNT_BLOCKED` con un texto
+claro. Cada bloqueo y desbloqueo queda en la auditoría con quién, a quién y el motivo.
+
+En la misma línea, `GET /admin/vehicles/rcv-gaps` (permiso `organizations.view`, página
+`/admin/rcv`) lista los vehículos activos de líneas de taxi y moto sin póliza RCV registrada o
+vencida, que desde la auditoría del piloto no pueden tomar viajes (ADR-072). El portal de la línea
+marca esos vehículos y el mensaje al conductor explica qué hacer.
+
+**Por qué.** Sin bloqueo, la única defensa contra pedidos falsos era esperar a que vencieran. La
+suspensión ya estaba cableada en la autenticación: lo que faltaba era la acción, el motivo, el
+corte de sesiones y la pantalla. La lista de pólizas evita que el piloto abra con carros que nadie
+sabe que están bloqueados.
+
+**Compromisos.** Un bloqueo no impide que la persona cree otro invitado en otro teléfono; sube el
+costo de abusar, no lo elimina. Los datos de contacto que se muestran al buscar solo los ve quien
+tiene el permiso. El motivo es texto libre y puede nombrar a una persona: se conserva mientras la
+cuenta esté bloqueada y se borra al desbloquear (queda en la auditoría).
+
+## ADR-079: Tarifas bajas sospechosas en viajes de terminal
+
+**Decisión.** En los viajes de terminal el conductor cotiza el precio y lo cobra en efectivo, de
+modo que podría declarar menos para pagar menos comisión. No se limita el precio (el mercado y las
+calificaciones lo regulan y una tarifa mínima fija no sirve entre bolívares y dólares); se
+**detecta**. `GET /admin/taxi/low-fares` (permiso `finance.manage`, página `/admin/low-fares`)
+lista los viajes de terminal terminados en los últimos 30 días cuyo precio es menor a la mitad de
+la mediana de su terminal y moneda, si ese terminal tiene al menos 5 viajes, con cuántas veces
+aparece el mismo conductor. Los viajes por tramo tienen tarifa fija y no entran. El cálculo es una
+función pura (`low-fares.ts`) con pruebas.
+
+**Por qué.** Es lo más simple que sirve a una sola persona: ve a quién llamar sin bloquear precios
+legítimos (un descuento a un conocido) ni depender de que el conductor sea honesto.
+
+**Compromisos.** Solo avisa; no sanciona ni bloquea. Un terminal nuevo, con pocos viajes, no tiene
+mediana. Los umbrales (50 %, 5 viajes, 30 días) son constantes en shared-types, no configurables
+todavía. Para el piloto se recomienda usar tarifas fijas por tramo.

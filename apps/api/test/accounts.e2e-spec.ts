@@ -1,0 +1,224 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import type { AdminAccount, AuthResponse, PlatformRole } from '@vtp/shared-types';
+import { and, eq } from 'drizzle-orm';
+import request from 'supertest';
+import { DatabaseService } from '../src/database/database.service.js';
+import { auditEvents } from '../src/modules/audit/audit.schema.js';
+import { users } from '../src/modules/identity/identity.schema.js';
+import { TaxiService } from '../src/modules/taxi/taxi.service.js';
+
+const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
+const PASSWORD = 'una frase larga de prueba';
+
+/** Staff block and unblock accounts that abuse the service (ADR-078). */
+describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
+  let app: NestExpressApplication;
+  const http = () => request(app.getHttpServer());
+  const run = randomUUID().slice(0, 8);
+
+  beforeAll(async () => {
+    process.env.AUTH_RATE_LIMIT_MAX = '1000';
+    process.env.RATE_LIMIT_MAX = '10000';
+    const { AppModule } = await import('../src/app.module.js');
+    const { configureApp } = await import('../src/app.setup.js');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const person = async (label: string, platformRole?: PlatformRole) => {
+    const email = `blocked-${label}-${run}@example.com`;
+    const res = (
+      await http()
+        .post('/api/v1/auth/register')
+        .send({
+          email,
+          password: PASSWORD,
+          firstName: 'Persona',
+          lastName: label,
+          client: 'web',
+          acceptTerms: true,
+        })
+        .expect(201)
+    ).body as AuthResponse;
+    if (platformRole) {
+      await app
+        .get(DatabaseService)
+        .db.update(users)
+        .set({ platformRole })
+        .where(eq(users.id, res.user.id));
+    }
+    return { email, auth: `Bearer ${res.tokens.accessToken}`, user: res.user };
+  };
+  const reasonOf = (res: { body: { error?: { reason?: string } } }) => res.body.error?.reason;
+
+  it('finds an account, blocks it and unblocks it, leaving a trail', async () => {
+    const admin = await person('admin', 'admin');
+    const support = await person('support', 'support');
+    const reviewer = await person('reviewer', 'reviewer');
+    const abuser = await person('abuser');
+    const search = (q: string, auth = support.auth) =>
+      http().get('/api/v1/admin/accounts').query({ q }).set('Authorization', auth);
+
+    // --- Only the roles with the permission; short searches find nothing.
+    await search(abuser.email, reviewer.auth).expect(403);
+    await search(abuser.email, abuser.auth).expect(403);
+    expect((await search('ab').expect(200)).body).toEqual([]);
+    const found = (await search(abuser.email).expect(200)).body as AdminAccount[];
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      userId: abuser.user.id,
+      email: abuser.email,
+      guest: false,
+      staff: false,
+      status: 'active',
+      blockedAt: null,
+      rides: { total: 0, unanswered: 0 },
+    });
+    // By part of the name too.
+    const byName = (await search(`Persona abuser`).expect(200)).body as AdminAccount[];
+    expect(byName.map((a) => a.userId)).toContain(abuser.user.id);
+
+    // --- Cannot block staff, oneself or a made-up account; a reason is required.
+    const block = (userId: string, body: object, auth = support.auth) =>
+      http().post(`/api/v1/admin/accounts/${userId}/block`).set('Authorization', auth).send(body);
+    expect(reasonOf(await block(admin.user.id, { reason: 'Pedidos falsos' }).expect(409))).toBe(
+      'ACCOUNT_NOT_BLOCKABLE',
+    );
+    expect(reasonOf(await block(support.user.id, { reason: 'Pedidos falsos' }).expect(409))).toBe(
+      'ACCOUNT_NOT_BLOCKABLE',
+    );
+    await block(randomUUID(), { reason: 'Pedidos falsos' }).expect(404);
+    await block(abuser.user.id, { reason: 'no' }).expect(400);
+    await block(abuser.user.id, {}).expect(400);
+    await block(abuser.user.id, { reason: 'Pedidos falsos' }, reviewer.auth).expect(403);
+
+    // --- Blocking closes the sessions and refuses the sign-in with its own reason.
+    await http().get('/api/v1/me').set('Authorization', abuser.auth).expect(200);
+    const blocked = (
+      await block(abuser.user.id, { reason: '  Pide viajes falsos a los conductores  ' }).expect(
+        200,
+      )
+    ).body as AdminAccount;
+    expect(blocked).toMatchObject({
+      status: 'suspended',
+      blockedReason: 'Pide viajes falsos a los conductores',
+      blockedAt: expect.any(String),
+    });
+    await http().get('/api/v1/me').set('Authorization', abuser.auth).expect(401);
+    const login = await http()
+      .post('/api/v1/auth/login')
+      .send({ email: abuser.email, password: PASSWORD, client: 'web' })
+      .expect(403);
+    expect(reasonOf(login)).toBe('ACCOUNT_BLOCKED');
+    const list = (
+      await http()
+        .get('/api/v1/admin/accounts/blocked')
+        .set('Authorization', support.auth)
+        .expect(200)
+    ).body as AdminAccount[];
+    expect(list.map((a) => a.userId)).toContain(abuser.user.id);
+
+    // --- Any channel refuses a blocked passenger: WhatsApp and staff reuse the guest row.
+    const [row] = await app
+      .get(DatabaseService)
+      .db.select()
+      .from(users)
+      .where(eq(users.id, abuser.user.id));
+    await expect(
+      app.get(TaxiService).request(
+        { user: row! },
+        {
+          kind: 'stretch',
+          fromStopId: randomUUID(),
+          toStopId: randomUUID(),
+          mode: 'motorcycle',
+          address: 'Calle 1 con 2',
+          passengers: 1,
+        },
+        { ip: null, userAgent: null } as never,
+      ),
+    ).rejects.toMatchObject({ reason: 'ACCOUNT_BLOCKED' });
+
+    // --- Audit trail of both steps, with who and why.
+    const db = app.get(DatabaseService).db;
+    const [event] = await db
+      .select()
+      .from(auditEvents)
+      .where(
+        and(eq(auditEvents.action, 'account.blocked'), eq(auditEvents.targetId, abuser.user.id)),
+      );
+    expect(event).toMatchObject({
+      actorUserId: support.user.id,
+      metadata: { reason: 'Pide viajes falsos a los conductores', withdrawnRequests: 0 },
+    });
+
+    // --- Unblocking lets the person in again, with a new sign-in.
+    const unblocked = (
+      await http()
+        .post(`/api/v1/admin/accounts/${abuser.user.id}/unblock`)
+        .set('Authorization', support.auth)
+        .expect(200)
+    ).body as AdminAccount;
+    expect(unblocked).toMatchObject({ status: 'active', blockedAt: null, blockedReason: null });
+    await http()
+      .post('/api/v1/auth/login')
+      .send({ email: abuser.email, password: PASSWORD, client: 'web' })
+      .expect(200);
+    const [unblockEvent] = await db
+      .select()
+      .from(auditEvents)
+      .where(
+        and(eq(auditEvents.action, 'account.unblocked'), eq(auditEvents.targetId, abuser.user.id)),
+      );
+    expect(unblockEvent).toBeDefined();
+  });
+
+  it('blocks a guest of the app, found by id', async () => {
+    const support = await person('guest-support', 'support');
+    const guest = (
+      await http()
+        .post('/api/v1/auth/guest')
+        .send({ client: 'passenger', acceptTerms: true })
+        .expect(201)
+    ).body as AuthResponse;
+    const auth = `Bearer ${guest.tokens.accessToken}`;
+    const found = (
+      await http()
+        .get('/api/v1/admin/accounts')
+        .query({ q: guest.user.id })
+        .set('Authorization', support.auth)
+        .expect(200)
+    ).body as AdminAccount[];
+    expect(found[0]).toMatchObject({ userId: guest.user.id, guest: true });
+    await http()
+      .post(`/api/v1/admin/accounts/${guest.user.id}/block`)
+      .set('Authorization', support.auth)
+      .send({ reason: `Insultos ${randomInt(100, 999)}` })
+      .expect(200);
+    await http().get('/api/v1/me').set('Authorization', auth).expect(401);
+  });
+  it('keeps the pilot reports (RCV gaps, low fares) for the roles that need them', async () => {
+    const finance = await person('finance', 'finance');
+    const support = await person('reports-support', 'support');
+    const nobody = await person('nobody');
+    const get = (path: string, auth: string) => http().get(path).set('Authorization', auth);
+    await get('/api/v1/admin/vehicles/rcv-gaps', nobody.auth).expect(403);
+    expect(
+      Array.isArray((await get('/api/v1/admin/vehicles/rcv-gaps', support.auth).expect(200)).body),
+    ).toBe(true);
+    // Fares are money: finance and admins only.
+    await get('/api/v1/admin/taxi/low-fares', support.auth).expect(403);
+    await get('/api/v1/admin/taxi/low-fares', nobody.auth).expect(403);
+    expect((await get('/api/v1/admin/taxi/low-fares', finance.auth).expect(200)).body).toEqual(
+      expect.any(Array),
+    );
+  });
+});

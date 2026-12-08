@@ -166,6 +166,8 @@ export const PLATFORM_PERMISSIONS = [
   'reviews.moderate',
   /** Choose which required documents can be waived for a limited time, and for how long (ADR-072). */
   'kyc.configure',
+  /** Find an account and block or unblock it, with a reason (ADR-078). */
+  'accounts.block',
 ] as const;
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
 
@@ -196,6 +198,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
     'taxi.assist',
     'safety.manage',
     'reviews.moderate',
+    'accounts.block',
   ],
 };
 

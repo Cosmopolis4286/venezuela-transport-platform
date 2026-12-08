@@ -82,6 +82,30 @@ reportado cuenta. **Financiamiento**: interruptor apagado por defecto; encendido
 «Financiamiento» por nivel y una columna en la lista; apagado, desaparece todo de aquí y de la app
 del conductor. Abajo ves a cada independiente con su nivel, cifras y si está atrasado.
 
+## Cuentas: bloquear y desbloquear (`/admin/accounts`, administradores y soporte)
+
+Para apartar a quien abusa del servicio (pedidos falsos a los conductores, insultos). Busca por
+correo, teléfono, nombre o id; un pasajero sin cuenta se encuentra por el teléfono que escribió en
+un viaje o por su número de WhatsApp. Verás cuántos pedidos hizo y cuántos nadie respondió. Escribe
+el **motivo** y toca **Bloquear cuenta**: se cierran sus sesiones, se retiran sus pedidos que nadie
+tomó y no puede volver a pedir ni reservar (en WhatsApp recibe un aviso de que no se le puede
+atender). Un viaje ya aceptado sigue su curso. Al **desbloquear**, la persona entra de nuevo. No se
+puede bloquear al personal de la plataforma ni a uno mismo. Todo queda en la auditoría.
+
+## Pólizas RCV (`/admin/rcv`, todo el personal)
+
+Lista los vehículos activos de las líneas de taxi y moto que **no pueden tomar viajes** porque su
+póliza RCV no está registrada o venció, con el teléfono de la línea. La línea la carga en
+Vehículos → Documentos. **Antes de abrir el piloto esta lista debe estar vacía**; mírala también
+cada semana.
+
+## Tarifas bajas (`/admin/low-fares`, administradores y finanzas)
+
+Viajes de terminal de los últimos 30 días cobrados por debajo de la mitad de lo usual en ese
+terminal (con al menos 5 viajes de referencia), con cuántas veces aparece el mismo conductor. Es
+para detectar a quien declara menos para pagar menos comisión: uno solo puede ser un descuento; si
+se repite, llámalo. Los viajes por tramo tienen tarifa fija y no aparecen.
+
 ## Taxis por WhatsApp (`/admin/taxi`)
 
 Para pedir un taxi o una moto por alguien que escribió al WhatsApp (opción 2 del menú). Llena el

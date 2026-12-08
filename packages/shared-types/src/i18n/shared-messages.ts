@@ -172,7 +172,7 @@ const es: SharedMessages = {
     LAYOUT_IN_USE:
       'Hay horarios usando este mapa de puestos. Cámbialos a otro antes de eliminarlo.',
     VEHICLE_INSURANCE_EXPIRED:
-      'La póliza RCV de este vehículo está vencida para esa fecha. Actualízala en Vehículos o elige otro vehículo.',
+      'La póliza RCV de este vehículo está vencida o no está registrada. Cárgala en Vehículos (o pídele a tu línea que lo haga) o elige otro vehículo.',
     ACCOUNT_HAS_TRIPS:
       'Tienes viajes pagados o un taxi pendiente: cancélalos o espera a viajar antes de borrar la cuenta.',
     ACCOUNT_HAS_REFUNDS:
@@ -252,6 +252,9 @@ const es: SharedMessages = {
     INVOICE_ALREADY_ISSUED: 'La factura ya fue emitida: no se puede cambiar a nombre de quién va.',
     ACCOUNT_REQUIRED:
       'Para esto necesitas crear tu cuenta (correo y contraseña). Tus viajes se conservan.',
+    ACCOUNT_BLOCKED: 'Esta cuenta está bloqueada. Si crees que es un error, escribe a soporte.',
+    ACCOUNT_NOT_BLOCKABLE:
+      'Esta cuenta no se puede bloquear: es del personal, es la tuya o ya no existe.',
     NOT_A_GUEST: 'Esta cuenta ya está registrada.',
   },
 };
@@ -397,7 +400,7 @@ const en: SharedMessages = {
     SCHEDULE_HAS_BOOKINGS: 'This schedule has bookings: pause it instead of deleting it.',
     LAYOUT_IN_USE: 'Schedules use this seat map. Move them to another one before deleting it.',
     VEHICLE_INSURANCE_EXPIRED:
-      "This vehicle's liability insurance (RCV) is expired on that date. Update it or choose another vehicle.",
+      "This vehicle's liability insurance (RCV) is expired or not on record. Add it under Vehicles (or ask your line to) or choose another vehicle.",
     ACCOUNT_HAS_TRIPS:
       'You have paid trips or a pending taxi: cancel them or travel first, then delete the account.',
     ACCOUNT_HAS_REFUNDS:
@@ -478,6 +481,9 @@ const en: SharedMessages = {
     INVOICE_ALREADY_ISSUED: 'The invoice was already issued: its name can no longer change.',
     ACCOUNT_REQUIRED:
       'For this you need to create your account (e-mail and password). Your trips are kept.',
+    ACCOUNT_BLOCKED: 'This account is blocked. If you think it is a mistake, write to support.',
+    ACCOUNT_NOT_BLOCKABLE:
+      'This account cannot be blocked: it belongs to staff, it is yours, or it no longer exists.',
     NOT_A_GUEST: 'This account is already registered.',
   },
 };
@@ -618,7 +624,7 @@ const ptBR: SharedMessages = {
     SCHEDULE_HAS_BOOKINGS: 'Este horário tem reservas: pause-o em vez de excluí-lo.',
     LAYOUT_IN_USE: 'Há horários usando este mapa de assentos. Troque-os antes de excluí-lo.',
     VEHICLE_INSURANCE_EXPIRED:
-      'O seguro RCV deste veículo está vencido nessa data. Atualize-o ou escolha outro veículo.',
+      'O seguro RCV deste veículo está vencido ou não está registrado. Cadastre-o em Veículos (ou peça à sua linha) ou escolha outro veículo.',
     ACCOUNT_HAS_TRIPS:
       'Você tem viagens pagas ou um táxi pendente: cancele ou viaje antes de excluir a conta.',
     ACCOUNT_HAS_REFUNDS:
@@ -701,6 +707,10 @@ const ptBR: SharedMessages = {
     INVOICE_ALREADY_ISSUED: 'A fatura já foi emitida: não é possível mudar o nome dela.',
     ACCOUNT_REQUIRED:
       'Para isso você precisa criar sua conta (e-mail e senha). Suas viagens são mantidas.',
+    ACCOUNT_BLOCKED:
+      'Esta conta está bloqueada. Se você acha que é um engano, escreva para o suporte.',
+    ACCOUNT_NOT_BLOCKABLE:
+      'Esta conta não pode ser bloqueada: é da equipe, é a sua ou já não existe.',
     NOT_A_GUEST: 'Esta conta já está registrada.',
   },
 };

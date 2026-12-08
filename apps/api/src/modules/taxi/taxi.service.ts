@@ -379,6 +379,9 @@ export class TaxiService {
     meta: RequestMeta,
     origin: RideOrigin = FROM_APP,
   ): Promise<TaxiRide> {
+    // A blocked account (ADR-078) cannot ask for rides by any channel: WhatsApp and staff reuse
+    // the same guest for a phone, which sign-in checks never see.
+    if (auth.user.status !== 'active') throw conflict('This account is blocked', 'ACCOUNT_BLOCKED');
     if (input.kind === 'stretch') return this.requestStretch(auth, input, meta, origin);
     if (!input.terminalStopId || !input.direction) {
       throw invalid('Choose the terminal and whether you leave from it or go to it');
@@ -763,6 +766,24 @@ export class TaxiService {
     if (!row) throw conflict('This ride can no longer be cancelled', 'TAXI_RIDE_NOT_CANCELLABLE');
     await this.record(action, row, actor, meta, fee ? { lateFee: fee } : {});
     return row;
+  }
+
+  /** Blocking an account (ADR-078) withdraws the requests nobody has taken yet. */
+  async cancelRequestsOf(userId: string, staff: Authenticated, meta: RequestMeta): Promise<number> {
+    const open = await this.database.db
+      .select()
+      .from(taxiRides)
+      .where(and(eq(taxiRides.passengerUserId, userId), eq(taxiRides.status, 'requested')));
+    let cancelled = 0;
+    for (const ride of open) {
+      try {
+        await this.cancel(ride, staff, meta, 'taxi_ride.cancelled_by_staff');
+        cancelled += 1;
+      } catch {
+        // Taken by a driver in the meantime: that ride goes on.
+      }
+    }
+    return cancelled;
   }
 
   // --- WhatsApp (ADR-037) -----------------------------------------------------------------

@@ -7,6 +7,7 @@ import type {
   FleetVehicle,
   OnDemandFare,
   OperatorTaxiRide,
+  RcvGap,
   OtpChallengeResponse,
   PendingRideFee,
   OperatingZone,
@@ -254,11 +255,38 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
         .send({ organizationId: motos.id, vehicleId: motos.vehicle.id })
         .expect(409);
       expect(reason(withoutPolicy)).toBe('VEHICLE_INSURANCE_EXPIRED');
+      // Staff see the gap, to chase the line before drivers notice.
+      const staff = await signIn('admin');
+      const gaps = (
+        await http()
+          .get('/api/v1/admin/vehicles/rcv-gaps')
+          .set('Authorization', staff.auth)
+          .expect(200)
+      ).body as RcvGap[];
+      expect(gaps.find((g) => g.vehicle.id === motos.vehicle.id)).toMatchObject({
+        status: 'missing',
+        expiredOn: null,
+        organization: { id: motos.id },
+      });
+      await http()
+        .get('/api/v1/admin/vehicles/rcv-gaps')
+        .set('Authorization', motos.owner.auth)
+        .expect(403);
       await http()
         .put(policy)
         .set('Authorization', motos.owner.auth)
         .send({ number: 'RCV-1', expiresOn: '2035-01-01' })
         .expect(200);
+      expect(
+        (
+          (
+            await http()
+              .get('/api/v1/admin/vehicles/rcv-gaps')
+              .set('Authorization', staff.auth)
+              .expect(200)
+          ).body as RcvGap[]
+        ).some((g) => g.vehicle.id === motos.vehicle.id),
+      ).toBe(false);
       // Taking it: the line's fixed fare, no quote.
       const accepted = (
         await http()

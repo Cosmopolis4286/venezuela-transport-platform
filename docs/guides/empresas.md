@@ -71,6 +71,8 @@ En la página de la organización:
   marcan **por vencer** (30 días o menos) y **vencidos**, y el despacho los avisa al elegir el
   vehículo. Quienes manejan la flota reciben además un aviso (push y correo) 30 días antes de que
   venza cada documento y otra vez el día que vence.
+  En una línea de **taxis o motos**, un vehículo sin póliza RCV vigente muestra «Sin póliza RCV: no
+  toma viajes» y sus conductores no pueden aceptar viajes con él hasta que se registre.
 - **Despacho**: para cada salida del día, elige vehículo y conductor. El sistema no deja poner un
   vehículo o un conductor en dos viajes a la vez, ni un vehículo con la **póliza RCV vencida** ese
   día. El conductor recibe un aviso en su app.
