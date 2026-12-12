@@ -90,7 +90,10 @@ export class TicketsService {
       .where(and(ticketMatch(input), eq(trips.organizationId, access.organization.id)))
       .orderBy(desc(bookingPassengers.active))
       .limit(1);
-    if (!row || !canAccessTripTicketData(access.membership.role, row.trip.driverUserId, auth.user.id)) {
+    if (
+      !row ||
+      !canAccessTripTicketData(access.membership.role, row.trip.driverUserId, auth.user.id)
+    ) {
       throw ticketNotFound();
     }
     const { passenger, booking } = row;
