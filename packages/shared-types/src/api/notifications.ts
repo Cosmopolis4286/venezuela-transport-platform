@@ -59,5 +59,6 @@ export const NOTIFICATION_KINDS = [
   'maintenance_due',
   'taxi_driver_released',
   'taxi_no_show',
+  'trip_departed',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

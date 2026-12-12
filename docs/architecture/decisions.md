@@ -1792,3 +1792,20 @@ quedar abierto como si nada.
 
 **Sin cambios.** Buses con horario: el pasajero sigue el reembolso por tramos de horas y, si la empresa
 cancela la salida, devuelve el 100 % y la plataforma conserva su comisión (ADR-029).
+
+## ADR-084: Aviso «tu viaje ya salió» a los pasajeros
+
+**Decisión.** Cuando el conductor marca la salida (`POST /me/driving/:tripId/depart`), cada pasajero con
+una **reserva pagada** (`confirmed`) en ese viaje recibe el aviso `trip_departed` («Tu viaje ya salió:
+ruta, placa; si subes en una parada, ve yendo»), por push y, si falta el push, por correo como los
+demás avisos (ADR-026). Nueva clase de aviso en `notification_kind` (migración `0073`); textos en
+español, inglés y portugués.
+
+**Por qué.** Quien sube en una parada intermedia no sabe cuándo salió el carro; el aviso de
+«Llegué a la parada» (ADR-052) llega tarde. Era un pendiente del roadmap («avisar a los pasajeros cuando
+el autobús sale»).
+
+**Compromisos.** Un aviso por cuenta aunque tenga varias reservas. Las reservas apartadas sin pagar no
+reciben nada. Si el conductor marcó la salida sin señal y se envió más de 15 minutos después
+(ADR-051), no se avisa: la noticia ya sería vieja. Avisar que el autobús **se atrasa** sigue pendiente
+(hace falta que el conductor o el despacho declare el atraso).

@@ -100,7 +100,7 @@ En orden. La v1 no agrega funciones: lo que falta es contratar, configurar y pro
   hablen español; mensajes de validación de la API en el idioma del usuario.
 - Taxis: cobro dentro de la plataforma, tarifas fijas por zona para los taxis de terminal, la
   ubicación del pasajero en el mapa, avisos push de cada cambio de estado.
-- Despacho: avisar a los pasajeros cuando el autobús sale o se atrasa; subir el archivo de cada
+- Despacho: avisar a los pasajeros cuando el autobús se atrasa (cuando sale ya se avisa); subir el archivo de cada
   documento de los vehículos.
 - Independientes: que los pagos semanales los envíe un proveedor y que el conductor adjunte el
   comprobante de su pago de deuda.

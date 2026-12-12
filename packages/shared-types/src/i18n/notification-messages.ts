@@ -40,6 +40,8 @@ export interface NotificationMessages {
   ) => NotificationText;
   /** The driver reached the passenger's stop and waits a few minutes (ADR-052). */
   driverAtStop: (stop: string, minutes: number, plate: string | null) => NotificationText;
+  /** The driver marked the departure: passengers with a paid booking know the car is on its way. */
+  tripDeparted: (route: string, plate: string | null) => NotificationText;
   tripAssigned: (route: string, departs: string, plate: string | null) => NotificationText;
   taxiAccepted: (plate: string, fare: string) => NotificationText;
   taxiRequested: (terminal: string, passengers: number) => NotificationText;
@@ -219,6 +221,10 @@ const es: NotificationMessages = {
   tripReminder: (route, departs, from) => ({
     title: 'Tu viaje es hoy',
     body: `${route}: sales ${departs} desde ${from}. Llega con tiempo y ten listo tu código QR.`,
+  }),
+  tripDeparted: (route, plate) => ({
+    title: 'Tu viaje ya salió',
+    body: `${route}${plate ? ` · unidad ${plate}` : ''} salió del origen. Si vas a subir en una parada, ve yendo.`,
   }),
   tripAssigned: (route, departs, plate) => ({
     title: 'Te asignaron un viaje',
@@ -446,6 +452,10 @@ const en: NotificationMessages = {
     title: 'Your trip is today',
     body: `${route}: you leave ${departs} from ${from}. Arrive early and have your QR code ready.`,
   }),
+  tripDeparted: (route, plate) => ({
+    title: 'Your trip has left',
+    body: `${route}${plate ? ` · vehicle ${plate}` : ''} left its origin. If you board at a stop, start heading there.`,
+  }),
   tripAssigned: (route, departs, plate) => ({
     title: 'You have a new trip',
     body: `${route}, ${departs}${plate ? ` · vehicle ${plate}` : ''}. Check the passenger list in the app.`,
@@ -669,6 +679,10 @@ const ptBR: NotificationMessages = {
   tripReminder: (route, departs, from) => ({
     title: 'Sua viagem é hoje',
     body: `${route}: você sai ${departs} de ${from}. Chegue com antecedência e tenha seu QR code à mão.`,
+  }),
+  tripDeparted: (route, plate) => ({
+    title: 'Sua viagem já saiu',
+    body: `${route}${plate ? ` · veículo ${plate}` : ''} saiu da origem. Se vai embarcar em uma parada, vá se dirigindo.`,
   }),
   tripAssigned: (route, departs, plate) => ({
     title: 'Você recebeu uma viagem',

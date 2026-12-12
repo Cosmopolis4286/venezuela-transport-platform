@@ -23,7 +23,7 @@ import {
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
-import { trips as tripsTable } from '../src/modules/bookings/bookings.schema.js';
+import { bookings, trips as tripsTable } from '../src/modules/bookings/bookings.schema.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
@@ -471,10 +471,42 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       // Marked without signal 10 minutes ago and sent now (ADR-051): the phone's time is kept.
       const tappedAt = new Date(Date.now() - 10 * 60_000);
       await mark('depart', driver.auth, { at: 'ayer' }).expect(400);
+      // A paid booking on this trip (Ana's, moved here for a moment): the departure tells her.
+      await http()
+        .post('/api/v1/me/push-devices')
+        .set('Authorization', ana.auth)
+        .send({
+          token: `ExponentPushToken[ana${randomUUID().slice(0, 8)}]`,
+          app: 'passenger',
+          platform: 'android',
+          locale: 'es',
+        })
+        .expect(204);
+      const [anasBooking] = await db
+        .select({ id: bookings.id, tripId: bookings.tripId, status: bookings.status })
+        .from(bookings)
+        .where(eq(bookings.userId, ana.user.id));
+      await db
+        .update(bookings)
+        .set({ tripId: afternoonTrip!.id, status: 'confirmed' })
+        .where(eq(bookings.id, anasBooking!.id));
       const departed = (
         await mark('depart', driver.auth, { at: tappedAt.toISOString() }).expect(200)
       ).body as DriverTrip;
       expect(Date.parse(departed.departedAt!)).toBe(tappedAt.getTime());
+      await app.get(NotificationsService).settled();
+      expect(
+        (
+          await db
+            .select({ kind: notifications.kind })
+            .from(notifications)
+            .where(eq(notifications.userId, ana.user.id))
+        ).map((n) => n.kind),
+      ).toContain('trip_departed');
+      await db
+        .update(bookings)
+        .set({ tripId: anasBooking!.tripId, status: anasBooking!.status })
+        .where(eq(bookings.id, anasBooking!.id));
       expect(departed.arrivedAt).toBeNull();
       expect((await mark('depart').expect(409)).body.error.reason).toBe('TRIP_WRONG_STEP');
       // --- The real-time map (ADR-062): off by default, the line chooses who sees it.
