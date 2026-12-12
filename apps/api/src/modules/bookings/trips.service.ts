@@ -15,6 +15,7 @@ import {
   scheduleCapacity,
   type Occurrence,
 } from '../network/departures.js';
+import { isClosed } from '../network/closures.js';
 import { serviceNoticeOf } from '../network/routes.service.js';
 import {
   routeFares,
@@ -133,6 +134,12 @@ export class TripsService {
       alighting.minutes,
     );
     if (!occurrence) throw unavailable();
+    // A day the line marked as no service (ADR-085).
+    if (
+      await isClosed(this.database.db, { id: row.schedule.id, routeId: row.route.id }, serviceDate)
+    ) {
+      throw unavailable();
+    }
 
     const [fare] = await this.database.db
       .select({ amount: routeFares.amount, currency: routeFares.currency })

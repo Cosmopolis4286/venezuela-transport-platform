@@ -4,6 +4,7 @@ export * from './api/health.js';
 export * from './api/auth.js';
 export * from './api/organizations.js';
 export * from './api/onboarding.js';
+export * from './api/closures.js';
 export * from './api/network.js';
 export * from './api/trip-packs.js';
 export * from './api/fleet.js';

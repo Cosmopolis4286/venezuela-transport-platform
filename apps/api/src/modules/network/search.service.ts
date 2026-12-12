@@ -21,6 +21,10 @@ import {
   scheduleCapacity,
   todayInVenezuela,
 } from './departures.js';
+import { closedDatesBySchedule } from './closures.js';
+
+/** A departure can leave its origin up to this many days before it reaches a later stop. */
+const MAX_DAYS_BACK = 3;
 import { commissionFor } from '../settlements/ledger.js';
 import { routeFares, routes, routeSchedules, routeStops } from './network.schema.js';
 import { OfficialFaresService } from './official-fares.service.js';
@@ -133,6 +137,12 @@ export class SearchService {
           )
       ).map((t) => `${t.scheduleId}:${t.serviceDate}`),
     );
+    // Days the line marked as no service (holidays, closed roads; ADR-085).
+    const closed = await closedDatesBySchedule(
+      this.database.db,
+      rows.map((row) => ({ id: row.schedule.id, routeId: row.route.id })),
+      addDays(date, -MAX_DAYS_BACK),
+    );
     // The official fare of this stretch per vehicle type, and the BCV rate to compare (ADR-060).
     const official = await this.officialFares.amountsFor(from, to);
     const rate = official.size ? await this.officialFares.vesPerUsd() : null;
@@ -148,6 +158,7 @@ export class SearchService {
     const departures: Departure[] = rows.flatMap((row) =>
       occurrencesOn(date, row.schedule, row.fromOffset, row.toOffset)
         .filter((trip) => !cancelled.has(`${row.schedule.id}:${trip.serviceDate}`))
+        .filter((trip) => !closed.get(row.schedule.id)?.has(trip.serviceDate))
         .map((trip) => ({
           scheduleId: row.schedule.id,
           mode: row.mode,

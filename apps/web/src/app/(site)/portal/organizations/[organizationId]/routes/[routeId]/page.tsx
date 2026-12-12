@@ -17,7 +17,10 @@ import {
   SERVICE_CLASSES,
   formatDuration,
   type OrganizationMembershipSummary,
+  CLOSURE_REASON_MAX,
+  CLOSURE_REASON_MIN,
   type Route,
+  type ScheduleClosure,
   type SeatLayout,
   type Stop,
 } from '@vtp/shared-types';
@@ -32,10 +35,12 @@ import { Field } from '@/components/ui/label';
 import { statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import {
+  addClosure,
   addSchedule,
   changeRouteStatus,
   deleteRoute,
   deleteSchedule,
+  removeClosure,
   saveFares,
   setScheduleActive,
   setScheduleLayout,
@@ -75,10 +80,11 @@ async function RouteDetail({
 }) {
   const { organizationId, routeId } = await params;
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
-  const [{ organization, permissions }, route, layouts] = await Promise.all([
+  const [{ organization, permissions }, route, layouts, closures] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
     apiFetch<Route>(`${base}/routes/${encodeURIComponent(routeId)}`),
     apiFetch<SeatLayout[]>(`${base}/seat-layouts`),
+    apiFetch<ScheduleClosure[]>(`${base}/routes/${encodeURIComponent(routeId)}/closures`),
   ]);
   const canManage = permissions.includes('routes.manage');
   const hidden = { organizationId: organization.id, routeId: route.id };
@@ -279,6 +285,7 @@ async function RouteDetail({
 
       <Fares route={route} hidden={hidden} canManage={canManage} />
       <Schedules route={route} hidden={hidden} canManage={canManage} layouts={layouts} />
+      <Closures route={route} closures={closures} hidden={hidden} canManage={canManage} />
     </>
   );
 }
@@ -662,5 +669,94 @@ function AddSchedule({
         </div>
       </ActionForm>
     </details>
+  );
+}
+
+function Closures({
+  route,
+  closures,
+  hidden,
+  canManage,
+}: {
+  route: Route;
+  closures: ScheduleClosure[];
+  hidden: Record<string, string>;
+  canManage: boolean;
+}) {
+  const scheduleLabel = (id: string | null) => {
+    if (!id) return 'Todas las salidas';
+    const schedule = route.schedules.find((s) => s.id === id);
+    return schedule ? `Salida de las ${schedule.departureTime}` : 'Una salida';
+  };
+  return (
+    <Card>
+      <div className="flex flex-col gap-1">
+        <CardTitle>Días sin servicio</CardTitle>
+        <CardDescription>
+          Feriados o salidas canceladas: ese día no se venden boletos, no aparece en la búsqueda ni
+          en el feed de horarios. No se puede cerrar un día que ya tiene reservas; avisa primero a
+          esos pasajeros con «Sin servicio» en Despacho.
+        </CardDescription>
+      </div>
+      {closures.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No hay días sin servicio.</p>
+      ) : (
+        <ul className="flex flex-col divide-y">
+          {closures.map((closure) => (
+            <li
+              key={closure.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
+            >
+              <span>
+                <strong>{closure.serviceDate}</strong> · {scheduleLabel(closure.scheduleId)} ·{' '}
+                {closure.reason}
+              </span>
+              {canManage ? (
+                <ActionForm action={removeClosure} hidden={{ ...hidden, closureId: closure.id }}>
+                  <SubmitButton size="sm" variant="ghost">
+                    Quitar
+                  </SubmitButton>
+                </ActionForm>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canManage ? (
+        <details className="rounded-md border p-3">
+          <summary className="cursor-pointer text-sm font-medium">Agregar día sin servicio</summary>
+          <ActionForm action={addClosure} hidden={hidden} className="mt-3" resetOnSuccess>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Fecha" htmlFor="closureDate">
+                <Input id="closureDate" name="serviceDate" type="date" required />
+              </Field>
+              <Field label="Qué salidas" htmlFor="closureSchedule">
+                <Select id="closureSchedule" name="scheduleId" defaultValue="">
+                  <option value="">Todas las salidas</option>
+                  {route.schedules.map((schedule) => (
+                    <option key={schedule.id} value={schedule.id}>
+                      Solo las {schedule.departureTime}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Motivo" htmlFor="closureReason">
+                <Input
+                  id="closureReason"
+                  name="reason"
+                  required
+                  minLength={CLOSURE_REASON_MIN}
+                  maxLength={CLOSURE_REASON_MAX}
+                  placeholder="Feriado nacional"
+                />
+              </Field>
+            </div>
+            <div>
+              <SubmitButton>Guardar</SubmitButton>
+            </div>
+          </ActionForm>
+        </details>
+      ) : null}
+    </Card>
   );
 }

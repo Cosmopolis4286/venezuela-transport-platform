@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Días sin servicio por ruta o salida** (ADR-085): feriados o salidas canceladas desde el
+  portal; esa fecha no se vende, no sale en la búsqueda, el despacho ni el feed GTFS
+  (`calendar_dates.txt`). No se puede cerrar un día con reservas.
+
 - **Aviso «tu viaje ya salió»** (ADR-084): al marcar el conductor la salida, los pasajeros con
   reserva pagada reciben un aviso con la ruta y la placa.
 

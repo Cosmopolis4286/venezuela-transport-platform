@@ -24,11 +24,13 @@ import {
   type MyProblemReport,
   type PlatformMetrics,
   type ProblemReport,
+  type ScheduleClosure,
   type OfficialFare,
   type OfficialFareViolation,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
+import { addDays } from '../src/modules/network/departures.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
@@ -559,6 +561,62 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
           ).body as TripAvailability
         ).bookable,
       ).toBe(true);
+
+      // --- Days without service (ADR-085): a holiday set ahead; a day with passengers is refused.
+      const closuresPath = `${org}/routes/${route.id}/closures`;
+      const closeDay = (body: object, auth = owner.auth) =>
+        http().post(closuresPath).set('Authorization', auth).send(body);
+      const holiday = addDays(today, 3);
+      await closeDay({ serviceDate: holiday, reason: 'Feriado' }, passenger.auth).expect(404);
+      await closeDay({ serviceDate: holiday, reason: 'x' }).expect(400);
+      await closeDay({ serviceDate: addDays(today, -1), reason: 'Ayer' }).expect(400);
+      await closeDay({ serviceDate: holiday, scheduleId: randomUUID(), reason: 'Feriado' }).expect(
+        404,
+      );
+      expect(
+        (await closeDay({ serviceDate: today, reason: 'Hoy' }).expect(409)).body.error.reason,
+      ).toBe('CLOSURE_HAS_BOOKINGS');
+      const closure = (await closeDay({ serviceDate: holiday, reason: 'Feriado' }).expect(201))
+        .body as ScheduleClosure;
+      expect(closure).toMatchObject({ routeId: route.id, scheduleId: null, serviceDate: holiday });
+      expect(
+        (await closeDay({ serviceDate: holiday, reason: 'Otra vez' }).expect(409)).body.error
+          .reason,
+      ).toBe('CLOSURE_EXISTS');
+      const closedList = (
+        await http().get(closuresPath).set('Authorization', owner.auth).expect(200)
+      ).body as ScheduleClosure[];
+      expect(closedList.map((c) => c.serviceDate)).toEqual([holiday]);
+      const searchOn = async (date: string) =>
+        (
+          (
+            await http()
+              .get(`/api/v1/search/departures?from=${centro.id}&to=${turmero.id}&date=${date}`)
+              .expect(200)
+          ).body as Departure[]
+        ).filter((d) => d.scheduleId === scheduleId);
+      expect(await searchOn(holiday)).toEqual([]);
+      expect((await searchOn(addDays(today, 2))).length).toBeGreaterThan(0);
+      await http()
+        .post('/api/v1/bookings')
+        .set('Authorization', passenger.auth)
+        .send({
+          scheduleId,
+          serviceDate: holiday,
+          fromStopId: centro.id,
+          toStopId: turmero.id,
+          passengers: [person('Pepe')],
+        })
+        .expect(404);
+      await http()
+        .delete(`${closuresPath}/${closure.id}`)
+        .set('Authorization', passenger.auth)
+        .expect(404);
+      await http()
+        .delete(`${closuresPath}/${closure.id}`)
+        .set('Authorization', owner.auth)
+        .expect(204);
+      expect((await searchOn(holiday)).length).toBeGreaterThan(0);
 
       // --- "Reportar un problema" (ADR-059): the passenger reports, the line answers.
       const reportPath = `/api/v1/me/bookings/${paid.id}/problem-report`;

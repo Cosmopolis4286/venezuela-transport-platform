@@ -169,6 +169,9 @@ const es: SharedMessages = {
     ROUTE_NEEDS_FARE: 'Fija la tarifa del origen al destino final antes de publicar la ruta.',
     TOO_MANY_SCHEDULES: 'Esta ruta ya tiene el máximo de horarios.',
     SCHEDULE_HAS_BOOKINGS: 'Este horario tiene reservas: pausarlo en vez de eliminarlo.',
+    CLOSURE_HAS_BOOKINGS:
+      'Ese día ya hay pasajeros con reserva. Cancela primero esa salida en Despacho (se les devuelve el dinero) y vuelve a marcar el día.',
+    CLOSURE_EXISTS: 'Ese día ya está marcado sin servicio.',
     LAYOUT_IN_USE:
       'Hay horarios usando este mapa de puestos. Cámbialos a otro antes de eliminarlo.',
     VEHICLE_INSURANCE_EXPIRED:
@@ -401,6 +404,9 @@ const en: SharedMessages = {
     ROUTE_NEEDS_FARE: 'Set the fare from the origin to the final destination before publishing.',
     TOO_MANY_SCHEDULES: 'This route already has the maximum number of schedules.',
     SCHEDULE_HAS_BOOKINGS: 'This schedule has bookings: pause it instead of deleting it.',
+    CLOSURE_HAS_BOOKINGS:
+      'Passengers already have bookings that day. Cancel that departure in Dispatch first (they are refunded), then mark the day again.',
+    CLOSURE_EXISTS: 'That day is already marked as no service.',
     LAYOUT_IN_USE: 'Schedules use this seat map. Move them to another one before deleting it.',
     VEHICLE_INSURANCE_EXPIRED:
       "This vehicle's liability insurance (RCV) is expired or not on record. Add it under Vehicles (or ask your line to) or choose another vehicle.",
@@ -628,6 +634,9 @@ const ptBR: SharedMessages = {
     ROUTE_NEEDS_FARE: 'Defina a tarifa da origem ao destino final antes de publicar a rota.',
     TOO_MANY_SCHEDULES: 'Esta rota já tem o máximo de horários.',
     SCHEDULE_HAS_BOOKINGS: 'Este horário tem reservas: pause-o em vez de excluí-lo.',
+    CLOSURE_HAS_BOOKINGS:
+      'Já há passageiros com reserva nesse dia. Cancele antes essa saída no Despacho (eles são reembolsados) e marque o dia de novo.',
+    CLOSURE_EXISTS: 'Esse dia já está marcado sem serviço.',
     LAYOUT_IN_USE: 'Há horários usando este mapa de assentos. Troque-os antes de excluí-lo.',
     VEHICLE_INSURANCE_EXPIRED:
       'O seguro RCV deste veículo está vencido ou não está registrado. Cadastre-o em Veículos (ou peça à sua linha) ou escolha outro veículo.',

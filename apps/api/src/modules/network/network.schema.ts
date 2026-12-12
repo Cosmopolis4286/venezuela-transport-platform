@@ -14,6 +14,7 @@ import {
   text,
   time,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -212,6 +213,30 @@ export const routeSchedules = pgTable(
     ),
   ],
 );
+
+/**
+ * A day a route, or one of its schedules, does not run (ADR-085). `schedule_id` null closes every
+ * departure of the route; `serviceDate` is the day the vehicle leaves the origin.
+ */
+export const routeClosures = pgTable(
+  'route_closures',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    routeId: uuid()
+      .notNull()
+      .references(() => routes.id, { onDelete: 'cascade' }),
+    scheduleId: uuid().references(() => routeSchedules.id, { onDelete: 'cascade' }),
+    serviceDate: date({ mode: 'string' }).notNull(),
+    reason: text().notNull(),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('route_closures_route_date_idx').on(t.routeId, t.serviceDate),
+    unique('route_closures_day_key').on(t.routeId, t.scheduleId, t.serviceDate).nullsNotDistinct(),
+  ],
+);
+export type RouteClosureRow = typeof routeClosures.$inferSelect;
 
 export type StopRow = typeof stops.$inferSelect;
 export type OperatingZoneRow = typeof operatingZones.$inferSelect;

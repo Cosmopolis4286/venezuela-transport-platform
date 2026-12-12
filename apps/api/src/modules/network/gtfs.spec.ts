@@ -56,6 +56,15 @@ describe('buildGtfs', () => {
     expect(files['frequencies.txt']).toContain('h1,23:50:00,18:01:00,1200,0');
   });
 
+  it('lists the closed days as removed service', () => {
+    const files = build({
+      schedules: [{ ...schedule, closedDates: ['2026-12-25', '2027-01-01'] }],
+    });
+    expect(files['calendar_dates.txt']).toContain('h1,20261225,2');
+    expect(files['calendar_dates.txt']).toContain('h1,20270101,2');
+    expect(build()['calendar_dates.txt']).toBeUndefined();
+  });
+
   it('leaves out routes with a stop that has no coordinates', () => {
     const files = build({ stops: [stops[0]!] });
     expect(files['routes.txt']).not.toContain('r1');
