@@ -15,12 +15,19 @@ import type {
   StretchOption,
   TaxiRide,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
-import { rideCancellationFees, taxiRides } from '../src/modules/taxi/taxi.schema.js';
+import { notifications } from '../src/modules/notifications/notifications.schema.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import { organizations } from '../src/modules/organizations/organizations.schema.js';
+import {
+  rideCancellationFees,
+  taxiDriverReleases,
+  taxiRides,
+} from '../src/modules/taxi/taxi.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -810,6 +817,210 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           earned: '1.50',
         }),
       ]);
+    },
+  );
+
+  it(
+    'balances cancellations: a no-show costs the passenger, late releases cost the driver',
+    { timeout: 40_000 },
+    async () => {
+      const admin = await signIn('admin');
+      const db = app.get(DatabaseService).db;
+      const stop = async (name: string) =>
+        (
+          await http()
+            .post('/api/v1/admin/stops')
+            .set('Authorization', admin.auth)
+            .send({
+              kind: 'stop',
+              name: `${name} ${run}`,
+              city: `${name} ${run}`,
+              state: 'Bolívar',
+            })
+            .expect(201)
+        ).body as Stop;
+      const a = await stop('Equilibrio A');
+      const b = await stop('Equilibrio B');
+      await zoneWith(admin.auth, 'Equilibrio', [a.id, b.id]);
+      const owner = await signIn();
+      const { organization } = (
+        await http()
+          .post('/api/v1/organizations')
+          .set('Authorization', owner.auth)
+          .send({
+            type: 'moto_line',
+            legalName: `Motos equilibrio ${run}`,
+            rif: `J-${randomInt(10_000_000, 99_999_999)}-${randomInt(0, 9)}`,
+          })
+          .expect(201)
+      ).body as { organization: { id: string } };
+      await http()
+        .post(`/api/v1/admin/organizations/${organization.id}/review`)
+        .set('Authorization', admin.auth)
+        .send({ decision: 'approve' })
+        .expect(200);
+      await http()
+        .put('/api/v1/me/taxi/availability')
+        .set('Authorization', owner.auth)
+        .send({ online: true })
+        .expect(200);
+      const url = `/api/v1/organizations/${organization.id}`;
+      const vehicle = (
+        await http()
+          .post(`${url}/vehicles`)
+          .set('Authorization', owner.auth)
+          .send({ plate: `MQ${randomInt(100, 999)}AB` })
+          .expect(201)
+      ).body as FleetVehicle;
+      await http()
+        .put(`${url}/vehicles/${vehicle.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({ number: 'RCV-1', expiresOn: '2035-01-01' })
+        .expect(200);
+      await http()
+        .put(`${url}/taxi/stretch-fares`)
+        .set('Authorization', owner.auth)
+        .send({
+          fares: [{ stopIds: [a.id, b.id], mode: 'motorcycle', amount: '4.00', currency: 'USD' }],
+        })
+        .expect(200);
+      const driverStep = (rideId: string, path: string) =>
+        http()
+          .post(`/api/v1/me/taxi/rides/${rideId}/${path}`)
+          .set('Authorization', owner.auth)
+          .send(
+            path === 'accept' ? { organizationId: organization.id, vehicleId: vehicle.id } : {},
+          );
+      const rider = await signIn();
+      await http()
+        .post('/api/v1/me/push-devices')
+        .set('Authorization', rider.auth)
+        .send({
+          token: `ExponentPushToken[rider${randomUUID().slice(0, 8)}]`,
+          app: 'passenger',
+          platform: 'android',
+          locale: 'es',
+        })
+        .expect(204);
+      const ask = async () =>
+        (
+          await http()
+            .post('/api/v1/me/taxi-rides')
+            .set('Authorization', rider.auth)
+            .send({
+              kind: 'stretch',
+              fromStopId: a.id,
+              toStopId: b.id,
+              mode: 'motorcycle',
+              passengers: 1,
+              address: 'Frente a la bodega, casa blanca',
+            })
+            .expect(201)
+        ).body as TaxiRide;
+      const fees = async () =>
+        (await http().get('/api/v1/me/taxi-fees').set('Authorization', rider.auth).expect(200))
+          .body as PendingRideFee[];
+      const takenAgo = (rideId: string, minutes: number) =>
+        db
+          .update(taxiRides)
+          .set({ acceptedAt: new Date(Date.now() - minutes * 60_000) })
+          .where(eq(taxiRides.id, rideId));
+      // A released ride is open again; the passenger may have one open request at a time.
+      const withdraw = (rideId: string) =>
+        http()
+          .post(`/api/v1/me/taxi-rides/${rideId}/cancel`)
+          .set('Authorization', rider.auth)
+          .expect(200);
+      const releases = () =>
+        db
+          .select()
+          .from(taxiDriverReleases)
+          .where(eq(taxiDriverReleases.driverUserId, owner.user.id));
+
+      // --- The passenger did not show up: too early at 5 minutes, at 11 the fee is owed.
+      const noShow = await ask();
+      await driverStep(noShow.id, 'accept').expect(200);
+      await takenAgo(noShow.id, 5);
+      await driverStep(noShow.id, 'no-show')
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('TAXI_NO_SHOW_TOO_EARLY'));
+      await takenAgo(noShow.id, 11);
+      await driverStep(noShow.id, 'no-show').expect(204);
+      expect(await fees()).toEqual([expect.objectContaining({ amount: '2.00', currency: 'USD' })]);
+      await driverStep(noShow.id, 'no-show').expect(409);
+      expect(
+        (
+          await http()
+            .get(`/api/v1/me/taxi-rides/${noShow.id}`)
+            .set('Authorization', rider.auth)
+            .expect(200)
+        ).body,
+      ).toMatchObject({ status: 'cancelled' });
+
+      // --- Giving a ride back within the free minutes costs nothing and is not a strike.
+      const quick = await ask();
+      await driverStep(quick.id, 'accept').expect(200);
+      await driverStep(quick.id, 'release').expect(204);
+      await withdraw(quick.id);
+      expect(await releases()).toEqual([
+        expect.objectContaining({ rideId: quick.id, late: false }),
+      ]);
+      await app.get(NotificationsService).settled();
+      expect(
+        await db
+          .select({ kind: notifications.kind })
+          .from(notifications)
+          .where(
+            and(eq(notifications.userId, rider.user.id), eq(notifications.reference, quick.id)),
+          ),
+      ).toEqual(expect.arrayContaining([{ kind: 'taxi_driver_released' }]));
+
+      // --- Late releases are strikes; on the platform's own line they also cost 25 % of the fare.
+      const late = await ask();
+      await driverStep(late.id, 'accept').expect(200);
+      await takenAgo(late.id, 4);
+      await db
+        .update(organizations)
+        .set({ operatedByPlatform: true })
+        .where(eq(organizations.id, organization.id));
+      await driverStep(late.id, 'release').expect(204);
+      await withdraw(late.id);
+      await db
+        .update(organizations)
+        .set({ operatedByPlatform: false })
+        .where(eq(organizations.id, organization.id));
+      expect(
+        await db.select().from(settlementEntries).where(eq(settlementEntries.taxiRideId, late.id)),
+      ).toEqual([
+        expect.objectContaining({
+          kind: 'ride_driver_penalty',
+          collectedBy: 'operator',
+          payee: 'driver',
+          commission: '1.00',
+          earned: '-1.00',
+        }),
+      ]);
+      // On a company's line the same release only counts.
+      for (let i = 0; i < 2; i++) {
+        const again = await ask();
+        await driverStep(again.id, 'accept').expect(200);
+        await takenAgo(again.id, 4);
+        await driverStep(again.id, 'release').expect(204);
+        await withdraw(again.id);
+        expect(
+          await db
+            .select()
+            .from(settlementEntries)
+            .where(eq(settlementEntries.taxiRideId, again.id)),
+        ).toEqual([]);
+      }
+      expect((await releases()).filter((r) => r.late)).toHaveLength(3);
+
+      // --- Three late releases within a day: no more rides for a while.
+      const blocked = await ask();
+      await driverStep(blocked.id, 'accept')
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('DRIVER_RELEASE_COOLDOWN'));
     },
   );
 });

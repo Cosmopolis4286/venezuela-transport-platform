@@ -25,6 +25,10 @@ export interface NotificationMessages {
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A driver's maintenance item is due `when` (a date or a kilometre reading) or already is (ADR-075). */
   maintenanceDue: (name: string, overdue: boolean, when: string) => NotificationText;
+  /** The driver gave the ride back: it is open again for another one. */
+  taxiDriverReleased: () => NotificationText;
+  /** The driver waited and the passenger did not show up; `fee` is owed on the next ride, if any. */
+  taxiNoShow: (fee: string | null) => NotificationText;
   /** The line says the route is not running (fuel, road, rain), ADR-058. */
   serviceSuspended: (route: string, reason: string) => NotificationText;
   /** The company moved the booking to another departure, e.g. a backup car (ADR-055). */
@@ -179,6 +183,16 @@ const es: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Te devolvimos tu dinero',
     body: `Te devolvimos ${amount} de la reserva ${code}. Referencia de la devolución: ${reference}.`,
+  }),
+  taxiDriverReleased: () => ({
+    title: 'Tu conductor no pudo hacer el viaje',
+    body: 'Tu solicitud sigue abierta y otro conductor la puede tomar. No tienes que hacer nada ni pagas nada.',
+  }),
+  taxiNoShow: (fee) => ({
+    title: 'Se canceló tu viaje: no te encontró',
+    body: fee
+      ? `El conductor te esperó y no llegaste. Pagarás una tasa de ${fee} en tu próximo viaje de taxi o moto.`
+      : 'El conductor te esperó y no llegaste, así que se canceló el viaje.',
   }),
   maintenanceDue: (name, overdue, when) =>
     overdue
@@ -396,6 +410,16 @@ const en: NotificationMessages = {
     title: 'We refunded your money',
     body: `We refunded ${amount} for booking ${code}. Refund reference: ${reference}.`,
   }),
+  taxiDriverReleased: () => ({
+    title: 'Your driver could not make the ride',
+    body: 'Your request is still open and another driver can take it. You do not need to do or pay anything.',
+  }),
+  taxiNoShow: (fee) => ({
+    title: 'Your ride was cancelled: no show',
+    body: fee
+      ? `The driver waited for you and you did not show up. You will pay a ${fee} fee on your next taxi or motorcycle ride.`
+      : 'The driver waited for you and you did not show up, so the ride was cancelled.',
+  }),
   maintenanceDue: (name, overdue, when) =>
     overdue
       ? {
@@ -609,6 +633,16 @@ const ptBR: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Devolvemos seu dinheiro',
     body: `Devolvemos ${amount} da reserva ${code}. Referência da devolução: ${reference}.`,
+  }),
+  taxiDriverReleased: () => ({
+    title: 'Seu motorista não pôde fazer a viagem',
+    body: 'Seu pedido continua aberto e outro motorista pode aceitá-lo. Você não precisa fazer nem pagar nada.',
+  }),
+  taxiNoShow: (fee) => ({
+    title: 'Sua viagem foi cancelada: não apareceu',
+    body: fee
+      ? `O motorista esperou e você não apareceu. Você pagará uma taxa de ${fee} na sua próxima viagem de táxi ou moto.`
+      : 'O motorista esperou e você não apareceu, então a viagem foi cancelada.',
   }),
   maintenanceDue: (name, overdue, when) =>
     overdue

@@ -36,6 +36,7 @@ export const settlementEntryKind = pgEnum('settlement_entry_kind', [
   'cancellation',
   'ride_cancellation_fee',
   'ride_commission',
+  'ride_driver_penalty',
 ]);
 export const payoutStatus = pgEnum('payout_status', ['pending', 'sent']);
 export const paymentCollection = pgEnum('payment_collection', PAYMENT_COLLECTIONS);

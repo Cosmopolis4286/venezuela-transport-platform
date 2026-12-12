@@ -212,6 +212,9 @@ export function SettlementEntries({ entries }: { entries: SettlementEntry[] }) {
                 {e.kind === 'ride_cancellation_fee' ? (
                   <span className="text-muted-foreground"> · tasa de cancelación</span>
                 ) : null}
+                {e.kind === 'ride_driver_penalty' ? (
+                  <span className="text-muted-foreground"> · tasa por liberar un viaje</span>
+                ) : null}
                 {e.collectedBy === 'operator' ? (
                   <span className="text-muted-foreground"> · cobró la empresa</span>
                 ) : null}

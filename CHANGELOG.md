@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Cancelaciones equilibradas en taxi y moto** (ADR-082, migración `0072`): el conductor que devuelve
+  un viaje tarde paga el 25 % de la tarifa en la línea de independientes y, con 3 liberaciones
+  tardías en 24 horas, no puede tomar más por un tiempo; nuevo **El pasajero no llegó** (tras 10
+  minutos) que cancela y cobra la tasa al pasajero. Avisos al pasajero cuando el conductor libera.
 - **Bloquear cuentas** (ADR-078, migración `0070`): `/admin/accounts` busca por correo, teléfono,
   nombre o id y bloquea con un motivo (administradores y soporte); cierra sesiones y avisos, retira
   los pedidos de taxi sin tomar y rechaza nuevos pedidos por cualquier canal, incluido WhatsApp.

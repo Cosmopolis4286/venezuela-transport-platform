@@ -456,6 +456,40 @@ export async function recordRideCommission(
     });
 }
 
+/**
+ * What an independent driver owes the platform for giving back a stretch ride late (ADR-082): a
+ * debt like an unpaid commission, once per ride.
+ */
+export async function recordDriverPenalty(
+  tx: Transaction,
+  ride: { id: string; organizationId: string; passengers: number },
+  fee: { amount: string; currency: Currency },
+): Promise<void> {
+  if (toScaled(fee.amount, 2) === 0n) return;
+  await tx
+    .insert(settlementEntries)
+    .values({
+      organizationId: ride.organizationId,
+      taxiRideId: ride.id,
+      kind: 'ride_driver_penalty',
+      collectedBy: 'operator',
+      payee: 'driver',
+      seats: 0,
+      currency: fee.currency,
+      gross: fee.amount,
+      commissionRate: '100.00',
+      commission: fee.amount,
+      earned: fromScaled(-toScaled(fee.amount, 2), 2),
+    })
+    .onConflictDoNothing({
+      target: [
+        settlementEntries.taxiRideId,
+        settlementEntries.kind,
+        settlementEntries.organizationId,
+      ],
+    });
+}
+
 /** The commission in force and an announced change still to come (ADR-045). */
 export async function independentCommission(
   db: Database | Transaction,

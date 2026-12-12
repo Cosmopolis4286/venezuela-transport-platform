@@ -346,6 +346,17 @@ export class TaxiDriverController {
     await this.taxi.driverStep(auth, rideId, 'release', meta);
   }
 
+  /** Waited at the pickup and the passenger did not come (ADR-082). */
+  @Post('rides/:rideId/no-show')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async noShow(
+    @CurrentAuth() auth: Authenticated,
+    @Param('rideId', ParseUUIDPipe) rideId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.taxi.driverStep(auth, rideId, 'no_show', meta);
+  }
+
   /** The driver's emergency button during the ride (ADR-043). */
   @Post('rides/:rideId/sos')
   @HttpCode(HttpStatus.OK)

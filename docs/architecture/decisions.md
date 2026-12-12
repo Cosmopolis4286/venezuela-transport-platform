@@ -1744,3 +1744,35 @@ todas), las salidas de un solo día publicadas por el conductor con «Voy salien
 y las tarifas (`fare_attributes` es opcional). El feed no incluye ubicación en vivo ni datos de
 personas. Publicarlo en Google (Transit Partner) o Moovit es un trámite del dueño del producto: este
 cambio solo deja el archivo listo.
+
+## ADR-082: Cancelaciones equilibradas: el conductor también paga
+
+**Contexto.** El pasajero que cancela tarde un viaje de taxi o moto por tramo paga una tasa (50 %,
+ADR-030), pero el conductor que devolvía un viaje ya aceptado no tenía ninguna consecuencia, y el
+conductor que esperaba a un pasajero que no llegaba solo podía «liberar» el viaje, que volvía a
+quedar abierto como si nada.
+
+**Decisión.**
+
+- **Liberar un viaje**: gratis durante los mismos minutos gratis que tiene el pasajero (3 por
+  defecto) y, en un viaje programado, hasta 30 minutos antes de la hora pedida. Después es una
+  **liberación tardía**: se registra en `taxi_driver_releases` (siempre) y, en un tramo de la línea de
+  independientes que opera la plataforma, el conductor debe además el **25 %** de la tarifa
+  (`DRIVER_RELEASE_FEE_PERCENT`) como deuda con la plataforma: asiento `ride_driver_penalty` con
+  `earned` negativo, que entra en el mismo saldo, el límite de deuda y el pago de deudas que las
+  comisiones. En la línea de una empresa no se mueve dinero (la empresa decide con su conductor); la
+  liberación igual cuenta.
+- **Enfriamiento**: 3 liberaciones tardías en 24 horas (`DRIVER_RELEASE_STRIKES`) impiden tomar
+  viajes (`DRIVER_RELEASE_COOLDOWN`) hasta que la más antigua de esas tres cumpla 24 horas. Sin
+  estado extra: se calcula con `taxi_driver_releases`.
+- **El pasajero no llegó**: tras esperar 10 minutos (`TAXI_NO_SHOW_WAIT_MINUTES`) desde que aceptó (o
+  desde la hora pedida), el conductor lo reporta (`POST /me/taxi/rides/:id/no-show`): el viaje se
+  cancela, el viaje vuelve al paquete si lo había, y el pasajero debe la tasa de cancelación del
+  tramo, que paga en efectivo al conductor de su próximo viaje (igual que ADR-030). Solo en tramos.
+- Al pasajero se le avisa cuando su conductor libera el viaje (queda abierto para otro, sin costo) y
+  cuando se cancela por no presentarse.
+- Los viajes de terminal (tarifa que cotiza el conductor) no tienen tasa para ninguna de las partes:
+  la tarifa no es fija. La liberación tardía sí cuenta para el enfriamiento.
+
+**Sin cambios.** Buses con horario: el pasajero sigue el reembolso por tramos de horas y, si la empresa
+cancela la salida, devuelve el 100 % y la plataforma conserva su comisión (ADR-029).
