@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (B):** cabecera fija con menú para el teléfono, pie de página de cuatro
+  columnas, portada con cómo funciona, beneficios y llamada a las empresas (en es, en y pt-BR).
+
 - **Diseño VenRuta, ronda 2 (A):** kit de componentes de VenRuta en la web (avatar, diálogo, menú,
   pestañas, aviso, selector, etc. y `lucide-react`); las tarjetas usan `CardContent`. Plan en
   `docs/development/diseno-venruta.md`.

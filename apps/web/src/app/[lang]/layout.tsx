@@ -1,10 +1,9 @@
 import { LOCALES, localeSegment } from '@vtp/shared-types';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { LanguageSwitcher } from '@/components/site/language-switcher';
-import { BrandMark } from '@/components/site/brand-mark';
-import { LegalFooter } from '@/components/site/legal-footer';
+import { PublicFooter } from '@/components/layout/public-footer';
+import { PublicHeader } from '@/components/layout/public-header';
 import { SupportLink } from '@/components/site/support-link';
 import { getMessages } from '@/i18n/locale';
 import '../globals.css';
@@ -31,48 +30,34 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
   return (
     <html lang={locale} className="h-full">
       <body className="flex min-h-full flex-col font-sans">
-        <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-          <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-4">
-            <Link
-              href={`/${localeSegment(locale)}`}
-              className="flex items-center gap-2 font-semibold"
-              aria-label="VTP"
-            >
-              <BrandMark />
-              <span className="text-lg font-bold tracking-tight text-navy dark:text-foreground">
-                VTP
-              </span>
-            </Link>
-            <div className="flex items-center gap-4">
+        <Suspense fallback={<div className="h-16 border-b" />}>
+          <PublicHeader
+            segment={localeSegment(locale)}
+            labels={{
+              search: t.nav.search,
+              app: t.nav.app,
+              portal: t.header.portal,
+              operator: t.nav.operator,
+              menu: t.nav.menu,
+              closeMenu: t.nav.closeMenu,
+              main: t.nav.main,
+              mobile: t.nav.mobile,
+            }}
+            languageSwitcher={
               <Suspense fallback={null}>
                 <LanguageSwitcher current={locale} label={t.header.language} />
               </Suspense>
-              <Link
-                href="/portal"
-                hrefLang="es"
-                className="text-sm text-muted-foreground hover:underline"
-              >
-                {t.header.portal}
-              </Link>
-            </div>
-          </nav>
-        </header>
+            }
+          />
+        </Suspense>
         <main className="flex w-full flex-1 flex-col">{children}</main>
-        <LegalFooter
+        <PublicFooter
           segment={localeSegment(locale)}
-          t={t.legal}
+          t={t}
           support={
-            <>
-              <Link
-                href={`/${localeSegment(locale)}/app`}
-                className="font-medium text-white hover:underline"
-              >
-                {t.support.download}
-              </Link>
-              <Suspense fallback={null}>
-                <SupportLink t={t.support} />
-              </Suspense>
-            </>
+            <Suspense fallback={null}>
+              <SupportLink t={t.support} />
+            </Suspense>
           }
         />
       </body>

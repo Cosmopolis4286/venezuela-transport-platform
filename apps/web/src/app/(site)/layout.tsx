@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LegalFooter } from '@/components/site/legal-footer';
+import { PublicFooter } from '@/components/layout/public-footer';
 import { MESSAGES } from '@/i18n/messages';
 import '../globals.css';
 
@@ -16,7 +16,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="es-VE" className="h-full">
       <body className="flex min-h-full flex-col font-sans">
         <div className="flex flex-1 flex-col">{children}</div>
-        <LegalFooter segment="es" t={MESSAGES.es.legal} />
+        <PublicFooter segment="es" t={MESSAGES.es} />
       </body>
     </html>
   );

@@ -8,6 +8,72 @@ const es = {
     search: 'Buscar viajes',
   },
   header: { portal: 'Portal de operadores', language: 'Idioma' },
+  nav: {
+    search: 'Buscar viajes',
+    app: 'La app',
+    legal: 'Información legal',
+    menu: 'Abrir menú',
+    closeMenu: 'Cerrar menú',
+    operator: 'Soy transportista',
+    main: 'Navegación principal',
+    mobile: 'Navegación móvil',
+  },
+  landing: {
+    trust: ['Reservas seguras', 'Horarios confirmados', 'Precios claros'],
+    howTitle: 'Cómo funciona',
+    howIntro: 'Reserva tu viaje en cuatro pasos',
+    steps: [
+      [
+        'Busca tu viaje',
+        'Elige el origen, el destino y la fecha para ver las salidas disponibles.',
+      ],
+      ['Compara y elige', 'Mira precios, horarios y empresas, y escoge la salida que te sirve.'],
+      [
+        'Reserva tu puesto',
+        'Elige tu asiento cuando el servicio lo permite y escribe los datos de cada pasajero.',
+      ],
+      [
+        'Paga y viaja',
+        'Paga con pago móvil o transferencia y muestra tu boleto con código QR al abordar.',
+      ],
+    ],
+    benefitsTitle: 'Beneficios para todos',
+    benefitsIntro: 'Una plataforma pensada para pasajeros y para empresas de transporte',
+    forPassengers: 'Para pasajeros',
+    forCompanies: 'Para empresas y conductores',
+    passengerBenefits: [
+      [
+        'Precios claros',
+        'El precio que ves es el que pagas, en bolívares al cambio oficial del BCV.',
+      ],
+      ['Varias empresas', 'Compara empresas y líneas de todo el país en un solo lugar.'],
+      ['Boleto en el teléfono', 'Tu boleto con código QR queda guardado, incluso sin señal.'],
+      [
+        'Sin cuenta obligatoria',
+        'Puedes buscar y reservar sin registrarte, por la web o por WhatsApp.',
+      ],
+    ],
+    companyBenefits: [
+      [
+        'Vende en línea',
+        'Publica rutas, horarios y precios y recibe reservas sin infraestructura propia.',
+      ],
+      ['Gestión de flota', 'Administra vehículos, conductores y salidas desde un solo panel.'],
+      ['Boletos verificados', 'Valida cada boleto con su código QR al abordar.'],
+      ['Reportes y liquidaciones', 'Mira ventas, ocupación y lo que te corresponde, por viaje.'],
+    ],
+    ctaTitle: '¿Tienes una empresa de transporte o una línea?',
+    ctaIntro: 'Publica tus rutas y empieza a recibir reservas.',
+  },
+  footer: {
+    about:
+      'Plataforma para buscar y reservar viajes en autobús, por puesto, taxi y moto en Venezuela.',
+    platform: 'Plataforma',
+    operators: 'Transportistas',
+    legalTitle: 'Legal y soporte',
+    rights: 'Todos los derechos reservados.',
+    portal: 'Portal de operadores',
+  },
   home: {
     heading: 'Viaja por Venezuela en autobús o por puesto',
     intro: 'Compara horarios, precios y empresas entre terminales de todo el país.',
@@ -150,6 +216,74 @@ const en: Messages = {
     search: 'Search trips',
   },
   header: { portal: 'Operator portal', language: 'Language' },
+  nav: {
+    search: 'Find trips',
+    app: 'The app',
+    legal: 'Legal information',
+    menu: 'Open menu',
+    closeMenu: 'Close menu',
+    operator: 'I am a carrier',
+    main: 'Main navigation',
+    mobile: 'Mobile navigation',
+  },
+  landing: {
+    trust: ['Safe bookings', 'Confirmed schedules', 'Clear prices'],
+    howTitle: 'How it works',
+    howIntro: 'Book your trip in four steps',
+    steps: [
+      [
+        'Search your trip',
+        'Choose the origin, the destination and the date to see the available departures.',
+      ],
+      [
+        'Compare and choose',
+        'See prices, times and companies, and pick the departure that suits you.',
+      ],
+      [
+        'Book your seat',
+        'Pick your seat when the service allows it and enter each passenger’s details.',
+      ],
+      [
+        'Pay and travel',
+        'Pay by mobile payment or bank transfer and show your QR ticket when boarding.',
+      ],
+    ],
+    benefitsTitle: 'Benefits for everyone',
+    benefitsIntro: 'A platform built for passengers and transport companies',
+    forPassengers: 'For passengers',
+    forCompanies: 'For companies and drivers',
+    passengerBenefits: [
+      [
+        'Clear prices',
+        'The price you see is the price you pay, in bolívares at the official BCV rate.',
+      ],
+      ['Many companies', 'Compare companies and lines from all over the country in one place.'],
+      ['Ticket on your phone', 'Your QR ticket stays saved, even without signal.'],
+      [
+        'No account required',
+        'You can search and book without signing up, on the web or by WhatsApp.',
+      ],
+    ],
+    companyBenefits: [
+      [
+        'Sell online',
+        'Publish routes, schedules and prices and receive bookings without your own infrastructure.',
+      ],
+      ['Fleet management', 'Manage vehicles, drivers and departures from one panel.'],
+      ['Verified tickets', 'Validate every ticket with its QR code when boarding.'],
+      ['Reports and payouts', 'See sales, occupancy and what you are owed, per trip.'],
+    ],
+    ctaTitle: 'Do you run a transport company or a line?',
+    ctaIntro: 'Publish your routes and start receiving bookings.',
+  },
+  footer: {
+    about: 'Platform to search and book bus, shared-car, taxi and motorcycle trips in Venezuela.',
+    platform: 'Platform',
+    operators: 'Carriers',
+    legalTitle: 'Legal and support',
+    rights: 'All rights reserved.',
+    portal: 'Operator portal',
+  },
   home: {
     heading: 'Travel around Venezuela by bus or shared car',
     intro: 'Compare schedules, prices and companies between terminals all over the country.',
@@ -290,6 +424,69 @@ const ptBR: Messages = {
     search: 'Buscar viagens',
   },
   header: { portal: 'Portal de operadores', language: 'Idioma' },
+  nav: {
+    search: 'Buscar viagens',
+    app: 'O app',
+    legal: 'Informações legais',
+    menu: 'Abrir menu',
+    closeMenu: 'Fechar menu',
+    operator: 'Sou transportador',
+    main: 'Navegação principal',
+    mobile: 'Navegação móvel',
+  },
+  landing: {
+    trust: ['Reservas seguras', 'Horários confirmados', 'Preços claros'],
+    howTitle: 'Como funciona',
+    howIntro: 'Reserve sua viagem em quatro passos',
+    steps: [
+      ['Busque sua viagem', 'Escolha a origem, o destino e a data para ver as saídas disponíveis.'],
+      [
+        'Compare e escolha',
+        'Veja preços, horários e empresas, e escolha a saída que serve para você.',
+      ],
+      [
+        'Reserve seu lugar',
+        'Escolha seu assento quando o serviço permitir e informe os dados de cada passageiro.',
+      ],
+      [
+        'Pague e viaje',
+        'Pague com pagamento móvel ou transferência e mostre seu bilhete com QR ao embarcar.',
+      ],
+    ],
+    benefitsTitle: 'Benefícios para todos',
+    benefitsIntro: 'Uma plataforma pensada para passageiros e empresas de transporte',
+    forPassengers: 'Para passageiros',
+    forCompanies: 'Para empresas e motoristas',
+    passengerBenefits: [
+      ['Preços claros', 'O preço que você vê é o que paga, em bolívares ao câmbio oficial do BCV.'],
+      ['Várias empresas', 'Compare empresas e linhas de todo o país em um só lugar.'],
+      ['Bilhete no celular', 'Seu bilhete com QR fica salvo, mesmo sem sinal.'],
+      [
+        'Sem cadastro obrigatório',
+        'Você pode buscar e reservar sem se cadastrar, pela web ou pelo WhatsApp.',
+      ],
+    ],
+    companyBenefits: [
+      [
+        'Venda online',
+        'Publique rotas, horários e preços e receba reservas sem infraestrutura própria.',
+      ],
+      ['Gestão de frota', 'Gerencie veículos, motoristas e saídas em um só painel.'],
+      ['Bilhetes verificados', 'Valide cada bilhete com seu código QR ao embarcar.'],
+      ['Relatórios e repasses', 'Veja vendas, ocupação e o que lhe corresponde, por viagem.'],
+    ],
+    ctaTitle: 'Você tem uma empresa de transporte ou uma linha?',
+    ctaIntro: 'Publique suas rotas e comece a receber reservas.',
+  },
+  footer: {
+    about:
+      'Plataforma para buscar e reservar viagens de ônibus, carro compartilhado, táxi e moto na Venezuela.',
+    platform: 'Plataforma',
+    operators: 'Transportadores',
+    legalTitle: 'Legal e suporte',
+    rights: 'Todos os direitos reservados.',
+    portal: 'Portal de operadores',
+  },
   home: {
     heading: 'Viaje pela Venezuela de ônibus ou carro compartilhado',
     intro: 'Compare horários, preços e empresas entre terminais de todo o país.',
