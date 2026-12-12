@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, type BeforeApplicationShutdown } from '@nes
 import {
   DEFAULT_LOCALE,
   notificationMessages,
+  telegramMessages,
   type Locale,
   type NotificationKind,
   type NotificationMessages,
@@ -257,11 +258,13 @@ export class NotificationsService implements BeforeApplicationShutdown {
     log: (typeof notifications.$inferInsert)[],
   ): Promise<void> {
     const chats = await this.telegramLinks.chatsOf(userIds, notice.app);
-    const buttons = telegramButtons(notice);
     for (const chat of chats) {
       const { title, body } = notice.text(notificationMessages(chat.locale), chat.locale);
       try {
-        await this.telegram.send(chat.chatId, { text: `${title}\n${body}`, buttons });
+        await this.telegram.send(chat.chatId, {
+          text: `${title}\n${body}`,
+          buttons: telegramButtons(notice, chat.locale),
+        });
         log.push({
           userId: chat.userId,
           kind: notice.kind,
@@ -285,14 +288,16 @@ export class NotificationsService implements BeforeApplicationShutdown {
   }
 }
 
-/** Buttons under a notice: a driver can take a new request right from the alert. */
-function telegramButtons(notice: Notice): TelegramButton[][] | undefined {
-  if (
-    notice.kind === 'taxi_requested' &&
-    notice.app === 'transport' &&
-    notice.reference?.key === 'rideId'
-  ) {
-    return [[{ text: '✅ Aceptar', data: `accept:${notice.reference.id}` }]];
+/** Buttons under a notice: a driver can take a new request, a passenger can rate a ride, right there. */
+function telegramButtons(notice: Notice, locale: Locale): TelegramButton[][] | undefined {
+  const ride = notice.reference?.key === 'rideId' ? notice.reference.id : null;
+  if (!ride) return undefined;
+  const m = telegramMessages(locale);
+  if (notice.kind === 'taxi_requested' && notice.app === 'transport') {
+    return [[{ text: m.driver.acceptButton, data: `accept:${ride}` }]];
+  }
+  if (notice.kind === 'taxi_completed' && notice.app === 'passenger') {
+    return [[1, 2, 3, 4, 5].map((n) => ({ text: '⭐'.repeat(n), data: `p:rate:${ride}:${n}` }))];
   }
   return undefined;
 }

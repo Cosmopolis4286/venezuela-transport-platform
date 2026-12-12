@@ -1533,6 +1533,15 @@ export class TaxiService {
       auth,
       meta,
     );
+    if (step === 'complete') {
+      this.notifications.send({
+        kind: 'taxi_completed',
+        userIds: [row.passengerUserId],
+        app: 'passenger',
+        reference: { key: 'rideId', id: row.id },
+        text: (m) => m.taxiCompleted(),
+      });
+    }
     return (await this.toOperatorRides([row]))[0]!;
   }
 

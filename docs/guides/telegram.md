@@ -10,15 +10,21 @@ La persona **conecta su Telegram a su cuenta** desde la app (pasajeros: **Cuenta
 Telegram**; transportistas: pantalla principal → **Conectar Telegram**). Se abre Telegram con un
 enlace de un solo uso (dura 15 minutos); al tocar **Iniciar**, el chat queda unido a la cuenta.
 
-| Quién         | Qué recibe y qué puede hacer                                                                                                                                                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Pasajero      | Los mismos avisos que en la app (viaje tomado, reserva, reembolso…). Con **Pedir taxi o moto**: tipo → desde dónde → a dónde (con el precio) → dónde lo buscan (texto o ubicación 📍) → personas → **Pedir**. **Mi viaje** muestra el estado y permite cancelarlo. |
-| Transportista | Avisos de la app y, cuando llega un **pedido nuevo**, un botón **✅ Aceptar** (el primero gana). Menú: **En línea / Fuera de línea**, **Pedidos abiertos**, **Mi viaje** con «Recogí al pasajero» y «Llegamos».                                                    |
+| Quién         | Qué recibe y qué puede hacer                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pasajero      | Los mismos avisos que en la app (viaje tomado, reserva, reembolso…). Con **Pedir taxi o moto**: tipo → desde dónde → a dónde (con el precio) → dónde lo buscan (texto o ubicación 📍) → personas → **Pedir**. **Mi viaje** muestra el estado y permite cancelarlo; al terminar el viaje llegan las **estrellas** para calificarlo. **Mis boletos** lista los próximos y **Reservar puesto** manda el enlace de la app. |
+| Transportista | Avisos de la app y, cuando llega un **pedido nuevo**, un botón **✅ Aceptar** (el primero gana). Menú: **En línea / Fuera de línea**, **Pedidos abiertos**, **Mi viaje** con «Recogí al pasajero» y «Llegamos»; si el pasajero no llega, **El pasajero no llegó** (tras 10 minutos de espera) o **Devolver el viaje**, con las mismas reglas y costos de la app (ADR-083).                                             |
 
 El bot actúa **como la cuenta conectada**: respeta bloqueos, documentos vencidos, deuda y límites
 igual que la app. Nunca muestra ni pide datos bancarios; los pagos y documentos siguen en las apps.
 Los pedidos **de terminal** (que piden precio) se aceptan en la app. **Desconectar Telegram** (en
 el bot o en la app) borra el vínculo.
+
+## Idioma
+
+El bot y los avisos hablan en el idioma de Telegram de la persona al conectar (español, inglés o
+portugués de Brasil; español si es otro). Los textos están en
+`packages/shared-types/src/i18n/telegram-messages.ts`.
 
 ## Cómo activarlo
 
@@ -37,7 +43,17 @@ el bot o en la app) borra el vínculo.
    Un secreto cómodo: `openssl rand -hex 24`.
 
 3. Reinicia la API y dile a Telegram dónde enviar los mensajes (una sola vez; la API debe ser
-   alcanzable por HTTPS):
+   alcanzable por HTTPS). Lo más fácil es el script, que lee el token y el secreto de `apps/api/.env`
+   (no quedan en el historial de la terminal):
+
+   ```bash
+   pnpm telegram:webhook me                          # comprueba el token
+   pnpm telegram:webhook set https://TU-DOMINIO      # pone el webhook
+   pnpm telegram:webhook info                        # estado y último error
+   pnpm telegram:webhook delete                      # lo quita
+   ```
+
+   O a mano:
 
    ```bash
    curl -sS "https://api.telegram.org/bot<TOKEN>/setWebhook" \

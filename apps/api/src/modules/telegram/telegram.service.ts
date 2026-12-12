@@ -3,7 +3,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, eq, lt } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { TelegramBot, type TelegramTurn } from './telegram-bot.js';
+import { telegramMessages } from '@vtp/shared-types';
+import { TelegramBot, localeOfChats, type TelegramTurn } from './telegram-bot.js';
 import { localeOfTelegram, parseUpdate, type TelegramInbound } from './telegram-inbound.js';
 import { TelegramLinksService } from './telegram-links.service.js';
 import {
@@ -13,9 +14,6 @@ import {
   type TelegramSender,
 } from './telegram-sender.js';
 import { telegramChats, type TelegramChatRow } from './telegram.schema.js';
-
-const NOT_CONNECTED =
-  'Esta conversación todavía no está conectada a una cuenta. Abre la app de VTP, entra a tu perfil, toca "Conectar Telegram" y vuelve aquí con ese enlace.';
 
 /**
  * Telegram's webhook (ADR-086): checks the secret, ignores updates it already handled, connects
@@ -66,7 +64,9 @@ export class TelegramService {
 
     const chats = await this.links.chatOf(inbound.chatId);
     if (!chats.length) {
-      await this.reply(inbound.chatId, { text: NOT_CONNECTED });
+      await this.reply(inbound.chatId, {
+        text: telegramMessages(localeOfTelegram(inbound.languageCode)).link.notConnected,
+      });
       return;
     }
     // Telegram resends what it did not get a 200 for: do each update once.
@@ -85,7 +85,7 @@ export class TelegramService {
     if (inbound.callback?.data === 'x:unlink') {
       for (const chat of chats) await this.links.forget(chat.id);
       await this.reply(inbound.chatId, {
-        text: 'Telegram desconectado. Ya no recibirás avisos aquí. Puedes volver a conectarlo desde la app.',
+        text: telegramMessages(localeOfChats(chats)).link.unlinked,
       });
       return;
     }
@@ -102,15 +102,12 @@ export class TelegramService {
     });
     if (!linked) {
       await this.reply(inbound.chatId, {
-        text: 'Ese enlace ya no sirve (se usó o venció). Genera uno nuevo en la app: perfil → "Conectar Telegram".',
+        text: telegramMessages(localeOfTelegram(inbound.languageCode)).link.badCode,
       });
       return;
     }
     const chats = await this.links.chatOf(inbound.chatId);
-    const turn = this.bot.menu(
-      chats,
-      '✅ ¡Listo! Telegram quedó conectado a tu cuenta. Aquí recibirás tus avisos.',
-    );
+    const turn = this.bot.menu(chats, telegramMessages(localeOfChats(chats)).link.connected);
     for (const message of turn.replies) await this.reply(inbound.chatId, message);
   }
 
