@@ -14,7 +14,11 @@ export function safeNextPath(
   fallback = '/portal',
 ): string {
   const value = typeof next === 'string' ? next : '';
-  return value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')
+  // Browsers drop tabs and line breaks inside a URL, so "/\t/host" would become "//host".
+  return value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.startsWith('/\\') &&
+    !/[\u0000-\u001f\u007f]/.test(value)
     ? value
     : fallback;
 }

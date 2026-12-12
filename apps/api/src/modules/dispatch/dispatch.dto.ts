@@ -20,6 +20,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  MaxLength,
   IsUUID,
   Length,
   Matches,
@@ -130,6 +131,7 @@ export class SetServiceNoticeDto implements SetServiceNoticeRequest {
   })
   @ValidateIf((o: SetServiceNoticeDto) => o.reason !== null)
   @IsString()
+  @MaxLength(200)
   reason!: string | null;
 }
 
