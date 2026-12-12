@@ -11,6 +11,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -59,6 +60,15 @@ async function Trips({
         </Link>
         <h1 className="text-2xl font-semibold">Viajes y pasajeros</h1>
       </div>
+      <PortalStats>
+        <PortalStat label="Salidas" value={trips.length} />
+        <PortalStat label="Vendidos" value={trips.reduce((n, t) => n + t.soldSeats, 0)} />
+        <PortalStat label="Apartados" value={trips.reduce((n, t) => n + t.heldSeats, 0)} />
+        <PortalStat
+          label="Libres"
+          value={trips.reduce((n, t) => n + t.capacity - t.soldSeats - t.heldSeats, 0)}
+        />
+      </PortalStats>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
