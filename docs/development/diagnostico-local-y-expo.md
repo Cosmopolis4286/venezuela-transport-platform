@@ -47,6 +47,12 @@ establece `API_HOST=0.0.0.0` y `API_PORT=4000` solo para ese proceso; no modific
 `.env` ni deja el servidor expuesto después de detenerlo. Para iniciar Metro y la API juntos,
 usa las opciones de pasajeros/transportistas del menú.
 
+Las opciones **App de pasajeros en el teléfono** y **App de transportistas en el teléfono** (Expo Go
+en la misma red Wi-Fi, sin túnel ni cuenta de Expo) hacen lo mismo con Metro: arrancan la API en
+`0.0.0.0:4000`, apuntan la app a ella por la IPv4 privada de la PC y ponen esa misma dirección en el
+código QR (`REACT_NATIVE_PACKAGER_HOSTNAME`), de modo que una VPN o un adaptador virtual no la
+cambien. `VTP_LAN_IP` elige otra dirección.
+
 Las opciones **App de pasajeros (Metro por túnel + API por Wi-Fi)** y
 **App de transportistas (Metro por túnel + API por Wi-Fi)** hacen dos cosas: Expo Tunnel publica
 Metro para cargar el bundle JavaScript, mientras que la API se inicia escuchando en
