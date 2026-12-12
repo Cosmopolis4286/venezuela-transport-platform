@@ -11,6 +11,7 @@ Por dónde empezar según lo que necesites.
 - [Levantamiento de datos en Casacoima](guides/levantamiento-casacoima.md): qué anotar en campo antes del piloto.
 - [Atención por WhatsApp](guides/whatsapp-soporte.md): mensajes automáticos, respuestas rápidas y qué hacer en cada caso.
 - [WhatsApp automático](guides/whatsapp-automatico.md): el bot del menú, taxis y motos por chat y avisos; cómo conectarlo con Meta.
+- [Telegram](guides/telegram.md): conectar el bot a las apps, qué hace para pasajeros y conductores y cómo activarlo (BotFather y webhook).
 - [Manual de administración](guides/administracion.md): revisiones, políticas, pagos a empresas,
   reembolsos.
 - [Glosario](glossary.md).
