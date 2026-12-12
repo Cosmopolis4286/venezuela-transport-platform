@@ -12,7 +12,6 @@ import {
   type OfflineTicketList,
   type TicketValidation,
   type ValidateTicketRequest,
-  type OrganizationRole,
   toNetworkIso,
 } from '@vtp/shared-types';
 import { and, asc, desc, eq, gte, isNull, lte, type SQL } from 'drizzle-orm';
@@ -28,20 +27,13 @@ import { recordEarning } from '../settlements/ledger.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { users } from '../identity/identity.schema.js';
 import { boardingIssues, bookingPassengers, bookings, trips } from './bookings.schema.js';
+import { canAccessTripTicketData } from './ticket-access.js';
 
 const HOUR_MS = 3600_000;
 /** Tickets a phone keeps: boarding windows reach 12 hours past departure. */
 const OFFLINE_TICKETS_LIMIT = 5000;
 
 /** Whether `now` falls in the ticket's boarding window (shared with the driver's phone). */
-export function canAccessTripTicketData(
-  role: OrganizationRole,
-  tripDriverUserId: string | null,
-  actorUserId: string,
-): boolean {
-  return role !== 'driver' || tripDriverUserId === actorUserId;
-}
-
 export function inBoardingWindow(
   booking: { departsAt: Date; arrivesAt: Date },
   open: boolean,
