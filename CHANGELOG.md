@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Menú: Next.js incompleto** ("Module not found: Can't resolve '../../client/components/…'"): el menú detecta una instalación de Next cortada, la borra y reinstala con `--force` antes de arrancar.
 - **Días sin servicio por ruta o salida** (ADR-085): feriados o salidas canceladas desde el
   portal; esa fecha no se vende, no sale en la búsqueda, el despacho ni el feed GTFS
   (`calendar_dates.txt`). No se puede cerrar un día con reservas.
