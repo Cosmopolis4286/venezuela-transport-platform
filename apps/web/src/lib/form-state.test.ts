@@ -7,6 +7,8 @@ describe('safeNextPath', () => {
     expect(safeNextPath('https://evil.example')).toBe('/portal');
     expect(safeNextPath('//evil.example')).toBe('/portal');
     expect(safeNextPath('/\\evil.example')).toBe('/portal');
+    expect(safeNextPath('/\t/evil.example')).toBe('/portal');
+    expect(safeNextPath('/\n/evil.example')).toBe('/portal');
     expect(safeNextPath(null)).toBe('/portal');
   });
 });
