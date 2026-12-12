@@ -21,6 +21,7 @@ import {
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { DriverPhotoQueue } from '@/components/portal/driver-photo-queue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -66,6 +67,9 @@ async function Organization({
   const { organization, role, permissions } = await requireOrganizationPermission(organizationId);
   const canViewMembers = permissions.includes('members.view');
   const canManage = permissions.includes('members.manage');
+  const teamCount = canViewMembers
+    ? (await apiFetch<OrganizationMember[]>(`/organizations/${organizationId}/members`)).length
+    : null;
 
   return (
     <>
@@ -103,6 +107,15 @@ async function Organization({
           </p>
         ) : null}
       </div>
+
+      <PortalStats>
+        <PortalStat label="Estado" value={ORGANIZATION_STATUS_LABELS[organization.status]} />
+        <PortalStat label="Tu rol" value={ORGANIZATION_ROLE_LABELS[role]} />
+        <PortalStat label="Tipo" value={ORGANIZATION_TYPE_LABELS[organization.type]} />
+        {teamCount !== null ? (
+          <PortalStat label="Equipo" value={teamCount} note="personas" />
+        ) : null}
+      </PortalStats>
 
       {runsRoutes(organization.type) && permissions.includes('bookings.view') ? (
         <Card>
