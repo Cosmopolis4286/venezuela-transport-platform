@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { formatDate } from '@/lib/labels';
@@ -76,94 +76,103 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
 
       {canManage ? (
         <Card>
-          <CardTitle>Agregar vehículo</CardTitle>
-          <ActionForm action={createVehicle} hidden={hidden} resetOnSuccess>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Placa" htmlFor="plate">
-                <Input id="plate" name="plate" required maxLength={20} placeholder="AB123CD" />
-              </Field>
-              <Field label="Nombre interno (opcional)" htmlFor="label">
-                <Input id="label" name="label" maxLength={80} placeholder="Unidad 12" />
-              </Field>
-              {motorcycles ? null : (
-                <Field label="Mapa de puestos" htmlFor="seatLayoutId">
-                  {layoutSelect('seatLayoutId', null)}
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardTitle>Agregar vehículo</CardTitle>
+            <ActionForm action={createVehicle} hidden={hidden} resetOnSuccess>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="Placa" htmlFor="plate">
+                  <Input id="plate" name="plate" required maxLength={20} placeholder="AB123CD" />
                 </Field>
-              )}
-            </div>
-            <div>
-              <SubmitButton>Agregar</SubmitButton>
-            </div>
-          </ActionForm>
+                <Field label="Nombre interno (opcional)" htmlFor="label">
+                  <Input id="label" name="label" maxLength={80} placeholder="Unidad 12" />
+                </Field>
+                {motorcycles ? null : (
+                  <Field label="Mapa de puestos" htmlFor="seatLayoutId">
+                    {layoutSelect('seatLayoutId', null)}
+                  </Field>
+                )}
+              </div>
+              <div>
+                <SubmitButton>Agregar</SubmitButton>
+              </div>
+            </ActionForm>
+          </CardContent>
         </Card>
       ) : null}
 
       <Card>
-        <CardTitle>Flota ({vehicles.length})</CardTitle>
-        {vehicles.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Aún no hay vehículos.</p>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {vehicles.map((vehicle) => (
-              <li key={vehicle.id} className="flex flex-col gap-3 py-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium tabular-nums">{vehicle.plate}</span>
-                  <Badge variant="outline">{TRANSPORT_MODE_LABELS[vehicle.mode]}</Badge>
-                  {vehicle.owner ? (
-                    <span className="text-sm text-muted-foreground">
-                      De{' '}
-                      {[vehicle.owner.firstName, vehicle.owner.lastName].filter(Boolean).join(' ')}{' '}
-                      (independiente: solo lo usa su dueño)
-                    </span>
-                  ) : null}
-                  {vehicle.label ? (
-                    <span className="text-sm text-muted-foreground">{vehicle.label}</span>
-                  ) : null}
-                  {vehicle.active ? null : <Badge variant="secondary">Inactivo</Badge>}
-                  {canManage || motorcycles ? null : (
-                    <span className="text-sm text-muted-foreground">
-                      · {vehicle.seatLayout?.name ?? 'Sin mapa de puestos'}
-                    </span>
-                  )}
-                </div>
-                {canManage ? (
-                  <ActionForm action={updateVehicle} hidden={{ ...hidden, vehicleId: vehicle.id }}>
-                    <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
-                      <Field label="Nombre interno" htmlFor={`label-${vehicle.id}`}>
-                        <Input
-                          id={`label-${vehicle.id}`}
-                          name="label"
-                          maxLength={80}
-                          defaultValue={vehicle.label ?? ''}
-                        />
-                      </Field>
-                      {motorcycles ? (
-                        <span />
-                      ) : (
-                        <Field label="Mapa de puestos" htmlFor={`layout-${vehicle.id}`}>
-                          {layoutSelect(`layout-${vehicle.id}`, vehicle.seatLayout?.id ?? null)}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Flota ({vehicles.length})</CardTitle>
+          {vehicles.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aún no hay vehículos.</p>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {vehicles.map((vehicle) => (
+                <li key={vehicle.id} className="flex flex-col gap-3 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium tabular-nums">{vehicle.plate}</span>
+                    <Badge variant="outline">{TRANSPORT_MODE_LABELS[vehicle.mode]}</Badge>
+                    {vehicle.owner ? (
+                      <span className="text-sm text-muted-foreground">
+                        De{' '}
+                        {[vehicle.owner.firstName, vehicle.owner.lastName]
+                          .filter(Boolean)
+                          .join(' ')}{' '}
+                        (independiente: solo lo usa su dueño)
+                      </span>
+                    ) : null}
+                    {vehicle.label ? (
+                      <span className="text-sm text-muted-foreground">{vehicle.label}</span>
+                    ) : null}
+                    {vehicle.active ? null : <Badge variant="secondary">Inactivo</Badge>}
+                    {canManage || motorcycles ? null : (
+                      <span className="text-sm text-muted-foreground">
+                        · {vehicle.seatLayout?.name ?? 'Sin mapa de puestos'}
+                      </span>
+                    )}
+                  </div>
+                  {canManage ? (
+                    <ActionForm
+                      action={updateVehicle}
+                      hidden={{ ...hidden, vehicleId: vehicle.id }}
+                    >
+                      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
+                        <Field label="Nombre interno" htmlFor={`label-${vehicle.id}`}>
+                          <Input
+                            id={`label-${vehicle.id}`}
+                            name="label"
+                            maxLength={80}
+                            defaultValue={vehicle.label ?? ''}
+                          />
                         </Field>
-                      )}
-                      <label className="flex h-9 items-center gap-2 text-sm">
-                        <input type="checkbox" name="active" defaultChecked={vehicle.active} />
-                        Activo
-                      </label>
-                      <SubmitButton size="sm" variant="outline">
-                        Guardar
-                      </SubmitButton>
-                    </div>
-                  </ActionForm>
-                ) : null}
-                <VehicleDocuments
-                  vehicle={vehicle}
-                  canManage={canManage}
-                  hidden={hidden}
-                  needsPolicy={organization.type === 'taxi_line' || motorcycles}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+                        {motorcycles ? (
+                          <span />
+                        ) : (
+                          <Field label="Mapa de puestos" htmlFor={`layout-${vehicle.id}`}>
+                            {layoutSelect(`layout-${vehicle.id}`, vehicle.seatLayout?.id ?? null)}
+                          </Field>
+                        )}
+                        <label className="flex h-9 items-center gap-2 text-sm">
+                          <input type="checkbox" name="active" defaultChecked={vehicle.active} />
+                          Activo
+                        </label>
+                        <SubmitButton size="sm" variant="outline">
+                          Guardar
+                        </SubmitButton>
+                      </div>
+                    </ActionForm>
+                  ) : null}
+                  <VehicleDocuments
+                    vehicle={vehicle}
+                    canManage={canManage}
+                    hidden={hidden}
+                    needsPolicy={organization.type === 'taxi_line' || motorcycles}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
       </Card>
     </>
   );

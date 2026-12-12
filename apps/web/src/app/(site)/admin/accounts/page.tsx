@@ -12,7 +12,7 @@ import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatDate, formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
@@ -62,39 +62,49 @@ async function Accounts({
       </div>
       {bursts.length > 0 ? (
         <Card>
-          <CardTitle>Muchos invitados desde una misma red</CardTitle>
-          <CardDescription>
-            {GUEST_BURST_THRESHOLD} invitados nuevos o más en {GUEST_BURST_HOURS} horas desde la
-            misma dirección. Es solo un aviso: muchos teléfonos comparten una dirección (datos
-            móviles, wifi de un terminal), así que no se bloquea a nadie. Si ves pedidos falsos,
-            busca abajo uno de los ids y bloquea esa cuenta.
-          </CardDescription>
-          {bursts.map((burst) => (
-            <div key={burst.ip} className="flex flex-col gap-1 text-sm">
-              <p>
-                <span className="font-medium">{burst.ip}</span>: {burst.guests} invitados, del{' '}
-                {formatDateTime(burst.firstAt)} al {formatDateTime(burst.lastAt)}
-              </p>
-              <p className="break-all text-muted-foreground">
-                Últimos: {burst.recentGuestIds.join(' · ')}
-              </p>
-            </div>
-          ))}
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardTitle>Muchos invitados desde una misma red</CardTitle>
+            <CardDescription>
+              {GUEST_BURST_THRESHOLD} invitados nuevos o más en {GUEST_BURST_HOURS} horas desde la
+              misma dirección. Es solo un aviso: muchos teléfonos comparten una dirección (datos
+              móviles, wifi de un terminal), así que no se bloquea a nadie. Si ves pedidos falsos,
+              busca abajo uno de los ids y bloquea esa cuenta.
+            </CardDescription>
+            {bursts.map((burst) => (
+              <div key={burst.ip} className="flex flex-col gap-1 text-sm">
+                <p>
+                  <span className="font-medium">{burst.ip}</span>: {burst.guests} invitados, del{' '}
+                  {formatDateTime(burst.firstAt)} al {formatDateTime(burst.lastAt)}
+                </p>
+                <p className="break-all text-muted-foreground">
+                  Últimos: {burst.recentGuestIds.join(' · ')}
+                </p>
+              </div>
+            ))}
+          </CardContent>
         </Card>
       ) : null}
       <Card>
-        <form className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Correo, teléfono, nombre o id
-            <Input name="q" defaultValue={q} placeholder="+58 412 1234567" minLength={3} required />
-          </label>
-          <Button type="submit" variant="outline">
-            Buscar
-          </Button>
-        </form>
-        {q.length >= 3 && found.length === 0 ? (
-          <CardDescription>No encontramos ninguna cuenta con «{q}».</CardDescription>
-        ) : null}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <form className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Correo, teléfono, nombre o id
+              <Input
+                name="q"
+                defaultValue={q}
+                placeholder="+58 412 1234567"
+                minLength={3}
+                required
+              />
+            </label>
+            <Button type="submit" variant="outline">
+              Buscar
+            </Button>
+          </form>
+          {q.length >= 3 && found.length === 0 ? (
+            <CardDescription>No encontramos ninguna cuenta con «{q}».</CardDescription>
+          ) : null}
+        </CardContent>
       </Card>
       {found.map((account) => (
         <AccountCard key={account.userId} account={account} />
@@ -116,42 +126,44 @@ function AccountCard({ account }: { account: AdminAccount }) {
   const blocked = account.status === 'suspended';
   return (
     <Card>
-      <div className="flex flex-wrap items-center gap-2">
-        <CardTitle>{account.name ?? 'Sin nombre'}</CardTitle>
-        {account.guest ? <Badge variant="secondary">Sin cuenta (invitado)</Badge> : null}
-        {account.staff ? <Badge variant="secondary">Personal</Badge> : null}
-        {blocked ? <Badge variant="destructive">Bloqueada</Badge> : null}
-        {account.status === 'deleted' ? <Badge variant="secondary">Borrada</Badge> : null}
-      </div>
-      <p className="text-sm text-muted-foreground">
-        {[account.email, account.phone].filter(Boolean).join(' · ') || 'Sin correo ni teléfono'} ·
-        creada el {formatDate(account.createdAt)} · {account.rides.total} pedidos de taxi o moto (
-        {account.rides.unanswered} sin respuesta)
-      </p>
-      {blocked ? (
-        <>
-          <p className="text-sm">
-            Bloqueada el {account.blockedAt ? formatDate(account.blockedAt) : '—'}:{' '}
-            {account.blockedReason}
-          </p>
-          <ActionForm action={unblockAccount} hidden={{ userId: account.userId }}>
-            <SubmitButton>Desbloquear</SubmitButton>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <CardTitle>{account.name ?? 'Sin nombre'}</CardTitle>
+          {account.guest ? <Badge variant="secondary">Sin cuenta (invitado)</Badge> : null}
+          {account.staff ? <Badge variant="secondary">Personal</Badge> : null}
+          {blocked ? <Badge variant="destructive">Bloqueada</Badge> : null}
+          {account.status === 'deleted' ? <Badge variant="secondary">Borrada</Badge> : null}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {[account.email, account.phone].filter(Boolean).join(' · ') || 'Sin correo ni teléfono'} ·
+          creada el {formatDate(account.createdAt)} · {account.rides.total} pedidos de taxi o moto (
+          {account.rides.unanswered} sin respuesta)
+        </p>
+        {blocked ? (
+          <>
+            <p className="text-sm">
+              Bloqueada el {account.blockedAt ? formatDate(account.blockedAt) : '—'}:{' '}
+              {account.blockedReason}
+            </p>
+            <ActionForm action={unblockAccount} hidden={{ userId: account.userId }}>
+              <SubmitButton>Desbloquear</SubmitButton>
+            </ActionForm>
+          </>
+        ) : account.staff || account.status === 'deleted' ? null : (
+          <ActionForm action={blockAccount} hidden={{ userId: account.userId }}>
+            <label className="flex flex-col gap-1 text-sm">
+              Motivo (queda en la auditoría)
+              <Input
+                name="reason"
+                minLength={BLOCK_REASON_MIN}
+                maxLength={BLOCK_REASON_MAX}
+                required
+              />
+            </label>
+            <SubmitButton>Bloquear cuenta</SubmitButton>
           </ActionForm>
-        </>
-      ) : account.staff || account.status === 'deleted' ? null : (
-        <ActionForm action={blockAccount} hidden={{ userId: account.userId }}>
-          <label className="flex flex-col gap-1 text-sm">
-            Motivo (queda en la auditoría)
-            <Input
-              name="reason"
-              minLength={BLOCK_REASON_MIN}
-              maxLength={BLOCK_REASON_MAX}
-              required
-            />
-          </label>
-          <SubmitButton>Bloquear cuenta</SubmitButton>
-        </ActionForm>
-      )}
+        )}
+      </CardContent>
     </Card>
   );
 }

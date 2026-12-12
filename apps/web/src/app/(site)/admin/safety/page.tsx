@@ -10,7 +10,7 @@ import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
@@ -60,63 +60,67 @@ function IncidentCard({ incident }: { incident: SafetyIncident }) {
     p ? `${p.name}${p.phone ? ` · ${localPhone(p.phone)}` : ''}` : '—';
   return (
     <Card className={incident.resolvedAt ? undefined : 'border-destructive'}>
-      <div className="flex flex-wrap items-center gap-2">
-        <CardTitle>
-          {incident.reporterRole === 'driver' ? 'El conductor' : 'El pasajero'} pidió ayuda
-        </CardTitle>
-        <Badge variant={incident.resolvedAt ? 'secondary' : 'destructive'}>
-          {incident.resolvedAt ? 'Atendida' : 'Abierta'}
-        </Badge>
-        <span className="text-sm text-muted-foreground">{formatDateTime(incident.createdAt)}</span>
-      </div>
-      <CardDescription>
-        {TRANSPORT_MODE_LABELS[ride.mode]} {ride.plate ?? ''} · {ride.route} ·{' '}
-        {TAXI_RIDE_STATUS_LABELS[ride.status]}
-        {ride.line ? ` · ${ride.line}` : ''}
-      </CardDescription>
-      <dl className="grid gap-2 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-muted-foreground">Pasajero</dt>
-          <dd>{person(ride.passenger)}</dd>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <CardTitle>
+            {incident.reporterRole === 'driver' ? 'El conductor' : 'El pasajero'} pidió ayuda
+          </CardTitle>
+          <Badge variant={incident.resolvedAt ? 'secondary' : 'destructive'}>
+            {incident.resolvedAt ? 'Atendida' : 'Abierta'}
+          </Badge>
+          <span className="text-sm text-muted-foreground">
+            {formatDateTime(incident.createdAt)}
+          </span>
         </div>
-        <div>
-          <dt className="text-muted-foreground">Conductor</dt>
-          <dd>{person(ride.driver)}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Dirección del viaje</dt>
-          <dd>{ride.address}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Ubicación al pedir ayuda</dt>
-          <dd>
-            {incident.location ? (
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${incident.location.latitude},${incident.location.longitude}`}
-                target="_blank"
-                rel="noreferrer"
-                className="underline"
-              >
-                Ver en el mapa
-              </a>
-            ) : (
-              'El teléfono del conductor no la compartía'
-            )}
-          </dd>
-        </div>
-      </dl>
-      {incident.resolvedAt ? (
-        <p className="text-sm">
-          Atendida {formatDateTime(incident.resolvedAt)}: {incident.resolvedNotes}
-        </p>
-      ) : (
-        <ActionForm action={resolveSafetyIncident} hidden={{ incidentId: incident.id }}>
-          <Textarea name="notes" placeholder="Qué hiciste (obligatorio)" required minLength={3} />
+        <CardDescription>
+          {TRANSPORT_MODE_LABELS[ride.mode]} {ride.plate ?? ''} · {ride.route} ·{' '}
+          {TAXI_RIDE_STATUS_LABELS[ride.status]}
+          {ride.line ? ` · ${ride.line}` : ''}
+        </CardDescription>
+        <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <div>
-            <SubmitButton size="sm">Marcar como atendida</SubmitButton>
+            <dt className="text-muted-foreground">Pasajero</dt>
+            <dd>{person(ride.passenger)}</dd>
           </div>
-        </ActionForm>
-      )}
+          <div>
+            <dt className="text-muted-foreground">Conductor</dt>
+            <dd>{person(ride.driver)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Dirección del viaje</dt>
+            <dd>{ride.address}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Ubicación al pedir ayuda</dt>
+            <dd>
+              {incident.location ? (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${incident.location.latitude},${incident.location.longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  Ver en el mapa
+                </a>
+              ) : (
+                'El teléfono del conductor no la compartía'
+              )}
+            </dd>
+          </div>
+        </dl>
+        {incident.resolvedAt ? (
+          <p className="text-sm">
+            Atendida {formatDateTime(incident.resolvedAt)}: {incident.resolvedNotes}
+          </p>
+        ) : (
+          <ActionForm action={resolveSafetyIncident} hidden={{ incidentId: incident.id }}>
+            <Textarea name="notes" placeholder="Qué hiciste (obligatorio)" required minLength={3} />
+            <div>
+              <SubmitButton size="sm">Marcar como atendida</SubmitButton>
+            </div>
+          </ActionForm>
+        )}
+      </CardContent>
     </Card>
   );
 }

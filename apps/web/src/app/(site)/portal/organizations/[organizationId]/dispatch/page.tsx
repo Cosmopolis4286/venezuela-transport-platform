@@ -16,7 +16,7 @@ import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { DOCUMENT_ALERT_TEXT, formatDate, tripProgress } from '@/lib/labels';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
@@ -92,304 +92,308 @@ async function Dispatch({
       </div>
       {publishedRoutes.length ? (
         <Card>
-          <div className="flex flex-col gap-1">
-            <CardTitle>Avisos de servicio</CardTitle>
-            <CardDescription>
-              Si una ruta no está funcionando (sin gasolina, vía dañada, lluvia), publica un aviso:
-              la gente lo ve en la búsqueda, no puede reservar y los pasajeros con boleto reciben un
-              mensaje. Quítalo cuando vuelva a salir.
-            </CardDescription>
-          </div>
-          <ul className="flex flex-col divide-y">
-            {publishedRoutes.map((route) => (
-              <li key={route.id} className="flex flex-col gap-2 py-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-medium">{route.name}</p>
-                  {route.serviceNotice ? (
-                    <Badge variant="destructive">Sin servicio</Badge>
-                  ) : (
-                    <Badge variant="success">Funcionando</Badge>
-                  )}
-                </div>
-                {route.serviceNotice ? (
-                  <p className="text-sm text-muted-foreground">
-                    «{route.serviceNotice.reason}» desde {formatDate(route.serviceNotice.since)}.
-                  </p>
-                ) : null}
-                <ActionForm
-                  action={setServiceNotice}
-                  hidden={{
-                    organizationId: organization.id,
-                    routeId: route.id,
-                    ...(route.serviceNotice ? { lift: 'true' } : {}),
-                  }}
-                >
-                  <div className="flex flex-wrap items-end gap-2">
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Avisos de servicio</CardTitle>
+              <CardDescription>
+                Si una ruta no está funcionando (sin gasolina, vía dañada, lluvia), publica un
+                aviso: la gente lo ve en la búsqueda, no puede reservar y los pasajeros con boleto
+                reciben un mensaje. Quítalo cuando vuelva a salir.
+              </CardDescription>
+            </div>
+            <ul className="flex flex-col divide-y">
+              {publishedRoutes.map((route) => (
+                <li key={route.id} className="flex flex-col gap-2 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium">{route.name}</p>
                     {route.serviceNotice ? (
-                      <SubmitButton size="sm" variant="outline">
-                        La ruta vuelve a salir
-                      </SubmitButton>
+                      <Badge variant="destructive">Sin servicio</Badge>
                     ) : (
-                      <>
-                        <Input
-                          name="reason"
-                          required
-                          minLength={5}
-                          maxLength={200}
-                          className="max-w-md"
-                          placeholder="Motivo (lo verán los pasajeros)"
-                          aria-label={`Motivo para ${route.name}`}
-                        />
-                        <SubmitButton size="sm" variant="destructive">
-                          Publicar aviso
-                        </SubmitButton>
-                      </>
+                      <Badge variant="success">Funcionando</Badge>
                     )}
                   </div>
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
+                  {route.serviceNotice ? (
+                    <p className="text-sm text-muted-foreground">
+                      «{route.serviceNotice.reason}» desde {formatDate(route.serviceNotice.since)}.
+                    </p>
+                  ) : null}
+                  <ActionForm
+                    action={setServiceNotice}
+                    hidden={{
+                      organizationId: organization.id,
+                      routeId: route.id,
+                      ...(route.serviceNotice ? { lift: 'true' } : {}),
+                    }}
+                  >
+                    <div className="flex flex-wrap items-end gap-2">
+                      {route.serviceNotice ? (
+                        <SubmitButton size="sm" variant="outline">
+                          La ruta vuelve a salir
+                        </SubmitButton>
+                      ) : (
+                        <>
+                          <Input
+                            name="reason"
+                            required
+                            minLength={5}
+                            maxLength={200}
+                            className="max-w-md"
+                            placeholder="Motivo (lo verán los pasajeros)"
+                            aria-label={`Motivo para ${route.name}`}
+                          />
+                          <SubmitButton size="sm" variant="destructive">
+                            Publicar aviso
+                          </SubmitButton>
+                        </>
+                      )}
+                    </div>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
         </Card>
       ) : null}
       <Card>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <CardTitle className="first-letter:uppercase">{longDate(date)}</CardTitle>
-            <CardDescription>
-              Todas las salidas publicadas del día, por hora de salida desde el origen.
-            </CardDescription>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle className="first-letter:uppercase">{longDate(date)}</CardTitle>
+              <CardDescription>
+                Todas las salidas publicadas del día, por hora de salida desde el origen.
+              </CardDescription>
+            </div>
+            <form className="flex gap-2">
+              <Input type="date" name="date" defaultValue={date} aria-label="Fecha" />
+              <Button type="submit" variant="outline">
+                Ver
+              </Button>
+            </form>
           </div>
-          <form className="flex gap-2">
-            <Input type="date" name="date" defaultValue={date} aria-label="Fecha" />
-            <Button type="submit" variant="outline">
-              Ver
-            </Button>
-          </form>
-        </div>
-        {board.vehicles.length === 0 || board.drivers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {board.vehicles.length === 0 ? (
-              <>
-                Agrega vehículos en{' '}
-                <Link
-                  href={`/portal/organizations/${organization.id}/vehicles`}
-                  className="underline"
-                >
-                  Vehículos
-                </Link>
-                .{' '}
-              </>
-            ) : null}
-            {board.drivers.length === 0
-              ? 'Invita a tus conductores con el rol Conductor para poder asignarlos.'
-              : null}
-          </p>
-        ) : null}
-        {board.departures.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No hay salidas ese día.</p>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {board.departures.map((departure) => {
-              const fitting = board.vehicles.filter(
-                (v) =>
-                  v.mode === departure.mode &&
-                  (!v.seatLayoutId ||
-                    !departure.seatLayoutId ||
-                    v.seatLayoutId === departure.seatLayoutId),
-              );
-              // Keep the current vehicle selectable even if it no longer fits or is inactive.
-              const vehicles =
-                departure.vehicle && !fitting.some((v) => v.id === departure.vehicle!.id)
-                  ? [{ ...departure.vehicle, documentAlert: null }, ...fitting]
-                  : fitting;
-              const drivers =
-                departure.driver &&
-                !board.drivers.some((d) => d.userId === departure.driver!.userId)
-                  ? [departure.driver, ...board.drivers]
-                  : board.drivers;
-              const key = `${departure.scheduleId}-${departure.serviceDate}`;
-              return (
-                <li key={key} className="flex flex-col gap-3 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium tabular-nums">
-                        {clock(departure.departsAt, departure.serviceDate)} →{' '}
-                        {clock(departure.arrivesAt, departure.serviceDate)}
+          {board.vehicles.length === 0 || board.drivers.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {board.vehicles.length === 0 ? (
+                <>
+                  Agrega vehículos en{' '}
+                  <Link
+                    href={`/portal/organizations/${organization.id}/vehicles`}
+                    className="underline"
+                  >
+                    Vehículos
+                  </Link>
+                  .{' '}
+                </>
+              ) : null}
+              {board.drivers.length === 0
+                ? 'Invita a tus conductores con el rol Conductor para poder asignarlos.'
+                : null}
+            </p>
+          ) : null}
+          {board.departures.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No hay salidas ese día.</p>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {board.departures.map((departure) => {
+                const fitting = board.vehicles.filter(
+                  (v) =>
+                    v.mode === departure.mode &&
+                    (!v.seatLayoutId ||
+                      !departure.seatLayoutId ||
+                      v.seatLayoutId === departure.seatLayoutId),
+                );
+                // Keep the current vehicle selectable even if it no longer fits or is inactive.
+                const vehicles =
+                  departure.vehicle && !fitting.some((v) => v.id === departure.vehicle!.id)
+                    ? [{ ...departure.vehicle, documentAlert: null }, ...fitting]
+                    : fitting;
+                const drivers =
+                  departure.driver &&
+                  !board.drivers.some((d) => d.userId === departure.driver!.userId)
+                    ? [departure.driver, ...board.drivers]
+                    : board.drivers;
+                const key = `${departure.scheduleId}-${departure.serviceDate}`;
+                return (
+                  <li key={key} className="flex flex-col gap-3 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium tabular-nums">
+                          {clock(departure.departsAt, departure.serviceDate)} →{' '}
+                          {clock(departure.arrivesAt, departure.serviceDate)}
+                        </span>
+                        <span>{departure.route.name}</span>
+                        <Badge variant="outline">
+                          {SERVICE_CLASS_LABELS[departure.serviceClass]}
+                        </Badge>
+                        {departure.cancellation ? (
+                          <Badge variant="destructive">{tripProgress(departure)}</Badge>
+                        ) : tripProgress(departure) ? (
+                          <Badge variant="secondary">{tripProgress(departure)}</Badge>
+                        ) : departure.vehicle && departure.driver ? (
+                          <Badge variant="success">Asignada</Badge>
+                        ) : (
+                          <Badge variant="warning">Por asignar</Badge>
+                        )}
+                      </div>
+                      <span className="text-sm text-muted-foreground">
+                        {departure.soldSeats} vendidos · {departure.heldSeats} apartados de{' '}
+                        {departure.capacity}
+                        {departure.tripId ? (
+                          <>
+                            {' · '}
+                            <Link
+                              href={`/portal/organizations/${organization.id}/trips/${departure.tripId}`}
+                              className="hover:underline"
+                            >
+                              Pasajeros
+                            </Link>
+                          </>
+                        ) : null}
                       </span>
-                      <span>{departure.route.name}</span>
-                      <Badge variant="outline">
-                        {SERVICE_CLASS_LABELS[departure.serviceClass]}
-                      </Badge>
-                      {departure.cancellation ? (
-                        <Badge variant="destructive">{tripProgress(departure)}</Badge>
-                      ) : tripProgress(departure) ? (
-                        <Badge variant="secondary">{tripProgress(departure)}</Badge>
-                      ) : departure.vehicle && departure.driver ? (
-                        <Badge variant="success">Asignada</Badge>
-                      ) : (
-                        <Badge variant="warning">Por asignar</Badge>
-                      )}
                     </div>
-                    <span className="text-sm text-muted-foreground">
-                      {departure.soldSeats} vendidos · {departure.heldSeats} apartados de{' '}
-                      {departure.capacity}
-                      {departure.tripId ? (
-                        <>
-                          {' · '}
-                          <Link
-                            href={`/portal/organizations/${organization.id}/trips/${departure.tripId}`}
-                            className="hover:underline"
-                          >
-                            Pasajeros
-                          </Link>
-                        </>
-                      ) : null}
-                    </span>
-                  </div>
-                  {departure.cancellation ? (
-                    <p className="text-sm text-muted-foreground">
-                      Motivo: «{departure.cancellation.reason}». Las reservas se cancelaron y las
-                      pagadas se reembolsan completas.
-                    </p>
-                  ) : (
-                    <>
-                      <ActionForm
-                        action={assignTrip}
-                        hidden={{
-                          organizationId: organization.id,
-                          scheduleId: departure.scheduleId,
-                          serviceDate: departure.serviceDate,
-                        }}
-                      >
-                        <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                          <Field label="Vehículo" htmlFor={`vehicle-${key}`}>
-                            <Select
-                              id={`vehicle-${key}`}
-                              name="vehicleId"
-                              defaultValue={departure.vehicle?.id ?? ''}
-                            >
-                              <option value="">Sin vehículo</option>
-                              {vehicles.map((vehicle) => (
-                                <option key={vehicle.id} value={vehicle.id}>
-                                  {vehicleName(vehicle)}
-                                  {vehicle.documentAlert
-                                    ? ` · ${DOCUMENT_ALERT_TEXT[vehicle.documentAlert]}`
-                                    : ''}
-                                </option>
-                              ))}
-                            </Select>
-                          </Field>
-                          <Field label="Conductor" htmlFor={`driver-${key}`}>
-                            <Select
-                              id={`driver-${key}`}
-                              name="driverUserId"
-                              defaultValue={departure.driver?.userId ?? ''}
-                            >
-                              <option value="">Sin conductor</option>
-                              {drivers.map((driver) => (
-                                <option key={driver.userId} value={driver.userId}>
-                                  {driverName(driver)}
-                                </option>
-                              ))}
-                            </Select>
-                          </Field>
-                          <SubmitButton size="sm" variant="outline">
-                            Guardar
-                          </SubmitButton>
-                        </div>
-                      </ActionForm>
-                      {departure.tripId &&
-                      !departure.departedAt &&
-                      departure.soldSeats + departure.heldSeats > 0 &&
-                      alternativesOf(departure).length ? (
-                        <details className="text-sm">
-                          <summary className="cursor-pointer text-muted-foreground">
-                            Mover los pasajeros a otra salida (carro de respaldo)
-                          </summary>
-                          <div className="mt-2">
-                            <ActionForm
-                              action={movePassengers}
-                              hidden={{
-                                organizationId: organization.id,
-                                fromTripId: departure.tripId,
-                              }}
-                            >
-                              <p className="text-sm text-muted-foreground">
-                                Si este carro no puede salir, pasa a sus pasajeros a otra salida de
-                                la misma ruta: conservan su puesto si está libre, no pagan nada más
-                                y les avisamos. Los que ya abordaron se quedan.
-                              </p>
-                              <div className="flex flex-wrap items-end gap-2">
-                                <Select
-                                  name="target"
-                                  aria-label="Salida de destino"
-                                  className="max-w-xs"
-                                >
-                                  {alternativesOf(departure).map((other) => (
-                                    <option
-                                      key={`${other.scheduleId}|${other.serviceDate}`}
-                                      value={`${other.scheduleId}|${other.serviceDate}`}
-                                    >
-                                      {clock(other.departsAt, other.serviceDate)} ·{' '}
-                                      {other.capacity - other.soldSeats - other.heldSeats} libres
-                                      {other.vehicle ? ` · ${vehicleName(other.vehicle)}` : ''}
-                                    </option>
-                                  ))}
-                                </Select>
-                                <SubmitButton size="sm" variant="outline">
-                                  Mover pasajeros
-                                </SubmitButton>
-                              </div>
-                            </ActionForm>
+                    {departure.cancellation ? (
+                      <p className="text-sm text-muted-foreground">
+                        Motivo: «{departure.cancellation.reason}». Las reservas se cancelaron y las
+                        pagadas se reembolsan completas.
+                      </p>
+                    ) : (
+                      <>
+                        <ActionForm
+                          action={assignTrip}
+                          hidden={{
+                            organizationId: organization.id,
+                            scheduleId: departure.scheduleId,
+                            serviceDate: departure.serviceDate,
+                          }}
+                        >
+                          <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                            <Field label="Vehículo" htmlFor={`vehicle-${key}`}>
+                              <Select
+                                id={`vehicle-${key}`}
+                                name="vehicleId"
+                                defaultValue={departure.vehicle?.id ?? ''}
+                              >
+                                <option value="">Sin vehículo</option>
+                                {vehicles.map((vehicle) => (
+                                  <option key={vehicle.id} value={vehicle.id}>
+                                    {vehicleName(vehicle)}
+                                    {vehicle.documentAlert
+                                      ? ` · ${DOCUMENT_ALERT_TEXT[vehicle.documentAlert]}`
+                                      : ''}
+                                  </option>
+                                ))}
+                              </Select>
+                            </Field>
+                            <Field label="Conductor" htmlFor={`driver-${key}`}>
+                              <Select
+                                id={`driver-${key}`}
+                                name="driverUserId"
+                                defaultValue={departure.driver?.userId ?? ''}
+                              >
+                                <option value="">Sin conductor</option>
+                                {drivers.map((driver) => (
+                                  <option key={driver.userId} value={driver.userId}>
+                                    {driverName(driver)}
+                                  </option>
+                                ))}
+                              </Select>
+                            </Field>
+                            <SubmitButton size="sm" variant="outline">
+                              Guardar
+                            </SubmitButton>
                           </div>
-                        </details>
-                      ) : null}
-                      {departure.departedAt ? null : (
-                        <details className="text-sm">
-                          <summary className="cursor-pointer text-muted-foreground">
-                            Cancelar esta salida
-                          </summary>
-                          <div className="mt-2">
-                            <ActionForm
-                              action={cancelDeparture}
-                              hidden={{
-                                organizationId: organization.id,
-                                scheduleId: departure.scheduleId,
-                                serviceDate: departure.serviceDate,
-                              }}
-                            >
-                              <p className="text-sm text-muted-foreground">
-                                Se cancelan las {departure.soldSeats + departure.heldSeats} plazas
-                                vendidas o apartadas; las pagadas se reembolsan completas (tarifa y
-                                cargo por servicio) y la empresa asume el cargo. Avisamos a cada
-                                pasajero con el motivo.
-                              </p>
-                              <div className="flex flex-wrap items-end gap-2">
-                                <Input
-                                  name="reason"
-                                  required
-                                  minLength={5}
-                                  maxLength={300}
-                                  className="max-w-md"
-                                  placeholder="Motivo (lo verán los pasajeros)"
-                                  aria-label="Motivo de la cancelación"
-                                />
-                                <SubmitButton size="sm" variant="destructive">
-                                  Cancelar salida
-                                </SubmitButton>
-                              </div>
-                            </ActionForm>
-                          </div>
-                        </details>
-                      )}
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                        </ActionForm>
+                        {departure.tripId &&
+                        !departure.departedAt &&
+                        departure.soldSeats + departure.heldSeats > 0 &&
+                        alternativesOf(departure).length ? (
+                          <details className="text-sm">
+                            <summary className="cursor-pointer text-muted-foreground">
+                              Mover los pasajeros a otra salida (carro de respaldo)
+                            </summary>
+                            <div className="mt-2">
+                              <ActionForm
+                                action={movePassengers}
+                                hidden={{
+                                  organizationId: organization.id,
+                                  fromTripId: departure.tripId,
+                                }}
+                              >
+                                <p className="text-sm text-muted-foreground">
+                                  Si este carro no puede salir, pasa a sus pasajeros a otra salida
+                                  de la misma ruta: conservan su puesto si está libre, no pagan nada
+                                  más y les avisamos. Los que ya abordaron se quedan.
+                                </p>
+                                <div className="flex flex-wrap items-end gap-2">
+                                  <Select
+                                    name="target"
+                                    aria-label="Salida de destino"
+                                    className="max-w-xs"
+                                  >
+                                    {alternativesOf(departure).map((other) => (
+                                      <option
+                                        key={`${other.scheduleId}|${other.serviceDate}`}
+                                        value={`${other.scheduleId}|${other.serviceDate}`}
+                                      >
+                                        {clock(other.departsAt, other.serviceDate)} ·{' '}
+                                        {other.capacity - other.soldSeats - other.heldSeats} libres
+                                        {other.vehicle ? ` · ${vehicleName(other.vehicle)}` : ''}
+                                      </option>
+                                    ))}
+                                  </Select>
+                                  <SubmitButton size="sm" variant="outline">
+                                    Mover pasajeros
+                                  </SubmitButton>
+                                </div>
+                              </ActionForm>
+                            </div>
+                          </details>
+                        ) : null}
+                        {departure.departedAt ? null : (
+                          <details className="text-sm">
+                            <summary className="cursor-pointer text-muted-foreground">
+                              Cancelar esta salida
+                            </summary>
+                            <div className="mt-2">
+                              <ActionForm
+                                action={cancelDeparture}
+                                hidden={{
+                                  organizationId: organization.id,
+                                  scheduleId: departure.scheduleId,
+                                  serviceDate: departure.serviceDate,
+                                }}
+                              >
+                                <p className="text-sm text-muted-foreground">
+                                  Se cancelan las {departure.soldSeats + departure.heldSeats} plazas
+                                  vendidas o apartadas; las pagadas se reembolsan completas (tarifa
+                                  y cargo por servicio) y la empresa asume el cargo. Avisamos a cada
+                                  pasajero con el motivo.
+                                </p>
+                                <div className="flex flex-wrap items-end gap-2">
+                                  <Input
+                                    name="reason"
+                                    required
+                                    minLength={5}
+                                    maxLength={300}
+                                    className="max-w-md"
+                                    placeholder="Motivo (lo verán los pasajeros)"
+                                    aria-label="Motivo de la cancelación"
+                                  />
+                                  <SubmitButton size="sm" variant="destructive">
+                                    Cancelar salida
+                                  </SubmitButton>
+                                </div>
+                              </ActionForm>
+                            </div>
+                          </details>
+                        )}
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
       </Card>
     </>
   );

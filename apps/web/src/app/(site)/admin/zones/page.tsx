@@ -9,7 +9,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
@@ -52,22 +52,24 @@ export default async function ZonesPage() {
       </div>
 
       <Card>
-        <CardTitle>Nueva zona</CardTitle>
-        <ActionForm action={createZone} resetOnSuccess>
-          <ZoneFields />
-          <Field label="Estado inicial" htmlFor="status">
-            <Select id="status" name="status" defaultValue="coming_soon">
-              {ZONE_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {ZONE_STATUS_LABELS[status]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <div>
-            <SubmitButton>Crear zona</SubmitButton>
-          </div>
-        </ActionForm>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Nueva zona</CardTitle>
+          <ActionForm action={createZone} resetOnSuccess>
+            <ZoneFields />
+            <Field label="Estado inicial" htmlFor="status">
+              <Select id="status" name="status" defaultValue="coming_soon">
+                {ZONE_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {ZONE_STATUS_LABELS[status]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <div>
+              <SubmitButton>Crear zona</SubmitButton>
+            </div>
+          </ActionForm>
+        </CardContent>
       </Card>
 
       {zones.length === 0 ? (
@@ -77,43 +79,45 @@ export default async function ZonesPage() {
       ) : (
         zones.map((zone) => (
           <Card key={zone.id}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <CardTitle>{zone.name}</CardTitle>
-                  <Badge variant={STATUS_VARIANT[zone.status]}>
-                    {ZONE_STATUS_LABELS[zone.status]}
-                  </Badge>
+            <CardContent className="flex flex-col gap-4 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CardTitle>{zone.name}</CardTitle>
+                    <Badge variant={STATUS_VARIANT[zone.status]}>
+                      {ZONE_STATUS_LABELS[zone.status]}
+                    </Badge>
+                  </div>
+                  <CardDescription>
+                    {zone.stopCount ?? 0} paradas · moneda {zone.defaultCurrency} · comisión{' '}
+                    {zone.commissionRate ? `${zone.commissionRate} %` : 'de la plataforma'}
+                    {zone.radiusKm ? ` · radio ${zone.radiusKm} km` : ' · sin área'}
+                  </CardDescription>
                 </div>
-                <CardDescription>
-                  {zone.stopCount ?? 0} paradas · moneda {zone.defaultCurrency} · comisión{' '}
-                  {zone.commissionRate ? `${zone.commissionRate} %` : 'de la plataforma'}
-                  {zone.radiusKm ? ` · radio ${zone.radiusKm} km` : ' · sin área'}
-                </CardDescription>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {ZONE_STATUSES.filter((status) => status !== zone.status).map((status) => (
-                  <ActionForm
-                    key={status}
-                    action={setZoneStatus}
-                    hidden={{ zoneId: zone.id, status }}
-                  >
-                    <SubmitButton size="sm" variant={status === 'active' ? 'default' : 'outline'}>
-                      {SWITCH[status]}
-                    </SubmitButton>
-                  </ActionForm>
-                ))}
-              </div>
-            </div>
-            <details>
-              <summary className="cursor-pointer text-sm text-muted-foreground">Editar</summary>
-              <ActionForm action={updateZone} hidden={{ zoneId: zone.id }}>
-                <ZoneFields zone={zone} />
-                <div>
-                  <SubmitButton variant="outline">Guardar</SubmitButton>
+                <div className="flex flex-wrap gap-2">
+                  {ZONE_STATUSES.filter((status) => status !== zone.status).map((status) => (
+                    <ActionForm
+                      key={status}
+                      action={setZoneStatus}
+                      hidden={{ zoneId: zone.id, status }}
+                    >
+                      <SubmitButton size="sm" variant={status === 'active' ? 'default' : 'outline'}>
+                        {SWITCH[status]}
+                      </SubmitButton>
+                    </ActionForm>
+                  ))}
                 </div>
-              </ActionForm>
-            </details>
+              </div>
+              <details>
+                <summary className="cursor-pointer text-sm text-muted-foreground">Editar</summary>
+                <ActionForm action={updateZone} hidden={{ zoneId: zone.id }}>
+                  <ZoneFields zone={zone} />
+                  <div>
+                    <SubmitButton variant="outline">Guardar</SubmitButton>
+                  </div>
+                </ActionForm>
+              </details>
+            </CardContent>
           </Card>
         ))
       )}

@@ -24,7 +24,7 @@ import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { DriverPhotoQueue } from '@/components/portal/driver-photo-queue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { ORGANIZATION_STATUS_LABELS, formatDate, statusVariant } from '@/lib/labels';
@@ -106,112 +106,130 @@ async function Organization({
 
       {runsRoutes(organization.type) && permissions.includes('bookings.view') ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Viajes y pasajeros</CardTitle>
-              <CardDescription>
-                Reservas de cada salida y lista de pasajeros para abordar.
-              </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Viajes y pasajeros</CardTitle>
+                <CardDescription>
+                  Reservas de cada salida y lista de pasajeros para abordar.
+                </CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/portal/organizations/${organization.id}/trips`}>Ver viajes</Link>
+              </Button>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/portal/organizations/${organization.id}/trips`}>Ver viajes</Link>
-            </Button>
-          </div>
+          </CardContent>
         </Card>
       ) : null}
       {runsRoutes(organization.type) && permissions.includes('bookings.view') ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Problemas reportados</CardTitle>
-              <CardDescription>
-                Lo que los pasajeros cuentan de sus viajes (cobros de más, rutas incompletas…) y tu
-                respuesta.
-              </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Problemas reportados</CardTitle>
+                <CardDescription>
+                  Lo que los pasajeros cuentan de sus viajes (cobros de más, rutas incompletas…) y
+                  tu respuesta.
+                </CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/portal/organizations/${organization.id}/problems`}>
+                  Ver problemas
+                </Link>
+              </Button>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/portal/organizations/${organization.id}/problems`}>Ver problemas</Link>
-            </Button>
-          </div>
+          </CardContent>
         </Card>
       ) : null}
       {organization.type === 'taxi_line' || organization.type === 'moto_line' ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>
-                {organization.type === 'taxi_line' ? 'Taxis' : 'Mototaxis bajo demanda'}
-              </CardTitle>
-              <CardDescription>
-                {organization.type === 'taxi_line'
-                  ? 'Terminales donde opera la línea, tarifas por tramo y solicitudes de los pasajeros.'
-                  : 'Tarifas por tramo y solicitudes de los pasajeros.'}
-              </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>
+                  {organization.type === 'taxi_line' ? 'Taxis' : 'Mototaxis bajo demanda'}
+                </CardTitle>
+                <CardDescription>
+                  {organization.type === 'taxi_line'
+                    ? 'Terminales donde opera la línea, tarifas por tramo y solicitudes de los pasajeros.'
+                    : 'Tarifas por tramo y solicitudes de los pasajeros.'}
+                </CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/portal/organizations/${organization.id}/taxi`}>Abrir taxis</Link>
+              </Button>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/portal/organizations/${organization.id}/taxi`}>Abrir taxis</Link>
-            </Button>
-          </div>
+          </CardContent>
         </Card>
       ) : null}
       {runsRoutes(organization.type) && permissions.includes('reports.view') ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Reportes</CardTitle>
-              <CardDescription>
-                Ventas por ruta y por día, y ocupación de cada salida; se descargan en CSV.
-              </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Reportes</CardTitle>
+                <CardDescription>
+                  Ventas por ruta y por día, y ocupación de cada salida; se descargan en CSV.
+                </CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/portal/organizations/${organization.id}/reports`}>Ver reportes</Link>
+              </Button>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/portal/organizations/${organization.id}/reports`}>Ver reportes</Link>
-            </Button>
-          </div>
+          </CardContent>
         </Card>
       ) : null}
       {runsRoutes(organization.type) && permissions.includes('finance.view') ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Cobros</CardTitle>
-              <CardDescription>
-                Quién recibe los pagos de tus pasajeros; si los recibe tu empresa, tus cuentas, los
-                pagos por verificar y los reembolsos.
-              </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Cobros</CardTitle>
+                <CardDescription>
+                  Quién recibe los pagos de tus pasajeros; si los recibe tu empresa, tus cuentas,
+                  los pagos por verificar y los reembolsos.
+                </CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/portal/organizations/${organization.id}/payments`}>Ver cobros</Link>
+              </Button>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/portal/organizations/${organization.id}/payments`}>Ver cobros</Link>
-            </Button>
-          </div>
+          </CardContent>
         </Card>
       ) : null}
       {runsRoutes(organization.type) && permissions.includes('finance.view') ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Liquidaciones</CardTitle>
-              <CardDescription>
-                Lo que la plataforma le debe a la empresa por los boletos vendidos, y los pagos
-                recibidos.
-              </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Liquidaciones</CardTitle>
+                <CardDescription>
+                  Lo que la plataforma le debe a la empresa por los boletos vendidos, y los pagos
+                  recibidos.
+                </CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/portal/organizations/${organization.id}/settlement`}>Ver saldo</Link>
+              </Button>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/portal/organizations/${organization.id}/settlement`}>Ver saldo</Link>
-            </Button>
-          </div>
+          </CardContent>
         </Card>
       ) : null}
       {runsRoutes(organization.type) && permissions.includes('operations.dispatch') ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Despacho</CardTitle>
-              <CardDescription>Vehículo y conductor de cada salida del día.</CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Despacho</CardTitle>
+                <CardDescription>Vehículo y conductor de cada salida del día.</CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/portal/organizations/${organization.id}/dispatch`}>
+                  Abrir despacho
+                </Link>
+              </Button>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/portal/organizations/${organization.id}/dispatch`}>Abrir despacho</Link>
-            </Button>
-          </div>
+          </CardContent>
         </Card>
       ) : null}
       {runsRoutes(organization.type) ? (
@@ -235,19 +253,23 @@ async function Organization({
       ) : null}
       {runsRoutes(organization.type) ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Vehículos</CardTitle>
-              <CardDescription>
-                {organization.type === 'moto_line'
-                  ? 'Placas de las motos y sus documentos.'
-                  : 'Placas de las unidades y su mapa de puestos.'}
-              </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Vehículos</CardTitle>
+                <CardDescription>
+                  {organization.type === 'moto_line'
+                    ? 'Placas de las motos y sus documentos.'
+                    : 'Placas de las unidades y su mapa de puestos.'}
+                </CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/portal/organizations/${organization.id}/vehicles`}>
+                  Ver vehículos
+                </Link>
+              </Button>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/portal/organizations/${organization.id}/vehicles`}>Ver vehículos</Link>
-            </Button>
-          </div>
+          </CardContent>
         </Card>
       ) : null}
       {canViewMembers ? (
@@ -278,9 +300,11 @@ async function Organization({
       ) : null}
       {!canViewMembers ? (
         <Card>
-          <CardDescription>
-            Tu rol no permite gestionar el equipo de esta organización.
-          </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardDescription>
+              Tu rol no permite gestionar el equipo de esta organización.
+            </CardDescription>
+          </CardContent>
         </Card>
       ) : null}
     </>
@@ -312,47 +336,49 @@ async function Routes({
   const routes = await apiFetch<RouteSummary[]>(`/organizations/${organizationId}/routes`);
   return (
     <Card>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <CardTitle>Rutas ({routes.length})</CardTitle>
-          <CardDescription>Recorridos, precios y horarios que ven los pasajeros.</CardDescription>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Rutas ({routes.length})</CardTitle>
+            <CardDescription>Recorridos, precios y horarios que ven los pasajeros.</CardDescription>
+          </div>
+          {canManage ? (
+            <Button asChild size="sm">
+              <Link href={`/portal/organizations/${organizationId}/routes/new`}>Nueva ruta</Link>
+            </Button>
+          ) : null}
         </div>
-        {canManage ? (
-          <Button asChild size="sm">
-            <Link href={`/portal/organizations/${organizationId}/routes/new`}>Nueva ruta</Link>
-          </Button>
-        ) : null}
-      </div>
-      {routes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aún no hay rutas.</p>
-      ) : (
-        <ul className="flex flex-col divide-y">
-          {routes.map((route) => (
-            <li key={route.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={`/portal/organizations/${organizationId}/routes/${route.id}`}
-                    className="font-medium hover:underline"
-                  >
-                    {route.name}
-                  </Link>
-                  <Badge
-                    variant={statusVariant(route.status === 'draft' ? 'pending' : route.status)}
-                  >
-                    {ROUTE_STATUS_LABELS[route.status]}
-                  </Badge>
-                  <Badge variant="outline">{TRANSPORT_MODE_LABELS[route.mode]}</Badge>
+        {routes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aún no hay rutas.</p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {routes.map((route) => (
+              <li key={route.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/portal/organizations/${organizationId}/routes/${route.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {route.name}
+                    </Link>
+                    <Badge
+                      variant={statusVariant(route.status === 'draft' ? 'pending' : route.status)}
+                    >
+                      {ROUTE_STATUS_LABELS[route.status]}
+                    </Badge>
+                    <Badge variant="outline">{TRANSPORT_MODE_LABELS[route.mode]}</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {route.origin.city} → {route.destination.city} · {route.stopCount} paradas ·{' '}
+                    {route.scheduleCount} horarios
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {route.origin.city} → {route.destination.city} · {route.stopCount} paradas ·{' '}
-                  {route.scheduleCount} horarios
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
     </Card>
   );
 }
@@ -374,52 +400,54 @@ async function ExchangeRates({
   const rateFor = (currency: RateCurrency) => rates.find((r) => r.currency === currency);
   return (
     <Card>
-      <div className="flex flex-col gap-1">
-        <CardTitle>Tasas de cambio</CardTitle>
-        <CardDescription>
-          Con ellas se convierten tus precios al cobrar. Los bolívares usan siempre la tasa oficial
-          del BCV; USDT se cobra 1:1 con el dólar. Sin tasa en reales, PIX no se ofrece. El monto se
-          fija cuando el pasajero elige cómo pagar.
-        </CardDescription>
-      </div>
-      <OfficialRate />
-      <ActionForm action={saveExchangeRates} hidden={{ organizationId }}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {MANUAL_RATE_CURRENCIES.map((currency) => {
-            const rate = rateFor(currency);
-            return canManage ? (
-              <Field key={currency} label={RATE_LABELS[currency]} htmlFor={`rate-${currency}`}>
-                <Input
-                  id={`rate-${currency}`}
-                  name={`rate:${currency}`}
-                  inputMode="decimal"
-                  defaultValue={rate ? String(Number(rate.unitsPerUsd)) : ''}
-                  placeholder="Sin tasa"
-                />
-              </Field>
-            ) : (
-              <p key={currency} className="text-sm">
-                {RATE_LABELS[currency]}:{' '}
-                {rate ? (
-                  String(Number(rate.unitsPerUsd))
-                ) : (
-                  <span className="text-muted-foreground">sin tasa</span>
-                )}
-              </p>
-            );
-          })}
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Tasas de cambio</CardTitle>
+          <CardDescription>
+            Con ellas se convierten tus precios al cobrar. Los bolívares usan siempre la tasa
+            oficial del BCV; USDT se cobra 1:1 con el dólar. Sin tasa en reales, PIX no se ofrece.
+            El monto se fija cuando el pasajero elige cómo pagar.
+          </CardDescription>
         </div>
-        {rates.length ? (
-          <p className="text-xs text-muted-foreground">
-            Actualizadas el {formatDate(rates[0]!.updatedAt)}
-          </p>
-        ) : null}
-        {canManage ? (
-          <div>
-            <SubmitButton>Guardar tasas</SubmitButton>
+        <OfficialRate />
+        <ActionForm action={saveExchangeRates} hidden={{ organizationId }}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {MANUAL_RATE_CURRENCIES.map((currency) => {
+              const rate = rateFor(currency);
+              return canManage ? (
+                <Field key={currency} label={RATE_LABELS[currency]} htmlFor={`rate-${currency}`}>
+                  <Input
+                    id={`rate-${currency}`}
+                    name={`rate:${currency}`}
+                    inputMode="decimal"
+                    defaultValue={rate ? String(Number(rate.unitsPerUsd)) : ''}
+                    placeholder="Sin tasa"
+                  />
+                </Field>
+              ) : (
+                <p key={currency} className="text-sm">
+                  {RATE_LABELS[currency]}:{' '}
+                  {rate ? (
+                    String(Number(rate.unitsPerUsd))
+                  ) : (
+                    <span className="text-muted-foreground">sin tasa</span>
+                  )}
+                </p>
+              );
+            })}
           </div>
-        ) : null}
-      </ActionForm>
+          {rates.length ? (
+            <p className="text-xs text-muted-foreground">
+              Actualizadas el {formatDate(rates[0]!.updatedAt)}
+            </p>
+          ) : null}
+          {canManage ? (
+            <div>
+              <SubmitButton>Guardar tasas</SubmitButton>
+            </div>
+          ) : null}
+        </ActionForm>
+      </CardContent>
     </Card>
   );
 }
@@ -434,40 +462,45 @@ async function SeatLayouts({
   const layouts = await apiFetch<SeatLayout[]>(`/organizations/${organizationId}/seat-layouts`);
   return (
     <Card>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <CardTitle>Mapas de puestos ({layouts.length})</CardTitle>
-          <CardDescription>
-            La distribución de cada tipo de unidad, para que los pasajeros elijan su puesto.
-          </CardDescription>
-        </div>
-        {canManage ? (
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/portal/organizations/${organizationId}/seat-layouts/new`}>
-              Nuevo mapa
-            </Link>
-          </Button>
-        ) : null}
-      </div>
-      {layouts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aún no hay mapas de puestos.</p>
-      ) : (
-        <ul className="flex flex-col divide-y">
-          {layouts.map((layout) => (
-            <li key={layout.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <Link
-                href={`/portal/organizations/${organizationId}/seat-layouts/${layout.id}`}
-                className="font-medium hover:underline"
-              >
-                {layout.name}
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Mapas de puestos ({layouts.length})</CardTitle>
+            <CardDescription>
+              La distribución de cada tipo de unidad, para que los pasajeros elijan su puesto.
+            </CardDescription>
+          </div>
+          {canManage ? (
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/portal/organizations/${organizationId}/seat-layouts/new`}>
+                Nuevo mapa
               </Link>
-              <span className="text-sm text-muted-foreground">
-                {layout.capacity} puestos · {layout.scheduleCount} horarios
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+            </Button>
+          ) : null}
+        </div>
+        {layouts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aún no hay mapas de puestos.</p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {layouts.map((layout) => (
+              <li
+                key={layout.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <Link
+                  href={`/portal/organizations/${organizationId}/seat-layouts/${layout.id}`}
+                  className="font-medium hover:underline"
+                >
+                  {layout.name}
+                </Link>
+                <span className="text-sm text-muted-foreground">
+                  {layout.capacity} puestos · {layout.scheduleCount} horarios
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
     </Card>
   );
 }
@@ -494,85 +527,87 @@ async function Members({
   const isOwner = myRole === 'owner';
   return (
     <Card>
-      <CardTitle>Equipo ({members.length})</CardTitle>
-      <ul className="flex flex-col divide-y">
-        {members.map((member) => {
-          const name =
-            [member.firstName, member.lastName].filter(Boolean).join(' ') ||
-            member.email ||
-            member.phone ||
-            'Sin nombre';
-          const editable =
-            canManage && (isOwner || (member.role !== 'owner' && member.role !== 'admin'));
-          return (
-            <li
-              key={member.userId}
-              className="flex flex-wrap items-center justify-between gap-3 py-3"
-            >
-              <div>
-                <p className="font-medium">{name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {[member.email, member.phone].filter(Boolean).join(' · ') ||
-                    (member.codeOnly ? 'Sin correo (entra con código)' : '')}{' '}
-                  · desde {formatDate(member.joinedAt)}
-                </p>
-              </div>
-              {editable ? (
-                <div className="flex flex-wrap items-start gap-2">
-                  <ActionForm
-                    action={changeMemberRole}
-                    hidden={{ organizationId, userId: member.userId }}
-                    className="flex-row"
-                  >
-                    <div className="flex gap-2">
-                      <Select
-                        name="role"
-                        defaultValue={member.role}
-                        aria-label="Rol"
-                        className="w-44"
-                      >
-                        {roleOptions(type, isOwner).map((r) => (
-                          <option key={r} value={r}>
-                            {ORGANIZATION_ROLE_LABELS[r]}
-                          </option>
-                        ))}
-                      </Select>
-                      <SubmitButton size="sm" variant="outline">
-                        Cambiar
-                      </SubmitButton>
-                    </div>
-                  </ActionForm>
-                  <ActionForm
-                    action={removeMember}
-                    hidden={{ organizationId, userId: member.userId }}
-                  >
-                    <SubmitButton size="sm" variant="ghost">
-                      Quitar
-                    </SubmitButton>
-                  </ActionForm>
-                  {member.codeOnly && member.role === 'driver' ? (
+      <CardContent className="flex flex-col gap-4 p-6">
+        <CardTitle>Equipo ({members.length})</CardTitle>
+        <ul className="flex flex-col divide-y">
+          {members.map((member) => {
+            const name =
+              [member.firstName, member.lastName].filter(Boolean).join(' ') ||
+              member.email ||
+              member.phone ||
+              'Sin nombre';
+            const editable =
+              canManage && (isOwner || (member.role !== 'owner' && member.role !== 'admin'));
+            return (
+              <li
+                key={member.userId}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <div>
+                  <p className="font-medium">{name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {[member.email, member.phone].filter(Boolean).join(' · ') ||
+                      (member.codeOnly ? 'Sin correo (entra con código)' : '')}{' '}
+                    · desde {formatDate(member.joinedAt)}
+                  </p>
+                </div>
+                {editable ? (
+                  <div className="flex flex-wrap items-start gap-2">
                     <ActionForm
-                      action={createAccessCode}
-                      hidden={{
-                        organizationId,
-                        userId: member.userId,
-                        firstName: member.firstName ?? '',
-                        lastName: member.lastName ?? '',
-                      }}
+                      action={changeMemberRole}
+                      hidden={{ organizationId, userId: member.userId }}
+                      className="flex-row"
                     >
-                      <SubmitButton size="sm" variant="outline">
-                        Nuevo código
+                      <div className="flex gap-2">
+                        <Select
+                          name="role"
+                          defaultValue={member.role}
+                          aria-label="Rol"
+                          className="w-44"
+                        >
+                          {roleOptions(type, isOwner).map((r) => (
+                            <option key={r} value={r}>
+                              {ORGANIZATION_ROLE_LABELS[r]}
+                            </option>
+                          ))}
+                        </Select>
+                        <SubmitButton size="sm" variant="outline">
+                          Cambiar
+                        </SubmitButton>
+                      </div>
+                    </ActionForm>
+                    <ActionForm
+                      action={removeMember}
+                      hidden={{ organizationId, userId: member.userId }}
+                    >
+                      <SubmitButton size="sm" variant="ghost">
+                        Quitar
                       </SubmitButton>
                     </ActionForm>
-                  ) : null}
-                </div>
-              ) : (
-                <Badge variant="outline">{ORGANIZATION_ROLE_LABELS[member.role]}</Badge>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                    {member.codeOnly && member.role === 'driver' ? (
+                      <ActionForm
+                        action={createAccessCode}
+                        hidden={{
+                          organizationId,
+                          userId: member.userId,
+                          firstName: member.firstName ?? '',
+                          lastName: member.lastName ?? '',
+                        }}
+                      >
+                        <SubmitButton size="sm" variant="outline">
+                          Nuevo código
+                        </SubmitButton>
+                      </ActionForm>
+                    ) : null}
+                  </div>
+                ) : (
+                  <Badge variant="outline">{ORGANIZATION_ROLE_LABELS[member.role]}</Badge>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
     </Card>
   );
 }
@@ -592,65 +627,67 @@ async function Invite({
   const pending = invitations.filter((i) => i.status === 'pending');
   return (
     <Card>
-      <div className="flex flex-col gap-1">
-        <CardTitle>Invitar a tu equipo</CardTitle>
-        <CardDescription>
-          Tus conductores y tu personal entran solo por invitación tuya: no se postulan ni ven tu
-          empresa en ningún buscador. Por correo les llega un aviso; entran a la app VTP
-          Transportistas (o al portal) con ese correo y aceptan. Por teléfono, solo la ven si ya
-          verificaron ese número en su cuenta. Vence en 7 días.
-        </CardDescription>
-      </div>
-      <ActionForm action={inviteMember} hidden={{ organizationId }} resetOnSuccess>
-        <div className="grid gap-3 sm:grid-cols-[10rem_1fr_12rem_auto] sm:items-end">
-          <Field label="Por" htmlFor="contactKind">
-            <Select id="contactKind" name="contactKind" defaultValue="email">
-              <option value="phone">Teléfono</option>
-              <option value="email">Correo</option>
-            </Select>
-          </Field>
-          <Field label="Teléfono o correo" htmlFor="destination">
-            <Input id="destination" name="destination" required placeholder="0414-1234567" />
-          </Field>
-          <Field label="Rol" htmlFor="role">
-            <Select
-              id="role"
-              name="role"
-              defaultValue={type === 'terminal' ? 'inspector' : 'driver'}
-            >
-              {roleOptions(type, isOwner).map((r) => (
-                <option key={r} value={r}>
-                  {ORGANIZATION_ROLE_LABELS[r]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <SubmitButton>Invitar</SubmitButton>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Invitar a tu equipo</CardTitle>
+          <CardDescription>
+            Tus conductores y tu personal entran solo por invitación tuya: no se postulan ni ven tu
+            empresa en ningún buscador. Por correo les llega un aviso; entran a la app VTP
+            Transportistas (o al portal) con ese correo y aceptan. Por teléfono, solo la ven si ya
+            verificaron ese número en su cuenta. Vence en 7 días.
+          </CardDescription>
         </div>
-      </ActionForm>
-      {pending.length > 0 ? (
-        <ul className="flex flex-col divide-y border-t">
-          {pending.map((invitation) => (
-            <li
-              key={invitation.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-            >
-              <span>
-                {invitation.destination} · {ORGANIZATION_ROLE_LABELS[invitation.role]} · vence{' '}
-                {formatDate(invitation.expiresAt)}
-              </span>
-              <ActionForm
-                action={revokeInvitation}
-                hidden={{ organizationId, invitationId: invitation.id }}
+        <ActionForm action={inviteMember} hidden={{ organizationId }} resetOnSuccess>
+          <div className="grid gap-3 sm:grid-cols-[10rem_1fr_12rem_auto] sm:items-end">
+            <Field label="Por" htmlFor="contactKind">
+              <Select id="contactKind" name="contactKind" defaultValue="email">
+                <option value="phone">Teléfono</option>
+                <option value="email">Correo</option>
+              </Select>
+            </Field>
+            <Field label="Teléfono o correo" htmlFor="destination">
+              <Input id="destination" name="destination" required placeholder="0414-1234567" />
+            </Field>
+            <Field label="Rol" htmlFor="role">
+              <Select
+                id="role"
+                name="role"
+                defaultValue={type === 'terminal' ? 'inspector' : 'driver'}
               >
-                <SubmitButton size="sm" variant="ghost">
-                  Revocar
-                </SubmitButton>
-              </ActionForm>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+                {roleOptions(type, isOwner).map((r) => (
+                  <option key={r} value={r}>
+                    {ORGANIZATION_ROLE_LABELS[r]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <SubmitButton>Invitar</SubmitButton>
+          </div>
+        </ActionForm>
+        {pending.length > 0 ? (
+          <ul className="flex flex-col divide-y border-t">
+            {pending.map((invitation) => (
+              <li
+                key={invitation.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+              >
+                <span>
+                  {invitation.destination} · {ORGANIZATION_ROLE_LABELS[invitation.role]} · vence{' '}
+                  {formatDate(invitation.expiresAt)}
+                </span>
+                <ActionForm
+                  action={revokeInvitation}
+                  hidden={{ organizationId, invitationId: invitation.id }}
+                >
+                  <SubmitButton size="sm" variant="ghost">
+                    Revocar
+                  </SubmitButton>
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </CardContent>
     </Card>
   );
 }
@@ -659,48 +696,53 @@ async function AccessCodes({ organizationId }: { organizationId: string }) {
   const codes = await apiFetch<AccessCode[]>(`/organizations/${organizationId}/access-codes`);
   return (
     <Card>
-      <div className="flex flex-col gap-1">
-        <CardTitle>Conductor sin correo</CardTitle>
-        <CardDescription>
-          Para un conductor que no usa correo: genera un código, dáselo en persona o por WhatsApp
-          (sin datos bancarios) y lo escribe una sola vez en la app VTP Transportistas, en «Tengo un
-          código de acceso». Después la sesión queda en su teléfono. Si pierde el teléfono, usa
-          «Nuevo código» en su fila del equipo. El código se muestra una sola vez.
-        </CardDescription>
-      </div>
-      <ActionForm action={createAccessCode} hidden={{ organizationId }} resetOnSuccess>
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <Field label="Nombre" htmlFor="codeFirstName">
-            <Input id="codeFirstName" name="firstName" required maxLength={60} />
-          </Field>
-          <Field label="Apellido" htmlFor="codeLastName">
-            <Input id="codeLastName" name="lastName" required maxLength={60} />
-          </Field>
-          <SubmitButton>Generar código</SubmitButton>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Conductor sin correo</CardTitle>
+          <CardDescription>
+            Para un conductor que no usa correo: genera un código, dáselo en persona o por WhatsApp
+            (sin datos bancarios) y lo escribe una sola vez en la app VTP Transportistas, en «Tengo
+            un código de acceso». Después la sesión queda en su teléfono. Si pierde el teléfono, usa
+            «Nuevo código» en su fila del equipo. El código se muestra una sola vez.
+          </CardDescription>
         </div>
-      </ActionForm>
-      {codes.length > 0 ? (
-        <ul className="flex flex-col divide-y border-t">
-          {codes.map((code) => (
-            <li
-              key={code.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-            >
-              <span>
-                {code.firstName} {code.lastName} · {ACCESS_CODE_STATUS_LABELS[code.status]} · vence{' '}
-                {formatDate(code.expiresAt)}
-              </span>
-              {code.status === 'pending' ? (
-                <ActionForm action={revokeAccessCode} hidden={{ organizationId, codeId: code.id }}>
-                  <SubmitButton size="sm" variant="ghost">
-                    Anular
-                  </SubmitButton>
-                </ActionForm>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+        <ActionForm action={createAccessCode} hidden={{ organizationId }} resetOnSuccess>
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <Field label="Nombre" htmlFor="codeFirstName">
+              <Input id="codeFirstName" name="firstName" required maxLength={60} />
+            </Field>
+            <Field label="Apellido" htmlFor="codeLastName">
+              <Input id="codeLastName" name="lastName" required maxLength={60} />
+            </Field>
+            <SubmitButton>Generar código</SubmitButton>
+          </div>
+        </ActionForm>
+        {codes.length > 0 ? (
+          <ul className="flex flex-col divide-y border-t">
+            {codes.map((code) => (
+              <li
+                key={code.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+              >
+                <span>
+                  {code.firstName} {code.lastName} · {ACCESS_CODE_STATUS_LABELS[code.status]} ·
+                  vence {formatDate(code.expiresAt)}
+                </span>
+                {code.status === 'pending' ? (
+                  <ActionForm
+                    action={revokeAccessCode}
+                    hidden={{ organizationId, codeId: code.id }}
+                  >
+                    <SubmitButton size="sm" variant="ghost">
+                      Anular
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </CardContent>
     </Card>
   );
 }

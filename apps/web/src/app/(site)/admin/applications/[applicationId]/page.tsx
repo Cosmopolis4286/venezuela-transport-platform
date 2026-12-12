@@ -6,7 +6,7 @@ import {
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle, CardContent } from '@/components/ui/card';
 import { APPLICATION_STATUS_LABELS, statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
@@ -60,15 +60,17 @@ async function Application({ params }: { params: Promise<{ applicationId: string
         </div>
       </div>
       <Card>
-        <CardTitle>Datos</CardTitle>
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
-          {rows.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Datos</CardTitle>
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
+            {rows.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
       </Card>
       <Exceptions
         applicationId={application.id}
@@ -77,14 +79,16 @@ async function Application({ params }: { params: Promise<{ applicationId: string
         canGrant={application.status !== 'rejected'}
       />
       <Card>
-        <CardTitle>Documentos y decisión</CardTitle>
-        {application.status === 'submitted' ? (
-          <ReviewForm applicationId={application.id} documents={application.documents} />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Esta solicitud ya no está pendiente de revisión.
-          </p>
-        )}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Documentos y decisión</CardTitle>
+          {application.status === 'submitted' ? (
+            <ReviewForm applicationId={application.id} documents={application.documents} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Esta solicitud ya no está pendiente de revisión.
+            </p>
+          )}
+        </CardContent>
       </Card>
     </>
   );
