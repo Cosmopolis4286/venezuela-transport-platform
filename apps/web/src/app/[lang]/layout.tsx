@@ -72,7 +72,7 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
             </div>
           </nav>
         </header>
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-16">{children}</main>
+        <main className="flex w-full flex-1 flex-col">{children}</main>
         <LegalFooter
           segment={localeSegment(locale)}
           t={t.legal}
@@ -80,7 +80,7 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
             <>
               <Link
                 href={`/${localeSegment(locale)}/app`}
-                className="font-medium text-foreground hover:underline"
+                className="font-medium text-white hover:underline"
               >
                 {t.support.download}
               </Link>

@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, parte 2:** la portada pública tiene un bloque navy con el buscador y el pie de
+  página es navy; las páginas interiores pasaron a un grupo de rutas `(inner)` (las direcciones no
+  cambian).
+
 - **Diseño VenRuta, parte 1:** paleta navy/teal/azul en la web y en las dos apps, cabeceras navy en
   las apps y marca en la cabecera pública. Plan completo en `docs/development/diseno-venruta.md`.
 
