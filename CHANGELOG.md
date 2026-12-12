@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (F):** «Mi cuenta» con la estructura de VenRuta (avatar con iniciales, estado de
+  los Términos con insignia y bloques separados).
 - **Diseño VenRuta, ronda 2 (E):** la administración usa el mismo panel (barra lateral con las secciones
   que el rol permite, tarjeta de usuario y menú lateral en el teléfono).
 - **Diseño VenRuta, ronda 2 (D):** el portal usa el panel de VenRuta (barra lateral con la marca,
