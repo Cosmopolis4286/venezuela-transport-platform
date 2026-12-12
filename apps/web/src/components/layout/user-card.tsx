@@ -59,15 +59,23 @@ export async function UserCard() {
   );
 }
 
-/** Top-bar identity: initials and name. Reads the session: render inside <Suspense>. */
+/** Top-bar identity: initials and name, and sign out on phones (the sidebar holds it on wide screens). Reads the session: render inside <Suspense>. */
 export async function UserBadge() {
   const { name, initials } = await profile();
   return (
-    <span className="flex items-center gap-2 text-sm text-muted-foreground">
-      <span className="hidden sm:inline">{name}</span>
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal text-xs font-bold text-white">
-        {initials}
+    <div className="flex items-center gap-2">
+      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span className="hidden sm:inline">{name}</span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal text-xs font-bold text-white">
+          {initials}
+        </span>
       </span>
-    </span>
+      <form action={logout} className="lg:hidden">
+        <Button type="submit" variant="outline" size="sm">
+          <LogOut className="h-4 w-4" />
+          Salir
+        </Button>
+      </form>
+    </div>
   );
 }
