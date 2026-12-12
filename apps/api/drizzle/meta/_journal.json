@@ -526,6 +526,13 @@
       "when": 1797084424534,
       "tag": "0074_route_closures",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797103639042,
+      "tag": "0075_telegram_bot",
+      "breakpoints": true
     }
   ]
 }

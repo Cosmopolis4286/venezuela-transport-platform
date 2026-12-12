@@ -6,7 +6,7 @@ export const pushApp = pgEnum('push_app', PUSH_APPS);
 export const pushPlatform = pgEnum('push_platform', PUSH_PLATFORMS);
 export const notificationLocale = pgEnum('notification_locale', LOCALES);
 export const notificationKind = pgEnum('notification_kind', NOTIFICATION_KINDS);
-export const notificationChannel = pgEnum('notification_channel', ['push', 'email']);
+export const notificationChannel = pgEnum('notification_channel', ['push', 'email', 'telegram']);
 export const notificationStatus = pgEnum('notification_status', ['sent', 'failed']);
 
 /** A phone (or browser) where someone gets push notifications; one row per Expo token. */

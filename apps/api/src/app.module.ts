@@ -29,6 +29,8 @@ import { DriverLevelsModule } from './modules/driver-levels/driver-levels.module
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { TaxiModule } from './modules/taxi/taxi.module.js';
 import { BcvRatesModule } from './modules/bcv-rates/bcv-rates.module.js';
+import { TelegramCoreModule } from './modules/telegram/telegram-core.module.js';
+import { TelegramModule } from './modules/telegram/telegram.module.js';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { StorageModule } from './storage/storage.module.js';
@@ -75,6 +77,8 @@ import { StorageModule } from './storage/storage.module.js';
     ReviewsModule,
     TaxiModule,
     BcvRatesModule,
+    TelegramCoreModule,
+    TelegramModule,
     WhatsappModule,
     RetentionModule,
   ],

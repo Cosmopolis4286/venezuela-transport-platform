@@ -62,3 +62,33 @@ export const NOTIFICATION_KINDS = [
   'trip_departed',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/**
+ * Telegram (ADR-084). A person connects a Telegram chat to their account with a one-time link
+ * made in the app; then they get the same notices in Telegram and can use the bot. One chat per
+ * account and app (passenger / transport).
+ */
+
+/** A connect link works this long. */
+export const TELEGRAM_LINK_MINUTES = 15;
+
+/** `GET /me/telegram?app=` */
+export interface TelegramStatus {
+  /** The server has the bot turned on; when false the apps hide the option. */
+  enabled: boolean;
+  linked: boolean;
+  /** The @username of the connected Telegram account, when it has one. */
+  username: string | null;
+}
+
+/** `POST /me/telegram/link` */
+export interface CreateTelegramLinkRequest {
+  app: PushApp;
+}
+
+/** The one-time link that opens the bot and connects the chat. */
+export interface TelegramLink {
+  /** `https://t.me/<bot>?start=<code>`. */
+  url: string;
+  expiresAt: string;
+}
