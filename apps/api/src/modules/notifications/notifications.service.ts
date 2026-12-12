@@ -249,7 +249,7 @@ export class NotificationsService implements BeforeApplicationShutdown {
     if (log.length) await this.database.db.insert(notifications).values(log);
   }
 
-  /** The same notice in the Telegram chats connected to these accounts (ADR-084). */
+  /** The same notice in the Telegram chats connected to these accounts (ADR-086). */
   private async deliverTelegram(
     notice: Notice,
     userIds: string[],

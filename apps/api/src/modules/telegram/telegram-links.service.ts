@@ -14,7 +14,7 @@ import { telegramChats, telegramLinkCodes, type TelegramChatRow } from './telegr
 
 const hash = (code: string) => createHash('sha256').update(code).digest('hex');
 
-/** Connecting a Telegram chat to an account (ADR-084): one-time codes, the chat rows, unlinking. */
+/** Connecting a Telegram chat to an account (ADR-086): one-time codes, the chat rows, unlinking. */
 @Injectable()
 export class TelegramLinksService {
   constructor(

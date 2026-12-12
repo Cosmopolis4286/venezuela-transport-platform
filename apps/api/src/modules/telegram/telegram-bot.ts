@@ -33,7 +33,7 @@ const row = (...buttons: TelegramButton[]) => buttons;
 const data = (text: string, callback: string): TelegramButton => ({ text, data: callback });
 
 /**
- * The Telegram bot (ADR-084), for people who connected a chat to their account. Passengers ask for
+ * The Telegram bot (ADR-086), for people who connected a chat to their account. Passengers ask for
  * a taxi or a motorcycle step by step (price first, like on WhatsApp) and see their ride; drivers
  * go online or offline, see the open requests, take one and mark pickup and arrival. Everything
  * goes through the same services as the apps, as the connected account. Money and documents stay

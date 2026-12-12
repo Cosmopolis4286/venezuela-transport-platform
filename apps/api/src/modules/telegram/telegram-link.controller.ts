@@ -7,7 +7,7 @@ import type { Authenticated } from '../identity/sessions.service.js';
 import { TelegramLinksService } from './telegram-links.service.js';
 import { CreateTelegramLinkDto, TelegramAppQueryDto } from './telegram.dto.js';
 
-/** The apps connect and disconnect the caller's Telegram (ADR-084). */
+/** The apps connect and disconnect the caller's Telegram (ADR-086). */
 @ApiTags('telegram')
 @ApiBearerAuth()
 @Controller({ path: 'me/telegram', version: '1' })

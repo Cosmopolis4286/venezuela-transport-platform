@@ -159,7 +159,7 @@ export class AccountDeletionService {
         .set({ revokedAt: new Date(), revokedReason: 'account_deleted' })
         .where(eq(sessions.userId, userId));
       await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
-      // Connected Telegram chats and their pending connect codes (ADR-084).
+      // Connected Telegram chats and their pending connect codes (ADR-086).
       await tx.delete(telegramChats).where(eq(telegramChats.userId, userId));
       await tx.delete(telegramLinkCodes).where(eq(telegramLinkCodes.userId, userId));
       // A driver's private tools (ADR-076) and their level history (ADR-075).

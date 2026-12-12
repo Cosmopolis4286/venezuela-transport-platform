@@ -10,7 +10,7 @@ import { TelegramLinksService } from './telegram-links.service.js';
 import { TelegramLinkController } from './telegram-link.controller.js';
 
 /**
- * What the notifications need from Telegram (ADR-084): the sender and the connected chats. Global,
+ * What the notifications need from Telegram (ADR-086): the sender and the connected chats. Global,
  * like `NotificationsModule`; the bot itself is in `TelegramModule`.
  */
 @Global()

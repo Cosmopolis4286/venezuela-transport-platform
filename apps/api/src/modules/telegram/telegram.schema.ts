@@ -15,7 +15,7 @@ import { timestamps, users } from '../identity/identity.schema.js';
 export const telegramApp = pgEnum('telegram_app', PUSH_APPS);
 export const telegramLocale = pgEnum('telegram_locale', LOCALES);
 
-/** Where a chat is in the taxi/moto request (ADR-084). */
+/** Where a chat is in the taxi/moto request (ADR-086). */
 export const TELEGRAM_CHAT_STATES = ['menu', 'taxi_address', 'taxi_passengers'] as const;
 export type TelegramChatState = (typeof TELEGRAM_CHAT_STATES)[number];
 export const telegramChatState = pgEnum('telegram_chat_state', TELEGRAM_CHAT_STATES);

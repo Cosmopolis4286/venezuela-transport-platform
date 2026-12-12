@@ -1823,3 +1823,28 @@ Crear y quitar exige `routes.manage`; ver, cualquier miembro. Fechas desde hoy h
 **Compromisos.** No se puede cerrar un día con reservas apartadas o pagadas (409 `CLOSURE_HAS_BOOKINGS`):
 la empresa usa antes el aviso «Sin servicio» y el reembolso, que ya cuidan al pasajero (ADR-029). Un
 cierre duplicado da 409 `CLOSURE_EXISTS`. Cada alta y baja queda en auditoría.
+
+## ADR-086: Telegram para pasajeros y transportistas (cuenta conectada, sin ventana de 24 h)
+
+**Decisión** (del dueño del producto). Un bot de Telegram (`TELEGRAM_DELIVERY=cloud`, apagado por
+defecto) para los pasajeros y los transportistas, **antes** de WhatsApp. La persona conecta su chat
+con su cuenta desde la app (perfil → «Conectar Telegram»): la API crea un enlace de un solo uso
+(`t.me/<bot>?start=<código>`, 15 minutos, solo se guarda el hash) y al tocarlo el chat queda unido a
+esa cuenta y a esa app (`telegram_chats`, un chat por cuenta y app). Desde entonces: (1) **los mismos
+avisos** que el push y el correo llegan también a Telegram (`notifications.channel = telegram`); (2) el
+**pasajero** pide moto o taxi por tramo paso a paso con el precio antes de pedir, ve su viaje y lo
+cancela; (3) el **conductor** se pone en línea o fuera de línea, ve los pedidos abiertos, y el aviso
+de un pedido nuevo trae un botón **Aceptar** (el primero gana, como en la app); marca «recogí al
+pasajero» y «llegamos». El webhook (`POST /telegram/webhook`) se protege con el secreto que Telegram
+devuelve en `X-Telegram-Bot-Api-Secret-Token`, y cada `update_id` se procesa una sola vez.
+
+**Por qué.** Telegram es gratis, no tiene ventana de atención ni plantillas, y el bot puede escribir en
+cualquier momento a quien lo inició; encaja con el dueño sin capital. Conectar con un código de un solo
+uso (y no por teléfono) evita que alguien se haga pasar por otra persona, y el bot actúa **como la
+cuenta conectada** con los mismos servicios que las apps (mismos permisos, bloqueos y reglas).
+
+**Compromisos.** El bot habla en español (los avisos siguen el idioma del chat: es, en, pt-BR); los
+pagos, documentos y datos bancarios quedan solo en las apps. Los pedidos de terminal exigen precio y se
+aceptan en la app. Si la persona bloquea el bot, el chat se olvida en el siguiente aviso. Los chats
+conectados se borran al borrar la cuenta. La reserva de autobús por chat y el bot para invitados sin
+cuenta no están en esta primera versión.

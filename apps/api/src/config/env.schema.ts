@@ -184,7 +184,7 @@ export const envSchema = z
       .default('v23.0'),
 
     /**
-     * Telegram bot (ADR-084): `cloud` answers the bot and sends notices through the Bot API;
+     * Telegram bot (ADR-086): `cloud` answers the bot and sends notices through the Bot API;
      * `console` logs them (development); `disabled` (default) does nothing.
      */
     TELEGRAM_DELIVERY: optionalChoice(['cloud', 'console', 'disabled'] as const),

@@ -232,6 +232,10 @@ corto:
 - El conductor también te califica a ti. Los conductores ven tu promedio (cuando tienes 3 o más) al
   recibir tu solicitud; una mala calificación no te impide pedir viajes.
 
+## Avisos y pedidos por Telegram
+
+En **Cuenta → Conectar Telegram** (aparece cuando Administración lo activa) unes tu Telegram a tu cuenta: los avisos también te llegan allí y, con **Pedir taxi o moto**, pides el viaje desde el chat con el precio antes de confirmar. Ver [Telegram](telegram.md).
+
 ## Ayuda
 
 En **Mi cuenta** y en cada reserva está **Escríbenos por WhatsApp**: abre un chat con soporte con

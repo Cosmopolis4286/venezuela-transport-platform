@@ -64,7 +64,7 @@ export const NOTIFICATION_KINDS = [
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /**
- * Telegram (ADR-084). A person connects a Telegram chat to their account with a one-time link
+ * Telegram (ADR-086). A person connects a Telegram chat to their account with a one-time link
  * made in the app; then they get the same notices in Telegram and can use the bot. One chat per
  * account and app (passenger / transport).
  */

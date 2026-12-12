@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/i18n-context';
 import { Banner, Body, Button, Card, Subheading } from '../ui/components';
 
 /**
- * "Connect Telegram" (ADR-084): opens the bot with a one-time link that connects the chat to this
+ * "Connect Telegram" (ADR-086): opens the bot with a one-time link that connects the chat to this
  * account, so notices (and the bot's menu) also arrive on Telegram. Hidden until the server has
  * the bot turned on, so it changes without a new app build.
  */

@@ -260,7 +260,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       .where(lt(whatsappChats.lastInboundAt, daysAgo(RETENTION.whatsappChatsDays)))
       .returning({ id: whatsappChats.id });
 
-    // Connect codes nobody used (ADR-084); the connected chats stay until the person disconnects.
+    // Connect codes nobody used (ADR-086); the connected chats stay until the person disconnects.
     await db.delete(telegramLinkCodes).where(lt(telegramLinkCodes.expiresAt, daysAgo(1)));
 
     return {

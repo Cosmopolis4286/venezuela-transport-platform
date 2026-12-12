@@ -35,7 +35,7 @@ class CapturingOtpSender implements OtpSender {
   }
 }
 
-/** Connecting Telegram, the passenger's moto request, and the driver taking it (ADR-084). */
+/** Connecting Telegram, the passenger's moto request, and the driver taking it (ADR-086). */
 describe.runIf(expectDatabase)('Telegram (e2e)', () => {
   let app: NestExpressApplication;
   const otp = new CapturingOtpSender();

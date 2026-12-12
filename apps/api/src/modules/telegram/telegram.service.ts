@@ -18,7 +18,7 @@ const NOT_CONNECTED =
   'Esta conversación todavía no está conectada a una cuenta. Abre la app de VTP, entra a tu perfil, toca "Conectar Telegram" y vuelve aquí con ese enlace.';
 
 /**
- * Telegram's webhook (ADR-084): checks the secret, ignores updates it already handled, connects
+ * Telegram's webhook (ADR-086): checks the secret, ignores updates it already handled, connects
  * chats with `/start <code>` and hands everything else to the bot.
  */
 @Injectable()
