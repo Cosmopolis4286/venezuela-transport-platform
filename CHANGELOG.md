@@ -14,6 +14,8 @@ pull request.
 ### Agregado
 
 - **Telegram, segunda parte** (migración `0076`): el bot y sus avisos en español, inglés y portugués; estrellas al terminar el viaje (nuevo aviso `taxi_completed`), «El pasajero no llegó» y «Devolver el viaje» para el conductor, «Mis boletos» y «Reservar puesto» (enlace a la app), y `pnpm telegram:webhook` para poner el webhook sin copiar el token.
+- **Diseño VenRuta, ronda 2 (H):** la app de transportistas usa las tarjetas de opción de VenRuta para sus
+  herramientas (Voy saliendo, Mi foto, cobros, ganancia y carro).
 - **Diseño VenRuta, ronda 2 (G):** la pantalla de inicio de la app de pasajeros usa las tarjetas de opción de
   VenRuta (ícono de color, título y ayuda) para paquetes, moto o taxi por tramo y taxi de terminal.
 - **Diseño VenRuta, ronda 2 (F):** «Mi cuenta» con la estructura de VenRuta (avatar con iniciales, estado de
