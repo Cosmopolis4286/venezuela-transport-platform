@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Datos de ejemplo de las funciones recientes** (`pnpm seed:demo`): datos fiscales, tasas BCV y una compra, gastos/odómetro/mantenimiento del conductor, una reseña y un reporte de problema, una cuenta bloqueada y una reserva para pagar al abordar. Es idempotente.
 - **Aviso «tu viaje ya salió»** (ADR-084): al marcar el conductor la salida, los pasajeros con
   reserva pagada reciben un aviso con la ruta y la placa.
 

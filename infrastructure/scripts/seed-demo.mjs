@@ -1444,6 +1444,137 @@ async function latestRoles() {
 }
 
 /**
+ * Data for the latest modules (driver tools, fiscal books, reviews and problem reports, blocked
+ * accounts, cash reservation). Each step is independent: a failure only warns.
+ */
+async function latestFeatures() {
+  const admin = await account('admin');
+  const done = [];
+
+  // Fiscal: issuer data, a BCV rate and a purchase for the books.
+  const fiscal = await attempt('datos fiscales', async () => {
+    await call('PUT', '/admin/fiscal/settings', {
+      auth: admin,
+      body: {
+        legalName: 'VTP Demo, F.P.',
+        rif: 'V-12345678-9',
+        fiscalAddress: 'Av. Guayana, Ciudad Guayana, Bolívar',
+        taxpayerType: 'ordinary',
+        vatRate: '16.00',
+      },
+    });
+    for (let back = 0; back < 3; back++) {
+      await call('PUT', '/admin/fiscal/bcv-rates', {
+        auth: admin,
+        body: { date: dayInVenezuela(-back), unitsPerUsd: (245.5 - back * 0.4).toFixed(6) },
+      });
+    }
+    await call('POST', '/admin/fiscal/purchases', {
+      auth: admin,
+      body: {
+        date: dayInVenezuela(-2),
+        supplierRif: 'J-30123456-7',
+        supplierName: 'Servicios Web de Guayana, C.A.',
+        invoiceNumber: '00001234',
+        controlNumber: '00-004321',
+        base: '1000.00',
+        exempt: '0.00',
+        vatRate: '16.00',
+        vat: '160.00',
+      },
+    });
+    return true;
+  });
+  if (fiscal) done.push('datos fiscales, tasas BCV y una compra');
+
+  // Driver tools for the company driver.
+  const tools = await attempt('herramientas del conductor', async () => {
+    const auth = await account('conductor');
+    await call('PUT', '/me/odometer', { auth, body: { km: 84250 } });
+    for (const [kind, amount, back] of [
+      ['fuel', '35.00', 1],
+      ['fuel', '40.00', 3],
+      ['food', '6.50', 2],
+      ['parts', '55.00', 5],
+    ]) {
+      await call('POST', '/me/expenses', {
+        auth,
+        body: { kind, amount, currency: 'USD', spentOn: dayInVenezuela(-back) },
+      });
+    }
+    await call('POST', '/me/maintenance', {
+      auth,
+      body: {
+        kind: 'oil',
+        everyDays: 90,
+        everyKm: 5000,
+        lastDoneOn: dayInVenezuela(-80),
+        lastDoneKm: 79800,
+      },
+    });
+    await call('POST', '/me/maintenance', {
+      auth,
+      body: { kind: 'tires', everyKm: 40000, lastDoneOn: dayInVenezuela(-200), lastDoneKm: 52000 },
+    });
+    return true;
+  });
+  if (tools) done.push('gastos, odómetro y mantenimiento del conductor');
+
+  // A past, paid trip of María: review + problem report (both need the trip to be over).
+  const past = await attempt('reseña y reporte de problema', async () => {
+    const id = sqlValue(
+      `select b.id from bookings b join users u on u.id = b.user_id where u.email = '${ACCOUNTS.maria.email}' and b.status = 'confirmed' order by b.created_at limit 1`,
+      'buscar una reserva de María',
+    );
+    if (!id) throw new Error('María no tiene una reserva confirmada');
+    sql(
+      `update bookings set departs_at = now() - interval '5 hours', arrives_at = now() - interval '2 hours' where id = '${id}'`,
+      'pasar el viaje al pasado',
+    );
+    const auth = await account('maria');
+    await call('POST', `/me/bookings/${id}/review`, {
+      auth,
+      body: { rating: 4, comment: 'Buen viaje, salió a tiempo.' },
+    });
+    await call('POST', `/me/bookings/${id}/problem-report`, {
+      auth,
+      body: { kind: 'overcharged', comment: 'Me pidieron un extra por la maleta.' },
+    });
+    return true;
+  });
+  if (past) done.push('reseña de viaje y un reporte de problema abierto');
+
+  // A blocked account.
+  const blocked = await attempt('cuenta bloqueada', async () => {
+    const target = sqlValue(
+      `select id from users where email = '${ACCOUNTS.suspendido.email}'`,
+      'buscar la cuenta a bloquear',
+    );
+    await call('POST', `/admin/accounts/${target}/block`, {
+      auth: admin,
+      body: { reason: 'Cuenta de ejemplo bloqueada para probar el panel.' },
+    });
+    return true;
+  });
+  if (blocked) done.push('una cuenta bloqueada');
+
+  // Cash reservation: a held booking of José reserved to pay on boarding.
+  const cash = await attempt('reserva para pagar al abordar', async () => {
+    const mine = await call('GET', '/me/bookings', { auth: await account('jose') });
+    const held = mine.find((b) => b.status === 'held');
+    if (!held) throw new Error('José no tiene una reserva retenida');
+    await call('POST', `/me/bookings/${held.id}/pay-on-boarding`, {
+      auth: await account('jose'),
+      body: {},
+    });
+    return true;
+  });
+  if (cash) done.push('una reserva para pagar en efectivo al abordar');
+
+  if (done.length) console.log(`  ✔ Funciones recientes: ${done.join('; ')}`);
+}
+
+/**
  * Stage 3 of the independent drivers (ADR-042 to ADR-046), on top of `independents()`: the
  * commission, rated rides with their commissions and credits, the weekly payout, a driver
  * suspended for low ratings who reported paying his debt, an expiring licence and two emergency
@@ -1721,6 +1852,9 @@ async function main() {
       'buscar los datos de la etapa 3',
     ) !== '0';
   if (!stageThreeReady) await attempt('etapa 3', () => stageThree());
+  const featuresReady =
+    sqlValue('select count(*) from driver_expenses', 'buscar los datos recientes') !== '0';
+  if (!featuresReady) await attempt('funciones recientes', () => latestFeatures());
   verifyEmails();
   printAccounts();
   if (warnings) {
