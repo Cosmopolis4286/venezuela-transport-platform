@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (I):** tarjetas de estadísticas de VenRuta en el inicio de cada organización
+  (estado, rol, tipo, equipo) y en los saldos de liquidación.
 - **Diseño VenRuta, ronda 2 (H):** la app de transportistas usa las tarjetas de opción de VenRuta para sus
   herramientas (Voy saliendo, Mi foto, cobros, ganancia y carro).
 - **Diseño VenRuta, ronda 2 (G):** la pantalla de inicio de la app de pasajeros usa las tarjetas de opción de

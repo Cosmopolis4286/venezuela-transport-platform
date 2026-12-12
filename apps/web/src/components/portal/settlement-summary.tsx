@@ -6,6 +6,7 @@ import {
   type Payout,
   type SettlementEntry,
 } from '@vtp/shared-types';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Badge } from '@/components/ui/badge';
 import { describeRefundTiers } from '@/components/portal/refund-policy';
 import { formatDate } from '@/lib/labels';
@@ -67,7 +68,18 @@ export function SettlementBalances({
       {settlement.balances.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no hay reservas pagadas.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="flex flex-col gap-4 overflow-x-auto">
+          <PortalStats>
+            {settlement.balances.map((b) => (
+              <PortalStat
+                key={b.currency}
+                label={`Saldo ${b.currency}`}
+                value={balanceText(b.balance, b.currency)}
+                note={`Para la empresa: ${formatPaymentAmount(b.earned, b.currency)}`}
+                tone={b.balance.startsWith('-') ? 'warning' : 'default'}
+              />
+            ))}
+          </PortalStats>
           <table className="w-full text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>
