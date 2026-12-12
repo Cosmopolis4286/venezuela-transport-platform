@@ -238,8 +238,11 @@ export class OrganizationTicketsController {
   /** The tickets the driver's phone keeps to check them without signal (ADR-049). */
   @Get('offline')
   @RequireOrganizationAccess('tickets.validate')
-  offline(@CurrentOrganization() access: OrganizationAccess): Promise<OfflineTicketList> {
-    return this.tickets.offlineList(access);
+  offline(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+  ): Promise<OfflineTicketList> {
+    return this.tickets.offlineList(access, auth);
   }
 
   /** Boardings checked without signal, sent when the signal is back. */
