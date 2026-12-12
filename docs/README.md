@@ -56,6 +56,7 @@ Por dónde empezar según lo que necesites.
 - [Pruebas](development/testing.md) · [Probar en Android](development/android-testing.md)
 - [Flujo del repositorio](development/repository-workflow.md) ·
   [Runner de CI propio](development/self-hosted-runner.md)
+- [Diseño VenRuta (plan por PR)](development/diseno-venruta.md)
 
 ## Despliegue
 

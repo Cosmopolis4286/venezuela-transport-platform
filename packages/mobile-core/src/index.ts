@@ -14,7 +14,7 @@ export { openText, sealText } from './storage/sealed-text';
 export { formatDate, statusTone } from './format';
 export * from './ui/components';
 export { AuthImage } from './ui/auth-image';
-export { useColors, spacing, type Palette } from './ui/theme';
+export { useColors, useHeaderOptions, spacing, type Palette } from './ui/theme';
 export { RegisterScreen } from './screens/register-screen';
 export { SignInScreen } from './screens/sign-in-screen';
 export { SplashScreen } from './screens/splash-screen';
