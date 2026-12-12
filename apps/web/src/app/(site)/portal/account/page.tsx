@@ -2,6 +2,8 @@ import { LEGAL_PAGES, LEGAL_VERSION } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { getCurrentUser } from '@/lib/server/session';
@@ -18,19 +20,43 @@ export default function AccountPage() {
 async function Account() {
   const user = await getCurrentUser();
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Sin nombre';
+  const initials =
+    [user.firstName, user.lastName]
+      .filter(Boolean)
+      .map((n) => n![0])
+      .join('')
+      .toUpperCase() || '?';
+  const accepted = user.termsVersion === LEGAL_VERSION;
   return (
     <>
       <h1 className="text-2xl font-semibold">Mi cuenta</h1>
       <Card>
-        <CardContent className="flex flex-col gap-4 p-6">
-          <CardTitle>{name}</CardTitle>
+        <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+          <Avatar className="h-16 w-16">
+            <AvatarFallback className="bg-navy text-lg font-semibold text-white">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex min-w-0 flex-col gap-1">
+            <CardTitle>{name}</CardTitle>
+            <p className="break-words text-sm text-muted-foreground">
+              {[user.email, user.phone].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          <Badge variant={accepted ? 'success' : 'warning'} className="sm:ml-auto">
+            {accepted ? 'Términos al día' : 'Falta aceptar los Términos'}
+          </Badge>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-6">
+          <CardTitle>Términos y privacidad</CardTitle>
           <p className="text-sm text-muted-foreground">
-            {[user.email, user.phone].filter(Boolean).join(' · ')}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {user.termsVersion === LEGAL_VERSION
+            {accepted
               ? `Aceptaste los Términos y la Política de Privacidad (versión ${LEGAL_VERSION}).`
-              : 'Todavía no aceptaste la versión vigente de los Términos y la Política de Privacidad.'}{' '}
+              : 'Todavía no aceptaste la versión vigente de los Términos y la Política de Privacidad.'}
+          </p>
+          <p className="text-sm">
             <Link href={`/es/legal/${LEGAL_PAGES.terms}`} className="underline underline-offset-4">
               Términos
             </Link>{' '}
