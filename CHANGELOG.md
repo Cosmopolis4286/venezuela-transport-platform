@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (C):** inicio de sesión, registro y recuperación con la pantalla dividida
+  de VenRuta (panel navy con beneficios y formulario).
+
 - **Diseño VenRuta, ronda 2 (B):** cabecera fija con menú para el teléfono, pie de página de cuatro
   columnas, portada con cómo funciona, beneficios y llamada a las empresas (en es, en y pt-BR).
 
