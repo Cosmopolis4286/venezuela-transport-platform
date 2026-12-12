@@ -183,6 +183,26 @@ export const envSchema = z
       .regex(/^v\d+\.\d+$/)
       .default('v23.0'),
 
+    /**
+     * Telegram bot (ADR-086): `cloud` answers the bot and sends notices through the Bot API;
+     * `console` logs them (development); `disabled` (default) does nothing.
+     */
+    TELEGRAM_DELIVERY: optionalChoice(['cloud', 'console', 'disabled'] as const),
+    /** The token BotFather gives (`123456:ABC…`). Secret. */
+    TELEGRAM_BOT_TOKEN: z.string().default(''),
+    /** The bot's username without the @, to build the `t.me/<bot>?start=<code>` links. */
+    TELEGRAM_BOT_USERNAME: z
+      .string()
+      .regex(/^[A-Za-z0-9_]{3,64}$/)
+      .or(z.literal(''))
+      .default(''),
+    /** Random text sent back by Telegram in `X-Telegram-Bot-Api-Secret-Token`. Secret. */
+    TELEGRAM_WEBHOOK_SECRET: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{16,256}$/)
+      .or(z.literal(''))
+      .default(''),
+
     REDIS_URL: z
       .union([z.url({ protocol: /^rediss?$/ }), z.literal('')])
       .optional()
@@ -221,7 +241,30 @@ export const envSchema = z
         }
       }
     }
+    if (env.TELEGRAM_DELIVERY === 'cloud') {
+      for (const key of [
+        'TELEGRAM_BOT_TOKEN',
+        'TELEGRAM_BOT_USERNAME',
+        'TELEGRAM_WEBHOOK_SECRET',
+        'PUBLIC_WEB_URL',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'Required with TELEGRAM_DELIVERY=cloud',
+          });
+        }
+      }
+    }
     if (env.NODE_ENV !== 'production') return;
+    if (env.TELEGRAM_DELIVERY === 'console') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TELEGRAM_DELIVERY'],
+        message: 'console delivery writes messages to the logs; use cloud or disabled',
+      });
+    }
     if (env.WHATSAPP_DELIVERY === 'console') {
       ctx.addIssue({
         code: 'custom',

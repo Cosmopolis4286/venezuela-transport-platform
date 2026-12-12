@@ -36,3 +36,4 @@ export {
 } from './push/push-registration';
 export { DeleteAccount, LegalLinks, TermsPrompt, openLegalPage, webUrl } from './legal/legal-links';
 export { SupportButton } from './support/support-button';
+export { TelegramConnect } from './telegram/telegram-connect';

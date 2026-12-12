@@ -20,6 +20,7 @@ import {
   Screen,
   Subheading,
   SupportButton,
+  TelegramConnect,
   formatDate,
   statusTone,
   useApi,
@@ -358,6 +359,7 @@ export default function Home() {
           );
         }}
       />
+      <TelegramConnect app="transport" />
       <DeleteAccount />
       <SupportButton />
     </Screen>

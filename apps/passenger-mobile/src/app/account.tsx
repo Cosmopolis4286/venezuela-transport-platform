@@ -9,6 +9,7 @@ import {
   Heading,
   LanguagePicker,
   SupportButton,
+  TelegramConnect,
   Row,
   Screen,
   Subheading,
@@ -66,6 +67,7 @@ export default function Account() {
           void signOut();
         }}
       />
+      <TelegramConnect app="passenger" />
       <SupportButton />
       <LanguagePicker />
       <DeleteAccount />

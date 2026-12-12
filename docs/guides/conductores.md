@@ -64,6 +64,10 @@ entonces el plazo no cuenta. Sube el documento antes de la fecha: no se prorroga
 no podrás recibir viajes (ni tu vehículo, si era la póliza). Mientras trabajes sin póliza RCV,
 **nadie cubre los daños que causes: los pagas tú**.
 
+## Telegram
+
+En la pantalla principal toca **Conectar Telegram** (si Administración lo activó). Recibes los avisos allí y, cuando entra un pedido de taxi o moto, un botón **✅ Aceptar**; el menú del bot sirve para ponerte en línea, ver los pedidos y marcar «Recogí al pasajero» y «Llegamos». Ver [Telegram](telegram.md).
+
 ## Taxis y motos: en línea o desconectado
 
 En **Solicitudes de taxi** (o de moto) toca **Conectarme** cuando empieces a trabajar y

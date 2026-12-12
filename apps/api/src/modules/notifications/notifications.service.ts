@@ -17,6 +17,13 @@ import { users } from '../identity/identity.schema.js';
 import { routes } from '../network/network.schema.js';
 import { notifications, pushDevices } from './notifications.schema.js';
 import { PUSH_SENDER, type PushSender } from './push-sender.js';
+import { TelegramLinksService } from '../telegram/telegram-links.service.js';
+import {
+  TELEGRAM_SENDER,
+  TelegramChatGoneError,
+  type TelegramButton,
+  type TelegramSender,
+} from '../telegram/telegram-sender.js';
 
 export interface Notice {
   kind: NotificationKind;
@@ -59,6 +66,8 @@ export class NotificationsService implements BeforeApplicationShutdown {
     private readonly database: DatabaseService,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(PUSH_SENDER) private readonly push: PushSender,
+    private readonly telegramLinks: TelegramLinksService,
+    @Inject(TELEGRAM_SENDER) private readonly telegram: TelegramSender,
   ) {}
 
   // --- Devices --------------------------------------------------------------------------------
@@ -206,6 +215,8 @@ export class NotificationsService implements BeforeApplicationShutdown {
       }
     }
 
+    if (this.telegramLinks.enabled) await this.deliverTelegram(notice, userIds, reference, log);
+
     for (const person of people) {
       if (!person.email) continue;
       const locale = localeOf(person.id);
@@ -237,4 +248,51 @@ export class NotificationsService implements BeforeApplicationShutdown {
     }
     if (log.length) await this.database.db.insert(notifications).values(log);
   }
+
+  /** The same notice in the Telegram chats connected to these accounts (ADR-086). */
+  private async deliverTelegram(
+    notice: Notice,
+    userIds: string[],
+    reference: string | null,
+    log: (typeof notifications.$inferInsert)[],
+  ): Promise<void> {
+    const chats = await this.telegramLinks.chatsOf(userIds, notice.app);
+    const buttons = telegramButtons(notice);
+    for (const chat of chats) {
+      const { title, body } = notice.text(notificationMessages(chat.locale), chat.locale);
+      try {
+        await this.telegram.send(chat.chatId, { text: `${title}\n${body}`, buttons });
+        log.push({
+          userId: chat.userId,
+          kind: notice.kind,
+          channel: 'telegram',
+          status: 'sent',
+          reference,
+        });
+      } catch (error) {
+        // The person blocked the bot or deleted the chat: stop writing to it.
+        if (error instanceof TelegramChatGoneError) await this.telegramLinks.forget(chat.id);
+        log.push({
+          userId: chat.userId,
+          kind: notice.kind,
+          channel: 'telegram',
+          status: 'failed',
+          reference,
+          error: (error as Error).message.slice(0, 500),
+        });
+      }
+    }
+  }
+}
+
+/** Buttons under a notice: a driver can take a new request right from the alert. */
+function telegramButtons(notice: Notice): TelegramButton[][] | undefined {
+  if (
+    notice.kind === 'taxi_requested' &&
+    notice.app === 'transport' &&
+    notice.reference?.key === 'rideId'
+  ) {
+    return [[{ text: '✅ Aceptar', data: `accept:${notice.reference.id}` }]];
+  }
+  return undefined;
 }

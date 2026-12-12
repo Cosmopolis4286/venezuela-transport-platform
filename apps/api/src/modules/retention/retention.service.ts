@@ -26,6 +26,7 @@ import {
 } from '../onboarding/onboarding.schema.js';
 import { lineReviews } from '../reviews/reviews.schema.js';
 import { taxiRides } from '../taxi/taxi.schema.js';
+import { telegramLinkCodes } from '../telegram/telegram.schema.js';
 import { whatsappChats, whatsappMessages } from '../whatsapp/whatsapp.schema.js';
 
 const SWEEP_EVERY_MS = 24 * 3_600_000;
@@ -258,6 +259,9 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       .delete(whatsappChats)
       .where(lt(whatsappChats.lastInboundAt, daysAgo(RETENTION.whatsappChatsDays)))
       .returning({ id: whatsappChats.id });
+
+    // Connect codes nobody used (ADR-086); the connected chats stay until the person disconnects.
+    await db.delete(telegramLinkCodes).where(lt(telegramLinkCodes.expiresAt, daysAgo(1)));
 
     return {
       otpChallenges: otp.length,

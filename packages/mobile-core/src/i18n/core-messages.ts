@@ -45,6 +45,14 @@ const es = {
     haveAccount: 'Ya tengo cuenta',
     emailTaken: 'Ya existe una cuenta con ese correo. Inicia sesión.',
   },
+  telegram: {
+    title: 'Telegram',
+    hint: 'Recibe tus avisos en Telegram y pide viajes desde el chat. Es gratis.',
+    connected: (username: string | null) =>
+      `Conectado${username ? ` como @${username}` : ''}. Recibes aquí tus avisos.`,
+    connect: 'Conectar Telegram',
+    disconnect: 'Desconectar Telegram',
+  },
   support: {
     whatsapp: 'Escríbenos por WhatsApp',
     message: 'Hola, necesito ayuda con VTP.',
@@ -116,6 +124,14 @@ const en: CoreMessages = {
     haveAccount: 'I already have an account',
     emailTaken: 'There is already an account with that e-mail. Sign in.',
   },
+  telegram: {
+    title: 'Telegram',
+    hint: 'Get your notices on Telegram and ask for rides from the chat. It is free.',
+    connected: (username) =>
+      `Connected${username ? ` as @${username}` : ''}. Your notices arrive there.`,
+    connect: 'Connect Telegram',
+    disconnect: 'Disconnect Telegram',
+  },
   support: {
     whatsapp: 'Message us on WhatsApp',
     message: 'Hi, I need help with VTP.',
@@ -184,6 +200,14 @@ const ptBR: CoreMessages = {
     submit: 'Criar conta',
     haveAccount: 'Já tenho conta',
     emailTaken: 'Já existe uma conta com esse e-mail. Entre.',
+  },
+  telegram: {
+    title: 'Telegram',
+    hint: 'Receba seus avisos no Telegram e peça corridas pelo chat. É grátis.',
+    connected: (username) =>
+      `Conectado${username ? ` como @${username}` : ''}. Seus avisos chegam lá.`,
+    connect: 'Conectar o Telegram',
+    disconnect: 'Desconectar o Telegram',
   },
   support: {
     whatsapp: 'Fale conosco pelo WhatsApp',

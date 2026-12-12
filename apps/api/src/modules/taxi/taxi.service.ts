@@ -654,7 +654,7 @@ export class TaxiService {
   async replaceFares(
     access: OrganizationAccess,
     input: ReplaceOnDemandFaresRequest,
-    actor: Authenticated,
+    actor: Actor,
     meta: RequestMeta,
   ): Promise<OnDemandFare[]> {
     const line = assertOnDemandLine(access.organization);
@@ -721,7 +721,7 @@ export class TaxiService {
   }
 
   /** Before pickup only; afterwards the ride is between the passenger and the driver. */
-  async cancelMine(auth: Authenticated, rideId: string, meta: RequestMeta): Promise<TaxiRide> {
+  async cancelMine(auth: Actor, rideId: string, meta: RequestMeta): Promise<TaxiRide> {
     const ride = await this.requireMine(auth.user.id, rideId);
     return (await this.toRides([await this.cancel(ride, auth, meta, 'taxi_ride.cancelled')]))[0]!;
   }
@@ -780,7 +780,7 @@ export class TaxiService {
   }
 
   /** Blocking an account (ADR-078) withdraws the requests nobody has taken yet. */
-  async cancelRequestsOf(userId: string, staff: Authenticated, meta: RequestMeta): Promise<number> {
+  async cancelRequestsOf(userId: string, staff: Actor, meta: RequestMeta): Promise<number> {
     const open = await this.database.db
       .select()
       .from(taxiRides)
@@ -804,7 +804,7 @@ export class TaxiService {
    * becomes a guest passenger (ADR-034) and follows the ride with a secret link.
    */
   async assistedRequest(
-    staff: Authenticated,
+    staff: Actor,
     input: AssistedTaxiRequest,
     meta: RequestMeta,
   ): Promise<AssistedTaxiRide> {
@@ -1145,7 +1145,7 @@ export class TaxiService {
    * while the alert is open returns it without telling them twice.
    */
   async sos(
-    auth: Authenticated,
+    auth: Actor,
     rideId: string,
     role: SafetyReporterRole,
     meta: RequestMeta,
@@ -1227,7 +1227,7 @@ export class TaxiService {
   }
 
   async resolveIncident(
-    auth: Authenticated,
+    auth: Actor,
     incidentId: string,
     input: ResolveSafetyIncidentRequest,
     meta: RequestMeta,
@@ -1379,7 +1379,7 @@ export class TaxiService {
   }
 
   async accept(
-    auth: Authenticated,
+    auth: Actor,
     rideId: string,
     input: AcceptTaxiRideRequest,
     meta: RequestMeta,
@@ -1412,11 +1412,7 @@ export class TaxiService {
     }
   }
 
-  async setAvailability(
-    auth: Authenticated,
-    online: boolean,
-    meta: RequestMeta,
-  ): Promise<DriverTaxiBoard> {
+  async setAvailability(auth: Actor, online: boolean, meta: RequestMeta): Promise<DriverTaxiBoard> {
     const userId = auth.user.id;
     if (online && !(await this.driverLines(userId)).length) {
       if (await this.quality.activeSuspension(userId)) {
@@ -1481,7 +1477,7 @@ export class TaxiService {
 
   /** `pickup`: accepted → in_progress; `complete`: in_progress → completed; `release`: back to requested. */
   async driverStep(
-    auth: Authenticated,
+    auth: Actor,
     rideId: string,
     step: 'pickup' | 'complete' | 'release' | 'no_show',
     meta: RequestMeta,
@@ -1544,7 +1540,7 @@ export class TaxiService {
    * The driver waited `TAXI_NO_SHOW_WAIT_MINUTES` at the pickup and the passenger did not come
    * (ADR-083): the ride is cancelled and the passenger owes the cancellation fee on the next one.
    */
-  private async reportNoShow(ride: TaxiRideRow, auth: Authenticated, meta: RequestMeta) {
+  private async reportNoShow(ride: TaxiRideRow, auth: Actor, meta: RequestMeta) {
     if (ride.status !== 'accepted' || !ride.acceptedAt) {
       throw conflict('This ride is not waiting for pickup', 'TAXI_RIDE_WRONG_STEP');
     }
@@ -1620,7 +1616,7 @@ export class TaxiService {
     access: OrganizationAccess,
     rideId: string,
     input: Fare & { driverUserId: string },
-    actor: Authenticated,
+    actor: Actor,
     meta: RequestMeta,
   ): Promise<OperatorTaxiRide> {
     const line = assertOnDemandLine(access.organization);
@@ -1633,7 +1629,7 @@ export class TaxiService {
   async release(
     access: OrganizationAccess,
     rideId: string,
-    actor: Authenticated,
+    actor: Actor,
     meta: RequestMeta,
   ): Promise<void> {
     const [ride] = await this.database.db
@@ -1652,7 +1648,7 @@ export class TaxiService {
   async setAvailabilityMap(
     access: OrganizationAccess,
     on: boolean,
-    actor: Authenticated,
+    actor: Actor,
     meta: RequestMeta,
   ): Promise<AvailabilityMapSetting> {
     const organization = assertOnDemandLine(access.organization);
@@ -1736,7 +1732,7 @@ export class TaxiService {
   async replaceTerminals(
     access: OrganizationAccess,
     stopIds: string[],
-    actor: Authenticated,
+    actor: Actor,
     meta: RequestMeta,
   ): Promise<StopSummary[]> {
     const organizationId = assertTaxiLine(access.organization).id;
@@ -1773,7 +1769,7 @@ export class TaxiService {
     line: OrganizationRow,
     driverUserId: string,
     input: Fare,
-    actor: Authenticated,
+    actor: Actor,
     meta: RequestMeta,
   ): Promise<OperatorTaxiRide> {
     if (line.status !== 'active')
@@ -1907,7 +1903,7 @@ export class TaxiService {
   private async checkPickupCode(
     ride: TaxiRideRow,
     code: string | undefined,
-    auth: Authenticated,
+    auth: Actor,
     meta: RequestMeta,
   ) {
     if (ride.pickupCodeAttempts >= PICKUP_CODE_MAX_ATTEMPTS) {
@@ -1933,7 +1929,7 @@ export class TaxiService {
   }
 
   /** An accepted ride goes back to the terminal's requests, with a fresh wait. */
-  private async releaseRide(ride: TaxiRideRow, actor: Authenticated, meta: RequestMeta) {
+  private async releaseRide(ride: TaxiRideRow, actor: Actor, meta: RequestMeta) {
     const now = Date.now();
     const policy = ride.organizationId
       ? (await policyFor(this.database.db, ride.organizationId)).rideCancellation
@@ -2134,7 +2130,7 @@ export class TaxiService {
    * An online driver's position (the app sends it every few seconds). Only the last one is kept;
    * it is erased when they go offline (ADR-041).
    */
-  async setLocation(auth: Authenticated, input: DriverLocationRequest): Promise<void> {
+  async setLocation(auth: Actor, input: DriverLocationRequest): Promise<void> {
     if (!(await this.checkIn(auth.user.id)).online) {
       throw conflict('Go online to share your location', 'DRIVER_OFFLINE');
     }
