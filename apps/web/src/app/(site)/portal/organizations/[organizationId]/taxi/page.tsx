@@ -19,7 +19,7 @@ import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
@@ -113,137 +113,143 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
       </div>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Tarifas por tramo, bajo demanda ({fares.length})</CardTitle>
-          <CardDescription>
-            Entre dos paradas de una zona, en los dos sentidos. El pasajero las ve antes de pedir, y
-            la línea solo ve las solicitudes de los tramos que tiene aquí. Deja el monto vacío para
-            quitar un tramo.
-          </CardDescription>
-        </div>
-        {zoneStopList.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todavía no hay zonas que vendan.</p>
-        ) : canManage ? (
-          <ActionForm action={saveStretchFares} hidden={{ ...hidden, mode }}>
-            {[
-              ...fares.map((f) => f as OnDemandFare | null),
-              ...Array(NEW_FARE_ROWS).fill(null),
-            ].map((f: OnDemandFare | null, i: number) => (
-              <div key={i} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_8rem_6rem]">
-                <Field label="Entre" htmlFor={`a-${i}`}>
-                  <StopChoice
-                    id={`a-${i}`}
-                    name={`a:${i}`}
-                    stops={zoneStopList}
-                    value={f?.stops[0].id}
-                  />
-                </Field>
-                <Field label="y" htmlFor={`b-${i}`}>
-                  <StopChoice
-                    id={`b-${i}`}
-                    name={`b:${i}`}
-                    stops={zoneStopList}
-                    value={f?.stops[1].id}
-                  />
-                </Field>
-                <Field label="Tarifa" htmlFor={`amount-${i}`}>
-                  <Input
-                    id={`amount-${i}`}
-                    name={`amount:${i}`}
-                    inputMode="decimal"
-                    defaultValue={f?.amount ?? ''}
-                    placeholder="4,00"
-                  />
-                </Field>
-                <Field label="Moneda" htmlFor={`currency-${i}`}>
-                  <Select
-                    id={`currency-${i}`}
-                    name={`currency:${i}`}
-                    defaultValue={f?.currency ?? 'USD'}
-                  >
-                    <option value="USD">US$</option>
-                    <option value="VES">Bs.</option>
-                  </Select>
-                </Field>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Tarifas por tramo, bajo demanda ({fares.length})</CardTitle>
+            <CardDescription>
+              Entre dos paradas de una zona, en los dos sentidos. El pasajero las ve antes de pedir,
+              y la línea solo ve las solicitudes de los tramos que tiene aquí. Deja el monto vacío
+              para quitar un tramo.
+            </CardDescription>
+          </div>
+          {zoneStopList.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Todavía no hay zonas que vendan.</p>
+          ) : canManage ? (
+            <ActionForm action={saveStretchFares} hidden={{ ...hidden, mode }}>
+              {[
+                ...fares.map((f) => f as OnDemandFare | null),
+                ...Array(NEW_FARE_ROWS).fill(null),
+              ].map((f: OnDemandFare | null, i: number) => (
+                <div key={i} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_8rem_6rem]">
+                  <Field label="Entre" htmlFor={`a-${i}`}>
+                    <StopChoice
+                      id={`a-${i}`}
+                      name={`a:${i}`}
+                      stops={zoneStopList}
+                      value={f?.stops[0].id}
+                    />
+                  </Field>
+                  <Field label="y" htmlFor={`b-${i}`}>
+                    <StopChoice
+                      id={`b-${i}`}
+                      name={`b:${i}`}
+                      stops={zoneStopList}
+                      value={f?.stops[1].id}
+                    />
+                  </Field>
+                  <Field label="Tarifa" htmlFor={`amount-${i}`}>
+                    <Input
+                      id={`amount-${i}`}
+                      name={`amount:${i}`}
+                      inputMode="decimal"
+                      defaultValue={f?.amount ?? ''}
+                      placeholder="4,00"
+                    />
+                  </Field>
+                  <Field label="Moneda" htmlFor={`currency-${i}`}>
+                    <Select
+                      id={`currency-${i}`}
+                      name={`currency:${i}`}
+                      defaultValue={f?.currency ?? 'USD'}
+                    >
+                      <option value="USD">US$</option>
+                      <option value="VES">Bs.</option>
+                    </Select>
+                  </Field>
+                </div>
+              ))}
+              <div>
+                <SubmitButton variant="outline">Guardar tarifas</SubmitButton>
               </div>
-            ))}
-            <div>
-              <SubmitButton variant="outline">Guardar tarifas</SubmitButton>
-            </div>
-          </ActionForm>
-        ) : fares.length ? (
-          <ul className="text-sm">
-            {fares.map((f) => (
-              <li key={`${f.stops[0].id}:${f.stops[1].id}`}>
-                {f.stops[0].city} ↔ {f.stops[1].city}: {formatMoney(f.amount, f.currency)}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">Todavía no hay tarifas por tramo.</p>
-        )}
+            </ActionForm>
+          ) : fares.length ? (
+            <ul className="text-sm">
+              {fares.map((f) => (
+                <li key={`${f.stops[0].id}:${f.stops[1].id}`}>
+                  {f.stops[0].city} ↔ {f.stops[1].city}: {formatMoney(f.amount, f.currency)}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Todavía no hay tarifas por tramo.</p>
+          )}
+        </CardContent>
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Disponibilidad en el mapa público</CardTitle>
-          <CardDescription>
-            {availabilityMap.on
-              ? 'Activada: los pasajeros ven cuántos de tus conductores en línea y libres hay cerca de un terminal.'
-              : 'Desactivada: los pasajeros no ven a tus conductores.'}{' '}
-            Protegemos a tus conductores: nunca se muestra nombre, foto ni placa; las posiciones se
-            redondean a unos 500 m y se juntan; de 9 pm a 5 am y cuando hay menos de 2 conductores
-            solo se muestra la cantidad, sin puntos. Un conductor deja de verse al desconectarse o
-            al tomar un viaje.
-          </CardDescription>
-        </div>
-        {canManage ? (
-          <ActionForm
-            action={setAvailabilityMap}
-            hidden={{ ...hidden, on: availabilityMap.on ? 'false' : 'true' }}
-          >
-            <div>
-              <SubmitButton variant="outline">
-                {availabilityMap.on ? 'Desactivar' : 'Mostrar mi disponibilidad en el mapa'}
-              </SubmitButton>
-            </div>
-          </ActionForm>
-        ) : null}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Disponibilidad en el mapa público</CardTitle>
+            <CardDescription>
+              {availabilityMap.on
+                ? 'Activada: los pasajeros ven cuántos de tus conductores en línea y libres hay cerca de un terminal.'
+                : 'Desactivada: los pasajeros no ven a tus conductores.'}{' '}
+              Protegemos a tus conductores: nunca se muestra nombre, foto ni placa; las posiciones
+              se redondean a unos 500 m y se juntan; de 9 pm a 5 am y cuando hay menos de 2
+              conductores solo se muestra la cantidad, sin puntos. Un conductor deja de verse al
+              desconectarse o al tomar un viaje.
+            </CardDescription>
+          </div>
+          {canManage ? (
+            <ActionForm
+              action={setAvailabilityMap}
+              hidden={{ ...hidden, on: availabilityMap.on ? 'false' : 'true' }}
+            >
+              <div>
+                <SubmitButton variant="outline">
+                  {availabilityMap.on ? 'Desactivar' : 'Mostrar mi disponibilidad en el mapa'}
+                </SubmitButton>
+              </div>
+            </ActionForm>
+          ) : null}
+        </CardContent>
       </Card>
 
       {taxiLine ? (
         <Card>
-          <div className="flex flex-col gap-1">
-            <CardTitle>Terminales donde opera la línea ({terminals.length})</CardTitle>
-            <CardDescription>Solo se ven las solicitudes de estos terminales.</CardDescription>
-          </div>
-          {catalog ? (
-            <ActionForm action={saveTaxiTerminals} hidden={hidden}>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {/* The terminals already served first. */}
-                {[...catalog]
-                  .sort((a, b) => Number(served.has(b.id)) - Number(served.has(a.id)))
-                  .map((stop) => (
-                    <label key={stop.id} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        name="stopId"
-                        value={stop.id}
-                        defaultChecked={served.has(stop.id)}
-                      />
-                      {stop.name} · {stop.city}
-                    </label>
-                  ))}
-              </div>
-              <div>
-                <SubmitButton variant="outline">Guardar terminales</SubmitButton>
-              </div>
-            </ActionForm>
-          ) : terminals.length ? (
-            <p className="text-sm">{terminals.map((t) => t.name).join(' · ')}</p>
-          ) : (
-            <p className="text-sm text-muted-foreground">Todavía no opera en ningún terminal.</p>
-          )}
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Terminales donde opera la línea ({terminals.length})</CardTitle>
+              <CardDescription>Solo se ven las solicitudes de estos terminales.</CardDescription>
+            </div>
+            {catalog ? (
+              <ActionForm action={saveTaxiTerminals} hidden={hidden}>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {/* The terminals already served first. */}
+                  {[...catalog]
+                    .sort((a, b) => Number(served.has(b.id)) - Number(served.has(a.id)))
+                    .map((stop) => (
+                      <label key={stop.id} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          name="stopId"
+                          value={stop.id}
+                          defaultChecked={served.has(stop.id)}
+                        />
+                        {stop.name} · {stop.city}
+                      </label>
+                    ))}
+                </div>
+                <div>
+                  <SubmitButton variant="outline">Guardar terminales</SubmitButton>
+                </div>
+              </ActionForm>
+            ) : terminals.length ? (
+              <p className="text-sm">{terminals.map((t) => t.name).join(' · ')}</p>
+            ) : (
+              <p className="text-sm text-muted-foreground">Todavía no opera en ningún terminal.</p>
+            )}
+          </CardContent>
         </Card>
       ) : null}
 
@@ -251,168 +257,179 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
         <>
           <AutoRefresh seconds={10} />
           <Card>
-            <div className="flex flex-col gap-1">
-              <CardTitle>Solicitudes ({board.requests.length})</CardTitle>
-              <CardDescription>
-                Se actualiza sola. Asigna un conductor libre y un vehículo, con la tarifa acordada.
-                Conductores en línea ahora: {board.drivers.filter((d) => d.online).length} de{' '}
-                {board.drivers.length} (solo ellos ven las solicitudes en su app).
-              </CardDescription>
-            </div>
-            {board.requests.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No hay solicitudes abiertas.</p>
-            ) : (
-              <ul className="flex flex-col divide-y">
-                {board.requests.map((request) => (
-                  <li key={request.id} className="flex flex-col gap-3 py-3">
-                    <div>
-                      <p className="font-medium">{route(request)}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {what(request)}
-                        {request.paidWithPack ? ' · pagado con paquete' : ''} · {request.passengers}{' '}
-                        {request.passengers === 1 ? 'pasajero' : 'pasajeros'} · pedido a las{' '}
-                        {networkClock(request.requestedAt)} · vence a las{' '}
-                        {networkClock(request.expiresAt)}
-                        {request.notes ? ` · ${request.notes}` : ''}
-                      </p>
-                      {request.feesDue.length ? (
-                        <p className="text-sm text-amber-700 dark:text-amber-400">
-                          El conductor cobra además{' '}
-                          {request.feesDue
-                            .map((f) => formatMoney(f.amount, f.currency))
-                            .join(' + ')}{' '}
-                          de una cancelación anterior del pasajero (en efectivo).
+            <CardContent className="flex flex-col gap-4 p-6">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Solicitudes ({board.requests.length})</CardTitle>
+                <CardDescription>
+                  Se actualiza sola. Asigna un conductor libre y un vehículo, con la tarifa
+                  acordada. Conductores en línea ahora:{' '}
+                  {board.drivers.filter((d) => d.online).length} de {board.drivers.length} (solo
+                  ellos ven las solicitudes en su app).
+                </CardDescription>
+              </div>
+              {board.requests.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No hay solicitudes abiertas.</p>
+              ) : (
+                <ul className="flex flex-col divide-y">
+                  {board.requests.map((request) => (
+                    <li key={request.id} className="flex flex-col gap-3 py-3">
+                      <div>
+                        <p className="font-medium">{route(request)}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {what(request)}
+                          {request.paidWithPack ? ' · pagado con paquete' : ''} ·{' '}
+                          {request.passengers} {request.passengers === 1 ? 'pasajero' : 'pasajeros'}{' '}
+                          · pedido a las {networkClock(request.requestedAt)} · vence a las{' '}
+                          {networkClock(request.expiresAt)}
+                          {request.notes ? ` · ${request.notes}` : ''}
                         </p>
-                      ) : null}
-                    </div>
-                    <ActionForm action={assignTaxiRide} hidden={{ ...hidden, rideId: request.id }}>
-                      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_8rem_6rem_auto]">
-                        <Field label="Conductor" htmlFor={`driver-${request.id}`}>
-                          <Select id={`driver-${request.id}`} name="driverUserId" required>
-                            {board.drivers.map((driver) => (
-                              <option
-                                key={driver.userId}
-                                value={driver.userId}
-                                disabled={driver.busy}
-                              >
-                                {person(driver)}
-                                {driver.busy
-                                  ? ' (en un viaje)'
-                                  : driver.online
-                                    ? ' (en línea)'
-                                    : ' (desconectado)'}
-                              </option>
-                            ))}
-                          </Select>
-                        </Field>
-                        <Field label="Vehículo" htmlFor={`vehicle-${request.id}`}>
-                          <Select id={`vehicle-${request.id}`} name="vehicleId" required>
-                            {board.vehicles.map((vehicle) => (
-                              <option key={vehicle.id} value={vehicle.id} disabled={vehicle.busy}>
-                                {vehicleName(vehicle)}
-                                {vehicle.busy ? ' (en un viaje)' : ''}
-                              </option>
-                            ))}
-                          </Select>
-                        </Field>
-                        {request.kind === 'stretch' ? (
-                          <p className="col-span-2 text-sm text-muted-foreground">
-                            Tarifa fija de la línea para el tramo.
+                        {request.feesDue.length ? (
+                          <p className="text-sm text-amber-700 dark:text-amber-400">
+                            El conductor cobra además{' '}
+                            {request.feesDue
+                              .map((f) => formatMoney(f.amount, f.currency))
+                              .join(' + ')}{' '}
+                            de una cancelación anterior del pasajero (en efectivo).
                           </p>
-                        ) : (
-                          <>
-                            <Field label="Tarifa" htmlFor={`fare-${request.id}`}>
-                              <Input
-                                id={`fare-${request.id}`}
-                                name="fareAmount"
-                                inputMode="decimal"
-                                required
-                                placeholder="8,00"
-                              />
-                            </Field>
-                            <Field label="Moneda" htmlFor={`currency-${request.id}`}>
-                              <Select id={`currency-${request.id}`} name="fareCurrency">
-                                <option value="USD">US$</option>
-                                <option value="VES">Bs.</option>
-                              </Select>
-                            </Field>
-                          </>
-                        )}
-                        <SubmitButton size="sm">Asignar</SubmitButton>
+                        ) : null}
                       </div>
-                    </ActionForm>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {board.drivers.length === 0 || board.vehicles.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Para asignar necesitas conductores (rol Conductor) y{' '}
-                <Link
-                  href={`/portal/organizations/${organization.id}/vehicles`}
-                  className="underline"
-                >
-                  vehículos
-                </Link>
-                .
-              </p>
-            ) : null}
+                      <ActionForm
+                        action={assignTaxiRide}
+                        hidden={{ ...hidden, rideId: request.id }}
+                      >
+                        <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_8rem_6rem_auto]">
+                          <Field label="Conductor" htmlFor={`driver-${request.id}`}>
+                            <Select id={`driver-${request.id}`} name="driverUserId" required>
+                              {board.drivers.map((driver) => (
+                                <option
+                                  key={driver.userId}
+                                  value={driver.userId}
+                                  disabled={driver.busy}
+                                >
+                                  {person(driver)}
+                                  {driver.busy
+                                    ? ' (en un viaje)'
+                                    : driver.online
+                                      ? ' (en línea)'
+                                      : ' (desconectado)'}
+                                </option>
+                              ))}
+                            </Select>
+                          </Field>
+                          <Field label="Vehículo" htmlFor={`vehicle-${request.id}`}>
+                            <Select id={`vehicle-${request.id}`} name="vehicleId" required>
+                              {board.vehicles.map((vehicle) => (
+                                <option key={vehicle.id} value={vehicle.id} disabled={vehicle.busy}>
+                                  {vehicleName(vehicle)}
+                                  {vehicle.busy ? ' (en un viaje)' : ''}
+                                </option>
+                              ))}
+                            </Select>
+                          </Field>
+                          {request.kind === 'stretch' ? (
+                            <p className="col-span-2 text-sm text-muted-foreground">
+                              Tarifa fija de la línea para el tramo.
+                            </p>
+                          ) : (
+                            <>
+                              <Field label="Tarifa" htmlFor={`fare-${request.id}`}>
+                                <Input
+                                  id={`fare-${request.id}`}
+                                  name="fareAmount"
+                                  inputMode="decimal"
+                                  required
+                                  placeholder="8,00"
+                                />
+                              </Field>
+                              <Field label="Moneda" htmlFor={`currency-${request.id}`}>
+                                <Select id={`currency-${request.id}`} name="fareCurrency">
+                                  <option value="USD">US$</option>
+                                  <option value="VES">Bs.</option>
+                                </Select>
+                              </Field>
+                            </>
+                          )}
+                          <SubmitButton size="sm">Asignar</SubmitButton>
+                        </div>
+                      </ActionForm>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {board.drivers.length === 0 || board.vehicles.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Para asignar necesitas conductores (rol Conductor) y{' '}
+                  <Link
+                    href={`/portal/organizations/${organization.id}/vehicles`}
+                    className="underline"
+                  >
+                    vehículos
+                  </Link>
+                  .
+                </p>
+              ) : null}
+            </CardContent>
           </Card>
 
           <Card>
-            <CardTitle>Viajes de la línea ({board.rides.length})</CardTitle>
-            {board.rides.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Ningún viaje en curso ni en las últimas 24 horas.
-              </p>
-            ) : (
-              <ul className="flex flex-col divide-y">
-                {board.rides.map((ride) => (
-                  <li
-                    key={ride.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{route(ride)}</span>
-                        <Badge
-                          variant={
-                            ride.status === 'completed'
-                              ? 'secondary'
-                              : ride.status === 'cancelled'
-                                ? 'destructive'
-                                : 'success'
-                          }
-                        >
-                          {TAXI_RIDE_STATUS_LABELS[ride.status]}
-                        </Badge>
+            <CardContent className="flex flex-col gap-4 p-6">
+              <CardTitle>Viajes de la línea ({board.rides.length})</CardTitle>
+              {board.rides.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Ningún viaje en curso ni en las últimas 24 horas.
+                </p>
+              ) : (
+                <ul className="flex flex-col divide-y">
+                  {board.rides.map((ride) => (
+                    <li
+                      key={ride.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">{route(ride)}</span>
+                          <Badge
+                            variant={
+                              ride.status === 'completed'
+                                ? 'secondary'
+                                : ride.status === 'cancelled'
+                                  ? 'destructive'
+                                  : 'success'
+                            }
+                          >
+                            {TAXI_RIDE_STATUS_LABELS[ride.status]}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {person(ride.driver)} · {vehicleName(ride.vehicle)} ·{' '}
+                          {formatMoney(ride.fare.amount, ride.fare.currency)}
+                          {ride.feesDue.length
+                            ? ` + tasa de cancelación ${ride.feesDue
+                                .map((f) => formatMoney(f.amount, f.currency))
+                                .join(' + ')}`
+                            : ''}{' '}
+                          · pasajero {person(ride.passenger)}
+                          {ride.passenger.phone ? ` (${localPhone(ride.passenger.phone)})` : ''} ·
+                          tomado a las {networkClock(ride.acceptedAt)}
+                          {ride.rating ? ` · ${'★'.repeat(ride.rating)} ${ride.rating}/5` : ''}
+                          {ride.ratingComment ? ` «${ride.ratingComment}»` : ''}
+                        </p>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {person(ride.driver)} · {vehicleName(ride.vehicle)} ·{' '}
-                        {formatMoney(ride.fare.amount, ride.fare.currency)}
-                        {ride.feesDue.length
-                          ? ` + tasa de cancelación ${ride.feesDue
-                              .map((f) => formatMoney(f.amount, f.currency))
-                              .join(' + ')}`
-                          : ''}{' '}
-                        · pasajero {person(ride.passenger)}
-                        {ride.passenger.phone ? ` (${localPhone(ride.passenger.phone)})` : ''} ·
-                        tomado a las {networkClock(ride.acceptedAt)}
-                        {ride.rating ? ` · ${'★'.repeat(ride.rating)} ${ride.rating}/5` : ''}
-                        {ride.ratingComment ? ` «${ride.ratingComment}»` : ''}
-                      </p>
-                    </div>
-                    {ride.status === 'accepted' ? (
-                      <ActionForm action={releaseTaxiRide} hidden={{ ...hidden, rideId: ride.id }}>
-                        <SubmitButton size="sm" variant="outline">
-                          Liberar
-                        </SubmitButton>
-                      </ActionForm>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
+                      {ride.status === 'accepted' ? (
+                        <ActionForm
+                          action={releaseTaxiRide}
+                          hidden={{ ...hidden, rideId: ride.id }}
+                        >
+                          <SubmitButton size="sm" variant="outline">
+                            Liberar
+                          </SubmitButton>
+                        </ActionForm>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
           </Card>
         </>
       ) : null}

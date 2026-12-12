@@ -9,7 +9,7 @@ import { Suspense } from 'react';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
 import { DriverMap } from '@/components/taxi/driver-map';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import { ApiError, apiFetch } from '@/lib/server/api';
 
@@ -82,22 +82,26 @@ async function SharedRide({ params }: { params: Promise<{ lang: string; token: s
       </div>
 
       <Card>
-        <dl className="grid gap-3 text-base sm:grid-cols-2">
-          <Item label={t.track.destination}>{route}</Item>
-          {ride.vehicle ? (
-            <Item label={t.track.plate}>
-              <span className="text-2xl font-semibold tracking-wider">{ride.vehicle.plate}</span>
-              {ride.vehicle.label ? ` · ${ride.vehicle.label}` : ''}
-            </Item>
-          ) : null}
-          {ride.driverFirstName ? <Item label={t.track.driver}>{ride.driverFirstName}</Item> : null}
-          {ride.line ? <Item label={t.track.line}>{ride.line}</Item> : null}
-          {ride.etaMinutes !== null ? (
-            <Item label={t.track.eta}>{t.track.minutes(ride.etaMinutes)}</Item>
-          ) : null}
-          <Item label={t.track.at}>{networkClock(ride.pickedUpAt ?? ride.requestedAt)}</Item>
-        </dl>
-        <DriverMap ride={ride} label={t.track.driverMap} />
+        <CardContent className="flex flex-col gap-4 p-6">
+          <dl className="grid gap-3 text-base sm:grid-cols-2">
+            <Item label={t.track.destination}>{route}</Item>
+            {ride.vehicle ? (
+              <Item label={t.track.plate}>
+                <span className="text-2xl font-semibold tracking-wider">{ride.vehicle.plate}</span>
+                {ride.vehicle.label ? ` · ${ride.vehicle.label}` : ''}
+              </Item>
+            ) : null}
+            {ride.driverFirstName ? (
+              <Item label={t.track.driver}>{ride.driverFirstName}</Item>
+            ) : null}
+            {ride.line ? <Item label={t.track.line}>{ride.line}</Item> : null}
+            {ride.etaMinutes !== null ? (
+              <Item label={t.track.eta}>{t.track.minutes(ride.etaMinutes)}</Item>
+            ) : null}
+            <Item label={t.track.at}>{networkClock(ride.pickedUpAt ?? ride.requestedAt)}</Item>
+          </dl>
+          <DriverMap ride={ride} label={t.track.driverMap} />
+        </CardContent>
       </Card>
       {open ? (
         <p className="text-sm text-muted-foreground">{t.track.emergency(EMERGENCY_PHONE)}</p>

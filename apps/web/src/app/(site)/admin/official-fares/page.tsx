@@ -8,7 +8,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { formatDate } from '@/lib/labels';
@@ -64,102 +64,113 @@ export default async function OfficialFaresPage() {
       </div>
 
       <Card>
-        <CardTitle>Agregar o cambiar una tarifa</CardTitle>
-        <ActionForm action={setOfficialFare} resetOnSuccess>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Desde" htmlFor="stopA">
-              {stopSelect('stopA')}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Agregar o cambiar una tarifa</CardTitle>
+          <ActionForm action={setOfficialFare} resetOnSuccess>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Desde" htmlFor="stopA">
+                {stopSelect('stopA')}
+              </Field>
+              <Field label="Hasta" htmlFor="stopB">
+                {stopSelect('stopB')}
+              </Field>
+              <Field label="Tipo de vehículo" htmlFor="mode">
+                <Select id="mode" name="mode" defaultValue="bus">
+                  {TRANSPORT_MODES.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {TRANSPORT_MODE_LABELS[mode]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Tarifa oficial (US$)" htmlFor="amount">
+                <Input id="amount" name="amount" inputMode="decimal" required placeholder="2.30" />
+              </Field>
+            </div>
+            <Field label="De dónde sale (opcional)" htmlFor="note">
+              <Input
+                id="note"
+                name="note"
+                maxLength={200}
+                placeholder="Ordenanza de la alcaldía, noviembre 2026"
+              />
             </Field>
-            <Field label="Hasta" htmlFor="stopB">
-              {stopSelect('stopB')}
-            </Field>
-            <Field label="Tipo de vehículo" htmlFor="mode">
-              <Select id="mode" name="mode" defaultValue="bus">
-                {TRANSPORT_MODES.map((mode) => (
-                  <option key={mode} value={mode}>
-                    {TRANSPORT_MODE_LABELS[mode]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Tarifa oficial (US$)" htmlFor="amount">
-              <Input id="amount" name="amount" inputMode="decimal" required placeholder="2.30" />
-            </Field>
-          </div>
-          <Field label="De dónde sale (opcional)" htmlFor="note">
-            <Input
-              id="note"
-              name="note"
-              maxLength={200}
-              placeholder="Ordenanza de la alcaldía, noviembre 2026"
-            />
-          </Field>
-          <div>
-            <SubmitButton>Guardar tarifa</SubmitButton>
-          </div>
-        </ActionForm>
+            <div>
+              <SubmitButton>Guardar tarifa</SubmitButton>
+            </div>
+          </ActionForm>
+        </CardContent>
       </Card>
 
       <Card>
-        <CardTitle>Tarifas cargadas · {fares.length}</CardTitle>
-        {fares.length === 0 ? (
-          <CardDescription>Todavía no hay tarifas oficiales.</CardDescription>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {fares.map((fare) => (
-              <li key={fare.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="flex flex-col">
-                  <span className="font-medium">
-                    {fare.stops[0].name} ↔ {fare.stops[1].name} · {TRANSPORT_MODE_LABELS[fare.mode]}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    US$ {fare.amount}
-                    {fare.note ? ` · ${fare.note}` : ''} · actualizada {formatDate(fare.updatedAt)}
-                  </span>
-                </div>
-                <ActionForm action={removeOfficialFare} hidden={{ fareId: fare.id }}>
-                  <SubmitButton size="sm" variant="outline">
-                    Quitar
-                  </SubmitButton>
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
-        )}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Tarifas cargadas · {fares.length}</CardTitle>
+          {fares.length === 0 ? (
+            <CardDescription>Todavía no hay tarifas oficiales.</CardDescription>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {fares.map((fare) => (
+                <li
+                  key={fare.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <div className="flex flex-col">
+                    <span className="font-medium">
+                      {fare.stops[0].name} ↔ {fare.stops[1].name} ·{' '}
+                      {TRANSPORT_MODE_LABELS[fare.mode]}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      US$ {fare.amount}
+                      {fare.note ? ` · ${fare.note}` : ''} · actualizada{' '}
+                      {formatDate(fare.updatedAt)}
+                    </span>
+                  </div>
+                  <ActionForm action={removeOfficialFare} hidden={{ fareId: fare.id }}>
+                    <SubmitButton size="sm" variant="outline">
+                      Quitar
+                    </SubmitButton>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Líneas que cobran más · {above.length}</CardTitle>
-          <CardDescription>
-            Rutas activas cuyo precio, hoy, supera la tarifa oficial de su tramo. Escríbele a la
-            empresa; ellas también lo ven en su portal.
-          </CardDescription>
-        </div>
-        {above.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Ninguna línea supera las tarifas cargadas.
-          </p>
-        ) : (
-          <ul className="flex flex-col divide-y text-sm">
-            {above.map((v) => (
-              <li
-                key={`${v.route.id}:${v.from.id}:${v.to.id}`}
-                className="flex flex-wrap justify-between gap-2 py-2"
-              >
-                <span>
-                  <strong>{v.organization.name}</strong> · {v.route.name} · {v.from.name} →{' '}
-                  {v.to.name}
-                </span>
-                <span className="text-destructive">
-                  cobra {v.fare.amount} {v.fare.currency}
-                  {v.fareUsd && v.fare.currency !== 'USD' ? ` (≈ US$ ${v.fareUsd})` : ''} · oficial
-                  US$ {v.officialAmount}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Líneas que cobran más · {above.length}</CardTitle>
+            <CardDescription>
+              Rutas activas cuyo precio, hoy, supera la tarifa oficial de su tramo. Escríbele a la
+              empresa; ellas también lo ven en su portal.
+            </CardDescription>
+          </div>
+          {above.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Ninguna línea supera las tarifas cargadas.
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y text-sm">
+              {above.map((v) => (
+                <li
+                  key={`${v.route.id}:${v.from.id}:${v.to.id}`}
+                  className="flex flex-wrap justify-between gap-2 py-2"
+                >
+                  <span>
+                    <strong>{v.organization.name}</strong> · {v.route.name} · {v.from.name} →{' '}
+                    {v.to.name}
+                  </span>
+                  <span className="text-destructive">
+                    cobra {v.fare.amount} {v.fare.currency}
+                    {v.fareUsd && v.fare.currency !== 'USD' ? ` (≈ US$ ${v.fareUsd})` : ''} ·
+                    oficial US$ {v.officialAmount}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
       </Card>
     </>
   );

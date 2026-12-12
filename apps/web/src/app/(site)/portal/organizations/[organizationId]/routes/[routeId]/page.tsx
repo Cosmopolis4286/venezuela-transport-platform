@@ -29,7 +29,7 @@ import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { RouteEditor } from '@/components/portal/route-editor';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { statusVariant } from '@/lib/labels';
@@ -116,171 +116,182 @@ async function RouteDetail({
       {canManage ? <Publish route={route} hidden={hidden} /> : null}
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Tipo de servicio y cobro</CardTitle>
-          <CardDescription>
-            {ROUTE_SCOPE_LABELS[route.scope]} · cobra: <strong>{PAYEE_LABELS[route.payee]}</strong>
-            {route.payeeOverride ? ' (elegido para esta ruta)' : ' (por defecto)'}. Por defecto, las
-            rutas interurbanas le pagan a la empresa o línea y las urbanas o suburbanas al conductor
-            asignado a cada viaje. Si tu empresa cobra con sus propias cuentas, les pagas tú a tus
-            conductores. El cambio vale para las ventas desde ahora.
-          </CardDescription>
-        </div>
-        {canManage ? (
-          <ActionForm action={setRoutePayee} hidden={hidden}>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Tipo de servicio" htmlFor="scope">
-                <Select id="scope" name="scope" defaultValue={route.scope}>
-                  {ROUTE_SCOPES.map((scope) => (
-                    <option key={scope} value={scope}>
-                      {ROUTE_SCOPE_LABELS[scope]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Quién cobra" htmlFor="payeeOverride">
-                <Select
-                  id="payeeOverride"
-                  name="payeeOverride"
-                  defaultValue={route.payeeOverride ?? ''}
-                >
-                  <option value="">Según el tipo de servicio</option>
-                  {PAYEES.map((payee) => (
-                    <option key={payee} value={payee}>
-                      {PAYEE_LABELS[payee]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
-            <div>
-              <SubmitButton variant="outline">Guardar cobro</SubmitButton>
-            </div>
-          </ActionForm>
-        ) : null}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Tipo de servicio y cobro</CardTitle>
+            <CardDescription>
+              {ROUTE_SCOPE_LABELS[route.scope]} · cobra:{' '}
+              <strong>{PAYEE_LABELS[route.payee]}</strong>
+              {route.payeeOverride ? ' (elegido para esta ruta)' : ' (por defecto)'}. Por defecto,
+              las rutas interurbanas le pagan a la empresa o línea y las urbanas o suburbanas al
+              conductor asignado a cada viaje. Si tu empresa cobra con sus propias cuentas, les
+              pagas tú a tus conductores. El cambio vale para las ventas desde ahora.
+            </CardDescription>
+          </div>
+          {canManage ? (
+            <ActionForm action={setRoutePayee} hidden={hidden}>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Tipo de servicio" htmlFor="scope">
+                  <Select id="scope" name="scope" defaultValue={route.scope}>
+                    {ROUTE_SCOPES.map((scope) => (
+                      <option key={scope} value={scope}>
+                        {ROUTE_SCOPE_LABELS[scope]}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Quién cobra" htmlFor="payeeOverride">
+                  <Select
+                    id="payeeOverride"
+                    name="payeeOverride"
+                    defaultValue={route.payeeOverride ?? ''}
+                  >
+                    <option value="">Según el tipo de servicio</option>
+                    {PAYEES.map((payee) => (
+                      <option key={payee} value={payee}>
+                        {PAYEE_LABELS[payee]}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+              <div>
+                <SubmitButton variant="outline">Guardar cobro</SubmitButton>
+              </div>
+            </ActionForm>
+          ) : null}
+        </CardContent>
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Recogida en la puerta</CardTitle>
-          <CardDescription>
-            {route.doorPickupSurcharge
-              ? `Activada: cada pasajero que pide que lo busquen en su casa paga ${route.doorPickupSurcharge} más sobre la tarifa (en la moneda de la tarifa; en bolívares al BCV).`
-              : 'Desactivada: los pasajeros suben en las paradas.'}{' '}
-            El pasajero escribe un punto de referencia (y puede compartir su ubicación); el
-            conductor lo ve en su lista de recogida, en la parada donde sube. Deja el recargo vacío
-            para desactivarla.
-          </CardDescription>
-        </div>
-        {canManage ? (
-          <ActionForm action={setDoorPickup} hidden={hidden}>
-            <div className="flex flex-wrap items-end gap-3">
-              <Field label="Recargo por pasajero" htmlFor="doorPickupSurcharge">
-                <Input
-                  id="doorPickupSurcharge"
-                  name="doorPickupSurcharge"
-                  inputMode="decimal"
-                  placeholder="0.70"
-                  defaultValue={route.doorPickupSurcharge ?? ''}
-                  className="max-w-32"
-                />
-              </Field>
-              <SubmitButton variant="outline">Guardar</SubmitButton>
-            </div>
-          </ActionForm>
-        ) : null}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Recogida en la puerta</CardTitle>
+            <CardDescription>
+              {route.doorPickupSurcharge
+                ? `Activada: cada pasajero que pide que lo busquen en su casa paga ${route.doorPickupSurcharge} más sobre la tarifa (en la moneda de la tarifa; en bolívares al BCV).`
+                : 'Desactivada: los pasajeros suben en las paradas.'}{' '}
+              El pasajero escribe un punto de referencia (y puede compartir su ubicación); el
+              conductor lo ve en su lista de recogida, en la parada donde sube. Deja el recargo
+              vacío para desactivarla.
+            </CardDescription>
+          </div>
+          {canManage ? (
+            <ActionForm action={setDoorPickup} hidden={hidden}>
+              <div className="flex flex-wrap items-end gap-3">
+                <Field label="Recargo por pasajero" htmlFor="doorPickupSurcharge">
+                  <Input
+                    id="doorPickupSurcharge"
+                    name="doorPickupSurcharge"
+                    inputMode="decimal"
+                    placeholder="0.70"
+                    defaultValue={route.doorPickupSurcharge ?? ''}
+                    className="max-w-32"
+                  />
+                </Field>
+                <SubmitButton variant="outline">Guardar</SubmitButton>
+              </div>
+            </ActionForm>
+          ) : null}
+        </CardContent>
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Salidas del conductor («Voy saliendo»)</CardTitle>
-          <CardDescription>
-            {route.driverDepartures
-              ? 'Activadas: tus conductores publican desde su app una salida de hoy en esta ruta (hora y puestos libres) y quedan asignados a ella. Se vende con las tarifas de la ruta.'
-              : 'Desactivadas: solo tu empresa crea los horarios de esta ruta.'}
-          </CardDescription>
-        </div>
-        {canManage ? (
-          <ActionForm
-            action={setDriverDepartures}
-            hidden={{ ...hidden, driverDepartures: route.driverDepartures ? 'false' : 'true' }}
-          >
-            <div>
-              <SubmitButton variant="outline">
-                {route.driverDepartures
-                  ? 'Desactivar'
-                  : 'Permitir que mis conductores publiquen salidas'}
-              </SubmitButton>
-            </div>
-          </ActionForm>
-        ) : null}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Salidas del conductor («Voy saliendo»)</CardTitle>
+            <CardDescription>
+              {route.driverDepartures
+                ? 'Activadas: tus conductores publican desde su app una salida de hoy en esta ruta (hora y puestos libres) y quedan asignados a ella. Se vende con las tarifas de la ruta.'
+                : 'Desactivadas: solo tu empresa crea los horarios de esta ruta.'}
+            </CardDescription>
+          </div>
+          {canManage ? (
+            <ActionForm
+              action={setDriverDepartures}
+              hidden={{ ...hidden, driverDepartures: route.driverDepartures ? 'false' : 'true' }}
+            >
+              <div>
+                <SubmitButton variant="outline">
+                  {route.driverDepartures
+                    ? 'Desactivar'
+                    : 'Permitir que mis conductores publiquen salidas'}
+                </SubmitButton>
+              </div>
+            </ActionForm>
+          ) : null}
+        </CardContent>
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Mapa en tiempo real</CardTitle>
-          <CardDescription>
-            Los pasajeros ven por dónde viene el carro y cuántos puestos libres lleva. Solo se
-            comparte la ubicación mientras el viaje está en curso (de «Marcar salida» a «Marcar
-            llegada»): no se guarda historial y se borra al llegar. No se muestra el nombre ni la
-            foto del conductor. La app del conductor debe estar abierta.
-          </CardDescription>
-        </div>
-        {canManage ? (
-          <ActionForm action={setLiveMap} hidden={hidden}>
-            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-              <Field label="Quién ve el mapa" htmlFor="liveMap">
-                <Select id="liveMap" name="liveMap" defaultValue={route.liveMap}>
-                  {LIVE_MAP_VISIBILITIES.map((v) => (
-                    <option key={v} value={v}>
-                      {LIVE_MAP_LABELS[v]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Cómo comparte el conductor" htmlFor="liveSharing">
-                <Select id="liveSharing" name="liveSharing" defaultValue={route.liveSharing}>
-                  {LIVE_SHARINGS.map((v) => (
-                    <option key={v} value={v}>
-                      {LIVE_SHARING_LABELS[v]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <SubmitButton variant="outline">Guardar</SubmitButton>
-            </div>
-          </ActionForm>
-        ) : (
-          <p className="text-sm text-muted-foreground">{LIVE_MAP_LABELS[route.liveMap]}</p>
-        )}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Mapa en tiempo real</CardTitle>
+            <CardDescription>
+              Los pasajeros ven por dónde viene el carro y cuántos puestos libres lleva. Solo se
+              comparte la ubicación mientras el viaje está en curso (de «Marcar salida» a «Marcar
+              llegada»): no se guarda historial y se borra al llegar. No se muestra el nombre ni la
+              foto del conductor. La app del conductor debe estar abierta.
+            </CardDescription>
+          </div>
+          {canManage ? (
+            <ActionForm action={setLiveMap} hidden={hidden}>
+              <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <Field label="Quién ve el mapa" htmlFor="liveMap">
+                  <Select id="liveMap" name="liveMap" defaultValue={route.liveMap}>
+                    {LIVE_MAP_VISIBILITIES.map((v) => (
+                      <option key={v} value={v}>
+                        {LIVE_MAP_LABELS[v]}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Cómo comparte el conductor" htmlFor="liveSharing">
+                  <Select id="liveSharing" name="liveSharing" defaultValue={route.liveSharing}>
+                    {LIVE_SHARINGS.map((v) => (
+                      <option key={v} value={v}>
+                        {LIVE_SHARING_LABELS[v]}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <SubmitButton variant="outline">Guardar</SubmitButton>
+              </div>
+            </ActionForm>
+          ) : (
+            <p className="text-sm text-muted-foreground">{LIVE_MAP_LABELS[route.liveMap]}</p>
+          )}
+        </CardContent>
       </Card>
 
       <Card>
-        <CardTitle>Recorrido</CardTitle>
-        <ol className="flex flex-col divide-y">
-          {route.stops.map(({ stop, minutesFromOrigin }, index) => (
-            <li key={stop.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span>
-                <span className="text-muted-foreground">{index + 1}.</span> {stop.name} ·{' '}
-                {stop.city}, {stop.state}
-              </span>
-              <span className="text-muted-foreground">
-                {index === 0 ? 'Salida' : `+${formatDuration(minutesFromOrigin)}`}
-              </span>
-            </li>
-          ))}
-        </ol>
-        {canManage ? (
-          <details className="rounded-md border p-3">
-            <summary className="cursor-pointer text-sm font-medium">Editar recorrido</summary>
-            <p className="my-2 text-xs text-muted-foreground">
-              Si quitas o reordenas paradas, se borran los precios que ya no correspondan.
-            </p>
-            <Suspense>
-              <EditStops route={route} hidden={hidden} />
-            </Suspense>
-          </details>
-        ) : null}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Recorrido</CardTitle>
+          <ol className="flex flex-col divide-y">
+            {route.stops.map(({ stop, minutesFromOrigin }, index) => (
+              <li key={stop.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span>
+                  <span className="text-muted-foreground">{index + 1}.</span> {stop.name} ·{' '}
+                  {stop.city}, {stop.state}
+                </span>
+                <span className="text-muted-foreground">
+                  {index === 0 ? 'Salida' : `+${formatDuration(minutesFromOrigin)}`}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {canManage ? (
+            <details className="rounded-md border p-3">
+              <summary className="cursor-pointer text-sm font-medium">Editar recorrido</summary>
+              <p className="my-2 text-xs text-muted-foreground">
+                Si quitas o reordenas paradas, se borran los precios que ya no correspondan.
+              </p>
+              <Suspense>
+                <EditStops route={route} hidden={hidden} />
+              </Suspense>
+            </details>
+          ) : null}
+        </CardContent>
       </Card>
 
       <Fares route={route} hidden={hidden} canManage={canManage} />
@@ -295,34 +306,36 @@ function Publish({ route, hidden }: { route: Route; hidden: Record<string, strin
   // One form in a fixed position, so its confirmation survives the status change.
   return (
     <Card>
-      <CardDescription>
-        {active
-          ? 'Publicada: sus horarios activos aparecen en la búsqueda de pasajeros.'
-          : `${route.status === 'draft' ? 'Borrador' : 'Desactivada'}: los pasajeros aún no la ven. Para publicarla necesitas al menos un horario activo y el precio del origen al destino final. La organización debe estar aprobada.`}
-      </CardDescription>
-      <div className="flex flex-wrap items-start gap-2">
-        <ActionForm
-          action={changeRouteStatus}
-          hidden={{ ...hidden, status: active ? 'inactive' : 'active' }}
-        >
-          <div>
-            <SubmitButton variant={active ? 'outline' : 'default'}>
-              {active
-                ? 'Desactivar ruta'
-                : route.status === 'draft'
-                  ? 'Publicar ruta'
-                  : 'Reactivar ruta'}
-            </SubmitButton>
-          </div>
-        </ActionForm>
-        {route.status === 'draft' ? (
-          <ActionForm action={deleteRoute} hidden={hidden}>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <CardDescription>
+          {active
+            ? 'Publicada: sus horarios activos aparecen en la búsqueda de pasajeros.'
+            : `${route.status === 'draft' ? 'Borrador' : 'Desactivada'}: los pasajeros aún no la ven. Para publicarla necesitas al menos un horario activo y el precio del origen al destino final. La organización debe estar aprobada.`}
+        </CardDescription>
+        <div className="flex flex-wrap items-start gap-2">
+          <ActionForm
+            action={changeRouteStatus}
+            hidden={{ ...hidden, status: active ? 'inactive' : 'active' }}
+          >
             <div>
-              <SubmitButton variant="outline">Eliminar borrador</SubmitButton>
+              <SubmitButton variant={active ? 'outline' : 'default'}>
+                {active
+                  ? 'Desactivar ruta'
+                  : route.status === 'draft'
+                    ? 'Publicar ruta'
+                    : 'Reactivar ruta'}
+              </SubmitButton>
             </div>
           </ActionForm>
-        ) : null}
-      </div>
+          {route.status === 'draft' ? (
+            <ActionForm action={deleteRoute} hidden={hidden}>
+              <div>
+                <SubmitButton variant="outline">Eliminar borrador</SubmitButton>
+              </div>
+            </ActionForm>
+          ) : null}
+        </div>
+      </CardContent>
     </Card>
   );
 }
@@ -369,92 +382,94 @@ function Fares({
 
   return (
     <Card>
-      <div className="flex flex-col gap-1">
-        <CardTitle>Precios</CardTitle>
-        <CardDescription>
-          Precio por pasajero entre cada par de paradas. Deja vacío lo que no vendes.
-        </CardDescription>
-        {aboveCount ? (
-          <p role="status" className="text-sm font-medium text-destructive">
-            {aboveCount === 1
-              ? 'Un precio está por encima de la tarifa oficial'
-              : `${aboveCount} precios están por encima de la tarifa oficial`}
-            : los pasajeros lo ven marcado y VTP lo sabe.
-          </p>
-        ) : null}
-      </div>
-      <ActionForm action={saveFares} hidden={hidden}>
-        <table className="w-full text-sm">
-          <thead className="text-left text-muted-foreground">
-            <tr>
-              <th className="py-2 font-normal">Desde</th>
-              <th className="py-2 font-normal">Hasta</th>
-              <th className="py-2 font-normal">Precio</th>
-              <th className="py-2 font-normal">Tarifa oficial</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {pairs.map(({ from, to }) => {
-              const key = `${from.id}:${to.id}`;
-              const fare = fareFor(from.id, to.id);
-              return (
-                <tr key={key}>
-                  <td className="py-2 pr-2">{from.city}</td>
-                  <td className="py-2 pr-2">{to.city}</td>
-                  <td className="py-2">
-                    {canManage ? (
-                      <div className="flex max-w-56 gap-2">
-                        <input type="hidden" name="pair" value={key} />
-                        <Input
-                          name={`amount:${key}`}
-                          inputMode="decimal"
-                          defaultValue={fare?.amount}
-                          aria-label={`Precio de ${from.city} a ${to.city}`}
-                          placeholder="—"
-                        />
-                        <Select
-                          name={`currency:${key}`}
-                          defaultValue={fare?.currency ?? 'USD'}
-                          aria-label={`Moneda de ${from.city} a ${to.city}`}
-                          className="w-24"
-                        >
-                          {CURRENCIES.map((c) => (
-                            <option key={c}>{c}</option>
-                          ))}
-                        </Select>
-                      </div>
-                    ) : fare ? (
-                      `${fare.amount} ${fare.currency}`
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
-                  <td className="py-2 pl-2">
-                    {(() => {
-                      const official = officialFor(from.id, to.id);
-                      return official ? (
-                        <span
-                          className={official.above ? 'font-medium text-destructive' : undefined}
-                        >
-                          US$ {official.amount}
-                          {official.above ? ' · tu precio la supera' : ''}
-                        </span>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Precios</CardTitle>
+          <CardDescription>
+            Precio por pasajero entre cada par de paradas. Deja vacío lo que no vendes.
+          </CardDescription>
+          {aboveCount ? (
+            <p role="status" className="text-sm font-medium text-destructive">
+              {aboveCount === 1
+                ? 'Un precio está por encima de la tarifa oficial'
+                : `${aboveCount} precios están por encima de la tarifa oficial`}
+              : los pasajeros lo ven marcado y VTP lo sabe.
+            </p>
+          ) : null}
+        </div>
+        <ActionForm action={saveFares} hidden={hidden}>
+          <table className="w-full text-sm">
+            <thead className="text-left text-muted-foreground">
+              <tr>
+                <th className="py-2 font-normal">Desde</th>
+                <th className="py-2 font-normal">Hasta</th>
+                <th className="py-2 font-normal">Precio</th>
+                <th className="py-2 font-normal">Tarifa oficial</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {pairs.map(({ from, to }) => {
+                const key = `${from.id}:${to.id}`;
+                const fare = fareFor(from.id, to.id);
+                return (
+                  <tr key={key}>
+                    <td className="py-2 pr-2">{from.city}</td>
+                    <td className="py-2 pr-2">{to.city}</td>
+                    <td className="py-2">
+                      {canManage ? (
+                        <div className="flex max-w-56 gap-2">
+                          <input type="hidden" name="pair" value={key} />
+                          <Input
+                            name={`amount:${key}`}
+                            inputMode="decimal"
+                            defaultValue={fare?.amount}
+                            aria-label={`Precio de ${from.city} a ${to.city}`}
+                            placeholder="—"
+                          />
+                          <Select
+                            name={`currency:${key}`}
+                            defaultValue={fare?.currency ?? 'USD'}
+                            aria-label={`Moneda de ${from.city} a ${to.city}`}
+                            className="w-24"
+                          >
+                            {CURRENCIES.map((c) => (
+                              <option key={c}>{c}</option>
+                            ))}
+                          </Select>
+                        </div>
+                      ) : fare ? (
+                        `${fare.amount} ${fare.currency}`
                       ) : (
                         <span className="text-muted-foreground">—</span>
-                      );
-                    })()}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {canManage ? (
-          <div>
-            <SubmitButton>Guardar precios</SubmitButton>
-          </div>
-        ) : null}
-      </ActionForm>
+                      )}
+                    </td>
+                    <td className="py-2 pl-2">
+                      {(() => {
+                        const official = officialFor(from.id, to.id);
+                        return official ? (
+                          <span
+                            className={official.above ? 'font-medium text-destructive' : undefined}
+                          >
+                            US$ {official.amount}
+                            {official.above ? ' · tu precio la supera' : ''}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        );
+                      })()}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {canManage ? (
+            <div>
+              <SubmitButton>Guardar precios</SubmitButton>
+            </div>
+          ) : null}
+        </ActionForm>
+      </CardContent>
     </Card>
   );
 }
@@ -482,91 +497,93 @@ function Schedules({
   };
   return (
     <Card>
-      <div className="flex flex-col gap-1">
-        <CardTitle>Horarios</CardTitle>
-        <CardDescription>Salidas desde el origen, en hora de Venezuela.</CardDescription>
-      </div>
-      {route.schedules.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aún no hay horarios.</p>
-      ) : (
-        <ul className="flex flex-col divide-y">
-          {route.schedules.map((schedule) => (
-            <li
-              key={schedule.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3"
-            >
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-medium">
-                    {schedule.headwayMinutes
-                      ? `Cada ${schedule.headwayMinutes} min, de ${schedule.departureTime} a ${schedule.lastDepartureTime}`
-                      : `${schedule.departureTime} → ${arrivalTime(schedule.departureTime)}`}
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Horarios</CardTitle>
+          <CardDescription>Salidas desde el origen, en hora de Venezuela.</CardDescription>
+        </div>
+        {route.schedules.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aún no hay horarios.</p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {route.schedules.map((schedule) => (
+              <li
+                key={schedule.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium">
+                      {schedule.headwayMinutes
+                        ? `Cada ${schedule.headwayMinutes} min, de ${schedule.departureTime} a ${schedule.lastDepartureTime}`
+                        : `${schedule.departureTime} → ${arrivalTime(schedule.departureTime)}`}
+                    </p>
+                    {schedule.headwayMinutes ? <Badge>Boleto abierto</Badge> : null}
+                    {schedule.publishedByDriver ? (
+                      <Badge variant="outline">Publicada por el conductor</Badge>
+                    ) : null}
+                    <Badge variant="outline">{SERVICE_CLASS_LABELS[schedule.serviceClass]}</Badge>
+                    {schedule.active ? null : <Badge variant="secondary">Inactivo</Badge>}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {daysLabel(schedule.daysOfWeek)} · {schedule.seats} puestos
+                    {schedule.headwayMinutes ? ' por unidad' : ''}
+                    {schedule.seatLayoutId ? ` (${layoutName(schedule.seatLayoutId)})` : ''} · desde{' '}
+                    {schedule.validFrom}
+                    {schedule.validUntil ? ` hasta ${schedule.validUntil}` : ''}
                   </p>
-                  {schedule.headwayMinutes ? <Badge>Boleto abierto</Badge> : null}
-                  {schedule.publishedByDriver ? (
-                    <Badge variant="outline">Publicada por el conductor</Badge>
-                  ) : null}
-                  <Badge variant="outline">{SERVICE_CLASS_LABELS[schedule.serviceClass]}</Badge>
-                  {schedule.active ? null : <Badge variant="secondary">Inactivo</Badge>}
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {daysLabel(schedule.daysOfWeek)} · {schedule.seats} puestos
-                  {schedule.headwayMinutes ? ' por unidad' : ''}
-                  {schedule.seatLayoutId ? ` (${layoutName(schedule.seatLayoutId)})` : ''} · desde{' '}
-                  {schedule.validFrom}
-                  {schedule.validUntil ? ` hasta ${schedule.validUntil}` : ''}
-                </p>
-              </div>
-              {canManage ? (
-                <div className="flex gap-2">
-                  {layouts.length ? (
-                    <ActionForm
-                      action={setScheduleLayout}
-                      hidden={{ ...hidden, scheduleId: schedule.id }}
-                      className="flex-row"
-                    >
-                      <Select
-                        name="seatLayoutId"
-                        defaultValue={schedule.seatLayoutId ?? ''}
-                        aria-label={`Mapa de puestos de las ${schedule.departureTime}`}
-                        className="w-56"
+                {canManage ? (
+                  <div className="flex gap-2">
+                    {layouts.length ? (
+                      <ActionForm
+                        action={setScheduleLayout}
+                        hidden={{ ...hidden, scheduleId: schedule.id }}
+                        className="flex-row"
                       >
-                        <LayoutOptions layouts={layouts} />
-                      </Select>
+                        <Select
+                          name="seatLayoutId"
+                          defaultValue={schedule.seatLayoutId ?? ''}
+                          aria-label={`Mapa de puestos de las ${schedule.departureTime}`}
+                          className="w-56"
+                        >
+                          <LayoutOptions layouts={layouts} />
+                        </Select>
+                        <SubmitButton size="sm" variant="outline">
+                          Asignar
+                        </SubmitButton>
+                      </ActionForm>
+                    ) : null}
+                    <ActionForm
+                      action={setScheduleActive}
+                      hidden={{
+                        ...hidden,
+                        scheduleId: schedule.id,
+                        active: String(!schedule.active),
+                      }}
+                    >
                       <SubmitButton size="sm" variant="outline">
-                        Asignar
+                        {schedule.active ? 'Pausar' : 'Activar'}
                       </SubmitButton>
                     </ActionForm>
-                  ) : null}
-                  <ActionForm
-                    action={setScheduleActive}
-                    hidden={{
-                      ...hidden,
-                      scheduleId: schedule.id,
-                      active: String(!schedule.active),
-                    }}
-                  >
-                    <SubmitButton size="sm" variant="outline">
-                      {schedule.active ? 'Pausar' : 'Activar'}
-                    </SubmitButton>
-                  </ActionForm>
-                  <ActionForm
-                    action={deleteSchedule}
-                    hidden={{ ...hidden, scheduleId: schedule.id }}
-                  >
-                    <SubmitButton size="sm" variant="ghost">
-                      Eliminar
-                    </SubmitButton>
-                  </ActionForm>
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
-      {canManage ? (
-        <AddSchedule hidden={hidden} layouts={layouts} motorcycle={route.mode === 'motorcycle'} />
-      ) : null}
+                    <ActionForm
+                      action={deleteSchedule}
+                      hidden={{ ...hidden, scheduleId: schedule.id }}
+                    >
+                      <SubmitButton size="sm" variant="ghost">
+                        Eliminar
+                      </SubmitButton>
+                    </ActionForm>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canManage ? (
+          <AddSchedule hidden={hidden} layouts={layouts} motorcycle={route.mode === 'motorcycle'} />
+        ) : null}
+      </CardContent>
     </Card>
   );
 }
@@ -690,73 +707,77 @@ function Closures({
   };
   return (
     <Card>
-      <div className="flex flex-col gap-1">
-        <CardTitle>Días sin servicio</CardTitle>
-        <CardDescription>
-          Feriados o salidas canceladas: ese día no se venden boletos, no aparece en la búsqueda ni
-          en el feed de horarios. No se puede cerrar un día que ya tiene reservas; avisa primero a
-          esos pasajeros con «Sin servicio» en Despacho.
-        </CardDescription>
-      </div>
-      {closures.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No hay días sin servicio.</p>
-      ) : (
-        <ul className="flex flex-col divide-y">
-          {closures.map((closure) => (
-            <li
-              key={closure.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
-            >
-              <span>
-                <strong>{closure.serviceDate}</strong> · {scheduleLabel(closure.scheduleId)} ·{' '}
-                {closure.reason}
-              </span>
-              {canManage ? (
-                <ActionForm action={removeClosure} hidden={{ ...hidden, closureId: closure.id }}>
-                  <SubmitButton size="sm" variant="ghost">
-                    Quitar
-                  </SubmitButton>
-                </ActionForm>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
-      {canManage ? (
-        <details className="rounded-md border p-3">
-          <summary className="cursor-pointer text-sm font-medium">Agregar día sin servicio</summary>
-          <ActionForm action={addClosure} hidden={hidden} className="mt-3" resetOnSuccess>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Fecha" htmlFor="closureDate">
-                <Input id="closureDate" name="serviceDate" type="date" required />
-              </Field>
-              <Field label="Qué salidas" htmlFor="closureSchedule">
-                <Select id="closureSchedule" name="scheduleId" defaultValue="">
-                  <option value="">Todas las salidas</option>
-                  {route.schedules.map((schedule) => (
-                    <option key={schedule.id} value={schedule.id}>
-                      Solo las {schedule.departureTime}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Motivo" htmlFor="closureReason">
-                <Input
-                  id="closureReason"
-                  name="reason"
-                  required
-                  minLength={CLOSURE_REASON_MIN}
-                  maxLength={CLOSURE_REASON_MAX}
-                  placeholder="Feriado nacional"
-                />
-              </Field>
-            </div>
-            <div>
-              <SubmitButton>Guardar</SubmitButton>
-            </div>
-          </ActionForm>
-        </details>
-      ) : null}
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Días sin servicio</CardTitle>
+          <CardDescription>
+            Feriados o salidas canceladas: ese día no se venden boletos, no aparece en la búsqueda
+            ni en el feed de horarios. No se puede cerrar un día que ya tiene reservas; avisa
+            primero a esos pasajeros con «Sin servicio» en Despacho.
+          </CardDescription>
+        </div>
+        {closures.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No hay días sin servicio.</p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {closures.map((closure) => (
+              <li
+                key={closure.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
+              >
+                <span>
+                  <strong>{closure.serviceDate}</strong> · {scheduleLabel(closure.scheduleId)} ·{' '}
+                  {closure.reason}
+                </span>
+                {canManage ? (
+                  <ActionForm action={removeClosure} hidden={{ ...hidden, closureId: closure.id }}>
+                    <SubmitButton size="sm" variant="ghost">
+                      Quitar
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canManage ? (
+          <details className="rounded-md border p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              Agregar día sin servicio
+            </summary>
+            <ActionForm action={addClosure} hidden={hidden} className="mt-3" resetOnSuccess>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label="Fecha" htmlFor="closureDate">
+                  <Input id="closureDate" name="serviceDate" type="date" required />
+                </Field>
+                <Field label="Qué salidas" htmlFor="closureSchedule">
+                  <Select id="closureSchedule" name="scheduleId" defaultValue="">
+                    <option value="">Todas las salidas</option>
+                    {route.schedules.map((schedule) => (
+                      <option key={schedule.id} value={schedule.id}>
+                        Solo las {schedule.departureTime}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Motivo" htmlFor="closureReason">
+                  <Input
+                    id="closureReason"
+                    name="reason"
+                    required
+                    minLength={CLOSURE_REASON_MIN}
+                    maxLength={CLOSURE_REASON_MAX}
+                    placeholder="Feriado nacional"
+                  />
+                </Field>
+              </div>
+              <div>
+                <SubmitButton>Guardar</SubmitButton>
+              </div>
+            </ActionForm>
+          </details>
+        ) : null}
+      </CardContent>
     </Card>
   );
 }

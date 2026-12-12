@@ -15,7 +15,7 @@ import { Suspense } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/labels';
 import { ApiError, apiFetch } from '@/lib/server/api';
@@ -65,15 +65,17 @@ async function Lookup({
         </p>
       </div>
       <Card>
-        <form className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Código de reserva
-            <Input name="code" defaultValue={code} placeholder="VTP-7K3QXA" required />
-          </label>
-          <Button type="submit" variant="outline">
-            Buscar
-          </Button>
-        </form>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <form className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Código de reserva
+              <Input name="code" defaultValue={code} placeholder="VTP-7K3QXA" required />
+            </label>
+            <Button type="submit" variant="outline">
+              Buscar
+            </Button>
+          </form>
+        </CardContent>
       </Card>
       {notFound ? (
         <Alert variant="destructive">No hay ninguna reserva con el código «{code}».</Alert>
@@ -91,114 +93,119 @@ function BookingDetails({ result }: { result: AdminBookingLookup }) {
   return (
     <>
       <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <CardTitle>
-              {booking.code} · {booking.route.name}
-            </CardTitle>
-            <CardDescription>
-              {booking.operator.tradeName ?? booking.operator.legalName} · {booking.from.name} →{' '}
-              {booking.to.name} · {booking.trip.serviceDate}{' '}
-              {open
-                ? `(boleto abierto, ${localTime(booking.trip.departsAt)}–${localTime(booking.trip.arrivesAt)})`
-                : `a las ${localTime(booking.trip.departsAt)}`}
-            </CardDescription>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle>
+                {booking.code} · {booking.route.name}
+              </CardTitle>
+              <CardDescription>
+                {booking.operator.tradeName ?? booking.operator.legalName} · {booking.from.name} →{' '}
+                {booking.to.name} · {booking.trip.serviceDate}{' '}
+                {open
+                  ? `(boleto abierto, ${localTime(booking.trip.departsAt)}–${localTime(booking.trip.arrivesAt)})`
+                  : `a las ${localTime(booking.trip.departsAt)}`}
+              </CardDescription>
+            </div>
+            <Badge variant={booking.status === 'confirmed' ? 'success' : 'secondary'}>
+              {BOOKING_STATUS_LABELS[booking.status]}
+            </Badge>
           </div>
-          <Badge variant={booking.status === 'confirmed' ? 'success' : 'secondary'}>
-            {BOOKING_STATUS_LABELS[booking.status]}
-          </Badge>
-        </div>
-        {booking.trip.cancellation ? (
-          <Alert variant="destructive">
-            La empresa canceló la salida: {booking.trip.cancellation.reason}
-          </Alert>
-        ) : null}
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground">Cliente</dt>
-            <dd>
-              {customer.name ?? '—'}
-              {customer.email ? ` · ${customer.email}` : ''}
-              {customer.phone ? ` · ${customer.phone}` : ''}
-            </dd>
-            {phone ? (
-              <a
-                href={whatsappLink(phone, `Hola, te escribimos por tu reserva ${booking.code}.`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm font-medium hover:underline"
-              >
-                Escribirle por WhatsApp
-              </a>
-            ) : null}
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Total</dt>
-            <dd>
-              {formatPaymentAmount(booking.total.amount, booking.total.currency)}
-              {booking.serviceFee
-                ? ` (incluye cargo por servicio de ${formatPaymentAmount(booking.serviceFee.amount, booking.total.currency)})`
-                : ''}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Pago</dt>
-            <dd>
-              {payment ? (
-                <>
-                  {PAYMENT_STATUS_LABELS[payment.status]} · {PAYMENT_METHOD_LABELS[payment.method]}{' '}
-                  · {formatPaymentAmount(payment.amount, payment.currency)} · ref.{' '}
-                  {payment.reference}
-                  {payment.payerReference ? ` · operación ${payment.payerReference}` : ''}
-                </>
-              ) : (
-                'Sin pago iniciado'
-              )}
-            </dd>
-            {payment?.status === 'reported' ? (
-              <Link href="/admin/payments" className="text-sm font-medium hover:underline">
-                Verificar en Pagos →
-              </Link>
-            ) : null}
-            {payment?.status === 'refund_due' ? (
-              <Link href="/admin/refunds" className="text-sm font-medium hover:underline">
-                Ver en Reembolsos →
-              </Link>
-            ) : null}
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Factura del cargo por servicio</dt>
-            <dd>
-              {booking.invoice
-                ? `${INVOICE_STATUS_LABELS[booking.invoice.status]}${booking.invoice.number ? ` N.º ${booking.invoice.number}` : ''}`
-                : '—'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Creada</dt>
-            <dd>{formatDate(booking.createdAt)}</dd>
-          </div>
-        </dl>
+          {booking.trip.cancellation ? (
+            <Alert variant="destructive">
+              La empresa canceló la salida: {booking.trip.cancellation.reason}
+            </Alert>
+          ) : null}
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">Cliente</dt>
+              <dd>
+                {customer.name ?? '—'}
+                {customer.email ? ` · ${customer.email}` : ''}
+                {customer.phone ? ` · ${customer.phone}` : ''}
+              </dd>
+              {phone ? (
+                <a
+                  href={whatsappLink(phone, `Hola, te escribimos por tu reserva ${booking.code}.`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium hover:underline"
+                >
+                  Escribirle por WhatsApp
+                </a>
+              ) : null}
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Total</dt>
+              <dd>
+                {formatPaymentAmount(booking.total.amount, booking.total.currency)}
+                {booking.serviceFee
+                  ? ` (incluye cargo por servicio de ${formatPaymentAmount(booking.serviceFee.amount, booking.total.currency)})`
+                  : ''}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Pago</dt>
+              <dd>
+                {payment ? (
+                  <>
+                    {PAYMENT_STATUS_LABELS[payment.status]} ·{' '}
+                    {PAYMENT_METHOD_LABELS[payment.method]} ·{' '}
+                    {formatPaymentAmount(payment.amount, payment.currency)} · ref.{' '}
+                    {payment.reference}
+                    {payment.payerReference ? ` · operación ${payment.payerReference}` : ''}
+                  </>
+                ) : (
+                  'Sin pago iniciado'
+                )}
+              </dd>
+              {payment?.status === 'reported' ? (
+                <Link href="/admin/payments" className="text-sm font-medium hover:underline">
+                  Verificar en Pagos →
+                </Link>
+              ) : null}
+              {payment?.status === 'refund_due' ? (
+                <Link href="/admin/refunds" className="text-sm font-medium hover:underline">
+                  Ver en Reembolsos →
+                </Link>
+              ) : null}
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Factura del cargo por servicio</dt>
+              <dd>
+                {booking.invoice
+                  ? `${INVOICE_STATUS_LABELS[booking.invoice.status]}${booking.invoice.number ? ` N.º ${booking.invoice.number}` : ''}`
+                  : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Creada</dt>
+              <dd>{formatDate(booking.createdAt)}</dd>
+            </div>
+          </dl>
+        </CardContent>
       </Card>
       <Card>
-        <CardTitle>Pasajeros</CardTitle>
-        <ul className="flex flex-col divide-y text-sm">
-          {booking.passengers.map((p) => (
-            <li key={p.seatNumber} className="flex flex-wrap items-center gap-2 py-2">
-              <Badge variant="outline">
-                {open ? `Boleto ${p.seatNumber}` : `Puesto ${p.seatNumber}`}
-              </Badge>
-              <span>
-                {p.firstName} {p.lastName} · {p.documentType}-{p.documentNumber}
-              </span>
-              {p.ticket?.boardedAt ? (
-                <Badge variant="success">Abordó {formatDate(p.ticket.boardedAt)}</Badge>
-              ) : p.ticket ? (
-                <Badge variant="secondary">Boleto emitido</Badge>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Pasajeros</CardTitle>
+          <ul className="flex flex-col divide-y text-sm">
+            {booking.passengers.map((p) => (
+              <li key={p.seatNumber} className="flex flex-wrap items-center gap-2 py-2">
+                <Badge variant="outline">
+                  {open ? `Boleto ${p.seatNumber}` : `Puesto ${p.seatNumber}`}
+                </Badge>
+                <span>
+                  {p.firstName} {p.lastName} · {p.documentType}-{p.documentNumber}
+                </span>
+                {p.ticket?.boardedAt ? (
+                  <Badge variant="success">Abordó {formatDate(p.ticket.boardedAt)}</Badge>
+                ) : p.ticket ? (
+                  <Badge variant="secondary">Boleto emitido</Badge>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </CardContent>
       </Card>
     </>
   );

@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { formatDate } from '@/lib/labels';
@@ -84,156 +84,158 @@ async function Invoices({
       ) : (
         invoices.map((invoice) => (
           <Card key={invoice.id}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle>
-                  {invoice.kind === 'credit_note' ? 'Nota de crédito' : 'Factura'}
-                  {invoice.number ? ` N.º ${invoice.number}` : ''} ·{' '}
-                  {formatPaymentAmount(invoice.amount, invoice.currency)}
-                </CardTitle>
-                <CardDescription>
-                  {REASON[invoice.reason]} · reserva {invoice.bookingCode} · creada{' '}
-                  {formatDate(invoice.createdAt)}
-                  {invoice.relatedInvoice
-                    ? ` · corrige la factura ${invoice.relatedInvoice.number ?? '(sin emitir)'}`
-                    : ''}
-                </CardDescription>
+            <CardContent className="flex flex-col gap-4 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                  <CardTitle>
+                    {invoice.kind === 'credit_note' ? 'Nota de crédito' : 'Factura'}
+                    {invoice.number ? ` N.º ${invoice.number}` : ''} ·{' '}
+                    {formatPaymentAmount(invoice.amount, invoice.currency)}
+                  </CardTitle>
+                  <CardDescription>
+                    {REASON[invoice.reason]} · reserva {invoice.bookingCode} · creada{' '}
+                    {formatDate(invoice.createdAt)}
+                    {invoice.relatedInvoice
+                      ? ` · corrige la factura ${invoice.relatedInvoice.number ?? '(sin emitir)'}`
+                      : ''}
+                  </CardDescription>
+                </div>
+                <Badge variant={VARIANT[invoice.status]}>
+                  {INVOICE_STATUS_LABELS[invoice.status]}
+                </Badge>
               </div>
-              <Badge variant={VARIANT[invoice.status]}>
-                {INVOICE_STATUS_LABELS[invoice.status]}
-              </Badge>
-            </div>
-            <dl className="grid gap-1 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground">Comprador</dt>
-                <dd>
-                  {invoice.buyer.name} · {invoice.buyer.idType}-{invoice.buyer.idNumber}
-                  {invoice.buyer.address ? ` · ${invoice.buyer.address}` : ''}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Concepto</dt>
-                <dd>{invoice.description}</dd>
-              </div>
-              {invoice.amountsVes ? (
-                <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground">
-                    Emitida el {invoice.issuedOn} · control {invoice.controlNumber} · tasa{' '}
-                    {invoice.exchangeRate}
-                  </dt>
-                  <dd className="tabular-nums">
-                    Base Bs {invoice.amountsVes.base} · No gravado Bs {invoice.amountsVes.notTaxed}{' '}
-                    · IVA {invoice.amountsVes.vatRate}% Bs {invoice.amountsVes.vat} · Total Bs{' '}
-                    {invoice.amountsVes.total}
+              <dl className="grid gap-1 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-muted-foreground">Comprador</dt>
+                  <dd>
+                    {invoice.buyer.name} · {invoice.buyer.idType}-{invoice.buyer.idNumber}
+                    {invoice.buyer.address ? ` · ${invoice.buyer.address}` : ''}
                   </dd>
                 </div>
-              ) : null}
-              {invoice.voidReason ? (
-                <div className="sm:col-span-2">
-                  <dt className="text-muted-foreground">Motivo de anulación</dt>
-                  <dd>{invoice.voidReason}</dd>
+                <div>
+                  <dt className="text-muted-foreground">Concepto</dt>
+                  <dd>{invoice.description}</dd>
                 </div>
-              ) : null}
-            </dl>
-
-            {invoice.status === 'draft' ? (
-              <>
-                <ActionForm
-                  action={issueInvoice}
-                  hidden={{ invoiceId: invoice.id }}
-                  className="sm:flex-row sm:flex-wrap sm:items-end"
-                >
-                  <Field label="N.º de factura" htmlFor={`number-${invoice.id}`}>
-                    <Input id={`number-${invoice.id}`} name="number" required />
-                  </Field>
-                  <Field label="N.º de control" htmlFor={`control-${invoice.id}`}>
-                    <Input id={`control-${invoice.id}`} name="controlNumber" required />
-                  </Field>
-                  <Field label="Fecha de emisión" htmlFor={`date-${invoice.id}`}>
-                    <Input
-                      id={`date-${invoice.id}`}
-                      name="issuedOn"
-                      type="date"
-                      defaultValue={today}
-                      max={today}
-                    />
-                  </Field>
-                  <div>
-                    <SubmitButton>Emitir</SubmitButton>
+                {invoice.amountsVes ? (
+                  <div className="sm:col-span-2">
+                    <dt className="text-muted-foreground">
+                      Emitida el {invoice.issuedOn} · control {invoice.controlNumber} · tasa{' '}
+                      {invoice.exchangeRate}
+                    </dt>
+                    <dd className="tabular-nums">
+                      Base Bs {invoice.amountsVes.base} · No gravado Bs{' '}
+                      {invoice.amountsVes.notTaxed} · IVA {invoice.amountsVes.vatRate}% Bs{' '}
+                      {invoice.amountsVes.vat} · Total Bs {invoice.amountsVes.total}
+                    </dd>
                   </div>
-                </ActionForm>
-                <details className="text-sm">
-                  <summary className="cursor-pointer text-muted-foreground">
-                    Cambiar comprador (si pidió la factura a otro nombre)
-                  </summary>
+                ) : null}
+                {invoice.voidReason ? (
+                  <div className="sm:col-span-2">
+                    <dt className="text-muted-foreground">Motivo de anulación</dt>
+                    <dd>{invoice.voidReason}</dd>
+                  </div>
+                ) : null}
+              </dl>
+
+              {invoice.status === 'draft' ? (
+                <>
                   <ActionForm
-                    action={updateInvoiceBuyer}
+                    action={issueInvoice}
                     hidden={{ invoiceId: invoice.id }}
-                    className="mt-3"
+                    className="sm:flex-row sm:flex-wrap sm:items-end"
                   >
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <Field label="Nombre o razón social" htmlFor={`name-${invoice.id}`}>
-                        <Input
-                          id={`name-${invoice.id}`}
-                          name="name"
-                          defaultValue={invoice.buyer.name}
-                          required
-                        />
-                      </Field>
-                      <Field label="Tipo" htmlFor={`idType-${invoice.id}`}>
-                        <Select
-                          id={`idType-${invoice.id}`}
-                          name="idType"
-                          defaultValue={invoice.buyer.idType}
-                        >
-                          {BUYER_ID_TYPES.map((t) => (
-                            <option key={t} value={t}>
-                              {t}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                      <Field label="Cédula o RIF" htmlFor={`idNumber-${invoice.id}`}>
-                        <Input
-                          id={`idNumber-${invoice.id}`}
-                          name="idNumber"
-                          defaultValue={invoice.buyer.idNumber}
-                          required
-                        />
-                      </Field>
-                    </div>
-                    <Field label="Domicilio fiscal (opcional)" htmlFor={`address-${invoice.id}`}>
+                    <Field label="N.º de factura" htmlFor={`number-${invoice.id}`}>
+                      <Input id={`number-${invoice.id}`} name="number" required />
+                    </Field>
+                    <Field label="N.º de control" htmlFor={`control-${invoice.id}`}>
+                      <Input id={`control-${invoice.id}`} name="controlNumber" required />
+                    </Field>
+                    <Field label="Fecha de emisión" htmlFor={`date-${invoice.id}`}>
                       <Input
-                        id={`address-${invoice.id}`}
-                        name="address"
-                        defaultValue={invoice.buyer.address ?? ''}
+                        id={`date-${invoice.id}`}
+                        name="issuedOn"
+                        type="date"
+                        defaultValue={today}
+                        max={today}
                       />
                     </Field>
                     <div>
-                      <SubmitButton variant="outline">Guardar comprador</SubmitButton>
+                      <SubmitButton>Emitir</SubmitButton>
+                    </div>
+                  </ActionForm>
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-muted-foreground">
+                      Cambiar comprador (si pidió la factura a otro nombre)
+                    </summary>
+                    <ActionForm
+                      action={updateInvoiceBuyer}
+                      hidden={{ invoiceId: invoice.id }}
+                      className="mt-3"
+                    >
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <Field label="Nombre o razón social" htmlFor={`name-${invoice.id}`}>
+                          <Input
+                            id={`name-${invoice.id}`}
+                            name="name"
+                            defaultValue={invoice.buyer.name}
+                            required
+                          />
+                        </Field>
+                        <Field label="Tipo" htmlFor={`idType-${invoice.id}`}>
+                          <Select
+                            id={`idType-${invoice.id}`}
+                            name="idType"
+                            defaultValue={invoice.buyer.idType}
+                          >
+                            {BUYER_ID_TYPES.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+                        <Field label="Cédula o RIF" htmlFor={`idNumber-${invoice.id}`}>
+                          <Input
+                            id={`idNumber-${invoice.id}`}
+                            name="idNumber"
+                            defaultValue={invoice.buyer.idNumber}
+                            required
+                          />
+                        </Field>
+                      </div>
+                      <Field label="Domicilio fiscal (opcional)" htmlFor={`address-${invoice.id}`}>
+                        <Input
+                          id={`address-${invoice.id}`}
+                          name="address"
+                          defaultValue={invoice.buyer.address ?? ''}
+                        />
+                      </Field>
+                      <div>
+                        <SubmitButton variant="outline">Guardar comprador</SubmitButton>
+                      </div>
+                    </ActionForm>
+                  </details>
+                </>
+              ) : null}
+
+              {invoice.status !== 'voided' ? (
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-muted-foreground">Anular</summary>
+                  <ActionForm
+                    action={voidInvoice}
+                    hidden={{ invoiceId: invoice.id }}
+                    className="mt-3 sm:flex-row sm:items-end"
+                  >
+                    <Field label="Motivo" htmlFor={`reason-${invoice.id}`}>
+                      <Input id={`reason-${invoice.id}`} name="reason" required minLength={3} />
+                    </Field>
+                    <div>
+                      <SubmitButton variant="destructive">Anular documento</SubmitButton>
                     </div>
                   </ActionForm>
                 </details>
-              </>
-            ) : null}
-
-            {invoice.status !== 'voided' ? (
-              <details className="text-sm">
-                <summary className="cursor-pointer text-muted-foreground">Anular</summary>
-                <ActionForm
-                  action={voidInvoice}
-                  hidden={{ invoiceId: invoice.id }}
-                  className="mt-3 sm:flex-row sm:items-end"
-                >
-                  <Field label="Motivo" htmlFor={`reason-${invoice.id}`}>
-                    <Input id={`reason-${invoice.id}`} name="reason" required minLength={3} />
-                  </Field>
-                  <div>
-                    <SubmitButton variant="destructive">Anular documento</SubmitButton>
-                  </div>
-                </ActionForm>
-              </details>
-            ) : null}
+              ) : null}
+            </CardContent>
           </Card>
         ))
       )}

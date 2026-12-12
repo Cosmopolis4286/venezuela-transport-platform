@@ -4,7 +4,7 @@ import {
   type PaymentReview,
 } from '@vtp/shared-types';
 import { PaymentAccountsEditor, PaymentReviewList } from '@/components/portal/payment-queues';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { confirmPayment, rejectPayment, removeAccount, saveAccount } from './actions';
@@ -27,27 +27,31 @@ export default async function AdminPaymentsPage() {
       </div>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Por verificar · {queue.length}</CardTitle>
-          <CardDescription>Los más antiguos primero.</CardDescription>
-        </div>
-        <PaymentReviewList
-          queue={queue}
-          confirm={confirmPayment}
-          reject={rejectPayment}
-          showOperator
-        />
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Por verificar · {queue.length}</CardTitle>
+            <CardDescription>Los más antiguos primero.</CardDescription>
+          </div>
+          <PaymentReviewList
+            queue={queue}
+            confirm={confirmPayment}
+            reject={rejectPayment}
+            showOperator
+          />
+        </CardContent>
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Cuentas de cobro</CardTitle>
-          <CardDescription>
-            Los pasajeros ven estos datos al pagar. Solo se ofrecen los métodos con una cuenta
-            activa.
-          </CardDescription>
-        </div>
-        <PaymentAccountsEditor accounts={accounts} save={saveAccount} remove={removeAccount} />
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Cuentas de cobro</CardTitle>
+            <CardDescription>
+              Los pasajeros ven estos datos al pagar. Solo se ofrecen los métodos con una cuenta
+              activa.
+            </CardDescription>
+          </div>
+          <PaymentAccountsEditor accounts={accounts} save={saveAccount} remove={removeAccount} />
+        </CardContent>
       </Card>
     </>
   );

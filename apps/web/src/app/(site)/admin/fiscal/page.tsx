@@ -12,7 +12,7 @@ import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
@@ -70,142 +70,146 @@ export default async function FiscalPage() {
       </div>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Datos fiscales del emisor</CardTitle>
-          <CardDescription>
-            Los que aparecen en tu RIF (firma personal o empresa).{' '}
-            {settings.issuer === 'draft' ? (
-              <Badge variant="secondary">Modo borrador: se emite en el portal del SENIAT</Badge>
-            ) : (
-              <Badge variant="success">Imprenta digital autorizada</Badge>
-            )}
-          </CardDescription>
-        </div>
-        {settings.complete ? null : (
-          <Alert variant="destructive">
-            Completa la razón social, el RIF y el domicilio fiscal para poder emitir.
-          </Alert>
-        )}
-        <ActionForm action={saveFiscalSettings}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Razón social o nombre" htmlFor="legalName">
-              <Input id="legalName" name="legalName" defaultValue={settings.legalName} required />
-            </Field>
-            <Field label="RIF" htmlFor="rif">
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Datos fiscales del emisor</CardTitle>
+            <CardDescription>
+              Los que aparecen en tu RIF (firma personal o empresa).{' '}
+              {settings.issuer === 'draft' ? (
+                <Badge variant="secondary">Modo borrador: se emite en el portal del SENIAT</Badge>
+              ) : (
+                <Badge variant="success">Imprenta digital autorizada</Badge>
+              )}
+            </CardDescription>
+          </div>
+          {settings.complete ? null : (
+            <Alert variant="destructive">
+              Completa la razón social, el RIF y el domicilio fiscal para poder emitir.
+            </Alert>
+          )}
+          <ActionForm action={saveFiscalSettings}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Razón social o nombre" htmlFor="legalName">
+                <Input id="legalName" name="legalName" defaultValue={settings.legalName} required />
+              </Field>
+              <Field label="RIF" htmlFor="rif">
+                <Input
+                  id="rif"
+                  name="rif"
+                  defaultValue={settings.rif}
+                  placeholder="V-12345678-9"
+                  required
+                />
+              </Field>
+            </div>
+            <Field label="Domicilio fiscal" htmlFor="fiscalAddress">
               <Input
-                id="rif"
-                name="rif"
-                defaultValue={settings.rif}
-                placeholder="V-12345678-9"
+                id="fiscalAddress"
+                name="fiscalAddress"
+                defaultValue={settings.fiscalAddress}
                 required
               />
             </Field>
-          </div>
-          <Field label="Domicilio fiscal" htmlFor="fiscalAddress">
-            <Input
-              id="fiscalAddress"
-              name="fiscalAddress"
-              defaultValue={settings.fiscalAddress}
-              required
-            />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Tipo de contribuyente" htmlFor="taxpayerType">
-              <Select id="taxpayerType" name="taxpayerType" defaultValue={settings.taxpayerType}>
-                {TAXPAYER_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {TAXPAYER_TYPE_LABELS[type]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="IVA incluido en la tarifa (%)" htmlFor="vatRate">
-              <Input
-                id="vatRate"
-                name="vatRate"
-                inputMode="decimal"
-                defaultValue={settings.vatRate}
-                required
-              />
-            </Field>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Un contribuyente formal no cobra IVA: sus ventas se registran como no gravadas.
-          </p>
-          <div>
-            <SubmitButton>Guardar datos fiscales</SubmitButton>
-          </div>
-        </ActionForm>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Tipo de contribuyente" htmlFor="taxpayerType">
+                <Select id="taxpayerType" name="taxpayerType" defaultValue={settings.taxpayerType}>
+                  {TAXPAYER_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {TAXPAYER_TYPE_LABELS[type]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="IVA incluido en la tarifa (%)" htmlFor="vatRate">
+                <Input
+                  id="vatRate"
+                  name="vatRate"
+                  inputMode="decimal"
+                  defaultValue={settings.vatRate}
+                  required
+                />
+              </Field>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Un contribuyente formal no cobra IVA: sus ventas se registran como no gravadas.
+            </p>
+            <div>
+              <SubmitButton>Guardar datos fiscales</SubmitButton>
+            </div>
+          </ActionForm>
+        </CardContent>
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Tasa oficial BCV</CardTitle>
-          <CardDescription>
-            Bolívares por dólar. La API la busca sola al menos 3 veces al día (cada 6 horas por
-            defecto; si falla, reintenta a los 15 minutos) en bcv.org.ve, o en DolarApi si la página
-            del BCV falla, y con ella se cobra en bolívares y se facturan los cargos (del día de
-            emisión o, si falta, del último día anterior con tasa). Si ninguna fuente responde,
-            escríbela aquí: una tasa escrita a mano no se reemplaza.
-          </CardDescription>
-        </div>
-        <OfficialRate />
-        {stale ? (
-          <Alert variant="destructive">
-            {latest
-              ? `La API no actualiza la tasa desde hace ${Math.floor(hoursSince)} horas`
-              : 'La API todavía no ha traído ninguna tasa'}
-            : debería hacerlo al menos cada 8. Revisa que la API esté encendida y pulsa «Actualizar
-            ahora»: si falla, el aviso dice por qué falló cada fuente.
-          </Alert>
-        ) : null}
-        <ActionForm action={syncBcvRate}>
-          <div>
-            <SubmitButton variant="outline">Actualizar ahora desde el BCV</SubmitButton>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Tasa oficial BCV</CardTitle>
+            <CardDescription>
+              Bolívares por dólar. La API la busca sola al menos 3 veces al día (cada 6 horas por
+              defecto; si falla, reintenta a los 15 minutos) en bcv.org.ve, o en DolarApi si la
+              página del BCV falla, y con ella se cobra en bolívares y se facturan los cargos (del
+              día de emisión o, si falta, del último día anterior con tasa). Si ninguna fuente
+              responde, escríbela aquí: una tasa escrita a mano no se reemplaza.
+            </CardDescription>
           </div>
-        </ActionForm>
-        <ActionForm action={saveBcvRate} className="sm:flex-row sm:items-end">
-          <Field label="Fecha" htmlFor="date">
-            <Input
-              id="date"
-              name="date"
-              type="date"
-              defaultValue={todayInVenezuela()}
-              max={todayInVenezuela()}
-              required
-            />
-          </Field>
-          <Field label="Bs por USD" htmlFor="unitsPerUsd">
-            <Input id="unitsPerUsd" name="unitsPerUsd" inputMode="decimal" required />
-          </Field>
-          <div>
-            <SubmitButton>Guardar tasa</SubmitButton>
-          </div>
-        </ActionForm>
-        {rates.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todavía no hay tasas registradas.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-1 font-medium">Fecha</th>
-                <th className="py-1 text-right font-medium">Bs por USD</th>
-                <th className="py-1 pl-3 font-medium">Fuente</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {rates.slice(0, 15).map((rate) => (
-                <tr key={rate.date}>
-                  <td className="py-1">{rate.date}</td>
-                  <td className="py-1 text-right tabular-nums">{rate.unitsPerUsd}</td>
-                  <td className="py-1 pl-3 text-muted-foreground">
-                    {BCV_RATE_SOURCE_LABELS[rate.source]} · {formatDateTime(rate.updatedAt)}
-                  </td>
+          <OfficialRate />
+          {stale ? (
+            <Alert variant="destructive">
+              {latest
+                ? `La API no actualiza la tasa desde hace ${Math.floor(hoursSince)} horas`
+                : 'La API todavía no ha traído ninguna tasa'}
+              : debería hacerlo al menos cada 8. Revisa que la API esté encendida y pulsa
+              «Actualizar ahora»: si falla, el aviso dice por qué falló cada fuente.
+            </Alert>
+          ) : null}
+          <ActionForm action={syncBcvRate}>
+            <div>
+              <SubmitButton variant="outline">Actualizar ahora desde el BCV</SubmitButton>
+            </div>
+          </ActionForm>
+          <ActionForm action={saveBcvRate} className="sm:flex-row sm:items-end">
+            <Field label="Fecha" htmlFor="date">
+              <Input
+                id="date"
+                name="date"
+                type="date"
+                defaultValue={todayInVenezuela()}
+                max={todayInVenezuela()}
+                required
+              />
+            </Field>
+            <Field label="Bs por USD" htmlFor="unitsPerUsd">
+              <Input id="unitsPerUsd" name="unitsPerUsd" inputMode="decimal" required />
+            </Field>
+            <div>
+              <SubmitButton>Guardar tasa</SubmitButton>
+            </div>
+          </ActionForm>
+          {rates.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Todavía no hay tasas registradas.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-1 font-medium">Fecha</th>
+                  <th className="py-1 text-right font-medium">Bs por USD</th>
+                  <th className="py-1 pl-3 font-medium">Fuente</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody className="divide-y">
+                {rates.slice(0, 15).map((rate) => (
+                  <tr key={rate.date}>
+                    <td className="py-1">{rate.date}</td>
+                    <td className="py-1 text-right tabular-nums">{rate.unitsPerUsd}</td>
+                    <td className="py-1 pl-3 text-muted-foreground">
+                      {BCV_RATE_SOURCE_LABELS[rate.source]} · {formatDateTime(rate.updatedAt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </CardContent>
       </Card>
     </>
   );

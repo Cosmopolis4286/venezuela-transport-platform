@@ -1,6 +1,6 @@
 import type { RefundDuePayment } from '@vtp/shared-types';
 import { RefundDueList } from '@/components/portal/payment-queues';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { markRefunded } from '../settlements/actions';
@@ -18,11 +18,13 @@ export default async function AdminRefundsPage() {
         </p>
       </div>
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Por reembolsar · {refunds.length}</CardTitle>
-          <CardDescription>Los más antiguos primero.</CardDescription>
-        </div>
-        <RefundDueList refunds={refunds} markRefunded={markRefunded} showOperator />
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Por reembolsar · {refunds.length}</CardTitle>
+            <CardDescription>Los más antiguos primero.</CardDescription>
+          </div>
+          <RefundDueList refunds={refunds} markRefunded={markRefunded} showOperator />
+        </CardContent>
       </Card>
     </>
   );

@@ -2,7 +2,7 @@ import { type RcvGap } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
@@ -37,36 +37,41 @@ export default async function RcvGapsPage() {
       </div>
       {lines.size === 0 ? (
         <Card>
-          <CardDescription>
-            Todos los vehículos de las líneas activas tienen su póliza vigente.
-          </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardDescription>
+              Todos los vehículos de las líneas activas tienen su póliza vigente.
+            </CardDescription>
+          </CardContent>
         </Card>
       ) : null}
       {[...lines.values()].map(({ line, gaps: rows }) => (
         <Card key={line.id}>
-          <CardTitle>{line.name}</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            {line.phone ?? 'Sin teléfono'}
-            {line.operatedByPlatform ? ' · línea de la plataforma' : ''} · {rows.length}{' '}
-            {rows.length === 1 ? 'vehículo' : 'vehículos'} sin póliza vigente
-          </p>
-          <ul className="flex flex-col gap-1 text-sm">
-            {rows.map((gap) => (
-              <li key={gap.vehicle.id} className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{gap.vehicle.plate}</span>
-                {gap.vehicle.label ? (
-                  <span className="text-muted-foreground">{gap.vehicle.label}</span>
-                ) : null}
-                {gap.status === 'missing' ? (
-                  <Badge variant="destructive">Sin registrar</Badge>
-                ) : (
-                  <Badge variant="warning">
-                    Venció el {gap.expiredOn ? formatDate(`${gap.expiredOn}T12:00:00-04:00`) : '—'}
-                  </Badge>
-                )}
-              </li>
-            ))}
-          </ul>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardTitle>{line.name}</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {line.phone ?? 'Sin teléfono'}
+              {line.operatedByPlatform ? ' · línea de la plataforma' : ''} · {rows.length}{' '}
+              {rows.length === 1 ? 'vehículo' : 'vehículos'} sin póliza vigente
+            </p>
+            <ul className="flex flex-col gap-1 text-sm">
+              {rows.map((gap) => (
+                <li key={gap.vehicle.id} className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{gap.vehicle.plate}</span>
+                  {gap.vehicle.label ? (
+                    <span className="text-muted-foreground">{gap.vehicle.label}</span>
+                  ) : null}
+                  {gap.status === 'missing' ? (
+                    <Badge variant="destructive">Sin registrar</Badge>
+                  ) : (
+                    <Badge variant="warning">
+                      Venció el{' '}
+                      {gap.expiredOn ? formatDate(`${gap.expiredOn}T12:00:00-04:00`) : '—'}
+                    </Badge>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
         </Card>
       ))}
     </>

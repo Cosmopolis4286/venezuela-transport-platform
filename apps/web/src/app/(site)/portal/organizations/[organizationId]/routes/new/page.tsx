@@ -2,7 +2,7 @@ import type { OrganizationMembershipSummary, Stop } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { RouteEditor } from '@/components/portal/route-editor';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { createRoute } from '../actions';
@@ -36,19 +36,21 @@ async function NewRoute({ params }: { params: Promise<{ organizationId: string }
         <h1 className="text-2xl font-semibold">Nueva ruta</h1>
       </div>
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Recorrido</CardTitle>
-          <CardDescription>
-            La ruta se crea como borrador. Después agregas precios y horarios y la publicas. ¿Falta
-            una terminal o parada? Pídela a la administración de la plataforma.
-          </CardDescription>
-        </div>
-        <RouteEditor
-          action={createRoute}
-          hidden={{ organizationId: organization.id }}
-          stops={stops}
-          submitLabel="Crear ruta"
-        />
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Recorrido</CardTitle>
+            <CardDescription>
+              La ruta se crea como borrador. Después agregas precios y horarios y la publicas.
+              ¿Falta una terminal o parada? Pídela a la administración de la plataforma.
+            </CardDescription>
+          </div>
+          <RouteEditor
+            action={createRoute}
+            hidden={{ organizationId: organization.id }}
+            stops={stops}
+            submitLabel="Crear ruta"
+          />
+        </CardContent>
       </Card>
     </>
   );

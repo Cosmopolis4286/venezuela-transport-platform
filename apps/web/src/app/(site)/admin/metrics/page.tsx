@@ -2,7 +2,7 @@ import { formatPaymentAmount, type PlatformMetrics } from '@vtp/shared-types';
 import { Suspense } from 'react';
 import { periodFromQuery } from '@/lib/period';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
@@ -40,133 +40,145 @@ async function Metrics({
         <p className="text-sm text-muted-foreground">Días de Venezuela, ambos incluidos.</p>
       </div>
       <Card>
-        <form className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Desde
-            <Input type="date" name="from" defaultValue={from} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Hasta
-            <Input type="date" name="to" defaultValue={to} />
-          </label>
-          <Button type="submit" variant="outline">
-            Ver
-          </Button>
-        </form>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <form className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Desde
+              <Input type="date" name="from" defaultValue={from} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Hasta
+              <Input type="date" name="to" defaultValue={to} />
+            </label>
+            <Button type="submit" variant="outline">
+              Ver
+            </Button>
+          </form>
+        </CardContent>
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Ventas de boletos</CardTitle>
-          <CardDescription>Pagadas menos cancelaciones, en la moneda de la tarifa.</CardDescription>
-        </div>
-        {m.sales.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No hubo ventas en estas fechas.</p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {m.sales.map((s) =>
-              tile(
-                `Comisión de la plataforma (${s.currency})`,
-                formatPaymentAmount(s.commission, s.currency),
-                `Vendido ${formatPaymentAmount(s.gross, s.currency)} · ${s.bookings} reservas · ${s.seats} puestos · ${s.cancellations} canceladas`,
-              ),
-            )}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Ventas de boletos</CardTitle>
+            <CardDescription>
+              Pagadas menos cancelaciones, en la moneda de la tarifa.
+            </CardDescription>
           </div>
-        )}
+          {m.sales.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No hubo ventas en estas fechas.</p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {m.sales.map((s) =>
+                tile(
+                  `Comisión de la plataforma (${s.currency})`,
+                  formatPaymentAmount(s.commission, s.currency),
+                  `Vendido ${formatPaymentAmount(s.gross, s.currency)} · ${s.bookings} reservas · ${s.seats} puestos · ${s.cancellations} canceladas`,
+                ),
+              )}
+            </div>
+          )}
+        </CardContent>
       </Card>
 
       {Object.values(m.tripPacks).some((list) => list.length) ? (
         <Card>
-          <div className="flex flex-col gap-1">
-            <CardTitle>Paquetes de viajes</CardTitle>
-            <CardDescription>
-              Los vende la plataforma; por cada viaje usado le paga a la empresa su tarifa del
-              tramo. Los viajes vendidos sin usar son servicio que la plataforma todavía debe.
-            </CardDescription>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {m.tripPacks.sold.map((s) =>
-              tile(
-                `Paquetes vendidos (${s.currency})`,
-                formatPaymentAmount(s.amount, s.currency),
-                `${s.packs} paquetes · ${s.trips} viajes`,
-              ),
-            )}
-            {m.tripPacks.used.map((u) =>
-              tile(
-                `Viajes usados (tarifas en ${u.currency})`,
-                u.trips,
-                `Tarifas de las empresas: ${formatPaymentAmount(u.fares, u.currency)}`,
-              ),
-            )}
-            {m.tripPacks.outstanding.map((o) =>
-              tile(
-                `Viajes por usar hoy (${o.currency})`,
-                o.trips,
-                `Valen ${formatPaymentAmount(o.value, o.currency)} al precio de cada paquete`,
-              ),
-            )}
-            {m.tripPacks.expired.map((e) =>
-              tile(
-                `Viajes vencidos sin usar (${e.currency})`,
-                e.trips,
-                `${formatPaymentAmount(e.value, e.currency)} que quedan para la plataforma`,
-              ),
-            )}
-          </div>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Paquetes de viajes</CardTitle>
+              <CardDescription>
+                Los vende la plataforma; por cada viaje usado le paga a la empresa su tarifa del
+                tramo. Los viajes vendidos sin usar son servicio que la plataforma todavía debe.
+              </CardDescription>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {m.tripPacks.sold.map((s) =>
+                tile(
+                  `Paquetes vendidos (${s.currency})`,
+                  formatPaymentAmount(s.amount, s.currency),
+                  `${s.packs} paquetes · ${s.trips} viajes`,
+                ),
+              )}
+              {m.tripPacks.used.map((u) =>
+                tile(
+                  `Viajes usados (tarifas en ${u.currency})`,
+                  u.trips,
+                  `Tarifas de las empresas: ${formatPaymentAmount(u.fares, u.currency)}`,
+                ),
+              )}
+              {m.tripPacks.outstanding.map((o) =>
+                tile(
+                  `Viajes por usar hoy (${o.currency})`,
+                  o.trips,
+                  `Valen ${formatPaymentAmount(o.value, o.currency)} al precio de cada paquete`,
+                ),
+              )}
+              {m.tripPacks.expired.map((e) =>
+                tile(
+                  `Viajes vencidos sin usar (${e.currency})`,
+                  e.trips,
+                  `${formatPaymentAmount(e.value, e.currency)} que quedan para la plataforma`,
+                ),
+              )}
+            </div>
+          </CardContent>
         </Card>
       ) : null}
 
       {m.problemReports.opened > 0 || m.problemReports.open > 0 ? (
         <Card>
-          <div className="flex flex-col gap-1">
-            <CardTitle>Problemas reportados por los pasajeros</CardTitle>
-            <CardDescription>
-              Cobros de más, rutas incompletas y salidas que no ocurrieron en viajes de bus y por
-              puesto. Cada empresa los responde en su portal; aquí ves cuáles se acumulan.
-            </CardDescription>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {tile('Reportados en estas fechas', m.problemReports.opened, 'Todas las empresas')}
-            {tile('Sin responder ahora', m.problemReports.open, 'De cualquier fecha')}
-          </div>
-          {m.problemReports.byOrganization.length ? (
-            <ul className="flex flex-col divide-y text-sm">
-              {m.problemReports.byOrganization.map((o) => (
-                <li key={o.organization.id} className="flex justify-between gap-3 py-2">
-                  <span>{o.organization.name}</span>
-                  <span className="text-muted-foreground">
-                    {o.opened} reportados · {o.open} sin responder
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Problemas reportados por los pasajeros</CardTitle>
+              <CardDescription>
+                Cobros de más, rutas incompletas y salidas que no ocurrieron en viajes de bus y por
+                puesto. Cada empresa los responde en su portal; aquí ves cuáles se acumulan.
+              </CardDescription>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {tile('Reportados en estas fechas', m.problemReports.opened, 'Todas las empresas')}
+              {tile('Sin responder ahora', m.problemReports.open, 'De cualquier fecha')}
+            </div>
+            {m.problemReports.byOrganization.length ? (
+              <ul className="flex flex-col divide-y text-sm">
+                {m.problemReports.byOrganization.map((o) => (
+                  <li key={o.organization.id} className="flex justify-between gap-3 py-2">
+                    <span>{o.organization.name}</span>
+                    <span className="text-muted-foreground">
+                      {o.opened} reportados · {o.open} sin responder
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </CardContent>
         </Card>
       ) : null}
 
       <Card>
-        <CardTitle>Actividad</CardTitle>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {tile(
-            'Reembolsos por atender',
-            m.refundsPending,
-            m.refundsSent.length
-              ? `Enviados: ${m.refundsSent.map((r) => `${r.count} (${r.amount} ${r.currency})`).join(', ')}`
-              : 'Ninguno enviado en estas fechas',
-          )}
-          {tile('Usuarios nuevos', m.newUsers)}
-          {tile(
-            'Organizaciones activas',
-            Object.values(m.activeOrganizations).reduce((a, b) => a + b, 0),
-            `${m.activeOrganizations.bus_company} de autobuses · ${m.activeOrganizations.taxi_line} de taxis · ${m.activeOrganizations.moto_line} de mototaxis · ${m.activeOrganizations.terminal} terminales`,
-          )}
-          {tile(
-            'Taxis pedidos',
-            m.taxiRides.requested,
-            `${m.taxiRides.completed} terminados · ${m.taxiRides.cancelledOrExpired} cancelados o vencidos`,
-          )}
-        </div>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Actividad</CardTitle>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {tile(
+              'Reembolsos por atender',
+              m.refundsPending,
+              m.refundsSent.length
+                ? `Enviados: ${m.refundsSent.map((r) => `${r.count} (${r.amount} ${r.currency})`).join(', ')}`
+                : 'Ninguno enviado en estas fechas',
+            )}
+            {tile('Usuarios nuevos', m.newUsers)}
+            {tile(
+              'Organizaciones activas',
+              Object.values(m.activeOrganizations).reduce((a, b) => a + b, 0),
+              `${m.activeOrganizations.bus_company} de autobuses · ${m.activeOrganizations.taxi_line} de taxis · ${m.activeOrganizations.moto_line} de mototaxis · ${m.activeOrganizations.terminal} terminales`,
+            )}
+            {tile(
+              'Taxis pedidos',
+              m.taxiRides.requested,
+              `${m.taxiRides.completed} terminados · ${m.taxiRides.cancelledOrExpired} cancelados o vencidos`,
+            )}
+          </div>
+        </CardContent>
       </Card>
     </>
   );

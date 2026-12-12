@@ -2,7 +2,7 @@ import { LOW_FARE_LIMITS, type LowFareRide, type LowFareSettings } from '@vtp/sh
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
@@ -37,79 +37,85 @@ export default async function LowFaresPage() {
         </p>
       </div>
       <Card>
-        <CardTitle>Qué se considera bajo</CardTitle>
-        <ActionForm action={saveLowFareSettings}>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            Menos del
-            <Input
-              name="ratioPercent"
-              type="number"
-              min={LOW_FARE_LIMITS.ratioPercent.min}
-              max={LOW_FARE_LIMITS.ratioPercent.max}
-              defaultValue={settings.ratioPercent}
-              className="w-20"
-            />
-            % de lo usual, con al menos
-            <Input
-              name="minRides"
-              type="number"
-              min={LOW_FARE_LIMITS.minRides.min}
-              max={LOW_FARE_LIMITS.minRides.max}
-              defaultValue={settings.minRides}
-              className="w-20"
-            />
-            viajes, en los últimos
-            <Input
-              name="windowDays"
-              type="number"
-              min={LOW_FARE_LIMITS.windowDays.min}
-              max={LOW_FARE_LIMITS.windowDays.max}
-              defaultValue={settings.windowDays}
-              className="w-20"
-            />
-            días
-          </div>
-          <SubmitButton>Guardar</SubmitButton>
-        </ActionForm>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Qué se considera bajo</CardTitle>
+          <ActionForm action={saveLowFareSettings}>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              Menos del
+              <Input
+                name="ratioPercent"
+                type="number"
+                min={LOW_FARE_LIMITS.ratioPercent.min}
+                max={LOW_FARE_LIMITS.ratioPercent.max}
+                defaultValue={settings.ratioPercent}
+                className="w-20"
+              />
+              % de lo usual, con al menos
+              <Input
+                name="minRides"
+                type="number"
+                min={LOW_FARE_LIMITS.minRides.min}
+                max={LOW_FARE_LIMITS.minRides.max}
+                defaultValue={settings.minRides}
+                className="w-20"
+              />
+              viajes, en los últimos
+              <Input
+                name="windowDays"
+                type="number"
+                min={LOW_FARE_LIMITS.windowDays.min}
+                max={LOW_FARE_LIMITS.windowDays.max}
+                defaultValue={settings.windowDays}
+                className="w-20"
+              />
+              días
+            </div>
+            <SubmitButton>Guardar</SubmitButton>
+          </ActionForm>
+        </CardContent>
       </Card>
       {rides.length === 0 ? (
         <Card>
-          <CardDescription>No hay tarifas sospechosamente bajas.</CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardDescription>No hay tarifas sospechosamente bajas.</CardDescription>
+          </CardContent>
         </Card>
       ) : (
         <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="text-muted-foreground">
-                  <th className="py-2 pr-4">Conductor</th>
-                  <th className="pr-4">Línea</th>
-                  <th className="pr-4">Terminal</th>
-                  <th className="pr-4">Cobró</th>
-                  <th className="pr-4">Lo usual</th>
-                  <th className="pr-4">Cuándo</th>
-                  <th>Veces</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {rides.map((ride) => (
-                  <tr key={ride.rideId}>
-                    <td className="py-2 pr-4">{ride.driver.name ?? 'Sin nombre'}</td>
-                    <td className="pr-4">{ride.line ?? '—'}</td>
-                    <td className="pr-4">{ride.terminal ?? '—'}</td>
-                    <td className="pr-4">
-                      {ride.fare.amount} {ride.fare.currency}
-                    </td>
-                    <td className="pr-4">
-                      {ride.median.amount} {ride.fare.currency} ({ride.median.rides} viajes)
-                    </td>
-                    <td className="pr-4">{formatDateTime(ride.completedAt)}</td>
-                    <td>{ride.driverFlagged}</td>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="text-muted-foreground">
+                    <th className="py-2 pr-4">Conductor</th>
+                    <th className="pr-4">Línea</th>
+                    <th className="pr-4">Terminal</th>
+                    <th className="pr-4">Cobró</th>
+                    <th className="pr-4">Lo usual</th>
+                    <th className="pr-4">Cuándo</th>
+                    <th>Veces</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y">
+                  {rides.map((ride) => (
+                    <tr key={ride.rideId}>
+                      <td className="py-2 pr-4">{ride.driver.name ?? 'Sin nombre'}</td>
+                      <td className="pr-4">{ride.line ?? '—'}</td>
+                      <td className="pr-4">{ride.terminal ?? '—'}</td>
+                      <td className="pr-4">
+                        {ride.fare.amount} {ride.fare.currency}
+                      </td>
+                      <td className="pr-4">
+                        {ride.median.amount} {ride.fare.currency} ({ride.median.rides} viajes)
+                      </td>
+                      <td className="pr-4">{formatDateTime(ride.completedAt)}</td>
+                      <td>{ride.driverFlagged}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
         </Card>
       )}
     </>
