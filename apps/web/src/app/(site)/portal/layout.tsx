@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { BrandMark } from '@/components/site/brand-mark';
 import { TermsNotice } from '@/components/portal/terms-notice';
 import { UserMenu } from '@/components/portal/user-menu';
 
@@ -14,12 +15,13 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   return (
     <div className="flex flex-1 flex-col">
       {/* Fixed-height header: the user menu streams in later and must not shift the page (misclicks). */}
-      <header className="border-b bg-muted">
+      <header className="bg-navy text-white">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-6">
-          <Link href="/portal" className="font-semibold">
+          <Link href="/portal" className="flex items-center gap-2 font-semibold">
+            <BrandMark />
             VTP · Portal
           </Link>
-          <Suspense fallback={<span className="text-sm text-muted-foreground">…</span>}>
+          <Suspense fallback={<span className="text-sm text-white/60">…</span>}>
             <UserMenu />
           </Suspense>
         </div>
