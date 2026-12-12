@@ -16,6 +16,7 @@ import {
   Button,
   Card,
   Hero,
+  OptionCard,
   Row,
   Screen,
   Subheading,
@@ -329,15 +330,44 @@ export default function Home() {
         <Banner tone="error">{application.error.userMessage}</Banner>
       ) : null}
 
+      {/* VenRuta option cards: the driver's everyday tools, one tap each. */}
+      <Subheading>Herramientas</Subheading>
       {drives ? (
         <>
-          <Button title="Voy saliendo" onPress={() => router.push('/depart-now')} />
-          <Button variant="secondary" title="Mi foto" onPress={() => router.push('/photo')} />
+          <OptionCard
+            glyph="S"
+            title="Voy saliendo"
+            subtitle="Avisa a tus pasajeros que sales"
+            onPress={() => router.push('/depart-now')}
+          />
+          <OptionCard
+            glyph="F"
+            tone="brand"
+            title="Mi foto"
+            subtitle="La que ven los pasajeros"
+            onPress={() => router.push('/photo')}
+          />
         </>
       ) : null}
-      <Button variant="secondary" title="Mis cobros" onPress={() => router.push('/earnings')} />
-      <Button variant="secondary" title="Mi ganancia" onPress={() => router.push('/profit')} />
-      <Button variant="secondary" title="Mi carro" onPress={() => router.push('/maintenance')} />
+      <OptionCard
+        glyph="$"
+        title="Mis cobros"
+        subtitle="Lo que se te debe y lo que cobraste"
+        onPress={() => router.push('/earnings')}
+      />
+      <OptionCard
+        glyph="G"
+        tone="brand"
+        title="Mi ganancia"
+        subtitle="Ingresos menos gastos"
+        onPress={() => router.push('/profit')}
+      />
+      <OptionCard
+        glyph="C"
+        title="Mi carro"
+        subtitle="Mantenimiento y gastos"
+        onPress={() => router.push('/maintenance')}
+      />
       <Button
         variant="secondary"
         title="Cerrar sesión"
