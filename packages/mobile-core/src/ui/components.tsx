@@ -56,6 +56,19 @@ export function Heading({ children }: { children: ReactNode }) {
   );
 }
 
+/** Navy block at the top of a home screen (VenRuta look): title and a short line under it. */
+export function Hero({ title, subtitle }: { title: string; subtitle?: string }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.hero, { backgroundColor: colors.brand }]}>
+      <Text accessibilityRole="header" style={[styles.heroTitle, { color: colors.brandText }]}>
+        {title}
+      </Text>
+      {subtitle ? <Text style={styles.heroSubtitle}>{subtitle}</Text> : null}
+    </View>
+  );
+}
+
 export function Subheading({ children }: { children: ReactNode }) {
   const colors = useColors();
   return <Text style={[styles.subheading, { color: colors.text }]}>{children}</Text>;
@@ -273,6 +286,9 @@ export function Centered({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  hero: { borderRadius: 16, padding: 20, gap: 6 },
+  heroTitle: { fontSize: 24, fontWeight: '700' },
+  heroSubtitle: { fontSize: 15, color: '#99f6e4', lineHeight: 21 },
   screen: { padding: spacing.lg, gap: spacing.lg, flexGrow: 1 },
   heading: { fontSize: 24, fontWeight: '700' },
   subheading: { fontSize: 17, fontWeight: '600' },

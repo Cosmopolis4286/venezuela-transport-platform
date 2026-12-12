@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, parte 4:** las pantallas de inicio de las dos apps abren con un bloque navy
+  (`Hero` en `@vtp/mobile-core`).
+
 - **Auditoría de validaciones**: el aviso de servicio de una ruta limita su texto en el DTO (200) y el redireccionamiento `next` del inicio de sesión rechaza caracteres de control (`/\t/sitio`). El resto (DTO con `whitelist` + `forbidNonWhitelisted`, UUID en parámetros, errores sin pila) ya estaba cubierto.
 - **Diseño VenRuta, parte 3:** el portal y la administración tienen cabecera navy con la marca; en
   la administración la sección actual se marca en teal.

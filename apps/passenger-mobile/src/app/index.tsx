@@ -3,7 +3,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   LanguagePicker,
   Screen,
   Segmented,
@@ -62,8 +62,7 @@ export default function SearchScreen() {
 
   return (
     <Screen>
-      <Heading>{t.home.heading}</Heading>
-      <Body muted>{t.home.intro}</Body>
+      <Hero title={t.home.heading} subtitle={t.home.intro} />
       {state.status === 'signedOut' && state.notice ? (
         <Banner tone="info">{state.notice}</Banner>
       ) : null}
