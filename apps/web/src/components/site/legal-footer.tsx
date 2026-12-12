@@ -22,14 +22,18 @@ export function LegalFooter({
     [LEGAL_PAGES.cookies, t.cookies],
   ] as const;
   return (
-    <footer className="border-t">
+    <footer className="bg-navy text-white/70">
       <nav
         aria-label={t.footer}
-        className="mx-auto flex max-w-5xl flex-wrap gap-x-4 gap-y-2 px-6 py-6 text-sm text-muted-foreground"
+        className="mx-auto flex max-w-5xl flex-wrap gap-x-4 gap-y-2 px-6 py-6 text-sm"
       >
         {support}
         {links.map(([slug, label]) => (
-          <Link key={slug} href={`/${segment}/legal/${slug}`} className="hover:underline">
+          <Link
+            key={slug}
+            href={`/${segment}/legal/${slug}`}
+            className="hover:text-white hover:underline"
+          >
             {label}
           </Link>
         ))}
