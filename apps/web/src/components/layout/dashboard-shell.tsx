@@ -107,7 +107,7 @@ export function DashboardShell({
 
   return (
     <div className="flex flex-1 bg-muted/30">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-4 border-r bg-background p-4 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-background p-4 lg:flex">
         <BrandLogo href={homeHref} />
         <p className="px-1 text-xs font-medium tracking-wider text-muted-foreground uppercase">
           {title}
