@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, parte 1:** paleta navy/teal/azul en la web y en las dos apps, cabeceras navy en
+  las apps y marca en la cabecera pública. Plan completo en `docs/development/diseno-venruta.md`.
+
 - **Avisos más robustos:** la llamada a Expo tiene límite de 15 s, los rechazos de Expo distintos de
   «dispositivo no registrado» quedan en el registro, y al apagar la API se esperan (hasta 10 s) los
   avisos en cola antes de cerrar la base de datos.

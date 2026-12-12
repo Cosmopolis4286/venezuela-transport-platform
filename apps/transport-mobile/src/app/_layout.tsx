@@ -3,6 +3,7 @@ import {
   I18nProvider,
   SplashScreen,
   useAuth,
+  useHeaderOptions,
   usePushNotifications,
 } from '@vtp/mobile-core';
 import { Stack, useRouter } from 'expo-router';
@@ -14,6 +15,7 @@ import { useSendPending } from '@/lib/outbox-store';
 import { responseCache } from '@/lib/response-cache';
 
 function RootNavigator() {
+  const headerOptions = useHeaderOptions();
   const { state } = useAuth();
   const router = useRouter();
   const signedIn = state.status === 'signedIn';
@@ -44,7 +46,7 @@ function RootNavigator() {
   useSendPending(api, signedIn ? state.user.id : null);
   if (state.status === 'loading' || state.status === 'unavailable') return <SplashScreen />;
   return (
-    <Stack>
+    <Stack screenOptions={headerOptions}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="index" options={{ title: 'VTP Transportistas' }} />
         <Stack.Screen name="application/index" options={{ title: 'Mi solicitud' }} />
@@ -74,7 +76,7 @@ export default function RootLayout() {
       {/* Saved screens and profile: the app opens and works without signal (ADR-051). */}
       <AuthProvider api={api} cache={responseCache}>
         <RootNavigator />
-        <StatusBar style="auto" />
+        <StatusBar style="light" />
       </AuthProvider>
     </I18nProvider>
   );

@@ -4,6 +4,7 @@ import {
   I18nProvider,
   SplashScreen,
   useAuth,
+  useHeaderOptions,
   usePushNotifications,
 } from '@vtp/mobile-core';
 import { Stack, useRouter } from 'expo-router';
@@ -18,6 +19,7 @@ import { clearSavedTickets, useKeepTicketsSaved, useSavedTickets } from '@/lib/s
 import { SearchProvider } from '@/lib/search-context';
 
 function RootNavigator() {
+  const headerOptions = useHeaderOptions();
   const { state } = useAuth();
   const { t } = useT();
   const router = useRouter();
@@ -73,7 +75,7 @@ function RootNavigator() {
     );
   }
   return (
-    <Stack>
+    <Stack screenOptions={headerOptions}>
       {/* Searching is public: no account needed to look up departures. */}
       <Stack.Screen name="index" options={{ title: t.nav.home }} />
       <Stack.Screen name="results" options={{ title: t.nav.results }} />
@@ -113,7 +115,7 @@ export default function RootLayout() {
             <RootNavigator />
           </BookingDraftProvider>
         </SearchProvider>
-        <StatusBar style="auto" />
+        <StatusBar style="light" />
       </AuthProvider>
     </I18nProvider>
   );
