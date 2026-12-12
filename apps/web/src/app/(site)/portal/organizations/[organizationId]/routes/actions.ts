@@ -237,3 +237,38 @@ export async function deleteSchedule(_: FormState, form: FormData): Promise<Form
   refresh();
   return {};
 }
+
+const CLOSURE_RULES = {
+  VALIDATION_FAILED:
+    'Revisa el día sin servicio: elige una fecha desde hoy (hasta dentro de un año) y escribe el motivo (entre 3 y 120 letras).',
+};
+
+/** Days without service (ADR-085): a holiday or a cancelled departure. */
+export async function addClosure(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`${routePath(form)}/closures`, {
+      method: 'POST',
+      body: {
+        serviceDate: text(form, 'serviceDate'),
+        reason: text(form, 'reason'),
+        scheduleId: text(form, 'scheduleId') || null,
+      },
+    });
+  } catch (error) {
+    return failure(error, CLOSURE_RULES);
+  }
+  refresh();
+  return { success: 'Día sin servicio guardado. Esa salida ya no se vende.' };
+}
+
+export async function removeClosure(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`${routePath(form)}/closures/${encodeURIComponent(text(form, 'closureId'))}`, {
+      method: 'DELETE',
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return {};
+}

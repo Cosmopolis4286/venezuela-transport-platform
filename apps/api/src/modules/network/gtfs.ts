@@ -30,6 +30,8 @@ export interface GtfsSchedule {
   validUntil: string | null;
   headwayMinutes: number | null;
   lastDepartureTime: string | null;
+  /** Days it does not run (holidays), `YYYY-MM-DD` (ADR-085). */
+  closedDates?: string[];
 }
 
 const FEED_TIMEZONE = 'America/Caracas';
@@ -130,6 +132,12 @@ export function buildGtfs(input: {
       ['VTP', input.webUrl, 'es'],
     ]),
   };
+  const closures = schedules.flatMap((s) =>
+    (s.closedDates ?? []).map((date) => [s.id, yyyymmdd(date), 2]),
+  );
+  if (closures.length) {
+    files['calendar_dates.txt'] = csv([['service_id', 'date', 'exception_type'], ...closures]);
+  }
   const frequent = schedules.filter((s) => s.headwayMinutes && s.lastDepartureTime);
   if (frequent.length) {
     files['frequencies.txt'] = csv([

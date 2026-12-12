@@ -1809,3 +1809,17 @@ el autobús sale»).
 reciben nada. Si el conductor marcó la salida sin señal y se envió más de 15 minutos después
 (ADR-051), no se avisa: la noticia ya sería vieja. Avisar que el autobús **se atrasa** sigue pendiente
 (hace falta que el conductor o el despacho declare el atraso).
+
+## ADR-085: Días sin servicio (feriados y salidas canceladas)
+
+**Contexto.** Los horarios son semanales; no había forma de decir «el 24 de diciembre no sale» sin
+pausar el horario completo.
+
+**Decisión.** Tabla `route_closures` (ruta, salida opcional, fecha, motivo). Sin salida, el cierre vale
+para toda la ruta. La búsqueda, la reserva, el tablero de despacho y el feed GTFS (`calendar_dates.txt`,
+tipo 2) la respetan; una reserva a un día cerrado responde 404 como cualquier salida inexistente.
+Crear y quitar exige `routes.manage`; ver, cualquier miembro. Fechas desde hoy hasta 366 días.
+
+**Compromisos.** No se puede cerrar un día con reservas apartadas o pagadas (409 `CLOSURE_HAS_BOOKINGS`):
+la empresa usa antes el aviso «Sin servicio» y el reembolso, que ya cuidan al pasajero (ADR-029). Un
+cierre duplicado da 409 `CLOSURE_EXISTS`. Cada alta y baja queda en auditoría.

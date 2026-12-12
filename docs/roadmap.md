@@ -91,8 +91,7 @@ En orden. La v1 no agrega funciones: lo que falta es contratar, configurar y pro
 ## Pendientes menores
 
 - Reservas: revender un puesto liberado en una parada intermedia.
-- Red: excepciones a los horarios (feriados, salidas canceladas sueltas), andenes dentro de los
-  terminales, estado en tiempo real.
+- Red: andenes dentro de los terminales, estado en tiempo real.
 - Móvil: selector de fecha nativo; texto en español para todos los mensajes de validación de la
   API.
 - Pagos: limpieza periódica de los apartados vencidos (hoy se liberan al vuelo).

@@ -48,6 +48,7 @@ import {
   occurrenceOnServiceDate,
   todayInVenezuela,
 } from '../network/departures.js';
+import { closedDatesBySchedule } from '../network/closures.js';
 import { routes, routeSchedules, routeStops } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
 import { LiveMapService, sharingNow } from './live-map.service.js';
@@ -133,7 +134,14 @@ export class DispatchService {
       };
     });
     const withTrip = new Set(booked.map((t) => t.scheduleId));
+    // Days the line marked as no service (ADR-085): nothing to dispatch.
+    const closed = await closedDatesBySchedule(
+      this.database.db,
+      schedules.map((s) => ({ id: s.schedule.id, routeId: s.route.id })),
+      date,
+    );
     for (const { schedule, route } of schedules) {
+      if (closed.get(schedule.id)?.has(date)) continue;
       const end = ends.get(route.id);
       if (withTrip.has(schedule.id) || !schedule.active || route.status !== 'active' || !end) {
         continue;

@@ -27,6 +27,9 @@ import {
   type StopKind,
   type TransportMode,
   type SetOfficialFareRequest,
+  type CreateClosureRequest,
+  CLOSURE_REASON_MAX,
+  CLOSURE_REASON_MIN,
   LIVE_MAP_VISIBILITIES,
   LIVE_SHARINGS,
   type LiveMapVisibility,
@@ -425,4 +428,20 @@ export class SetOfficialFareDto implements SetOfficialFareRequest {
   @IsString()
   @MaxLength(200)
   note?: string;
+}
+
+export class CreateClosureDto implements CreateClosureRequest {
+  @ApiProperty({ example: '2026-12-25', description: 'Day the vehicle leaves the origin' })
+  @IsCalendarDate()
+  serviceDate!: string;
+
+  @ApiPropertyOptional({ description: 'One departure; omit to close the whole route that day' })
+  @IsOptional()
+  @IsUUID()
+  scheduleId?: string;
+
+  @ApiProperty({ minLength: CLOSURE_REASON_MIN, maxLength: CLOSURE_REASON_MAX })
+  @IsString()
+  @Length(CLOSURE_REASON_MIN, CLOSURE_REASON_MAX + 20)
+  reason!: string;
 }

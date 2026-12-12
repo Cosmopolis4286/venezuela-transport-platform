@@ -5,6 +5,7 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { buildGtfs } from './gtfs.js';
+import { closedDatesBySchedule } from './closures.js';
 import { routeSchedules, routes, routeStops, stops } from './network.schema.js';
 import { zip } from './zip.js';
 
@@ -46,6 +47,11 @@ export class GtfsService {
           ),
         ),
     ]);
+    const closed = await closedDatesBySchedule(
+      db,
+      scheduleRows.map((s) => ({ id: s.id, routeId: s.routeId })),
+      today,
+    );
     const files = buildGtfs({
       agencies: [
         ...new Map(
@@ -76,6 +82,7 @@ export class GtfsService {
         validUntil: s.validUntil,
         headwayMinutes: s.headwayMinutes,
         lastDepartureTime: s.lastDepartureTime,
+        closedDates: [...(closed.get(s.id) ?? [])].sort(),
       })),
       webUrl: this.config.get('PUBLIC_WEB_URL').replace(/\/+$/, ''),
       today,
