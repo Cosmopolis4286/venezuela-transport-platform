@@ -455,7 +455,9 @@ async function expoFix() {
       );
     }
   }
-  ok('Versiones alineadas. Revisa package.json y pnpm-lock.yaml y reinicia Metro con caché limpia.');
+  ok(
+    'Versiones alineadas. Revisa package.json y pnpm-lock.yaml y reinicia Metro con caché limpia.',
+  );
 }
 
 async function preflight({ docker = true } = {}) {
@@ -543,7 +545,8 @@ async function chooseDevelopmentMode() {
     const answer = (await ask('Elige modalidad: ')).trim();
     if (answer === '0') return null;
     if (answer === '1') return { type: 'server', host: '127.0.0.1', label: 'Desarrollo local' };
-    if (answer === '2') return { type: 'server', host: '0.0.0.0', label: 'Desarrollo en red local' };
+    if (answer === '2')
+      return { type: 'server', host: '0.0.0.0', label: 'Desarrollo en red local' };
     if (answer === '3') return { type: 'tunnel', key: 'passenger' };
     if (answer === '4') return { type: 'tunnel', key: 'transport' };
     warn('Opción no válida. Escribe 1, 2, 3, 4 o 0.');
@@ -563,11 +566,11 @@ async function launchDevelopmentMode(mode) {
   console.log('  API: http://' + mode.host + ':4000/api/v1');
   if (mode.host === '0.0.0.0') {
     console.log(
-      dim('  Usa la IP privada del PC desde el teléfono. Permite Node.js solo en redes privadas si Windows Firewall pregunta.'),
+      dim(
+        '  Usa la IP privada del PC desde el teléfono. Permite Node.js solo en redes privadas si Windows Firewall pregunta.',
+      ),
     );
-    console.log(
-      dim('  No expongas esta API en redes Wi-Fi públicas ni directamente a Internet.'),
-    );
+    console.log(dim('  No expongas esta API en redes Wi-Fi públicas ni directamente a Internet.'));
   }
   await serve('API y web', 'dev', WEB_PORTS, 'http://localhost:3000/es', {
     API_HOST: mode.host,
@@ -1162,11 +1165,7 @@ const OPTIONS = [
   ['setup', 'Preparar todo (dependencias, .env, base de datos)', setup],
   ['update', 'Actualizar (traer cambios, instalar y migrar)', update],
   'Arrancar',
-  [
-    'dev',
-    'API y web: elegir modalidad local, LAN o móvil',
-    startDevelopment,
-  ],
+  ['dev', 'API y web: elegir modalidad local, LAN o móvil', startDevelopment],
   [
     'passenger',
     'App de pasajeros (Expo, :8081)',
@@ -1177,11 +1176,7 @@ const OPTIONS = [
     'App de transportistas (Expo, :8082)',
     () => serve('App de transportistas', 'dev:transport', [[8082, 'Metro']]),
   ],
-  [
-    'passenger-tunnel',
-    'App de pasajeros (Metro por túnel + API por Wi-Fi)',
-    tunnel('passenger'),
-  ],
+  ['passenger-tunnel', 'App de pasajeros (Metro por túnel + API por Wi-Fi)', tunnel('passenger')],
   [
     'transport-tunnel',
     'App de transportistas (Metro por túnel + API por Wi-Fi)',
