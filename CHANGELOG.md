@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (D):** el portal usa el panel de VenRuta (barra lateral con la marca,
+  tarjeta de usuario, menú lateral en el teléfono) y cada organización tiene su tira de secciones
+  según su rol.
+
 - **Telegram para pasajeros y transportistas** (ADR-086, migración `0075`): botón «Conectar Telegram» en las dos apps (enlace de un solo uso), los avisos también llegan por Telegram, el pasajero pide moto o taxi y ve su viaje desde el chat y el conductor se pone en línea, ve los pedidos y los toma con un botón **Aceptar**. Apagado por defecto (`TELEGRAM_DELIVERY`); ver [la guía](docs/guides/telegram.md).
 - **Diseño VenRuta, ronda 2 (C):** inicio de sesión, registro y recuperación con la pantalla dividida
   de VenRuta (panel navy con beneficios y formulario).
