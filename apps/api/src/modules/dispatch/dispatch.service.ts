@@ -59,6 +59,8 @@ const PAST_DAYS = 7;
 const AHEAD_DAYS = 180;
 /** Drivers see their trips until this long after arrival. */
 const DRIVER_GRACE_MS = 12 * 3600_000;
+/** A departure marked more than this long ago (sent late from offline) is not announced. */
+const STALE_DEPARTURE_MS = 15 * 60_000;
 const MINUTE_MS = 60_000;
 
 const DRIVING_ROLES = rolesWith('trips.drive');
@@ -351,6 +353,22 @@ export class DispatchService {
     }
     // The car arrived: its position is not kept (ADR-062).
     if (step === 'arrive') await this.liveMap.clear(tripId);
+    // Departure marked while the phone had no signal and sent much later: the news is stale.
+    if (step === 'depart' && Date.now() - +now < STALE_DEPARTURE_MS) {
+      const holders = await this.database.db
+        .selectDistinct({ userId: bookings.userId })
+        .from(bookings)
+        .where(and(eq(bookings.tripId, tripId), eq(bookings.status, 'confirmed')));
+      for (const { userId } of holders) {
+        this.notifications.send({
+          kind: 'trip_departed',
+          userIds: [userId],
+          app: 'passenger',
+          reference: { key: 'tripId', id: tripId },
+          text: (m) => m.tripDeparted(row.route.name, row.vehicle?.plate ?? null),
+        });
+      }
+    }
     await this.audit.record({
       action: step === 'depart' ? 'trip.departed' : 'trip.arrived',
       actorUserId: actor.user.id,

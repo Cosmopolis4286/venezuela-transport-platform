@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Aviso «tu viaje ya salió»** (ADR-084): al marcar el conductor la salida, los pasajeros con
+  reserva pagada reciben un aviso con la ruta y la placa.
+
 - **Menú: apps en el teléfono con Expo Go sin túnel.** Las opciones de las apps de pasajeros y
   transportistas abren la API a la red, apuntan la app a ella por la IP de la PC y fijan esa IP en
   el código QR; antes solo arrancaban Metro y el teléfono llamaba a `localhost`.
