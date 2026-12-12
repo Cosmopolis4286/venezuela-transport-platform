@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, parte 3:** el portal y la administración tienen cabecera navy con la marca; en
+  la administración la sección actual se marca en teal.
+
 - **Diseño VenRuta, parte 2:** la portada pública tiene un bloque navy con el buscador y el pie de
   página es navy; las páginas interiores pasaron a un grupo de rutas `(inner)` (las direcciones no
   cambian).

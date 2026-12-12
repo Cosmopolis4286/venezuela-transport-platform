@@ -6,6 +6,8 @@ import {
   platformRoleHasPermission,
   type PlatformPermission,
 } from '@vtp/shared-types';
+import { AdminNav } from '@/components/portal/admin-nav';
+import { BrandMark } from '@/components/site/brand-mark';
 import { UserMenu } from '@/components/portal/user-menu';
 import { requirePlatformStaff } from '@/lib/server/session';
 
@@ -55,19 +57,18 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
   const user = await requirePlatformStaff();
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b bg-primary text-primary-foreground">
+      <header className="bg-navy text-white">
         <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-2">
           <nav className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <Link href="/admin" className="font-semibold">
+            <Link href="/admin" className="mr-2 flex items-center gap-2 font-semibold">
+              <BrandMark />
               VTP · {PLATFORM_ROLE_LABELS[user.platformRole!]}
             </Link>
-            {SECTIONS.filter(([, , permission]) =>
-              platformRoleHasPermission(user.platformRole, permission),
-            ).map(([href, label]) => (
-              <Link key={href} href={href} className="text-sm opacity-90 hover:underline">
-                {label}
-              </Link>
-            ))}
+            <AdminNav
+              sections={SECTIONS.filter(([, , permission]) =>
+                platformRoleHasPermission(user.platformRole, permission),
+              ).map(([href, label]) => ({ href, label }))}
+            />
           </nav>
           <Suspense>
             <UserMenu />
