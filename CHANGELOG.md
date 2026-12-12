@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (D):** el portal usa el panel de VenRuta (barra lateral con la marca,
+  tarjeta de usuario, menú lateral en el teléfono) y cada organización tiene su tira de secciones
+  según su rol.
+
 - **Diseño VenRuta, ronda 2 (C):** inicio de sesión, registro y recuperación con la pantalla dividida
   de VenRuta (panel navy con beneficios y formulario).
 
