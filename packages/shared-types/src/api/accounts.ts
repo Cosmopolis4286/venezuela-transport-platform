@@ -82,3 +82,18 @@ export interface LowFareRide {
   /** Flagged rides of this driver in the window: repeated ones are the signal. */
   driverFlagged: number;
 }
+
+/**
+ * Many guests created from one IP address in a day (ADR-082): a warning for staff, never a block,
+ * because mobile networks put many real people behind one address. `GET /admin/accounts/bursts`.
+ */
+export const GUEST_BURST_THRESHOLD = 30;
+export const GUEST_BURST_HOURS = 24;
+export interface GuestBurst {
+  ip: string;
+  guests: number;
+  firstAt: string;
+  lastAt: string;
+  /** The newest guests, to look up in the accounts search. */
+  recentGuestIds: string[];
+}

@@ -12,6 +12,8 @@ export interface ApiClientOptions {
   store: TokenStore;
   fetch?: typeof fetch;
   now?: () => number;
+  /** Emit request URL and network failure details in development builds. */
+  debug?: boolean;
 }
 
 export interface RequestOptions {
@@ -126,12 +128,18 @@ export class ApiClient {
       body = JSON.stringify(options.body);
     }
     try {
-      return await this.fetchImpl(`${this.options.baseUrl}${path}`, {
-        method: options.method ?? (body ? 'POST' : 'GET'),
-        headers,
-        body,
-      });
+      const url = `${this.options.baseUrl}${path}`;
+      const method = options.method ?? (body ? 'POST' : 'GET');
+      if (this.options.debug) console.info('[VTP API] Request', { method, url });
+      return await this.fetchImpl(url, { method, headers, body });
     } catch (cause) {
+      if (this.options.debug) {
+        console.warn('[VTP API] Network failure', {
+          method: options.method ?? (body ? 'POST' : 'GET'),
+          url: `${this.options.baseUrl}${path}`,
+          error: cause instanceof Error ? cause.message : String(cause),
+        });
+      }
       throw ApiError.network(cause);
     }
   }

@@ -1,9 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { AdminAccount } from '@vtp/shared-types';
-import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { GUEST_BURST_HOURS, type AdminAccount, type GuestBurst } from '@vtp/shared-types';
+import { and, count, desc, eq, gt, ilike, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { auditEvents } from '../audit/audit.schema.js';
 import { AuditService } from '../audit/audit.service.js';
+import { guestBursts } from './guest-bursts.js';
 import { normalizeEmail, normalizePhone } from '../identity/contact.js';
 import { users, type User } from '../identity/identity.schema.js';
 import {
@@ -81,6 +83,23 @@ export class AccountsService {
   }
 
   /** Blocked accounts, latest first. */
+  /** Guests created from one IP address in the last day, past the threshold (ADR-082). */
+  async guestBursts(now = new Date()): Promise<GuestBurst[]> {
+    const rows = await this.database.db
+      .select({ ip: auditEvents.ip, userId: auditEvents.actorUserId, at: auditEvents.createdAt })
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.action, 'auth.guest'),
+          isNotNull(auditEvents.ip),
+          isNotNull(auditEvents.actorUserId),
+          gt(auditEvents.createdAt, new Date(now.getTime() - GUEST_BURST_HOURS * 3_600_000)),
+        ),
+      )
+      .limit(10_000);
+    return guestBursts(rows.map((r) => ({ ip: r.ip!, userId: r.userId!, at: r.at })));
+  }
+
   async blocked(): Promise<AdminAccount[]> {
     const rows = await this.database.db
       .select({ id: users.id })

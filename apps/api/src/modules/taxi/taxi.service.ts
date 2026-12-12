@@ -1542,7 +1542,7 @@ export class TaxiService {
 
   /**
    * The driver waited `TAXI_NO_SHOW_WAIT_MINUTES` at the pickup and the passenger did not come
-   * (ADR-082): the ride is cancelled and the passenger owes the cancellation fee on the next one.
+   * (ADR-083): the ride is cancelled and the passenger owes the cancellation fee on the next one.
    */
   private async reportNoShow(ride: TaxiRideRow, auth: Authenticated, meta: RequestMeta) {
     if (ride.status !== 'accepted' || !ride.acceptedAt) {
@@ -2006,7 +2006,7 @@ export class TaxiService {
   }
 
   /**
-   * Too many late releases in a row keep the driver from taking rides for a while (ADR-082): the
+   * Too many late releases in a row keep the driver from taking rides for a while (ADR-083): the
    * `DRIVER_RELEASE_STRIKES.count`-th latest within the window sets when they can take one again.
    */
   private async requireNoReleaseCooldown(userId: string): Promise<void> {
@@ -2690,7 +2690,7 @@ function noShowFeeOf(ride: TaxiRideRow, policy: RideCancellationPolicy) {
 }
 
 /**
- * Whether giving a ride back now is late (ADR-082): after the free minutes the passenger also has,
+ * Whether giving a ride back now is late (ADR-083): after the free minutes the passenger also has,
  * and, for a ride booked for later, from 30 minutes before the hour asked.
  */
 function releaseIsLate(ride: TaxiRideRow, policy: RideCancellationPolicy, now: number): boolean {

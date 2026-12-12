@@ -106,7 +106,7 @@ export interface RideCancellationPolicy {
 export const DEFAULT_RIDE_CANCELLATION: RideCancellationPolicy = { freeMinutes: 3, feePercent: 50 };
 
 /**
- * The driver's side of the same balance (ADR-082). A driver who gives back a ride after the free
+ * The driver's side of the same balance (ADR-083). A driver who gives back a ride after the free
  * minutes of the passenger's policy owes `DRIVER_RELEASE_FEE_PERCENT` of the stretch fare (on the
  * platform's own line, as commission debt); every late release counts, on any line, and
  * `DRIVER_RELEASE_STRIKES.count` of them within `hours` keep the driver from taking rides until the
@@ -340,7 +340,7 @@ export interface SettlementEntry {
    * collected in cash by the line of the passenger's next ride (it owes it to the platform).
    * `ride_commission`: the platform's commission on an independent driver's cash ride (ADR-045),
    * a negative `earned` the driver owes. `ride_driver_penalty`: what the driver owes the platform for
-   * giving back a ride late (ADR-082), also a negative `earned`.
+   * giving back a ride late (ADR-083), also a negative `earned`.
    */
   kind:
     | 'booking'

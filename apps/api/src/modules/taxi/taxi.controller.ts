@@ -346,7 +346,7 @@ export class TaxiDriverController {
     await this.taxi.driverStep(auth, rideId, 'release', meta);
   }
 
-  /** Waited at the pickup and the passenger did not come (ADR-082). */
+  /** Waited at the pickup and the passenger did not come (ADR-083). */
   @Post('rides/:rideId/no-show')
   @HttpCode(HttpStatus.NO_CONTENT)
   async noShow(

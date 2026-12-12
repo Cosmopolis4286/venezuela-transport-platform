@@ -457,7 +457,7 @@ export async function recordRideCommission(
 }
 
 /**
- * What an independent driver owes the platform for giving back a stretch ride late (ADR-082): a
+ * What an independent driver owes the platform for giving back a stretch ride late (ADR-083): a
  * debt like an unpaid commission, once per ride.
  */
 export async function recordDriverPenalty(

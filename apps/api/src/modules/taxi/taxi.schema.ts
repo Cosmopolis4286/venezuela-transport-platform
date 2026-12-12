@@ -260,7 +260,7 @@ export const safetyIncidents = pgTable(
 export type SafetyIncidentRow = typeof safetyIncidents.$inferSelect;
 export type OnDemandFareRow = typeof onDemandFares.$inferSelect;
 /**
- * A driver gave back an accepted ride (ADR-082). `late` ones count toward the cooldown; on the
+ * A driver gave back an accepted ride (ADR-083). `late` ones count toward the cooldown; on the
  * platform's own line a late release of a stretch ride also carries the fee the driver owes.
  */
 export const taxiDriverReleases = pgTable(
