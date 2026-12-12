@@ -14,6 +14,9 @@ pull request.
 ### Agregado
 
 - **Auditoría de validaciones**: el aviso de servicio de una ruta limita su texto en el DTO (200) y el redireccionamiento `next` del inicio de sesión rechaza caracteres de control (`/\t/sitio`). El resto (DTO con `whitelist` + `forbidNonWhitelisted`, UUID en parámetros, errores sin pila) ya estaba cubierto.
+- **Diseño VenRuta, parte 1:** paleta navy/teal/azul en la web y en las dos apps, cabeceras navy en
+  las apps y marca en la cabecera pública. Plan completo en `docs/development/diseno-venruta.md`.
+
 - **Menú: Next.js incompleto** ("Module not found: Can't resolve '../../client/components/…'"): el menú detecta una instalación de Next cortada, la borra y reinstala con `--force` antes de arrancar.
 - **Avisos más robustos:** la llamada a Expo tiene límite de 15 s, los rechazos de Expo distintos de
   «dispositivo no registrado» quedan en el registro, y al apagar la API se esperan (hasta 10 s) los

@@ -1,15 +1,18 @@
 import { useColorScheme } from 'react-native';
 
-/** Same neutral palette as the web portal (shadcn "neutral"). */
+/** VenRuta palette (navy / teal on a cool light background), shared with the web. */
 const light = {
-  background: '#ffffff',
+  background: '#f8fafc',
   card: '#ffffff',
-  text: '#0a0a0a',
-  muted: '#737373',
-  surface: '#f5f5f5',
-  border: '#e5e5e5',
-  primary: '#171717',
-  primaryText: '#fafafa',
+  text: '#14213d',
+  muted: '#64748b',
+  surface: '#f1f5f9',
+  border: '#e2e8f0',
+  primary: '#0f766e',
+  primaryText: '#ffffff',
+  /** Navy, for headers and hero blocks. */
+  brand: '#14213d',
+  brandText: '#ffffff',
   danger: '#dc2626',
   dangerSurface: '#fef2f2',
   success: '#15803d',
@@ -21,14 +24,16 @@ const light = {
 export type Palette = typeof light;
 
 const dark: Palette = {
-  background: '#0a0a0a',
-  card: '#171717',
-  text: '#fafafa',
-  muted: '#a3a3a3',
-  surface: '#262626',
-  border: '#2e2e2e',
-  primary: '#e5e5e5',
-  primaryText: '#171717',
+  background: '#0b1220',
+  card: '#14213d',
+  text: '#f8fafc',
+  muted: '#94a3b8',
+  surface: '#1f2e4d',
+  border: '#2a3a5c',
+  primary: '#14b8a6',
+  primaryText: '#04201d',
+  brand: '#14213d',
+  brandText: '#ffffff',
   danger: '#f87171',
   dangerSurface: '#2a1212',
   success: '#4ade80',
@@ -42,4 +47,15 @@ export function useColors(): Palette {
 }
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
-export const radius = 10;
+export const radius = 12;
+
+/** Navy header of every stack (VenRuta look): same in light and dark. */
+export function useHeaderOptions() {
+  const colors = useColors();
+  return {
+    headerStyle: { backgroundColor: colors.brand },
+    headerTintColor: colors.brandText,
+    headerTitleStyle: { fontWeight: '700' as const },
+    contentStyle: { backgroundColor: colors.background },
+  };
+}
