@@ -225,6 +225,9 @@ const es: SharedMessages = {
     TAXI_RIDE_TAKEN: 'Otro taxi tomó la solicitud, o ya venció.',
     TAXI_RIDE_NOT_CANCELLABLE: 'Este taxi ya no se puede cancelar.',
     TAXI_RIDE_NOT_RELEASABLE: 'Solo se puede liberar un viaje que aún no ha empezado.',
+    DRIVER_RELEASE_COOLDOWN: 'Liberaste varios viajes ya aceptados. Espera un poco para tomar más.',
+    TAXI_NO_SHOW_TOO_EARLY:
+      'Aún es pronto para reportar que el pasajero no llegó. Espera los 10 minutos.',
     TAXI_RIDE_WRONG_STEP: 'El viaje cambió de estado. Actualiza la pantalla.',
     TAXI_PICKUP_CODE_WRONG: 'Ese no es el código del pasajero. Pídele que te lo muestre en su app.',
     TAXI_PICKUP_CODE_LOCKED:
@@ -454,6 +457,9 @@ const en: SharedMessages = {
     TAXI_RIDE_TAKEN: 'Another taxi took the request, or it expired.',
     TAXI_RIDE_NOT_CANCELLABLE: 'This taxi can no longer be cancelled.',
     TAXI_RIDE_NOT_RELEASABLE: 'Only a ride that has not started can be released.',
+    DRIVER_RELEASE_COOLDOWN:
+      'You gave back several accepted rides. Wait a while before taking more.',
+    TAXI_NO_SHOW_TOO_EARLY: 'It is too early to report a no-show. Wait the 10 minutes.',
     TAXI_RIDE_WRONG_STEP: 'The ride changed. Refresh the screen.',
     TAXI_PICKUP_CODE_WRONG: "That is not the passenger's code. Ask them to show it in their app.",
     TAXI_PICKUP_CODE_LOCKED: 'Too many tries with the code. Release the ride or contact support.',
@@ -680,6 +686,10 @@ const ptBR: SharedMessages = {
     TAXI_RIDE_TAKEN: 'Outro táxi aceitou o pedido, ou ele expirou.',
     TAXI_RIDE_NOT_CANCELLABLE: 'Este táxi não pode mais ser cancelado.',
     TAXI_RIDE_NOT_RELEASABLE: 'Só é possível liberar uma viagem que ainda não começou.',
+    DRIVER_RELEASE_COOLDOWN:
+      'Você liberou várias viagens já aceitas. Espere um pouco para aceitar mais.',
+    TAXI_NO_SHOW_TOO_EARLY:
+      'Ainda é cedo para informar que o passageiro não apareceu. Espere os 10 minutos.',
     TAXI_RIDE_WRONG_STEP: 'A viagem mudou de status. Atualize a tela.',
     TAXI_PICKUP_CODE_WRONG: 'Esse não é o código do passageiro. Peça que ele o mostre no app.',
     TAXI_PICKUP_CODE_LOCKED:

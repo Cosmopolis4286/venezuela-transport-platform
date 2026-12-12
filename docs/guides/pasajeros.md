@@ -192,6 +192,9 @@ efectivo al conductor de tu **próximo** viaje de taxi o moto, además de su tar
 recuerda antes de pedir. Si el conductor no llega 20 minutos después de tomar el viaje (o de la
 hora que pediste), puedes cancelar sin costo.
 
+Si el **conductor** devuelve tu viaje, te avisamos: sigue abierto para otro conductor y no pagas nada.
+Si el conductor te esperó 10 minutos y no llegaste, se cancela y debes la misma tasa de cancelación.
+
 ## 6. Pedir un taxi en el terminal
 
 1. **Pedir un taxi**: elige el terminal, si vas **desde** o **hacia** él, la dirección, cuántos

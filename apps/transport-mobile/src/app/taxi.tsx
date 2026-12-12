@@ -78,7 +78,7 @@ export default function TaxiScreen() {
 
   const step = (
     ride: OperatorTaxiRide,
-    name: 'pickup' | 'complete' | 'release',
+    name: 'pickup' | 'complete' | 'release' | 'no-show',
     text: string,
     body?: { feesCollected: boolean } | { pickupCode: string },
   ) =>
@@ -215,12 +215,30 @@ export default function TaxiScreen() {
                 />
                 <Button
                   variant="secondary"
+                  title="El pasajero no llegó"
+                  disabled={busy}
+                  onPress={() =>
+                    void step(
+                      current,
+                      'no-show',
+                      'Viaje cancelado: el pasajero deberá pagar la tasa de cancelación.',
+                    )
+                  }
+                />
+                <Body muted>Disponible después de esperar 10 minutos en el punto de recogida.</Body>
+                <Button
+                  variant="secondary"
                   title="No puedo hacer este viaje"
                   disabled={busy}
                   onPress={() =>
                     void step(current, 'release', 'Liberaste el viaje; otro taxi lo puede tomar.')
                   }
                 />
+                <Body muted>
+                  Pasados los primeros 3 minutos, liberar un viaje cuenta como cancelación tardía:
+                  en la línea de independientes se descuenta el 25 % de la tarifa y, con 3 en 24
+                  horas, no podrás tomar viajes por un tiempo.
+                </Body>
               </>
             ) : (
               <>

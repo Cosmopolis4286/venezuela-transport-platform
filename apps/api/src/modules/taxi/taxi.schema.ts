@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   doublePrecision,
   index,
@@ -258,6 +259,31 @@ export const safetyIncidents = pgTable(
 
 export type SafetyIncidentRow = typeof safetyIncidents.$inferSelect;
 export type OnDemandFareRow = typeof onDemandFares.$inferSelect;
+/**
+ * A driver gave back an accepted ride (ADR-083). `late` ones count toward the cooldown; on the
+ * platform's own line a late release of a stretch ride also carries the fee the driver owes.
+ */
+export const taxiDriverReleases = pgTable(
+  'taxi_driver_releases',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    rideId: uuid()
+      .notNull()
+      .references(() => taxiRides.id, { onDelete: 'restrict' }),
+    driverUserId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'restrict' }),
+    late: boolean().notNull(),
+    feeAmount: numeric({ precision: 12, scale: 2 }),
+    feeCurrency: currency(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('taxi_driver_releases_driver_idx').on(t.driverUserId, t.createdAt)],
+);
+
 export type RideCancellationFeeRow = typeof rideCancellationFees.$inferSelect;
 
 /**

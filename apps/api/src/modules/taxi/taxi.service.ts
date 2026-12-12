@@ -20,7 +20,10 @@ import {
   MAX_SCHEDULE_AHEAD_DAYS,
   packCovers,
   RIDE_ABANDONED_HOURS,
+  DRIVER_RELEASE_FEE_PERCENT,
+  DRIVER_RELEASE_STRIKES,
   RIDE_PICKUP_GRACE_MINUTES,
+  TAXI_NO_SHOW_WAIT_MINUTES,
   TRIP_PACK_RETURN_MINUTES,
   rolesWith,
   TAXI_REQUEST_MINUTES,
@@ -110,6 +113,7 @@ import {
   independentCommissionAt,
   percentOf,
   policyFor,
+  recordDriverPenalty,
   recordRideCommission,
   recordRideEarning,
   recordRideFee,
@@ -121,6 +125,7 @@ import {
   driverPresence,
   onDemandFares,
   rideCancellationFees,
+  taxiDriverReleases,
   safetyIncidents,
   taxiRides,
   taxiServiceAreas,
@@ -727,12 +732,18 @@ export class TaxiService {
     actor: Actor,
     meta: RequestMeta,
     action: string,
+    /** The driver waited and the passenger did not show up: the fee is owed whatever the time. */
+    noShow = false,
   ): Promise<TaxiRideRow> {
     const now = new Date();
     const policy = ride.organizationId
       ? (await policyFor(this.database.db, ride.organizationId)).rideCancellation
       : null;
-    const fee = policy ? lateFeeOf(ride, policy, now.getTime()) : null;
+    const fee = policy
+      ? noShow
+        ? noShowFeeOf(ride, policy)
+        : lateFeeOf(ride, policy, now.getTime())
+      : null;
     const row = await this.database.db.transaction(async (tx) => {
       const [cancelled] = await tx
         .update(taxiRides)
@@ -1379,6 +1390,7 @@ export class TaxiService {
       throw conflict('Go online to take rides', 'DRIVER_OFFLINE');
     }
     await this.requireDrivingDocuments(auth.user.id);
+    await this.requireNoReleaseCooldown(auth.user.id);
     if (line.operatedByPlatform && (await this.payouts.debtExceeded(auth.user.id))) {
       throw conflict('You owe commissions above the limit', 'DRIVER_DEBT_LIMIT');
     }
@@ -1471,7 +1483,7 @@ export class TaxiService {
   async driverStep(
     auth: Authenticated,
     rideId: string,
-    step: 'pickup' | 'complete' | 'release',
+    step: 'pickup' | 'complete' | 'release' | 'no_show',
     meta: RequestMeta,
     options: { feesCollected?: boolean; pickupCode?: string } = {},
   ): Promise<OperatorTaxiRide | null> {
@@ -1483,6 +1495,10 @@ export class TaxiService {
     if (!ride) throw notFound();
     if (step === 'release') {
       await this.releaseRide(ride, auth, meta);
+      return null;
+    }
+    if (step === 'no_show') {
+      await this.reportNoShow(ride, auth, meta);
       return null;
     }
     if (step === 'pickup' && ride.pickupCode && ride.status === 'accepted') {
@@ -1522,6 +1538,32 @@ export class TaxiService {
       meta,
     );
     return (await this.toOperatorRides([row]))[0]!;
+  }
+
+  /**
+   * The driver waited `TAXI_NO_SHOW_WAIT_MINUTES` at the pickup and the passenger did not come
+   * (ADR-083): the ride is cancelled and the passenger owes the cancellation fee on the next one.
+   */
+  private async reportNoShow(ride: TaxiRideRow, auth: Authenticated, meta: RequestMeta) {
+    if (ride.status !== 'accepted' || !ride.acceptedAt) {
+      throw conflict('This ride is not waiting for pickup', 'TAXI_RIDE_WRONG_STEP');
+    }
+    const from =
+      Math.max(ride.acceptedAt.getTime(), ride.scheduledFor?.getTime() ?? 0) +
+      TAXI_NO_SHOW_WAIT_MINUTES * MINUTE_MS;
+    if (Date.now() < from) {
+      throw conflict('It is too early to report a no-show', 'TAXI_NO_SHOW_TOO_EARLY');
+    }
+    const row = await this.cancel(ride, auth, meta, 'taxi_ride.no_show', true);
+    const policy = (await policyFor(this.database.db, ride.organizationId!)).rideCancellation;
+    const fee = noShowFeeOf(ride, policy);
+    this.notifications.send({
+      kind: 'taxi_no_show',
+      userIds: [row.passengerUserId],
+      app: 'passenger',
+      reference: { key: 'rideId', id: row.id },
+      text: (m, locale) => m.taxiNoShow(fee ? formatMoney(fee.amount, fee.currency, locale) : null),
+    });
   }
 
   // --- Dispatchers ------------------------------------------------------------------------
@@ -1892,28 +1934,101 @@ export class TaxiService {
 
   /** An accepted ride goes back to the terminal's requests, with a fresh wait. */
   private async releaseRide(ride: TaxiRideRow, actor: Authenticated, meta: RequestMeta) {
-    const [row] = await this.database.db
-      .update(taxiRides)
-      .set({
-        status: 'requested',
-        organizationId: null,
-        driverUserId: null,
-        vehicleId: null,
-        fareAmount: null,
-        fareCurrency: null,
-        acceptedAt: null,
-        expiresAt: new Date(
-          Math.max(Date.now(), ride.scheduledFor?.getTime() ?? 0) +
-            TAXI_REQUEST_MINUTES * MINUTE_MS,
-        ),
-      })
-      .where(and(eq(taxiRides.id, ride.id), eq(taxiRides.status, 'accepted')))
-      .returning();
+    const now = Date.now();
+    const policy = ride.organizationId
+      ? (await policyFor(this.database.db, ride.organizationId)).rideCancellation
+      : null;
+    const late = policy ? releaseIsLate(ride, policy, now) : false;
+    const [line] = ride.organizationId
+      ? await this.database.db
+          .select({ operatedByPlatform: organizations.operatedByPlatform })
+          .from(organizations)
+          .where(eq(organizations.id, ride.organizationId))
+      : [];
+    // Money only where the platform keeps the book: the independent drivers' line, stretch rides.
+    const fee =
+      late && ride.kind === 'stretch' && line?.operatedByPlatform && ride.fareAmount
+        ? {
+            amount: percentOf(ride.fareAmount, DRIVER_RELEASE_FEE_PERCENT),
+            currency: ride.fareCurrency!,
+          }
+        : null;
+    const row = await this.database.db.transaction(async (tx) => {
+      const [released] = await tx
+        .update(taxiRides)
+        .set({
+          status: 'requested',
+          organizationId: null,
+          driverUserId: null,
+          vehicleId: null,
+          fareAmount: null,
+          fareCurrency: null,
+          acceptedAt: null,
+          expiresAt: new Date(
+            Math.max(now, ride.scheduledFor?.getTime() ?? 0) + TAXI_REQUEST_MINUTES * MINUTE_MS,
+          ),
+        })
+        .where(and(eq(taxiRides.id, ride.id), eq(taxiRides.status, 'accepted')))
+        .returning();
+      if (!released) return undefined;
+      await tx.insert(taxiDriverReleases).values({
+        rideId: ride.id,
+        driverUserId: ride.driverUserId!,
+        organizationId: ride.organizationId!,
+        late,
+        feeAmount: fee && toCents(fee.amount) > 0 ? fee.amount : null,
+        feeCurrency: fee && toCents(fee.amount) > 0 ? fee.currency : null,
+      });
+      if (fee) {
+        await recordDriverPenalty(
+          tx,
+          { id: ride.id, organizationId: ride.organizationId!, passengers: ride.passengers },
+          fee,
+        );
+      }
+      return released;
+    });
     if (!row) throw conflict('Only an accepted ride can be released', 'TAXI_RIDE_NOT_RELEASABLE');
     await this.record('taxi_ride.released', row, actor, meta, {
       organizationId: ride.organizationId,
       driverUserId: ride.driverUserId,
+      late,
+      ...(fee ? { fee } : {}),
     });
+    // The passenger is not left guessing: the request is open again for another driver.
+    this.notifications.send({
+      kind: 'taxi_driver_released',
+      userIds: [row.passengerUserId],
+      app: 'passenger',
+      reference: { key: 'rideId', id: row.id },
+      text: (m) => m.taxiDriverReleased(),
+    });
+  }
+
+  /**
+   * Too many late releases in a row keep the driver from taking rides for a while (ADR-083): the
+   * `DRIVER_RELEASE_STRIKES.count`-th latest within the window sets when they can take one again.
+   */
+  private async requireNoReleaseCooldown(userId: string): Promise<void> {
+    const { count, hours } = DRIVER_RELEASE_STRIKES;
+    const recent = await this.database.db
+      .select({ at: taxiDriverReleases.createdAt })
+      .from(taxiDriverReleases)
+      .where(
+        and(
+          eq(taxiDriverReleases.driverUserId, userId),
+          eq(taxiDriverReleases.late, true),
+          gt(taxiDriverReleases.createdAt, new Date(Date.now() - hours * 3_600_000)),
+        ),
+      )
+      .orderBy(desc(taxiDriverReleases.createdAt))
+      .limit(count);
+    if (recent.length >= count) {
+      throw conflict(
+        'Too many rides given back; wait before taking more',
+        'DRIVER_RELEASE_COOLDOWN',
+      );
+    }
   }
 
   /**
@@ -2565,6 +2680,27 @@ function lateWindowOf(
   // The driver should have picked the passenger up by then: later, cancelling is free again.
   const until = Math.max(taken, asked) + RIDE_PICKUP_GRACE_MINUTES * MINUTE_MS;
   return from < until ? { from, until, fee: { amount, currency: ride.fareCurrency! } } : null;
+}
+
+/** The fee a passenger owes when the driver waited and they did not show up (stretch rides). */
+function noShowFeeOf(ride: TaxiRideRow, policy: RideCancellationPolicy) {
+  if (ride.kind !== 'stretch' || ride.status !== 'accepted' || !ride.fareAmount) return null;
+  const amount = percentOf(ride.fareAmount, policy.feePercent);
+  return toCents(amount) === 0 ? null : { amount, currency: ride.fareCurrency! };
+}
+
+/**
+ * Whether giving a ride back now is late (ADR-083): after the free minutes the passenger also has,
+ * and, for a ride booked for later, from 30 minutes before the hour asked.
+ */
+function releaseIsLate(ride: TaxiRideRow, policy: RideCancellationPolicy, now: number): boolean {
+  if (!ride.acceptedAt) return false;
+  const taken = ride.acceptedAt.getTime();
+  const asked = ride.scheduledFor?.getTime() ?? 0;
+  return (
+    now >=
+    Math.max(taken + policy.freeMinutes * MINUTE_MS, asked - TRIP_PACK_RETURN_MINUTES * MINUTE_MS)
+  );
 }
 
 /** The fee owed for cancelling `ride` at `now`, or null when it is free. */

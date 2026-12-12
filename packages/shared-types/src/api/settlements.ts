@@ -105,6 +105,18 @@ export interface RideCancellationPolicy {
 
 export const DEFAULT_RIDE_CANCELLATION: RideCancellationPolicy = { freeMinutes: 3, feePercent: 50 };
 
+/**
+ * The driver's side of the same balance (ADR-083). A driver who gives back a ride after the free
+ * minutes of the passenger's policy owes `DRIVER_RELEASE_FEE_PERCENT` of the stretch fare (on the
+ * platform's own line, as commission debt); every late release counts, on any line, and
+ * `DRIVER_RELEASE_STRIKES.count` of them within `hours` keep the driver from taking rides until the
+ * oldest one is `hours` old.
+ */
+export const DRIVER_RELEASE_FEE_PERCENT = 25;
+export const DRIVER_RELEASE_STRIKES = { count: 3, hours: 24 };
+/** A driver who waited this long at the pickup may report the passenger did not show up. */
+export const TAXI_NO_SHOW_WAIT_MINUTES = 10;
+
 export const PAYOUT_METHODS = ['bank_transfer', 'pago_movil', 'usdt'] as const;
 export type PayoutMethod = (typeof PAYOUT_METHODS)[number];
 
@@ -327,9 +339,15 @@ export interface SettlementEntry {
    * `ride_cancellation_fee`: a late-cancelled ride's fee, earned by the line that went out, or
    * collected in cash by the line of the passenger's next ride (it owes it to the platform).
    * `ride_commission`: the platform's commission on an independent driver's cash ride (ADR-045),
-   * a negative `earned` the driver owes.
+   * a negative `earned` the driver owes. `ride_driver_penalty`: what the driver owes the platform for
+   * giving back a ride late (ADR-083), also a negative `earned`.
    */
-  kind: 'booking' | 'cancellation' | 'ride_cancellation_fee' | 'ride_commission';
+  kind:
+    | 'booking'
+    | 'cancellation'
+    | 'ride_cancellation_fee'
+    | 'ride_commission'
+    | 'ride_driver_penalty';
   /** Who received the passenger's money. */
   collectedBy: PaymentCollection;
   bookingCode: string;
