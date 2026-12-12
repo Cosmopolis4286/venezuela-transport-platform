@@ -15,7 +15,7 @@ export async function UserMenu() {
   return (
     <div className="flex items-center gap-3 text-sm">
       {user.platformRole ? (
-        <Link href="/admin" className="opacity-80 hover:underline">
+        <Link href="/admin" className="text-white/80 hover:text-white hover:underline">
           Administración
         </Link>
       ) : null}
@@ -24,7 +24,12 @@ export async function UserMenu() {
       </Link>
       {user.identityVerified ? <Badge variant="success">Verificado</Badge> : null}
       <form action={logout}>
-        <Button type="submit" variant="ghost" size="sm">
+        <Button
+          type="submit"
+          variant="ghost"
+          size="sm"
+          className="text-white hover:bg-white/10 hover:text-white"
+        >
           Salir
         </Button>
       </form>
