@@ -22,7 +22,7 @@ async function profile() {
 }
 
 /** Sidebar footer of the panels (VenRuta's user card): who is signed in, and sign out. Reads the session: render inside <Suspense>. */
-export async function UserCard() {
+export async function UserCard({ showAdminLink = true }: { showAdminLink?: boolean }) {
   const { user, name, initials } = await profile();
   return (
     <div className="flex flex-col gap-3">
@@ -44,7 +44,7 @@ export async function UserCard() {
           ) : null}
         </span>
       </Link>
-      {user.platformRole ? (
+      {user.platformRole && showAdminLink ? (
         <Button asChild variant="outline" size="sm">
           <Link href="/admin">Administración</Link>
         </Button>

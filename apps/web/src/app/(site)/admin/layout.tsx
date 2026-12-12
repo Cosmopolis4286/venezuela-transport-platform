@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import {
   PLATFORM_ROLE_LABELS,
   platformRoleHasPermission,
   type PlatformPermission,
 } from '@vtp/shared-types';
-import { AdminNav } from '@/components/portal/admin-nav';
-import { BrandMark } from '@/components/site/brand-mark';
-import { UserMenu } from '@/components/portal/user-menu';
+import { DashboardShell } from '@/components/layout/dashboard-shell';
+import { UserBadge, UserCard } from '@/components/layout/user-card';
 import { requirePlatformStaff } from '@/lib/server/session';
 
 export const metadata: Metadata = {
@@ -55,31 +53,31 @@ const SECTIONS: [href: string, label: string, permission: PlatformPermission][] 
 
 async function StaffShell({ children }: { children: React.ReactNode }) {
   const user = await requirePlatformStaff();
+  const items = [
+    { href: '/admin', label: 'Resumen', icon: 'dashboard', exact: true },
+    ...SECTIONS.filter(([, , permission]) =>
+      platformRoleHasPermission(user.platformRole, permission),
+    ).map(([href, label]) => ({ href, label })),
+  ];
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="bg-navy text-white">
-        <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-2">
-          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <Link href="/admin" className="mr-2 flex items-center gap-2 font-semibold">
-              <BrandMark />
-              VTP · {PLATFORM_ROLE_LABELS[user.platformRole!]}
-            </Link>
-            <AdminNav
-              sections={SECTIONS.filter(([, , permission]) =>
-                platformRoleHasPermission(user.platformRole, permission),
-              ).map(([href, label]) => ({ href, label }))}
-            />
-          </nav>
-          <Suspense>
-            <UserMenu />
-          </Suspense>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10">
-        <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
-          {children}
+    <DashboardShell
+      homeHref="/admin"
+      homeLabel="Sitio público"
+      title={`Administración · ${PLATFORM_ROLE_LABELS[user.platformRole!]}`}
+      items={items}
+      labels={{ openMenu: 'Abrir menú', closeMenu: 'Cerrar menú', menu: 'Menú de administración' }}
+      sidebarFooter={
+        <Suspense fallback={<p className="text-sm text-muted-foreground">…</p>}>
+          <UserCard showAdminLink={false} />
         </Suspense>
-      </main>
-    </div>
+      }
+      topBar={
+        <Suspense fallback={<span className="h-8" />}>
+          <UserBadge />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>{children}</Suspense>
+    </DashboardShell>
   );
 }
