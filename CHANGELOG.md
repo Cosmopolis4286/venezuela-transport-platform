@@ -14,6 +14,10 @@ pull request.
 ### Agregado
 
 - **Datos de ejemplo de las funciones recientes** (`pnpm seed:demo`): datos fiscales, tasas BCV y una compra, gastos/odómetro/mantenimiento del conductor, una reseña y un reporte de problema, una cuenta bloqueada y una reserva para pagar al abordar. Es idempotente.
+- **Menú: apps en el teléfono con Expo Go sin túnel.** Las opciones de las apps de pasajeros y
+  transportistas abren la API a la red, apuntan la app a ella por la IP de la PC y fijan esa IP en
+  el código QR; antes solo arrancaban Metro y el teléfono llamaba a `localhost`.
+
 - **Cancelaciones equilibradas en taxi y moto** (ADR-083, migración `0072`): el conductor que devuelve
   un viaje tarde paga el 25 % de la tarifa en la línea de independientes y, con 3 liberaciones
   tardías en 24 horas, no puede tomar más por un tiempo; nuevo **El pasajero no llegó** (tras 10

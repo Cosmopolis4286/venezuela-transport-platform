@@ -819,10 +819,12 @@ function localNetworkAddress() {
 }
 
 /**
- * Expo's tunnel exposes Metro only, never the VTP API. Start the API on the LAN interface and
- * inject its LAN URL into Metro so the phone can reach both services.
+ * An Expo app for a physical phone. The phone cannot use `localhost`, so the API is started on the
+ * LAN interface (unless it already listens there) and its LAN URL is injected into Metro. Expo's
+ * tunnel exposes Metro only, never the VTP API; without it Metro itself is reached over the same
+ * Wi-Fi, and the QR code carries the same address the API uses (`VTP_LAN_IP` picks another one).
  */
-async function serveMobileTunnel(key) {
+async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
   const app = MOBILE_APPS[key];
   const overrideAddress = process.env.VTP_LAN_IP?.trim();
   if (overrideAddress && !isPrivateIPv4(overrideAddress)) {
@@ -890,20 +892,26 @@ async function serveMobileTunnel(key) {
     }
   }
 
-  step(`${app.title} por túnel de Expo`);
+  step(`${app.title} en el teléfono${viaTunnel ? ' (túnel de Expo)' : ' (Expo Go)'}`);
   console.log(`  API para el teléfono: ${apiUrl}`);
   console.log(
     dim(
-      '  Expo túnel conecta Metro; la API usa la red local. El teléfono y la PC deben compartir Wi-Fi.',
+      viaTunnel
+        ? '  Expo túnel conecta Metro; la API usa la red local. El teléfono y la PC deben compartir Wi-Fi.'
+        : '  El teléfono y la PC deben compartir la misma red Wi-Fi.',
     ),
   );
   console.log(dim('  Si Windows Firewall pregunta, permite Node.js en redes privadas.'));
   console.log(dim('  Para Expo Go: algunas funciones nativas requieren un development build.'));
-  const mobile = spawn('pnpm', [`tunnel:${key}`], {
+  const mobile = spawn('pnpm', [viaTunnel ? `tunnel:${key}` : `dev:${key}`], {
     cwd: ROOT,
     stdio: 'inherit',
     shell: WINDOWS,
-    env: { ...process.env, EXPO_PUBLIC_API_BASE_URL: apiUrl },
+    env: {
+      ...process.env,
+      EXPO_PUBLIC_API_BASE_URL: apiUrl,
+      ...(viaTunnel ? {} : { REACT_NATIVE_PACKAGER_HOSTNAME: address }),
+    },
   });
 
   await new Promise((resolve, reject) => {
@@ -940,6 +948,11 @@ function tunnel(key) {
     if (!(await expoLogin(app))) return;
     await serveMobileTunnel(key);
   };
+}
+
+/** Expo Go on the same Wi-Fi: Metro and the API both by the computer's LAN address, no account. */
+function phone(key) {
+  return () => serveMobileTunnel(key, { viaTunnel: false });
 }
 
 /** Who is signed in to Expo (null when nobody, or when Expo cannot be reached). */
@@ -1168,13 +1181,13 @@ const OPTIONS = [
   ['dev', 'API y web: elegir modalidad local, LAN o móvil', startDevelopment],
   [
     'passenger',
-    'App de pasajeros (Expo, :8081)',
-    () => serve('App de pasajeros', 'dev:passenger', [[8081, 'Metro']]),
+    'App de pasajeros en el teléfono (Expo Go, misma WiFi; abre la API a tu red)',
+    phone('passenger'),
   ],
   [
     'transport',
-    'App de transportistas (Expo, :8082)',
-    () => serve('App de transportistas', 'dev:transport', [[8082, 'Metro']]),
+    'App de transportistas en el teléfono (Expo Go, misma WiFi; abre la API a tu red)',
+    phone('transport'),
   ],
   ['passenger-tunnel', 'App de pasajeros (Metro por túnel + API por Wi-Fi)', tunnel('passenger')],
   [
