@@ -60,7 +60,7 @@ La lógica (API, sesión, acciones del servidor, permisos, i18n) es de VTP y no 
 | D   | **Portal de empresas**: estructura de `ProviderLayout` (barra lateral + panel), `PortalStat`, insignias de estado, pestañas.                                                                                                                               |
 | E   | ✅ **Administración**: estructura de `TourismAdminLayout` (barra lateral con las secciones de VTP), tablas y paneles.                                                                                                                                      |
 | F   | ✅ **Cuenta del pasajero** (`AccountLayout`) en la parte que VTP ya tiene (`/portal/account`).                                                                                                                                                             |
-| G   | **Apps**: portada de VenRuta (tarjetas de opciones con ícono), buscador y listas con su estructura.                                                                                                                                                        |
+| G   | ✅ **Apps** (inicio de pasajeros): portada de VenRuta (tarjetas de opciones con ícono), buscador y listas con su estructura.                                                                                                                               |
 
 Reglas: cada PR pasa `pnpm check`, `pnpm build` y los 5 chequeos; las URLs, textos traducibles y permisos
 no cambian; lo que VenRuta no tiene (liquidaciones, facturación, taxis, etc.) usa los mismos componentes
