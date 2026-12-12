@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type BeforeApplicationShutdown } from '@nestjs/common';
 import {
   DEFAULT_LOCALE,
   notificationMessages,
@@ -51,7 +51,7 @@ export interface Notice {
  * a notice that fails is logged, and the action that caused it has already happened.
  */
 @Injectable()
-export class NotificationsService {
+export class NotificationsService implements BeforeApplicationShutdown {
   private readonly logger = new Logger(NotificationsService.name);
   private readonly pending = new Set<Promise<void>>();
 
@@ -129,6 +129,14 @@ export class NotificationsService {
   /** Resolves when every queued notice was handled (tests, shutdown). */
   async settled(): Promise<void> {
     while (this.pending.size) await Promise.all([...this.pending]);
+  }
+
+  /** Lets queued notices finish before the database pool closes on shutdown. */
+  async beforeApplicationShutdown(): Promise<void> {
+    await Promise.race([
+      this.settled(),
+      new Promise((resolve) => setTimeout(resolve, 10_000).unref()),
+    ]);
   }
 
   private async deliver(notice: Notice): Promise<void> {

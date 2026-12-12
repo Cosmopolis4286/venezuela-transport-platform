@@ -14,6 +14,10 @@ pull request.
 ### Agregado
 
 - **Menú: Next.js incompleto** ("Module not found: Can't resolve '../../client/components/…'"): el menú detecta una instalación de Next cortada, la borra y reinstala con `--force` antes de arrancar.
+- **Avisos más robustos:** la llamada a Expo tiene límite de 15 s, los rechazos de Expo distintos de
+  «dispositivo no registrado» quedan en el registro, y al apagar la API se esperan (hasta 10 s) los
+  avisos en cola antes de cerrar la base de datos.
+
 - **Días sin servicio por ruta o salida** (ADR-085): feriados o salidas canceladas desde el
   portal; esa fecha no se vende, no sale en la búsqueda, el despacho ni el feed GTFS
   (`calendar_dates.txt`). No se puede cerrar un día con reservas.
