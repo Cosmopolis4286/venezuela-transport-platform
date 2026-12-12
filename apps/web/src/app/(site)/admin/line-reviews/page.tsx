@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
@@ -43,33 +43,37 @@ async function LineReviews() {
       ) : null}
       {reviews.map((review) => (
         <Card key={review.id} className={review.hiddenAt ? 'opacity-70' : undefined}>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>
-              {review.organization.tradeName ?? review.organization.legalName} ·{' '}
-              {'★'.repeat(review.rating)}
-            </CardTitle>
-            <Badge variant="secondary">{review.source === 'taxi' ? 'Taxi o moto' : 'Viaje'}</Badge>
-            {review.hiddenAt ? <Badge variant="destructive">Oculta</Badge> : null}
-          </div>
-          <CardDescription>
-            {review.author} · {formatDateTime(review.createdAt)}
-          </CardDescription>
-          <p className="text-sm">{review.comment ?? 'Sin comentario.'}</p>
-          {review.hiddenAt ? (
-            <ActionForm action={unhideLineReview} hidden={{ reviewId: review.id }}>
-              <SubmitButton variant="outline">Restaurar</SubmitButton>
-            </ActionForm>
-          ) : (
-            <ActionForm action={hideLineReview} hidden={{ reviewId: review.id }}>
-              <div className="flex flex-wrap items-end gap-2">
-                <label className="flex flex-col gap-1 text-sm">
-                  Motivo para ocultarla
-                  <Input name="reason" required minLength={3} maxLength={300} className="w-72" />
-                </label>
-                <SubmitButton variant="outline">Ocultar</SubmitButton>
-              </div>
-            </ActionForm>
-          )}
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle>
+                {review.organization.tradeName ?? review.organization.legalName} ·{' '}
+                {'★'.repeat(review.rating)}
+              </CardTitle>
+              <Badge variant="secondary">
+                {review.source === 'taxi' ? 'Taxi o moto' : 'Viaje'}
+              </Badge>
+              {review.hiddenAt ? <Badge variant="destructive">Oculta</Badge> : null}
+            </div>
+            <CardDescription>
+              {review.author} · {formatDateTime(review.createdAt)}
+            </CardDescription>
+            <p className="text-sm">{review.comment ?? 'Sin comentario.'}</p>
+            {review.hiddenAt ? (
+              <ActionForm action={unhideLineReview} hidden={{ reviewId: review.id }}>
+                <SubmitButton variant="outline">Restaurar</SubmitButton>
+              </ActionForm>
+            ) : (
+              <ActionForm action={hideLineReview} hidden={{ reviewId: review.id }}>
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col gap-1 text-sm">
+                    Motivo para ocultarla
+                    <Input name="reason" required minLength={3} maxLength={300} className="w-72" />
+                  </label>
+                  <SubmitButton variant="outline">Ocultar</SubmitButton>
+                </div>
+              </ActionForm>
+            )}
+          </CardContent>
         </Card>
       ))}
     </>

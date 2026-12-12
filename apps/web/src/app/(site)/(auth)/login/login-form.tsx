@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useActionState, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
@@ -19,43 +19,45 @@ export function LoginForm() {
 
   return (
     <Card>
-      <div className="flex flex-col gap-1">
-        <CardTitle>Iniciar sesión</CardTitle>
-        <CardDescription>Usa un código por teléfono o correo, o tu contraseña.</CardDescription>
-      </div>
-      {params.get('expired') ? <Alert>Tu sesión expiró. Inicia sesión de nuevo.</Alert> : null}
-      {params.get('deleted') ? (
-        <Alert variant="success">
-          Borramos tu cuenta y tus datos personales. Gracias por usar VTP.
-        </Alert>
-      ) : null}
-      <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">
-        {(['code', 'password'] as const).map((value) => (
-          <button
-            key={value}
-            role="tab"
-            type="button"
-            aria-selected={mode === value}
-            onClick={() => setMode(value)}
-            className={cn(
-              'rounded-md px-3 py-1.5',
-              mode === value ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground',
-            )}
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Iniciar sesión</CardTitle>
+          <CardDescription>Usa un código por teléfono o correo, o tu contraseña.</CardDescription>
+        </div>
+        {params.get('expired') ? <Alert>Tu sesión expiró. Inicia sesión de nuevo.</Alert> : null}
+        {params.get('deleted') ? (
+          <Alert variant="success">
+            Borramos tu cuenta y tus datos personales. Gracias por usar VTP.
+          </Alert>
+        ) : null}
+        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">
+          {(['code', 'password'] as const).map((value) => (
+            <button
+              key={value}
+              role="tab"
+              type="button"
+              aria-selected={mode === value}
+              onClick={() => setMode(value)}
+              className={cn(
+                'rounded-md px-3 py-1.5',
+                mode === value ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground',
+              )}
+            >
+              {value === 'code' ? 'Con código' : 'Con contraseña'}
+            </button>
+          ))}
+        </div>
+        {mode === 'code' ? <CodeForm next={next} /> : <PasswordForm next={next} />}
+        <p className="text-center text-sm text-muted-foreground">
+          ¿No tienes cuenta?{' '}
+          <Link
+            href="/register"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            {value === 'code' ? 'Con código' : 'Con contraseña'}
-          </button>
-        ))}
-      </div>
-      {mode === 'code' ? <CodeForm next={next} /> : <PasswordForm next={next} />}
-      <p className="text-center text-sm text-muted-foreground">
-        ¿No tienes cuenta?{' '}
-        <Link
-          href="/register"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
-        >
-          Regístrate
-        </Link>
-      </p>
+            Regístrate
+          </Link>
+        </p>
+      </CardContent>
     </Card>
   );
 }

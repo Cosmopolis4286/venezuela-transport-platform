@@ -7,7 +7,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
@@ -44,42 +44,44 @@ export default async function DocumentExceptionsPage() {
         </p>
       </div>
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Reglas</CardTitle>
-          <CardDescription>
-            Sin ninguna marcada, todos los documentos son obligatorios (lo más seguro). Máximo
-            absoluto: {DOCUMENT_EXCEPTION_CEILING_DAYS} días.
-          </CardDescription>
-        </div>
-        <ActionForm action={saveDocumentExceptionRules}>
-          <div className="flex flex-col divide-y">
-            {EXCEPTIONABLE_DOCUMENT_KINDS.map((kind) => (
-              <div key={kind} className="flex flex-wrap items-center gap-4 py-3 text-sm">
-                <label className="flex min-w-64 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name={`enabled:${kind}`}
-                    defaultChecked={byKind.has(kind)}
-                  />
-                  {DOCUMENT_KIND_LABELS[kind]}
-                </label>
-                <label className="flex items-center gap-2">
-                  Hasta
-                  <Input
-                    name={`days:${kind}`}
-                    type="number"
-                    min={1}
-                    max={DOCUMENT_EXCEPTION_CEILING_DAYS}
-                    defaultValue={byKind.get(kind) ?? 30}
-                    className="w-24"
-                  />
-                  días
-                </label>
-              </div>
-            ))}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Reglas</CardTitle>
+            <CardDescription>
+              Sin ninguna marcada, todos los documentos son obligatorios (lo más seguro). Máximo
+              absoluto: {DOCUMENT_EXCEPTION_CEILING_DAYS} días.
+            </CardDescription>
           </div>
-          <SubmitButton>Guardar reglas</SubmitButton>
-        </ActionForm>
+          <ActionForm action={saveDocumentExceptionRules}>
+            <div className="flex flex-col divide-y">
+              {EXCEPTIONABLE_DOCUMENT_KINDS.map((kind) => (
+                <div key={kind} className="flex flex-wrap items-center gap-4 py-3 text-sm">
+                  <label className="flex min-w-64 items-center gap-2">
+                    <input
+                      type="checkbox"
+                      name={`enabled:${kind}`}
+                      defaultChecked={byKind.has(kind)}
+                    />
+                    {DOCUMENT_KIND_LABELS[kind]}
+                  </label>
+                  <label className="flex items-center gap-2">
+                    Hasta
+                    <Input
+                      name={`days:${kind}`}
+                      type="number"
+                      min={1}
+                      max={DOCUMENT_EXCEPTION_CEILING_DAYS}
+                      defaultValue={byKind.get(kind) ?? 30}
+                      className="w-24"
+                    />
+                    días
+                  </label>
+                </div>
+              ))}
+            </div>
+            <SubmitButton>Guardar reglas</SubmitButton>
+          </ActionForm>
+        </CardContent>
       </Card>
     </>
   );

@@ -12,7 +12,7 @@ import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
 import { DriverMap } from '@/components/taxi/driver-map';
-import { Card, CardTitle } from '@/components/ui/card';
+import { Card, CardTitle, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import type { Messages } from '@/i18n/messages';
 import { ApiError, apiFetch } from '@/lib/server/api';
@@ -82,25 +82,27 @@ async function TrackedRide({ params }: { params: Promise<{ lang: string; token: 
 
       {ride.vehicle ? (
         <Card>
-          <dl className="grid gap-3 text-base sm:grid-cols-2">
-            <Item label={t.track.plate}>
-              <span className="text-2xl font-semibold tracking-wider">{ride.vehicle.plate}</span>
-              {ride.vehicle.label ? ` · ${ride.vehicle.label}` : ''}
-            </Item>
-            {ride.driverFirstName ? (
-              <Item label={t.track.driver}>{ride.driverFirstName}</Item>
-            ) : null}
-            {ride.line ? <Item label={t.track.line}>{ride.line}</Item> : null}
-            {ride.etaMinutes !== null ? (
-              <Item label={t.track.eta}>{t.track.minutes(ride.etaMinutes)}</Item>
-            ) : null}
-            {ride.fare ? (
-              <Item label={t.track.fare}>
-                {formatMoney(ride.fare.amount, ride.fare.currency, locale)}
+          <CardContent className="flex flex-col gap-4 p-6">
+            <dl className="grid gap-3 text-base sm:grid-cols-2">
+              <Item label={t.track.plate}>
+                <span className="text-2xl font-semibold tracking-wider">{ride.vehicle.plate}</span>
+                {ride.vehicle.label ? ` · ${ride.vehicle.label}` : ''}
               </Item>
-            ) : null}
-          </dl>
-          <DriverMap ride={ride} label={t.track.driverMap} />
+              {ride.driverFirstName ? (
+                <Item label={t.track.driver}>{ride.driverFirstName}</Item>
+              ) : null}
+              {ride.line ? <Item label={t.track.line}>{ride.line}</Item> : null}
+              {ride.etaMinutes !== null ? (
+                <Item label={t.track.eta}>{t.track.minutes(ride.etaMinutes)}</Item>
+              ) : null}
+              {ride.fare ? (
+                <Item label={t.track.fare}>
+                  {formatMoney(ride.fare.amount, ride.fare.currency, locale)}
+                </Item>
+              ) : null}
+            </dl>
+            <DriverMap ride={ride} label={t.track.driverMap} />
+          </CardContent>
         </Card>
       ) : null}
       {open ? (
@@ -108,28 +110,30 @@ async function TrackedRide({ params }: { params: Promise<{ lang: string; token: 
       ) : null}
 
       <Card>
-        <dl className="grid gap-3 text-base">
-          <Item label={t.track.pickup}>
-            {ride.kind === 'stretch'
-              ? `${ride.address} (${ride.from})`
-              : ride.direction === 'from_terminal'
-                ? ride.terminal
-                : ride.address}
-          </Item>
-          <Item label={t.track.destination}>
-            {ride.kind === 'stretch'
-              ? ride.to
-              : ride.direction === 'from_terminal'
-                ? ride.address
-                : ride.terminal}
-          </Item>
-          {ride.scheduledFor ? (
-            <Item label={t.track.at}>{networkClock(ride.scheduledFor)}</Item>
-          ) : null}
-          <p className="text-sm text-muted-foreground">
-            {t.track.passengers(ride.passengers)} · {networkClock(ride.requestedAt)}
-          </p>
-        </dl>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <dl className="grid gap-3 text-base">
+            <Item label={t.track.pickup}>
+              {ride.kind === 'stretch'
+                ? `${ride.address} (${ride.from})`
+                : ride.direction === 'from_terminal'
+                  ? ride.terminal
+                  : ride.address}
+            </Item>
+            <Item label={t.track.destination}>
+              {ride.kind === 'stretch'
+                ? ride.to
+                : ride.direction === 'from_terminal'
+                  ? ride.address
+                  : ride.terminal}
+            </Item>
+            {ride.scheduledFor ? (
+              <Item label={t.track.at}>{networkClock(ride.scheduledFor)}</Item>
+            ) : null}
+            <p className="text-sm text-muted-foreground">
+              {t.track.passengers(ride.passengers)} · {networkClock(ride.requestedAt)}
+            </p>
+          </dl>
+        </CardContent>
       </Card>
 
       {ride.canCancel ? (
@@ -192,42 +196,44 @@ function RateForm({
 }) {
   return (
     <Card>
-      <CardTitle>{title}</CardTitle>
-      <ActionForm action={action} hidden={hidden}>
-        <fieldset className="flex flex-wrap gap-2">
-          <legend className="sr-only">{title}</legend>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <label
-              key={n}
-              className="flex cursor-pointer flex-col items-center rounded-md border px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-primary/10"
-            >
-              <input
-                type="radio"
-                name="rating"
-                value={n}
-                defaultChecked={n === 5}
-                className="sr-only"
-              />
-              <span aria-hidden className="text-xl">
-                {'★'.repeat(n)}
-              </span>
-              <span className="text-xs text-muted-foreground">{t.star(n)}</span>
-            </label>
-          ))}
-        </fieldset>
-        <label className="flex flex-col gap-1 text-sm">
-          {t.comment}
-          <textarea
-            name="comment"
-            maxLength={300}
-            rows={3}
-            className="rounded-md border bg-background px-3 py-2 text-base"
-          />
-        </label>
-        <div>
-          <SubmitButton size="lg">{send}</SubmitButton>
-        </div>
-      </ActionForm>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <CardTitle>{title}</CardTitle>
+        <ActionForm action={action} hidden={hidden}>
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="sr-only">{title}</legend>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label
+                key={n}
+                className="flex cursor-pointer flex-col items-center rounded-md border px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-primary/10"
+              >
+                <input
+                  type="radio"
+                  name="rating"
+                  value={n}
+                  defaultChecked={n === 5}
+                  className="sr-only"
+                />
+                <span aria-hidden className="text-xl">
+                  {'★'.repeat(n)}
+                </span>
+                <span className="text-xs text-muted-foreground">{t.star(n)}</span>
+              </label>
+            ))}
+          </fieldset>
+          <label className="flex flex-col gap-1 text-sm">
+            {t.comment}
+            <textarea
+              name="comment"
+              maxLength={300}
+              rows={3}
+              className="rounded-md border bg-background px-3 py-2 text-base"
+            />
+          </label>
+          <div>
+            <SubmitButton size="lg">{send}</SubmitButton>
+          </div>
+        </ActionForm>
+      </CardContent>
     </Card>
   );
 }

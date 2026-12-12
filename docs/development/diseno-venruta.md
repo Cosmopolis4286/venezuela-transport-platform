@@ -23,7 +23,7 @@ Solo cambia la **apariencia**: nombres, textos, rutas y lógica de VTP no se toc
   VenRuta web).
 - Nada de colores sueltos en las pantallas: se usan los tokens.
 
-## Plan por PR
+## Plan por PR (primera ronda: colores y cabeceras)
 
 1. **Base de diseño** (colores web y apps, cabeceras navy, marca en la cabecera pública).
 2. **Web pública:** cabecera fija con menú y versión móvil, pie, portada con bloque de búsqueda.
@@ -46,3 +46,26 @@ sobre navy 7,1:1, texto oscuro sobre el teal claro del modo oscuro de las apps 6
 - Probar las apps en un teléfono real con Expo Go.
 - Tarjetas de estadísticas en el portal y menú lateral: no se copiaron para no mover pantallas que
   los usuarios ya conocen; se pueden hacer después si se piden.
+
+## Ronda 2: toda la interfaz de VenRuta (VTP solo pone la lógica)
+
+Pedido: usar de VenRuta los componentes, los paneles, la estructura y los _layouts_, no solo los colores.
+La lógica (API, sesión, acciones del servidor, permisos, i18n) es de VTP y no se toca.
+
+| PR  | Contenido                                                                                                                                                                                                                                                  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A   | **Kit de componentes**: avatar, badge, button, card (con cabecera/contenido/pie), checkbox, command, dialog, dropdown-menu, popover, select, separator, skeleton, tabs, toast, input, `lucide-react`. Las tarjetas actuales se envuelven en `CardContent`. |
+| B   | **Layouts públicos**: `PublicHeader` con menú móvil, `PublicFooter`, `BrandLogo`; portada con _hero_ y secciones; páginas de búsqueda, ruta y línea.                                                                                                       |
+| C   | **Acceso**: `AuthLayout` para inicio de sesión y verificación.                                                                                                                                                                                             |
+| D   | **Portal de empresas**: estructura de `ProviderLayout` (barra lateral + panel), `PortalStat`, insignias de estado, pestañas.                                                                                                                               |
+| E   | **Administración**: estructura de `TourismAdminLayout` (barra lateral con las secciones de VTP), tablas y paneles.                                                                                                                                         |
+| F   | **Cuenta del pasajero** (`AccountLayout`) en la parte que VTP ya tiene (`/portal/account`).                                                                                                                                                                |
+| G   | **Apps**: portada de VenRuta (tarjetas de opciones con ícono), buscador y listas con su estructura.                                                                                                                                                        |
+
+Reglas: cada PR pasa `pnpm check`, `pnpm build` y los 5 chequeos; las URLs, textos traducibles y permisos
+no cambian; lo que VenRuta no tiene (liquidaciones, facturación, taxis, etc.) usa los mismos componentes
+con la estructura de sus paneles.
+
+Notas técnicas: VenRuta usa Tailwind 3 y VTP Tailwind 4, así que se portan `container` y las animaciones
+a `globals.css`. El `Select` nativo de VTP se mantiene en `ui/input` (los formularios de búsqueda
+funcionan sin JavaScript); el `Select` de Radix de VenRuta está en `ui/select`.

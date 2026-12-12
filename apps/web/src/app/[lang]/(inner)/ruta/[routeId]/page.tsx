@@ -2,7 +2,7 @@ import { localTime, type RouteLive } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import { ApiError, apiFetch } from '@/lib/server/api';
 
@@ -53,20 +53,22 @@ async function RouteLiveCars({ params }: { params: Promise<{ lang: string; route
         {live.vehicles.map((vehicle) => (
           <li key={vehicle.tripId}>
             <Card>
-              <p className="font-medium">
-                {localTime(vehicle.departsAt)} ·{' '}
-                {vehicle.seatsAvailable > 0
-                  ? t.liveMap.seatsFree(vehicle.seatsAvailable)
-                  : t.liveMap.full}
-              </p>
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${vehicle.position.latitude},${vehicle.position.longitude}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-sm underline"
-              >
-                {t.liveMap.viewOnMap}
-              </a>
+              <CardContent className="flex flex-col gap-4 p-6">
+                <p className="font-medium">
+                  {localTime(vehicle.departsAt)} ·{' '}
+                  {vehicle.seatsAvailable > 0
+                    ? t.liveMap.seatsFree(vehicle.seatsAvailable)
+                    : t.liveMap.full}
+                </p>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${vehicle.position.latitude},${vehicle.position.longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm underline"
+                >
+                  {t.liveMap.viewOnMap}
+                </a>
+              </CardContent>
             </Card>
           </li>
         ))}

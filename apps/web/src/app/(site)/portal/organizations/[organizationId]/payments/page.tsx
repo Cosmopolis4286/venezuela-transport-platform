@@ -13,7 +13,7 @@ import {
   PaymentReviewList,
   RefundDueList,
 } from '@/components/portal/payment-queues';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import {
@@ -74,46 +74,52 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
       {collects && canManage ? (
         <>
           <Card>
-            <div className="flex flex-col gap-1">
-              <CardTitle>Por verificar · {queue.length}</CardTitle>
-              <CardDescription>
-                Busca cada pago en tu banco por el número de operación y el concepto.
-              </CardDescription>
-            </div>
-            <PaymentReviewList
-              queue={queue}
-              confirm={confirmOwnPayment}
-              reject={rejectOwnPayment}
-              hidden={hidden}
-            />
+            <CardContent className="flex flex-col gap-4 p-6">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Por verificar · {queue.length}</CardTitle>
+                <CardDescription>
+                  Busca cada pago en tu banco por el número de operación y el concepto.
+                </CardDescription>
+              </div>
+              <PaymentReviewList
+                queue={queue}
+                confirm={confirmOwnPayment}
+                reject={rejectOwnPayment}
+                hidden={hidden}
+              />
+            </CardContent>
           </Card>
           <Card>
-            <div className="flex flex-col gap-1">
-              <CardTitle>Reembolsos · {refunds.length}</CardTitle>
-              <CardDescription>
-                Devuélvelos por el mismo medio y registra la referencia; avisamos al pasajero.
-              </CardDescription>
-            </div>
-            <RefundDueList refunds={refunds} markRefunded={markOwnRefunded} hidden={hidden} />
+            <CardContent className="flex flex-col gap-4 p-6">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Reembolsos · {refunds.length}</CardTitle>
+                <CardDescription>
+                  Devuélvelos por el mismo medio y registra la referencia; avisamos al pasajero.
+                </CardDescription>
+              </div>
+              <RefundDueList refunds={refunds} markRefunded={markOwnRefunded} hidden={hidden} />
+            </CardContent>
           </Card>
         </>
       ) : null}
 
       {collects ? (
         <Card>
-          <div className="flex flex-col gap-1">
-            <CardTitle>Tus cuentas de cobro</CardTitle>
-            <CardDescription>
-              Los pasajeros ven estos datos al pagar. Solo se ofrecen los métodos con una cuenta
-              activa.
-            </CardDescription>
-          </div>
-          <PaymentAccountsEditor
-            accounts={accounts}
-            save={canManage ? saveOwnAccount : null}
-            remove={canManage ? removeOwnAccount : null}
-            hidden={hidden}
-          />
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Tus cuentas de cobro</CardTitle>
+              <CardDescription>
+                Los pasajeros ven estos datos al pagar. Solo se ofrecen los métodos con una cuenta
+                activa.
+              </CardDescription>
+            </div>
+            <PaymentAccountsEditor
+              accounts={accounts}
+              save={canManage ? saveOwnAccount : null}
+              remove={canManage ? removeOwnAccount : null}
+              hidden={hidden}
+            />
+          </CardContent>
         </Card>
       ) : null}
     </>

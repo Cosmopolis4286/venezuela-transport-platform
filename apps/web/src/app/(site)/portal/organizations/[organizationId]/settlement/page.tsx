@@ -14,7 +14,7 @@ import {
   SettlementEntries,
 } from '@/components/portal/settlement-summary';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { monthParam } from '@/lib/month';
 import { apiFetch } from '@/lib/server/api';
@@ -71,59 +71,67 @@ async function Settlement({
       </div>
 
       <Card>
-        <CardTitle>Saldo</CardTitle>
-        <SettlementBalances
-          settlement={settlement}
-          onDemand={['taxi_line', 'moto_line'].includes(organization.type)}
-        />
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Saldo</CardTitle>
+          <SettlementBalances
+            settlement={settlement}
+            onDemand={['taxi_line', 'moto_line'].includes(organization.type)}
+          />
+        </CardContent>
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-1">
-          <CardTitle>Conductores</CardTitle>
-          <CardDescription>
-            Lo que ganaron tus conductores en las rutas que les pagan a ellos. La plataforma les
-            paga directamente a la cuenta que indican en la app de transportistas.
-          </CardDescription>
-        </div>
-        <DriverBalances drivers={settlement.drivers} />
-      </Card>
-
-      <Card>
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
-            <CardTitle>Reservas pagadas</CardTitle>
-            <CardDescription>Por la fecha en que se confirmó el pago.</CardDescription>
+            <CardTitle>Conductores</CardTitle>
+            <CardDescription>
+              Lo que ganaron tus conductores en las rutas que les pagan a ellos. La plataforma les
+              paga directamente a la cuenta que indican en la app de transportistas.
+            </CardDescription>
           </div>
-          <form className="flex gap-2">
-            <Input type="month" name="month" defaultValue={month} aria-label="Mes" />
-            <Button type="submit" variant="outline">
-              Ver
-            </Button>
-          </form>
-        </div>
-        <SettlementEntries entries={entries} />
+          <DriverBalances drivers={settlement.drivers} />
+        </CardContent>
       </Card>
 
       <Card>
-        <CardTitle>Pagos recibidos de la plataforma</CardTitle>
-        {payouts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todavía no hay pagos.</p>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {payouts.map((payout) => (
-              <PayoutLine key={payout.id} payout={payout} />
-            ))}
-          </ul>
-        )}
-        {payouts.length >= 100 ? (
-          <Link
-            className="text-sm underline"
-            href={`?${new URLSearchParams({ month, payoutsBefore: payouts.at(-1)!.createdAt })}`}
-          >
-            Ver pagos anteriores
-          </Link>
-        ) : null}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Reservas pagadas</CardTitle>
+              <CardDescription>Por la fecha en que se confirmó el pago.</CardDescription>
+            </div>
+            <form className="flex gap-2">
+              <Input type="month" name="month" defaultValue={month} aria-label="Mes" />
+              <Button type="submit" variant="outline">
+                Ver
+              </Button>
+            </form>
+          </div>
+          <SettlementEntries entries={entries} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Pagos recibidos de la plataforma</CardTitle>
+          {payouts.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Todavía no hay pagos.</p>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {payouts.map((payout) => (
+                <PayoutLine key={payout.id} payout={payout} />
+              ))}
+            </ul>
+          )}
+          {payouts.length >= 100 ? (
+            <Link
+              className="text-sm underline"
+              href={`?${new URLSearchParams({ month, payoutsBefore: payouts.at(-1)!.createdAt })}`}
+            >
+              Ver pagos anteriores
+            </Link>
+          ) : null}
+        </CardContent>
       </Card>
     </>
   );

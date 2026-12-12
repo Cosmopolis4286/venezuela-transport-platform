@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { periodFromQuery } from '@/lib/period';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
@@ -65,158 +65,168 @@ async function Reports({
       </div>
 
       <Card>
-        <form className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Desde
-            <Input type="date" name="from" defaultValue={from} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Hasta
-            <Input type="date" name="to" defaultValue={to} />
-          </label>
-          <Button type="submit" variant="outline">
-            Ver
-          </Button>
-        </form>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <form className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Desde
+              <Input type="date" name="from" defaultValue={from} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Hasta
+              <Input type="date" name="to" defaultValue={to} />
+            </label>
+            <Button type="submit" variant="outline">
+              Ver
+            </Button>
+          </form>
+        </CardContent>
       </Card>
 
       {sales ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Ventas</CardTitle>
-              <CardDescription>
-                Reservas pagadas menos cancelaciones, en la moneda de la tarifa.
-              </CardDescription>
-            </div>
-            <Button asChild size="sm" variant="outline">
-              <a href={exportHref('sales')}>Descargar CSV</a>
-            </Button>
-          </div>
-          {sales.totals.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No hubo ventas en estas fechas.</p>
-          ) : (
-            <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {sales.totals.map((t) => (
-                  <div key={t.currency} className="rounded-lg border p-4">
-                    <p className="text-sm text-muted-foreground">Para la empresa ({t.currency})</p>
-                    <p className="text-2xl font-semibold tabular-nums">
-                      {formatPaymentAmount(t.earned, t.currency)}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {t.bookings} reservas · {t.seats} puestos
-                      {t.packSeats ? ` (${t.packSeats} con paquete de viajes)` : ''} · vendido{' '}
-                      {formatPaymentAmount(t.gross, t.currency)} · comisión{' '}
-                      {formatPaymentAmount(t.commission, t.currency)}
-                      {t.cancellations
-                        ? ` · ${t.cancellations} canceladas (${formatPaymentAmount(t.refunded, t.currency)} devueltos)`
-                        : ''}
-                    </p>
-                  </div>
-                ))}
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Ventas</CardTitle>
+                <CardDescription>
+                  Reservas pagadas menos cancelaciones, en la moneda de la tarifa.
+                </CardDescription>
               </div>
-              <Table
-                head={['Ruta', 'Reservas', 'Puestos', 'Vendido', 'Para la empresa', 'Canceladas']}
-                rows={sales.byRoute.map((r) => [
-                  r.route.name,
-                  r.bookings,
-                  r.seats,
-                  formatPaymentAmount(r.gross, r.currency),
-                  formatPaymentAmount(r.earned, r.currency),
-                  r.cancellations,
-                ])}
-              />
-              <Table
-                head={['Día', 'Puestos', 'Vendido', 'Para la empresa']}
-                rows={sales.byDay.map((d) => [
-                  shortDate(d.date),
-                  d.seats,
-                  formatPaymentAmount(d.gross, d.currency),
-                  formatPaymentAmount(d.earned, d.currency),
-                ])}
-              />
-            </>
-          )}
+              <Button asChild size="sm" variant="outline">
+                <a href={exportHref('sales')}>Descargar CSV</a>
+              </Button>
+            </div>
+            {sales.totals.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No hubo ventas en estas fechas.</p>
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {sales.totals.map((t) => (
+                    <div key={t.currency} className="rounded-lg border p-4">
+                      <p className="text-sm text-muted-foreground">
+                        Para la empresa ({t.currency})
+                      </p>
+                      <p className="text-2xl font-semibold tabular-nums">
+                        {formatPaymentAmount(t.earned, t.currency)}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {t.bookings} reservas · {t.seats} puestos
+                        {t.packSeats ? ` (${t.packSeats} con paquete de viajes)` : ''} · vendido{' '}
+                        {formatPaymentAmount(t.gross, t.currency)} · comisión{' '}
+                        {formatPaymentAmount(t.commission, t.currency)}
+                        {t.cancellations
+                          ? ` · ${t.cancellations} canceladas (${formatPaymentAmount(t.refunded, t.currency)} devueltos)`
+                          : ''}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <Table
+                  head={['Ruta', 'Reservas', 'Puestos', 'Vendido', 'Para la empresa', 'Canceladas']}
+                  rows={sales.byRoute.map((r) => [
+                    r.route.name,
+                    r.bookings,
+                    r.seats,
+                    formatPaymentAmount(r.gross, r.currency),
+                    formatPaymentAmount(r.earned, r.currency),
+                    r.cancellations,
+                  ])}
+                />
+                <Table
+                  head={['Día', 'Puestos', 'Vendido', 'Para la empresa']}
+                  rows={sales.byDay.map((d) => [
+                    shortDate(d.date),
+                    d.seats,
+                    formatPaymentAmount(d.gross, d.currency),
+                    formatPaymentAmount(d.earned, d.currency),
+                  ])}
+                />
+              </>
+            )}
+          </CardContent>
         </Card>
       ) : null}
 
       {sales && sales.cash.totals.length ? (
         <Card>
-          <div className="flex flex-col gap-1">
-            <CardTitle>Efectivo cobrado por los conductores</CardTitle>
-            <CardDescription>
-              Pasajeros que pagaron en efectivo y que los conductores anotaron en la app. Es dinero
-              que no pasa por la plataforma: no lleva comisión ni entra en la liquidación.
-            </CardDescription>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {sales.cash.totals.map((t) => (
-              <div key={t.currency} className="rounded-lg border p-4">
-                <p className="text-sm text-muted-foreground">Efectivo ({t.currency})</p>
-                <p className="text-2xl font-semibold tabular-nums">
-                  {formatPaymentAmount(t.amount, t.currency)}
-                </p>
-                <p className="text-sm text-muted-foreground">{t.passengers} pasajeros</p>
-              </div>
-            ))}
-          </div>
-          <Table
-            head={['Ruta', 'Pasajeros', 'Efectivo']}
-            rows={sales.cash.byRoute.map((r) => [
-              r.route.name,
-              r.passengers,
-              formatPaymentAmount(r.amount, r.currency),
-            ])}
-          />
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Efectivo cobrado por los conductores</CardTitle>
+              <CardDescription>
+                Pasajeros que pagaron en efectivo y que los conductores anotaron en la app. Es
+                dinero que no pasa por la plataforma: no lleva comisión ni entra en la liquidación.
+              </CardDescription>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {sales.cash.totals.map((t) => (
+                <div key={t.currency} className="rounded-lg border p-4">
+                  <p className="text-sm text-muted-foreground">Efectivo ({t.currency})</p>
+                  <p className="text-2xl font-semibold tabular-nums">
+                    {formatPaymentAmount(t.amount, t.currency)}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{t.passengers} pasajeros</p>
+                </div>
+              ))}
+            </div>
+            <Table
+              head={['Ruta', 'Pasajeros', 'Efectivo']}
+              rows={sales.cash.byRoute.map((r) => [
+                r.route.name,
+                r.passengers,
+                formatPaymentAmount(r.amount, r.currency),
+              ])}
+            />
+          </CardContent>
         </Card>
       ) : null}
 
       {occupancy ? (
         <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Ocupación</CardTitle>
-              <CardDescription>
-                Puestos vendidos y abordados de cada salida con reservas en la plataforma. No
-                incluye a los pasajeros que pagaron en efectivo al conductor ni las salidas
-                canceladas.
-              </CardDescription>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <CardTitle>Ocupación</CardTitle>
+                <CardDescription>
+                  Puestos vendidos y abordados de cada salida con reservas en la plataforma. No
+                  incluye a los pasajeros que pagaron en efectivo al conductor ni las salidas
+                  canceladas.
+                </CardDescription>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <a href={exportHref('occupancy')}>Descargar CSV</a>
+              </Button>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <a href={exportHref('occupancy')}>Descargar CSV</a>
-            </Button>
-          </div>
-          {occupancy.departures.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No hubo salidas con reservas en estas fechas.
-            </p>
-          ) : (
-            <>
-              <Table
-                head={['Ruta', 'Salidas', 'Capacidad', 'Vendidos', 'Abordaron', 'Ocupación']}
-                rows={occupancy.byRoute.map((r) => [
-                  r.route.name,
-                  r.departures,
-                  r.capacity,
-                  r.soldSeats,
-                  r.boardedSeats,
-                  `${r.occupancy} %`,
-                ])}
-              />
-              <Table
-                head={['Salida', 'Ruta', 'Capacidad', 'Vendidos', 'Abordaron', 'Ocupación']}
-                rows={occupancy.departures.map((d) => [
-                  `${shortDate(d.serviceDate)} ${d.departsAt.slice(11, 16)}`,
-                  d.route.name,
-                  d.capacity,
-                  d.soldSeats,
-                  d.boardedSeats,
-                  `${d.occupancy} %`,
-                ])}
-              />
-            </>
-          )}
+            {occupancy.departures.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No hubo salidas con reservas en estas fechas.
+              </p>
+            ) : (
+              <>
+                <Table
+                  head={['Ruta', 'Salidas', 'Capacidad', 'Vendidos', 'Abordaron', 'Ocupación']}
+                  rows={occupancy.byRoute.map((r) => [
+                    r.route.name,
+                    r.departures,
+                    r.capacity,
+                    r.soldSeats,
+                    r.boardedSeats,
+                    `${r.occupancy} %`,
+                  ])}
+                />
+                <Table
+                  head={['Salida', 'Ruta', 'Capacidad', 'Vendidos', 'Abordaron', 'Ocupación']}
+                  rows={occupancy.departures.map((d) => [
+                    `${shortDate(d.serviceDate)} ${d.departsAt.slice(11, 16)}`,
+                    d.route.name,
+                    d.capacity,
+                    d.soldSeats,
+                    d.boardedSeats,
+                    `${d.occupancy} %`,
+                  ])}
+                />
+              </>
+            )}
+          </CardContent>
         </Card>
       ) : null}
     </>

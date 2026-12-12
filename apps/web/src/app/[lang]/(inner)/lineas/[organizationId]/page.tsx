@@ -1,7 +1,7 @@
 import type { LineReviews } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import { ApiError, apiFetch } from '@/lib/server/api';
 
@@ -48,13 +48,15 @@ async function Reviews({ params }: { params: Promise<{ lang: string; organizatio
       ) : null}
       {data.reviews.map((review) => (
         <Card key={`${review.createdAt}-${review.rating}-${review.comment ?? ''}`}>
-          <p aria-label={`${review.rating}/5`} className="text-xl">
-            {'★'.repeat(review.rating)}
-          </p>
-          {review.comment ? <p>{review.comment}</p> : null}
-          <p className="text-xs text-muted-foreground">
-            {new Date(review.createdAt).toLocaleDateString()}
-          </p>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <p aria-label={`${review.rating}/5`} className="text-xl">
+              {'★'.repeat(review.rating)}
+            </p>
+            {review.comment ? <p>{review.comment}</p> : null}
+            <p className="text-xs text-muted-foreground">
+              {new Date(review.createdAt).toLocaleDateString()}
+            </p>
+          </CardContent>
         </Card>
       ))}
     </>

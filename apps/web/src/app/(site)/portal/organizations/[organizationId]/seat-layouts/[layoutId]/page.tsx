@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { SeatLayoutEditor, SeatLayoutView } from '@/components/portal/seat-layout-editor';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { deleteSeatLayout, updateSeatLayout } from '../actions';
 
@@ -49,24 +49,26 @@ async function SeatLayoutDetail({
         </p>
       </div>
       <Card>
-        <CardTitle>Distribución</CardTitle>
-        {canManage ? (
-          <>
-            {layout.scheduleCount ? (
-              <CardDescription>
-                Si cambias la cantidad de puestos, los horarios que usan este plano se actualizan.
-              </CardDescription>
-            ) : null}
-            <SeatLayoutEditor
-              action={updateSeatLayout}
-              hidden={hidden}
-              initial={layout}
-              submitLabel="Guardar mapa"
-            />
-          </>
-        ) : (
-          <SeatLayoutView layout={layout} />
-        )}
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Distribución</CardTitle>
+          {canManage ? (
+            <>
+              {layout.scheduleCount ? (
+                <CardDescription>
+                  Si cambias la cantidad de puestos, los horarios que usan este plano se actualizan.
+                </CardDescription>
+              ) : null}
+              <SeatLayoutEditor
+                action={updateSeatLayout}
+                hidden={hidden}
+                initial={layout}
+                submitLabel="Guardar mapa"
+              />
+            </>
+          ) : (
+            <SeatLayoutView layout={layout} />
+          )}
+        </CardContent>
       </Card>
       {canManage ? (
         <ActionForm action={deleteSeatLayout} hidden={hidden}>
