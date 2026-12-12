@@ -472,19 +472,52 @@ async function preflight({ docker = true } = {}) {
 
 // --- Steps ----------------------------------------------------------------------------------
 
-/** True when node_modules is missing or older than the lockfile (after a pull, for example). */
+/**
+ * Next.js installs that were cut short (antivirus, a full disk, an interrupted download) leave
+ * `next/dist` without some files, and the web then fails with "Module not found: Can't resolve
+ * '../../client/components/…'". These two files are enough to tell.
+ */
+const NEXT_PROBES = [
+  'dist/client/components/hooks-server-context.js',
+  'dist/client/components/static-generation-bailout.js',
+  'dist/server/app-render/dynamic-rendering.js',
+];
+
+function brokenNextDirs() {
+  const store = join(ROOT, 'node_modules', '.pnpm');
+  if (!existsSync(store)) return [];
+  return readdirSync(store)
+    .filter((name) => name.startsWith('next@'))
+    .map((name) => join(store, name, 'node_modules', 'next'))
+    .filter((dir) => NEXT_PROBES.some((file) => !existsSync(join(dir, file))));
+}
+
+/** True when node_modules is missing, older than the lockfile (after a pull) or has a broken Next. */
 function needsInstall() {
   const marker = join(ROOT, 'node_modules', '.modules.yaml');
   if (!existsSync(marker)) return true;
+  if (brokenNextDirs().length) return true;
   return statSync(join(ROOT, 'pnpm-lock.yaml')).mtimeMs > statSync(marker).mtimeMs;
 }
 
 async function install() {
   step('Instalando dependencias');
   const lock = ['install', '--frozen-lockfile'];
+  const broken = brokenNextDirs();
+  if (broken.length) {
+    warn('La instalación de Next.js está incompleta (faltan archivos): se reinstala.');
+    for (const dir of broken) rmSync(join(dir, '..', '..'), { recursive: true, force: true });
+    rmSync(join(ROOT, 'apps/web/.next'), { recursive: true, force: true });
+    lock.push('--force');
+  }
   await retry('pnpm install', () => run('pnpm', lock), {
     hint: 'Revisa tu conexión a internet. Si sigue fallando, prueba la opción "Reparar".',
   });
+  if (brokenNextDirs().length) {
+    throw new StepError(
+      'Next.js sigue incompleto tras reinstalar. Cierra el antivirus un momento, libera espacio en disco y usa "Reparar".',
+    );
+  }
 }
 
 function envFiles() {
