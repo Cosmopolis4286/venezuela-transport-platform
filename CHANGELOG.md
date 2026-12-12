@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (G):** la pantalla de inicio de la app de pasajeros usa las tarjetas de opción de
+  VenRuta (ícono de color, título y ayuda) para paquetes, moto o taxi por tramo y taxi de terminal.
 - **Diseño VenRuta, ronda 2 (F):** «Mi cuenta» con la estructura de VenRuta (avatar con iniciales, estado de
   los Términos con insignia y bloques separados).
 - **Diseño VenRuta, ronda 2 (E):** la administración usa el mismo panel (barra lateral con las secciones

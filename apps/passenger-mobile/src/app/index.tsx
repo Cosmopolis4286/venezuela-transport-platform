@@ -5,6 +5,7 @@ import {
   Card,
   Hero,
   LanguagePicker,
+  OptionCard,
   Screen,
   Segmented,
   Subheading,
@@ -128,45 +129,37 @@ export default function SearchScreen() {
         </Card>
       ) : null}
 
-      {/* Where a zone sells (ADR-028): trip packs and taxis or motorcycles by stretch (ADR-035). */}
+      {/* VenRuta option cards: where a zone sells (ADR-028) trip packs and taxis or motorcycles by
+          stretch (ADR-035), and the terminal taxi. */}
       {zones.length ? (
-        <Card>
-          <Subheading>{t.packs.homeTitle}</Subheading>
-          <Body muted>{t.packs.homeIntro}</Body>
-          <Button
-            variant="secondary"
-            title={t.packs.homeButton}
-            onPress={() => router.push(state.status === 'signedIn' ? '/trip-packs' : '/sign-in')}
-          />
-        </Card>
-      ) : null}
-      {zones.length ? (
-        <Card>
-          <Subheading>{t.ride.homeTitle}</Subheading>
-          <Body muted>{t.ride.homeIntro}</Body>
-          <Button
-            variant="secondary"
-            title={t.ride.homeButton}
-            onPress={() =>
-              router.push(
-                state.status === 'signedIn'
-                  ? { pathname: '/taxi', params: { kind: 'stretch' } }
-                  : '/sign-in',
-              )
-            }
-          />
-        </Card>
-      ) : null}
-
-      <Card>
-        <Subheading>{t.home.taxiTitle}</Subheading>
-        <Body muted>{t.home.taxiIntro}</Body>
-        <Button
-          variant="secondary"
-          title={t.home.taxiButton}
-          onPress={() => router.push(state.status === 'signedIn' ? '/taxi' : '/sign-in')}
+        <OptionCard
+          glyph="P"
+          title={t.packs.homeTitle}
+          subtitle={t.packs.homeIntro}
+          onPress={() => router.push(state.status === 'signedIn' ? '/trip-packs' : '/sign-in')}
         />
-      </Card>
+      ) : null}
+      {zones.length ? (
+        <OptionCard
+          glyph="M"
+          tone="brand"
+          title={t.ride.homeTitle}
+          subtitle={t.ride.homeIntro}
+          onPress={() =>
+            router.push(
+              state.status === 'signedIn'
+                ? { pathname: '/taxi', params: { kind: 'stretch' } }
+                : '/sign-in',
+            )
+          }
+        />
+      ) : null}
+      <OptionCard
+        glyph="T"
+        title={t.home.taxiTitle}
+        subtitle={t.home.taxiIntro}
+        onPress={() => router.push(state.status === 'signedIn' ? '/taxi' : '/sign-in')}
+      />
 
       <Subheading>{t.home.accountTitle}</Subheading>
       {state.status === 'signedIn' ? (

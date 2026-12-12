@@ -211,6 +211,49 @@ export function Card({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * VenRuta's option card: a coloured icon tile (one symbol), a title and a line of help. The whole
+ * card is the button, so it works for people who do not read much.
+ */
+export function OptionCard({
+  glyph,
+  title,
+  subtitle,
+  onPress,
+  tone = 'primary',
+}: {
+  glyph: string;
+  title: string;
+  subtitle?: string;
+  onPress: () => void;
+  tone?: 'primary' | 'brand';
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      onPress={onPress}
+      style={[styles.option, { backgroundColor: colors.card, borderColor: colors.border }]}
+    >
+      <View
+        style={[
+          styles.optionIcon,
+          { backgroundColor: tone === 'brand' ? colors.brand : colors.primary },
+        ]}
+      >
+        <Text style={styles.optionGlyph} accessibilityElementsHidden>
+          {glyph}
+        </Text>
+      </View>
+      <View style={styles.optionText}>
+        <Text style={[styles.optionTitle, { color: colors.text }]}>{title}</Text>
+        {subtitle ? <Text style={{ color: colors.muted }}>{subtitle}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
 export function Badge({
   label,
   tone = 'neutral',
@@ -314,6 +357,24 @@ const styles = StyleSheet.create({
   link: { minHeight: 36, alignItems: 'center', justifyContent: 'center', borderWidth: 0 },
   buttonText: { fontSize: 16, fontWeight: '600' },
   banner: { borderWidth: 1, borderRadius: radius, padding: spacing.md },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderWidth: 1,
+    borderRadius: radius,
+    padding: spacing.md,
+  },
+  optionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionGlyph: { color: '#ffffff', fontSize: 22, fontWeight: '700' },
+  optionText: { flex: 1, gap: 2 },
+  optionTitle: { fontSize: 16, fontWeight: '600' },
   card: { borderWidth: 1, borderRadius: radius, padding: spacing.lg, gap: spacing.sm },
   badge: {
     alignSelf: 'flex-start',
