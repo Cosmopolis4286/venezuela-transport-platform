@@ -12,6 +12,7 @@ import {
   type OfflineTicketList,
   type TicketValidation,
   type ValidateTicketRequest,
+  type OrganizationRole,
   toNetworkIso,
 } from '@vtp/shared-types';
 import { and, asc, desc, eq, gte, isNull, lte, type SQL } from 'drizzle-orm';
@@ -33,6 +34,14 @@ const HOUR_MS = 3600_000;
 const OFFLINE_TICKETS_LIMIT = 5000;
 
 /** Whether `now` falls in the ticket's boarding window (shared with the driver's phone). */
+export function canAccessTripTicketData(
+  role: OrganizationRole,
+  tripDriverUserId: string | null,
+  actorUserId: string,
+): boolean {
+  return role !== 'driver' || tripDriverUserId === actorUserId;
+}
+
 export function inBoardingWindow(
   booking: { departsAt: Date; arrivesAt: Date },
   open: boolean,
@@ -77,7 +86,7 @@ export class TicketsService {
       .select({
         passenger: bookingPassengers,
         booking: bookings,
-        trip: { serviceDate: trips.serviceDate },
+        trip: { serviceDate: trips.serviceDate, driverUserId: trips.driverUserId },
         route: { id: routes.id, name: routes.name },
         headwayMinutes: routeSchedules.headwayMinutes,
       })
@@ -89,7 +98,9 @@ export class TicketsService {
       .where(and(ticketMatch(input), eq(trips.organizationId, access.organization.id)))
       .orderBy(desc(bookingPassengers.active))
       .limit(1);
-    if (!row) throw ticketNotFound();
+    if (!row || !canAccessTripTicketData(access.membership.role, row.trip.driverUserId, auth.user.id)) {
+      throw ticketNotFound();
+    }
     const { passenger, booking } = row;
     const open = row.headwayMinutes !== null;
 
@@ -181,7 +192,11 @@ export class TicketsService {
    * ahead (and the ones still in their window): the driver's phone keeps them and checks them
    * when there is no signal.
    */
-  async offlineList(access: OrganizationAccess, now = Date.now()): Promise<OfflineTicketList> {
+  async offlineList(
+    access: OrganizationAccess,
+    auth: Authenticated,
+    now = Date.now(),
+  ): Promise<OfflineTicketList> {
     const rows = await this.database.db
       .select({
         passenger: bookingPassengers,
@@ -208,6 +223,7 @@ export class TicketsService {
       .where(
         and(
           eq(trips.organizationId, access.organization.id),
+          access.membership.role === 'driver' ? eq(trips.driverUserId, auth.user.id) : undefined,
           eq(bookings.status, 'confirmed'),
           eq(bookingPassengers.active, true),
           lte(bookings.departsAt, new Date(now + (OFFLINE_TICKETS_AHEAD_HOURS + 1) * HOUR_MS)),
@@ -264,6 +280,7 @@ export class TicketsService {
           passenger: bookingPassengers,
           booking: bookings,
           headway: routeSchedules.headwayMinutes,
+          driverUserId: trips.driverUserId,
         })
         .from(bookingPassengers)
         .innerJoin(bookings, eq(bookings.id, bookingPassengers.bookingId))
@@ -276,6 +293,10 @@ export class TicketsService {
           ),
         );
       if (!row) {
+        outcomes.push({ ticketId: boarding.ticketId, result: 'not_found' });
+        continue;
+      }
+      if (!canAccessTripTicketData(access.membership.role, row.driverUserId, auth.user.id)) {
         outcomes.push({ ticketId: boarding.ticketId, result: 'not_found' });
         continue;
       }
