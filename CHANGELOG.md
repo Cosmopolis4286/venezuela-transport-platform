@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, parte 5:** revisión de contraste. El azul de acción pasa de 3,6:1 a 5,2:1 con
+  texto blanco y el gris de apoyo a 4,5:1.
+
 - **Diseño VenRuta, parte 4:** las pantallas de inicio de las dos apps abren con un bloque navy
   (`Hero` en `@vtp/mobile-core`).
 

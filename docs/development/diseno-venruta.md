@@ -32,3 +32,17 @@ Solo cambia la **apariencia**: nombres, textos, rutas y lógica de VTP no se toc
 5. **Cierre:** revisión de contraste (claro/oscuro), capturas, guías de usuario si cambian pantallas.
 
 Cada PR pasa `pnpm check`, `pnpm build` y los 5 chequeos de GitHub Actions antes de unirse a `main`.
+
+## Contraste (revisado)
+
+VenRuta declara el azul `#2563EB` pero su valor HSL real es `#3C83F6` (texto blanco encima: 3,6:1, no
+pasa AA). VTP usa el azul declarado (`hsl(221 83% 53%)`, 5,2:1). El gris de apoyo se oscureció un poco
+(4,5:1). Resto de pares medidos: blanco sobre teal 5,5:1, blanco sobre el rojo de error 6,7:1, teal claro
+sobre navy 7,1:1, texto oscuro sobre el teal claro del modo oscuro de las apps 6,9:1.
+
+## Pendiente
+
+- Capturas de pantalla antes/después con la API local (el sandbox de CI no la tiene).
+- Probar las apps en un teléfono real con Expo Go.
+- Tarjetas de estadísticas en el portal y menú lateral: no se copiaron para no mover pantallas que
+  los usuarios ya conocen; se pueden hacer después si se piden.
