@@ -15,7 +15,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   Row,
   Screen,
   Subheading,
@@ -110,7 +110,7 @@ export default function Home() {
     <Screen
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void reloadAll()} />}
     >
-      <Heading>{user.firstName ? `Hola, ${user.firstName}` : 'Hola'}</Heading>
+      <Hero title={user.firstName ? `Hola, ${user.firstName}` : 'Hola'} />
       <TermsPrompt />
       {offline ? (
         <Banner tone="warning">

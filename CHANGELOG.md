@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, parte 4:** las pantallas de inicio de las dos apps abren con un bloque navy
+  (`Hero` en `@vtp/mobile-core`).
+
 - **Diseño VenRuta, parte 3:** el portal y la administración tienen cabecera navy con la marca; en
   la administración la sección actual se marca en teal.
 
