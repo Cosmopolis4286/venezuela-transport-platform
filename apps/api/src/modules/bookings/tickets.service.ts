@@ -14,7 +14,7 @@ import {
   type ValidateTicketRequest,
   toNetworkIso,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, gte, isNull, lte, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -78,7 +78,11 @@ export class TicketsService {
       .select({
         passenger: bookingPassengers,
         booking: bookings,
-        trip: { serviceDate: trips.serviceDate, driverUserId: trips.driverUserId },
+        trip: {
+          serviceDate: trips.serviceDate,
+          driverUserId: trips.driverUserId,
+          openFrequency: routeSchedules.headwayMinutes,
+        },
         route: { id: routes.id, name: routes.name },
         headwayMinutes: routeSchedules.headwayMinutes,
       })
@@ -92,7 +96,12 @@ export class TicketsService {
       .limit(1);
     if (
       !row ||
-      !canAccessTripTicketData(access.membership.role, row.trip.driverUserId, auth.user.id)
+      !canAccessTripTicketData(
+        access.membership.role,
+        row.trip.driverUserId,
+        auth.user.id,
+        row.trip.openFrequency !== null,
+      )
     ) {
       throw ticketNotFound();
     }
@@ -218,7 +227,12 @@ export class TicketsService {
       .where(
         and(
           eq(trips.organizationId, access.organization.id),
-          access.membership.role === 'driver' ? eq(trips.driverUserId, auth.user.id) : undefined,
+          access.membership.role === 'driver'
+            ? or(
+                eq(trips.driverUserId, auth.user.id),
+                and(isNull(trips.driverUserId), isNotNull(routeSchedules.headwayMinutes)),
+              )
+            : undefined,
           eq(bookings.status, 'confirmed'),
           eq(bookingPassengers.active, true),
           lte(bookings.departsAt, new Date(now + (OFFLINE_TICKETS_AHEAD_HOURS + 1) * HOUR_MS)),
@@ -276,6 +290,7 @@ export class TicketsService {
           booking: bookings,
           headway: routeSchedules.headwayMinutes,
           driverUserId: trips.driverUserId,
+          openFrequency: routeSchedules.headwayMinutes,
         })
         .from(bookingPassengers)
         .innerJoin(bookings, eq(bookings.id, bookingPassengers.bookingId))
@@ -291,7 +306,12 @@ export class TicketsService {
         outcomes.push({ ticketId: boarding.ticketId, result: 'not_found' });
         continue;
       }
-      if (!canAccessTripTicketData(access.membership.role, row.driverUserId, auth.user.id)) {
+      if (!canAccessTripTicketData(
+          access.membership.role,
+          row.driverUserId,
+          auth.user.id,
+          row.openFrequency !== null,
+        )) {
         outcomes.push({ ticketId: boarding.ticketId, result: 'not_found' });
         continue;
       }
