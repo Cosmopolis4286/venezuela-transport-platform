@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Datos de ejemplo de las funciones recientes** (`pnpm seed:demo`): datos fiscales, tasas BCV y una compra, gastos/odómetro/mantenimiento del conductor, una reseña y un reporte de problema, una cuenta bloqueada y una reserva para pagar al abordar. Es idempotente.
 - **Cancelaciones equilibradas en taxi y moto** (ADR-083, migración `0072`): el conductor que devuelve
   un viaje tarde paga el 25 % de la tarifa en la línea de independientes y, con 3 liberaciones
   tardías en 24 horas, no puede tomar más por un tiempo; nuevo **El pasajero no llegó** (tras 10
