@@ -14,6 +14,10 @@ pull request.
 ### Agregado
 
 - **Auditoría de validaciones**: el aviso de servicio de una ruta limita su texto en el DTO (200) y el redireccionamiento `next` del inicio de sesión rechaza caracteres de control (`/\t/sitio`). El resto (DTO con `whitelist` + `forbidNonWhitelisted`, UUID en parámetros, errores sin pila) ya estaba cubierto.
+- **Diseño VenRuta, parte 2:** la portada pública tiene un bloque navy con el buscador y el pie de
+  página es navy; las páginas interiores pasaron a un grupo de rutas `(inner)` (las direcciones no
+  cambian).
+
 - **Diseño VenRuta, parte 1:** paleta navy/teal/azul en la web y en las dos apps, cabeceras navy en
   las apps y marca en la cabecera pública. Plan completo en `docs/development/diseno-venruta.md`.
 

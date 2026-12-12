@@ -11,7 +11,7 @@ export async function SupportLink({ t }: { t: Messages['support'] }) {
       href={whatsappLink(number, t.message)}
       target="_blank"
       rel="noopener noreferrer"
-      className="font-medium text-foreground hover:underline"
+      className="font-medium text-white hover:underline"
     >
       {t.whatsapp}
     </a>
