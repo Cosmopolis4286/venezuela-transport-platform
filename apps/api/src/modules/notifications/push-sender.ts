@@ -28,6 +28,7 @@ export class ConsolePushSender implements PushSender {
   }
 }
 
+const EXPO_TIMEOUT_MS = 15_000;
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
 interface ExpoTicket {
@@ -39,6 +40,7 @@ interface ExpoTicket {
 /** The Expo push service: one HTTPS call per 100 messages, no SDK. */
 export class ExpoPushSender implements PushSender {
   readonly enabled = true;
+  private readonly logger = new Logger('ExpoPush');
 
   constructor(
     private readonly accessToken: string,
@@ -57,11 +59,17 @@ export class ExpoPushSender implements PushSender {
           ...(this.accessToken ? { authorization: `Bearer ${this.accessToken}` } : {}),
         },
         body: JSON.stringify(batch.map((m) => ({ ...m, sound: 'default' }))),
+        // A hung call must not keep notices pending forever.
+        signal: AbortSignal.timeout(EXPO_TIMEOUT_MS),
       });
       if (!response.ok) throw new Error(`Expo push service answered ${response.status}`);
       const { data } = (await response.json()) as { data: ExpoTicket[] };
       data.forEach((ticket, j) => {
         if (ticket.details?.error === 'DeviceNotRegistered') invalidTokens.push(batch[j]!.to);
+        else if (ticket.status === 'error') {
+          // Other refusals (message too big, bad credentials) must not pass unnoticed.
+          this.logger.warn(`Expo refused a push: ${ticket.details?.error ?? ticket.message}`);
+        }
       });
     }
     return { invalidTokens };
