@@ -28,6 +28,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, RefreshControl } from 'react-native';
 import { SavedAt } from '@/lib/saved-at';
+import { confirmSensitive } from '@/lib/sensitive-access';
 import { departureState, driverName, fittingVehicles, shiftDate } from '@/lib/dispatch-board';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
@@ -217,6 +218,20 @@ function CancelPanel({
     }
   };
 
+  // With paid seats it also asks for the fingerprint or PIN: it refunds money and cannot be undone.
+  const confirmThenRun = async () => {
+    if (departure.soldSeats > 0) {
+      const ok = await confirmSensitive('Confirma que eres tú para cancelar la salida', {
+        fresh: true,
+      });
+      if (!ok) {
+        setError('No se confirmó con la huella o el PIN. La salida sigue activa.');
+        return;
+      }
+    }
+    await run();
+  };
+
   return (
     <>
       {error ? <Banner tone="error">{error}</Banner> : null}
@@ -238,7 +253,11 @@ function CancelPanel({
             'Se cancelan todas las reservas y lo pagado se devuelve completo. No se puede deshacer.',
             [
               { text: 'Volver', style: 'cancel' },
-              { text: 'Cancelar salida', style: 'destructive', onPress: () => void run() },
+              {
+                text: 'Cancelar salida',
+                style: 'destructive',
+                onPress: () => void confirmThenRun(),
+              },
             ],
           )
         }

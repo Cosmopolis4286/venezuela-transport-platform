@@ -13,6 +13,12 @@ pull request.
 
 ### Agregado
 
+- **Confirmación reforzada en la app de transportistas** (seguridad, etapa 3): cancelar una salida con
+  asientos pagados pide la huella, la cara o el PIN del teléfono (siempre, aunque se haya desbloqueado
+  hace un momento), y la pantalla de Cobros la pide al entrar y de nuevo tras 5 minutos sin
+  confirmar. No se cierra la sesión: se vuelve a pedir la confirmación. Si el teléfono no tiene bloqueo
+  de pantalla, no se puede pedir y se deja pasar.
+
 - **Bloqueo de la app de transportistas** (seguridad, etapa 1): al abrir la app y tras un minuto en
   segundo plano pide la huella, la cara o el PIN del teléfono (`expo-local-authentication`). Si el
   teléfono no tiene bloqueo de pantalla no se bloquea, para no dejar a nadie afuera. Se apaga desde

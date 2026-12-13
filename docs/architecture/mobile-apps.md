@@ -106,6 +106,11 @@ apaga desde «Seguridad» en el inicio (pide la huella para apagarla). No cierra
 datos guardados; solo impide que otra persona use el teléfono desbloqueado. La app de pasajeros no
 la tiene.
 
+**Acciones sensibles.** `confirmSensitive` (`sensitive-access.ts`) vuelve a pedir la huella, la cara o el
+PIN: siempre (`fresh`) antes de cancelar una salida con asientos pagados, y en «Cobros» al entrar si
+pasaron más de 5 minutos desde la última confirmación (`RECENT_UNLOCK_MS`). Sirve también cuando el
+bloqueo de la app está apagado. Sin bloqueo de pantalla en el teléfono no se puede pedir y se deja pasar.
+
 ## Operaciones móviles (app de transportistas)
 
 La app es multi-rol: la pantalla de inicio muestra, por organización, solo lo que el permiso del

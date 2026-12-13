@@ -10,6 +10,7 @@ import {
   Badge,
   Banner,
   Body,
+  Button,
   Card,
   Hero,
   Row,
@@ -19,9 +20,11 @@ import {
   useApi,
 } from '@vtp/mobile-core';
 import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { balanceText } from '@/lib/finances';
 import { SavedAt } from '@/lib/saved-at';
+import { confirmSensitive } from '@/lib/sensitive-access';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 /**
@@ -34,12 +37,24 @@ export default function Finances() {
     name: string;
     manage?: string;
   }>();
+  // The money screens ask for the fingerprint or PIN again after a few minutes (no data before).
+  const [access, setAccess] = useState<'checking' | 'ok' | 'denied'>('checking');
+  const check = async () => {
+    setAccess('checking');
+    setAccess(
+      (await confirmSensitive('Confirma que eres tú para ver los cobros')) ? 'ok' : 'denied',
+    );
+  };
+  useEffect(() => {
+    void confirmSensitive('Confirma que eres tú para ver los cobros').then((ok) =>
+      setAccess(ok ? 'ok' : 'denied'),
+    );
+  }, []);
+  const open = access === 'ok' && !!organizationId;
   const base = `/organizations/${organizationId}`;
-  const settlement = useApi<OrganizationSettlement>(organizationId ? `${base}/settlement` : null);
-  const payouts = useApi<Payout[]>(organizationId ? `${base}/payouts` : null);
-  const refunds = useApi<RefundDuePayment[]>(
-    organizationId && manage === '1' ? `${base}/refunds` : null,
-  );
+  const settlement = useApi<OrganizationSettlement>(open ? `${base}/settlement` : null);
+  const payouts = useApi<Payout[]>(open ? `${base}/payouts` : null);
+  const refunds = useApi<RefundDuePayment[]>(open && manage === '1' ? `${base}/refunds` : null);
   const { reload: reloadSettlement } = settlement;
   const { reload: reloadPayouts } = payouts;
   const { reload: reloadRefunds } = refunds;
@@ -47,6 +62,20 @@ export default function Finances() {
     await Promise.all([reloadSettlement(), reloadPayouts(), reloadRefunds()]);
   };
   useRefreshOnFocus(reloadAll);
+
+  if (access !== 'ok') {
+    return (
+      <Screen>
+        <Hero title="Cobros" subtitle={name} />
+        <Body muted>
+          {access === 'checking'
+            ? 'Confirmando…'
+            : 'Para ver los cobros confirma con tu huella, tu cara o el PIN del teléfono.'}
+        </Body>
+        {access === 'denied' ? <Button title="Confirmar" onPress={() => void check()} /> : null}
+      </Screen>
+    );
+  }
 
   const sent = payouts.data?.filter((p) => !p.voidedAt).slice(0, 10);
 
