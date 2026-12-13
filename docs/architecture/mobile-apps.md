@@ -104,7 +104,9 @@ miembro permite. Con `operations.dispatch` aparece «Salidas del día» (`/opera
 hoy y mañana, su ocupación y quién conduce, y se asigna vehículo y conductor (los mismos endpoints
 del portal), se cancela la salida, se pasan los pasajeros a otra salida y se avisa «sin servicio».
 Las acciones que afectan a pasajeros piden confirmación. Sin señal se ve la última copia (`response-cache`), pero asignar exige señal porque
-afecta a los pasajeros. El administrador central sigue solo en la web.
+afecta a los pasajeros. Con `reports.view` y `bookings.view` aparece «Supervisión de hoy» (`/supervision`), de solo lectura:
+salidas con ocupación y abordajes, boletos con problema y reclamos abiertos. El administrador central
+sigue solo en la web.
 
 ## Mis viajes (app de transportistas)
 
