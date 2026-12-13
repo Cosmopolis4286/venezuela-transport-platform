@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (K):** las tarjetas de estadísticas de VenRuta en Métricas y Pagos de la
+  administración.
 - **Diseño VenRuta, ronda 2 (J):** «Viajes y pasajeros» muestra salidas, vendidos, apartados y libres del día en
   tarjetas de estadísticas.
 - **Diseño VenRuta, ronda 2 (I):** tarjetas de estadísticas de VenRuta en el inicio de cada organización
