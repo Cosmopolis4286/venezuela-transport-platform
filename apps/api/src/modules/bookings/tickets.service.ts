@@ -330,7 +330,7 @@ export class TicketsService {
               bookingId: reassigned.bookingId,
               organizationId: access.organization.id,
               tripId: reassigned.tripId,
-              attemptedBoardedAt: offlineTime(boarding.boardedAt, now),
+              attemptedBoardedAt: new Date(offlineTime(boarding.boardedAt, now)).toISOString(),
               ip: meta.ip,
             });
           }
