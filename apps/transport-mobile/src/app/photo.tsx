@@ -6,7 +6,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   Row,
   Screen,
   useApi,
@@ -66,7 +66,7 @@ export default function PhotoScreen() {
 
   return (
     <Screen>
-      <Heading>Mi foto</Heading>
+      <Hero title="Mi foto" />
       <Body muted>
         Tus pasajeros ven tu foto, tu nombre y la placa antes de subir: les da confianza. Tómatela
         de frente, con buena luz, sin lentes oscuros ni gorra. La revisa tu empresa (o VTP) antes de

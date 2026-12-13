@@ -4,7 +4,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   Row,
   Screen,
   Segmented,
@@ -150,7 +150,7 @@ export default function CashScreen() {
 
   return (
     <Screen>
-      <Heading>Ventas en efectivo</Heading>
+      <Hero title="Ventas en efectivo" />
       <Body muted>
         {name ? `${name} · ` : ''}Anota los pasajeros que te pagaron en efectivo. El monto es la
         tarifa publicada; no lleva cargo de la plataforma.
