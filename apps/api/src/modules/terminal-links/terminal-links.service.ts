@@ -1,13 +1,14 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { TerminalLink } from '@vtp/shared-types';
-import { and, desc, eq, or } from 'drizzle-orm';
+import { ORGANIZATION_ROLES, rolesWith, type TerminalLink } from '@vtp/shared-types';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { RequestMeta } from '../identity/sessions.service.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
-import { organizations } from '../organizations/organizations.schema.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { terminalLinks } from './terminal-links.schema.js';
 
 const name = (o: { tradeName: string | null; legalName: string }) => o.tradeName ?? o.legalName;
@@ -20,6 +21,7 @@ export class TerminalLinksService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -127,6 +129,7 @@ export class TerminalLinksService {
       ip: meta.ip,
       metadata: { terminalOrganizationId, lineOrganizationId: access.organization.id },
     });
+    this.notify(terminalOrganizationId, 'requested', name(access.organization));
   }
 
   /** The terminal accepts a pending request. */
@@ -168,6 +171,7 @@ export class TerminalLinksService {
         lineOrganizationId: link.lineOrganizationId,
       },
     });
+    this.notify(link.lineOrganizationId, 'accepted', name(access.organization));
   }
 
   /** Either side ends a pending (declines/withdraws) or active link. */
@@ -208,5 +212,39 @@ export class TerminalLinksService {
         wasStatus: link.status,
       },
     });
+    const byTerminal = access.organization.id === link.terminalOrganizationId;
+    const other = byTerminal ? link.lineOrganizationId : link.terminalOrganizationId;
+    const event =
+      link.status === 'pending' ? (byTerminal ? 'declined' : 'withdrawn') : ('ended' as const);
+    this.notify(other, event, name(access.organization));
+  }
+
+  /** Tells who runs `toOrganizationId` that the link with `fromName` changed (push and e-mail). */
+  private notify(
+    toOrganizationId: string,
+    event: 'requested' | 'accepted' | 'declined' | 'withdrawn' | 'ended',
+    fromName: string,
+  ): void {
+    const managers = [...new Set(['owner' as const, ...rolesWith('organization.manage')])].filter(
+      (role) => (ORGANIZATION_ROLES as readonly string[]).includes(role),
+    );
+    this.notifications.later(async () => ({
+      kind: 'terminal_link_changed',
+      userIds: (
+        await this.database.db
+          .select({ userId: memberships.userId })
+          .from(memberships)
+          .where(
+            and(
+              eq(memberships.organizationId, toOrganizationId),
+              inArray(memberships.role, managers),
+            ),
+          )
+      ).map((m) => m.userId),
+      app: 'transport',
+      email: true,
+      text: (m) => m.terminalLinkChanged(event, fromName),
+      reference: { key: 'organizationId', id: toOrganizationId },
+    }));
   }
 }
