@@ -27,6 +27,19 @@ const notFound = () =>
 
 const orgName = (o: { tradeName: string | null; legalName: string }) => o.tradeName ?? o.legalName;
 
+/**
+ * Whether a reader of `access`'s organization may read a code of `ownerOrganizationId` (ADR-090):
+ * always their own organization's; and an active terminal organization may read any
+ * organization's, because a terminal accredits the staff and vehicles of every line that
+ * operates there. Everyone else gets "not found", as if the code did not exist.
+ */
+export function mayRead(access: OrganizationAccess, ownerOrganizationId: string): boolean {
+  return (
+    access.organization.id === ownerOrganizationId ||
+    (access.organization.type === 'terminal' && access.organization.status === 'active')
+  );
+}
+
 type CredentialRow = typeof staffCredentials.$inferSelect;
 
 /**
@@ -249,14 +262,10 @@ export class CredentialsService {
       .from(staffCredentials)
       .innerJoin(organizations, eq(organizations.id, staffCredentials.organizationId))
       .innerJoin(users, eq(users.id, staffCredentials.userId))
-      .where(
-        and(
-          eq(staffCredentials.tokenHash, hash(token)),
-          eq(staffCredentials.organizationId, access.organization.id),
-        ),
-      );
-    if (!row) throw notFound();
+      .where(eq(staffCredentials.tokenHash, hash(token)));
+    if (!row || !mayRead(access, row.organization.id)) throw notFound();
     const { credential } = row;
+    const crossOrganization = row.organization.id !== access.organization.id;
     const [member] = await this.database.db
       .select({ role: memberships.role })
       .from(memberships)
@@ -290,13 +299,19 @@ export class CredentialsService {
       targetType: 'staff_credential',
       targetId: credential.id,
       ip: meta.ip,
-      metadata: { organizationId: access.organization.id, result },
+      metadata: {
+        organizationId: access.organization.id,
+        ownerOrganizationId: row.organization.id,
+        crossOrganization,
+        result,
+      },
     });
     return {
       result,
       fullName: `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim(),
       role: member?.role ?? 'driver',
       organizationName: orgName(row.organization),
+      crossOrganization,
       hasApprovedPhoto: Boolean(photo),
       issuedAt: credential.createdAt.toISOString(),
       expiresAt: credential.expiresAt.toISOString(),

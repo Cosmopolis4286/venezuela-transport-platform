@@ -64,13 +64,13 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
     const inspector = await register('inspector');
     await db.update(users).set({ platformRole: 'admin' }).where(eq(users.id, admin.user.id));
 
-    const makeOrg = async (who: { auth: string }, name: string) => {
+    const makeOrg = async (who: { auth: string }, name: string, type = 'bus_company') => {
       const { organization } = (
         await http()
           .post('/api/v1/organizations')
           .set('Authorization', who.auth)
           .send({
-            type: 'bus_company',
+            type,
             legalName: `${name} ${run}`,
             rif: `J-${randomInt(10_000_000, 99_999_999)}-3`,
           })
@@ -85,6 +85,8 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
     };
     const orgId = await makeOrg(owner, 'Línea Vehículos');
     const otherOrgId = await makeOrg(other, 'Otra Línea');
+    const terminal = await register('terminal');
+    const terminalId = await makeOrg(terminal, 'Terminal Central', 'terminal');
     await db.insert(memberships).values([
       { organizationId: orgId, userId: driver.user.id, role: 'driver' },
       { organizationId: orgId, userId: dispatcher.user.id, role: 'dispatcher' },
@@ -139,6 +141,20 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
     expect(JSON.stringify(seen.body)).not.toContain('RCV-98765');
     await verify(dispatcher, sticker.qr).expect(403);
     await verify(other, sticker.qr, `/api/v1/organizations/${otherOrgId}`).expect(404);
+    // --- A terminal (ADR-090) reads any organization's sticker, marked as from another one;
+    // an ordinary line never does, and a terminal cannot record inspections for others.
+    const viaTerminal = await verify(
+      terminal,
+      sticker.qr,
+      `/api/v1/organizations/${terminalId}`,
+    ).expect(200);
+    expect(viaTerminal.body).toMatchObject({ result: 'valid', crossOrganization: true });
+    expect(seen.body.crossOrganization).toBe(false);
+    await http()
+      .post(`/api/v1/organizations/${terminalId}/credentials/vehicles/inspections`)
+      .set('Authorization', terminal.auth)
+      .send({ qr: sticker.qr, outcome: 'passed' })
+      .expect(404);
     await verify(driver, 'VTPV1.' + 'b'.repeat(32)).expect(404);
     await verify(driver, `VTPS1.${'b'.repeat(32)}`).expect(404);
 

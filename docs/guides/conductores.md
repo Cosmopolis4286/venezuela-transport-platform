@@ -117,7 +117,8 @@ la revoque. Quien puede leer credenciales o vehículos (dueños, administradores
 vehículos, conductores) tiene **Escanear QR**: una sola cámara que reconoce si el código es de un
 **boleto**, de una **credencial del personal** o de la **pegatina de un vehículo** y lo manda a su propia
 verificación, con el permiso de cada una. Las credenciales y los vehículos solo se leen dentro de la misma
-organización, necesitan señal y cada lectura queda registrada; los boletos siguen validándose sin señal.
+organización (un **terminal** activo puede leer también los de otras líneas, y se marcan «De otra
+organización»), necesitan señal y cada lectura queda registrada; los boletos siguen validándose sin señal.
 Si tienes permiso de inspección, al leer la pegatina de un vehículo puedes **registrar una inspección**: resultado, qué
 encontraste y una nota. Es un registro (no bloquea el vehículo) y la próxima lectura muestra la última.
 **Validar boletos** sigue ahí para escribir el código a mano.
