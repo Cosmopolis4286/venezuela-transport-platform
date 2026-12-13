@@ -3,7 +3,7 @@ import { ApiError, userMessage } from '../api/errors';
 import { useAuth } from '../auth/auth-context';
 import { useI18n } from '../i18n/i18n-context';
 import { LegalLinks } from '../legal/legal-links';
-import { Banner, Body, Button, Field, Heading, Screen } from '../ui/components';
+import { Banner, Button, Field, Hero, Screen } from '../ui/components';
 import { Pressable, View } from 'react-native';
 import { useColors } from '../ui/theme';
 
@@ -45,8 +45,7 @@ export function RegisterScreen({ onSignIn }: { onSignIn: () => void }) {
 
   return (
     <Screen safeTop>
-      <Heading>{t.title}</Heading>
-      <Body muted>{t.intro}</Body>
+      <Hero title={t.title} subtitle={t.intro} />
       <Field
         label={t.firstName}
         value={form.firstName}

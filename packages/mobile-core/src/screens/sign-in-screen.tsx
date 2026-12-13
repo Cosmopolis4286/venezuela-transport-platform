@@ -4,7 +4,7 @@ import { userMessage } from '../api/errors';
 import { useAuth } from '../auth/auth-context';
 import { useI18n } from '../i18n/i18n-context';
 import { LegalLinks } from '../legal/legal-links';
-import { Banner, Body, Button, Field, Heading, Screen, Segmented } from '../ui/components';
+import { Banner, Body, Button, Field, Hero, Screen, Segmented } from '../ui/components';
 
 type Mode = 'code' | 'password' | 'reset' | 'accessCode';
 
@@ -43,8 +43,7 @@ export function SignInScreen({
 
   return (
     <Screen safeTop>
-      <Heading>{title}</Heading>
-      <Body muted>{subtitle}</Body>
+      <Hero title={title} subtitle={subtitle} />
       {notice ? <Banner tone="warning">{notice}</Banner> : null}
       {mode === 'reset' ? (
         <ResetPassword onBack={() => setMode('password')} />

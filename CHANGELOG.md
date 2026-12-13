@@ -22,6 +22,8 @@ pull request.
 - **Pantallas de la credencial del personal** (VTP Transportistas): «Mi credencial» (sacar, mostrar el QR, renovar, desactivar; el código se guarda cifrado solo en ese teléfono) y «Verificar credencial» para quien tiene `credentials.verify`; avisa si escanean un boleto o un código ajeno.
 - **Telegram, tercera parte** (migración `0077`): reservar y apartar asientos de bus desde el chat (se paga en la app), aceptar pedidos de terminal escribiendo el precio, e invitados sin cuenta con `/start` para pedir taxi o moto.
 - **Telegram, segunda parte** (migración `0076`): el bot y sus avisos en español, inglés y portugués; estrellas al terminar el viaje (nuevo aviso `taxi_completed`), «El pasajero no llegó» y «Devolver el viaje» para el conductor, «Mis boletos» y «Reservar puesto» (enlace a la app), y `pnpm telegram:webhook` para poner el webhook sin copiar el token.
+- **Diseño VenRuta, ronda 2 (S):** el inicio de sesión y el registro de las dos apps abren con el bloque navy de VenRuta,
+  y los montos de los métodos de pago van en verde azulado.
 - **Diseño VenRuta, ronda 2 (R):** el inicio de administración muestra las colas de revisión (solicitudes, documentos,
   fotos, organizaciones) como tarjetas de estadísticas, y los títulos del portal y de administración usan el
   estilo de VenRuta.
