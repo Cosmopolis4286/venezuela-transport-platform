@@ -14,6 +14,10 @@ pull request.
 ### Agregado
 
 - El personal de la plataforma (`admin`, `support`) puede leer QR de personal y vehículos de cualquier organización, con auditoría (ADR-092).
+- **Operaciones móviles, despacho** (app de transportistas): quien tiene permiso de despacho
+  (despachador, dueño, administrador) ve en el teléfono las «Salidas del día» de hoy y mañana y asigna
+  vehículo y conductor. Sin señal ve la última copia guardada, pero no asigna. Usa los endpoints de
+  despacho que ya existían; sin cambios en la API.
 
 - Portal: pestaña **Terminales** para pedir, aceptar, rechazar y terminar vínculos línea ↔ terminal (ADR-091).
 
