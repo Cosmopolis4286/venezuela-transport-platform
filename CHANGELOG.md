@@ -13,6 +13,12 @@ pull request.
 
 ### Agregado
 
+- **Confirmación reforzada en la app de transportistas** (seguridad, etapa 3): cancelar una salida con
+  asientos pagados pide la huella, la cara o el PIN del teléfono (siempre, aunque se haya desbloqueado
+  hace un momento), y la pantalla de Cobros la pide al entrar y de nuevo tras 5 minutos sin
+  confirmar. No se cierra la sesión: se vuelve a pedir la confirmación. Si el teléfono no tiene bloqueo
+  de pantalla, no se puede pedir y se deja pasar.
+
 - **Freno y aviso al cancelar o mover salidas** (seguridad, etapa 2, ADR-096): una cuenta puede cancelar
   o mover salidas hasta 5 veces en 10 minutos; la sexta recibe «demasiadas peticiones». Cuando se cancela
   una salida con reservas, los dueños y administradores (menos quien la canceló) reciben un aviso en la

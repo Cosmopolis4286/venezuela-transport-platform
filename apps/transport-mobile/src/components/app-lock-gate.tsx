@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native';
 import { shouldLock } from '@/lib/app-lock';
 import { askUnlock, phoneIsSecured, readLockEnabled } from '@/lib/app-lock-store';
+import { markUnlocked } from '@/lib/sensitive-access';
 
 /**
  * Covers the app with a lock screen when it opens and after a minute in the background, while the
@@ -23,7 +24,10 @@ export function AppLockGate({ children }: { children: ReactNode }) {
   const unlock = useCallback(async () => {
     setChecking(true);
     const ok = await askUnlock('Desbloquea VTP Transportistas');
-    if (ok) setLockedFor(null);
+    if (ok) {
+      markUnlocked();
+      setLockedFor(null);
+    }
     setChecking(false);
   }, []);
 
