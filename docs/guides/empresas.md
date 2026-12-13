@@ -70,6 +70,11 @@ En la página de la organización:
 
 ## 4. El día de la salida
 
+- **Pegatina QR del vehículo**: en **Vehículos**, junto a cada placa (si manejas la flota), toca **Pegatina QR**
+  y luego **Imprimir pegatina**; pégala en el parabrisas o la puerta. Conductores e inspectores la escanean con
+  VTP Transportistas y ven si el vehículo está en regla. No lleva la placa ni los papeles y no da permisos.
+  Si se pierde o la copian, toca **Reemplazar pegatina**: la anterior deja de valer (se lee como «Pegatina
+  anulada»).
 - **Vehículos**: registra placas y el mapa de puestos de cada unidad, y en **Documentos** el
   certificado de circulación, la póliza RCV y el permiso de transporte con su vencimiento. Se
   marcan **por vencer** (30 días o menos) y **vencidos**, y el despacho los avisa al elegir el
