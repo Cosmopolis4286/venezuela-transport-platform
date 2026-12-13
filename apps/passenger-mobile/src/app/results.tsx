@@ -4,7 +4,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   Row,
   Screen,
   Segmented,
@@ -63,12 +63,10 @@ export default function Results() {
         />
       }
     >
-      <Heading>
-        {from.city} → {to.city}
-      </Heading>
-      <Body muted>
-        {longDate(date, locale)} · {t.results.venezuelanTime}
-      </Body>
+      <Hero
+        title={`${from.city} → ${to.city}`}
+        subtitle={`${longDate(date, locale)} · ${t.results.venezuelanTime}`}
+      />
       {departures.error ? (
         <Banner tone="error">
           {departures.error.code === 'VALIDATION_FAILED'
@@ -143,7 +141,7 @@ function DepartureCard({ departure }: { departure: Departure }) {
       <Body muted>
         {departure.from.name} → {departure.to.name}
       </Body>
-      <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>
+      <Text style={{ color: colors.primary, fontSize: 22, fontWeight: '700' }}>
         {departure.fare
           ? formatMoney(departure.fare.amount, departure.fare.currency, locale)
           : t.results.priceAtCounter}
@@ -170,7 +168,6 @@ function DepartureCard({ departure }: { departure: Departure }) {
       ) : null}
       {departure.fare && departure.seatsAvailable > 0 ? (
         <Button
-          variant="secondary"
           title={departure.headwayMinutes ? t.results.buyTickets : t.results.chooseSeats}
           onPress={() =>
             router.push({
