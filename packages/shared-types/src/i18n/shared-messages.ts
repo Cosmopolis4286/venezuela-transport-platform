@@ -260,6 +260,8 @@ const es: SharedMessages = {
       'Para esto necesitas crear tu cuenta (correo y contraseña). Tus viajes se conservan.',
     ACCOUNT_BLOCKED: 'Esta cuenta está bloqueada. Si crees que es un error, escribe a soporte.',
     TELEGRAM_DISABLED: 'Telegram todavía no está disponible.',
+    IDENTITY_NOT_APPROVED_FOR_CREDENTIAL:
+      'Tu verificación de identidad aún no está aprobada, así que no puedes sacar la credencial.',
     ACCOUNT_NOT_BLOCKABLE:
       'Esta cuenta no se puede bloquear: es del personal, es la tuya o ya no existe.',
     NOT_A_GUEST: 'Esta cuenta ya está registrada.',
@@ -496,6 +498,8 @@ const en: SharedMessages = {
       'For this you need to create your account (e-mail and password). Your trips are kept.',
     ACCOUNT_BLOCKED: 'This account is blocked. If you think it is a mistake, write to support.',
     TELEGRAM_DISABLED: 'Telegram is not available yet.',
+    IDENTITY_NOT_APPROVED_FOR_CREDENTIAL:
+      'Your identity check is not approved yet, so you cannot get the credential.',
     ACCOUNT_NOT_BLOCKABLE:
       'This account cannot be blocked: it belongs to staff, it is yours, or it no longer exists.',
     NOT_A_GUEST: 'This account is already registered.',
@@ -734,6 +738,8 @@ const ptBR: SharedMessages = {
       'Esta conta não pode ser bloqueada: é da equipe, é a sua ou já não existe.',
     NOT_A_GUEST: 'Esta conta já está registrada.',
     TELEGRAM_DISABLED: 'O Telegram ainda não está disponível.',
+    IDENTITY_NOT_APPROVED_FOR_CREDENTIAL:
+      'Sua verificação de identidade ainda não foi aprovada, então você não pode obter a credencial.',
   },
 };
 

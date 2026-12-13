@@ -1,0 +1,112 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type {
+  IssuedStaffCredential,
+  StaffCredential,
+  StaffCredentialVerification,
+} from '@vtp/shared-types';
+import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
+import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import {
+  CurrentOrganization,
+  RequireOrganizationAccess,
+  type OrganizationAccess,
+} from '../organizations/organization-access.js';
+import {
+  IssueStaffCredentialDto,
+  RevokeStaffCredentialDto,
+  VerifyStaffCredentialDto,
+} from './credentials.dto.js';
+import { CredentialsService } from './credentials.service.js';
+
+/** The caller's own staff credential (ADR-087). */
+@ApiTags('credentials')
+@ApiBearerAuth()
+@Controller({ path: 'me/credentials/staff', version: '1' })
+export class MyCredentialsController {
+  constructor(private readonly credentials: CredentialsService) {}
+
+  @Get()
+  mine(@CurrentAuth() auth: Authenticated): Promise<StaffCredential[]> {
+    return this.credentials.mine(auth.user.id);
+  }
+
+  /** Issues or renews (the previous one stops working). The QR is shown only in this answer. */
+  @Post()
+  issue(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: IssueStaffCredentialDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<IssuedStaffCredential> {
+    return this.credentials.issue(auth.user.id, body.organizationId, meta);
+  }
+
+  /** Lost phone: stops this credential at once. */
+  @Post(':credentialId/revoke')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revoke(
+    @CurrentAuth() auth: Authenticated,
+    @Param('credentialId', ParseUUIDPipe) credentialId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.credentials.revoke(
+      credentialId,
+      { userId: auth.user.id, own: true },
+      undefined,
+      meta,
+    );
+  }
+}
+
+/** Reading and managing the organization's staff credentials. Separate from the ticket routes. */
+@ApiTags('credentials')
+@ApiBearerAuth()
+@Controller({ path: 'organizations/:organizationId/credentials/staff', version: '1' })
+export class OrganizationCredentialsController {
+  constructor(private readonly credentials: CredentialsService) {}
+
+  @Post('verify')
+  @HttpCode(HttpStatus.OK)
+  @RequireOrganizationAccess('credentials.verify')
+  verify(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: VerifyStaffCredentialDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<StaffCredentialVerification> {
+    return this.credentials.verify(access, body.qr, auth.user.id, meta);
+  }
+
+  @Get()
+  @RequireOrganizationAccess('members.manage')
+  list(@CurrentOrganization() access: OrganizationAccess) {
+    return this.credentials.ofOrganization(access.organization.id);
+  }
+
+  @Post(':credentialId/revoke')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequireOrganizationAccess('members.manage')
+  revoke(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @Param('credentialId', ParseUUIDPipe) credentialId: string,
+    @Body() body: RevokeStaffCredentialDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.credentials.revoke(
+      credentialId,
+      { userId: auth.user.id, organizationId: access.organization.id, own: false },
+      body.reason,
+      meta,
+    );
+  }
+}
