@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { AuthResponse, OfflineBoardingIncident } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { auditEvents } from '../src/modules/audit/audit.schema.js';
+import { offlineIncidentReviews } from '../src/modules/bookings/offline-incidents.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -130,5 +131,34 @@ describe.runIf(expectDatabase)('Offline boarding incidents (e2e)', () => {
     });
     const [original] = await db.select().from(auditEvents).where(eq(auditEvents.id, newer.id));
     expect(original?.metadata).toEqual(newer.metadata);
+
+    // Concurrent administrative requests must yield exactly one accepted decision.
+    const concurrentIncident = await report(new Date(Date.now() + 1000));
+    const concurrentResults = await Promise.all([
+      review(concurrentIncident.id, {
+        decision: 'accepted_as_reported',
+        notes: 'Evidencia confirmada',
+      }).then((response) => response.status),
+      review(concurrentIncident.id, {
+        decision: 'not_accepted',
+        notes: 'Evidencia insuficiente',
+      }).then((response) => response.status),
+    ]);
+    expect(concurrentResults.sort((a, b) => a - b)).toEqual([200, 409]);
+    const claims = await db
+      .select()
+      .from(offlineIncidentReviews)
+      .where(eq(offlineIncidentReviews.incidentId, concurrentIncident.id));
+    const concurrentDecisions = await db
+      .select()
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.action, 'ticket.offline_reassignment_reviewed'),
+          eq(auditEvents.targetId, concurrentIncident.id),
+        ),
+      );
+    expect(claims).toHaveLength(1);
+    expect(concurrentDecisions).toHaveLength(1);
   });
 });
