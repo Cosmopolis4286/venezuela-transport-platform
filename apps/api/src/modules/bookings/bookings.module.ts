@@ -6,6 +6,7 @@ import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { TripPacksModule } from '../trip-packs/trip-packs.module.js';
 import {
   AdminBookingsController,
+  AdminOfflineBoardingIncidentsController,
   BookingsController,
   OrganizationTicketsController,
   OrganizationProblemReportsController,
@@ -24,6 +25,7 @@ import { TripsService } from './trips.service.js';
     OrganizationTripsController,
     OrganizationTicketsController,
     AdminBookingsController,
+    AdminOfflineBoardingIncidentsController,
     OrganizationProblemReportsController,
   ],
   providers: [TripsService, BookingsService, TicketsService, ProblemReportsService],
