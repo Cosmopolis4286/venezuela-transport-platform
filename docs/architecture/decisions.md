@@ -1945,7 +1945,10 @@ partes puede **terminarlo**. Estados: `pending`, `active`, `ended`.
 - Las rutas están en `organizations/:id/terminal-links` y exigen `organization.manage`. Se audita cada paso.
 - Terminar el vínculo cierra la lectura de inmediato (404).
 
-**Compromisos.** Sin pantalla en el portal todavía (se maneja por API); sin vencimiento automático del vínculo.
+- **Avisos** (`terminal_link_changed`, migración `0084`): quien administra la otra organización recibe push y correo cuando
+  se pide, se acepta, se rechaza, se retira o se termina el vínculo.
+
+**Compromisos.** Sin vencimiento automático del vínculo.
 
 ## ADR-092: Lectura de QR por el personal de la plataforma
 

@@ -18,6 +18,14 @@ pull request.
   una salida con reservas, los dueños y administradores (menos quien la canceló) reciben un aviso en la
   app y por correo con la ruta, la hora, las reservas afectadas y el motivo.
 
+- **Bloqueo de la app de transportistas** (seguridad, etapa 1): al abrir la app y tras un minuto en
+  segundo plano pide la huella, la cara o el PIN del teléfono (`expo-local-authentication`). Si el
+  teléfono no tiene bloqueo de pantalla no se bloquea, para no dejar a nadie afuera. Se apaga desde
+  «Seguridad» en el inicio, y apagarlo pide la huella o el PIN. La sesión y los datos guardados no
+  cambian.
+
+- Avisos (push y correo) a quien administra la otra organización cuando se pide, acepta, rechaza, retira o termina un vínculo línea ↔ terminal (ADR-091).
+
 - Emergencia sin señal: las apps reintentan el aviso a VTP durante 20 minutos y dicen qué hacer mientras tanto (ADR-095).
 - Cada zona puede fijar el tiempo de apartado (5–60 minutos) desde la administración; vacío usa `BOOKING_HOLD_MINUTES` (ADR-094).
 - **Operaciones móviles, etapa 4: cobros** (app de transportistas): «Cobros de la línea» muestra, solo

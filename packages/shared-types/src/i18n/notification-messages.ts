@@ -60,6 +60,11 @@ export interface NotificationMessages {
   ) => NotificationText;
   /** To an approved applicant, when the organization they chose takes them or not. */
   applicationDecided: (organization: string, accepted: boolean) => NotificationText;
+  /** To who runs the other organization when a line↔terminal link changes (ADR-091). */
+  terminalLinkChanged: (
+    event: 'requested' | 'accepted' | 'declined' | 'withdrawn' | 'ended',
+    organization: string,
+  ) => NotificationText;
   /** To the invited e-mail (or the person who already has it verified). */
   invitationReceived: (organization: string) => NotificationText;
   /** (manual payments) Staff did not find the money the payer reported. */
@@ -287,6 +292,31 @@ const es: NotificationMessages = {
           title: 'La empresa no te sumó',
           body: `${organization} no aceptó tu solicitud esta vez.`,
         },
+  terminalLinkChanged: (event, organization) => {
+    const texts = {
+      requested: {
+        title: `${organization} pide vincularse a tu terminal`,
+        body: `${organization} quiere operar en tu terminal y que puedas leer los QR de su personal y sus vehículos. Entra al portal, pestaña Terminales, para aceptar o rechazar.`,
+      },
+      accepted: {
+        title: `${organization} aceptó tu solicitud`,
+        body: `${organization} aceptó vincularse con tu línea: ya puede leer los QR de tu personal y tus vehículos.`,
+      },
+      declined: {
+        title: `${organization} no aceptó tu solicitud`,
+        body: `${organization} rechazó el vínculo con tu línea. Puedes escribirles y volver a pedirlo.`,
+      },
+      withdrawn: {
+        title: `${organization} retiró su solicitud`,
+        body: `${organization} canceló su solicitud de vínculo con tu terminal.`,
+      },
+      ended: {
+        title: `${organization} terminó el vínculo`,
+        body: `El vínculo con ${organization} terminó: ya no se pueden leer los QR de la otra organización.`,
+      },
+    };
+    return texts[event];
+  },
   invitationReceived: (organization) => ({
     title: `${organization} te invitó a VTP`,
     body: `${organization} te invitó a su equipo. Entra en VTP con este correo o teléfono para aceptar la invitación; vence en 7 días.`,
@@ -526,6 +556,31 @@ const en: NotificationMessages = {
           title: 'The company did not add you',
           body: `${organization} did not accept your application this time.`,
         },
+  terminalLinkChanged: (event, organization) => {
+    const texts = {
+      requested: {
+        title: `${organization} asks to link to your terminal`,
+        body: `${organization} wants to operate at your terminal and let you read the QR codes of its staff and vehicles. Open the portal, Terminals tab, to accept or decline.`,
+      },
+      accepted: {
+        title: `${organization} accepted your request`,
+        body: `${organization} accepted the link with your line: it can now read the QR codes of your staff and vehicles.`,
+      },
+      declined: {
+        title: `${organization} declined your request`,
+        body: `${organization} declined the link with your line. You can contact them and ask again.`,
+      },
+      withdrawn: {
+        title: `${organization} withdrew its request`,
+        body: `${organization} cancelled its request to link to your terminal.`,
+      },
+      ended: {
+        title: `${organization} ended the link`,
+        body: `The link with ${organization} ended: the other organization's QR codes can no longer be read.`,
+      },
+    };
+    return texts[event];
+  },
   invitationReceived: (organization) => ({
     title: `${organization} invited you to VTP`,
     body: `${organization} invited you to its team. Sign in to VTP with this e-mail or phone to accept; the invitation expires in 7 days.`,
@@ -762,6 +817,31 @@ const ptBR: NotificationMessages = {
           title: 'A empresa não adicionou você',
           body: `${organization} não aceitou sua solicitação desta vez.`,
         },
+  terminalLinkChanged: (event, organization) => {
+    const texts = {
+      requested: {
+        title: `${organization} pede vínculo com seu terminal`,
+        body: `${organization} quer operar no seu terminal e permitir que você leia os QR da sua equipe e dos seus veículos. Abra o portal, aba Terminais, para aceitar ou recusar.`,
+      },
+      accepted: {
+        title: `${organization} aceitou sua solicitação`,
+        body: `${organization} aceitou o vínculo com sua linha: agora pode ler os QR da sua equipe e dos seus veículos.`,
+      },
+      declined: {
+        title: `${organization} recusou sua solicitação`,
+        body: `${organization} recusou o vínculo com sua linha. Você pode falar com eles e pedir de novo.`,
+      },
+      withdrawn: {
+        title: `${organization} retirou a solicitação`,
+        body: `${organization} cancelou o pedido de vínculo com seu terminal.`,
+      },
+      ended: {
+        title: `${organization} encerrou o vínculo`,
+        body: `O vínculo com ${organization} foi encerrado: os QR da outra organização não podem mais ser lidos.`,
+      },
+    };
+    return texts[event];
+  },
   invitationReceived: (organization) => ({
     title: `${organization} convidou você para o VTP`,
     body: `${organization} convidou você para a equipe. Entre no VTP com este e-mail ou telefone para aceitar; o convite vence em 7 dias.`,
