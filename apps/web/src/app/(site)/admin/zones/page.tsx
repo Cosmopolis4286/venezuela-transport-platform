@@ -90,7 +90,8 @@ export default async function ZonesPage() {
                   </div>
                   <CardDescription>
                     {zone.stopCount ?? 0} paradas · moneda {zone.defaultCurrency} · comisión{' '}
-                    {zone.commissionRate ? `${zone.commissionRate} %` : 'de la plataforma'}
+                    {zone.commissionRate ? `${zone.commissionRate} %` : 'de la plataforma'} ·
+                    apartado {zone.holdMinutes ? `${zone.holdMinutes} min` : 'de la plataforma'}
                     {zone.radiusKm ? ` · radio ${zone.radiusKm} km` : ' · sin área'}
                   </CardDescription>
                 </div>
@@ -164,6 +165,18 @@ function ZoneFields({ zone }: { zone?: OperatingZone }) {
           name="commissionRate"
           inputMode="decimal"
           defaultValue={zone?.commissionRate ?? ''}
+        />
+      </Field>
+      <Field
+        label="Tiempo de apartado (min)"
+        htmlFor={id('holdMinutes')}
+        hint="5–60. Vacío: el de la plataforma. Es lo que tiene el pasajero para pagar."
+      >
+        <Input
+          id={id('holdMinutes')}
+          name="holdMinutes"
+          inputMode="numeric"
+          defaultValue={zone?.holdMinutes ?? ''}
         />
       </Field>
       <div className="grid grid-cols-3 gap-2 sm:col-span-2">

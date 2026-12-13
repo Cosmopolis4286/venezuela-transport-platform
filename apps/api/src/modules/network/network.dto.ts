@@ -2,6 +2,8 @@ import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs
 import {
   CURRENCIES,
   MAX_HEADWAY_MINUTES,
+  MAX_HOLD_MINUTES,
+  MIN_HOLD_MINUTES,
   MIN_HEADWAY_MINUTES,
   ROUTE_STATUSES,
   SERVICE_CLASSES,
@@ -360,6 +362,13 @@ export class OperatingZoneDto implements OperatingZoneInput {
     message: 'commissionRate must be a percentage between 0 and 100 with up to 2 decimals',
   })
   commissionRate?: string | null;
+
+  @ApiPropertyOptional({ example: 30, nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(MIN_HOLD_MINUTES)
+  @Max(MAX_HOLD_MINUTES)
+  holdMinutes?: number | null;
 
   @ApiPropertyOptional({ example: 8.29, nullable: true })
   @IsOptional()

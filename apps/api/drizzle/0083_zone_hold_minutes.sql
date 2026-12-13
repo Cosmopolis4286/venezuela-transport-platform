@@ -1,0 +1,2 @@
+ALTER TABLE "operating_zones" ADD COLUMN "hold_minutes" integer;--> statement-breakpoint
+ALTER TABLE "operating_zones" ADD CONSTRAINT "operating_zones_hold_minutes" CHECK ("operating_zones"."hold_minutes" is null or "operating_zones"."hold_minutes" between 5 and 60);

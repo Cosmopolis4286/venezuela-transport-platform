@@ -56,6 +56,8 @@ export const operatingZones = pgTable(
     /** Centre of the area (WGS 84) and its radius: new stops inside are assigned to the zone. */
     center: geometry({ type: 'point', mode: 'xy', srid: 4326 }),
     radiusKm: integer(),
+    /** Minutes a held seat waits for payment in this zone (ADR-094); null uses the platform default. */
+    holdMinutes: integer(),
     ...timestamps,
   },
   (t) => [
@@ -64,6 +66,10 @@ export const operatingZones = pgTable(
     check(
       'operating_zones_commission_range',
       sql`${t.commissionRate} is null or (${t.commissionRate} >= 0 and ${t.commissionRate} <= 100)`,
+    ),
+    check(
+      'operating_zones_hold_minutes',
+      sql`${t.holdMinutes} is null or ${t.holdMinutes} between 5 and 60`,
     ),
     check(
       'operating_zones_area',

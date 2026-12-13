@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- Cada zona puede fijar el tiempo de apartado (5–60 minutos) desde la administración; vacío usa `BOOKING_HOLD_MINUTES` (ADR-094).
+
 - **Operaciones móviles, etapa 3: supervisión** (app de transportistas): «Supervisión de hoy» muestra,
   solo para leer, las salidas del día con su ocupación, quién conduce y cuántos pasajeros abordaron,
   los boletos con problema (usados dos veces o de reservas canceladas) y los reclamos abiertos. Lo ven
