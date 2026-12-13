@@ -365,7 +365,7 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
         .where(
           and(
             eq(offlineIncidentReports.actorUserId, maria.user.id),
-            eq(offlineIncidentReports.passengerId, ana),
+            eq(offlineIncidentReports.passengerId, ana!),
             eq(offlineIncidentReports.assignedDriverUserId, jose.user.id),
           ),
         );
