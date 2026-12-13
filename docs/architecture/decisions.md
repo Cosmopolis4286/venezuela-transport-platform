@@ -2043,3 +2043,21 @@ cobertura del teléfono, no de VTP.
 
 **Compromisos.** Una tasa escrita a mano sigue protegida (solo se reemplaza a pedido). No hay validación de saltos
 absurdos entre tasas consecutivas. Las tasas por operador (USDT, BRL) siguen sin historial.
+
+## ADR-098 — Historial de cambios de tasas, cuentas, tarifas oficiales y zonas
+
+**Contexto.** Varias tablas guardan solo el valor vigente: las tasas por operador y de la plataforma, las cuentas de
+cobro, las tarifas oficiales, la tasa del BCV (una fila por fecha) y los ajustes de las zonas. Al editar se pierde el
+valor anterior y no se sabe quién cambió qué, algo que importa con dinero.
+
+**Decisión.** Una tabla genérica de solo inserción, `change_history` (entidad, clave, etiqueta, empresa, valor anterior
+y nuevo en JSON, quién, cuándo). `recordChanges(db|tx, …)` se llama dentro de la misma transacción del cambio y omite
+lo que no cambió; `listChanges` lo lee con nombres de empresa y usuario. Entidades: `exchange_rate`,
+`platform_exchange_rate`, `payment_account`, `official_fare`, `bcv_rate` (tarea y manual), `zone`.
+
+- `GET /admin/change-history?entity&organizationId&before&limit` (`finance.manage`).
+- `GET /organizations/:id/change-history` (`routes.manage`): solo tasas y cuentas de esa empresa.
+- Si se borra el usuario, `changed_by_user_id` queda en nulo; si se borra la empresa, se borran sus filas.
+
+**Compromisos.** No hay pantalla web todavía (solo API). Los valores de cuentas de cobro se guardan tal cual (datos de
+cobro de la empresa, no de personas). Los cambios anteriores a esta versión no tienen historial.

@@ -14,6 +14,7 @@ import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { recordChanges } from '../history/history.js';
 import { BcvRatesService } from '../bcv-rates/bcv-rates.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -121,6 +122,16 @@ export class OfficialFaresService {
       updatedByUserId: actor.user.id,
       updatedAt: new Date(),
     };
+    const [previous] = await this.database.db
+      .select()
+      .from(officialFares)
+      .where(
+        and(
+          eq(officialFares.stopAId, first),
+          eq(officialFares.stopBId, second),
+          eq(officialFares.mode, input.mode),
+        ),
+      );
     const [row] = await this.database.db
       .insert(officialFares)
       .values({ stopAId: first, stopBId: second, mode: input.mode, ...values })
@@ -129,6 +140,18 @@ export class OfficialFaresService {
         set: values,
       })
       .returning();
+    await recordChanges(this.database.db, {
+      entity: 'official_fare',
+      userId: actor.user.id,
+      changes: [
+        {
+          key: `${first}|${second}|${input.mode}`,
+          label: await this.stretchLabel(first, second, input.mode),
+          from: previous ? { amount: previous.amount, note: previous.note } : null,
+          to: { amount: row!.amount, note: row!.note },
+        },
+      ],
+    });
     await this.audit.record({
       action: 'official_fare.set',
       actorUserId: actor.user.id,
@@ -144,8 +167,20 @@ export class OfficialFaresService {
     const [row] = await this.database.db
       .delete(officialFares)
       .where(eq(officialFares.id, id))
-      .returning({ id: officialFares.id });
+      .returning();
     if (!row) throw notFound();
+    await recordChanges(this.database.db, {
+      entity: 'official_fare',
+      userId: actor.user.id,
+      changes: [
+        {
+          key: `${row.stopAId}|${row.stopBId}|${row.mode}`,
+          label: await this.stretchLabel(row.stopAId, row.stopBId, row.mode),
+          from: { amount: row.amount, note: row.note },
+          to: null,
+        },
+      ],
+    });
     await this.audit.record({
       action: 'official_fare.removed',
       actorUserId: actor.user.id,
@@ -153,6 +188,11 @@ export class OfficialFaresService {
       targetId: id,
       ip: meta.ip,
     });
+  }
+
+  private async stretchLabel(a: string, b: string, mode: string): Promise<string> {
+    const names = await this.stops.summaries([a, b]);
+    return `${names.get(a)?.name ?? '?'} – ${names.get(b)?.name ?? '?'} (${mode})`;
   }
 
   /** Active routes whose fare for an official stretch is above it, for platform staff. */

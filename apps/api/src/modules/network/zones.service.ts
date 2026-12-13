@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { OperatingZone, OperatingZoneInput } from '@vtp/shared-types';
 import { asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { recordChanges } from '../history/history.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -83,6 +84,7 @@ export class ZonesService {
       .where(eq(operatingZones.id, zoneId));
     if (!current) throw new ApiException('NOT_FOUND', 'Zone not found', HttpStatus.NOT_FOUND);
     const merged: OperatingZoneInput = { ...toZone(current), ...input };
+    const before = toZone(current);
     const row = await this.write(() =>
       this.database.db
         .update(operatingZones)
@@ -95,6 +97,19 @@ export class ZonesService {
         .where(eq(operatingZones.id, zoneId))
         .returning(),
     );
+    const after = toZone(row);
+    await recordChanges(this.database.db, {
+      entity: 'zone',
+      userId: actor.user.id,
+      changes: (['status', 'defaultCurrency', 'commissionRate', 'holdMinutes'] as const).map(
+        (field) => ({
+          key: `${row.id}|${field}`,
+          label: `${row.name}: ${field}`,
+          from: before[field],
+          to: after[field],
+        }),
+      ),
+    });
     await this.record('zone.updated', zoneId, actor, meta, {
       fields: Object.keys(input),
       status: row.status,
