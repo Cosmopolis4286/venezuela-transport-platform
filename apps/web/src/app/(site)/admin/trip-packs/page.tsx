@@ -57,7 +57,7 @@ export default async function TripPacksPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Revisiones pendientes
         </Link>
-        <h1 className="text-2xl font-semibold">Paquetes de viajes</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Paquetes de viajes</h1>
         <p className="text-sm text-muted-foreground">
           Viajes de un tramo de una zona, en un tipo de vehículo, que la plataforma vende por
           adelantado. Sirven en los dos sentidos, vencen y no se devuelven. Cada viaje usado le paga

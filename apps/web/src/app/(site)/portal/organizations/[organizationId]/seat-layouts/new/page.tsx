@@ -32,7 +32,7 @@ async function NewSeatLayout({ params }: { params: Promise<{ organizationId: str
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-semibold">Nuevo mapa de puestos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Nuevo mapa de puestos</h1>
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">

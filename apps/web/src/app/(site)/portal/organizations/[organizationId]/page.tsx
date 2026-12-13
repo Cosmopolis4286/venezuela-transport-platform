@@ -78,7 +78,7 @@ async function Organization({
           ← Mis organizaciones
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">
+          <h1 className="text-2xl font-bold tracking-tight">
             {organization.tradeName ?? organization.legalName}
           </h1>
           <Badge variant={statusVariant(organization.status)}>

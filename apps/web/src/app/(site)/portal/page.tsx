@@ -18,7 +18,7 @@ export default function PortalHomePage() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Mis organizaciones</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Mis organizaciones</h1>
         <Button asChild>
           <Link href="/portal/organizations/new">Registrar organización</Link>
         </Button>

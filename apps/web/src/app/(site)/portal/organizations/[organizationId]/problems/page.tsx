@@ -54,7 +54,7 @@ async function Problems({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-semibold">Problemas reportados</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Problemas reportados</h1>
         <p className="text-sm text-muted-foreground">
           Lo que los pasajeros cuentan de sus viajes: cobros de más, rutas incompletas, salidas que
           no ocurrieron. Tu respuesta la ven en su reserva. VTP cuenta cuántos tiene cada empresa.

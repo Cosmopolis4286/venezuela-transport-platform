@@ -37,7 +37,7 @@ export default async function IndependentsPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Conductores independientes</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Conductores independientes</h1>
         <p className="text-sm text-muted-foreground">
           Los taxistas y mototaxistas que trabajan por su cuenta «conducen con VTP», como en las
           apps de viajes: en la app de transportistas eligen carro o moto, envían su KYC con su

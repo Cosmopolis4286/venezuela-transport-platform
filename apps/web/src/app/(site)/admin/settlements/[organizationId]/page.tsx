@@ -71,7 +71,7 @@ async function OrganizationSettlementView({
         <Link href="/admin/settlements" className="text-sm text-muted-foreground hover:underline">
           ← Liquidaciones
         </Link>
-        <h1 className="text-2xl font-semibold">{settlement.organization.name}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{settlement.organization.name}</h1>
         <p className="text-sm text-muted-foreground">
           {ORGANIZATION_TYPE_LABELS[settlement.organization.type]} · liquidación
         </p>

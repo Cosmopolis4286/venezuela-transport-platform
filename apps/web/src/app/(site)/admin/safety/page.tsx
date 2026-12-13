@@ -35,7 +35,7 @@ async function Safety() {
   return (
     <>
       <AutoRefresh seconds={20} />
-      <h1 className="text-2xl font-semibold">Emergencias</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Emergencias</h1>
       <p className="text-sm text-muted-foreground">
         Alertas del botón de Emergencia de pasajeros y conductores. Llama primero a quien la envió;
         si hay riesgo, al {EMERGENCY_PHONE} con la placa y la ubicación. Al terminar, escribe qué

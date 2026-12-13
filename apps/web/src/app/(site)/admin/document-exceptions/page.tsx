@@ -29,7 +29,7 @@ export default async function DocumentExceptionsPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Excepciones de documentos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Excepciones de documentos</h1>
         <p className="text-sm text-muted-foreground">
           Decide qué documentos obligatorios el equipo puede dispensar por un tiempo limitado a un
           conductor que lo tiene en trámite. La cédula y la licencia nunca se dispensan. Cada

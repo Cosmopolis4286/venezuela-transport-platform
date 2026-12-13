@@ -46,7 +46,7 @@ async function Books({
         <Link href="/admin/fiscal" className="text-sm text-muted-foreground hover:underline">
           ← Facturación
         </Link>
-        <h1 className="text-2xl font-semibold">Libros de ventas y compras</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Libros de ventas y compras</h1>
         <p className="text-sm text-muted-foreground">
           Montos en bolívares. El libro de ventas lista los documentos emitidos en el mes; las notas
           de crédito restan y los anulados quedan con monto cero. Descarga el CSV para tu contador y

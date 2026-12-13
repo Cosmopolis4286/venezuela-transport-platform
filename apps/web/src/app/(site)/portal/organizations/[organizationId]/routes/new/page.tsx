@@ -33,7 +33,7 @@ async function NewRoute({ params }: { params: Promise<{ organizationId: string }
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-semibold">Nueva ruta</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Nueva ruta</h1>
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">

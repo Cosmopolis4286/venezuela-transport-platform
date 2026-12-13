@@ -11,7 +11,7 @@ export default async function AdminRefundsPage() {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Reembolsos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Reembolsos</h1>
         <p className="text-sm text-muted-foreground">
           Dinero que llegó y no pudo confirmar una reserva: llegó tarde, de menos, en otra moneda o
           para un pago anulado. Devuélvelo por el mismo medio y registra la referencia.

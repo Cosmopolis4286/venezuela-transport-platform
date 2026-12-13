@@ -11,6 +11,7 @@ import {
   type ProviderApplication,
 } from '@vtp/shared-types';
 import Link from 'next/link';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { DriverPhotoQueue } from '@/components/portal/driver-photo-queue';
 import { Badge } from '@/components/ui/badge';
@@ -41,7 +42,25 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
   ]);
   return (
     <>
-      <h1 className="text-2xl font-semibold">Revisiones pendientes</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Revisiones pendientes</h1>
+      <PortalStats>
+        {[
+          ['Solicitudes KYC', applications],
+          ['Documentos renovados', renewals],
+          ['Fotos de conductores', photos],
+          ['Organizaciones', organizations],
+        ].map(([label, list]) =>
+          list ? (
+            <PortalStat
+              key={label as string}
+              label={label as string}
+              value={(list as unknown[]).length}
+              note={(list as unknown[]).length ? 'Por revisar' : 'Al día'}
+              tone={(list as unknown[]).length ? 'warning' : 'default'}
+            />
+          ) : null,
+        )}
+      </PortalStats>
       {denied ? (
         <p role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-sm">
           Tu rol ({PLATFORM_ROLE_LABELS[user.platformRole!]}) no permite abrir esa sección.

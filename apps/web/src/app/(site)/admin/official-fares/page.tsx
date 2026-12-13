@@ -54,7 +54,7 @@ export default async function OfficialFaresPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Revisiones pendientes
         </Link>
-        <h1 className="text-2xl font-semibold">Tarifas oficiales</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Tarifas oficiales</h1>
         <p className="text-sm text-muted-foreground">
           La tarifa que fija la alcaldía para cada tramo, en dólares y por tipo de vehículo. Sirve
           en los dos sentidos. El pasajero la ve junto al precio de cada línea y se marca a la que

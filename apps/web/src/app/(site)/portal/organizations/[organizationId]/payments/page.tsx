@@ -63,7 +63,7 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-semibold">Cobros</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Cobros</h1>
         <p className="text-sm text-muted-foreground">
           {collects
             ? `Tu empresa recibe los pagos de los pasajeros en sus propias cuentas. Verifica cada pago informado (los puestos esperan hasta ${PAYMENT_REVIEW_HOLD_HOURS} horas), devuelve los reembolsos y págale a la plataforma su comisión (ver Liquidaciones).`

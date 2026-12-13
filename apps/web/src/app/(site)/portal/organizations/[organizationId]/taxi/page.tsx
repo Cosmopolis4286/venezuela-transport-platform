@@ -104,7 +104,7 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-semibold">{taxiLine ? 'Taxis' : 'Mototaxis'}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{taxiLine ? 'Taxis' : 'Mototaxis'}</h1>
         <p className="text-sm text-muted-foreground">
           {taxiLine
             ? 'Los pasajeros piden un taxi desde o hacia un terminal, o entre dos paradas de una zona. La primera línea que toma la solicitud se queda con el viaje; el pasajero le paga al conductor.'

@@ -51,7 +51,7 @@ async function Application({ params }: { params: Promise<{ applicationId: string
           ← Revisiones pendientes
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">
+          <h1 className="text-2xl font-bold tracking-tight">
             {application.firstName} {application.lastName}
           </h1>
           <Badge variant={statusVariant(application.status)}>

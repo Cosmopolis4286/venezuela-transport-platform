@@ -40,7 +40,7 @@ async function SeatLayoutDetail({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-semibold">{layout.name}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{layout.name}</h1>
         <p className="text-sm text-muted-foreground">
           {layout.capacity} puestos · {layout.decks === 2 ? 'dos pisos · ' : ''}
           {layout.scheduleCount === 1
