@@ -146,6 +146,8 @@ pull request.
 
 ### Corregido
 
+- **Un conductor solo valida los boletos de sus viajes**: antes cualquier conductor de la línea podía validar (y bajar para uso sin señal) los boletos de cualquier salida de la organización. Ahora solo los de los viajes que tiene asignados y los de servicios por frecuencia sin conductor asignado; inspectores, supervisores y administración siguen viendo todos. Un boleto de otro viaje responde «no encontrado», y al enviar embarques sin señal sale `not_found`.
+
 - **Facturación fiscal y métricas del administrador** (auditoría): la nota de crédito usa la tasa
   BCV de la factura que corrige (antes la del día en que se emitía, y los bolívares no se
   cancelaban en el libro de ventas); una compra se rechaza si su IVA no sale de la base y la

@@ -14,7 +14,7 @@ import {
   type ValidateTicketRequest,
   toNetworkIso,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, gte, isNull, lte, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -49,6 +49,19 @@ export function inBoardingWindow(
 const documentHint = (type: string, number: string) => `${type}-•••${number.slice(-4)}`;
 const fullName = (u: { firstName: string | null; lastName: string | null } | undefined) =>
   u ? [u.firstName, u.lastName].filter(Boolean).join(' ') || null : null;
+
+/**
+ * A driver only handles tickets of the trips assigned to them, plus the trips of a frequency
+ * service nobody is assigned to (many units run those; ADR-032). Inspectors, supervisors and the
+ * rest of the line's staff check any trip of the organization.
+ */
+const driverScope = (access: OrganizationAccess): SQL | undefined =>
+  access.membership.role === 'driver'
+    ? or(
+        eq(trips.driverUserId, access.membership.userId),
+        and(isNull(trips.driverUserId), isNotNull(routeSchedules.headwayMinutes)),
+      )
+    : undefined;
 
 const ticketNotFound = () =>
   new ApiException('NOT_FOUND', 'Ticket not found for this organization', HttpStatus.NOT_FOUND);
@@ -86,7 +99,13 @@ export class TicketsService {
       .innerJoin(trips, eq(trips.id, bookingPassengers.tripId))
       .innerJoin(routes, eq(routes.id, trips.routeId))
       .innerJoin(routeSchedules, eq(routeSchedules.id, trips.scheduleId))
-      .where(and(ticketMatch(input), eq(trips.organizationId, access.organization.id)))
+      .where(
+        and(
+          ticketMatch(input),
+          eq(trips.organizationId, access.organization.id),
+          driverScope(access),
+        ),
+      )
       .orderBy(desc(bookingPassengers.active))
       .limit(1);
     if (!row) throw ticketNotFound();
@@ -208,6 +227,7 @@ export class TicketsService {
       .where(
         and(
           eq(trips.organizationId, access.organization.id),
+          driverScope(access),
           eq(bookings.status, 'confirmed'),
           eq(bookingPassengers.active, true),
           lte(bookings.departsAt, new Date(now + (OFFLINE_TICKETS_AHEAD_HOURS + 1) * HOUR_MS)),
@@ -273,6 +293,7 @@ export class TicketsService {
           and(
             eq(bookingPassengers.id, boarding.ticketId),
             eq(trips.organizationId, access.organization.id),
+            driverScope(access),
           ),
         );
       if (!row) {
