@@ -589,6 +589,13 @@
       "when": 1797197355731,
       "tag": "0083_zone_hold_minutes",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797198042496,
+      "tag": "0084_terminal_link_notice",
+      "breakpoints": true
     }
   ]
 }

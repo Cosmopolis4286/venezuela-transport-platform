@@ -25,6 +25,8 @@ pull request.
   «Seguridad» en el inicio, y apagarlo pide la huella o el PIN. La sesión y los datos guardados no
   cambian.
 
+- Avisos (push y correo) a quien administra la otra organización cuando se pide, acepta, rechaza, retira o termina un vínculo línea ↔ terminal (ADR-091).
+
 - Emergencia sin señal: las apps reintentan el aviso a VTP durante 20 minutos y dicen qué hacer mientras tanto (ADR-095).
 - Cada zona puede fijar el tiempo de apartado (5–60 minutos) desde la administración; vacío usa `BOOKING_HOLD_MINUTES` (ADR-094).
 - **Operaciones móviles, etapa 4: cobros** (app de transportistas): «Cobros de la línea» muestra, solo
