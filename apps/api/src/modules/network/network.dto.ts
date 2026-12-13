@@ -8,6 +8,8 @@ import {
   STOP_KINDS,
   ZONE_STATUSES,
   COMMISSION_PATTERN,
+  NETWORK_IMPORT_MAX_CHARS,
+  type NetworkImportRequest,
   PAYEES,
   ROUTE_SCOPES,
   type Payee,
@@ -444,4 +446,13 @@ export class CreateClosureDto implements CreateClosureRequest {
   @IsString()
   @Length(CLOSURE_REASON_MIN, CLOSURE_REASON_MAX + 20)
   reason!: string;
+}
+
+export class NetworkImportDto implements NetworkImportRequest {
+  @IsString()
+  @MaxLength(NETWORK_IMPORT_MAX_CHARS)
+  csv!: string;
+
+  @IsBoolean()
+  apply!: boolean;
 }

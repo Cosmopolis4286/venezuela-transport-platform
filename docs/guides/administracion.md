@@ -367,3 +367,10 @@ desde cero. En las demás líneas no se suspende a nadie: sus dueños reciben un
 - Un aviso que no llegó no deshace nada: la acción (pago, cancelación, reembolso) ya quedó hecha.
   El registro de avisos está en la tabla `notifications`.
 - Toda acción de dinero queda en `audit_events` (quién, cuándo, qué montos).
+
+## Carga masiva de la red
+
+En **Carga masiva de red** (`/admin/network-import`, permiso de red) pegas un archivo con una fila por parada, ruta,
+tramo, tarifa u horario (el formato está en la propia página). Pulsa **Revisar** para ver qué fila falla sin guardar
+nada, y **Cargar** cuando todo esté bien. Las rutas quedan en borrador hasta que la línea las publique, y lo que ya
+existe no se modifica, así que puedes volver a enviar el archivo corregido.

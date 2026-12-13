@@ -60,8 +60,16 @@ export function ActionForm({
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <PendingContext value={pending}>{children}</PendingContext>
-      {state.error ? <Alert variant="destructive">{state.error}</Alert> : null}
-      {state.success ? <Alert variant="success">{state.success}</Alert> : null}
+      {state.error ? (
+        <Alert variant="destructive" className="whitespace-pre-line">
+          {state.error}
+        </Alert>
+      ) : null}
+      {state.success ? (
+        <Alert variant="success" className="whitespace-pre-line">
+          {state.success}
+        </Alert>
+      ) : null}
     </form>
   );
 }
