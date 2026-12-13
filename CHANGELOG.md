@@ -13,6 +13,12 @@ pull request.
 
 ### Agregado
 
+- **Operaciones móviles, etapa 4: cobros** (app de transportistas): «Cobros de la línea» muestra, solo
+  para leer, el saldo con VTP por moneda (quién debe a quién), los últimos pagos recibidos y, con
+  permiso de finanzas, las devoluciones por hacer. Lo ven quienes tienen `finance.view` (dueño,
+  administrador, contador). Los pagos y devoluciones se siguen registrando en el portal. Sin cambios
+  en la API.
+
 - **Operaciones móviles, etapa 2** (app de transportistas): desde «Salidas del día» el despachador
   también cancela una salida (con aviso y reembolso completo), pasa los pasajeros a otra salida de la
   misma ruta y día, y avisa «sin servicio» o vuelve al servicio normal. Cada acción pide confirmación
