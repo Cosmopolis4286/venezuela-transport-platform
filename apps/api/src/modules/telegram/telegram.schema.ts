@@ -16,7 +16,16 @@ export const telegramApp = pgEnum('telegram_app', PUSH_APPS);
 export const telegramLocale = pgEnum('telegram_locale', LOCALES);
 
 /** Where a chat is in the taxi/moto request (ADR-086). */
-export const TELEGRAM_CHAT_STATES = ['menu', 'taxi_address', 'taxi_passengers'] as const;
+export const TELEGRAM_CHAT_STATES = [
+  'menu',
+  'taxi_address',
+  'taxi_passengers',
+  'driver_price',
+  'bus_from',
+  'bus_to',
+  'bus_name',
+  'bus_document',
+] as const;
 export type TelegramChatState = (typeof TELEGRAM_CHAT_STATES)[number];
 export const telegramChatState = pgEnum('telegram_chat_state', TELEGRAM_CHAT_STATES);
 
@@ -27,6 +36,25 @@ export interface TelegramDraft {
   toStopId?: string;
   address?: string;
   passengers?: number;
+  /** `driver_price`: the terminal ride being taken and with which line and vehicle. */
+  rideId?: string;
+  organizationId?: string;
+  vehicleId?: string;
+  /** Bus booking: the stops, day, departure and the people who travel. */
+  busFromStopId?: string;
+  busToStopId?: string;
+  busDate?: string;
+  scheduleId?: string;
+  busServiceDate?: string;
+  seats?: number;
+  travellers?: {
+    firstName: string;
+    lastName: string;
+    documentType: 'V' | 'E' | 'P';
+    documentNumber: string;
+  }[];
+  /** `bus_document`: the name already typed for the traveller being asked. */
+  pendingName?: { firstName: string; lastName: string };
 }
 
 /**

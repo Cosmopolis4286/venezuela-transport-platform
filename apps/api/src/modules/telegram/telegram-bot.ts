@@ -20,11 +20,14 @@ import { DatabaseService } from '../../database/database.service.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { users, type User } from '../identity/identity.schema.js';
 import { TaxiService } from '../taxi/taxi.service.js';
+import { TelegramBusFlow } from './telegram-bus.js';
 import type { TelegramInbound } from './telegram-inbound.js';
 import type { OutgoingTelegram, TelegramButton } from './telegram-sender.js';
 import type { TelegramChatRow, TelegramChatState, TelegramDraft } from './telegram.schema.js';
 
 export interface TelegramTurn {
+  /** Whose state and draft these are: the passenger's by default; `both` resets every chat. */
+  app?: 'passenger' | 'transport' | 'both';
   replies: OutgoingTelegram[];
   state: TelegramChatState;
   draft: TelegramDraft;
@@ -38,6 +41,19 @@ const data = (text: string, callback: string): TelegramButton => ({ text, data: 
 /** The language of a person's chats: the passenger chat's, else any. */
 export const localeOfChats = (chats: TelegramChatRow[]): Locale =>
   (chats.find((c) => c.app === 'passenger') ?? chats[0])?.locale ?? 'es';
+
+/** "3", "2,5", "150 bs", "$4" → an amount above zero and its currency (dollars unless bolívares are named). */
+export function parsePrice(text: string): { amount: string; currency: Currency } | null {
+  const match = /^\s*(\$)?\s*(\d{1,7}(?:[.,]\d{1,2})?)\s*(bs\.?|bsd|ves|usd|\$)?\s*$/i.exec(text);
+  if (!match) return null;
+  const amount = Number(match[2]!.replace(',', '.'));
+  if (!(amount > 0)) return null;
+  const unit = (match[3] ?? '').toLowerCase();
+  return {
+    amount: amount.toFixed(2),
+    currency: unit.startsWith('bs') || unit === 'ves' ? 'VES' : 'USD',
+  };
+}
 
 /**
  * The Telegram bot (ADR-086), for people who connected a chat to their account. Passengers ask for
@@ -54,16 +70,17 @@ export class TelegramBot {
     private readonly config: AppConfigService,
     private readonly taxi: TaxiService,
     private readonly bookings: BookingsService,
+    private readonly bus: TelegramBusFlow,
   ) {}
 
   /** The menu for the connected chats of this person (a chat can be connected to both apps). */
-  menu(chats: TelegramChatRow[], prefix?: string): TelegramTurn {
+  menu(chats: TelegramChatRow[], prefix?: string, guest = false): TelegramTurn {
     const m = telegramMessages(localeOfChats(chats));
     const buttons: TelegramButton[][] = [];
     if (chats.some((c) => c.app === 'passenger')) {
       buttons.push(
         row(data(m.menu.orderRide, 'p:taxi'), data(m.menu.myRide, 'p:mine')),
-        row(data(m.menu.book, 'p:book'), data(m.menu.myTickets, 'p:tickets')),
+        ...(guest ? [] : [row(data(m.menu.book, 'p:book'), data(m.menu.myTickets, 'p:tickets'))]),
       );
     }
     if (chats.some((c) => c.app === 'transport')) {
@@ -74,6 +91,7 @@ export class TelegramBot {
     }
     buttons.push(row(data(m.menu.unlink, 'x:unlink')));
     return {
+      app: 'both',
       state: 'menu',
       draft: {},
       replies: [{ text: `${prefix ?? m.menu.hello}\n${m.menu.whatNeed}`, buttons }],
@@ -88,13 +106,18 @@ export class TelegramBot {
     const callback = inbound.callback?.data ?? '';
     const typed = inbound.text.trim().toLowerCase();
     try {
+      const guest = passenger ? Boolean((await this.userOf(passenger)).guest) : false;
       if (!callback) {
-        if (['/menu', '/start', 'menu', 'menú'].includes(typed)) return this.menu(chats);
-        if (['/cancelar', '/cancel', 'cancelar', 'cancel', 'cancelar'].includes(typed)) {
-          return this.menu(chats, m.passenger.didNotOrder);
+        if (['/menu', '/start', 'menu', 'menú'].includes(typed))
+          return this.menu(chats, undefined, guest);
+        if (['/cancelar', '/cancel', 'cancelar', 'cancel'].includes(typed)) {
+          return this.menu(chats, m.passenger.didNotOrder, guest);
         }
       }
-      if (callback === 'menu') return this.menu(chats, m.common.menu);
+      if (callback === 'menu') return this.menu(chats, m.common.menu, guest);
+      if (callback.startsWith('b:') && passenger && !guest) {
+        return await this.bus.tap(passenger, callback.slice(2), m, locale);
+      }
       if (callback.startsWith('p:') && passenger) {
         return await this.passengerStep(
           passenger,
@@ -106,10 +129,16 @@ export class TelegramBot {
       if ((callback.startsWith('d:') || callback.startsWith('accept:')) && driver) {
         return await this.driverStep(chats, callback, await this.userOf(driver), m);
       }
+      if (!callback && driver?.state === 'driver_price') {
+        return await this.driverPrice(driver, inbound.text, await this.userOf(driver), m, locale);
+      }
+      if (!callback && passenger && passenger.state.startsWith('bus_') && !guest) {
+        return await this.bus.text(passenger, inbound, await this.userOf(passenger), m);
+      }
       if (!callback && passenger) {
         return await this.passengerText(passenger, inbound, m);
       }
-      return this.menu(chats, m.common.notUnderstood);
+      return this.menu(chats, m.common.notUnderstood, guest);
     } catch (error) {
       if (error instanceof ApiException) {
         const reason = apiErrorText(locale, {
@@ -118,6 +147,7 @@ export class TelegramBot {
           message: error.message,
         });
         return {
+          app: 'both',
           state: 'menu',
           draft: {},
           replies: [{ text: m.common.failed(reason), buttons: [row(data(m.common.menu, 'menu'))] }],
@@ -137,6 +167,7 @@ export class TelegramBot {
 
   private done(m: TelegramMessages, text: string, extra: TelegramButton[][] = []): TelegramTurn {
     return {
+      app: 'both',
       state: 'menu',
       draft: {},
       replies: [{ text, buttons: [...extra, row(data(m.common.menu, 'menu'))] }],
@@ -163,10 +194,7 @@ export class TelegramBot {
     const locale = chat.locale;
     if (action === 'taxi') return this.startTaxi(m);
     if (action === 'mine') return this.myRide(user, m);
-    if (action === 'book') {
-      const url = `${this.config.get('PUBLIC_WEB_URL').replace(/\/+$/, '')}/${locale}/app`;
-      return this.done(m, m.tickets.bookInApp(url));
-    }
+    if (action === 'book') return user.guest ? this.done(m, m.bus.needAccount) : this.bus.start(m);
     if (action === 'tickets') return this.tickets(user, m, locale);
     if (action.startsWith('mode:')) {
       const mode = action.slice(5);
@@ -413,6 +441,39 @@ export class TelegramBot {
     return this.done(m, `${m.tickets.title}\n${lines.join('\n')}`);
   }
 
+  /** The price a driver typed for a terminal ride; accepts the ride with it. */
+  private async driverPrice(
+    chat: TelegramChatRow,
+    text: string,
+    user: User,
+    m: TelegramMessages,
+    locale: Locale,
+  ): Promise<TelegramTurn> {
+    const draft = chat.draft ?? {};
+    const price = parsePrice(text);
+    if (!price || !draft.rideId || !draft.organizationId || !draft.vehicleId) {
+      return {
+        app: 'transport',
+        state: 'driver_price',
+        draft,
+        replies: [{ text: m.driver.badPrice }],
+      };
+    }
+    await this.taxi.accept(
+      { user },
+      draft.rideId,
+      {
+        organizationId: draft.organizationId,
+        vehicleId: draft.vehicleId,
+        fareAmount: price.amount,
+        fareCurrency: price.currency,
+      },
+      {},
+    );
+    void locale;
+    return this.done(m, m.driver.accepted, [row(data(m.menu.driverRide, 'd:current'))]);
+  }
+
   // --- Driver ---------------------------------------------------------------------------------
 
   private async driverStep(
@@ -467,9 +528,23 @@ export class TelegramBot {
     if (action.startsWith('accept:')) {
       const rideId = action.slice(7);
       const request = board.requests.find((r) => r.id === rideId);
-      if (request && request.kind !== 'stretch') return this.done(m, m.driver.terminalInApp);
       const line = board.lines.find((l) => l.vehicles.length);
       if (!line) return this.done(m, m.driver.noVehicle);
+      if (request && request.kind !== 'stretch') {
+        // Terminal rides have no fixed fare: the driver types the price (ADR-086).
+        return {
+          app: 'transport',
+          state: 'driver_price',
+          draft: { rideId, organizationId: line.organization.id, vehicleId: line.vehicles[0]!.id },
+          replies: [
+            {
+              text: m.driver.askPrice(
+                `${request.terminal?.name ?? ''} · ${request.address}`.trim(),
+              ),
+            },
+          ],
+        };
+      }
       await this.taxi.accept(
         { user },
         rideId,

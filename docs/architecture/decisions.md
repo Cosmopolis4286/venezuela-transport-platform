@@ -1848,5 +1848,7 @@ pagos, documentos y datos bancarios quedan solo en las apps. Los pedidos de term
 aceptan en la app. Si la persona bloquea el bot, el chat se olvida en el siguiente aviso. Los chats
 conectados se borran al borrar la cuenta. Al terminar un viaje llega el aviso `taxi_completed` con
 estrellas; el conductor puede avisar que el pasajero no llegó o devolver el viaje, con las reglas de
-ADR-083. «Mis boletos» solo lista; reservar y pagar un puesto sigue en la app (el bot manda el
-enlace). El bot para invitados sin cuenta no existe.
+ADR-083. «Mis boletos» lista; en la tercera parte (migración `0077`) el bot busca salidas y aparta
+asientos (los primeros libres, sin elegir; se paga en la app, nunca datos bancarios en Telegram), el conductor acepta
+pedidos de terminal escribiendo el precio, y quien escribe `/start` sin cuenta recibe un perfil de invitado para pedir taxi o
+moto (su historial no se une a una cuenta que conecte después; reservar buses exige cuenta).

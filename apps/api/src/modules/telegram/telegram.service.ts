@@ -62,11 +62,23 @@ export class TelegramService {
     const start = /^\/start(?:@\w+)?(?:\s+(\S+))?$/i.exec(inbound.text.trim());
     if (start?.[1]) return this.connect(inbound, start[1]);
 
-    const chats = await this.links.chatOf(inbound.chatId);
+    let chats = await this.links.chatOf(inbound.chatId);
     if (!chats.length) {
-      await this.reply(inbound.chatId, {
-        text: telegramMessages(localeOfTelegram(inbound.languageCode)).link.notConnected,
-      });
+      const m = telegramMessages(localeOfTelegram(inbound.languageCode));
+      // A plain /start with no account: a guest passenger for this chat (taxi and moto only).
+      if (!inbound.callback && /^\/start(?:@\w+)?$/i.test(inbound.text.trim())) {
+        chats = await this.links.createGuest({
+          chatId: inbound.chatId,
+          username: inbound.username,
+          firstName: inbound.firstName,
+          locale: localeOfTelegram(inbound.languageCode),
+          updateId: inbound.updateId,
+        });
+        const turn = this.bot.menu(chats, m.link.guestWelcome, true);
+        for (const message of turn.replies) await this.reply(inbound.chatId, message);
+        return;
+      }
+      await this.reply(inbound.chatId, { text: m.link.notConnected });
       return;
     }
     // Telegram resends what it did not get a 200 for: do each update once.
@@ -111,14 +123,16 @@ export class TelegramService {
     for (const message of turn.replies) await this.reply(inbound.chatId, message);
   }
 
-  /** Saves where the passenger's request is. */
+  /** Saves where each chat is in its flow (the passenger's, the driver's, or both reset). */
   private async apply(chats: TelegramChatRow[], turn: TelegramTurn): Promise<void> {
-    const passenger = chats.find((c) => c.app === 'passenger');
-    if (!passenger) return;
-    await this.database.db
-      .update(telegramChats)
-      .set({ state: turn.state, draft: turn.draft })
-      .where(eq(telegramChats.id, passenger.id));
+    const app = turn.app ?? 'passenger';
+    const targets = chats.filter((c) => app === 'both' || c.app === app);
+    for (const chat of targets) {
+      await this.database.db
+        .update(telegramChats)
+        .set({ state: turn.state, draft: turn.draft })
+        .where(eq(telegramChats.id, chat.id));
+    }
   }
 
   private async reply(chatId: string, message: OutgoingTelegram): Promise<void> {

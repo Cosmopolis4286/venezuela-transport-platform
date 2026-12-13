@@ -10,6 +10,7 @@ import {
 import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { users } from '../identity/identity.schema.js';
 import { telegramChats, telegramLinkCodes, type TelegramChatRow } from './telegram.schema.js';
 
 const hash = (code: string) => createHash('sha256').update(code).digest('hex');
@@ -94,6 +95,41 @@ export class TelegramLinksService {
       await tx.insert(telegramChats).values({ ...chat, userId: used.userId, app: used.app });
       return used;
     });
+  }
+
+  /**
+   * Someone who pressed Start with no account: a guest passenger tied to this chat, who can ask
+   * for taxis and motorcycles (and gets their notices) without signing up. It is the same kind of
+   * guest the WhatsApp bot and the app create, so the usual guest rules and clean-up apply.
+   */
+  async createGuest(chat: {
+    chatId: string;
+    username: string | null;
+    firstName: string | null;
+    locale: Locale;
+    updateId: number;
+  }): Promise<TelegramChatRow[]> {
+    try {
+      await this.database.db.transaction(async (tx) => {
+        const [user] = await tx
+          .insert(users)
+          .values({ guest: true, firstName: chat.firstName?.trim() || 'Telegram' })
+          .returning({ id: users.id });
+        await tx.insert(telegramChats).values({
+          chatId: chat.chatId,
+          userId: user!.id,
+          app: 'passenger',
+          username: chat.username,
+          locale: chat.locale,
+          lastUpdateId: chat.updateId,
+        });
+      });
+    } catch (error) {
+      // Two Starts at once: the other one made the chat; use it.
+      const existing = await this.chatOf(chat.chatId, 'passenger');
+      if (!existing.length) throw error;
+    }
+    return this.chatOf(chat.chatId);
   }
 
   async chatOf(chatId: string, app?: PushApp): Promise<TelegramChatRow[]> {

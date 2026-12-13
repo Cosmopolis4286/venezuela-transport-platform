@@ -14,6 +14,7 @@ export interface TelegramMessages {
     notUnderstood: string;
   };
   link: {
+    guestWelcome: string;
     notConnected: string;
     badCode: string;
     connected: string;
@@ -106,6 +107,28 @@ export interface TelegramMessages {
     release: string;
     released: string;
     acceptButton: string;
+    askPrice: (route: string) => string;
+    badPrice: string;
+  };
+  bus: {
+    needAccount: string;
+    askFrom: string;
+    askTo: string;
+    noStops: (q: string) => string;
+    pickStop: string;
+    askDate: string;
+    today: string;
+    noDepartures: string;
+    pickDeparture: string;
+    departure: (time: string, operator: string, left: number, fare: string) => string;
+    askSeats: (left: number) => string;
+    askName: (n: number, total: number) => string;
+    badName: string;
+    askDocument: (name: string) => string;
+    badDocument: string;
+    held: (code: string, route: string, when: string, total: string, minutes: number) => string;
+    payInApp: string;
+    gone: string;
   };
 }
 
@@ -118,8 +141,10 @@ const es: TelegramMessages = {
     notUnderstood: 'No entendí 🙈. Usa los botones.',
   },
   link: {
+    guestWelcome:
+      '👋 ¡Bienvenido a VTP! Puedes pedir un taxi o una moto aquí sin crear una cuenta. Para reservar buses y recibir tus avisos en la app, conecta tu cuenta desde el perfil de la app.',
     notConnected:
-      'Esta conversación todavía no está conectada a una cuenta. Abre la app de VTP, entra a tu perfil, toca "Conectar Telegram" y vuelve aquí con ese enlace.',
+      'Esta conversación todavía no está conectada a una cuenta. Escribe /start para pedir un taxi o una moto sin cuenta, o abre la app de VTP, entra a tu perfil, toca "Conectar Telegram" y vuelve aquí con ese enlace.',
     badCode:
       'Ese enlace ya no sirve (se usó o venció). Genera uno nuevo en la app: perfil → "Conectar Telegram".',
     connected: '✅ ¡Listo! Telegram quedó conectado a tu cuenta. Aquí recibirás tus avisos.',
@@ -201,6 +226,37 @@ const es: TelegramMessages = {
     release: '↩️ Devolver el viaje',
     released: 'Devolviste el viaje: otro conductor lo verá. Ojo: devolver seguido tiene costo.',
     acceptButton: '✅ Aceptar',
+    askPrice: (route) =>
+      `Pedido de terminal ${route}. ¿Qué precio cobras? Escribe solo el monto (por ejemplo 3 o 2,5 para dólares; 150 bs para bolívares). Para salir escribe /cancelar.`,
+    badPrice:
+      'No entendí el precio. Escribe un monto mayor que cero, por ejemplo 3 (dólares) o 150 bs (bolívares).',
+  },
+  bus: {
+    needAccount:
+      'Para reservar un bus necesitas una cuenta: conéctala desde el perfil de la app ("Conectar Telegram") y vuelve aquí.',
+    askFrom: '🚌 ¿Desde dónde sales? Escribe la ciudad, el terminal o la parada.',
+    askTo: '¿A dónde vas? Escribe la ciudad, el terminal o la parada.',
+    noStops: (q) => `No encontré paradas con "${q}". Prueba con otra palabra o escribe /cancelar.`,
+    pickStop: 'Elige la parada:',
+    askDate: '¿Qué día viajas?',
+    today: 'Hoy',
+    noDepartures: 'No hay salidas ese día entre esas paradas. Prueba con otro día.',
+    pickDeparture: 'Elige la salida:',
+    departure: (time, operator, left, fare) => `${time} · ${operator} · ${left} libres · ${fare}`,
+    askSeats: (left) => `¿Cuántos puestos? (hay ${left} libres)`,
+    askName: (n, total) =>
+      total === 1
+        ? 'Escribe el nombre y apellido del pasajero (como en su cédula).'
+        : `Pasajero ${n} de ${total}: escribe nombre y apellido (como en su cédula).`,
+    badName: 'Escribe nombre y apellido, por ejemplo: María Pérez.',
+    askDocument: (name) =>
+      `Documento de ${name}: escribe V, E o P y el número (por ejemplo V-12345678).`,
+    badDocument: 'No entendí el documento. Ejemplo: V-12345678, E-87654321 o P-AB123456.',
+    held: (code, route, when, total, minutes) =>
+      `✅ Puestos apartados\n🎫 ${code} · ${route}\n🕒 ${when}\n💵 Total: ${total}\n\nTienes ${minutes} minutos para pagar o se liberan.`,
+    payInApp:
+      'Paga en la app (pago móvil o transferencia, con la referencia que te da la app). Aquí nunca te pedimos datos bancarios.',
+    gone: 'Esa salida ya no está disponible. Busca otra.',
   },
 };
 
@@ -213,8 +269,10 @@ const en: TelegramMessages = {
     notUnderstood: 'I did not understand 🙈. Use the buttons.',
   },
   link: {
+    guestWelcome:
+      '👋 Welcome to VTP! You can ask for a taxi or a motorcycle here without creating an account. To book buses and get your notices in the app, connect your account from the app profile.',
     notConnected:
-      'This chat is not connected to an account yet. Open the VTP app, go to your profile, tap "Connect Telegram" and come back here with that link.',
+      'This chat is not connected to an account yet. Type /start to ask for a taxi or a motorcycle without an account, or open the VTP app, go to your profile, tap "Connect Telegram" and come back here with that link.',
     badCode:
       'That link no longer works (used or expired). Make a new one in the app: profile → "Connect Telegram".',
     connected: '✅ Done! Telegram is connected to your account. Your notices will arrive here.',
@@ -299,6 +357,36 @@ const en: TelegramMessages = {
     released:
       'You gave the ride back: another driver will see it. Note: giving back often has a cost.',
     acceptButton: '✅ Accept',
+    askPrice: (route) =>
+      `Terminal request ${route}. What price do you charge? Type only the amount (for example 3 or 2.5 for dollars; 150 bs for bolivars). Type /cancel to leave.`,
+    badPrice:
+      'I did not understand the price. Type an amount above zero, for example 3 (dollars) or 150 bs (bolivars).',
+  },
+  bus: {
+    needAccount:
+      'To book a bus you need an account: connect it from the app profile ("Connect Telegram") and come back here.',
+    askFrom: '🚌 Where are you leaving from? Type the city, terminal or stop.',
+    askTo: 'Where are you going? Type the city, terminal or stop.',
+    noStops: (q) => `I found no stops matching "${q}". Try another word or type /cancel.`,
+    pickStop: 'Pick the stop:',
+    askDate: 'Which day are you travelling?',
+    today: 'Today',
+    noDepartures: 'There are no departures that day between those stops. Try another day.',
+    pickDeparture: 'Pick the departure:',
+    departure: (time, operator, left, fare) => `${time} · ${operator} · ${left} free · ${fare}`,
+    askSeats: (left) => `How many seats? (${left} free)`,
+    askName: (n, total) =>
+      total === 1
+        ? "Type the passenger's first and last name (as on their ID)."
+        : `Passenger ${n} of ${total}: type first and last name (as on their ID).`,
+    badName: 'Type first and last name, for example: Maria Perez.',
+    askDocument: (name) => `${name}'s ID: type V, E or P and the number (for example V-12345678).`,
+    badDocument: 'I did not understand the ID. Example: V-12345678, E-87654321 or P-AB123456.',
+    held: (code, route, when, total, minutes) =>
+      `✅ Seats held\n🎫 ${code} · ${route}\n🕒 ${when}\n💵 Total: ${total}\n\nYou have ${minutes} minutes to pay or they are released.`,
+    payInApp:
+      'Pay in the app (mobile payment or transfer, with the reference the app gives you). We never ask for bank details here.',
+    gone: 'That departure is no longer available. Search for another.',
   },
 };
 
@@ -311,8 +399,10 @@ const ptBR: TelegramMessages = {
     notUnderstood: 'Não entendi 🙈. Use os botões.',
   },
   link: {
+    guestWelcome:
+      '👋 Bem-vindo à VTP! Você pode pedir um táxi ou uma moto aqui sem criar conta. Para reservar ônibus e receber seus avisos no app, conecte sua conta pelo perfil do app.',
     notConnected:
-      'Esta conversa ainda não está conectada a uma conta. Abra o app da VTP, entre no seu perfil, toque em "Conectar o Telegram" e volte aqui com esse link.',
+      'Esta conversa ainda não está conectada a uma conta. Escreva /start para pedir um táxi ou uma moto sem conta, ou abra o app da VTP, entre no seu perfil, toque em "Conectar o Telegram" e volte aqui com esse link.',
     badCode:
       'Esse link não vale mais (já foi usado ou venceu). Gere um novo no app: perfil → "Conectar o Telegram".',
     connected: '✅ Pronto! O Telegram está conectado à sua conta. Seus avisos chegarão aqui.',
@@ -396,6 +486,37 @@ const ptBR: TelegramMessages = {
     released:
       'Você devolveu a corrida: outro motorista vai vê-la. Atenção: devolver sempre tem custo.',
     acceptButton: '✅ Aceitar',
+    askPrice: (route) =>
+      `Pedido de terminal ${route}. Qual preço você cobra? Escreva só o valor (por exemplo 3 ou 2,5 para dólares; 150 bs para bolívares). Para sair escreva /cancelar.`,
+    badPrice:
+      'Não entendi o preço. Escreva um valor maior que zero, por exemplo 3 (dólares) ou 150 bs (bolívares).',
+  },
+  bus: {
+    needAccount:
+      'Para reservar um ônibus você precisa de uma conta: conecte-a pelo perfil do app ("Conectar o Telegram") e volte aqui.',
+    askFrom: '🚌 De onde você sai? Escreva a cidade, o terminal ou a parada.',
+    askTo: 'Para onde você vai? Escreva a cidade, o terminal ou a parada.',
+    noStops: (q) => `Não encontrei paradas com "${q}". Tente outra palavra ou escreva /cancelar.`,
+    pickStop: 'Escolha a parada:',
+    askDate: 'Em que dia você viaja?',
+    today: 'Hoje',
+    noDepartures: 'Não há saídas nesse dia entre essas paradas. Tente outro dia.',
+    pickDeparture: 'Escolha a saída:',
+    departure: (time, operator, left, fare) => `${time} · ${operator} · ${left} livres · ${fare}`,
+    askSeats: (left) => `Quantos lugares? (há ${left} livres)`,
+    askName: (n, total) =>
+      total === 1
+        ? 'Escreva o nome e sobrenome do passageiro (como no documento).'
+        : `Passageiro ${n} de ${total}: escreva nome e sobrenome (como no documento).`,
+    badName: 'Escreva nome e sobrenome, por exemplo: Maria Pereira.',
+    askDocument: (name) =>
+      `Documento de ${name}: escreva V, E ou P e o número (por exemplo V-12345678).`,
+    badDocument: 'Não entendi o documento. Exemplo: V-12345678, E-87654321 ou P-AB123456.',
+    held: (code, route, when, total, minutes) =>
+      `✅ Lugares reservados\n🎫 ${code} · ${route}\n🕒 ${when}\n💵 Total: ${total}\n\nVocê tem ${minutes} minutos para pagar ou eles são liberados.`,
+    payInApp:
+      'Pague no app (pagamento móvel ou transferência, com a referência que o app dá). Aqui nunca pedimos dados bancários.',
+    gone: 'Essa saída não está mais disponível. Procure outra.',
   },
 };
 

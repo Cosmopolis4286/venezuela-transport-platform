@@ -309,7 +309,8 @@ describe.runIf(expectDatabase)('Telegram (e2e)', () => {
       await tap(passengerChat, 'p:tickets');
       expect(last(passengerChat)).toMatch(/no tienes boletos próximos/i);
       await tap(passengerChat, 'p:book');
-      expect(last(passengerChat)).toMatch(/https:\/\/example\.test\/es\/app/);
+      expect(last(passengerChat)).toMatch(/¿Desde dónde sales\?/);
+      await tap(passengerChat, 'menu');
 
       // --- A second ride: the driver cannot report a no-show at once, and can give it back.
       await tap(passengerChat, 'p:taxi');
@@ -354,4 +355,27 @@ describe.runIf(expectDatabase)('Telegram (e2e)', () => {
       expect(last(passengerChat)).toMatch(/todavía no está conectada/);
     },
   );
+
+  it('lets a stranger start as a guest and asks for an account to book buses', async () => {
+    const db = app.get(DatabaseService).db;
+    const chat = randomInt(100_000_000, 999_999_999);
+    await say(chat, '/start');
+    expect(last(chat)).toMatch(/sin crear una cuenta/);
+    const [row] = await db
+      .select()
+      .from(telegramChats)
+      .where(eq(telegramChats.chatId, String(chat)));
+    expect(row?.app).toBe('passenger');
+    const [guest] = await db.select().from(users).where(eq(users.id, row!.userId));
+    expect(guest?.guest).toBe(true);
+    await say(chat, '/start');
+    expect(
+      await db
+        .select()
+        .from(telegramChats)
+        .where(eq(telegramChats.chatId, String(chat))),
+    ).toHaveLength(1);
+    await tap(chat, 'p:book');
+    expect(last(chat)).toMatch(/cuenta/);
+  });
 });
