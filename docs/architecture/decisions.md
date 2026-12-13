@@ -1930,5 +1930,19 @@ sigue recibiendo 404, como si el código no existiera.
 - **No** se amplía a otras acciones: registrar inspecciones, sacar pegatinas o credenciales y los boletos
   siguen siendo solo de la propia organización. Leer no concede nada.
 
-**Compromisos.** No hay una relación explícita «línea ↔ terminal»: cualquier terminal activo (aprobado por la
-plataforma) puede leer. Si hace falta limitarlo a las líneas que operan en cada terminal, se añade esa relación.
+**Compromisos.** Esta decisión se acota en la ADR-091: el terminal solo lee las líneas vinculadas a él.
+
+## ADR-091: Vínculo línea ↔ terminal
+
+**Decisión.** La lectura entre organizaciones (ADR-090) deja de ser abierta: un terminal activo solo lee las
+credenciales y pegatinas de las líneas con las que tiene un **vínculo activo**. Se guarda en `terminal_links`
+(migración `0082`): la **línea pide** el vínculo a un terminal, el **terminal acepta** y cualquiera de las dos
+partes puede **terminarlo**. Estados: `pending`, `active`, `ended`.
+
+- Solo puede haber un vínculo abierto (`pending` o `active`) por pareja; un duplicado da 409 `TERMINAL_LINK_EXISTS`.
+  Aceptar algo que no está pendiente da 409 `TERMINAL_LINK_NOT_PENDING`; pedir a una organización que no es un
+  terminal activo da `NOT_A_TERMINAL`.
+- Las rutas están en `organizations/:id/terminal-links` y exigen `organization.manage`. Se audita cada paso.
+- Terminar el vínculo cierra la lectura de inmediato (404).
+
+**Compromisos.** Sin pantalla en el portal todavía (se maneja por API); sin vencimiento automático del vínculo.

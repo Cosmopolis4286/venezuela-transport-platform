@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- Vínculo línea ↔ terminal (ADR-091): la línea lo pide, el terminal lo acepta y cualquiera lo termina; un terminal solo lee los QR de las líneas vinculadas (antes leía los de todas).
+
 - **Lectura de QR entre organizaciones** (ADR-090): un terminal activo puede leer las credenciales del personal y las pegatinas de vehículos de cualquier línea (marcadas «De otra organización» y auditadas con ambas organizaciones); las demás organizaciones siguen leyendo solo las suyas.
 - **Pantalla para imprimir la pegatina del vehículo** (portal, `Vehículos → Pegatina QR`): QR, placa y nombre de la empresa en una hoja que se imprime sola (el resto de la página se oculta), y «Reemplazar pegatina» para anular la anterior. Solo con `fleet.manage`.
 - **Registro de inspecciones de vehículos** (ADR-089, migración `0081`): tras escanear la pegatina, inspectores y supervisores registran el resultado (sin novedad, con observaciones, no apto), los problemas y una nota; la lectura de la pegatina muestra la última y hay historial por vehículo. Es un registro, no bloquea el vehículo. Nuevo permiso `vehicles.inspect`.

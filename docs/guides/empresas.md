@@ -179,3 +179,9 @@ Si un pasajero cancela, el reembolso se descuenta de lo que ganaste por esa rese
 conserva su comisión. Si ya cobraste y luego hay una cancelación, el saldo puede quedar negativo y
 se descuenta del próximo pago. Para negociar otra comisión u otros tramos de reembolso, habla con
 la administración de VTP.
+
+## Vincular tu línea con un terminal
+
+Para que un terminal pueda leer los QR de tu personal y tus vehículos, tu línea debe estar vinculada a él: el dueño
+de la línea pide el vínculo al terminal y el terminal lo acepta (API `terminal-links`; la pantalla del portal llega
+después). Cualquiera de las dos partes puede terminarlo y la lectura se cierra de inmediato.

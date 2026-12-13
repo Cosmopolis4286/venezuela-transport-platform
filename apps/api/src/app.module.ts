@@ -27,6 +27,7 @@ import { CashSalesModule } from './modules/cash-sales/cash-sales.module.js';
 import { DriverToolsModule } from './modules/driver-tools/driver-tools.module.js';
 import { DriverLevelsModule } from './modules/driver-levels/driver-levels.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
+import { TerminalLinksModule } from './modules/terminal-links/terminal-links.module.js';
 import { CredentialsModule } from './modules/credentials/credentials.module.js';
 import { TaxiModule } from './modules/taxi/taxi.module.js';
 import { BcvRatesModule } from './modules/bcv-rates/bcv-rates.module.js';
@@ -63,6 +64,7 @@ import { StorageModule } from './storage/storage.module.js';
     OrganizationsModule,
     OnboardingModule,
     CredentialsModule,
+    TerminalLinksModule,
     FleetModule,
     NetworkModule,
     BookingsModule,
