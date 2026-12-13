@@ -19,6 +19,7 @@ import type {
 } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import {
   CurrentOrganization,
   RequireOrganizationAccess,
@@ -178,5 +179,37 @@ export class VehicleCodesController {
     @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
   ): Promise<VehicleInspection[]> {
     return this.codes.inspections(access, vehicleId);
+  }
+}
+
+/** Platform staff read any organization's QR codes (ADR-092). Reading grants nothing. */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('credentials.read')
+@Controller({ path: 'admin/credentials', version: '1' })
+export class AdminCredentialsController {
+  constructor(
+    private readonly credentials: CredentialsService,
+    private readonly codes: VehicleCodesService,
+  ) {}
+
+  @Post('staff/verify')
+  @HttpCode(HttpStatus.OK)
+  verifyStaff(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: VerifyStaffCredentialDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<StaffCredentialVerification> {
+    return this.credentials.verify(null, body.qr, auth.user.id, meta);
+  }
+
+  @Post('vehicles/verify')
+  @HttpCode(HttpStatus.OK)
+  verifyVehicle(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: VerifyVehicleDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<VehicleVerification> {
+    return this.codes.verify(null, body.qr, auth.user.id, meta);
   }
 }
