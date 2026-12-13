@@ -137,4 +137,60 @@ export interface VehicleVerification {
   organizationName: string;
   documents: VehicleQrDocument[];
   assignments: VehicleQrAssignment[];
+  /** The most recent inspection, if any (ADR-089). */
+  lastInspection: Pick<VehicleInspection, 'outcome' | 'problems' | 'createdAt'> | null;
+}
+
+// --- Vehicle inspections (ADR-089) ------------------------------------------------------------
+
+export const INSPECTION_OUTCOMES = ['passed', 'observations', 'failed'] as const;
+export type InspectionOutcome = (typeof INSPECTION_OUTCOMES)[number];
+
+export const INSPECTION_OUTCOME_LABELS: Record<InspectionOutcome, string> = {
+  passed: 'Sin novedad',
+  observations: 'Con observaciones',
+  failed: 'No apto',
+};
+
+/** What an inspector looks at; only the ones with a problem are recorded. */
+export const INSPECTION_ITEMS = [
+  'tires',
+  'lights',
+  'brakes',
+  'seatbelts',
+  'safety_equipment',
+  'cleanliness',
+  'documents',
+  'other',
+] as const;
+export type InspectionItem = (typeof INSPECTION_ITEMS)[number];
+
+export const INSPECTION_ITEM_LABELS: Record<InspectionItem, string> = {
+  tires: 'Cauchos',
+  lights: 'Luces',
+  brakes: 'Frenos',
+  seatbelts: 'Cinturones',
+  safety_equipment: 'Extintor y triángulo',
+  cleanliness: 'Limpieza',
+  documents: 'Papeles a bordo',
+  other: 'Otro',
+};
+
+/** `POST /organizations/:id/credentials/vehicles/inspections`: the sticker proves the inspector saw it. */
+export interface RecordInspectionRequest {
+  qr: string;
+  outcome: InspectionOutcome;
+  /** Items with a problem; `observations` and `failed` need at least one or a note. */
+  problems?: InspectionItem[];
+  notes?: string;
+}
+
+export interface VehicleInspection {
+  id: string;
+  vehicleId: string;
+  outcome: InspectionOutcome;
+  problems: InspectionItem[];
+  notes: string | null;
+  inspectorName: string | null;
+  createdAt: string;
 }

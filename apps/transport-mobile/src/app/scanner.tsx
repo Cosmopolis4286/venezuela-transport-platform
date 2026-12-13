@@ -5,6 +5,7 @@ import {
   Body,
   Button,
   Card,
+  Field,
   Heading,
   Hero,
   Row,
@@ -15,8 +16,14 @@ import {
   userMessage,
 } from '@vtp/mobile-core';
 import {
+  INSPECTION_ITEMS,
+  INSPECTION_ITEM_LABELS,
+  INSPECTION_OUTCOME_LABELS,
+  INSPECTION_OUTCOMES,
   ORGANIZATION_ROLE_LABELS,
   VEHICLE_DOCUMENT_LABELS,
+  type InspectionItem,
+  type InspectionOutcome,
   type StaffCredentialVerification,
   type VehicleVerification,
 } from '@vtp/shared-types';
@@ -32,7 +39,7 @@ const REPEAT_MS = 4000;
 
 type Outcome =
   | { kind: 'staff'; data: StaffCredentialVerification }
-  | { kind: 'vehicle'; data: VehicleVerification }
+  | { kind: 'vehicle'; data: VehicleVerification; qr: string }
   | { kind: 'ticket' };
 
 /**
@@ -69,7 +76,7 @@ export default function ScannerScreen() {
         `/organizations/${organizationId}/credentials/${path}/verify`,
         { method: 'POST', body },
       );
-      setOutcome({ kind, data: result } as Outcome);
+      setOutcome({ kind, data: result, qr: data } as Outcome);
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 404
@@ -128,6 +135,9 @@ export default function ScannerScreen() {
           {tickets.result ? <ResultCard result={tickets.result} /> : null}
           {outcome?.kind === 'staff' ? <StaffResult data={outcome.data} /> : null}
           {outcome?.kind === 'vehicle' ? <VehicleResult data={outcome.data} /> : null}
+          {outcome?.kind === 'vehicle' && allowed.has('vehicles.inspect') ? (
+            <InspectionForm organizationId={organizationId} qr={outcome.qr} />
+          ) : null}
           <Button title="Escanear otro" onPress={next} />
         </>
       ) : (
@@ -215,6 +225,17 @@ function VehicleResult({ data }: { data: VehicleVerification }) {
         ))}
         {data.documents.length === 0 ? <Body muted>Sin papeles registrados.</Body> : null}
       </Card>
+      {data.lastInspection ? (
+        <Body muted>
+          Última inspección: {INSPECTION_OUTCOME_LABELS[data.lastInspection.outcome]},{' '}
+          {data.lastInspection.createdAt.slice(0, 10)}
+          {data.lastInspection.problems.length
+            ? ` (${data.lastInspection.problems.map((p) => INSPECTION_ITEM_LABELS[p]).join(', ')})`
+            : ''}
+        </Body>
+      ) : (
+        <Body muted>Sin inspecciones registradas.</Body>
+      )}
       <Subheading>Asignado ahora</Subheading>
       {data.assignments.length ? (
         data.assignments.map((a, i) => (
@@ -229,5 +250,70 @@ function VehicleResult({ data }: { data: VehicleVerification }) {
         <Body muted>Sin viajes asignados cerca de esta hora.</Body>
       )}
     </>
+  );
+}
+
+/** Records an inspection of the vehicle just scanned (ADR-089): a log, it blocks nothing. */
+function InspectionForm({ organizationId, qr }: { organizationId: string; qr: string }) {
+  const { api } = useAuth();
+  const [outcome, setOutcome] = useState<InspectionOutcome>('passed');
+  const [problems, setProblems] = useState<InspectionItem[]>([]);
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const toggle = (item: InspectionItem) =>
+    setProblems((now) => (now.includes(item) ? now.filter((i) => i !== item) : [...now, item]));
+
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.request(`/organizations/${organizationId}/credentials/vehicles/inspections`, {
+        method: 'POST',
+        body: { qr, outcome, problems: outcome === 'passed' ? [] : problems, notes },
+      });
+      setSaved(true);
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (saved) return <Banner tone="success">Inspección registrada.</Banner>;
+  return (
+    <Card>
+      <Subheading>Registrar inspección</Subheading>
+      <Row>
+        {INSPECTION_OUTCOMES.map((o) => (
+          <Button
+            key={o}
+            title={INSPECTION_OUTCOME_LABELS[o]}
+            variant={outcome === o ? 'primary' : 'secondary'}
+            onPress={() => setOutcome(o)}
+          />
+        ))}
+      </Row>
+      {outcome !== 'passed' ? (
+        <>
+          <Body muted>¿Qué encontraste?</Body>
+          <Row>
+            {INSPECTION_ITEMS.map((item) => (
+              <Button
+                key={item}
+                title={INSPECTION_ITEM_LABELS[item]}
+                variant={problems.includes(item) ? 'primary' : 'secondary'}
+                onPress={() => toggle(item)}
+              />
+            ))}
+          </Row>
+        </>
+      ) : null}
+      <Field label="Nota (opcional)" value={notes} onChangeText={setNotes} maxLength={500} />
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Button title="Guardar inspección" loading={busy} onPress={() => void save()} />
+    </Card>
   );
 }

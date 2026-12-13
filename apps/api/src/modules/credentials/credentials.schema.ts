@@ -1,6 +1,19 @@
 import { sql } from 'drizzle-orm';
-import { index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { STAFF_CREDENTIAL_STATUSES } from '@vtp/shared-types';
+import {
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import {
+  INSPECTION_OUTCOMES,
+  STAFF_CREDENTIAL_STATUSES,
+  type InspectionItem,
+} from '@vtp/shared-types';
 import { vehicles } from '../fleet/fleet.schema.js';
 import { timestamps, users } from '../identity/identity.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -62,4 +75,29 @@ export const vehicleCodes = pgTable(
       .on(t.vehicleId)
       .where(sql`${t.status} = 'active'`),
   ],
+);
+
+export const inspectionOutcome = pgEnum('inspection_outcome', INSPECTION_OUTCOMES);
+
+/**
+ * A vehicle inspection recorded after scanning its sticker (ADR-089). It is a log: it never
+ * blocks the vehicle or changes its papers, and it is never edited or deleted.
+ */
+export const vehicleInspections = pgTable(
+  'vehicle_inspections',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    vehicleId: uuid()
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    inspectorUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    outcome: inspectionOutcome().notNull(),
+    problems: jsonb().$type<InspectionItem[]>().notNull().default([]),
+    notes: text(),
+    ...timestamps,
+  },
+  (t) => [index('vehicle_inspections_vehicle_idx').on(t.vehicleId, t.createdAt)],
 );

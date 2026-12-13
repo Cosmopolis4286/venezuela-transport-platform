@@ -1,7 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import type { AuthResponse, FleetVehicle, VehicleQr, VehicleVerification } from '@vtp/shared-types';
+import type {
+  AuthResponse,
+  FleetVehicle,
+  VehicleInspection,
+  VehicleQr,
+  VehicleVerification,
+} from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
@@ -55,6 +61,7 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
     const other = await register('otro');
     const driver = await register('chofer');
     const dispatcher = await register('despacho');
+    const inspector = await register('inspector');
     await db.update(users).set({ platformRole: 'admin' }).where(eq(users.id, admin.user.id));
 
     const makeOrg = async (who: { auth: string }, name: string) => {
@@ -81,6 +88,7 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
     await db.insert(memberships).values([
       { organizationId: orgId, userId: driver.user.id, role: 'driver' },
       { organizationId: orgId, userId: dispatcher.user.id, role: 'dispatcher' },
+      { organizationId: orgId, userId: inspector.user.id, role: 'inspector' },
     ]);
     const org = `/api/v1/organizations/${orgId}`;
     const vehicle = (
@@ -133,6 +141,56 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
     await verify(other, sticker.qr, `/api/v1/organizations/${otherOrgId}`).expect(404);
     await verify(driver, 'VTPV1.' + 'b'.repeat(32)).expect(404);
     await verify(driver, `VTPS1.${'b'.repeat(32)}`).expect(404);
+
+    // --- Inspections (ADR-089): only inspectors and above record them, with the sticker.
+    const inspect = (who: { auth: string }, body: object) =>
+      http()
+        .post(`${org}/credentials/vehicles/inspections`)
+        .set('Authorization', who.auth)
+        .send(body);
+    await inspect(driver, { qr: sticker.qr, outcome: 'passed' }).expect(403);
+    await inspect(inspector, { qr: 'VTPV1.' + 'c'.repeat(32), outcome: 'passed' }).expect(404);
+    await inspect(inspector, { qr: sticker.qr, outcome: 'maybe' }).expect(400);
+    await inspect(inspector, { qr: sticker.qr, outcome: 'passed', problems: ['wings'] }).expect(
+      400,
+    );
+    const needs = await inspect(inspector, { qr: sticker.qr, outcome: 'failed' }).expect(409);
+    expect(needs.body.error.reason).toBe('INSPECTION_NEEDS_DETAIL');
+    expect((await verify(driver, sticker.qr).expect(200)).body.lastInspection).toBeNull();
+    await inspect(inspector, { qr: sticker.qr, outcome: 'passed', problems: ['tires'] }).expect(
+      201,
+    );
+    const found = (
+      await inspect(inspector, {
+        qr: sticker.qr,
+        outcome: 'observations',
+        problems: ['tires', 'tires', 'lights'],
+        notes: ' Luz trasera rota ',
+      }).expect(201)
+    ).body as VehicleInspection;
+    expect(found).toMatchObject({
+      outcome: 'observations',
+      problems: ['tires', 'lights'],
+      notes: 'Luz trasera rota',
+    });
+    const history = (
+      await http()
+        .get(`${org}/credentials/vehicles/${vehicle.id}/inspections`)
+        .set('Authorization', driver.auth)
+        .expect(200)
+    ).body as VehicleInspection[];
+    // A pass records no problems; the newest is first; the inspector is named.
+    expect(history.map((h) => h.outcome)).toEqual(['observations', 'passed']);
+    expect(history[1]!.problems).toEqual([]);
+    expect(history[0]!.inspectorName).toBe('inspector Prueba');
+    await http()
+      .get(`${org}/credentials/vehicles/${vehicle.id}/inspections`)
+      .set('Authorization', dispatcher.auth)
+      .expect(403);
+    expect((await verify(driver, sticker.qr).expect(200)).body.lastInspection).toMatchObject({
+      outcome: 'observations',
+      problems: ['tires', 'lights'],
+    });
 
     // --- An expired paper, a deactivated vehicle, a replaced sticker.
     await db.execute(
