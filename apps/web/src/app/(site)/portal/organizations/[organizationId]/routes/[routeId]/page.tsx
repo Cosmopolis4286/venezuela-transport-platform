@@ -398,7 +398,7 @@ function Fares({
           ) : null}
         </div>
         <ActionForm action={saveFares} hidden={hidden}>
-          <table className="w-full text-sm">
+          <table className="data-table w-full text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>
                 <th className="py-2 font-normal">Desde</th>

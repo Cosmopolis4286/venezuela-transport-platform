@@ -168,7 +168,7 @@ export default async function DriverLevelsPage() {
             <CardDescription>Aún no hay conductores independientes.</CardDescription>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="data-table w-full text-left text-sm">
                 <thead>
                   <tr className="text-muted-foreground">
                     <th className="py-2 pr-4">Conductor</th>

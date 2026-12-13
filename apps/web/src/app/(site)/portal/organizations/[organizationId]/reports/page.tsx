@@ -236,7 +236,7 @@ async function Reports({
 function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="data-table w-full text-sm">
         <thead className="text-left text-muted-foreground">
           <tr>
             {head.map((h, i) => (

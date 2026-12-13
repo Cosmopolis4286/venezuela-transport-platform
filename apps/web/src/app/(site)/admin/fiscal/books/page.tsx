@@ -85,7 +85,7 @@ async function Books({
             <p className="text-sm text-muted-foreground">No hay documentos emitidos este mes.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="data-table w-full text-sm">
                 <thead className="text-left text-muted-foreground">
                   <tr>
                     <th className={head}>Fecha</th>
@@ -141,7 +141,7 @@ async function Books({
             <p className="text-sm text-muted-foreground">No hay compras registradas este mes.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="data-table w-full text-sm">
                 <thead className="text-left text-muted-foreground">
                   <tr>
                     <th className={head}>Fecha</th>
