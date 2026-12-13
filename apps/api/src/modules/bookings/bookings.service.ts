@@ -387,11 +387,7 @@ export class BookingsService {
    * Support (platform staff): a booking by its code (`VTP-7K3QXA`, `7k3qxa` or `vtp7k3qxa`), with the
    * passenger's contact. Every lookup is audited: it shows personal data.
    */
-  async findByCode(
-    rawCode: string,
-    actor: Actor,
-    meta: RequestMeta,
-  ): Promise<AdminBookingLookup> {
+  async findByCode(rawCode: string, actor: Actor, meta: RequestMeta): Promise<AdminBookingLookup> {
     const code = normalizeBookingCode(rawCode);
     const [row] = code
       ? await this.database.db
@@ -745,11 +741,7 @@ export class BookingsService {
    * `CASH_RESERVATION_CLOSES_HOURS` before the departure. The earning is recorded when the driver
    * validates the ticket.
    */
-  async reserveForCash(
-    auth: Actor,
-    bookingId: string,
-    meta: RequestMeta,
-  ): Promise<Booking> {
+  async reserveForCash(auth: Actor, bookingId: string, meta: RequestMeta): Promise<Booking> {
     if (auth.user.guest) throw conflict('Create your account first', 'ACCOUNT_REQUIRED');
     const booking = await this.requireMine(auth.user.id, bookingId);
     if (booking.status !== 'held') {
