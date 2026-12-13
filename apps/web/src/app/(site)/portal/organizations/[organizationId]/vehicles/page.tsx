@@ -125,6 +125,14 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
                       <span className="text-sm text-muted-foreground">{vehicle.label}</span>
                     ) : null}
                     {vehicle.active ? null : <Badge variant="secondary">Inactivo</Badge>}
+                    {canManage ? (
+                      <Link
+                        href={`/portal/organizations/${organization.id}/vehicles/${vehicle.id}/sticker`}
+                        className="text-sm text-primary hover:underline"
+                      >
+                        Pegatina QR
+                      </Link>
+                    ) : null}
                     {canManage || motorcycles ? null : (
                       <span className="text-sm text-muted-foreground">
                         · {vehicle.seatLayout?.name ?? 'Sin mapa de puestos'}
