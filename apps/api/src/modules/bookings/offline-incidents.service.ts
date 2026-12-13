@@ -69,7 +69,7 @@ export class OfflineIncidentsService {
                 .where(
                   and(
                     eq(reviewedEvent.action, REVIEWED),
-                    eq(reviewedEvent.targetId, auditEvents.id),
+                    eq(reviewedEvent.targetId, sql<string>`${auditEvents.id}::text`),
                   ),
                 ),
             ),
