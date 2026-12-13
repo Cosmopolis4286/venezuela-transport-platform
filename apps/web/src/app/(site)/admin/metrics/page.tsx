@@ -1,6 +1,7 @@
 import { formatPaymentAmount, type PlatformMetrics } from '@vtp/shared-types';
 import { Suspense } from 'react';
 import { periodFromQuery } from '@/lib/period';
+import { PortalStat } from '@/components/layout/portal-stat';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -26,11 +27,7 @@ async function Metrics({
   const m = await apiFetch<PlatformMetrics>(`/admin/metrics?from=${from}&to=${to}`);
 
   const tile = (label: string, value: string | number, detail?: string) => (
-    <div className="rounded-lg border p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold tabular-nums">{value}</p>
-      {detail ? <p className="text-sm text-muted-foreground">{detail}</p> : null}
-    </div>
+    <PortalStat key={label} label={label} value={value} note={detail} />
   );
 
   return (
