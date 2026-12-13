@@ -72,3 +72,17 @@ export async function removeVehicleDocument(_: FormState, form: FormData): Promi
   refresh();
   return { success: 'Documento quitado.' };
 }
+
+/** A new sticker for the vehicle; the old one stops working (ADR-088). */
+export async function rotateVehicleSticker(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(
+      `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/credentials/vehicles/${encodeURIComponent(text(form, 'vehicleId'))}/rotate`,
+      { method: 'POST' },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Pegatina nueva lista: imprímela y pégala; la anterior ya no vale.' };
+}
