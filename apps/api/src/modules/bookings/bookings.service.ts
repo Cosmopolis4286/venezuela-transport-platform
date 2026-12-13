@@ -49,6 +49,7 @@ import type { Authenticated, RequestMeta } from '../identity/sessions.service.js
 /** Who acts: only the user matters here (the Telegram bot has no session). */
 type Actor = Pick<Authenticated, 'user'>;
 import { addDays } from '../network/departures.js';
+import { holdMinutesFor } from '../network/hold-time.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -210,7 +211,11 @@ export class BookingsService {
       );
     }
 
-    const holdMinutes = this.config.get('BOOKING_HOLD_MINUTES');
+    const holdMinutes = await holdMinutesFor(
+      this.database.db,
+      input.fromStopId,
+      this.config.get('BOOKING_HOLD_MINUTES'),
+    );
     // At the door (ADR-054): the route's surcharge per passenger, part of the fare it earns.
     const pickup = input.pickup ?? null;
     const surcharge = pickup ? context.route.doorPickupSurcharge : null;

@@ -13,7 +13,7 @@ const number = (form: FormData, name: string) => {
 
 const messages = {
   VALIDATION_FAILED:
-    'Revisa los datos: el identificador va en minúsculas y con guiones, la comisión entre 0 y 100, y el centro (latitud y longitud) va junto con el radio.',
+    'Revisa los datos: el identificador va en minúsculas y con guiones, la comisión entre 0 y 100, el tiempo de apartado entre 5 y 60 minutos, y el centro (latitud y longitud) va junto con el radio.',
 };
 
 /** Fields shared by create and edit. Empty commission = the platform's rate. */
@@ -24,6 +24,7 @@ function zoneBody(form: FormData) {
     slug: text(form, 'slug').toLowerCase(),
     defaultCurrency: text(form, 'defaultCurrency'),
     commissionRate: commission || null,
+    holdMinutes: number(form, 'holdMinutes'),
     latitude: number(form, 'latitude'),
     longitude: number(form, 'longitude'),
     radiusKm: number(form, 'radiusKm'),

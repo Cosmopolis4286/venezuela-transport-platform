@@ -312,7 +312,9 @@ export class TelegramBusFlow {
       },
       {},
     );
-    const minutes = this.config.get('BOOKING_HOLD_MINUTES');
+    const minutes = booking.expiresAt
+      ? Math.max(1, Math.round((new Date(booking.expiresAt).getTime() - Date.now()) / 60_000))
+      : this.config.get('BOOKING_HOLD_MINUTES');
     const appUrl = `${this.config.get('PUBLIC_WEB_URL').replace(/\/+$/, '')}/${locale}/app`;
     return {
       state: 'menu',
