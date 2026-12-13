@@ -6,12 +6,6 @@ CREATE TABLE "offline_incident_reports" (
   CONSTRAINT "offline_incident_reports_pk" PRIMARY KEY("actor_user_id","passenger_id","assigned_driver_user_id")
 );
 --> statement-breakpoint
-ALTER TABLE "offline_incident_reports" ADD CONSTRAINT "offline_incident_reports_actor_user_id_users_id_fk" FOREIGN KEY ("actor_user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;
---> statement-breakpoint
-ALTER TABLE "offline_incident_reports" ADD CONSTRAINT "offline_incident_reports_passenger_id_booking_passengers_id_fk" FOREIGN KEY ("passenger_id") REFERENCES "public"."booking_passengers"("id") ON DELETE restrict ON UPDATE no action;
---> statement-breakpoint
-ALTER TABLE "offline_incident_reports" ADD CONSTRAINT "offline_incident_reports_assigned_driver_user_id_users_id_fk" FOREIGN KEY ("assigned_driver_user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;
---> statement-breakpoint
 CREATE INDEX "offline_incident_reports_created_idx" ON "offline_incident_reports" USING btree ("created_at");
 --> statement-breakpoint
 CREATE TABLE "offline_incident_reviews" (
