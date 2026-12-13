@@ -1946,3 +1946,17 @@ partes puede **terminarlo**. Estados: `pending`, `active`, `ended`.
 - Terminar el vínculo cierra la lectura de inmediato (404).
 
 **Compromisos.** Sin pantalla en el portal todavía (se maneja por API); sin vencimiento automático del vínculo.
+
+## ADR-092: Lectura de QR por el personal de la plataforma
+
+**Decisión.** El personal de la plataforma con el permiso `credentials.read` (roles `admin` y `support`) puede
+leer credenciales del personal y pegatinas de vehículos de **cualquier** organización, sin vínculo ni pertenecer a
+ninguna, para atender reclamos y verificar en campo. Rutas: `POST /admin/credentials/staff/verify` y
+`POST /admin/credentials/vehicles/verify`; usan el mismo código de lectura que las organizaciones.
+
+- La respuesta marca `crossOrganization: true`; la auditoría guarda `platformStaff: true` y `organizationId: null`.
+- Es solo lectura: no emite, anula ni inspecciona. Leer no concede nada (ADR-087, 088).
+- Un código desconocido da 404, igual que para las organizaciones.
+
+**Compromisos.** Solo API: la app móvil no tiene aún un modo de lectura sin organización. Los roles `reviewer` y
+`finance` no leen.

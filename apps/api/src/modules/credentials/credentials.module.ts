@@ -3,6 +3,7 @@ import { AuditModule } from '../audit/audit.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import {
+  AdminCredentialsController,
   MyCredentialsController,
   OrganizationCredentialsController,
   VehicleCodesController,
@@ -14,7 +15,12 @@ import { VehicleCodesService } from './vehicle-codes.service.js';
 /** Staff QR credentials (ADR-087): identity and standing, never permission. */
 @Module({
   imports: [IdentityModule, OrganizationsModule, AuditModule, TerminalLinksModule],
-  controllers: [MyCredentialsController, OrganizationCredentialsController, VehicleCodesController],
+  controllers: [
+    MyCredentialsController,
+    OrganizationCredentialsController,
+    VehicleCodesController,
+    AdminCredentialsController,
+  ],
   providers: [CredentialsService, VehicleCodesService],
 })
 export class CredentialsModule {}
