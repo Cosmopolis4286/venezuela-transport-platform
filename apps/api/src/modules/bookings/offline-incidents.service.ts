@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { OfflineBoardingIncident } from '@vtp/shared-types';
-import { and, desc, eq, exists, inArray, notExists } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -48,7 +48,7 @@ export class OfflineIncidentsService {
                 .where(
                   and(
                     eq(reviewedEvent.action, REVIEWED),
-                    eq(reviewedEvent.targetId, auditEvents.id),
+                    eq(reviewedEvent.targetId, sql<string>`${auditEvents.id}::text`),
                   ),
                 ),
             ),
