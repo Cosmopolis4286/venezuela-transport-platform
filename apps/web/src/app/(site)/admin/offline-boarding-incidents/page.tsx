@@ -49,14 +49,14 @@ async function Incidents() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Total (últimas 200)</p>
+            <p className="text-sm text-muted-foreground">Revisadas recientes (máx. 200)</p>
             <p className="text-2xl font-semibold">{incidents.length}</p>
           </CardContent>
         </Card>
       </div>
       {incidents.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No hay incidencias de reasignación pendientes de revisión.
+          No hay incidencias pendientes ni revisiones recientes.
         </p>
       ) : null}
       <div className="flex flex-col gap-4">
