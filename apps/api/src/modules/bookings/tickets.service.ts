@@ -14,10 +14,11 @@ import {
   type ValidateTicketRequest,
   toNetworkIso,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, gte, isNotNull, isNull, lte, or, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { auditEvents } from '../audit/audit.schema.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
@@ -297,6 +298,53 @@ export class TicketsService {
           ),
         );
       if (!row) {
+        // A trip may have been reassigned while the previous driver was offline. Do not accept
+        // that driver's queued boarding, but leave an audit trail for the operator to review.
+        if (access.membership.role === 'driver') {
+          const [reassigned] = await this.database.db
+            .select({
+              bookingId: bookings.id,
+              tripId: trips.id,
+              assignedDriverUserId: trips.driverUserId,
+            })
+            .from(bookingPassengers)
+            .innerJoin(bookings, eq(bookings.id, bookingPassengers.bookingId))
+            .innerJoin(trips, eq(trips.id, bookingPassengers.tripId))
+            .where(
+              and(
+                eq(bookingPassengers.id, boarding.ticketId),
+                eq(trips.organizationId, access.organization.id),
+                isNotNull(trips.driverUserId),
+              ),
+            )
+            .limit(1);
+          if (
+            reassigned &&
+            reassigned.assignedDriverUserId !== access.membership.userId &&
+            // The phone may send the same boarding again until it is sent: one incident per
+            // driver, ticket and current assignment, so the review queue has no duplicates.
+            !(await this.reassignedAlreadyReported(
+              auth.user.id,
+              boarding.ticketId,
+              reassigned.assignedDriverUserId!,
+            ))
+          ) {
+            await this.audit.record({
+              action: 'ticket.offline_rejected_reassigned',
+              actorUserId: auth.user.id,
+              targetType: 'booking',
+              targetId: reassigned.bookingId,
+              ip: meta.ip,
+              metadata: {
+                organizationId: access.organization.id,
+                tripId: reassigned.tripId,
+                passengerId: boarding.ticketId,
+                assignedDriverUserId: reassigned.assignedDriverUserId,
+                attemptedBoardedAt: offlineTime(boarding.boardedAt, now),
+              },
+            });
+          }
+        }
         outcomes.push({ ticketId: boarding.ticketId, result: 'not_found' });
         continue;
       }
@@ -359,6 +407,26 @@ export class TicketsService {
       outcomes.push({ ticketId: passenger.id, result: 'already_boarded' });
     }
     return outcomes;
+  }
+
+  private async reassignedAlreadyReported(
+    actorUserId: string,
+    passengerId: string,
+    assignedDriverUserId: string,
+  ): Promise<boolean> {
+    const [found] = await this.database.db
+      .select({ id: auditEvents.id })
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.action, 'ticket.offline_rejected_reassigned'),
+          eq(auditEvents.actorUserId, actorUserId),
+          sql`${auditEvents.metadata}->>'passengerId' = ${passengerId}`,
+          sql`${auditEvents.metadata}->>'assignedDriverUserId' = ${assignedDriverUserId}`,
+        ),
+      )
+      .limit(1);
+    return Boolean(found);
   }
 
   /** What the line has to review: issues found with boardings made without signal. */
