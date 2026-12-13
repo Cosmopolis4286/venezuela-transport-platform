@@ -1,4 +1,14 @@
-import { Banner, Body, Button, Card, Field, Screen, Subheading, useColors } from '@vtp/mobile-core';
+import {
+  Banner,
+  Body,
+  Button,
+  Card,
+  Field,
+  Hero,
+  Screen,
+  Subheading,
+  useColors,
+} from '@vtp/mobile-core';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -55,6 +65,7 @@ export default function ScanScreen() {
 
   return (
     <Screen>
+      <Hero title="Validar boletos" />
       {name ? <Body muted>{name}</Body> : null}
       <Body muted>
         {saved.list

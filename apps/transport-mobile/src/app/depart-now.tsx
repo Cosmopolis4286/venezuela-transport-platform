@@ -2,7 +2,7 @@ import {
   Banner,
   Body,
   Button,
-  Heading,
+  Hero,
   Screen,
   Segmented,
   useApi,
@@ -55,7 +55,7 @@ export default function DepartNowScreen() {
 
   return (
     <Screen>
-      <Heading>Voy saliendo</Heading>
+      <Hero title="Voy saliendo" />
       <Body muted>
         Publica tu salida de hoy: los pasajeros la ven y reservan al momento, con la tarifa de la
         ruta. Tú quedas como conductor.

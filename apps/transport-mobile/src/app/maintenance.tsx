@@ -5,7 +5,7 @@ import {
   Button,
   Card,
   Field,
-  Heading,
+  Hero,
   Screen,
   Segmented,
   Subheading,
@@ -86,7 +86,7 @@ export default function Maintenance() {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={overview.loading} onRefresh={reload} />}>
-      <Heading>Mi carro</Heading>
+      <Hero title="Mi carro" />
       <Body muted>
         Anota cuándo hiciste cada cosa y te avisamos antes de que toque. Un carro parado no gana.
         Solo tú lo ves.
