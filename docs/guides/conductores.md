@@ -212,7 +212,7 @@ boletos guardados.
 Solo puedes tener un viaje de taxi activo a la vez.
 
 Durante el viaje, **Emergencia** (en la tarjeta de tu viaje) llama al 911 y avisa al equipo de VTP
-con los datos del viaje y tu ubicación. Úsalo solo si estás en peligro.
+con los datos del viaje y tu ubicación. Si no hay señal, la app sigue intentando avisar a VTP unos minutos (no la cierres): llama tú al 911. Úsalo solo si estás en peligro.
 
 ### Calificar al pasajero y ver tus reseñas
 
