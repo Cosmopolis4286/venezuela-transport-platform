@@ -147,3 +147,24 @@
     text-wrap: balance;
   }
 }
+
+/* VenRuta tables: a tinted header band, a line between rows, a soft hover. Utilities on a cell
+   (padding, alignment) still win because this sits in the components layer. */
+@layer components {
+  .data-table thead {
+    @apply bg-muted/50 text-muted-foreground;
+  }
+  .data-table th {
+    @apply font-medium;
+  }
+  .data-table th:first-child,
+  .data-table td:first-child {
+    @apply pl-3;
+  }
+  .data-table tbody tr {
+    @apply border-t;
+  }
+  .data-table tbody tr:hover {
+    @apply bg-muted/40;
+  }
+}

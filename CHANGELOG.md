@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (P):** las tablas del portal y de administración tienen la cabecera tintada de
+  VenRuta, línea entre filas y resalte al pasar el cursor.
 - **Diseño VenRuta, ronda 2 (O):** las pantallas de la app de transportistas (ventas en efectivo, Voy saliendo,
   cobros, ganancia, carro, foto, validar boletos, taxi y el viaje) abren con el bloque navy de VenRuta.
 - **Diseño VenRuta, ronda 2 (N):** el boleto de la app de pasajeros es una tarjeta tipo boleto: franja navy con el
