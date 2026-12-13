@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- Emergencia sin señal: las apps reintentan el aviso a VTP durante 20 minutos y dicen qué hacer mientras tanto (ADR-095).
+
 - Administración: carga masiva de la red desde un CSV (paradas, rutas, tarifas y horarios), con revisión previa, sin duplicar lo que ya existe (ADR-093).
 - **Operaciones móviles, etapa 3: supervisión** (app de transportistas): «Supervisión de hoy» muestra,
   solo para leer, las salidas del día con su ocupación, quién conduce y cuántos pasajeros abordaron,

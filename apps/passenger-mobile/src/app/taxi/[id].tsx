@@ -9,6 +9,7 @@ import {
   Hero,
   Screen,
   Segmented,
+  sendSosWithRetry,
   Subheading,
   useApi,
   useAuth,
@@ -29,7 +30,7 @@ import {
   type TaxiRide,
 } from '@vtp/shared-types';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, RefreshControl, Share } from 'react-native';
 import { DriverMap } from '@/components/driver-map';
 import { useFeeTotal } from '@/components/pending-fees';
@@ -100,6 +101,9 @@ export default function TaxiRideScreen() {
 
   // Safety (ADR-043): a link for people the passenger trusts, and the emergency button.
   const [sosSent, setSosSent] = useState(false);
+  const [sosWaiting, setSosWaiting] = useState(false);
+  const sosJob = useRef<{ cancel: () => void } | null>(null);
+  useEffect(() => () => sosJob.current?.cancel(), []);
   const share = async () => {
     setError(null);
     try {
@@ -119,10 +123,21 @@ export default function TaxiRideScreen() {
         style: 'destructive',
         onPress: () => {
           void Linking.openURL(`tel:${EMERGENCY_PHONE}`);
-          void api
-            .request<SafetyIncident>(`/me/taxi-rides/${id}/sos`, { method: 'POST' })
-            .then(() => setSosSent(true))
-            .catch((e: unknown) => setError(userMessage(e)));
+          // No signal: keep trying for a while and say what to do meanwhile (ADR-095).
+          const job = sendSosWithRetry(
+            () => api.request<SafetyIncident>(`/me/taxi-rides/${id}/sos`, { method: 'POST' }),
+            { onWaiting: () => setSosWaiting(true) },
+          );
+          sosJob.current = job;
+          job.done
+            .then((sent) => {
+              setSosWaiting(false);
+              if (sent) setSosSent(true);
+            })
+            .catch((e: unknown) => {
+              setSosWaiting(false);
+              setError(userMessage(e));
+            });
         },
       },
     ]);
@@ -301,6 +316,7 @@ export default function TaxiRideScreen() {
             />
           ) : null}
 
+          {sosWaiting ? <Banner tone="warning">{t.taxi.sosWaiting(EMERGENCY_PHONE)}</Banner> : null}
           {sosSent ? <Banner tone="warning">{t.taxi.sosSent}</Banner> : null}
           {error ? <Banner tone="error">{error}</Banner> : null}
           {data.status === 'accepted' || data.status === 'in_progress' ? (

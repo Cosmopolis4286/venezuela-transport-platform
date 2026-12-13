@@ -9,6 +9,7 @@ import {
   Hero,
   Screen,
   Segmented,
+  sendSosWithRetry,
   useApi,
   useAuth,
   userMessage,
@@ -51,7 +52,10 @@ export default function TaxiScreen() {
   const [pickupCode, setPickupCode] = useState('');
   // The ride just finished, to rate its passenger (ADR-073).
   const [finished, setFinished] = useState<OperatorTaxiRide | null>(null);
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [message, setMessage] = useState<{
+    tone: 'success' | 'error' | 'warning';
+    text: string;
+  } | null>(null);
 
   // Pause polling while the driver is filling in the fare.
   useEffect(() => {
@@ -288,10 +292,35 @@ export default function TaxiScreen() {
                       style: 'destructive',
                       onPress: () => {
                         void Linking.openURL(`tel:${EMERGENCY_PHONE}`);
-                        void run(
-                          () => api.request(`/me/taxi/rides/${current.id}/sos`, { method: 'POST' }),
-                          'Avisamos al equipo de VTP: ya tienen los datos del viaje.',
-                        );
+                        // No signal: keep trying for a while (ADR-095).
+                        void (async () => {
+                          try {
+                            const sent = await sendSosWithRetry(
+                              () =>
+                                api.request(`/me/taxi/rides/${current.id}/sos`, { method: 'POST' }),
+                              {
+                                onWaiting: () =>
+                                  setMessage({
+                                    tone: 'warning',
+                                    text: `No hay señal: aún no avisamos a VTP. Llama al ${EMERGENCY_PHONE} y no cierres la app; seguimos intentando unos minutos.`,
+                                  }),
+                              },
+                            ).done;
+                            setMessage(
+                              sent
+                                ? {
+                                    tone: 'success',
+                                    text: 'Avisamos al equipo de VTP: ya tienen los datos del viaje.',
+                                  }
+                                : {
+                                    tone: 'error',
+                                    text: `No pudimos avisar a VTP por falta de señal. Llama al ${EMERGENCY_PHONE}.`,
+                                  },
+                            );
+                          } catch (e) {
+                            setMessage({ tone: 'error', text: userMessage(e) });
+                          }
+                        })();
                       },
                     },
                   ],
