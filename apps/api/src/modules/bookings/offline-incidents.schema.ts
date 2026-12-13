@@ -1,4 +1,4 @@
-import { index, pgTable, primaryKey, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, primaryKey, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { auditEvents } from '../audit/audit.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { bookingPassengers } from './bookings.schema.js';
@@ -20,7 +20,10 @@ export const offlineIncidentReports = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.actorUserId, t.passengerId, t.assignedDriverUserId] }),
+    primaryKey({
+      name: 'offline_incident_reports_pk',
+      columns: [t.actorUserId, t.passengerId, t.assignedDriverUserId],
+    }),
     index('offline_incident_reports_created_idx').on(t.createdAt),
   ],
 );
