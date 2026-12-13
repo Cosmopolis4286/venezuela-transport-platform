@@ -18,6 +18,7 @@ import type { RequestMeta } from '../identity/sessions.service.js';
 import { applications, driverPhotos } from '../onboarding/onboarding.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { memberships, organizations } from '../organizations/organizations.schema.js';
+import { TerminalLinksService } from '../terminal-links/terminal-links.service.js';
 import { staffCredentials } from './credentials.schema.js';
 
 const DAY_MS = 24 * 3600_000;
@@ -26,19 +27,6 @@ const notFound = () =>
   new ApiException('NOT_FOUND', 'Credential not found for this organization', HttpStatus.NOT_FOUND);
 
 const orgName = (o: { tradeName: string | null; legalName: string }) => o.tradeName ?? o.legalName;
-
-/**
- * Whether a reader of `access`'s organization may read a code of `ownerOrganizationId` (ADR-090):
- * always their own organization's; and an active terminal organization may read any
- * organization's, because a terminal accredits the staff and vehicles of every line that
- * operates there. Everyone else gets "not found", as if the code did not exist.
- */
-export function mayRead(access: OrganizationAccess, ownerOrganizationId: string): boolean {
-  return (
-    access.organization.id === ownerOrganizationId ||
-    (access.organization.type === 'terminal' && access.organization.status === 'active')
-  );
-}
 
 type CredentialRow = typeof staffCredentials.$inferSelect;
 
@@ -52,6 +40,7 @@ export class CredentialsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly links: TerminalLinksService,
   ) {}
 
   private toCredential(
@@ -263,7 +252,7 @@ export class CredentialsService {
       .innerJoin(organizations, eq(organizations.id, staffCredentials.organizationId))
       .innerJoin(users, eq(users.id, staffCredentials.userId))
       .where(eq(staffCredentials.tokenHash, hash(token)));
-    if (!row || !mayRead(access, row.organization.id)) throw notFound();
+    if (!row || !(await this.links.mayRead(access, row.organization.id))) throw notFound();
     const { credential } = row;
     const crossOrganization = row.organization.id !== access.organization.id;
     const [member] = await this.database.db

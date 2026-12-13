@@ -575,6 +575,13 @@
       "when": 1797190167041,
       "tag": "0081_vehicle_inspections",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797192000818,
+      "tag": "0082_terminal_links",
+      "breakpoints": true
     }
   ]
 }
