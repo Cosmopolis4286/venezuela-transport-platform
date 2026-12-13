@@ -561,6 +561,13 @@
       "when": 1797172748887,
       "tag": "0079_vehicle_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797180000000,
+      "tag": "0080_offline_incident_atomicity",
+      "breakpoints": true
     }
   ]
 }
