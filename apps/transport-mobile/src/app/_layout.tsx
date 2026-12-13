@@ -9,6 +9,7 @@ import {
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import { AppLockGate } from '@/components/app-lock-gate';
 import { api } from '@/lib/api';
 import { clearLocalData } from '@/lib/local-data';
 import { useSendPending } from '@/lib/outbox-store';
@@ -81,7 +82,9 @@ export default function RootLayout() {
     <I18nProvider fixedLocale="es">
       {/* Saved screens and profile: the app opens and works without signal (ADR-051). */}
       <AuthProvider api={api} cache={responseCache}>
-        <RootNavigator />
+        <AppLockGate>
+          <RootNavigator />
+        </AppLockGate>
         <StatusBar style="light" />
       </AuthProvider>
     </I18nProvider>

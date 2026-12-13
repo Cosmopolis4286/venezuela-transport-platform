@@ -14,6 +14,23 @@ pull request.
 ### Agregado
 
 - Tasa del BCV: la API revisa si está vieja (al pedirla y cada 30 minutos) y la actualiza sola; avisa si una tasa escrita a mano difiere de la oficial y permite reemplazarla; el error de red dice su causa; la siembra de demostración ya no deja una tasa escrita a mano (ADR-096).
+- **Confirmación reforzada en la app de transportistas** (seguridad, etapa 3): cancelar una salida con
+  asientos pagados pide la huella, la cara o el PIN del teléfono (siempre, aunque se haya desbloqueado
+  hace un momento), y la pantalla de Cobros la pide al entrar y de nuevo tras 5 minutos sin
+  confirmar. No se cierra la sesión: se vuelve a pedir la confirmación. Si el teléfono no tiene bloqueo
+  de pantalla, no se puede pedir y se deja pasar.
+
+- **Freno y aviso al cancelar o mover salidas** (seguridad, etapa 2, ADR-096): una cuenta puede cancelar
+  o mover salidas hasta 5 veces en 10 minutos; la sexta recibe «demasiadas peticiones». Cuando se cancela
+  una salida con reservas, los dueños y administradores (menos quien la canceló) reciben un aviso en la
+  app y por correo con la ruta, la hora, las reservas afectadas y el motivo.
+
+- **Bloqueo de la app de transportistas** (seguridad, etapa 1): al abrir la app y tras un minuto en
+  segundo plano pide la huella, la cara o el PIN del teléfono (`expo-local-authentication`). Si el
+  teléfono no tiene bloqueo de pantalla no se bloquea, para no dejar a nadie afuera. Se apaga desde
+  «Seguridad» en el inicio, y apagarlo pide la huella o el PIN. La sesión y los datos guardados no
+  cambian.
+
 - Avisos (push y correo) a quien administra la otra organización cuando se pide, acepta, rechaza, retira o termina un vínculo línea ↔ terminal (ADR-091).
 
 - Emergencia sin señal: las apps reintentan el aviso a VTP durante 20 minutos y dicen qué hacer mientras tanto (ADR-095).
