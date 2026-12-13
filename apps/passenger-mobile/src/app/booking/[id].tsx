@@ -4,7 +4,6 @@ import {
   Body,
   Button,
   Card,
-  Heading,
   Hero,
   Row,
   Screen,
@@ -37,6 +36,7 @@ import { LineReviewCard } from '@/components/line-review-card';
 import { ProblemReport } from '@/components/problem-report';
 import { PaymentPanel } from '@/components/payment-panel';
 import { QrCode } from '@/components/qr-code';
+import { TicketCard } from '@/components/ticket-card';
 import { TicketPin } from '@/components/ticket-pin';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
@@ -240,22 +240,16 @@ export default function BookingScreen() {
       <Subheading>{status === 'confirmed' ? t.booking.tickets : t.booking.passengers}</Subheading>
       {data.passengers.map((p) =>
         p.ticket ? (
-          <Card key={p.seatNumber}>
-            <Row>
-              <Badge label={seatLabel(p.seatNumber)} />
-              {p.ticket.boardedAt ? <Badge label={t.booking.boarded} tone="success" /> : null}
-            </Row>
-            <Heading>
-              {p.firstName} {p.lastName}
-            </Heading>
-            <Body muted>
-              {p.documentType}-{p.documentNumber}
-            </Body>
-            <View style={{ paddingVertical: 8 }}>
-              <QrCode value={p.ticket.qr} />
-            </View>
+          <TicketCard
+            key={p.seatNumber}
+            seat={seatLabel(p.seatNumber)}
+            name={`${p.firstName} ${p.lastName}`}
+            document={`${p.documentType}-${p.documentNumber}`}
+            badge={p.ticket.boardedAt ? <Badge label={t.booking.boarded} tone="success" /> : null}
+          >
+            <QrCode value={p.ticket.qr} />
             {p.ticket.pin ? <TicketPin pin={p.ticket.pin} /> : null}
-          </Card>
+          </TicketCard>
         ) : (
           <Row key={p.seatNumber}>
             <Badge label={seatLabel(p.seatNumber)} />
