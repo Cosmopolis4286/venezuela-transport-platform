@@ -19,6 +19,7 @@ import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { bookingPassengers, trips as tripsTable } from '../src/modules/bookings/bookings.schema.js';
+import { offlineIncidentReports } from '../src/modules/bookings/offline-incidents.schema.js';
 import { auditEvents } from '../src/modules/audit/audit.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
@@ -334,20 +335,20 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
         .expect(404);
       // A boarding queued by the former driver after reassignment is rejected and audited.
       // It must not become a successful boarding or a duplicate-use issue.
-      expect(
-        await http()
+      // Two devices/retries can race on the first sync: both are rejected, but only one
+      // incident and one idempotency claim may be persisted.
+      const rejectedSync = () =>
+        http()
           .post(`${org}/tickets/offline-boardings`)
           .set('Authorization', maria.auth)
           .send({ boardings: [{ ticketId: ana, boardedAt: scannedAt }] })
           .expect(200)
-          .then((res) => res.body),
-      ).toEqual([{ ticketId: ana, result: 'not_found' }]);
-      // Sending it again does not duplicate the incident for the review queue.
-      await http()
-        .post(`${org}/tickets/offline-boardings`)
-        .set('Authorization', maria.auth)
-        .send({ boardings: [{ ticketId: ana, boardedAt: scannedAt }] })
-        .expect(200);
+          .then((res) => res.body);
+      const rejected = await Promise.all([rejectedSync(), rejectedSync()]);
+      expect(rejected).toEqual([
+        [{ ticketId: ana, result: 'not_found' }],
+        [{ ticketId: ana, result: 'not_found' }],
+      ]);
       const incidents = await db
         .select()
         .from(auditEvents)
@@ -358,6 +359,17 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
           ),
         );
       expect(incidents).toHaveLength(1);
+      const reportClaims = await db
+        .select()
+        .from(offlineIncidentReports)
+        .where(
+          and(
+            eq(offlineIncidentReports.actorUserId, maria.user.id),
+            eq(offlineIncidentReports.passengerId, ana),
+            eq(offlineIncidentReports.assignedDriverUserId, jose.user.id),
+          ),
+        );
+      expect(reportClaims).toHaveLength(1);
       expect(incidents[0]!.metadata).toMatchObject({
         passengerId: ana,
         assignedDriverUserId: jose.user.id,
