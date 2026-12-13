@@ -80,7 +80,7 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
     const every = setInterval(run, hours * 3_600_000);
     // The timers above are lost when the process sleeps or restarts often (a laptop, a small
     // server): this one only looks, and fetches when the saved rate has gone stale (ADR-096).
-    const watchdog = setInterval(() => this.refreshIfStale(), BCV_WATCHDOG_MS);
+    const watchdog = setInterval(() => void this.refreshIfStale(), BCV_WATCHDOG_MS);
     first.unref();
     every.unref();
     watchdog.unref();
