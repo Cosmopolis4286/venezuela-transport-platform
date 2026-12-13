@@ -11,11 +11,13 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { OfflineIncidentsService } from './offline-incidents.service.js';
 import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
   AdminBookingLookup,
   BoardingIssue,
   OfflineBoardingOutcome,
+  OfflineBoardingIncident,
   OfflineTicketList,
   Booking,
   CancellationQuote,
@@ -42,6 +44,7 @@ import {
   CreateProblemReportDto,
   ProblemReportsQueryDto,
   ResolveProblemReportDto,
+  ReviewOfflineBoardingIncidentDto,
   CreateBookingDto,
   OfflineBoardingsDto,
   SetBookingBillingDto,
@@ -293,5 +296,30 @@ export class OrganizationProblemReportsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<MyProblemReport> {
     return this.problems.resolve(access, reportId, body, auth, meta);
+  }
+}
+
+/** Platform staff: review offline boardings rejected after a trip reassignment. */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('tickets.offline-review')
+@Controller({ path: 'admin/offline-boarding-incidents', version: '1' })
+export class AdminOfflineBoardingIncidentsController {
+  constructor(private readonly incidents: OfflineIncidentsService) {}
+
+  @Get()
+  list(): Promise<OfflineBoardingIncident[]> {
+    return this.incidents.list();
+  }
+
+  @Post(':incidentId/review')
+  @HttpCode(HttpStatus.OK)
+  review(
+    @Param('incidentId', ParseUUIDPipe) incidentId: string,
+    @Body() body: ReviewOfflineBoardingIncidentDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ recorded: true }> {
+    return this.incidents.review(incidentId, body, auth, meta);
   }
 }

@@ -6,6 +6,7 @@ import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { TripPacksModule } from '../trip-packs/trip-packs.module.js';
 import {
   AdminBookingsController,
+  AdminOfflineBoardingIncidentsController,
   BookingsController,
   OrganizationTicketsController,
   OrganizationProblemReportsController,
@@ -14,6 +15,7 @@ import {
 import { BookingsService } from './bookings.service.js';
 import { TicketsService } from './tickets.service.js';
 import { ProblemReportsService } from './problem-reports.service.js';
+import { OfflineIncidentsService } from './offline-incidents.service.js';
 import { TripsService } from './trips.service.js';
 
 /** Trips (one schedule on one date), seat holds, passenger lists and ticket validation. */
@@ -24,9 +26,16 @@ import { TripsService } from './trips.service.js';
     OrganizationTripsController,
     OrganizationTicketsController,
     AdminBookingsController,
+    AdminOfflineBoardingIncidentsController,
     OrganizationProblemReportsController,
   ],
-  providers: [TripsService, BookingsService, TicketsService, ProblemReportsService],
+  providers: [
+    OfflineIncidentsService,
+    TripsService,
+    BookingsService,
+    TicketsService,
+    ProblemReportsService,
+  ],
   exports: [TripsService, BookingsService],
 })
 export class BookingsModule {}

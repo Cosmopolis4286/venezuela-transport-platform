@@ -211,3 +211,25 @@ export async function requestTaxiForCustomer(_: FormState, form: FormData): Prom
     success: 'Pedido enviado a los conductores. Mándale el enlace al cliente desde la lista.',
   };
 }
+
+/** Resolve a reassignment report without changing the passenger boarding record. */
+export async function reviewOfflineBoardingIncident(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const decision = text(form, 'decision');
+  const notes = text(form, 'notes');
+  try {
+    await apiRequest(
+      `/admin/offline-boarding-incidents/${encodeURIComponent(text(form, 'incidentId'))}/review`,
+      {
+        method: 'POST',
+        body: { decision, notes },
+      },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Revisión registrada en la bitácora de auditoría.' };
+}
