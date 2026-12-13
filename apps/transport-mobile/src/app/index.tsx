@@ -317,6 +317,22 @@ export default function Home() {
                 }
               />
             ) : null}
+            {organization.status === 'active' && permissions.includes('finance.view') ? (
+              <Button
+                title="Cobros de la línea"
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/finances',
+                    params: {
+                      organizationId: organization.id,
+                      name: organization.tradeName ?? organization.legalName,
+                      manage: permissions.includes('finance.manage') ? '1' : '0',
+                    },
+                  })
+                }
+              />
+            ) : null}
             {organization.status === 'active' &&
             permissions.includes('reports.view') &&
             permissions.includes('bookings.view') ? (

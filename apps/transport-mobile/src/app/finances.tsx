@@ -1,0 +1,130 @@
+import {
+  PAYOUT_METHOD_LABELS,
+  formatMoney,
+  formatPaymentAmount,
+  type OrganizationSettlement,
+  type Payout,
+  type RefundDuePayment,
+} from '@vtp/shared-types';
+import {
+  Badge,
+  Banner,
+  Body,
+  Card,
+  Hero,
+  Row,
+  Screen,
+  Subheading,
+  formatDate,
+  useApi,
+} from '@vtp/mobile-core';
+import { useLocalSearchParams } from 'expo-router';
+import { RefreshControl } from 'react-native';
+import { balanceText } from '@/lib/finances';
+import { SavedAt } from '@/lib/saved-at';
+import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
+
+/**
+ * Operaciones móviles, cobros (read only): the line's balance with the platform per currency, the
+ * payouts it received and the refunds waiting for it. Payouts and refunds are done in the portal.
+ */
+export default function Finances() {
+  const { organizationId, name, manage } = useLocalSearchParams<{
+    organizationId: string;
+    name: string;
+    manage?: string;
+  }>();
+  const base = `/organizations/${organizationId}`;
+  const settlement = useApi<OrganizationSettlement>(organizationId ? `${base}/settlement` : null);
+  const payouts = useApi<Payout[]>(organizationId ? `${base}/payouts` : null);
+  const refunds = useApi<RefundDuePayment[]>(
+    organizationId && manage === '1' ? `${base}/refunds` : null,
+  );
+  const { reload: reloadSettlement } = settlement;
+  const { reload: reloadPayouts } = payouts;
+  const { reload: reloadRefunds } = refunds;
+  const reloadAll = async () => {
+    await Promise.all([reloadSettlement(), reloadPayouts(), reloadRefunds()]);
+  };
+  useRefreshOnFocus(reloadAll);
+
+  const sent = payouts.data?.filter((p) => !p.voidedAt).slice(0, 10);
+
+  return (
+    <Screen
+      refreshControl={
+        <RefreshControl refreshing={settlement.loading} onRefresh={() => void reloadAll()} />
+      }
+    >
+      <Hero title="Cobros" subtitle={name} />
+      {settlement.savedAt ? <SavedAt savedAt={settlement.savedAt} /> : null}
+      {settlement.error && !settlement.data ? (
+        <Banner tone="error">{settlement.error.userMessage}</Banner>
+      ) : null}
+
+      <Subheading>Saldo con VTP</Subheading>
+      {settlement.data?.balances.length ? (
+        settlement.data.balances.map((b) => {
+          const state = balanceText(b);
+          return (
+            <Card key={b.currency}>
+              <Row>
+                <Body>{b.currency === 'USD' ? 'Dólares' : 'Bolívares'}</Body>
+                <Badge label={state.text} tone={state.tone} />
+              </Row>
+              <Body muted>Ventas: {formatMoney(b.gross, b.currency)}</Body>
+              <Body muted>Comisión: {formatMoney(b.commission, b.currency)}</Body>
+              <Body muted>Te corresponde: {formatMoney(b.earned, b.currency)}</Body>
+              <Body muted>Cobrado por ti: {formatMoney(b.collected, b.currency)}</Body>
+              <Body muted>Pagado por VTP: {formatMoney(b.paidOut, b.currency)}</Body>
+            </Card>
+          );
+        })
+      ) : settlement.data ? (
+        <Body muted>Todavía no hay ventas.</Body>
+      ) : null}
+
+      <Subheading>Pagos recibidos</Subheading>
+      {sent?.length ? (
+        sent.map((p) => (
+          <Card key={p.id}>
+            <Row>
+              <Body>{formatMoney(p.amount, p.currency)}</Body>
+              <Badge
+                label={p.status === 'pending' ? 'Por enviar' : 'Enviado'}
+                tone={p.status === 'pending' ? 'warning' : 'success'}
+              />
+            </Row>
+            <Body muted>
+              {formatDate(p.createdAt)} · {PAYOUT_METHOD_LABELS[p.method]}
+              {p.driver ? ` · ${p.driver.name}` : ''}
+            </Body>
+            {p.reference ? <Body muted>Operación {p.reference}</Body> : null}
+          </Card>
+        ))
+      ) : payouts.data ? (
+        <Body muted>Aún no hay pagos.</Body>
+      ) : null}
+
+      {manage === '1' ? (
+        <>
+          <Subheading>Devoluciones por hacer</Subheading>
+          {refunds.data?.length ? (
+            refunds.data.map((r) => (
+              <Card key={r.paymentId}>
+                <Row>
+                  <Body>{r.bookingCode}</Body>
+                  <Body>{formatPaymentAmount(r.refundAmount, r.currency)}</Body>
+                </Row>
+                <Body muted>{r.payer.name ?? r.payer.email ?? r.payer.phone ?? 'Pasajero'}</Body>
+              </Card>
+            ))
+          ) : refunds.data ? (
+            <Body muted>No hay devoluciones pendientes.</Body>
+          ) : null}
+        </>
+      ) : null}
+      <Body muted>Los pagos y las devoluciones se registran en el portal web.</Body>
+    </Screen>
+  );
+}

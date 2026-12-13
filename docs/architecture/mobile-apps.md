@@ -108,6 +108,10 @@ afecta a los pasajeros. Con `reports.view` y `bookings.view` aparece «Supervisi
 salidas con ocupación y abordajes, boletos con problema y reclamos abiertos. El administrador central
 sigue solo en la web.
 
+Con `finance.view` aparece «Cobros de la línea» (`/finances`), también de solo lectura: saldo con VTP
+por moneda, últimos pagos y, con `finance.manage`, las devoluciones por hacer. Registrar pagos y
+devoluciones queda en el portal.
+
 ## Mis viajes (app de transportistas)
 
 Los miembros cuyo rol conduce (`trips.drive`) ven en el inicio los viajes que les asignó el
