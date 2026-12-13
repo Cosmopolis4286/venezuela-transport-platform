@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Telegram, tercera parte** (migración `0077`): reservar y apartar asientos de bus desde el chat (se paga en la app), aceptar pedidos de terminal escribiendo el precio, e invitados sin cuenta con `/start` para pedir taxi o moto.
+- **Telegram, segunda parte** (migración `0076`): el bot y sus avisos en español, inglés y portugués; estrellas al terminar el viaje (nuevo aviso `taxi_completed`), «El pasajero no llegó» y «Devolver el viaje» para el conductor, «Mis boletos» y «Reservar puesto» (enlace a la app), y `pnpm telegram:webhook` para poner el webhook sin copiar el token.
 - **Diseño VenRuta, ronda 2 (P):** las tablas del portal y de administración tienen la cabecera tintada de
   VenRuta, línea entre filas y resalte al pasar el cursor.
 - **Diseño VenRuta, ronda 2 (O):** las pantallas de la app de transportistas (ventas en efectivo, Voy saliendo,

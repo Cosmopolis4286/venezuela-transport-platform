@@ -44,6 +44,8 @@ export interface NotificationMessages {
   tripDeparted: (route: string, plate: string | null) => NotificationText;
   tripAssigned: (route: string, departs: string, plate: string | null) => NotificationText;
   taxiAccepted: (plate: string, fare: string) => NotificationText;
+  /** The driver finished the ride: thanks and a nudge to rate it. */
+  taxiCompleted: () => NotificationText;
   taxiRequested: (terminal: string, passengers: number) => NotificationText;
   /** To the owners of an organization the platform approved, rejected or suspended. */
   organizationReviewed: (
@@ -233,6 +235,10 @@ const es: NotificationMessages = {
   taxiAccepted: (plate, fare) => ({
     title: 'Tu taxi va en camino',
     body: `Un taxi aceptó tu solicitud: placa ${plate}, tarifa ${fare}. Págale al conductor.`,
+  }),
+  taxiCompleted: () => ({
+    title: 'Llegaste',
+    body: '¿Cómo te fue en el viaje? Califica a tu conductor.',
   }),
   taxiRequested: (terminal, passengers) => ({
     title: 'Nueva solicitud de taxi',
@@ -464,6 +470,10 @@ const en: NotificationMessages = {
     title: 'Your taxi is on its way',
     body: `A taxi accepted your request: plate ${plate}, fare ${fare}. Pay the driver.`,
   }),
+  taxiCompleted: () => ({
+    title: 'You arrived',
+    body: 'How was your ride? Rate your driver.',
+  }),
   taxiRequested: (terminal, passengers) => ({
     title: 'New taxi request',
     body: `${terminal}: ${passengers} ${passengers === 1 ? 'passenger' : 'passengers'}. The first company to take it gets it.`,
@@ -691,6 +701,10 @@ const ptBR: NotificationMessages = {
   taxiAccepted: (plate, fare) => ({
     title: 'Seu táxi está a caminho',
     body: `Um táxi aceitou seu pedido: placa ${plate}, tarifa ${fare}. Pague ao motorista.`,
+  }),
+  taxiCompleted: () => ({
+    title: 'Você chegou',
+    body: 'Como foi a corrida? Avalie o seu motorista.',
   }),
   taxiRequested: (terminal, passengers) => ({
     title: 'Novo pedido de táxi',

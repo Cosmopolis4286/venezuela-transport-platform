@@ -47,6 +47,6 @@ import { ZonesService } from './zones.service.js';
     GtfsService,
     ClosuresService,
   ],
-  exports: [StopsService],
+  exports: [StopsService, SearchService],
 })
 export class NetworkModule {}

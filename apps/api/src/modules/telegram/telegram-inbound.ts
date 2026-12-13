@@ -7,6 +7,7 @@ export interface TelegramInbound {
   callback?: { id: string; data: string };
   location?: { latitude: number; longitude: number };
   username: string | null;
+  firstName: string | null;
   languageCode: string | null;
 }
 
@@ -30,9 +31,11 @@ export function parseUpdate(update: unknown): TelegramInbound | null {
   const from = callback ? callback.from : message.from;
   if (isObject(from) && from.is_bot === true) return null;
   const username = isObject(from) && typeof from.username === 'string' ? from.username : null;
+  const firstName =
+    isObject(from) && typeof from.first_name === 'string' ? from.first_name.slice(0, 60) : null;
   const languageCode =
     isObject(from) && typeof from.language_code === 'string' ? from.language_code : null;
-  const base = { updateId, chatId: String(message.chat.id), username, languageCode };
+  const base = { updateId, chatId: String(message.chat.id), username, firstName, languageCode };
   if (callback) {
     if (typeof callback.id !== 'string' || typeof callback.data !== 'string') return null;
     return { ...base, text: '', callback: { id: callback.id, data: callback.data.slice(0, 64) } };

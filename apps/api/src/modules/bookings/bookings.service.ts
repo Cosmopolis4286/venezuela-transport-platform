@@ -45,6 +45,9 @@ import { driverPhotos } from '../onboarding/onboarding.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+
+/** Who acts: only the user matters here (the Telegram bot has no session). */
+type Actor = Pick<Authenticated, 'user'>;
 import { addDays } from '../network/departures.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
@@ -147,7 +150,7 @@ export class BookingsService {
 
   /** Holds the seats for `BOOKING_HOLD_MINUTES`; payment confirms the booking. */
   async create(
-    auth: Authenticated,
+    auth: Actor,
     input: CreateBookingRequest,
     meta: RequestMeta,
     /** Booked by an "abono semanal" (ADR-057): the pack may hold a week of bookings. */
@@ -384,11 +387,7 @@ export class BookingsService {
    * Support (platform staff): a booking by its code (`VTP-7K3QXA`, `7k3qxa` or `vtp7k3qxa`), with the
    * passenger's contact. Every lookup is audited: it shows personal data.
    */
-  async findByCode(
-    rawCode: string,
-    actor: Authenticated,
-    meta: RequestMeta,
-  ): Promise<AdminBookingLookup> {
+  async findByCode(rawCode: string, actor: Actor, meta: RequestMeta): Promise<AdminBookingLookup> {
     const code = normalizeBookingCode(rawCode);
     const [row] = code
       ? await this.database.db
@@ -445,7 +444,7 @@ export class BookingsService {
    * cannot be booked (no departure, no seat, pack exhausted) is reported, never fatal.
    */
   async bookWeek(
-    auth: Authenticated,
+    auth: Actor,
     packId: string,
     input: BookWeekRequest,
     meta: RequestMeta,
@@ -536,7 +535,7 @@ export class BookingsService {
   async moveToDeparture(
     organizationId: string,
     input: MovePassengersRequest,
-    actor: Authenticated,
+    actor: Actor,
     meta: RequestMeta,
   ): Promise<MovePassengersResult> {
     const [source] = await this.database.db
@@ -742,11 +741,7 @@ export class BookingsService {
    * `CASH_RESERVATION_CLOSES_HOURS` before the departure. The earning is recorded when the driver
    * validates the ticket.
    */
-  async reserveForCash(
-    auth: Authenticated,
-    bookingId: string,
-    meta: RequestMeta,
-  ): Promise<Booking> {
+  async reserveForCash(auth: Actor, bookingId: string, meta: RequestMeta): Promise<Booking> {
     if (auth.user.guest) throw conflict('Create your account first', 'ACCOUNT_REQUIRED');
     const booking = await this.requireMine(auth.user.id, bookingId);
     if (booking.status !== 'held') {
@@ -833,7 +828,7 @@ export class BookingsService {
    * Cancels a booking and frees its seats. A held one simply goes; a paid one is refunded per the
    * operator's policy (the refund joins the admins' queue) until the bus leaves or someone boards.
    */
-  async cancelMine(auth: Authenticated, bookingId: string, meta: RequestMeta): Promise<Booking> {
+  async cancelMine(auth: Actor, bookingId: string, meta: RequestMeta): Promise<Booking> {
     const booking = await this.requireMine(auth.user.id, bookingId);
     if (booking.status !== 'held' && booking.status !== 'confirmed') {
       throw conflict(`A ${booking.status} booking cannot be cancelled`, 'BOOKING_NOT_CANCELLABLE');
@@ -924,7 +919,7 @@ export class BookingsService {
   async cancelDeparture(
     organizationId: string,
     input: { scheduleId: string; serviceDate: string; reason: string },
-    auth: Authenticated,
+    auth: Actor,
     meta: RequestMeta,
   ): Promise<CancelDepartureResult> {
     const reason = input.reason.trim();

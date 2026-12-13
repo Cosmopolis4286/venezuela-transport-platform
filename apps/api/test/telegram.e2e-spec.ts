@@ -52,6 +52,7 @@ describe.runIf(expectDatabase)('Telegram (e2e)', () => {
     process.env.TELEGRAM_DELIVERY = 'console';
     process.env.TELEGRAM_WEBHOOK_SECRET = SECRET;
     process.env.TELEGRAM_BOT_USERNAME = 'vtp_test_bot';
+    process.env.PUBLIC_WEB_URL = 'https://example.test';
     const { AppModule } = await import('../src/app.module.js');
     const { configureApp } = await import('../src/app.setup.js');
     const { OTP_SENDER } = await import('../src/modules/identity/otp/otp-sender.js');
@@ -293,6 +294,54 @@ describe.runIf(expectDatabase)('Telegram (e2e)', () => {
       const [done] = await db.select().from(taxiRides).where(eq(taxiRides.id, ride!.id));
       expect(done!.status).toBe('completed');
 
+      // --- The finished ride asks for stars, and tapping them rates it.
+      await app.get(NotificationsService).settled();
+      const prompt = repliesTo(passengerChat).findLast((m) =>
+        m.message.buttons?.flat().some((btn) => btn.data === `p:rate:${ride!.id}:4`),
+      );
+      expect(prompt).toBeDefined();
+      await tap(passengerChat, `p:rate:${ride!.id}:4`);
+      expect(last(passengerChat)).toMatch(/Gracias por calificar/);
+      const [rated] = await db.select().from(taxiRides).where(eq(taxiRides.id, ride!.id));
+      expect(rated!.rating).toBe(4);
+
+      // --- Tickets and the booking link.
+      await tap(passengerChat, 'p:tickets');
+      expect(last(passengerChat)).toMatch(/no tienes boletos próximos/i);
+      await tap(passengerChat, 'p:book');
+      expect(last(passengerChat)).toMatch(/¿Desde dónde sales\?/);
+      await tap(passengerChat, 'menu');
+
+      // --- A second ride: the driver cannot report a no-show at once, and can give it back.
+      await tap(passengerChat, 'p:taxi');
+      if (/En qué quieres ir/.test(last(passengerChat)))
+        await tap(passengerChat, 'p:mode:motorcycle');
+      await tap(passengerChat, `p:from:${b.id}`);
+      await tap(passengerChat, `p:to:${a.id}`);
+      await say(passengerChat, 'Avenida Táchira, casa azul');
+      await tap(passengerChat, 'p:yes');
+      const second = (
+        await db.select().from(taxiRides).where(eq(taxiRides.passengerUserId, passenger.user.id))
+      ).find((r) => r.status === 'requested')!;
+      await tap(driverChat, `accept:${second.id}`);
+      await tap(driverChat, 'd:current');
+      const buttons = repliesTo(driverChat).at(-1)!.message.buttons!.flat();
+      expect(buttons.map((btn) => btn.data)).toEqual(
+        expect.arrayContaining([
+          `d:pickup:${second.id}`,
+          `d:no_show:${second.id}`,
+          `d:release:${second.id}`,
+        ]),
+      );
+      await tap(driverChat, `d:no_show:${second.id}`);
+      expect(last(driverChat)).toMatch(/No se pudo/);
+      await tap(driverChat, `d:release:${second.id}`);
+      expect(last(driverChat)).toMatch(/Devolviste el viaje/);
+      const [back] = await db.select().from(taxiRides).where(eq(taxiRides.id, second.id));
+      expect(back!.status).toBe('requested');
+      await tap(passengerChat, `p:cancel:${second.id}`);
+      expect(last(passengerChat)).toMatch(/Viaje cancelado/);
+
       // --- Disconnecting forgets the chat; blocking the bot does the same on the next alert.
       await tap(passengerChat, 'x:unlink');
       expect(((await status()).body as TelegramStatus).linked).toBe(false);
@@ -306,4 +355,27 @@ describe.runIf(expectDatabase)('Telegram (e2e)', () => {
       expect(last(passengerChat)).toMatch(/todavía no está conectada/);
     },
   );
+
+  it('lets a stranger start as a guest and asks for an account to book buses', async () => {
+    const db = app.get(DatabaseService).db;
+    const chat = randomInt(100_000_000, 999_999_999);
+    await say(chat, '/start');
+    expect(last(chat)).toMatch(/sin crear una cuenta/);
+    const [row] = await db
+      .select()
+      .from(telegramChats)
+      .where(eq(telegramChats.chatId, String(chat)));
+    expect(row?.app).toBe('passenger');
+    const [guest] = await db.select().from(users).where(eq(users.id, row!.userId));
+    expect(guest?.guest).toBe(true);
+    await say(chat, '/start');
+    expect(
+      await db
+        .select()
+        .from(telegramChats)
+        .where(eq(telegramChats.chatId, String(chat))),
+    ).toHaveLength(1);
+    await tap(chat, 'p:book');
+    expect(last(chat)).toMatch(/cuenta/);
+  });
 });

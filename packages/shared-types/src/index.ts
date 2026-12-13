@@ -16,6 +16,7 @@ export * from './api/settlements.js';
 export * from './i18n/locales.js';
 export * from './i18n/shared-messages.js';
 export * from './i18n/notification-messages.js';
+export * from './i18n/telegram-messages.js';
 export * from './api/notifications.js';
 export * from './api/reports.js';
 export * from './api/legal.js';

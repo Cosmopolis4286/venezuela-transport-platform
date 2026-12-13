@@ -3,7 +3,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, eq, lt } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { TelegramBot, type TelegramTurn } from './telegram-bot.js';
+import { telegramMessages } from '@vtp/shared-types';
+import { TelegramBot, localeOfChats, type TelegramTurn } from './telegram-bot.js';
 import { localeOfTelegram, parseUpdate, type TelegramInbound } from './telegram-inbound.js';
 import { TelegramLinksService } from './telegram-links.service.js';
 import {
@@ -13,9 +14,6 @@ import {
   type TelegramSender,
 } from './telegram-sender.js';
 import { telegramChats, type TelegramChatRow } from './telegram.schema.js';
-
-const NOT_CONNECTED =
-  'Esta conversación todavía no está conectada a una cuenta. Abre la app de VTP, entra a tu perfil, toca "Conectar Telegram" y vuelve aquí con ese enlace.';
 
 /**
  * Telegram's webhook (ADR-086): checks the secret, ignores updates it already handled, connects
@@ -64,9 +62,23 @@ export class TelegramService {
     const start = /^\/start(?:@\w+)?(?:\s+(\S+))?$/i.exec(inbound.text.trim());
     if (start?.[1]) return this.connect(inbound, start[1]);
 
-    const chats = await this.links.chatOf(inbound.chatId);
+    let chats = await this.links.chatOf(inbound.chatId);
     if (!chats.length) {
-      await this.reply(inbound.chatId, { text: NOT_CONNECTED });
+      const m = telegramMessages(localeOfTelegram(inbound.languageCode));
+      // A plain /start with no account: a guest passenger for this chat (taxi and moto only).
+      if (!inbound.callback && /^\/start(?:@\w+)?$/i.test(inbound.text.trim())) {
+        chats = await this.links.createGuest({
+          chatId: inbound.chatId,
+          username: inbound.username,
+          firstName: inbound.firstName,
+          locale: localeOfTelegram(inbound.languageCode),
+          updateId: inbound.updateId,
+        });
+        const turn = this.bot.menu(chats, m.link.guestWelcome, true);
+        for (const message of turn.replies) await this.reply(inbound.chatId, message);
+        return;
+      }
+      await this.reply(inbound.chatId, { text: m.link.notConnected });
       return;
     }
     // Telegram resends what it did not get a 200 for: do each update once.
@@ -85,7 +97,7 @@ export class TelegramService {
     if (inbound.callback?.data === 'x:unlink') {
       for (const chat of chats) await this.links.forget(chat.id);
       await this.reply(inbound.chatId, {
-        text: 'Telegram desconectado. Ya no recibirás avisos aquí. Puedes volver a conectarlo desde la app.',
+        text: telegramMessages(localeOfChats(chats)).link.unlinked,
       });
       return;
     }
@@ -102,26 +114,25 @@ export class TelegramService {
     });
     if (!linked) {
       await this.reply(inbound.chatId, {
-        text: 'Ese enlace ya no sirve (se usó o venció). Genera uno nuevo en la app: perfil → "Conectar Telegram".',
+        text: telegramMessages(localeOfTelegram(inbound.languageCode)).link.badCode,
       });
       return;
     }
     const chats = await this.links.chatOf(inbound.chatId);
-    const turn = this.bot.menu(
-      chats,
-      '✅ ¡Listo! Telegram quedó conectado a tu cuenta. Aquí recibirás tus avisos.',
-    );
+    const turn = this.bot.menu(chats, telegramMessages(localeOfChats(chats)).link.connected);
     for (const message of turn.replies) await this.reply(inbound.chatId, message);
   }
 
-  /** Saves where the passenger's request is. */
+  /** Saves where each chat is in its flow (the passenger's, the driver's, or both reset). */
   private async apply(chats: TelegramChatRow[], turn: TelegramTurn): Promise<void> {
-    const passenger = chats.find((c) => c.app === 'passenger');
-    if (!passenger) return;
-    await this.database.db
-      .update(telegramChats)
-      .set({ state: turn.state, draft: turn.draft })
-      .where(eq(telegramChats.id, passenger.id));
+    const app = turn.app ?? 'passenger';
+    const targets = chats.filter((c) => app === 'both' || c.app === app);
+    for (const chat of targets) {
+      await this.database.db
+        .update(telegramChats)
+        .set({ state: turn.state, draft: turn.draft })
+        .where(eq(telegramChats.id, chat.id));
+    }
   }
 
   private async reply(chatId: string, message: OutgoingTelegram): Promise<void> {

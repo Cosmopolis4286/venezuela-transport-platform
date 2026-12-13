@@ -533,6 +533,20 @@
       "when": 1797103639042,
       "tag": "0075_telegram_bot",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797110590362,
+      "tag": "0076_taxi_completed_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797169355265,
+      "tag": "0077_telegram_guest_bus_price",
+      "breakpoints": true
     }
   ]
 }
