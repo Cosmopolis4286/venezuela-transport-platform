@@ -12,6 +12,8 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -181,6 +183,18 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
       .send({ terminalOrganizationId: terminalId })
       .expect(403); // only who runs the line asks
     const linkId = await linkUp(owner, orgId, terminal, terminalId);
+    // Each side hears about the change (ADR-091): the terminal of the request, the line of the answer.
+    await app.get(NotificationsService).settled();
+    const heard = async (who: { user: { id: string } }) =>
+      (
+        await db
+          .select({ kind: notifications.kind })
+          .from(notifications)
+          .where(eq(notifications.userId, who.user.id))
+      ).filter((n) => n.kind === 'terminal_link_changed').length;
+    expect(await heard(terminal)).toBe(1);
+    expect(await heard(owner)).toBe(1);
+    expect(await heard(driver)).toBe(0);
     const viaTerminal = await terminalVerify().expect(200);
     expect(viaTerminal.body).toMatchObject({ result: 'valid', crossOrganization: true });
     expect(seen.body.crossOrganization).toBe(false);
