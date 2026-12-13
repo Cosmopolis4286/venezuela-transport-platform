@@ -21,6 +21,7 @@ import type {
   AdminBookingLookup,
   BoardingIssue,
   OfflineBoardingOutcome,
+  type OfflineBoardingIncident,
   OfflineTicketList,
   Booking,
   CancellationQuote,
