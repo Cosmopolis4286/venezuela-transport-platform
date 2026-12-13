@@ -331,6 +331,16 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
         .set('Authorization', maria.auth)
         .send({ qr })
         .expect(404);
+      // A boarding queued by the former driver after reassignment is rejected and audited.
+      // It must not become a successful boarding or a duplicate-use issue.
+      expect(
+        await http()
+          .post(`${org}/tickets/offline-boardings`)
+          .set('Authorization', maria.auth)
+          .send({ boardings: [{ ticketId: ana, boardedAt: scannedAt }] })
+          .expect(200)
+          .then((res) => res.body),
+      ).toEqual([{ ticketId: ana, result: 'not_found' }]);
       const marias = (
         await http().get(`${org}/tickets/offline`).set('Authorization', maria.auth).expect(200)
       ).body as OfflineTicketList;
