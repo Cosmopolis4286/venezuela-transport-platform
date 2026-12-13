@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- Emergencia sin señal: las apps reintentan el aviso a VTP durante 20 minutos y dicen qué hacer mientras tanto (ADR-095).
 - Cada zona puede fijar el tiempo de apartado (5–60 minutos) desde la administración; vacío usa `BOOKING_HOLD_MINUTES` (ADR-094).
 - **Operaciones móviles, etapa 4: cobros** (app de transportistas): «Cobros de la línea» muestra, solo
   para leer, el saldo con VTP por moneda (quién debe a quién), los últimos pagos recibidos y, con
