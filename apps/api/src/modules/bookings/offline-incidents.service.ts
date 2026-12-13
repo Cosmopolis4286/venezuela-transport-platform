@@ -1,21 +1,21 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { OfflineBoardingIncident } from '@vtp/shared-types';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, notExists } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { auditEvents } from '../audit/audit.schema.js';
-import { AuditService } from '../audit/audit.service.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { bookingPassengers, trips } from './bookings.schema.js';
+import { offlineIncidentReports, offlineIncidentReviews } from './offline-incidents.schema.js';
 import type { ReviewOfflineBoardingIncidentDto } from './bookings.dto.js';
 
 const REPORTED = 'ticket.offline_rejected_reassigned';
 const REVIEWED = 'ticket.offline_reassignment_reviewed';
-const LIMIT = 200;
+const REVIEWED_LIMIT = 200;
 
 const fullName = (u?: { firstName: string | null; lastName: string | null } | null) =>
   [u?.firstName, u?.lastName].filter(Boolean).join(' ') || null;
@@ -27,21 +27,58 @@ const fullName = (u?: { firstName: string | null; lastName: string | null } | nu
  */
 @Injectable()
 export class OfflineIncidentsService {
-  constructor(
-    private readonly database: DatabaseService,
-    private readonly audit: AuditService,
-  ) {}
+  constructor(private readonly database: DatabaseService) {}
 
   /** Pending first, then reviewed, newest first in each; the last 200 reports. */
   async list(): Promise<OfflineBoardingIncident[]> {
     const syncing = alias(users, 'syncing_driver');
-    const reports = await this.database.db
-      .select({ event: auditEvents, formerDriver: syncing })
-      .from(auditEvents)
-      .leftJoin(syncing, eq(syncing.id, auditEvents.actorUserId))
-      .where(eq(auditEvents.action, REPORTED))
-      .orderBy(desc(auditEvents.createdAt))
-      .limit(LIMIT);
+    const reviewedEvent = alias(auditEvents, 'reviewed_event');
+    const [pendingReports, reviewedReports] = await Promise.all([
+      this.database.db
+        .select({ event: auditEvents, formerDriver: syncing })
+        .from(auditEvents)
+        .leftJoin(syncing, eq(syncing.id, auditEvents.actorUserId))
+        .where(
+          and(
+            eq(auditEvents.action, REPORTED),
+            notExists(
+              this.database.db
+                .select({ id: reviewedEvent.id })
+                .from(reviewedEvent)
+                .where(
+                  and(
+                    eq(reviewedEvent.action, REVIEWED),
+                    eq(reviewedEvent.targetId, auditEvents.id),
+                  ),
+                ),
+            ),
+          ),
+        )
+        .orderBy(desc(auditEvents.createdAt)),
+      this.database.db
+        .select({ event: auditEvents, formerDriver: syncing })
+        .from(auditEvents)
+        .leftJoin(syncing, eq(syncing.id, auditEvents.actorUserId))
+        .where(
+          and(
+            eq(auditEvents.action, REPORTED),
+            exists(
+              this.database.db
+                .select({ id: reviewedEvent.id })
+                .from(reviewedEvent)
+                .where(
+                  and(
+                    eq(reviewedEvent.action, REVIEWED),
+                    eq(reviewedEvent.targetId, auditEvents.id),
+                  ),
+                ),
+            ),
+          ),
+        )
+        .orderBy(desc(auditEvents.createdAt))
+        .limit(REVIEWED_LIMIT),
+    ]);
+    const reports = [...pendingReports, ...reviewedReports];
     if (!reports.length) return [];
     const ids = reports.map((r) => r.event.id);
     const decisions = await this.database.db
@@ -133,36 +170,98 @@ export class OfflineIncidentsService {
     return [...incidents.filter((i) => !i.decision), ...incidents.filter((i) => i.decision)];
   }
 
+  /**
+   * Persist one reassignment report and its audit event atomically. The composite primary key
+   * makes retries idempotent even when two device sync requests arrive concurrently.
+   */
+  async recordReassignment(input: {
+    actorUserId: string;
+    passengerId: string;
+    assignedDriverUserId: string;
+    bookingId: string;
+    organizationId: string;
+    tripId: string;
+    attemptedBoardedAt: string;
+    ip?: string | null;
+  }): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      const [claim] = await tx
+        .insert(offlineIncidentReports)
+        .values({
+          actorUserId: input.actorUserId,
+          passengerId: input.passengerId,
+          assignedDriverUserId: input.assignedDriverUserId,
+        })
+        .onConflictDoNothing()
+        .returning({ passengerId: offlineIncidentReports.passengerId });
+      if (!claim) return;
+      await tx.insert(auditEvents).values({
+        action: REPORTED,
+        actorUserId: input.actorUserId,
+        targetType: 'booking',
+        targetId: input.bookingId,
+        ip: input.ip ?? null,
+        metadata: {
+          organizationId: input.organizationId,
+          tripId: input.tripId,
+          passengerId: input.passengerId,
+          assignedDriverUserId: input.assignedDriverUserId,
+          attemptedBoardedAt: input.attemptedBoardedAt,
+        },
+      });
+    });
+  }
+
   async review(
     incidentId: string,
     input: ReviewOfflineBoardingIncidentDto,
     auth: Authenticated,
     meta: RequestMeta,
   ): Promise<{ recorded: true }> {
-    const [incident] = await this.database.db
-      .select({ id: auditEvents.id })
-      .from(auditEvents)
-      .where(and(eq(auditEvents.id, incidentId), eq(auditEvents.action, REPORTED)));
-    if (!incident) throw new ApiException('NOT_FOUND', 'Incident not found', HttpStatus.NOT_FOUND);
-    const [decided] = await this.database.db
-      .select({ id: auditEvents.id })
-      .from(auditEvents)
-      .where(and(eq(auditEvents.action, REVIEWED), eq(auditEvents.targetId, incidentId)))
-      .limit(1);
-    if (decided) {
+    const result = await this.database.db.transaction(async (tx) => {
+      const [incident] = await tx
+        .select({ id: auditEvents.id })
+        .from(auditEvents)
+        .where(and(eq(auditEvents.id, incidentId), eq(auditEvents.action, REPORTED)));
+      if (!incident) return 'missing' as const;
+
+      // Keep pre-migration decisions final as well as protecting new concurrent reviews.
+      const [existingDecision] = await tx
+        .select({ id: auditEvents.id })
+        .from(auditEvents)
+        .where(and(eq(auditEvents.action, REVIEWED), eq(auditEvents.targetId, incidentId)))
+        .limit(1);
+      if (existingDecision) return 'reviewed' as const;
+
+      const [claim] = await tx
+        .insert(offlineIncidentReviews)
+        .values({ incidentId })
+        .onConflictDoNothing()
+        .returning({ incidentId: offlineIncidentReviews.incidentId });
+      if (!claim) return 'reviewed' as const;
+
+      // The audit event and the one-review claim commit or roll back together. Never report
+      // success if the audit write fails.
+      await tx.insert(auditEvents).values({
+        action: REVIEWED,
+        actorUserId: auth.user.id,
+        targetType: 'audit_event',
+        targetId: incidentId,
+        ip: meta.ip,
+        metadata: { incidentId, decision: input.decision, notes: input.notes.trim() },
+      });
+      return 'recorded' as const;
+    });
+
+    if (result === 'missing') {
+      throw new ApiException('NOT_FOUND', 'Incident not found', HttpStatus.NOT_FOUND);
+    }
+    if (result === 'reviewed') {
       throw ApiException.conflict(
         'This incident was already reviewed',
         'INCIDENT_ALREADY_REVIEWED',
       );
     }
-    await this.audit.record({
-      action: REVIEWED,
-      actorUserId: auth.user.id,
-      targetType: 'audit_event',
-      targetId: incidentId,
-      ip: meta.ip,
-      metadata: { incidentId, decision: input.decision, notes: input.notes.trim() },
-    });
     return { recorded: true };
   }
 }
