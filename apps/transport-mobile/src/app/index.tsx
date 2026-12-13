@@ -285,16 +285,19 @@ export default function Home() {
                 }
               />
             ) : null}
-            {organization.status === 'active' && permissions.includes('credentials.verify') ? (
+            {organization.status === 'active' &&
+            (permissions.includes('credentials.verify') ||
+              permissions.includes('vehicles.verify')) ? (
               <Button
-                title="Verificar credencial"
+                title="Escanear QR"
                 variant="secondary"
                 onPress={() =>
                   router.push({
-                    pathname: '/verify-credential',
+                    pathname: '/scanner',
                     params: {
                       organizationId: organization.id,
                       name: organization.tradeName ?? organization.legalName,
+                      can: permissions.join(','),
                     },
                   })
                 }

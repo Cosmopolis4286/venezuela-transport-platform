@@ -113,8 +113,12 @@ credencial**. Verás un código QR que prueba quién eres y que sigues trabajand
 hace falta tener la solicitud aprobada). El código no tiene tus datos y **no da permisos**: quien lo
 lee ve tu nombre, tu rol y si sigues vigente. Vence a los 180 días (toca **Renovar código**; el
 anterior deja de valer). Si pierdes el teléfono, desactívala desde otro equipo o pídele a tu empresa que
-la revoque. Dueños, administradores, supervisores e inspectores tienen **Verificar credencial**, que
-lee el QR de un compañero de la misma organización; necesita señal y cada lectura queda registrada.
+la revoque. Quien puede leer credenciales o vehículos (dueños, administradores, supervisores, inspectores y, para
+vehículos, conductores) tiene **Escanear QR**: una sola cámara que reconoce si el código es de un
+**boleto**, de una **credencial del personal** o de la **pegatina de un vehículo** y lo manda a su propia
+verificación, con el permiso de cada una. Las credenciales y los vehículos solo se leen dentro de la misma
+organización, necesitan señal y cada lectura queda registrada; los boletos siguen validándose sin señal.
+**Validar boletos** sigue ahí para escribir el código a mano.
 
 ### Mi foto
 
