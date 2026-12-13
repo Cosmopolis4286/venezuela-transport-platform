@@ -18,6 +18,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { setOfficialRate } from './support/official-rate.js';
+import { auditEvents } from '../src/modules/audit/audit.schema.js';
 import { bookings, trips } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
@@ -439,6 +440,24 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
       await cancelDeparture(owner.auth)
         .expect(409)
         .expect((res) => expect(res.body.error.reason).toBe('TRIP_CANCELLED'));
+
+      // The cancellation leaves a trace of who did it and what it affected (ADR-096).
+      expect(
+        await db
+          .select({ actor: auditEvents.actorUserId, metadata: auditEvents.metadata })
+          .from(auditEvents)
+          .where(
+            and(
+              eq(auditEvents.action, 'trip.cancelled'),
+              eq(auditEvents.targetId, paidOne.trip.id),
+            ),
+          ),
+      ).toEqual([
+        {
+          actor: owner.user.id,
+          metadata: expect.objectContaining({ organizationId: organization.id, bookings: 2 }),
+        },
+      ]);
 
       // Paid: refunded in full, fares and service fee (54.00); the platform keeps its fee, so the
       // operator pays it (ADR-029).

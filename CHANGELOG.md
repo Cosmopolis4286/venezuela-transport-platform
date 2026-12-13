@@ -13,6 +13,12 @@ pull request.
 
 ### Agregado
 
+- **Pantallas guardadas se borran si la sesión termina sola** (seguridad, etapa 4): cuando la sesión
+  caduca o la plataforma la cierra, la app borra las pantallas guardadas (saldos, reclamos, pasajeros)
+  y el perfil guardado; antes solo se borraban al cerrar sesión a mano. El trabajo hecho sin señal que
+  espera enviarse se conserva. Además, una prueba comprueba que cancelar una salida deja el registro
+  de auditoría (quién y cuántas reservas).
+
 - Avisos (push y correo) a quien administra la otra organización cuando se pide, acepta, rechaza, retira o termina un vínculo línea ↔ terminal (ADR-091).
 
 - Emergencia sin señal: las apps reintentan el aviso a VTP durante 20 minutos y dicen qué hacer mientras tanto (ADR-095).
