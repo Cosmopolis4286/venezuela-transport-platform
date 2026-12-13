@@ -6,6 +6,7 @@ import {
   Card,
   Field,
   Heading,
+  Hero,
   Screen,
   Segmented,
   useApi,
@@ -319,7 +320,7 @@ export default function TaxiScreen() {
       ) : null}
       {!current && data ? (
         <>
-          <Heading>Solicitudes de taxi</Heading>
+          <Hero title="Solicitudes de taxi" />
           {data.lines.length === 0 ? (
             <Body muted>
               Solo los conductores de una línea de taxis o de mototaxis activa ven las solicitudes.

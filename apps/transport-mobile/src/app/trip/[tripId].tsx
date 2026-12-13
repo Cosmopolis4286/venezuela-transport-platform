@@ -5,7 +5,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   Screen,
   Subheading,
   useApi,
@@ -143,7 +143,7 @@ export default function TripScreen() {
       ) : null}
       {trip ? (
         <>
-          <Heading>{trip.route.name}</Heading>
+          <Hero title={trip.route.name} />
           <Body>{tripWhen(trip)}</Body>
           <Body muted>
             {trip.organization.tradeName ?? trip.organization.legalName} · {trip.from.name} →{' '}

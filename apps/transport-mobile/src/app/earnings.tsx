@@ -4,7 +4,7 @@ import {
   Button,
   Card,
   Field,
-  Heading,
+  Hero,
   Screen,
   Segmented,
   Subheading,
@@ -189,7 +189,7 @@ export default function EarningsScreen() {
   const pct = (rate: string) => `${Number(rate).toLocaleString('es-VE')} %`;
   return (
     <Screen refreshControl={<RefreshControl refreshing={earnings.loading} onRefresh={reload} />}>
-      <Heading>Mis cobros</Heading>
+      <Hero title="Mis cobros" />
       <Body muted>
         En las rutas que les pagan a sus conductores (por lo general las urbanas y suburbanas), lo
         que pagan los pasajeros de tus viajes es tuyo. La plataforma te lo transfiere a la cuenta

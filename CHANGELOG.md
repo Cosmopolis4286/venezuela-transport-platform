@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (O):** las pantallas de la app de transportistas (ventas en efectivo, Voy saliendo,
+  cobros, ganancia, carro, foto, validar boletos, taxi y el viaje) abren con el bloque navy de VenRuta.
 - **Diseño VenRuta, ronda 2 (N):** el boleto de la app de pasajeros es una tarjeta tipo boleto: franja navy con el
   asiento y el pasajero, línea de corte y el código QR (siempre negro sobre blanco) con su PIN.
 - **Diseño VenRuta, ronda 2 (M):** en la app de pasajeros, Mis viajes, Mi cuenta, taxi y paquetes de viajes abren
