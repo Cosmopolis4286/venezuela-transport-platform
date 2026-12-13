@@ -14,3 +14,22 @@ export function offlineTime(asked: string | undefined | null, now: number): numb
   const at = asked ? Date.parse(asked) : Number.NaN;
   return Number.isNaN(at) ? now : Math.min(now, Math.max(now - OFFLINE_MAX_AGE_MS, at));
 }
+
+
+/** Platform review record for an offline boarding rejected after trip reassignment. */
+export type OfflineBoardingReviewDecision = 'accepted_as_reported' | 'not_accepted';
+
+export interface OfflineBoardingIncident {
+  id: string;
+  createdAt: string;
+  organizationId: string;
+  tripId: string;
+  passengerId: string;
+  assignedDriverUserId: string;
+  attemptedBoardedAt: string;
+  formerDriverName: string | null;
+  decision: OfflineBoardingReviewDecision | null;
+  notes: string | null;
+  reviewedAt: string | null;
+  reviewerName: string | null;
+}
