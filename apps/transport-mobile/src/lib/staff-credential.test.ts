@@ -1,5 +1,5 @@
 import type { StaffCredential } from '@vtp/shared-types';
-import { qrKind, shownCredential, staffVerdict } from './staff-credential';
+import { qrKind, shownCredential, staffVerdict, vehicleVerdict } from './staff-credential';
 
 const base: StaffCredential = {
   id: 'c1',
@@ -15,6 +15,7 @@ const base: StaffCredential = {
 describe('staff credential helpers', () => {
   it('tells the code families apart', () => {
     expect(qrKind(`VTPS1.${'a'.repeat(32)}`)).toBe('staff');
+    expect(qrKind(`VTPV1.${'a'.repeat(32)}`)).toBe('vehicle');
     expect(qrKind('VTP1.6f1c2a3b-1d2e-4f50-8a9b-0c1d2e3f4a5b')).toBe('ticket');
     expect(qrKind('https://example.com')).toBe('other');
   });
@@ -33,5 +34,8 @@ describe('staff credential helpers', () => {
     expect(staffVerdict('expired').tone).toBe('warning');
     expect(staffVerdict('revoked').tone).toBe('error');
     expect(staffVerdict('inactive').tone).toBe('error');
+    expect(vehicleVerdict('valid').tone).toBe('success');
+    expect(vehicleVerdict('documents_expired').tone).toBe('error');
+    expect(vehicleVerdict('revoked').tone).toBe('error');
   });
 });
