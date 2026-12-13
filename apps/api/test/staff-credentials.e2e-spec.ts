@@ -93,8 +93,8 @@ describe.runIf(expectDatabase)('Staff credentials (e2e)', () => {
           .post('/api/v1/me/credentials/staff')
           .set('Authorization', who.auth)
           .send({ organizationId: organization.id });
-      const verify = (who: { auth: string }, qr: string) =>
-        http().post(`${org}/credentials/staff/verify`).set('Authorization', who.auth).send({ qr });
+      const verify = (who: { auth: string }, qr: string, on = org) =>
+        http().post(`${on}/credentials/staff/verify`).set('Authorization', who.auth).send({ qr });
 
       // --- A driver needs an approved identity check first; a stranger cannot get one at all.
       const refused = await issue(driver).expect(409);
@@ -137,6 +137,31 @@ describe.runIf(expectDatabase)('Staff credentials (e2e)', () => {
       // The owner can too; a driver cannot read credentials (no `credentials.verify`).
       await verify(owner, issued.qr).expect(200);
       await verify(driver, issued.qr).expect(403);
+      // A terminal organization reads any line's credential, marked as from another one (ADR-090).
+      const terminal = await register('terminal');
+      const terminalOrg = (
+        await http()
+          .post('/api/v1/organizations')
+          .set('Authorization', terminal.auth)
+          .send({
+            type: 'terminal',
+            legalName: `Terminal Credenciales ${run}`,
+            rif: `J-${randomInt(10_000_000, 99_999_999)}-4`,
+          })
+          .expect(201)
+      ).body.organization.id as string;
+      await http()
+        .post(`/api/v1/admin/organizations/${terminalOrg}/review`)
+        .set('Authorization', admin.auth)
+        .send({ decision: 'approve' })
+        .expect(200);
+      const viaTerminal = await verify(
+        terminal,
+        issued.qr,
+        `/api/v1/organizations/${terminalOrg}`,
+      ).expect(200);
+      expect(viaTerminal.body).toMatchObject({ result: 'valid', crossOrganization: true });
+      expect(seen.body.crossOrganization).toBe(false);
       // Strangers, other organizations' readers, junk and ticket codes get 404 / 403.
       await verify(outsider, issued.qr).expect(404);
       await verify(inspector, 'VTPS1.' + 'a'.repeat(32)).expect(404);
@@ -152,9 +177,12 @@ describe.runIf(expectDatabase)('Staff credentials (e2e)', () => {
           ),
         );
       expect(scans.map((s) => s.actorUserId).sort()).toEqual(
-        [inspector.user.id, owner.user.id].sort(),
+        [inspector.user.id, owner.user.id, terminal.user.id].sort(),
       );
       expect(scans[0]!.metadata).toMatchObject({ result: 'valid' });
+      expect(
+        scans.filter((s) => (s.metadata as { crossOrganization?: boolean }).crossOrganization),
+      ).toHaveLength(1);
 
       // --- Renewing revokes the previous code; the manager can list and revoke.
       const renewed = (await issue(driver).expect(201)).body as IssuedStaffCredential;

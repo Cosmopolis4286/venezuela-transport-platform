@@ -195,6 +195,7 @@ function StaffResult({ data }: { data: StaffCredentialVerification }) {
             tone={data.hasApprovedPhoto ? 'success' : 'neutral'}
           />
         </Row>
+        {data.crossOrganization ? <Badge label="De otra organización" tone="warning" /> : null}
         <Heading>{data.fullName}</Heading>
         <Body muted>{data.organizationName}</Body>
         <Body muted>Vence {data.expiresAt.slice(0, 10)}</Body>
@@ -209,6 +210,7 @@ function VehicleResult({ data }: { data: VehicleVerification }) {
     <>
       <Banner tone={verdict.tone}>{`${verdict.title}\n${verdict.detail}`}</Banner>
       <Card>
+        {data.crossOrganization ? <Badge label="De otra organización" tone="warning" /> : null}
         <Heading>{data.plate}</Heading>
         {data.label ? <Body>{data.label}</Body> : null}
         <Body muted>{data.organizationName}</Body>
