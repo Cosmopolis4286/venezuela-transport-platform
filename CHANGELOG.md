@@ -14,6 +14,11 @@ pull request.
 ### Agregado
 
 - Cada zona puede fijar el tiempo de apartado (5–60 minutos) desde la administración; vacío usa `BOOKING_HOLD_MINUTES` (ADR-094).
+- **Operaciones móviles, etapa 4: cobros** (app de transportistas): «Cobros de la línea» muestra, solo
+  para leer, el saldo con VTP por moneda (quién debe a quién), los últimos pagos recibidos y, con
+  permiso de finanzas, las devoluciones por hacer. Lo ven quienes tienen `finance.view` (dueño,
+  administrador, contador). Los pagos y devoluciones se siguen registrando en el portal. Sin cambios
+  en la API.
 
 - Administración: carga masiva de la red desde un CSV (paradas, rutas, tarifas y horarios), con revisión previa, sin duplicar lo que ya existe (ADR-093).
 - **Operaciones móviles, etapa 3: supervisión** (app de transportistas): «Supervisión de hoy» muestra,

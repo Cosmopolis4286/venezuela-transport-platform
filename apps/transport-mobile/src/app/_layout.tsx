@@ -60,6 +60,8 @@ function RootNavigator() {
         <Stack.Screen name="profit" options={{ title: 'Mi ganancia' }} />
         <Stack.Screen name="maintenance" options={{ title: 'Mi carro' }} />
         <Stack.Screen name="operations" options={{ title: 'Operaciones' }} />
+        <Stack.Screen name="finances" options={{ title: 'Cobros' }} />
+
         <Stack.Screen name="supervision" options={{ title: 'Supervisión' }} />
         <Stack.Screen name="cash" options={{ title: 'Ventas en efectivo' }} />
         <Stack.Screen name="photo" options={{ title: 'Mi foto' }} />
