@@ -11,11 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { and, desc, eq } from 'drizzle-orm';
-import { DatabaseService } from '../../database/database.service.js';
-import { ApiException } from '../../common/errors/api.exception.js';
-import { auditEvents } from '../audit/audit.schema.js';
-import { users } from '../identity/identity.schema.js';
+import { OfflineIncidentsService } from './offline-incidents.service.js';
 import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
   AdminBookingLookup,
@@ -303,88 +299,27 @@ export class OrganizationProblemReportsController {
   }
 }
 
-
 /** Platform staff: review offline boardings rejected after a trip reassignment. */
 @ApiTags('admin')
 @ApiBearerAuth()
 @RequirePlatformPermission('tickets.offline-review')
 @Controller({ path: 'admin/offline-boarding-incidents', version: '1' })
 export class AdminOfflineBoardingIncidentsController {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly incidents: OfflineIncidentsService) {}
 
   @Get()
-  async list(): Promise<OfflineBoardingIncident[]> {
-    const rows = await this.database.db
-      .select({
-        event: auditEvents,
-        formerDriver: { firstName: users.firstName, lastName: users.lastName },
-      })
-      .from(auditEvents)
-      .leftJoin(users, eq(users.id, auditEvents.actorUserId))
-      .where(eq(auditEvents.action, 'ticket.offline_rejected_reassigned'))
-      .orderBy(desc(auditEvents.createdAt))
-      .limit(200);
-    const decisions = await this.database.db
-      .select({ event: auditEvents, reviewer: { firstName: users.firstName, lastName: users.lastName } })
-      .from(auditEvents)
-      .leftJoin(users, eq(users.id, auditEvents.actorUserId))
-      .where(eq(auditEvents.action, 'ticket.offline_reassignment_reviewed'))
-      .orderBy(desc(auditEvents.createdAt))
-      .limit(1000);
-    const latest = new Map<string, (typeof decisions)[number]>();
-    for (const decision of decisions) {
-      const incidentId = String(decision.event.metadata?.incidentId ?? '');
-      if (incidentId && !latest.has(incidentId)) latest.set(incidentId, decision);
-    }
-    return rows.flatMap(({ event, formerDriver }) => {
-      const metadata = event.metadata ?? {};
-      const tripId = String(metadata.tripId ?? '');
-      const passengerId = String(metadata.passengerId ?? '');
-      const organizationId = String(metadata.organizationId ?? '');
-      const assignedDriverUserId = String(metadata.assignedDriverUserId ?? '');
-      const attemptedBoardedAt = String(metadata.attemptedBoardedAt ?? '');
-      if (!tripId || !passengerId || !organizationId || !assignedDriverUserId || !attemptedBoardedAt) return [];
-      const review = latest.get(event.id);
-      const reviewMetadata = review?.event.metadata ?? {};
-      return [{
-        id: event.id,
-        createdAt: event.createdAt.toISOString(),
-        organizationId,
-        tripId,
-        passengerId,
-        assignedDriverUserId,
-        attemptedBoardedAt,
-        formerDriverName: [formerDriver?.firstName, formerDriver?.lastName].filter(Boolean).join(' ') || null,
-        decision: review ? String(reviewMetadata.decision) as OfflineBoardingIncident['decision'] : null,
-        notes: review ? String(reviewMetadata.notes ?? '') || null : null,
-        reviewedAt: review?.event.createdAt.toISOString() ?? null,
-        reviewerName: review ? [review.reviewer?.firstName, review.reviewer?.lastName].filter(Boolean).join(' ') || null : null,
-      }];
-    });
+  list(): Promise<OfflineBoardingIncident[]> {
+    return this.incidents.list();
   }
 
   @Post(':incidentId/review')
   @HttpCode(HttpStatus.OK)
-  async review(
+  review(
     @Param('incidentId', ParseUUIDPipe) incidentId: string,
     @Body() body: ReviewOfflineBoardingIncidentDto,
     @CurrentAuth() auth: Authenticated,
     @ReqMeta() meta: RequestMeta,
   ): Promise<{ recorded: true }> {
-    const [incident] = await this.database.db
-      .select({ id: auditEvents.id })
-      .from(auditEvents)
-      .where(and(eq(auditEvents.id, incidentId), eq(auditEvents.action, 'ticket.offline_rejected_reassigned')))
-      .limit(1);
-    if (!incident) throw new ApiException('NOT_FOUND', 'Incident not found', HttpStatus.NOT_FOUND);
-    await this.database.db.insert(auditEvents).values({
-      action: 'ticket.offline_reassignment_reviewed',
-      actorUserId: auth.user.id,
-      targetType: 'audit_event',
-      targetId: incidentId,
-      ip: meta.ip,
-      metadata: { incidentId, decision: body.decision, notes: body.notes },
-    });
-    return { recorded: true };
+    return this.incidents.review(incidentId, body, auth, meta);
   }
 }

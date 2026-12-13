@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Incidencias de embarque offline** (`/admin/offline-boarding-incidents`, permiso `tickets.offline-review`): el personal de la plataforma revisa los embarques rechazados tras reasignar un viaje (conductor, viaje, pasajero, hora declarada) y registra una decisión con nota; la primera decisión es la definitiva, queda en auditoría y no marca al pasajero como abordado ni cambia cobros.
 - **Credenciales QR del personal** (ADR-087, migración `0078`): cada miembro saca su QR (`POST /me/credentials/staff`, token aleatorio revocable, sin datos personales) y dueños, administradores, supervisores e inspectores lo leen en `POST /organizations/:id/credentials/staff/verify` para ver nombre, rol y estado (válida, vencida, revocada, inactiva). No concede permisos y cada lectura queda auditada. Nuevo permiso `credentials.verify`.
 - **QR de vehículos** (ADR-088, migración `0079`): pegatina con token aleatorio por vehículo (`GET/POST .../credentials/vehicles/:vehicleId[/rotate]`, `fleet.manage`) y lectura en `POST .../credentials/vehicles/verify` (nuevo permiso `vehicles.verify`: conductor, inspector, supervisor) con placa, estado, vencimiento de papeles (sin números) y viajes asignados; cada lectura queda auditada.
 - **Pantallas de la credencial del personal** (VTP Transportistas): «Mi credencial» (sacar, mostrar el QR, renovar, desactivar; el código se guarda cifrado solo en ese teléfono) y «Verificar credencial» para quien tiene `credentials.verify`; avisa si escanean un boleto o un código ajeno.

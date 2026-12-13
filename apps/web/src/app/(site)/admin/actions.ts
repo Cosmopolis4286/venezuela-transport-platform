@@ -212,16 +212,21 @@ export async function requestTaxiForCustomer(_: FormState, form: FormData): Prom
   };
 }
 
-
 /** Resolve a reassignment report without changing the passenger boarding record. */
-export async function reviewOfflineBoardingIncident(_: FormState, form: FormData): Promise<FormState> {
+export async function reviewOfflineBoardingIncident(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
   const decision = text(form, 'decision');
   const notes = text(form, 'notes');
   try {
-    await apiRequest(`/admin/offline-boarding-incidents/${encodeURIComponent(text(form, 'incidentId'))}/review`, {
-      method: 'POST',
-      body: { decision, notes },
-    });
+    await apiRequest(
+      `/admin/offline-boarding-incidents/${encodeURIComponent(text(form, 'incidentId'))}/review`,
+      {
+        method: 'POST',
+        body: { decision, notes },
+      },
+    );
   } catch (error) {
     return failure(error);
   }

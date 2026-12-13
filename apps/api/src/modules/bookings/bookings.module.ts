@@ -15,6 +15,7 @@ import {
 import { BookingsService } from './bookings.service.js';
 import { TicketsService } from './tickets.service.js';
 import { ProblemReportsService } from './problem-reports.service.js';
+import { OfflineIncidentsService } from './offline-incidents.service.js';
 import { TripsService } from './trips.service.js';
 
 /** Trips (one schedule on one date), seat holds, passenger lists and ticket validation. */
@@ -28,7 +29,13 @@ import { TripsService } from './trips.service.js';
     AdminOfflineBoardingIncidentsController,
     OrganizationProblemReportsController,
   ],
-  providers: [TripsService, BookingsService, TicketsService, ProblemReportsService],
+  providers: [
+    OfflineIncidentsService,
+    TripsService,
+    BookingsService,
+    TicketsService,
+    ProblemReportsService,
+  ],
   exports: [TripsService, BookingsService],
 })
 export class BookingsModule {}
