@@ -27,7 +27,7 @@ async function Incidents() {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Incidencias de embarque offline</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Incidencias de embarque offline</h1>
         <p className="text-sm text-muted-foreground">
           Registros rechazados porque el viaje fue reasignado mientras el conductor anterior estaba
           sin conexión. Revisar una incidencia no modifica el estado del boleto ni registra el

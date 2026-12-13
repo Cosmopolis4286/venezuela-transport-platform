@@ -51,7 +51,7 @@ async function Accounts({
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Cuentas</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Cuentas</h1>
         <p className="text-sm text-muted-foreground">
           Para apartar a quien abusa del servicio (pedidos falsos, insultos). Busca por correo,
           teléfono, nombre o id: un pasajero sin cuenta se encuentra por el teléfono que escribió en

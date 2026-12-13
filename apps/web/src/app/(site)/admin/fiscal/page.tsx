@@ -51,7 +51,7 @@ export default async function FiscalPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Facturación</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Facturación</h1>
         <p className="text-sm text-muted-foreground">
           La plataforma factura solo su tarifa por servicio (el IVA va incluido); el pasaje lo
           factura cada empresa. Cada pago crea un borrador de factura. Se emite en el portal del

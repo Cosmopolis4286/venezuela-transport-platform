@@ -58,7 +58,7 @@ async function Trips({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-semibold">Viajes y pasajeros</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Viajes y pasajeros</h1>
       </div>
       <PortalStats>
         <PortalStat label="Salidas" value={trips.length} />

@@ -32,7 +32,7 @@ export default async function StopsPage({ searchParams }: PageProps<'/admin/stop
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Revisiones pendientes
         </Link>
-        <h1 className="text-2xl font-semibold">Terminales y paradas</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Terminales y paradas</h1>
         <p className="text-sm text-muted-foreground">
           Catálogo común sobre el que las empresas arman sus rutas. Las paradas inactivas no
           aparecen en la búsqueda ni pueden agregarse a rutas nuevas.

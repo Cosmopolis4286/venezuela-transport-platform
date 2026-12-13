@@ -65,7 +65,7 @@ async function Sticker({
         <Link href={back} className="text-sm text-muted-foreground hover:underline">
           ← Vehículos
         </Link>
-        <h1 className="text-2xl font-semibold">Pegatina QR de {vehicle.plate}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Pegatina QR de {vehicle.plate}</h1>
         <p className="text-sm text-muted-foreground">
           Pégala en un lugar visible del vehículo (parabrisas o puerta). Los inspectores y los
           conductores la escanean con VTP Transportistas para ver si el vehículo está en regla. El

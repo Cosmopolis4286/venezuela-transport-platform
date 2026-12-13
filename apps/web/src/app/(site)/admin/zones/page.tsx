@@ -41,7 +41,7 @@ export default async function ZonesPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Zonas operativas</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Zonas operativas</h1>
         <p className="text-sm text-muted-foreground">
           Ciudades o regiones donde opera la plataforma, todas en la misma base de datos. Solo las
           zonas <strong>activas</strong> venden pasajes y taxis; las que están <em>próximamente</em>{' '}

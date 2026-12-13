@@ -47,7 +47,7 @@ export default async function AdminSettlementsPage() {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Liquidaciones</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Liquidaciones</h1>
         <p className="text-sm text-muted-foreground">
           Lo que la plataforma le debe a cada empresa por los boletos pagados (la tarifa completa;
           el cargo por servicio que paga el pasajero es de la plataforma). Abre una empresa para

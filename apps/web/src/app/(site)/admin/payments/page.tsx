@@ -19,7 +19,7 @@ export default async function AdminPaymentsPage() {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Pagos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Pagos</h1>
         <p className="text-sm text-muted-foreground">
           Los pasajeros pagan a las cuentas de la plataforma y escriben el número de operación.
           Búscalo en el banco o la billetera y confirma o rechaza. Mientras esperan, sus puestos

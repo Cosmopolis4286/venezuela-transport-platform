@@ -58,7 +58,7 @@ async function Lookup({
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Buscar reserva</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Buscar reserva</h1>
         <p className="text-sm text-muted-foreground">
           Para atender por WhatsApp o correo: escribe el código que te envió el pasajero
           (VTP-7K3QXA, o solo 7K3QXA). Cada búsqueda queda en la auditoría.

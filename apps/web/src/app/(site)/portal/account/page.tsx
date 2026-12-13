@@ -29,7 +29,7 @@ async function Account() {
   const accepted = user.termsVersion === LEGAL_VERSION;
   return (
     <>
-      <h1 className="text-2xl font-semibold">Mi cuenta</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Mi cuenta</h1>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
           <Avatar className="h-16 w-16">

@@ -66,7 +66,7 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-semibold">Vehículos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Vehículos</h1>
         <p className="text-sm text-muted-foreground">
           {motorcycles
             ? 'Las motos que se asignan a cada salida. Cada moto lleva un pasajero.'

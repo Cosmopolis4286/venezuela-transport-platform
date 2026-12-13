@@ -35,7 +35,7 @@ export default async function DriverLevelsPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Niveles de conductores</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Niveles de conductores</h1>
         <p className="text-sm text-muted-foreground">
           Solo para conductores independientes de la línea de la plataforma. Cada conductor queda en
           el nivel más alto cuyos requisitos cumple (viajes, meses y calificación). Si debe a la

@@ -27,7 +27,7 @@ export default async function LowFaresPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Tarifas bajas</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Tarifas bajas</h1>
         <p className="text-sm text-muted-foreground">
           Viajes de terminal terminados en los últimos {settings.windowDays} días con un precio
           menor al {settings.ratioPercent} % de lo que suele costar en ese terminal y moneda (se

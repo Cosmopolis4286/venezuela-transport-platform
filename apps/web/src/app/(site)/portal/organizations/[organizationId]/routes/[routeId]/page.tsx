@@ -101,7 +101,7 @@ async function RouteDetail({
           ← {organization.tradeName ?? organization.legalName}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{route.name}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{route.name}</h1>
           <Badge variant={statusVariant(route.status === 'draft' ? 'pending' : route.status)}>
             {ROUTE_STATUS_LABELS[route.status]}
           </Badge>

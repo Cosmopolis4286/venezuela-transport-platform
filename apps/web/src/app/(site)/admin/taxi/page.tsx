@@ -82,7 +82,7 @@ async function AssistedTaxi() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Taxis y mototaxis por WhatsApp</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Taxis y mototaxis por WhatsApp</h1>
         <p className="text-sm text-muted-foreground">
           Para quien escribe al WhatsApp (opción 2 del menú) y no usa la app: copia aquí lo que te
           dijo y los conductores lo ven en su app, igual que un pedido normal. Luego mándale el

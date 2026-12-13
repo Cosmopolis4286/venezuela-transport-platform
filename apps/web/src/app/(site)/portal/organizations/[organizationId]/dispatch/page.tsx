@@ -84,7 +84,7 @@ async function Dispatch({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-semibold">Despacho</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Despacho</h1>
         <p className="text-sm text-muted-foreground">
           Asigna un vehículo y un conductor a cada salida. Un vehículo o un conductor no puede estar
           en dos viajes a la vez.

@@ -33,7 +33,7 @@ async function Metrics({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Métricas de la plataforma</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Métricas de la plataforma</h1>
         <p className="text-sm text-muted-foreground">Días de Venezuela, ambos incluidos.</p>
       </div>
       <Card>

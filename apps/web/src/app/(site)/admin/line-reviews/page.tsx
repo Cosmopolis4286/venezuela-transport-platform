@@ -31,7 +31,7 @@ async function LineReviews() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Reseñas de líneas</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Reseñas de líneas</h1>
         <p className="text-sm text-muted-foreground">
           Oculta las que tengan insultos, amenazas o datos personales. Una reseña oculta no se
           muestra ni cuenta en el promedio, y queda el motivo en la auditoría. Una crítica dura pero

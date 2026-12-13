@@ -28,7 +28,7 @@ export default async function RcvGapsPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-semibold">Pólizas RCV</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Pólizas RCV</h1>
         <p className="text-sm text-muted-foreground">
           Vehículos activos de líneas de taxi y moto que no pueden tomar viajes porque su póliza de
           responsabilidad civil no está registrada o venció. La línea la carga en Vehículos →
