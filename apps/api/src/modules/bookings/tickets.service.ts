@@ -73,6 +73,7 @@ export class TicketsService {
     private readonly database: DatabaseService,
     private readonly stops: StopsService,
     private readonly audit: AuditService,
+    private readonly offlineIncidents: OfflineIncidentsService,
   ) {}
 
   /**
@@ -298,8 +299,8 @@ export class TicketsService {
           ),
         );
       if (!row) {
-        // A trip may have been reassigned while the previous driver was offline. Do not accept
-        // that driver's queued boarding, but leave an audit trail for the operator to review.
+        // Reassignment rejects the old driver's queued boarding. Persist a review incident
+        // atomically and idempotently; a database failure must fail the sync so the phone retries.
         if (access.membership.role === 'driver') {
           const [reassigned] = await this.database.db
             .select({
@@ -319,29 +320,18 @@ export class TicketsService {
             )
             .limit(1);
           if (
-            reassigned &&
-            reassigned.assignedDriverUserId !== access.membership.userId &&
-            // The phone may send the same boarding again until it is sent: one incident per
-            // driver, ticket and current assignment, so the review queue has no duplicates.
-            !(await this.reassignedAlreadyReported(
-              auth.user.id,
-              boarding.ticketId,
-              reassigned.assignedDriverUserId!,
-            ))
+            reassigned?.assignedDriverUserId &&
+            reassigned.assignedDriverUserId !== access.membership.userId
           ) {
-            await this.audit.record({
-              action: 'ticket.offline_rejected_reassigned',
+            await this.offlineIncidents.recordReassignment({
               actorUserId: auth.user.id,
-              targetType: 'booking',
-              targetId: reassigned.bookingId,
+              passengerId: boarding.ticketId,
+              assignedDriverUserId: reassigned.assignedDriverUserId,
+              bookingId: reassigned.bookingId,
+              organizationId: access.organization.id,
+              tripId: reassigned.tripId,
+              attemptedBoardedAt: offlineTime(boarding.boardedAt, now),
               ip: meta.ip,
-              metadata: {
-                organizationId: access.organization.id,
-                tripId: reassigned.tripId,
-                passengerId: boarding.ticketId,
-                assignedDriverUserId: reassigned.assignedDriverUserId,
-                attemptedBoardedAt: offlineTime(boarding.boardedAt, now),
-              },
             });
           }
         }
@@ -407,26 +397,6 @@ export class TicketsService {
       outcomes.push({ ticketId: passenger.id, result: 'already_boarded' });
     }
     return outcomes;
-  }
-
-  private async reassignedAlreadyReported(
-    actorUserId: string,
-    passengerId: string,
-    assignedDriverUserId: string,
-  ): Promise<boolean> {
-    const [found] = await this.database.db
-      .select({ id: auditEvents.id })
-      .from(auditEvents)
-      .where(
-        and(
-          eq(auditEvents.action, 'ticket.offline_rejected_reassigned'),
-          eq(auditEvents.actorUserId, actorUserId),
-          sql`${auditEvents.metadata}->>'passengerId' = ${passengerId}`,
-          sql`${auditEvents.metadata}->>'assignedDriverUserId' = ${assignedDriverUserId}`,
-        ),
-      )
-      .limit(1);
-    return Boolean(found);
   }
 
   /** What the line has to review: issues found with boardings made without signal. */
