@@ -4,7 +4,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   Row,
   Screen,
   useApi,
@@ -48,9 +48,7 @@ export default function TripPackScreen() {
         <RefreshControl refreshing={pack.loading} onRefresh={() => void pack.reload()} />
       }
     >
-      <Row>
-        <Heading>{t.packs.product(data.trips, data.stops[0].city, data.stops[1].city)}</Heading>
-      </Row>
+      <Hero title={t.packs.product(data.trips, data.stops[0].city, data.stops[1].city)} />
       <Row>
         <Badge label={t.packs.status[data.status]} tone={PACK_TONE[data.status]} />
         <Badge label={shared.transportMode[data.mode]} />

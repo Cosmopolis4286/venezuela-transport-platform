@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Diseño VenRuta, ronda 2 (M):** en la app de pasajeros, Mis viajes, Mi cuenta, taxi y paquetes de viajes abren
+  con el bloque navy de VenRuta.
 - **Diseño VenRuta, ronda 2 (L):** en la app de pasajeros, resultados, elegir puestos y la reserva abren con el
   bloque navy de VenRuta; en los resultados el precio va en verde azulado y el botón de compra es el principal.
 - **Diseño VenRuta, ronda 2 (K):** las tarjetas de estadísticas de VenRuta en Métricas y Pagos de la

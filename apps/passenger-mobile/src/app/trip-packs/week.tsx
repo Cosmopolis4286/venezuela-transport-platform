@@ -4,7 +4,7 @@ import {
   Button,
   Card,
   Field,
-  Heading,
+  Hero,
   Screen,
   Segmented,
   Subheading,
@@ -102,7 +102,7 @@ export default function WeekScreen() {
   if (result) {
     return (
       <Screen>
-        <Heading>{t.packs.weekTitle}</Heading>
+        <Hero title={t.packs.weekTitle} />
         <Banner tone={result.booked.length ? 'success' : 'warning'}>
           {t.packs.weekBooked(result.booked.length)}
         </Banner>
@@ -118,8 +118,10 @@ export default function WeekScreen() {
 
   return (
     <Screen>
-      <Heading>{t.packs.weekTitle}</Heading>
-      <Body muted>{t.packs.weekIntro(longDate(`${monday}T12:00:00-04:00`, locale))}</Body>
+      <Hero
+        title={t.packs.weekTitle}
+        subtitle={t.packs.weekIntro(longDate(`${monday}T12:00:00-04:00`, locale))}
+      />
       {going.loading && !going.data ? <ActivityIndicator /> : null}
       {going.data && !going.data.length ? <Banner tone="info">{t.packs.weekNone}</Banner> : null}
       {going.data?.length ? (
