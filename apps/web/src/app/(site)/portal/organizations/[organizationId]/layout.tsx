@@ -32,6 +32,9 @@ async function Tabs({ organizationId }: { organizationId: string }) {
           { href: `${base}/settlement`, label: 'Saldo' },
         ]
       : []),
+    ...(can('organization.manage')
+      ? [{ href: `${base}/terminal-links`, label: 'Terminales' }]
+      : []),
   ];
   return items.length > 1 ? <OrgTabs items={items} /> : null;
 }
