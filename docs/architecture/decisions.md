@@ -1915,3 +1915,20 @@ borra.
 
 **Compromisos.** Solo dentro de la misma organización; sin fotos ni listas por tipo de vehículo; ninguna
 consecuencia automática (avisos o suspensión) por un «No apto».
+
+## ADR-090: Lectura de QR entre organizaciones (terminales)
+
+**Decisión.** Hasta ahora cada organización leía solo los códigos de su gente y sus vehículos (ADR-087, 088). Un
+**terminal** acredita al personal y a los vehículos de todas las líneas que operan en él, así que una organización
+de tipo `terminal` y **activa** puede leer credenciales del personal y pegatinas de vehículos **de cualquier
+organización**, con los permisos de siempre (`credentials.verify`, `vehicles.verify`). Cualquier otra organización
+sigue recibiendo 404, como si el código no existiera.
+
+- La respuesta lleva `crossOrganization: true` y la app muestra «De otra organización».
+- La auditoría guarda quién leyó, su organización, la organización dueña del código, si fue entre
+  organizaciones y el resultado.
+- **No** se amplía a otras acciones: registrar inspecciones, sacar pegatinas o credenciales y los boletos
+  siguen siendo solo de la propia organización. Leer no concede nada.
+
+**Compromisos.** No hay una relación explícita «línea ↔ terminal»: cualquier terminal activo (aprobado por la
+plataforma) puede leer. Si hace falta limitarlo a las líneas que operan en cada terminal, se añade esa relación.

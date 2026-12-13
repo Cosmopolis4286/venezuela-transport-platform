@@ -68,6 +68,8 @@ export interface StaffCredentialVerification {
   fullName: string;
   role: OrganizationRole;
   organizationName: string;
+  /** Read by a terminal for another organization's person (ADR-090). */
+  crossOrganization: boolean;
   /** The person has an approved photo to compare with (ADR-053). */
   hasApprovedPhoto: boolean;
   issuedAt: string;
@@ -135,6 +137,8 @@ export interface VehicleVerification {
   plate: string;
   label: string | null;
   organizationName: string;
+  /** Read by a terminal for another organization's vehicle (ADR-090). */
+  crossOrganization: boolean;
   documents: VehicleQrDocument[];
   assignments: VehicleQrAssignment[];
   /** The most recent inspection, if any (ADR-089). */
