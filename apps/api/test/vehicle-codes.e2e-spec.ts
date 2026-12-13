@@ -1,0 +1,158 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import type { AuthResponse, FleetVehicle, VehicleQr, VehicleVerification } from '@vtp/shared-types';
+import { eq } from 'drizzle-orm';
+import request from 'supertest';
+import { DatabaseService } from '../src/database/database.service.js';
+import { users } from '../src/modules/identity/identity.schema.js';
+import { memberships } from '../src/modules/organizations/organizations.schema.js';
+
+const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
+
+/** Vehicle QR stickers (ADR-088): state only, never permission. */
+describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
+  let app: NestExpressApplication;
+  const http = () => request(app.getHttpServer());
+  const run = randomUUID().slice(0, 8);
+
+  beforeAll(async () => {
+    process.env.AUTH_RATE_LIMIT_MAX = '1000';
+    process.env.RATE_LIMIT_MAX = '10000';
+    const { AppModule } = await import('../src/app.module.js');
+    const { configureApp } = await import('../src/app.setup.js');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const register = async (name: string) => {
+    const body = (
+      await http()
+        .post('/api/v1/auth/register')
+        .send({
+          email: `veh-${name}-${run}@example.test`,
+          password: 'una frase larga de prueba',
+          firstName: name,
+          lastName: 'Prueba',
+          client: 'web',
+          acceptTerms: true,
+        })
+        .expect(201)
+    ).body as AuthResponse;
+    return { ...body, auth: `Bearer ${body.tokens.accessToken}` };
+  };
+
+  it('prints a random sticker, shows state without document numbers, and rotates', async () => {
+    const db = app.get(DatabaseService).db;
+    const admin = await register('admin');
+    const owner = await register('dueno');
+    const other = await register('otro');
+    const driver = await register('chofer');
+    const dispatcher = await register('despacho');
+    await db.update(users).set({ platformRole: 'admin' }).where(eq(users.id, admin.user.id));
+
+    const makeOrg = async (who: { auth: string }, name: string) => {
+      const { organization } = (
+        await http()
+          .post('/api/v1/organizations')
+          .set('Authorization', who.auth)
+          .send({
+            type: 'bus_company',
+            legalName: `${name} ${run}`,
+            rif: `J-${randomInt(10_000_000, 99_999_999)}-3`,
+          })
+          .expect(201)
+      ).body as { organization: { id: string } };
+      await http()
+        .post(`/api/v1/admin/organizations/${organization.id}/review`)
+        .set('Authorization', admin.auth)
+        .send({ decision: 'approve' })
+        .expect(200);
+      return organization.id;
+    };
+    const orgId = await makeOrg(owner, 'Línea Vehículos');
+    const otherOrgId = await makeOrg(other, 'Otra Línea');
+    await db.insert(memberships).values([
+      { organizationId: orgId, userId: driver.user.id, role: 'driver' },
+      { organizationId: orgId, userId: dispatcher.user.id, role: 'dispatcher' },
+    ]);
+    const org = `/api/v1/organizations/${orgId}`;
+    const vehicle = (
+      await http()
+        .post(`${org}/vehicles`)
+        .set('Authorization', owner.auth)
+        .send({ plate: `VQ${randomInt(100, 999)}AB` })
+        .expect(201)
+    ).body as FleetVehicle;
+    await http()
+      .put(`${org}/vehicles/${vehicle.id}/documents/insurance`)
+      .set('Authorization', owner.auth)
+      .send({ number: 'RCV-98765', expiresOn: '2035-01-01' })
+      .expect(200);
+
+    // --- Only the fleet manager prints; the sticker is the same until it is replaced.
+    await http()
+      .get(`${org}/credentials/vehicles/${vehicle.id}`)
+      .set('Authorization', driver.auth)
+      .expect(403);
+    const sticker = (
+      await http()
+        .get(`${org}/credentials/vehicles/${vehicle.id}`)
+        .set('Authorization', owner.auth)
+        .expect(200)
+    ).body as VehicleQr;
+    expect(sticker.qr).toMatch(/^VTPV1\.[A-Za-z0-9_-]{32}$/);
+    expect(sticker.qr).not.toContain(vehicle.id);
+    expect(sticker.qr).not.toContain(vehicle.plate);
+    const again = (
+      await http()
+        .get(`${org}/credentials/vehicles/${vehicle.id}`)
+        .set('Authorization', owner.auth)
+        .expect(200)
+    ).body as VehicleQr;
+    expect(again.qr).toBe(sticker.qr);
+
+    // --- A driver reads it: state, papers' last days (no numbers) and who is assigned.
+    const verify = (who: { auth: string }, qr: string, on = org) =>
+      http().post(`${on}/credentials/vehicles/verify`).set('Authorization', who.auth).send({ qr });
+    const seen = await verify(driver, sticker.qr).expect(200);
+    expect(seen.body as VehicleVerification).toMatchObject({
+      result: 'valid',
+      plate: vehicle.plate,
+      documents: [{ kind: 'insurance', expiresOn: '2035-01-01', status: 'valid' }],
+      assignments: [],
+    });
+    expect(JSON.stringify(seen.body)).not.toContain('RCV-98765');
+    await verify(dispatcher, sticker.qr).expect(403);
+    await verify(other, sticker.qr, `/api/v1/organizations/${otherOrgId}`).expect(404);
+    await verify(driver, 'VTPV1.' + 'b'.repeat(32)).expect(404);
+    await verify(driver, `VTPS1.${'b'.repeat(32)}`).expect(404);
+
+    // --- An expired paper, a deactivated vehicle, a replaced sticker.
+    await db.execute(
+      `update vehicle_documents set expires_on = '2020-01-01' where vehicle_id = '${vehicle.id}'` as never,
+    );
+    expect((await verify(driver, sticker.qr).expect(200)).body.result).toBe('documents_expired');
+    await http()
+      .patch(`${org}/vehicles/${vehicle.id}`)
+      .set('Authorization', owner.auth)
+      .send({ active: false })
+      .expect(200);
+    expect((await verify(driver, sticker.qr).expect(200)).body.result).toBe('inactive');
+    const fresh = (
+      await http()
+        .post(`${org}/credentials/vehicles/${vehicle.id}/rotate`)
+        .set('Authorization', owner.auth)
+        .expect(201)
+    ).body as VehicleQr;
+    expect(fresh.qr).not.toBe(sticker.qr);
+    expect((await verify(driver, sticker.qr).expect(200)).body.result).toBe('revoked');
+    expect((await verify(driver, fresh.qr).expect(200)).body.result).toBe('inactive');
+  });
+});

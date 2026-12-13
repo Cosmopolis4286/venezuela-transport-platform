@@ -3,6 +3,7 @@ import type {
   IssueStaffCredentialRequest,
   RevokeStaffCredentialRequest,
   VerifyStaffCredentialRequest,
+  VerifyVehicleRequest,
 } from '@vtp/shared-types';
 import { IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
 
@@ -22,6 +23,13 @@ export class RevokeStaffCredentialDto implements RevokeStaffCredentialRequest {
 
 export class VerifyStaffCredentialDto implements VerifyStaffCredentialRequest {
   @ApiProperty({ description: 'The text read from the staff QR (`VTPS1.<token>`).' })
+  @IsString()
+  @Length(10, 100)
+  qr!: string;
+}
+
+export class VerifyVehicleDto implements VerifyVehicleRequest {
+  @ApiProperty({ description: 'The text read from the vehicle QR (`VTPV1.<token>`).' })
   @IsString()
   @Length(10, 100)
   qr!: string;

@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
+  VehicleQr,
+  VehicleVerification,
   IssuedStaffCredential,
   StaffCredential,
   StaffCredentialVerification,
@@ -25,8 +27,10 @@ import {
   IssueStaffCredentialDto,
   RevokeStaffCredentialDto,
   VerifyStaffCredentialDto,
+  VerifyVehicleDto,
 } from './credentials.dto.js';
 import { CredentialsService } from './credentials.service.js';
+import { VehicleCodesService } from './vehicle-codes.service.js';
 
 /** The caller's own staff credential (ADR-087). */
 @ApiTags('credentials')
@@ -108,5 +112,47 @@ export class OrganizationCredentialsController {
       body.reason,
       meta,
     );
+  }
+}
+
+/** Vehicle QR stickers (ADR-088): printed by the fleet manager, read by drivers and inspectors. */
+@ApiTags('credentials')
+@ApiBearerAuth()
+@Controller({ path: 'organizations/:organizationId/credentials/vehicles', version: '1' })
+export class VehicleCodesController {
+  constructor(private readonly codes: VehicleCodesService) {}
+
+  @Post('verify')
+  @HttpCode(HttpStatus.OK)
+  @RequireOrganizationAccess('vehicles.verify')
+  verify(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: VerifyVehicleDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<VehicleVerification> {
+    return this.codes.verify(access, body.qr, auth.user.id, meta);
+  }
+
+  @Get(':vehicleId')
+  @RequireOrganizationAccess('fleet.manage')
+  sticker(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<VehicleQr> {
+    return this.codes.sticker(access, vehicleId, meta, auth.user.id);
+  }
+
+  @Post(':vehicleId/rotate')
+  @RequireOrganizationAccess('fleet.manage')
+  rotate(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<VehicleQr> {
+    return this.codes.rotate(access, vehicleId, meta, auth.user.id);
   }
 }

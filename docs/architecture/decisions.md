@@ -1879,3 +1879,21 @@ reutilizan los endpoints de boletos.
 **Compromisos.** Verificar entre organizaciones distintas (p. ej. un terminal que revisa a un conductor de
 una línea) queda para después; hoy cada organización lee solo a su gente. La pantalla de cámara única
 (boleto, personal, vehículo) en la app de transportistas y el QR de vehículos son pasos siguientes.
+
+## ADR-088: QR de vehículos (pegatina pública, solo estado)
+
+**Decisión.** Tercera familia de QR (`VTPV1.`, rutas `/credentials/vehicles/...`), separada de boletos y personal.
+
+- Es una **pegatina**: un token aleatorio (24 bytes) que identifica una unidad registrada (`vehicle_codes`,
+  migración `0079`). No lleva placa, dueño ni documentos. A diferencia del QR del personal **se guarda tal cual,
+  sin hash**: hay que poder reimprimirla y, pegada en el vehículo, es pública; no concede nada.
+- Quien gestiona la flota (`fleet.manage`) la obtiene (`GET`, se crea la primera vez) o la reemplaza
+  (`POST .../rotate`; la anterior queda `revoked`).
+- La leen quienes tienen `vehicles.verify` (conductor, inspector, supervisor, dueño, administrador) **de la misma
+  organización** (otra organización o un código ajeno, 404). Respuesta: `valid`, `documents_expired`, `inactive`
+  (vehículo desactivado u organización no activa) o `revoked`, con placa, etiqueta, organización, último día de
+  cada papel (sin su número) y los viajes asignados desde 12 h antes hasta 24 h después, con el conductor.
+  Cada lectura queda en la auditoría.
+
+**Compromisos.** Sin registro de inspecciones todavía ni lectura entre organizaciones (p. ej. un terminal que
+revisa buses de varias líneas). Pantallas móviles y la cámara única, pendientes.
