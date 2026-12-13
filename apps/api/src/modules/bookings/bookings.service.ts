@@ -1041,7 +1041,7 @@ export class BookingsService {
       ip: meta.ip,
       metadata: { organizationId, reason, bookings: affected.length },
     });
-    // The owners and admins hear of it, so a cancellation they did not make is noticed (ADR-095).
+    // The owners and admins hear of it, so a cancellation they did not make is noticed (ADR-096).
     if (affected.length > 0) {
       const refunds = affected.filter((a) => a.paid).length;
       this.notifications.later(async () => {

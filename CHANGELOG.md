@@ -13,11 +13,12 @@ pull request.
 
 ### Agregado
 
-- **Freno y aviso al cancelar o mover salidas** (seguridad, etapa 2, ADR-095): una cuenta puede cancelar
+- **Freno y aviso al cancelar o mover salidas** (seguridad, etapa 2, ADR-096): una cuenta puede cancelar
   o mover salidas hasta 5 veces en 10 minutos; la sexta recibe «demasiadas peticiones». Cuando se cancela
   una salida con reservas, los dueños y administradores (menos quien la canceló) reciben un aviso en la
   app y por correo con la ruta, la hora, las reservas afectadas y el motivo.
 
+- Emergencia sin señal: las apps reintentan el aviso a VTP durante 20 minutos y dicen qué hacer mientras tanto (ADR-095).
 - Cada zona puede fijar el tiempo de apartado (5–60 minutos) desde la administración; vacío usa `BOOKING_HOLD_MINUTES` (ADR-094).
 - **Operaciones móviles, etapa 4: cobros** (app de transportistas): «Cobros de la línea» muestra, solo
   para leer, el saldo con VTP por moneda (quién debe a quién), los últimos pagos recibidos y, con
