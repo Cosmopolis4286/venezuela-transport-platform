@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Heading,
+  Hero,
   Row,
   Screen,
   Subheading,
@@ -157,10 +158,8 @@ export default function BookingScreen() {
         </Banner>
       ) : null}
 
+      <Hero title={`${data.from.city} → ${data.to.city}`} />
       <Card>
-        <Heading>
-          {data.from.city} → {data.to.city}
-        </Heading>
         {open ? (
           <Body>
             {t.booking.openTicket(

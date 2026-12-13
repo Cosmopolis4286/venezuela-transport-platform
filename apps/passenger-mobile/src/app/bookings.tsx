@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Row,
+  Hero,
   Screen,
   useApi,
   useColors,
@@ -45,6 +46,7 @@ export default function MyBookings() {
         />
       }
     >
+      <Hero title={t.nav.bookings} />
       {zones.length ? (
         <Button
           variant="secondary"

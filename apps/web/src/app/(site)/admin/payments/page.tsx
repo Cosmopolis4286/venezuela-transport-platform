@@ -4,6 +4,7 @@ import {
   type PaymentReview,
 } from '@vtp/shared-types';
 import { PaymentAccountsEditor, PaymentReviewList } from '@/components/portal/payment-queues';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
@@ -25,6 +26,16 @@ export default async function AdminPaymentsPage() {
           quedan apartados hasta {PAYMENT_REVIEW_HOLD_HOURS} horas (nunca después de la salida).
         </p>
       </div>
+
+      <PortalStats>
+        <PortalStat
+          label="Por verificar"
+          value={queue.length}
+          note={queue.length ? 'Los más antiguos primero' : 'Nada pendiente'}
+          tone={queue.length ? 'warning' : 'default'}
+        />
+        <PortalStat label="Cuentas de cobro" value={accounts.length} />
+      </PortalStats>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">

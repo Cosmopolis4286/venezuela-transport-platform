@@ -7,6 +7,7 @@ import {
   DeleteAccount,
   Field,
   Heading,
+  Hero,
   LanguagePicker,
   SupportButton,
   TelegramConnect,
@@ -33,7 +34,7 @@ export default function Account() {
 
   return (
     <Screen>
-      <Heading>{t.account.hello(name ? user.firstName : null)}</Heading>
+      <Hero title={t.account.hello(name ? user.firstName : null)} />
       <TermsPrompt />
       <Card>
         <Subheading>{t.account.yourAccount}</Subheading>

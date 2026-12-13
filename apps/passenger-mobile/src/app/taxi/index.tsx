@@ -4,7 +4,7 @@ import {
   Button,
   Card,
   Field,
-  Heading,
+  Hero,
   Screen,
   Segmented,
   Subheading,
@@ -90,8 +90,10 @@ export default function RequestTaxiScreen() {
 
   return (
     <Screen>
-      <Heading>{stretch ? t.ride.heading : t.taxi.heading}</Heading>
-      <Body muted>{stretch ? t.ride.intro : t.taxi.intro}</Body>
+      <Hero
+        title={stretch ? t.ride.heading : t.taxi.heading}
+        subtitle={stretch ? t.ride.intro : t.taxi.intro}
+      />
       {zones.length ? (
         <Segmented
           label={t.ride.kind}

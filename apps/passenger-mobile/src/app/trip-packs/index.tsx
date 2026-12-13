@@ -4,7 +4,7 @@ import {
   Body,
   Button,
   Card,
-  Heading,
+  Hero,
   Row,
   Screen,
   Subheading,
@@ -69,8 +69,7 @@ export default function TripPacks() {
         />
       }
     >
-      <Heading>{t.packs.title}</Heading>
-      <Body muted>{t.packs.intro}</Body>
+      <Hero title={t.packs.title} subtitle={t.packs.intro} />
       {error ? <Banner tone="error">{error}</Banner> : null}
 
       {current?.length ? <Subheading>{t.packs.mine}</Subheading> : null}

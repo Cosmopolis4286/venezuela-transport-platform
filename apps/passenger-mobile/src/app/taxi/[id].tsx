@@ -6,6 +6,7 @@ import {
   Card,
   Field,
   Heading,
+  Hero,
   Screen,
   Segmented,
   Subheading,
@@ -149,7 +150,7 @@ export default function TaxiRideScreen() {
       {ride.error ? <Banner tone="error">{ride.error.userMessage}</Banner> : null}
       {data ? (
         <>
-          <Heading>{ridePlace(data, t, shared)}</Heading>
+          <Hero title={ridePlace(data, t, shared)} />
           {data.scheduledFor ? (
             <Body>
               {t.ride.scheduled(

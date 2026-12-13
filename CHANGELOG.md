@@ -15,6 +15,16 @@ pull request.
 
 - **Telegram, tercera parte** (migración `0077`): reservar y apartar asientos de bus desde el chat (se paga en la app), aceptar pedidos de terminal escribiendo el precio, e invitados sin cuenta con `/start` para pedir taxi o moto.
 - **Telegram, segunda parte** (migración `0076`): el bot y sus avisos en español, inglés y portugués; estrellas al terminar el viaje (nuevo aviso `taxi_completed`), «El pasajero no llegó» y «Devolver el viaje» para el conductor, «Mis boletos» y «Reservar puesto» (enlace a la app), y `pnpm telegram:webhook` para poner el webhook sin copiar el token.
+- **Diseño VenRuta, ronda 2 (M):** en la app de pasajeros, Mis viajes, Mi cuenta, taxi y paquetes de viajes abren
+  con el bloque navy de VenRuta.
+- **Diseño VenRuta, ronda 2 (L):** en la app de pasajeros, resultados, elegir puestos y la reserva abren con el
+  bloque navy de VenRuta; en los resultados el precio va en verde azulado y el botón de compra es el principal.
+- **Diseño VenRuta, ronda 2 (K):** las tarjetas de estadísticas de VenRuta en Métricas y Pagos de la
+  administración.
+- **Diseño VenRuta, ronda 2 (J):** «Viajes y pasajeros» muestra salidas, vendidos, apartados y libres del día en
+  tarjetas de estadísticas.
+- **Diseño VenRuta, ronda 2 (I):** tarjetas de estadísticas de VenRuta en el inicio de cada organización
+  (estado, rol, tipo, equipo) y en los saldos de liquidación.
 - **Diseño VenRuta, ronda 2 (H):** la app de transportistas usa las tarjetas de opción de VenRuta para sus
   herramientas (Voy saliendo, Mi foto, cobros, ganancia y carro).
 - **Diseño VenRuta, ronda 2 (G):** la pantalla de inicio de la app de pasajeros usa las tarjetas de opción de
