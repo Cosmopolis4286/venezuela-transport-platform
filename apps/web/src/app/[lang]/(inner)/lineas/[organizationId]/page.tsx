@@ -1,5 +1,6 @@
 import type { LineReviews } from '@vtp/shared-types';
 import type { Metadata } from 'next';
+import { PageHeader } from '@/components/layout/page-header';
 import { Suspense } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
@@ -37,12 +38,14 @@ async function Reviews({ params }: { params: Promise<{ lang: string; organizatio
   }
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t.lineReviews.title}</h1>
-      <p className="text-lg">
-        {data.rating.average
-          ? t.lineReviews.average(data.rating.average.toFixed(1), data.rating.count)
-          : t.lineReviews.notEnough}
-      </p>
+      <PageHeader
+        title={t.lineReviews.title}
+        subtitle={
+          data.rating.average
+            ? t.lineReviews.average(data.rating.average.toFixed(1), data.rating.count)
+            : t.lineReviews.notEnough
+        }
+      />
       {data.reviews.length === 0 ? (
         <p className="text-muted-foreground">{t.lineReviews.empty}</p>
       ) : null}

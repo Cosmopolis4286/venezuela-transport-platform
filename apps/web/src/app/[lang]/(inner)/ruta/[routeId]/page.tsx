@@ -1,6 +1,7 @@
 import { localTime, type RouteLive } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { PageHeader } from '@/components/layout/page-header';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
@@ -42,10 +43,7 @@ async function RouteLiveCars({ params }: { params: Promise<{ lang: string; route
   return (
     <>
       <AutoRefresh seconds={15} />
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">{live.routeName}</h1>
-        <p className="text-muted-foreground">{t.liveMap.title}</p>
-      </div>
+      <PageHeader title={live.routeName} subtitle={t.liveMap.title} />
       {live.visibility === 'off' ? <p>{t.liveMap.off}</p> : null}
       {live.visibility === 'ticket_holders' ? <p>{t.liveMap.onlyTicketHolders}</p> : null}
       {live.visibility === 'public' && live.vehicles.length === 0 ? <p>{t.liveMap.none}</p> : null}

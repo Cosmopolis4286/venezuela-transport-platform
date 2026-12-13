@@ -72,11 +72,11 @@ async function Results({
         <Alert variant="destructive">{result.error}</Alert>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-navy p-5 text-white">
             <h1 className="text-xl font-semibold">
               {first ? `${first.from.city} → ${first.to.city}` : t.results.heading}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-white/80">
               {longDate(date, locale)} · {t.results.departures(shown.length)} ·{' '}
               <Link
                 href={`/${localeSegment(locale)}/buscar?${new URLSearchParams({
@@ -85,7 +85,7 @@ async function Results({
                   date,
                   ...(mode ? { mode } : {}),
                 })}`}
-                className="underline"
+                className="text-white underline"
               >
                 {t.results.returnTrip}
               </Link>
@@ -161,7 +161,7 @@ async function DepartureCard({ departure }: { departure: Departure }) {
   const extraDays = daysBetween(departure.departsAt, departure.arrivesAt);
   const operator = departure.operator.tradeName ?? departure.operator.legalName;
   return (
-    <li className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[11rem_1fr_auto] sm:items-center sm:gap-6">
+    <li className="grid gap-3 rounded-xl border bg-card p-4 transition-shadow hover:shadow-md sm:grid-cols-[11rem_1fr_auto] sm:items-center sm:gap-6">
       <div className="flex items-baseline gap-2 text-lg font-semibold tabular-nums">
         <time dateTime={departure.departsAt}>{localTime(departure.departsAt)}</time>
         <span className="text-sm font-normal text-muted-foreground">
@@ -204,7 +204,7 @@ async function DepartureCard({ departure }: { departure: Departure }) {
           </p>
         ) : null}
       </div>
-      <p className="text-lg font-semibold sm:text-right">
+      <p className="text-lg font-semibold text-teal sm:text-right">
         {departure.fare ? (
           <>
             {formatMoney(departure.fare.amount, departure.fare.currency, locale)}
