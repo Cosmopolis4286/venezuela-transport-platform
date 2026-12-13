@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- Administración: carga masiva de la red desde un CSV (paradas, rutas, tarifas y horarios), con revisión previa, sin duplicar lo que ya existe (ADR-093).
+
 - El personal de la plataforma (`admin`, `support`) puede leer QR de personal y vehículos de cualquier organización, con auditoría (ADR-092).
 - **Operaciones móviles, despacho** (app de transportistas): quien tiene permiso de despacho
   (despachador, dueño, administrador) ve en el teléfono las «Salidas del día» de hoy y mañana y asigna
