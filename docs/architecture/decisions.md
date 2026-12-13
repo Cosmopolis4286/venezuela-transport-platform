@@ -1990,3 +1990,21 @@ zona de operación puede fijar `holdMinutes` (5–60, columna de `operating_zone
 
 **Compromisos.** Solo por zona (no por línea ni por ruta). Con señal débil conviene 30 minutos en la zona del piloto; un
 apartado largo bloquea puestos que otro pasajero no puede comprar, así que el máximo es 60.
+
+## ADR-095: Freno y aviso al cancelar o mover salidas
+
+**Decisión.** Cancelar una salida y pasar pasajeros a otra cambian los planes de muchas personas y devuelven dinero, así
+que quedan frenados y avisados:
+
+- **Freno.** Una misma cuenta puede cancelar o mover salidas hasta 5 veces en 10 minutos
+  (`MAX_DISPATCH_ACTIONS_PER_WINDOW`, `DISPATCH_ACTIONS_WINDOW_MS`); la sexta recibe `RATE_LIMITED` (429). Se cuenta con
+  la tabla de auditoría (`trip.cancelled`, `trip.passengers_moved`), no con memoria, así que vale con varias
+  instancias de la API.
+- **Aviso.** Al cancelar una salida con reservas, los dueños y administradores de la organización, menos quien la
+  canceló, reciben push en la app de transportistas y correo (`departureCancelledStaff`, en es, en y pt-BR): ruta,
+  hora, reservas afectadas, devoluciones por hacer y motivo.
+
+**Compromisos.** «Sin servicio» no se frena: se puede repetir sin dañar a nadie y no mueve dinero. Cinco en diez
+minutos cubre un día normal, incluso con varios carros dañados; si hiciera falta más, un administrador de la
+plataforma puede cancelar desde el admin. El freno es por cuenta, no por IP: una cuenta robada no puede vaciar un día
+entero, pero varias cuentas robadas sí; para eso sirve el aviso al dueño.

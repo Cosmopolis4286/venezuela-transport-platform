@@ -82,6 +82,14 @@ export interface NotificationMessages {
     reason: string,
     refund: string | null,
   ) => NotificationText;
+  /** To a line's owners and admins: someone on the team cancelled a departure with bookings. */
+  departureCancelledStaff: (
+    route: string,
+    departs: string,
+    bookings: number,
+    refunds: number,
+    reason: string,
+  ) => NotificationText;
   /** A driver's document expires on `date` (or already did): renew it (ADR-042). */
   documentExpiring: (
     kind: RenewableDocumentKind,
@@ -282,6 +290,10 @@ const es: NotificationMessages = {
   invitationReceived: (organization) => ({
     title: `${organization} te invitó a VTP`,
     body: `${organization} te invitó a su equipo. Entra en VTP con este correo o teléfono para aceptar la invitación; vence en 7 días.`,
+  }),
+  departureCancelledStaff: (route, departs, bookings, refunds, reason) => ({
+    title: 'Se canceló una salida',
+    body: `${route}, ${departs}: ${reason} Afecta ${bookings} ${bookings === 1 ? 'reserva' : 'reservas'}${refunds ? ` y ${refunds} ${refunds === 1 ? 'devolución' : 'devoluciones'} por hacer` : ''}. Si no fuiste tú, revisa a tu equipo.`,
   }),
   departureCancelled: (code, route, departs, reason, refund) => ({
     title: 'La empresa canceló tu viaje',
@@ -518,6 +530,10 @@ const en: NotificationMessages = {
     title: `${organization} invited you to VTP`,
     body: `${organization} invited you to its team. Sign in to VTP with this e-mail or phone to accept; the invitation expires in 7 days.`,
   }),
+  departureCancelledStaff: (route, departs, bookings, refunds, reason) => ({
+    title: 'A departure was cancelled',
+    body: `${route}, ${departs}: ${reason} It affects ${bookings} ${bookings === 1 ? 'booking' : 'bookings'}${refunds ? ` and ${refunds} ${refunds === 1 ? 'refund' : 'refunds'} to make` : ''}. If it was not you, check your team.`,
+  }),
   departureCancelled: (code, route, departs, reason, refund) => ({
     title: 'The company cancelled your trip',
     body: `${route}, ${departs} (booking ${code}): ${reason} ${refund ? `We will refund ${refund} in full the same way you paid.` : 'Your seats were released.'}`,
@@ -749,6 +765,10 @@ const ptBR: NotificationMessages = {
   invitationReceived: (organization) => ({
     title: `${organization} convidou você para o VTP`,
     body: `${organization} convidou você para a equipe. Entre no VTP com este e-mail ou telefone para aceitar; o convite vence em 7 dias.`,
+  }),
+  departureCancelledStaff: (route, departs, bookings, refunds, reason) => ({
+    title: 'Uma saída foi cancelada',
+    body: `${route}, ${departs}: ${reason} Afeta ${bookings} ${bookings === 1 ? 'reserva' : 'reservas'}${refunds ? ` e ${refunds} ${refunds === 1 ? 'reembolso' : 'reembolsos'} a fazer` : ''}. Se não foi você, verifique sua equipe.`,
   }),
   departureCancelled: (code, route, departs, reason, refund) => ({
     title: 'A empresa cancelou sua viagem',
