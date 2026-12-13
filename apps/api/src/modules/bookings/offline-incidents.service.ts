@@ -29,7 +29,7 @@ const fullName = (u?: { firstName: string | null; lastName: string | null } | nu
 export class OfflineIncidentsService {
   constructor(private readonly database: DatabaseService) {}
 
-  /** Pending first, then reviewed, newest first in each; the last 200 reports. */
+  /** All pending first, followed by the 200 most recently reviewed incidents. */
   async list(): Promise<OfflineBoardingIncident[]> {
     const syncing = alias(users, 'syncing_driver');
     const reviewedEvent = alias(auditEvents, 'reviewed_event');
