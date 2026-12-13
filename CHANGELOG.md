@@ -149,6 +149,8 @@ pull request.
 
 ### Corregido
 
+- **Sincronización offline tras reasignar un viaje**: los embarques pendientes del conductor anterior se rechazan como `not_found` y generan un evento de auditoría para revisión de la empresa. No se marcan como abordados ni se aceptan por el mero hecho de haberse registrado sin conexión.
+
 - **Un conductor solo valida los boletos de sus viajes**: antes cualquier conductor de la línea podía validar (y bajar para uso sin señal) los boletos de cualquier salida de la organización. Ahora solo los de los viajes que tiene asignados y los de servicios por frecuencia sin conductor asignado; inspectores, supervisores y administración siguen viendo todos. Un boleto de otro viaje responde «no encontrado», y al enviar embarques sin señal sale `not_found`.
 
 - **Facturación fiscal y métricas del administrador** (auditoría): la nota de crédito usa la tasa
