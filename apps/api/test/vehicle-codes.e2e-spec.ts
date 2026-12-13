@@ -141,13 +141,40 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
     expect(JSON.stringify(seen.body)).not.toContain('RCV-98765');
     await verify(dispatcher, sticker.qr).expect(403);
     await verify(other, sticker.qr, `/api/v1/organizations/${otherOrgId}`).expect(404);
-    // --- A terminal (ADR-090) reads any organization's sticker, marked as from another one;
-    // an ordinary line never does, and a terminal cannot record inspections for others.
-    const viaTerminal = await verify(
-      terminal,
-      sticker.qr,
-      `/api/v1/organizations/${terminalId}`,
-    ).expect(200);
+
+    // --- The terminal reads only the lines linked to it (ADR-091): ask, accept, end.
+    const linkPath = (id: string) => `/api/v1/organizations/${id}/terminal-links`;
+    const linkUp = async (
+      lineOwner: { auth: string },
+      lineId: string,
+      terminalOwner: { auth: string },
+      terminalId: string,
+    ) => {
+      await http()
+        .post(linkPath(lineId))
+        .set('Authorization', lineOwner.auth)
+        .send({ terminalOrganizationId: terminalId })
+        .expect(201);
+      const [pending] = (
+        await http().get(linkPath(terminalId)).set('Authorization', terminalOwner.auth).expect(200)
+      ).body as { id: string; status: string; line: { id: string } }[];
+      expect(pending).toMatchObject({ status: 'pending', line: { id: lineId } });
+      await http()
+        .post(`${linkPath(terminalId)}/${pending!.id}/accept`)
+        .set('Authorization', terminalOwner.auth)
+        .expect(204);
+      return pending!.id;
+    };
+    const terminalVerify = () =>
+      verify(terminal, sticker.qr, `/api/v1/organizations/${terminalId}`);
+    await terminalVerify().expect(404); // not linked yet
+    await http()
+      .post(linkPath(orgId))
+      .set('Authorization', driver.auth)
+      .send({ terminalOrganizationId: terminalId })
+      .expect(403); // only who runs the line asks
+    const linkId = await linkUp(owner, orgId, terminal, terminalId);
+    const viaTerminal = await terminalVerify().expect(200);
     expect(viaTerminal.body).toMatchObject({ result: 'valid', crossOrganization: true });
     expect(seen.body.crossOrganization).toBe(false);
     await http()
@@ -155,6 +182,21 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
       .set('Authorization', terminal.auth)
       .send({ qr: sticker.qr, outcome: 'passed' })
       .expect(404);
+    // Another line is still not readable by this terminal, and ending the link closes it.
+    await terminalVerify().expect(200);
+    await http()
+      .post(`${linkPath(orgId)}/${linkId}/end`)
+      .set('Authorization', owner.auth)
+      .expect(204);
+    await terminalVerify().expect(404);
+    await linkUp(owner, orgId, terminal, terminalId);
+    await terminalVerify().expect(200);
+    const dup = await http()
+      .post(linkPath(orgId))
+      .set('Authorization', owner.auth)
+      .send({ terminalOrganizationId: terminalId })
+      .expect(409);
+    expect(dup.body.error).toMatchObject({ reason: 'TERMINAL_LINK_EXISTS' });
     await verify(driver, 'VTPV1.' + 'b'.repeat(32)).expect(404);
     await verify(driver, `VTPS1.${'b'.repeat(32)}`).expect(404);
 

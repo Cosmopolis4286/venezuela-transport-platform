@@ -155,6 +155,20 @@ describe.runIf(expectDatabase)('Staff credentials (e2e)', () => {
         .set('Authorization', admin.auth)
         .send({ decision: 'approve' })
         .expect(200);
+      const linkPath = (id: string) => `/api/v1/organizations/${id}/terminal-links`;
+      await verify(terminal, issued.qr, `/api/v1/organizations/${terminalOrg}`).expect(404); // not linked
+      await http()
+        .post(linkPath(organization.id))
+        .set('Authorization', owner.auth)
+        .send({ terminalOrganizationId: terminalOrg })
+        .expect(201);
+      const [pending] = (
+        await http().get(linkPath(terminalOrg)).set('Authorization', terminal.auth).expect(200)
+      ).body as { id: string }[];
+      await http()
+        .post(`${linkPath(terminalOrg)}/${pending!.id}/accept`)
+        .set('Authorization', terminal.auth)
+        .expect(204);
       const viaTerminal = await verify(
         terminal,
         issued.qr,

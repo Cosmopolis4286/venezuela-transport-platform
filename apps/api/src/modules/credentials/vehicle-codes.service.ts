@@ -22,7 +22,7 @@ import type { RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { organizations } from '../organizations/organizations.schema.js';
-import { mayRead } from './credentials.service.js';
+import { TerminalLinksService } from '../terminal-links/terminal-links.service.js';
 import { vehicleCodes, vehicleInspections } from './credentials.schema.js';
 import type { RecordInspectionDto } from './credentials.dto.js';
 
@@ -39,6 +39,7 @@ export class VehicleCodesService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly links: TerminalLinksService,
   ) {}
 
   private async vehicleOf(access: OrganizationAccess, vehicleId: string) {
@@ -150,7 +151,7 @@ export class VehicleCodesService {
       .innerJoin(vehicles, eq(vehicles.id, vehicleCodes.vehicleId))
       .innerJoin(organizations, eq(organizations.id, vehicles.organizationId))
       .where(eq(vehicleCodes.token, token));
-    if (!row || !mayRead(access, row.organization.id)) throw notFound();
+    if (!row || !(await this.links.mayRead(access, row.organization.id))) throw notFound();
     const crossOrganization = row.organization.id !== access.organization.id;
     const today = todayInVenezuela();
     const docs = await this.database.db
