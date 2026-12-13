@@ -1990,3 +1990,15 @@ zona de operación puede fijar `holdMinutes` (5–60, columna de `operating_zone
 
 **Compromisos.** Solo por zona (no por línea ni por ruta). Con señal débil conviene 30 minutos en la zona del piloto; un
 apartado largo bloquea puestos que otro pasajero no puede comprar, así que el máximo es 60.
+
+## ADR-095: Emergencia sin señal
+
+**Decisión.** El botón de emergencia (ADR-043) ya llamaba al 911 antes de avisar a VTP, pero si no había señal el
+aviso fallaba y se perdía. Ahora, en ambas apps, `sendSosWithRetry` (`@vtp/mobile-core`) reintenta cada 15
+segundos hasta 20 minutos mientras la app siga abierta, y la pantalla dice qué hacer entre tanto: llamar al 911 y no
+cerrar la app. Solo se reintentan los fallos de red; una respuesta de la API (viaje terminado, por ejemplo) detiene el
+reintento. Al agotarse el tiempo, el conductor ve que VTP no recibió el aviso.
+
+**Compromisos.** El reintento vive en memoria: si la persona cierra la app o se apaga el teléfono, no continúa. No hay
+SMS de respaldo (el 911 no recibe texto y VTP no tiene aún un número de recepción). La llamada al 911 depende de la
+cobertura del teléfono, no de VTP.
