@@ -80,6 +80,8 @@ export const ORGANIZATION_PERMISSIONS = [
   'reports.view',
   /** Receive passengers' payments in the organization's own accounts (ADR-027): accounts, verification, refunds. */
   'finance.manage',
+  /** Check a colleague's staff QR credential (ADR-087). Reading one grants nothing. */
+  'credentials.verify',
 ] as const;
 export type OrganizationPermission = (typeof ORGANIZATION_PERMISSIONS)[number];
 
@@ -89,7 +91,7 @@ export const ROLE_PERMISSIONS: Record<OrganizationRole, readonly OrganizationPer
   dispatcher: ['members.view', 'operations.dispatch', 'bookings.view', 'reports.view'],
   ticket_agent: ['tickets.sell', 'bookings.view'],
   driver: ['trips.drive', 'tickets.validate'],
-  inspector: ['tickets.validate', 'bookings.view'],
+  inspector: ['tickets.validate', 'bookings.view', 'credentials.verify'],
   accountant: ['bookings.view', 'reports.view', 'finance.view', 'finance.manage'],
   supervisor: [
     'members.view',
@@ -97,6 +99,7 @@ export const ROLE_PERMISSIONS: Record<OrganizationRole, readonly OrganizationPer
     'bookings.view',
     'tickets.validate',
     'reports.view',
+    'credentials.verify',
   ],
 };
 

@@ -13,6 +13,7 @@ import { bookingPassengers, bookings, problemReports } from '../bookings/booking
 import { driverLevelChanges, driverLevelStatus } from '../driver-levels/driver-levels.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import { pushDevices } from '../notifications/notifications.schema.js';
+import { staffCredentials } from '../credentials/credentials.schema.js';
 import { telegramChats, telegramLinkCodes } from '../telegram/telegram.schema.js';
 import { driverPhotos } from '../onboarding/onboarding.schema.js';
 import { accessCodes, memberships } from '../organizations/organizations.schema.js';
@@ -162,6 +163,8 @@ export class AccountDeletionService {
       // Connected Telegram chats and their pending connect codes (ADR-086).
       await tx.delete(telegramChats).where(eq(telegramChats.userId, userId));
       await tx.delete(telegramLinkCodes).where(eq(telegramLinkCodes.userId, userId));
+      // Staff QR credentials stop working (ADR-087).
+      await tx.delete(staffCredentials).where(eq(staffCredentials.userId, userId));
       // A driver's private tools (ADR-076) and their level history (ADR-075).
       await tx.delete(driverExpenses).where(eq(driverExpenses.userId, userId));
       await tx.delete(maintenanceItems).where(eq(maintenanceItems.userId, userId));

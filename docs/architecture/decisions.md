@@ -1852,3 +1852,30 @@ ADR-083. «Mis boletos» lista; en la tercera parte (migración `0077`) el bot b
 asientos (los primeros libres, sin elegir; se paga en la app, nunca datos bancarios en Telegram), el conductor acepta
 pedidos de terminal escribiendo el precio, y quien escribe `/start` sin cuenta recibe un perfil de invitado para pedir taxi o
 moto (su historial no se une a una cuenta que conecte después; reservar buses exige cuenta).
+
+## ADR-087: Credenciales QR del personal (identidad y estado, nunca permisos)
+
+**Contexto.** Los boletos ya tienen su QR (`VTP1.`). Conductores, inspectores y personal de terminal se
+identifican por cuenta, membresía y KYC, pero quien los revisa en el terreno no tiene cómo comprobarlo
+rápido. Un QR de pasajero nunca debe servir para identificar a un conductor ni para autorizar nada.
+
+**Decisión.** Tres familias de QR, cada una con su prefijo, sus rutas y su validador: boletos (`VTP1.`,
+`/tickets/validate`), personal (`VTPS1.`, `/credentials/staff/verify`) y, más adelante, vehículos. No se
+reutilizan los endpoints de boletos.
+
+- El QR del personal lleva solo un **token aleatorio** (24 bytes); el servidor guarda su hash SHA-256
+  (`staff_credentials`, migración `0078`). No contiene nombre, cédula, licencia, teléfono ni identificadores internos.
+- Lo saca la propia persona para cada organización a la que pertenece (`POST /me/credentials/staff`), solo si
+  la organización está activa y, para conductores, tiene una solicitud (KYC) aprobada. Vence a los 180 días;
+  renovar revoca la anterior (una activa por persona y organización).
+- Lo lee quien tenga `credentials.verify` (dueño, administrador, supervisor, inspector) en **la misma
+  organización**; un código de otra organización o que no es nuestro responde 404. La respuesta es
+  `valid`, `expired`, `revoked` o `inactive` (la membresía terminó, la organización o la cuenta ya no están
+  activas, o el KYC dejó de valer), con nombre, rol y si hay foto aprobada para comparar; sin documentos.
+- **Escanear no concede nada**: los permisos siguen saliendo del rol de la membresía. Cada lectura queda en
+  la auditoría (quién leyó, qué credencial, resultado). La persona (teléfono perdido) o quien gestiona
+  miembros puede revocar.
+
+**Compromisos.** Verificar entre organizaciones distintas (p. ej. un terminal que revisa a un conductor de
+una línea) queda para después; hoy cada organización lee solo a su gente. La pantalla de cámara única
+(boleto, personal, vehículo) en la app de transportistas y el QR de vehículos son pasos siguientes.
