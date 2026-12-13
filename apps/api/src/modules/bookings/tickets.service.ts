@@ -297,6 +297,43 @@ export class TicketsService {
           ),
         );
       if (!row) {
+        // A trip may have been reassigned while the previous driver was offline. Do not accept
+        // that driver's queued boarding, but leave an audit trail for the operator to review.
+        if (access.membership.role === 'driver') {
+          const [reassigned] = await this.database.db
+            .select({
+              bookingId: bookings.id,
+              tripId: trips.id,
+              assignedDriverUserId: trips.driverUserId,
+            })
+            .from(bookingPassengers)
+            .innerJoin(bookings, eq(bookings.id, bookingPassengers.bookingId))
+            .innerJoin(trips, eq(trips.id, bookingPassengers.tripId))
+            .where(
+              and(
+                eq(bookingPassengers.id, boarding.ticketId),
+                eq(trips.organizationId, access.organization.id),
+                isNotNull(trips.driverUserId),
+              ),
+            )
+            .limit(1);
+          if (reassigned && reassigned.assignedDriverUserId !== access.membership.userId) {
+            await this.audit.record({
+              action: 'ticket.offline_rejected_reassigned',
+              actorUserId: auth.user.id,
+              targetType: 'booking',
+              targetId: reassigned.bookingId,
+              ip: meta.ip,
+              metadata: {
+                organizationId: access.organization.id,
+                tripId: reassigned.tripId,
+                passengerId: boarding.ticketId,
+                assignedDriverUserId: reassigned.assignedDriverUserId,
+                attemptedBoardedAt: offlineTime(boarding.boardedAt, now),
+              },
+            });
+          }
+        }
         outcomes.push({ ticketId: boarding.ticketId, result: 'not_found' });
         continue;
       }
