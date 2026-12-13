@@ -2,6 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
+import type { NetworkImportResult } from '@vtp/shared-types';
 import type { FormState } from '@/lib/form-state';
 import { ApiError, apiRequest } from '@/lib/server/api';
 import { failure as formFailure } from '@/lib/server/form-actions';
@@ -232,4 +233,45 @@ export async function reviewOfflineBoardingIncident(
   }
   refresh();
   return { success: 'Revisión registrada en la bitácora de auditoría.' };
+}
+
+const ROW_KINDS = {
+  parada: 'Parada',
+  ruta: 'Ruta',
+  tramo: 'Tramo',
+  tarifa: 'Tarifa',
+  horario: 'Horario',
+};
+
+/** Checks (`apply=false`) or loads (`apply=true`) the network CSV; lists every row with a problem. */
+export async function runNetworkImport(_: FormState, form: FormData): Promise<FormState> {
+  const apply = text(form, 'apply') === 'true';
+  let result: NetworkImportResult;
+  try {
+    result = await apiRequest<NetworkImportResult>('/admin/network/import', {
+      method: 'POST',
+      body: { csv: String(form.get('csv') ?? ''), apply },
+    });
+  } catch (error) {
+    return formFailure(error, {
+      VALIDATION_FAILED: 'Pega el contenido del archivo (máximo 200.000 caracteres).',
+    });
+  }
+  const { ok, exists, skipped, error } = result.counts;
+  const summary = `${ok} por crear, ${exists} ya existían, ${skipped} omitidas, ${error} con error.`;
+  if (error > 0) {
+    const problems = result.rows
+      .filter((row) => row.status === 'error')
+      .map(
+        (row) => `Fila ${row.line} (${ROW_KINDS[row.kind]}): ${row.message ?? 'revisa los datos'}`,
+      );
+    return { error: `${summary} No se guardó nada hasta corregir:\n${problems.join('\n')}` };
+  }
+  if (result.applied) {
+    refresh();
+    return {
+      success: `Cargado: ${summary} Las rutas quedan en borrador hasta que la línea las publique.`,
+    };
+  }
+  return { success: `Todo en orden: ${summary} Ya puedes cargarlo.` };
 }
