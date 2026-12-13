@@ -33,6 +33,7 @@ import { BookingsService } from '../bookings/bookings.service.js';
 import { expireHolds } from '../bookings/occupancy.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { holdMinutesFor } from '../network/hold-time.js';
 import { routes } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -761,7 +762,13 @@ export class PaymentsService {
       if (locked.tripPackId) {
         await this.packs.extendPayment(tx, locked.tripPackId);
       } else {
-        const minutes = this.config.get('BOOKING_HOLD_MINUTES');
+        const [held] = await tx
+          .select({ fromStopId: bookings.fromStopId })
+          .from(bookings)
+          .where(eq(bookings.id, locked.bookingId!));
+        const minutes = held
+          ? await holdMinutesFor(tx, held.fromStopId, this.config.get('BOOKING_HOLD_MINUTES'))
+          : this.config.get('BOOKING_HOLD_MINUTES');
         await tx
           .update(bookings)
           .set({ expiresAt: new Date(Date.now() + minutes * 60_000) })

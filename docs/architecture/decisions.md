@@ -1978,6 +1978,19 @@ ninguna, para atender reclamos y verificar en campo. Rutas: `POST /admin/credent
 **Compromisos.** Solo crea: no edita ni borra nada existente. Sin mapas de asientos ni cierres. Las paradas ambiguas
 (mismo nombre en varias ciudades) se escriben «nombre @ ciudad».
 
+## ADR-094: Tiempo de apartado por zona
+
+**Decisión.** Cuánto espera un puesto apartado el pago deja de ser solo la variable `BOOKING_HOLD_MINUTES`: cada
+zona de operación puede fijar `holdMinutes` (5–60, columna de `operating_zones`, migración `0083`) desde
+`/admin/zones`. La zona es la de la parada de abordaje. Vacío: se usa `BOOKING_HOLD_MINUTES` (15 por defecto).
+
+- Se aplica al crear la reserva y al rechazar un comprobante (el pasajero recibe un apartado nuevo del mismo largo).
+- El aviso de Telegram usa el vencimiento real de la reserva.
+- Un cambio vale para los apartados nuevos; los ya hechos conservan su vencimiento.
+
+**Compromisos.** Solo por zona (no por línea ni por ruta). Con señal débil conviene 30 minutos en la zona del piloto; un
+apartado largo bloquea puestos que otro pasajero no puede comprar, así que el máximo es 60.
+
 ## ADR-095: Emergencia sin señal
 
 **Decisión.** El botón de emergencia (ADR-043) ya llamaba al 911 antes de avisar a VTP, pero si no había señal el

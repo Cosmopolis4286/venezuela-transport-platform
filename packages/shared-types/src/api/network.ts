@@ -512,6 +512,11 @@ export interface OperatingZone {
    * the platform rate. A company's own override still wins.
    */
   commissionRate: string | null;
+  /**
+   * Minutes a held seat waits for payment for trips that start in this zone (5–60); null uses the
+   * platform default (ADR-094).
+   */
+  holdMinutes: number | null;
   /** Centre and radius of the area; new stops inside it are assigned to the zone. */
   latitude: number | null;
   longitude: number | null;
@@ -520,6 +525,9 @@ export interface OperatingZone {
   stopCount?: number;
 }
 
+export const MIN_HOLD_MINUTES = 5;
+export const MAX_HOLD_MINUTES = 60;
+
 /** `POST /api/v1/admin/zones` and `PATCH /api/v1/admin/zones/:zoneId` (all optional on PATCH). */
 export interface OperatingZoneInput {
   name: string;
@@ -527,6 +535,7 @@ export interface OperatingZoneInput {
   status?: ZoneStatus;
   defaultCurrency?: Currency;
   commissionRate?: string | null;
+  holdMinutes?: number | null;
   latitude?: number | null;
   longitude?: number | null;
   radiusKm?: number | null;

@@ -258,6 +258,32 @@ describe.runIf(expectDatabase)('Operating zones (e2e)', () => {
       expect(ours[0]!.distanceKm).toBeLessThan(1);
       await http().get('/api/v1/stops/nearby').query({ latitude: 200, longitude: 0 }).expect(400);
 
+      // The zone sets how long a seat waits for payment (ADR-094): 5–60, else the platform's 15.
+      const minutesLeft = (b: Booking) => (Date.parse(b.expiresAt!) - Date.now()) / 60_000;
+      const patch = (body: object) =>
+        http().patch(`/api/v1/admin/zones/${zone.id}`).set('Authorization', admin.auth).send(body);
+      await patch({ holdMinutes: 3 }).expect(400);
+      await patch({ holdMinutes: 90 }).expect(400);
+      expect(
+        ((await patch({ holdMinutes: 30 }).expect(200)).body as OperatingZone).holdMinutes,
+      ).toBe(30);
+      const longHold = (await book().expect(201)).body as Booking;
+      expect(minutesLeft(longHold)).toBeGreaterThan(29);
+      expect(minutesLeft(longHold)).toBeLessThanOrEqual(30.1);
+      await http()
+        .post(`/api/v1/me/bookings/${longHold.id}/cancel`)
+        .set('Authorization', passenger.auth)
+        .expect(200);
+      expect(
+        ((await patch({ holdMinutes: null }).expect(200)).body as OperatingZone).holdMinutes,
+      ).toBeNull();
+      const defaultHold = (await book().expect(201)).body as Booking;
+      expect(minutesLeft(defaultHold)).toBeLessThanOrEqual(15.1);
+      await http()
+        .post(`/api/v1/me/bookings/${defaultHold.id}/cancel`)
+        .set('Authorization', passenger.auth)
+        .expect(200);
+
       // The sale carries the zone's service fee (15 %), not the platform's.
       const booking = (await book().expect(201)).body as Booking;
       const payment = (

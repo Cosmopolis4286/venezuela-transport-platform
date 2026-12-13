@@ -154,6 +154,7 @@ function values(input: Partial<OperatingZoneInput>) {
     status: input.status ?? 'coming_soon',
     defaultCurrency: input.defaultCurrency ?? 'USD',
     commissionRate: input.commissionRate ?? null,
+    holdMinutes: input.holdMinutes ?? null,
     center: hasCenter
       ? sql`ST_SetSRID(ST_MakePoint(${input.longitude}, ${input.latitude}), 4326)`
       : null,
@@ -169,6 +170,7 @@ export function toZone(row: OperatingZoneRow, stopCount?: number): OperatingZone
     status: row.status,
     defaultCurrency: row.defaultCurrency,
     commissionRate: row.commissionRate,
+    holdMinutes: row.holdMinutes,
     latitude: row.center?.y ?? null,
     longitude: row.center?.x ?? null,
     radiusKm: row.radiusKm,
