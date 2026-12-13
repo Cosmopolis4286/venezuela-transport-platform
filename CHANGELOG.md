@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Freno y aviso al cancelar o mover salidas** (seguridad, etapa 2, ADR-096): una cuenta puede cancelar
+  o mover salidas hasta 5 veces en 10 minutos; la sexta recibe «demasiadas peticiones». Cuando se cancela
+  una salida con reservas, los dueños y administradores (menos quien la canceló) reciben un aviso en la
+  app y por correo con la ruta, la hora, las reservas afectadas y el motivo.
+
 - **Bloqueo de la app de transportistas** (seguridad, etapa 1): al abrir la app y tras un minuto en
   segundo plano pide la huella, la cara o el PIN del teléfono (`expo-local-authentication`). Si el
   teléfono no tiene bloqueo de pantalla no se bloquea, para no dejar a nadie afuera. Se apaga desde
