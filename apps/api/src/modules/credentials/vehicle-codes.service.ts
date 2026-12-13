@@ -7,10 +7,11 @@ import {
   toNetworkIso,
   vehicleDocumentStatus,
   vehicleTokenFromQr,
+  type VehicleInspection,
   type VehicleQr,
   type VehicleVerification,
 } from '@vtp/shared-types';
-import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lte, ne } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -21,7 +22,8 @@ import type { RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { organizations } from '../organizations/organizations.schema.js';
-import { vehicleCodes } from './credentials.schema.js';
+import { vehicleCodes, vehicleInspections } from './credentials.schema.js';
+import type { RecordInspectionDto } from './credentials.dto.js';
 
 const HOUR_MS = 3600_000;
 const notFound = () =>
@@ -186,6 +188,13 @@ export class VehicleCodesService {
       .orderBy(asc(trips.departsAt))
       .limit(10);
 
+    const [last] = await this.database.db
+      .select()
+      .from(vehicleInspections)
+      .where(eq(vehicleInspections.vehicleId, row.vehicle.id))
+      .orderBy(desc(vehicleInspections.createdAt))
+      .limit(1);
+
     let result: VehicleVerification['result'];
     if (row.code.status === 'revoked') result = 'revoked';
     else if (!row.vehicle.active || row.organization.status !== 'active') result = 'inactive';
@@ -206,12 +215,103 @@ export class VehicleCodesService {
       label: row.vehicle.label,
       organizationName: row.organization.tradeName ?? row.organization.legalName,
       documents,
+      lastInspection: last
+        ? {
+            outcome: last.outcome,
+            problems: last.problems,
+            createdAt: last.createdAt.toISOString(),
+          }
+        : null,
       assignments: assigned.map((a) => ({
         routeName: a.routeName,
         departsAt: toNetworkIso(a.departsAt),
         status: a.status,
         driverName: a.firstName ? `${a.firstName} ${a.lastName ?? ''}`.trim() : null,
       })),
+    };
+  }
+
+  /**
+   * Records an inspection. The sticker proves the inspector stood at the vehicle; the answer of
+   * `verify` is not repeated here. A log only: it does not block the vehicle or touch its papers.
+   */
+  async recordInspection(
+    access: OrganizationAccess,
+    input: RecordInspectionDto,
+    inspectorUserId: string,
+    meta: RequestMeta,
+  ): Promise<VehicleInspection> {
+    const token = vehicleTokenFromQr(input.qr);
+    if (!token) throw notFound();
+    const [row] = await this.database.db
+      .select({ code: vehicleCodes, vehicle: vehicles })
+      .from(vehicleCodes)
+      .innerJoin(vehicles, eq(vehicles.id, vehicleCodes.vehicleId))
+      .where(
+        and(eq(vehicleCodes.token, token), eq(vehicles.organizationId, access.organization.id)),
+      );
+    if (!row) throw notFound();
+    if (row.code.status === 'revoked') {
+      throw ApiException.conflict('This sticker was replaced', 'VEHICLE_STICKER_REVOKED');
+    }
+    const problems = [...new Set(input.problems ?? [])];
+    const notes = input.notes?.trim() || null;
+    if (input.outcome !== 'passed' && !problems.length && !notes) {
+      throw ApiException.conflict('Say what the problem is', 'INSPECTION_NEEDS_DETAIL');
+    }
+    const [created] = await this.database.db
+      .insert(vehicleInspections)
+      .values({
+        vehicleId: row.vehicle.id,
+        organizationId: access.organization.id,
+        inspectorUserId,
+        outcome: input.outcome,
+        problems: input.outcome === 'passed' ? [] : problems,
+        notes,
+      })
+      .returning();
+    await this.audit.record({
+      action: 'vehicle.inspected',
+      actorUserId: inspectorUserId,
+      targetType: 'vehicle',
+      targetId: row.vehicle.id,
+      ip: meta.ip,
+      metadata: { organizationId: access.organization.id, outcome: input.outcome },
+    });
+    return this.toInspection(created!, null);
+  }
+
+  /** A vehicle's inspections, newest first. */
+  async inspections(access: OrganizationAccess, vehicleId: string): Promise<VehicleInspection[]> {
+    await this.vehicleOf(access, vehicleId);
+    const rows = await this.database.db
+      .select({
+        inspection: vehicleInspections,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(vehicleInspections)
+      .leftJoin(users, eq(users.id, vehicleInspections.inspectorUserId))
+      .where(eq(vehicleInspections.vehicleId, vehicleId))
+      .orderBy(desc(vehicleInspections.createdAt))
+      .limit(100);
+    return rows.map((r) =>
+      this.toInspection(r.inspection, [r.firstName, r.lastName].filter(Boolean).join(' ') || null),
+    );
+  }
+
+  private toInspection(
+    row: typeof vehicleInspections.$inferSelect,
+    inspectorName: string | null,
+  ): VehicleInspection {
+    return {
+      id: row.id,
+      vehicleId: row.vehicleId,
+      outcome: row.outcome,
+      problems: row.problems,
+      notes: row.notes,
+      inspectorName,
+      createdAt: row.createdAt.toISOString(),
     };
   }
 }

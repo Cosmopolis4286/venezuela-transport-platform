@@ -1897,3 +1897,21 @@ una línea) queda para después; hoy cada organización lee solo a su gente. La 
 
 **Compromisos.** Sin registro de inspecciones todavía ni lectura entre organizaciones (p. ej. un terminal que
 revisa buses de varias líneas). Pantallas móviles y la cámara única, pendientes.
+
+## ADR-089: Registro de inspecciones de vehículos
+
+**Decisión.** Un inspector (o supervisor, dueño o administrador: permiso `vehicles.inspect`) registra una
+inspección **después de escanear la pegatina** del vehículo (ADR-088): `POST .../credentials/vehicles/inspections`
+recibe el texto del QR, así que el registro demuestra que estuvo frente al vehículo. Resultado: `passed`,
+`observations` o `failed`; los problemas se marcan en una lista fija (cauchos, luces, frenos, cinturones,
+extintor y triángulo, limpieza, papeles, otro) y/o una nota de hasta 500 caracteres (obligatoria alguna de las dos
+si no es `passed`). Se guarda en `vehicle_inspections` (migración `0081`), que **solo se agrega**: no se edita ni se
+borra.
+
+- Es un **registro, no un bloqueo**: no cambia el estado del vehículo ni de sus papeles. La lectura de la pegatina
+  muestra la última inspección. La pegatina anulada no sirve para inspeccionar (409).
+- Leen el historial (`GET .../vehicles/:id/inspections`) quienes leen pegatinas (`vehicles.verify`); cada registro
+  queda también en la auditoría.
+
+**Compromisos.** Solo dentro de la misma organización; sin fotos ni listas por tipo de vehículo; ninguna
+consecuencia automática (avisos o suspensión) por un «No apto».
