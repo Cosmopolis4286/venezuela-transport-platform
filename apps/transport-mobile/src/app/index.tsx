@@ -270,6 +270,36 @@ export default function Home() {
                 }
               />
             ) : null}
+            {organization.status === 'active' ? (
+              <Button
+                title="Mi credencial"
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/credential',
+                    params: {
+                      organizationId: organization.id,
+                      name: organization.tradeName ?? organization.legalName,
+                    },
+                  })
+                }
+              />
+            ) : null}
+            {organization.status === 'active' && permissions.includes('credentials.verify') ? (
+              <Button
+                title="Verificar credencial"
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/verify-credential',
+                    params: {
+                      organizationId: organization.id,
+                      name: organization.tradeName ?? organization.legalName,
+                    },
+                  })
+                }
+              />
+            ) : null}
             {organization.status === 'active' && permissions.includes('tickets.validate') ? (
               <Button
                 title="Validar boletos"
