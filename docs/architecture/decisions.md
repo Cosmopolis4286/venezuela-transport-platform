@@ -1961,6 +1961,7 @@ ninguna, para atender reclamos y verificar en campo. Rutas: `POST /admin/credent
 **Compromisos.** Solo API: la app móvil no tiene aún un modo de lectura sin organización. Los roles `reviewer` y
 `finance` no leen.
 
+<<<<<<< HEAD
 ## ADR-094: Tiempo de apartado por zona
 
 **Decisión.** Cuánto espera un puesto apartado el pago deja de ser solo la variable `BOOKING_HOLD_MINUTES`: cada
@@ -1973,3 +1974,21 @@ zona de operación puede fijar `holdMinutes` (5–60, columna de `operating_zone
 
 **Compromisos.** Solo por zona (no por línea ni por ruta). Con señal débil conviene 30 minutos en la zona del piloto; un
 apartado largo bloquea puestos que otro pasajero no puede comprar, así que el máximo es 60.
+=======
+## ADR-093: Carga masiva de la red (CSV)
+
+**Decisión.** El personal con `network.manage` carga paradas, rutas, tarifas y horarios con un solo archivo CSV
+(`POST /admin/network/import`, página `/admin/network-import`). Cada fila empieza por su tipo: `parada`, `ruta`,
+`tramo`, `tarifa`, `horario`. Acepta `;`, coma o tabulador, líneas en blanco y comentarios con `#`.
+
+- **Revisar y luego cargar** (`apply: false` / `true`): ambas validan todo; solo se escribe si ninguna fila tiene
+  error. La respuesta trae el estado de cada fila (`ok`, `exists`, `skipped`, `error`) con su número de línea.
+- **Se puede reenviar**: las paradas (por nombre y ciudad) y las rutas (por nombre dentro de la empresa) que ya
+  existen no se tocan; sus filas hijas se omiten.
+- Reutiliza `StopsService` y `RoutesService`, así que valen las mismas reglas que en el portal. Las rutas quedan en
+  **borrador**: la línea las publica cuando quiera. La empresa se identifica por su RIF y debe estar registrada.
+- Si una ruta falla a medias al escribir, se borra para poder reenviar. Se audita `network.imported`.
+
+**Compromisos.** Solo crea: no edita ni borra nada existente. Sin mapas de asientos ni cierres. Las paradas ambiguas
+(mismo nombre en varias ciudades) se escriben «nombre @ ciudad».
+>>>>>>> origin/main

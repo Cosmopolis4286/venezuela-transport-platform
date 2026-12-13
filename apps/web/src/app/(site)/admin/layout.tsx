@@ -30,6 +30,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 /** Each section and the platform permission that opens it (the API checks the same). */
 const SECTIONS: [href: string, label: string, permission: PlatformPermission][] = [
   ['/admin/stops', 'Terminales y paradas', 'network.manage'],
+  ['/admin/network-import', 'Carga masiva de red', 'network.manage'],
   ['/admin/bookings', 'Buscar reserva', 'bookings.search'],
   ['/admin/taxi', 'Taxis por WhatsApp', 'taxi.assist'],
   ['/admin/safety', 'Emergencias', 'safety.manage'],

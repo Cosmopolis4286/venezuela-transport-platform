@@ -3,6 +3,8 @@ import { AuditModule } from '../audit/audit.module.js';
 import { FleetModule } from '../fleet/fleet.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
+import { NetworkImportController } from './bulk-import.controller.js';
+import { NetworkImportService } from './bulk-import.service.js';
 import { ClosuresController } from './closures.controller.js';
 import { ClosuresService } from './closures.service.js';
 import { GtfsController } from './gtfs.controller.js';
@@ -37,6 +39,7 @@ import { ZonesService } from './zones.service.js';
     SearchController,
     GtfsController,
     ClosuresController,
+    NetworkImportController,
   ],
   providers: [
     StopsService,
@@ -46,6 +49,7 @@ import { ZonesService } from './zones.service.js';
     OfficialFaresService,
     GtfsService,
     ClosuresService,
+    NetworkImportService,
   ],
   exports: [StopsService, SearchService],
 })
