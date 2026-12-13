@@ -317,6 +317,23 @@ export default function Home() {
                 }
               />
             ) : null}
+            {organization.status === 'active' &&
+            permissions.includes('reports.view') &&
+            permissions.includes('bookings.view') ? (
+              <Button
+                title="Supervisión de hoy"
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/supervision',
+                    params: {
+                      organizationId: organization.id,
+                      name: organization.tradeName ?? organization.legalName,
+                    },
+                  })
+                }
+              />
+            ) : null}
             {organization.status === 'active' && permissions.includes('tickets.validate') ? (
               <Button
                 title="Validar boletos"
