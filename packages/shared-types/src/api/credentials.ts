@@ -73,3 +73,68 @@ export interface StaffCredentialVerification {
   issuedAt: string;
   expiresAt: string;
 }
+
+// --- Vehicles (ADR-088) -----------------------------------------------------------------------
+
+/**
+ * Vehicle QR: a sticker with a random, revocable token that identifies a registered unit. It is
+ * public by nature (it is stuck on the vehicle), so it holds no plate, owner or document, and
+ * scanning it grants nothing: the reader only sees the current state from the server.
+ */
+export const VEHICLE_QR_PREFIX = 'VTPV1.';
+
+const VEHICLE_TOKEN = /^[A-Za-z0-9_-]{32,64}$/;
+
+/** The token in a vehicle QR (`VTPV1.<token>`), or null when it is not one of ours. */
+export function vehicleTokenFromQr(payload: string): string | null {
+  const value = payload.trim();
+  const token = value.startsWith(VEHICLE_QR_PREFIX) ? value.slice(VEHICLE_QR_PREFIX.length) : '';
+  return VEHICLE_TOKEN.test(token) ? token : null;
+}
+
+/** The sticker of a vehicle, for those who manage the fleet (`fleet.manage`) to print. */
+export interface VehicleQr {
+  vehicleId: string;
+  plate: string;
+  qr: string;
+  issuedAt: string;
+}
+
+export interface VerifyVehicleRequest {
+  qr: string;
+}
+
+export const VEHICLE_QR_RESULTS = [
+  'valid',
+  /** One of its papers is expired. */
+  'documents_expired',
+  /** The vehicle was deactivated or the organization is not active. */
+  'inactive',
+  /** A newer sticker replaced this one. */
+  'revoked',
+] as const;
+export type VehicleQrResult = (typeof VEHICLE_QR_RESULTS)[number];
+
+export interface VehicleQrDocument {
+  kind: 'registration' | 'insurance' | 'transport_permit';
+  /** Last valid day. The number of the paper is never shown. */
+  expiresOn: string;
+  status: 'valid' | 'expiring' | 'expired';
+}
+
+/** A trip around now that has this vehicle assigned. */
+export interface VehicleQrAssignment {
+  routeName: string;
+  departsAt: string;
+  status: string;
+  driverName: string | null;
+}
+
+export interface VehicleVerification {
+  result: VehicleQrResult;
+  plate: string;
+  label: string | null;
+  organizationName: string;
+  documents: VehicleQrDocument[];
+  assignments: VehicleQrAssignment[];
+}
