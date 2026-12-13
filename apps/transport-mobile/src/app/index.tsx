@@ -303,6 +303,20 @@ export default function Home() {
                 }
               />
             ) : null}
+            {organization.status === 'active' && permissions.includes('operations.dispatch') ? (
+              <Button
+                title="Salidas del día"
+                onPress={() =>
+                  router.push({
+                    pathname: '/operations',
+                    params: {
+                      organizationId: organization.id,
+                      name: organization.tradeName ?? organization.legalName,
+                    },
+                  })
+                }
+              />
+            ) : null}
             {organization.status === 'active' && permissions.includes('tickets.validate') ? (
               <Button
                 title="Validar boletos"

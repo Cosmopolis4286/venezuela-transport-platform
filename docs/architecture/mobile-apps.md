@@ -97,6 +97,14 @@ verde "puede abordar", ámbar "ya se usó" con la hora de abordaje, o rojo para 
 de otras salidas (ver [payments.md](payments.md#boletos)). El texto del permiso de cámara está en
 `app.json`; no se pide el micrófono.
 
+## Operaciones móviles (app de transportistas)
+
+La app es multi-rol: la pantalla de inicio muestra, por organización, solo lo que el permiso del
+miembro permite. Con `operations.dispatch` aparece «Salidas del día» (`/operations`): las salidas de
+hoy y mañana, su ocupación y quién conduce, y se asigna vehículo y conductor (los mismos endpoints
+del portal). Sin señal se ve la última copia (`response-cache`), pero asignar exige señal porque
+afecta a los pasajeros. El administrador central sigue solo en la web.
+
 ## Mis viajes (app de transportistas)
 
 Los miembros cuyo rol conduce (`trips.drive`) ven en el inicio los viajes que les asignó el
