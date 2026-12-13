@@ -69,7 +69,7 @@ async function Manifest({
             <p className="text-sm text-muted-foreground">Aún no hay pasajeros.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="data-table w-full text-sm">
                 <thead className="text-left text-muted-foreground">
                   <tr>
                     <th className="py-2 pr-3 font-normal">Puesto</th>

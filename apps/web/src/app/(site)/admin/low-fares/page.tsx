@@ -84,7 +84,7 @@ export default async function LowFaresPage() {
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="data-table w-full text-left text-sm">
                 <thead>
                   <tr className="text-muted-foreground">
                     <th className="py-2 pr-4">Conductor</th>

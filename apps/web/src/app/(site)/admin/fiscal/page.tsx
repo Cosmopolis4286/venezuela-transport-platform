@@ -188,7 +188,7 @@ export default async function FiscalPage() {
           {rates.length === 0 ? (
             <p className="text-sm text-muted-foreground">Todavía no hay tasas registradas.</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr>
                   <th className="py-1 font-medium">Fecha</th>

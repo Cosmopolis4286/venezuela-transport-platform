@@ -80,7 +80,7 @@ export function SettlementBalances({
               />
             ))}
           </PortalStats>
-          <table className="w-full text-sm">
+          <table className="data-table w-full text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>
                 <th className="py-2 pr-4 font-normal">Moneda</th>
@@ -200,7 +200,7 @@ export function SettlementEntries({ entries }: { entries: SettlementEntry[] }) {
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="data-table w-full text-sm">
         <thead className="text-left text-muted-foreground">
           <tr>
             <th className="py-2 pr-4 font-normal">Pagada</th>
