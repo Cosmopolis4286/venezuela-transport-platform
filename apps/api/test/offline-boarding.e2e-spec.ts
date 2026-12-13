@@ -15,10 +15,11 @@ import {
   type Stop,
   type TicketValidation,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { bookingPassengers, trips as tripsTable } from '../src/modules/bookings/bookings.schema.js';
+import { auditEvents } from '../src/modules/audit/audit.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
 
@@ -341,6 +342,27 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
           .expect(200)
           .then((res) => res.body),
       ).toEqual([{ ticketId: ana, result: 'not_found' }]);
+      // Sending it again does not duplicate the incident for the review queue.
+      await http()
+        .post(`${org}/tickets/offline-boardings`)
+        .set('Authorization', maria.auth)
+        .send({ boardings: [{ ticketId: ana, boardedAt: scannedAt }] })
+        .expect(200);
+      const incidents = await db
+        .select()
+        .from(auditEvents)
+        .where(
+          and(
+            eq(auditEvents.action, 'ticket.offline_rejected_reassigned'),
+            eq(auditEvents.actorUserId, maria.user.id),
+          ),
+        );
+      expect(incidents).toHaveLength(1);
+      expect(incidents[0]!.metadata).toMatchObject({
+        passengerId: ana,
+        assignedDriverUserId: jose.user.id,
+        organizationId: organization.id,
+      });
       const marias = (
         await http().get(`${org}/tickets/offline`).set('Authorization', maria.auth).expect(200)
       ).body as OfflineTicketList;
