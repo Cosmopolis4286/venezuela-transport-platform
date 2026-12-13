@@ -140,6 +140,13 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
     });
     expect(JSON.stringify(seen.body)).not.toContain('RCV-98765');
     await verify(dispatcher, sticker.qr).expect(403);
+
+    // --- Platform staff (ADR-092) read any line's sticker; a plain user cannot.
+    const platform = () =>
+      http().post('/api/v1/admin/credentials/vehicles/verify').send({ qr: sticker.qr });
+    await platform().set('Authorization', driver.auth).expect(403);
+    const viaPlatform = await platform().set('Authorization', admin.auth).expect(200);
+    expect(viaPlatform.body).toMatchObject({ result: 'valid', crossOrganization: true });
     await verify(other, sticker.qr, `/api/v1/organizations/${otherOrgId}`).expect(404);
 
     // --- The terminal reads only the lines linked to it (ADR-091): ask, accept, end.

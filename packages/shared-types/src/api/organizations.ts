@@ -177,6 +177,8 @@ export const PLATFORM_PERMISSIONS = [
   'metrics.view',
   /** Review offline boarding reports rejected after a trip reassignment. */
   'tickets.offline-review',
+  /** Read staff credentials and vehicle stickers of any organization (ADR-092). */
+  'credentials.read',
   /** Create the lines the platform runs for independent drivers (ADR-039). */
   'independents.manage',
   /** Hide or show a line's review that breaks the rules (ADR-073). */
@@ -217,6 +219,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
     'reviews.moderate',
     'accounts.block',
     'tickets.offline-review',
+    'credentials.read',
   ],
 };
 

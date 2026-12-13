@@ -137,7 +137,7 @@ export class VehicleCodesService {
    * and who is assigned to it around now. Every scan is audited.
    */
   async verify(
-    access: OrganizationAccess,
+    access: OrganizationAccess | null,
     qr: string,
     readerUserId: string,
     meta: RequestMeta,
@@ -151,8 +151,9 @@ export class VehicleCodesService {
       .innerJoin(vehicles, eq(vehicles.id, vehicleCodes.vehicleId))
       .innerJoin(organizations, eq(organizations.id, vehicles.organizationId))
       .where(eq(vehicleCodes.token, token));
-    if (!row || !(await this.links.mayRead(access, row.organization.id))) throw notFound();
-    const crossOrganization = row.organization.id !== access.organization.id;
+    if (!row || (access && !(await this.links.mayRead(access, row.organization.id))))
+      throw notFound();
+    const crossOrganization = row.organization.id !== access?.organization.id;
     const today = todayInVenezuela();
     const docs = await this.database.db
       .select()
@@ -209,7 +210,8 @@ export class VehicleCodesService {
       targetId: row.vehicle.id,
       ip: meta.ip,
       metadata: {
-        organizationId: access.organization.id,
+        organizationId: access?.organization.id ?? null,
+        platformStaff: access === null,
         ownerOrganizationId: row.organization.id,
         crossOrganization,
         result,

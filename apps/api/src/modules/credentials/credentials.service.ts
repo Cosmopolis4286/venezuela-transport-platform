@@ -232,7 +232,7 @@ export class CredentialsService {
    * scan is audited with who scanned, which credential and the result.
    */
   async verify(
-    access: OrganizationAccess,
+    access: OrganizationAccess | null,
     qr: string,
     readerUserId: string,
     meta: RequestMeta,
@@ -252,9 +252,10 @@ export class CredentialsService {
       .innerJoin(organizations, eq(organizations.id, staffCredentials.organizationId))
       .innerJoin(users, eq(users.id, staffCredentials.userId))
       .where(eq(staffCredentials.tokenHash, hash(token)));
-    if (!row || !(await this.links.mayRead(access, row.organization.id))) throw notFound();
+    if (!row || (access && !(await this.links.mayRead(access, row.organization.id))))
+      throw notFound();
     const { credential } = row;
-    const crossOrganization = row.organization.id !== access.organization.id;
+    const crossOrganization = row.organization.id !== access?.organization.id;
     const [member] = await this.database.db
       .select({ role: memberships.role })
       .from(memberships)
@@ -289,7 +290,8 @@ export class CredentialsService {
       targetId: credential.id,
       ip: meta.ip,
       metadata: {
-        organizationId: access.organization.id,
+        organizationId: access?.organization.id ?? null,
+        platformStaff: access === null,
         ownerOrganizationId: row.organization.id,
         crossOrganization,
         result,

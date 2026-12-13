@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- El personal de la plataforma (`admin`, `support`) puede leer QR de personal y vehículos de cualquier organización, con auditoría (ADR-092).
+
 - Portal: pestaña **Terminales** para pedir, aceptar, rechazar y terminar vínculos línea ↔ terminal (ADR-091).
 
 - Vínculo línea ↔ terminal (ADR-091): la línea lo pide, el terminal lo acepta y cualquiera lo termina; un terminal solo lee los QR de las líneas vinculadas (antes leía los de todas).

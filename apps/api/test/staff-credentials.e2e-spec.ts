@@ -155,6 +155,12 @@ describe.runIf(expectDatabase)('Staff credentials (e2e)', () => {
         .set('Authorization', admin.auth)
         .send({ decision: 'approve' })
         .expect(200);
+      // Platform staff read any organization's credential (ADR-092); others cannot.
+      const platform = () =>
+        http().post('/api/v1/admin/credentials/staff/verify').send({ qr: issued.qr });
+      await platform().set('Authorization', terminal.auth).expect(403);
+      const viaPlatform = await platform().set('Authorization', admin.auth).expect(200);
+      expect(viaPlatform.body).toMatchObject({ result: 'valid', crossOrganization: true });
       const linkPath = (id: string) => `/api/v1/organizations/${id}/terminal-links`;
       await verify(terminal, issued.qr, `/api/v1/organizations/${terminalOrg}`).expect(404); // not linked
       await http()
@@ -191,12 +197,12 @@ describe.runIf(expectDatabase)('Staff credentials (e2e)', () => {
           ),
         );
       expect(scans.map((s) => s.actorUserId).sort()).toEqual(
-        [inspector.user.id, owner.user.id, terminal.user.id].sort(),
+        [inspector.user.id, owner.user.id, terminal.user.id, admin.user.id].sort(),
       );
       expect(scans[0]!.metadata).toMatchObject({ result: 'valid' });
       expect(
         scans.filter((s) => (s.metadata as { crossOrganization?: boolean }).crossOrganization),
-      ).toHaveLength(1);
+      ).toHaveLength(2); // the linked terminal and platform staff
 
       // --- Renewing revokes the previous code; the manager can list and revoke.
       const renewed = (await issue(driver).expect(201)).body as IssuedStaffCredential;
