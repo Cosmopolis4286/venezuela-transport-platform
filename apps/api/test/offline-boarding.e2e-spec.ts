@@ -322,6 +322,36 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
         .update(tripsTable)
         .set({ driverUserId: jose.user.id })
         .where(eq(tripsTable.id, paid.trip.id));
+
+      // A driver only handles the trips assigned to them: María (not assigned) no longer sees
+      // or checks these tickets, José does, and the owner (not a driver) can still check any.
+      const qr = paid.passengers[0]!.ticket!.qr;
+      await http()
+        .post(`${org}/tickets/validate`)
+        .set('Authorization', maria.auth)
+        .send({ qr })
+        .expect(404);
+      const marias = (
+        await http().get(`${org}/tickets/offline`).set('Authorization', maria.auth).expect(200)
+      ).body as OfflineTicketList;
+      expect(marias.tickets.filter((t) => t.route.id === route.id)).toHaveLength(0);
+      const joses = (
+        await http().get(`${org}/tickets/offline`).set('Authorization', jose.auth).expect(200)
+      ).body as OfflineTicketList;
+      expect(joses.tickets.filter((t) => t.route.id === route.id).length).toBeGreaterThan(0);
+      const again = (
+        await http()
+          .post(`${org}/tickets/validate`)
+          .set('Authorization', jose.auth)
+          .send({ qr })
+          .expect(200)
+      ).body as TicketValidation;
+      expect(again.result).toBe('already_boarded');
+      await http()
+        .post(`${org}/tickets/validate`)
+        .set('Authorization', owner.auth)
+        .send({ qr })
+        .expect(200);
       const myBooking = async (id: string) =>
         (
           await http()
