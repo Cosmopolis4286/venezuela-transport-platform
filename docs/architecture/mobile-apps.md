@@ -97,6 +97,15 @@ verde "puede abordar", ámbar "ya se usó" con la hora de abordaje, o rojo para 
 de otras salidas (ver [payments.md](payments.md#boletos)). El texto del permiso de cámara está en
 `app.json`; no se pide el micrófono.
 
+## Bloqueo de la app (app de transportistas)
+
+Con la sesión abierta, `AppLockGate` cubre la app con una pantalla de bloqueo al abrirla y después de
+un minuto en segundo plano (`LOCK_GRACE_MS`). Pide la huella, la cara o el PIN del teléfono. Si el
+teléfono no tiene bloqueo de pantalla, no bloquea. La opción se guarda en `expo-secure-store` y se
+apaga desde «Seguridad» en el inicio (pide la huella para apagarla). No cierra la sesión ni toca los
+datos guardados; solo impide que otra persona use el teléfono desbloqueado. La app de pasajeros no
+la tiene.
+
 ## Operaciones móviles (app de transportistas)
 
 La app es multi-rol: la pantalla de inicio muestra, por organización, solo lo que el permiso del

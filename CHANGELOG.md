@@ -13,6 +13,12 @@ pull request.
 
 ### Agregado
 
+- **Bloqueo de la app de transportistas** (seguridad, etapa 1): al abrir la app y tras un minuto en
+  segundo plano pide la huella, la cara o el PIN del teléfono (`expo-local-authentication`). Si el
+  teléfono no tiene bloqueo de pantalla no se bloquea, para no dejar a nadie afuera. Se apaga desde
+  «Seguridad» en el inicio, y apagarlo pide la huella o el PIN. La sesión y los datos guardados no
+  cambian.
+
 - **Operaciones móviles, etapa 4: cobros** (app de transportistas): «Cobros de la línea» muestra, solo
   para leer, el saldo con VTP por moneda (quién debe a quién), los últimos pagos recibidos y, con
   permiso de finanzas, las devoluciones por hacer. Lo ven quienes tienen `finance.view` (dueño,
