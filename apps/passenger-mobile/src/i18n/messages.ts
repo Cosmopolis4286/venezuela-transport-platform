@@ -474,6 +474,8 @@ const es = {
       `Llamaremos al ${phone} y avisaremos al equipo de VTP con los datos de tu viaje y dónde está el conductor.`,
     sosConfirm: (phone: string) => `Llamar al ${phone} y avisar`,
     sosCancel: 'Cancelar',
+    sosWaiting: (phone: string) =>
+      `No hay señal: no pudimos avisar a VTP todavía. Llama al ${phone} (si la llamada no entra, prueba desde un lugar más alto o abierto). Seguiremos intentando unos minutos: no cierres la app.`,
     sosSent:
       'Avisamos al equipo de VTP: ya tienen los datos de tu viaje. Si puedes, mantente en un lugar seguro y con gente.',
   },
@@ -936,6 +938,8 @@ const en: Messages = {
       `We will call ${phone} and alert the VTP team with your ride's details and where the driver is.`,
     sosConfirm: (phone) => `Call ${phone} and alert`,
     sosCancel: 'Cancel',
+    sosWaiting: (phone) =>
+      `No signal: we could not alert VTP yet. Call ${phone} (if the call will not connect, try from higher or more open ground). We will keep trying for a few minutes: do not close the app.`,
     sosSent:
       'We alerted the VTP team: they have your ride details. If you can, stay somewhere safe and with people around.',
   },
@@ -1405,6 +1409,8 @@ const ptBR: Messages = {
       `Vamos ligar para o ${phone} e avisar a equipe da VTP com os dados da sua corrida e onde está o motorista.`,
     sosConfirm: (phone) => `Ligar para o ${phone} e avisar`,
     sosCancel: 'Cancelar',
+    sosWaiting: (phone) =>
+      `Sem sinal: ainda não conseguimos avisar a VTP. Ligue para o ${phone} (se a ligação não completar, tente de um lugar mais alto ou aberto). Vamos continuar tentando por alguns minutos: não feche o app.`,
     sosSent:
       'Avisamos a equipe da VTP: eles já têm os dados da sua corrida. Se puder, fique em um lugar seguro e com outras pessoas.',
   },

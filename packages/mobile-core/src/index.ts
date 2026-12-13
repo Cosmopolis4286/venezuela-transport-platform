@@ -37,3 +37,4 @@ export {
 export { DeleteAccount, LegalLinks, TermsPrompt, openLegalPage, webUrl } from './legal/legal-links';
 export { SupportButton } from './support/support-button';
 export { TelegramConnect } from './telegram/telegram-connect';
+export { sendSosWithRetry, type SosRetry, type SosRetryOptions } from './safety/sos-retry';
