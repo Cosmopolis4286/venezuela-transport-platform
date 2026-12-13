@@ -34,6 +34,12 @@
           "recordAudioAndroid": false
         }
       ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Se usa tu cara para desbloquear la app y proteger los datos de tus pasajeros."
+        }
+      ],
       "expo-localization",
       "expo-notifications",
       [

@@ -34,6 +34,7 @@ import {
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, RefreshControl } from 'react-native';
+import { AppLockToggle } from '@/components/app-lock-toggle';
 import { DriverLevelCard } from '@/components/driver-level-card';
 import { tripLoad, tripWhen } from '@/lib/driver-trip';
 import { unsentWork } from '@/lib/local-data';
@@ -448,6 +449,7 @@ export default function Home() {
         subtitle="Mantenimiento y gastos"
         onPress={() => router.push('/maintenance')}
       />
+      <AppLockToggle />
       <Button
         variant="secondary"
         title="Cerrar sesión"
