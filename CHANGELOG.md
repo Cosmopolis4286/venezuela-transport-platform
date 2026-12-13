@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Registro de inspecciones de vehículos** (ADR-089, migración `0081`): tras escanear la pegatina, inspectores y supervisores registran el resultado (sin novedad, con observaciones, no apto), los problemas y una nota; la lectura de la pegatina muestra la última y hay historial por vehículo. Es un registro, no bloquea el vehículo. Nuevo permiso `vehicles.inspect`.
 - **Cámara única de QR** (VTP Transportistas): «Escanear QR» reconoce boletos, credenciales del personal y pegatinas de vehículos y manda cada código a su propio validador y permiso (reemplaza «Verificar credencial»; «Validar boletos» queda para escribir el código). Incluye la lectura de vehículos: placa, estado, vencimientos y viajes asignados.
 - **Incidencias de embarque offline** (`/admin/offline-boarding-incidents`, permiso `tickets.offline-review`): el personal de la plataforma revisa los embarques rechazados tras reasignar un viaje (conductor, viaje, pasajero, hora declarada) y registra una decisión con nota; la primera decisión es la definitiva, queda en auditoría y no marca al pasajero como abordado ni cambia cobros.
 - **Credenciales QR del personal** (ADR-087, migración `0078`): cada miembro saca su QR (`POST /me/credentials/staff`, token aleatorio revocable, sin datos personales) y dueños, administradores, supervisores e inspectores lo leen en `POST /organizations/:id/credentials/staff/verify` para ver nombre, rol y estado (válida, vencida, revocada, inactiva). No concede permisos y cada lectura queda auditada. Nuevo permiso `credentials.verify`.

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
+  VehicleInspection,
   VehicleQr,
   VehicleVerification,
   IssuedStaffCredential,
@@ -28,6 +29,7 @@ import {
   RevokeStaffCredentialDto,
   VerifyStaffCredentialDto,
   VerifyVehicleDto,
+  RecordInspectionDto,
 } from './credentials.dto.js';
 import { CredentialsService } from './credentials.service.js';
 import { VehicleCodesService } from './vehicle-codes.service.js';
@@ -154,5 +156,27 @@ export class VehicleCodesController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<VehicleQr> {
     return this.codes.rotate(access, vehicleId, meta, auth.user.id);
+  }
+
+  /** Records an inspection after scanning the sticker (`vehicles.inspect`). */
+  @Post('inspections')
+  @RequireOrganizationAccess('vehicles.inspect')
+  inspect(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: RecordInspectionDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<VehicleInspection> {
+    return this.codes.recordInspection(access, body, auth.user.id, meta);
+  }
+
+  /** The vehicle's inspections, for whoever manages the fleet or reads stickers. */
+  @Get(':vehicleId/inspections')
+  @RequireOrganizationAccess('vehicles.verify')
+  inspections(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+  ): Promise<VehicleInspection[]> {
+    return this.codes.inspections(access, vehicleId);
   }
 }

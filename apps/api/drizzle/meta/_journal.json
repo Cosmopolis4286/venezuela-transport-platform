@@ -568,6 +568,13 @@
       "when": 1797180000000,
       "tag": "0080_offline_incident_atomicity",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797190167041,
+      "tag": "0081_vehicle_inspections",
+      "breakpoints": true
     }
   ]
 }

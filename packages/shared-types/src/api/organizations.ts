@@ -84,6 +84,8 @@ export const ORGANIZATION_PERMISSIONS = [
   'credentials.verify',
   /** Check a vehicle's QR sticker (ADR-088). Reading one grants nothing. */
   'vehicles.verify',
+  /** Record an inspection of a vehicle after scanning its sticker (ADR-089). */
+  'vehicles.inspect',
 ] as const;
 export type OrganizationPermission = (typeof ORGANIZATION_PERMISSIONS)[number];
 
@@ -93,7 +95,13 @@ export const ROLE_PERMISSIONS: Record<OrganizationRole, readonly OrganizationPer
   dispatcher: ['members.view', 'operations.dispatch', 'bookings.view', 'reports.view'],
   ticket_agent: ['tickets.sell', 'bookings.view'],
   driver: ['trips.drive', 'tickets.validate', 'vehicles.verify'],
-  inspector: ['tickets.validate', 'bookings.view', 'credentials.verify', 'vehicles.verify'],
+  inspector: [
+    'tickets.validate',
+    'bookings.view',
+    'credentials.verify',
+    'vehicles.verify',
+    'vehicles.inspect',
+  ],
   accountant: ['bookings.view', 'reports.view', 'finance.view', 'finance.manage'],
   supervisor: [
     'members.view',
@@ -103,6 +111,7 @@ export const ROLE_PERMISSIONS: Record<OrganizationRole, readonly OrganizationPer
     'reports.view',
     'credentials.verify',
     'vehicles.verify',
+    'vehicles.inspect',
   ],
 };
 
