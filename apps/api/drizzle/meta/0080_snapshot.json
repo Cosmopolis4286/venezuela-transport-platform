@@ -11717,47 +11717,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "offline_incident_reports_actor_user_id_users_id_fk": {
-          "name": "offline_incident_reports_actor_user_id_users_id_fk",
-          "tableFrom": "offline_incident_reports",
-          "tableTo": "users",
-          "columnsFrom": [
-            "actor_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "offline_incident_reports_passenger_id_booking_passengers_id_fk": {
-          "name": "offline_incident_reports_passenger_id_booking_passengers_id_fk",
-          "tableFrom": "offline_incident_reports",
-          "tableTo": "booking_passengers",
-          "columnsFrom": [
-            "passenger_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "offline_incident_reports_assigned_driver_user_id_users_id_fk": {
-          "name": "offline_incident_reports_assigned_driver_user_id_users_id_fk",
-          "tableFrom": "offline_incident_reports",
-          "tableTo": "users",
-          "columnsFrom": [
-            "assigned_driver_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
         "offline_incident_reports_pk": {
           "name": "offline_incident_reports_pk",
