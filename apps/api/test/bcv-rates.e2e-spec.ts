@@ -91,7 +91,7 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
       result = await service.sync();
       expect(result.rate).toMatchObject({ date: todayInVenezuela(), source: 'manual' });
 
-      // ...and the answer says the typed rate differs from the official one (ADR-096).
+      // ...and the answer says the typed rate differs from the official one (ADR-097).
       bcv.next = { date: todayInVenezuela(), unitsPerUsd: '73.000000' };
       result = await service.sync();
       expect(result).toMatchObject({
@@ -117,7 +117,7 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
       bcv.next = { date: inDays(10), ...rate };
       expect((await service.sync()).errors[0]).toMatch(/too far ahead/);
 
-      // A rate nobody has fetched for longer than the job's period is stale (ADR-096).
+      // A rate nobody has fetched for longer than the job's period is stale (ADR-097).
       expect(await service.isStale()).toBe(false);
       expect(await service.isStale(new Date(Date.now() + 8 * 3_600_000))).toBe(true);
 

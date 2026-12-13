@@ -2024,7 +2024,7 @@ reintento. Al agotarse el tiempo, el conductor ve que VTP no recibió el aviso.
 SMS de respaldo (el 911 no recibe texto y VTP no tiene aún un número de recepción). La llamada al 911 depende de la
 cobertura del teléfono, no de VTP.
 
-## ADR-096: Tasa del BCV que no se queda vieja
+## ADR-097: Tasa del BCV que no se queda vieja
 
 **Decisión.** Tres arreglos sobre ADR-048 tras ver una tasa local muy por debajo de la oficial:
 
