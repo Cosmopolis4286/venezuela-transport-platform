@@ -2,8 +2,11 @@ import {
   TRANSPORT_MODE_LABELS,
   localTime,
   todayInVenezuela,
+  type CancelDepartureResult,
   type DispatchBoard,
   type DispatchDeparture,
+  type MovePassengersResult,
+  type SetServiceNoticeResult,
 } from '@vtp/shared-types';
 import {
   Badge,
@@ -11,6 +14,7 @@ import {
   Body,
   Button,
   Card,
+  Field,
   Hero,
   Row,
   Screen,
@@ -22,7 +26,7 @@ import {
 } from '@vtp/mobile-core';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl } from 'react-native';
+import { Alert, RefreshControl } from 'react-native';
 import { SavedAt } from '@/lib/saved-at';
 import { departureState, driverName, fittingVehicles, shiftDate } from '@/lib/dispatch-board';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -99,6 +103,213 @@ function AssignPanel({
   );
 }
 
+type Panel = 'assign' | 'move' | 'cancel' | 'notice' | null;
+
+/** Passengers to another departure of the same route and day (a backup car, ADR-055). */
+function MovePanel({
+  board,
+  departure,
+  organizationId,
+  onDone,
+}: {
+  board: DispatchBoard;
+  departure: DispatchDeparture;
+  organizationId: string;
+  onDone: () => void;
+}) {
+  const { api } = useAuth();
+  const targets = board.departures.filter(
+    (d) =>
+      d.route.id === departure.route.id &&
+      d.scheduleId !== departure.scheduleId &&
+      !d.cancellation &&
+      !d.departedAt,
+  );
+  const [target, setTarget] = useState(targets[0]?.scheduleId ?? '');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+
+  const run = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await api.request<MovePassengersResult>(
+        `/organizations/${organizationId}/dispatch/move`,
+        {
+          method: 'POST',
+          body: {
+            fromTripId: departure.tripId,
+            scheduleId: target,
+            serviceDate: departure.serviceDate,
+          },
+        },
+      );
+      const skipped = result.skipped.length
+        ? ` ${result.skipped.length} no se pudieron pasar.`
+        : '';
+      setMessage({ tone: 'success', text: `Se pasaron ${result.moved} reservas.${skipped}` });
+      onDone();
+    } catch (e) {
+      setMessage({ tone: 'error', text: userMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!departure.tripId) return <Body muted>Esta salida aún no tiene pasajeros.</Body>;
+  if (!targets.length) return <Body muted>No hay otra salida de esta ruta ese día.</Body>;
+  return (
+    <>
+      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      <Segmented
+        label="Pasar los pasajeros a"
+        options={targets.map((d) => ({ value: d.scheduleId, label: localTime(d.departsAt) }))}
+        value={target}
+        onChange={setTarget}
+      />
+      <Button
+        title="Pasar pasajeros"
+        loading={busy}
+        onPress={() =>
+          Alert.alert('Pasar pasajeros', 'Se avisa a los pasajeros y nadie paga de nuevo.', [
+            { text: 'Volver', style: 'cancel' },
+            { text: 'Pasar', onPress: () => void run() },
+          ])
+        }
+      />
+    </>
+  );
+}
+
+/** Cancels the departure: every booking is released and the paid ones refunded. */
+function CancelPanel({
+  departure,
+  organizationId,
+  onDone,
+}: {
+  departure: DispatchDeparture;
+  organizationId: string;
+  onDone: () => void;
+}) {
+  const { api } = useAuth();
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const valid = reason.trim().length >= 5;
+
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.request<CancelDepartureResult>(`/organizations/${organizationId}/dispatch/cancel`, {
+        method: 'POST',
+        body: {
+          scheduleId: departure.scheduleId,
+          serviceDate: departure.serviceDate,
+          reason: reason.trim(),
+        },
+      });
+      onDone();
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Field
+        label="Motivo (lo ven los pasajeros)"
+        value={reason}
+        onChangeText={setReason}
+        maxLength={300}
+        hint="Mínimo 5 letras."
+      />
+      <Button
+        title="Cancelar la salida"
+        variant="secondary"
+        loading={busy}
+        disabled={!valid}
+        onPress={() =>
+          Alert.alert(
+            'Cancelar la salida',
+            'Se cancelan todas las reservas y lo pagado se devuelve completo. No se puede deshacer.',
+            [
+              { text: 'Volver', style: 'cancel' },
+              { text: 'Cancelar salida', style: 'destructive', onPress: () => void run() },
+            ],
+          )
+        }
+      />
+    </>
+  );
+}
+
+/** "Sin servicio" on the whole route (ADR-058), or back to normal. */
+function NoticePanel({
+  departure,
+  organizationId,
+  onDone,
+}: {
+  departure: DispatchDeparture;
+  organizationId: string;
+  onDone: () => void;
+}) {
+  const { api } = useAuth();
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+
+  const send = async (value: string | null) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await api.request<SetServiceNoticeResult>(
+        `/organizations/${organizationId}/dispatch/service-notice`,
+        { method: 'POST', body: { routeId: departure.route.id, reason: value } },
+      );
+      setMessage({
+        tone: 'success',
+        text: value
+          ? `Aviso publicado. Se avisó a ${result.notified} pasajeros.`
+          : 'Servicio normal.',
+      });
+      onDone();
+    } catch (e) {
+      setMessage({ tone: 'error', text: userMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      <Field
+        label={`Por qué ${departure.route.name} no sale`}
+        value={reason}
+        onChangeText={setReason}
+        maxLength={200}
+        hint="De 5 a 200 letras. Lo ven los pasajeros."
+      />
+      <Button
+        title="Avisar «sin servicio»"
+        loading={busy}
+        disabled={reason.trim().length < 5}
+        onPress={() => void send(reason.trim())}
+      />
+      <Button
+        variant="secondary"
+        title="Volver al servicio normal"
+        disabled={busy}
+        onPress={() => void send(null)}
+      />
+    </>
+  );
+}
+
 function DepartureCard({
   board,
   departure,
@@ -112,9 +323,14 @@ function DepartureCard({
   online: boolean;
   onChanged: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
   const state = departureState(departure);
   const editable = !departure.cancellation && !departure.departedAt;
+  const done = () => {
+    setPanel(null);
+    onChanged();
+  };
+  const toggle = (next: Exclude<Panel, null>) => setPanel(panel === next ? null : next);
   return (
     <Card>
       <Row>
@@ -132,28 +348,46 @@ function DepartureCard({
         {departure.driver ? driverName(departure.driver) : 'Sin conductor'}
       </Body>
       {departure.cancellation ? <Body muted>{departure.cancellation.reason}</Body> : null}
-      {editable ? (
-        open ? (
-          <>
+      {editable && online ? (
+        <>
+          <Row>
+            <Button
+              variant="secondary"
+              title={departure.vehicle && departure.driver ? 'Cambiar' : 'Asignar'}
+              onPress={() => toggle('assign')}
+            />
+            <Button variant="secondary" title="Pasar pasajeros" onPress={() => toggle('move')} />
+          </Row>
+          <Row>
+            <Button variant="secondary" title="Cancelar salida" onPress={() => toggle('cancel')} />
+            <Button variant="secondary" title="Sin servicio" onPress={() => toggle('notice')} />
+          </Row>
+          {panel === 'assign' ? (
             <AssignPanel
               board={board}
               departure={departure}
               organizationId={organizationId}
               online={online}
-              onDone={() => {
-                setOpen(false);
-                onChanged();
-              }}
+              onDone={done}
             />
-            <Button variant="secondary" title="Cerrar" onPress={() => setOpen(false)} />
-          </>
-        ) : (
-          <Button
-            variant="secondary"
-            title={departure.vehicle && departure.driver ? 'Cambiar asignación' : 'Asignar'}
-            onPress={() => setOpen(true)}
-          />
-        )
+          ) : null}
+          {panel === 'move' ? (
+            <MovePanel
+              board={board}
+              departure={departure}
+              organizationId={organizationId}
+              onDone={done}
+            />
+          ) : null}
+          {panel === 'cancel' ? (
+            <CancelPanel departure={departure} organizationId={organizationId} onDone={done} />
+          ) : null}
+          {panel === 'notice' ? (
+            <NoticePanel departure={departure} organizationId={organizationId} onDone={done} />
+          ) : null}
+        </>
+      ) : editable ? (
+        <Body muted>Para cambiar la salida necesitas señal.</Body>
       ) : null}
     </Card>
   );

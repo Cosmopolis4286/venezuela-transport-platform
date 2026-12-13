@@ -14,6 +14,16 @@ pull request.
 ### Agregado
 
 - Administración: carga masiva de la red desde un CSV (paradas, rutas, tarifas y horarios), con revisión previa, sin duplicar lo que ya existe (ADR-093).
+- **Operaciones móviles, etapa 3: supervisión** (app de transportistas): «Supervisión de hoy» muestra,
+  solo para leer, las salidas del día con su ocupación, quién conduce y cuántos pasajeros abordaron,
+  los boletos con problema (usados dos veces o de reservas canceladas) y los reclamos abiertos. Lo ven
+  quienes tienen permiso de reportes (dueño, administrador, despachador, contador, supervisor). Los
+  reclamos se siguen respondiendo en el portal. Sin cambios en la API.
+
+- **Operaciones móviles, etapa 2** (app de transportistas): desde «Salidas del día» el despachador
+  también cancela una salida (con aviso y reembolso completo), pasa los pasajeros a otra salida de la
+  misma ruta y día, y avisa «sin servicio» o vuelve al servicio normal. Cada acción pide confirmación
+  y exige señal. Sin cambios en la API.
 
 - El personal de la plataforma (`admin`, `support`) puede leer QR de personal y vehículos de cualquier organización, con auditoría (ADR-092).
 - **Operaciones móviles, despacho** (app de transportistas): quien tiene permiso de despacho

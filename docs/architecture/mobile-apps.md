@@ -102,8 +102,11 @@ de otras salidas (ver [payments.md](payments.md#boletos)). El texto del permiso 
 La app es multi-rol: la pantalla de inicio muestra, por organización, solo lo que el permiso del
 miembro permite. Con `operations.dispatch` aparece «Salidas del día» (`/operations`): las salidas de
 hoy y mañana, su ocupación y quién conduce, y se asigna vehículo y conductor (los mismos endpoints
-del portal). Sin señal se ve la última copia (`response-cache`), pero asignar exige señal porque
-afecta a los pasajeros. El administrador central sigue solo en la web.
+del portal), se cancela la salida, se pasan los pasajeros a otra salida y se avisa «sin servicio».
+Las acciones que afectan a pasajeros piden confirmación. Sin señal se ve la última copia (`response-cache`), pero asignar exige señal porque
+afecta a los pasajeros. Con `reports.view` y `bookings.view` aparece «Supervisión de hoy» (`/supervision`), de solo lectura:
+salidas con ocupación y abordajes, boletos con problema y reclamos abiertos. El administrador central
+sigue solo en la web.
 
 ## Mis viajes (app de transportistas)
 
