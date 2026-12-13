@@ -233,7 +233,7 @@ function PaymentOptions({
           {busy === option.method ? (
             <ActivityIndicator color={colors.text} />
           ) : (
-            <Text style={{ color: colors.text, fontSize: 16 }}>
+            <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '700' }}>
               {formatPaymentAmount(option.amount, option.currency, locale)}
             </Text>
           )}
