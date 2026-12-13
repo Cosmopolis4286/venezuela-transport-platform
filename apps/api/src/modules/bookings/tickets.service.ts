@@ -14,11 +14,10 @@ import {
   type ValidateTicketRequest,
   toNetworkIso,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, gte, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { auditEvents } from '../audit/audit.schema.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
