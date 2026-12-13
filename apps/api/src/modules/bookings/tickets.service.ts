@@ -27,6 +27,7 @@ import { recordEarning } from '../settlements/ledger.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { users } from '../identity/identity.schema.js';
 import { boardingIssues, bookingPassengers, bookings, trips } from './bookings.schema.js';
+import { OfflineIncidentsService } from './offline-incidents.service.js';
 
 const HOUR_MS = 3600_000;
 /** Tickets a phone keeps: boarding windows reach 12 hours past departure. */
