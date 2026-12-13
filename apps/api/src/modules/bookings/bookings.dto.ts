@@ -3,6 +3,7 @@ import {
   BUYER_ID_TYPES,
   IDENTITY_DOCUMENT_TYPES,
   MAX_SEATS_PER_BOOKING,
+  type OfflineBoardingReviewDecision,
   type BuyerIdType,
   type CreateBookingRequest,
   type InvoiceBuyer,
@@ -203,6 +204,17 @@ export class OfflineBoardingsDto implements OfflineBoardingsRequest {
   @ValidateNested({ each: true })
   @Type(() => OfflineBoardingDto)
   boardings!: OfflineBoardingDto[];
+}
+
+export class ReviewOfflineBoardingIncidentDto {
+  @ApiProperty({ enum: ['accepted_as_reported', 'not_accepted'] })
+  @IsIn(['accepted_as_reported', 'not_accepted'])
+  decision!: OfflineBoardingReviewDecision;
+
+  @ApiProperty({ minLength: 3, maxLength: 500 })
+  @IsString()
+  @Length(3, 500)
+  notes!: string;
 }
 
 export class BoardingIssuesQueryDto {
