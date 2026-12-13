@@ -106,6 +106,16 @@ para que los pasajeros vean el carro y los puestos libres (no ven tu nombre ni t
 app abierta. En **Mapa en vivo** puedes **Pausar** y **Compartir mi ubicación** cuando quieras; si tu
 empresa eligió que lo actives tú, tócalo al salir. Al marcar la llegada se borra tu ubicación.
 
+### Mi credencial
+
+En el inicio, dentro de cada empresa o línea activa, toca **Mi credencial** y luego **Sacar mi
+credencial**. Verás un código QR que prueba quién eres y que sigues trabajando ahí (para conductores
+hace falta tener la solicitud aprobada). El código no tiene tus datos y **no da permisos**: quien lo
+lee ve tu nombre, tu rol y si sigues vigente. Vence a los 180 días (toca **Renovar código**; el
+anterior deja de valer). Si pierdes el teléfono, desactívala desde otro equipo o pídele a tu empresa que
+la revoque. Dueños, administradores, supervisores e inspectores tienen **Verificar credencial**, que
+lee el QR de un compañero de la misma organización; necesita señal y cada lectura queda registrada.
+
 ### Mi foto
 
 En el inicio toca **Mi foto** y tómate una selfie de frente, con buena luz. Tu empresa (o VTP) la

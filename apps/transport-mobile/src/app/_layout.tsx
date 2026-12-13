@@ -52,6 +52,8 @@ function RootNavigator() {
         <Stack.Screen name="application/index" options={{ title: 'Mi solicitud' }} />
         <Stack.Screen name="application/edit" options={{ title: 'Datos de la solicitud' }} />
         <Stack.Screen name="scan" options={{ title: 'Validar boletos' }} />
+        <Stack.Screen name="credential" options={{ title: 'Mi credencial' }} />
+        <Stack.Screen name="verify-credential" options={{ title: 'Verificar credencial' }} />
         <Stack.Screen name="trip/[tripId]" options={{ title: 'Mi viaje' }} />
         <Stack.Screen name="taxi" options={{ title: 'Taxis y motos' }} />
         <Stack.Screen name="earnings" options={{ title: 'Mis cobros' }} />
