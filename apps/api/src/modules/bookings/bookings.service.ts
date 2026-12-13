@@ -52,7 +52,13 @@ import { addDays } from '../network/departures.js';
 import { holdMinutesFor } from '../network/hold-time.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
-import { organizations } from '../organizations/organizations.schema.js';
+import { auditEvents } from '../audit/audit.schema.js';
+import {
+  DISPATCH_ACTIONS_WINDOW_MS,
+  DISPATCH_PACE_ACTIONS,
+  isOverDispatchPace,
+} from './dispatch-pace.js';
+import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { currentPayment, toPayment } from '../payments/payment-view.js';
 import { departureText } from '../notifications/format.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -82,6 +88,7 @@ import { compareSeats, isBookable, seatNumbersOf, TripsService } from './trips.s
 
 /** A person may keep a few unpaid holds at once, so seats cannot be hoarded. */
 const MAX_ACTIVE_HOLDS_PER_USER = 3;
+
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const conflict = ApiException.conflict;
@@ -537,12 +544,35 @@ export class BookingsService {
    * the next free one; nobody pays again and the price stays as paid. Passengers who boarded, or
    * whose stops the new departure does not serve, stay where they are.
    */
+  /** Stops one account from cancelling or moving departures in bulk (a limit shared by instances). */
+  private async assertDispatchPace(actorUserId: string): Promise<void> {
+    const since = new Date(Date.now() - DISPATCH_ACTIONS_WINDOW_MS);
+    const [recent] = await this.database.db
+      .select({ n: count() })
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.actorUserId, actorUserId),
+          inArray(auditEvents.action, DISPATCH_PACE_ACTIONS),
+          gt(auditEvents.createdAt, since),
+        ),
+      );
+    if (isOverDispatchPace(recent?.n ?? 0)) {
+      throw new ApiException(
+        'RATE_LIMITED',
+        'Too many cancellations or moves in a short time; try again in a few minutes',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
   async moveToDeparture(
     organizationId: string,
     input: MovePassengersRequest,
     actor: Actor,
     meta: RequestMeta,
   ): Promise<MovePassengersResult> {
+    await this.assertDispatchPace(actor.user.id);
     const [source] = await this.database.db
       .select()
       .from(trips)
@@ -927,6 +957,7 @@ export class BookingsService {
     auth: Actor,
     meta: RequestMeta,
   ): Promise<CancelDepartureResult> {
+    await this.assertDispatchPace(auth.user.id);
     const reason = input.reason.trim();
     const trip = await this.trips.ensure(organizationId, input.scheduleId, input.serviceDate);
     const affected: { bookingId: string; userId: string; paid: boolean }[] = [];
@@ -1010,6 +1041,42 @@ export class BookingsService {
       ip: meta.ip,
       metadata: { organizationId, reason, bookings: affected.length },
     });
+    // The owners and admins hear of it, so a cancellation they did not make is noticed (ADR-096).
+    if (affected.length > 0) {
+      const refunds = affected.filter((a) => a.paid).length;
+      this.notifications.later(async () => {
+        const [route] = await this.database.db
+          .select({ name: routes.name })
+          .from(routes)
+          .where(eq(routes.id, trip.routeId));
+        const managers = await this.database.db
+          .select({ userId: memberships.userId })
+          .from(memberships)
+          .where(
+            and(
+              eq(memberships.organizationId, organizationId),
+              inArray(memberships.role, ['owner', 'admin']),
+            ),
+          );
+        const userIds = managers.map((m) => m.userId).filter((id) => id !== auth.user.id);
+        if (!userIds.length) return null;
+        return {
+          kind: 'departure_cancelled',
+          userIds,
+          app: 'transport',
+          email: true,
+          reference: { key: 'tripId', id: trip.id },
+          text: (m, locale) =>
+            m.departureCancelledStaff(
+              route?.name ?? '',
+              departureText(trip.departsAt, locale),
+              affected.length,
+              refunds,
+              reason,
+            ),
+        };
+      });
+    }
     for (const { bookingId, userId, paid } of affected) {
       this.notifications.later(async () => {
         const booking = await this.notifications.booking(bookingId);
