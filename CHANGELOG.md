@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Operaciones móviles, despacho** (app de transportistas): quien tiene permiso de despacho
+  (despachador, dueño, administrador) ve en el teléfono las «Salidas del día» de hoy y mañana y asigna
+  vehículo y conductor. Sin señal ve la última copia guardada, pero no asigna. Usa los endpoints de
+  despacho que ya existían; sin cambios en la API.
+
 - Vínculo línea ↔ terminal (ADR-091): la línea lo pide, el terminal lo acepta y cualquiera lo termina; un terminal solo lee los QR de las líneas vinculadas (antes leía los de todas).
 
 - **Lectura de QR entre organizaciones** (ADR-090): un terminal activo puede leer las credenciales del personal y las pegatinas de vehículos de cualquier línea (marcadas «De otra organización» y auditadas con ambas organizaciones); las demás organizaciones siguen leyendo solo las suyas.
