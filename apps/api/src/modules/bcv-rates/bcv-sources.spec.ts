@@ -1,4 +1,9 @@
-import { bolivarAmount, parseBcvHomePage, parseDolarApi } from './bcv-sources.js';
+import {
+  bolivarAmount,
+  describeFetchError,
+  parseBcvHomePage,
+  parseDolarApi,
+} from './bcv-sources.js';
 
 // The shape of bcv.org.ve's home page (trimmed).
 const BCV_PAGE = `
@@ -32,5 +37,15 @@ describe('BCV rate sources', () => {
     ).toEqual({ date: '2026-11-21', unitsPerUsd: '236.457800' });
     expect(() => parseDolarApi({ promedio: 0 })).toThrow(/promedio/);
     expect(() => parseDolarApi({ promedio: 5 })).toThrow(/fechaActualizacion/);
+  });
+});
+
+describe('describeFetchError', () => {
+  it('shows the network cause Node hides behind "fetch failed"', () => {
+    const error = new TypeError('fetch failed', {
+      cause: Object.assign(new Error('x'), { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' }),
+    });
+    expect(describeFetchError(error)).toBe('fetch failed (UNABLE_TO_VERIFY_LEAF_SIGNATURE)');
+    expect(describeFetchError(new Error('BCV page answered 503'))).toBe('BCV page answered 503');
   });
 });

@@ -46,25 +46,39 @@ export async function saveBcvRate(_: FormState, form: FormData): Promise<FormSta
   return { success: 'Tasa BCV guardada.' };
 }
 
-/** Fetches the BCV's official rate now instead of waiting for the job (ADR-048). */
-export async function syncBcvRate(): Promise<FormState> {
+/**
+ * Fetches the BCV's official rate now instead of waiting for the job (ADR-048). With
+ * `replaceManual` (the second button) a rate typed by hand for that day is replaced too.
+ */
+async function runBcvSync(replaceManual: boolean): Promise<FormState> {
   try {
     const result = await apiRequest<BcvSyncResult>('/admin/fiscal/bcv-rates/sync', {
       method: 'POST',
+      body: { replaceManual },
     });
     refresh();
-    return result.ok
-      ? {
-          success: `Tasa del BCV actualizada: ${result.rate!.unitsPerUsd} Bs. por dólar, vigente desde el ${result.rate!.date}.`,
-        }
-      : {
-          // Why each source failed is what tells a changed page from a network problem.
-          error: `Ni la página del BCV ni DolarApi dieron la tasa (${result.errors.join('; ')}). Intenta más tarde o escribe la tasa a mano.`,
-        };
+    if (!result.ok) {
+      // Why each source failed is what tells a changed page from a network problem.
+      return {
+        error: `Ni la página del BCV ni DolarApi dieron la tasa (${result.errors.join('; ')}). Intenta más tarde o escribe la tasa a mano.`,
+      };
+    }
+    const kept = result.keptManual;
+    if (kept) {
+      return {
+        error: `El BCV da ${kept.official} Bs. por dólar para el ${kept.date}, pero hay una tasa escrita a mano (${kept.typed}, ${kept.differsPercent} % de diferencia) y se conservó. Si la del BCV es la correcta, pulsa «Reemplazar la escrita a mano».`,
+      };
+    }
+    return {
+      success: `Tasa del BCV actualizada: ${result.rate!.unitsPerUsd} Bs. por dólar, vigente desde el ${result.rate!.date}.`,
+    };
   } catch (error) {
     return failure(error);
   }
 }
+
+export const syncBcvRate = async (): Promise<FormState> => runBcvSync(false);
+export const replaceBcvRate = async (): Promise<FormState> => runBcvSync(true);
 
 export async function issueInvoice(_: FormState, form: FormData): Promise<FormState> {
   try {
