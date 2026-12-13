@@ -33,6 +33,7 @@ const SECTIONS: [href: string, label: string, permission: PlatformPermission][] 
   ['/admin/bookings', 'Buscar reserva', 'bookings.search'],
   ['/admin/taxi', 'Taxis por WhatsApp', 'taxi.assist'],
   ['/admin/safety', 'Emergencias', 'safety.manage'],
+  ['/admin/offline-boarding-incidents', 'Incidencias offline', 'tickets.offline-review'],
   ['/admin/accounts', 'Cuentas', 'accounts.block'],
   ['/admin/rcv', 'Pólizas RCV', 'organizations.view'],
   ['/admin/zones', 'Zonas', 'zones.manage'],
