@@ -39,6 +39,7 @@ import { useT } from '@/i18n/use-t';
 import { LineReviewCard } from '@/components/line-review-card';
 import { driverLine, isOpenRide, ridePlace } from '@/lib/taxi';
 import { formatClock, useSecondsLeft } from '@/lib/use-countdown';
+import { usePolling } from '@/lib/use-polling';
 
 const STARS = (['1', '2', '3', '4', '5'] as const).map((value) => ({
   value,
@@ -82,11 +83,7 @@ export default function TaxiRideScreen() {
     ? formatMoney(data.lateCancellationFee.amount, data.lateCancellationFee.currency, locale)
     : null;
 
-  useEffect(() => {
-    if (!open) return;
-    const timer = setInterval(() => void reload(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [open, reload]);
+  usePolling(reload, POLL_MS, open);
 
   const cancel = async () => {
     setBusy(true);

@@ -19,7 +19,8 @@ import {
   type PaymentMethod,
   type PaymentOption,
 } from '@vtp/shared-types';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { usePolling } from '@/lib/use-polling';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
@@ -69,11 +70,7 @@ export function PaymentPanel<T>({
   const options = useApi<PaymentOption[]>(showOptions ? `${subject.path}/payment-options` : null);
 
   const waiting = Boolean(pending ?? reported);
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = setInterval(() => void reload(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [waiting, reload]);
+  usePolling(reload, POLL_MS, waiting);
 
   const run = async (key: string, action: () => Promise<void>) => {
     setBusy(key);

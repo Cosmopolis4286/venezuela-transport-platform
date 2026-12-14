@@ -202,6 +202,37 @@ efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de 
   avisos de error son `alert`, los títulos son `header` y los `Pressable` propios de la app ya tenían
   etiqueta. No se agregaron etiquetas nuevas; falta probarla con TalkBack/VoiceOver en un teléfono.
 
+## Mis reservas (app de pasajeros)
+
+Cada reserva que no está apartada ofrece «Repetir este viaje»: pone las paradas en la búsqueda, la fecha
+de hoy y abre las salidas (`/results`); no copia pasajeros ni asientos. Las apartadas muestran el tiempo
+que queda para pagar. No hay aviso local antes de que venza: pediría un permiso más
+de notificaciones; queda como mejora posible.
+
+## Pasajeros guardados (app de pasajeros)
+
+Al apartar puestos con éxito, `saveTravelers` guarda en `saved-travelers.json` (cifrado con `sealText`)
+hasta 6 personas, una por documento. La pantalla «Pasajeros» ofrece «Usar a …» por cada una que aún no
+esté en el formulario y «Olvidar estos datos». Se borran al cerrar sesión a propósito o al entrar otra
+cuenta, junto con los boletos y las rutas recientes. Nunca salen del teléfono.
+
+### App de pasajeros
+
+- Cinco pantallas consultan cada 5–20 s (pago pendiente, taxi, auto en vivo, ruta en vivo,
+  disponibilidad en terminal). `usePolling` (`apps/passenger-mobile/src/lib/use-polling.ts`) las pausa con
+  la app en segundo plano o con otra pantalla encima y consulta una vez al volver. No se espacian las
+  consultas (backoff): la API no dice si algo cambió.
+- `useRefreshOnFocus` tiene el mismo mínimo de 30 s; `trip`, la lista de taxis y el pago recargan siempre.
+
+## Bloqueo de boletos (app de pasajeros)
+
+Opcional y apagado por defecto (`ticket-lock-store.ts`, clave `vtp.ticketLock.enabled` en SecureStore).
+`TicketLockToggle` (en «Mi cuenta») pide huella/cara/PIN del teléfono al activarlo y al desactivarlo, para no
+dejar a nadie fuera de su boleto. `TicketLockGate` envuelve el QR y el PIN en «Tu reserva» y en «Boletos
+guardados»: con el bloqueo activo muestra «Mostrar mi boleto»; una vez mostrado se queda visible hasta salir de
+la pantalla. No se bloquean las capturas de pantalla (los pasajeros las usan para mostrar el boleto) ni se
+exige a quien no lo quiera. Necesita una compilación nueva por el módulo nativo.
+
 ## Compilarlas y probarlas
 
 Expo Go sirve para el trabajo diario, pero no trae todos los módulos nativos. Para el push, el

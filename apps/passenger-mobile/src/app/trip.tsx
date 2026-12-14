@@ -58,6 +58,7 @@ export default function TripScreen() {
       setSelected([]);
       await reload();
     }, [reload]),
+    0,
   );
   if (!query) return <Redirect href="/" />;
   if (!trip.data) {

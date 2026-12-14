@@ -26,6 +26,12 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Se usa tu cara para mostrar tus boletos solo cuando tú lo pidas."
+        }
+      ],
       "expo-localization",
       "expo-notifications",
       [
