@@ -171,6 +171,11 @@ y revisar pantallas sin emulador. Es una ayuda de desarrollo, no un producto:
 
 ## Sin señal
 
+Cuando la sesión termina sola (caduca o la plataforma la cierra), la app borra las pantallas guardadas
+y el perfil guardado (`cache.clear()` en `loadSession` y en `onSessionEnded`), igual que al cerrar sesión
+a mano. Lo que sí se conserva es el trabajo hecho sin señal que espera enviarse, que cada app guarda
+aparte.
+
 Las dos apps guardan en el teléfono lo mínimo para seguir sirviendo: la de pasajeros, sus boletos
 pagados (ADR-050); la de transportistas, el perfil, los viajes, la lista de pasajeros y los boletos
 de las salidas de hoy, y la cola de lo que hizo sin señal (marcar salida, abordajes, ventas en

@@ -82,7 +82,12 @@ const OFFLINE_RETRY_MS = 30_000;
 export async function loadSession(api: ApiClient, cache: ResponseCache | null): Promise<AuthState> {
   try {
     // A saved session that can no longer be refreshed ended by itself, not by signing out.
-    if (!api.hasSession && !(await api.restore())) return { status: 'signedOut', expired: true };
+    if (!api.hasSession && !(await api.restore())) {
+      // The session ended by itself: the saved screens (balances, passengers) go too; only the
+      // work waiting to be sent (kept by each app apart from this cache) stays for the next sign-in.
+      cache?.clear();
+      return { status: 'signedOut', expired: true };
+    }
     return { status: 'signedIn', user: await api.request<UserProfile>('/me') };
   } catch (error) {
     if (!api.hasSession) return { status: 'signedOut' };
@@ -123,13 +128,14 @@ export function AuthProvider({
     void loadSession(api, cache).then((next) => {
       if (active) setState(next);
     });
-    const unsubscribe = api.onSessionEnded(() =>
+    const unsubscribe = api.onSessionEnded(() => {
+      cache?.clear();
       setState({
         status: 'signedOut',
         notice: sharedMessages(currentLocale()).errors.SESSION_EXPIRED,
         expired: true,
-      }),
-    );
+      });
+    });
     return () => {
       active = false;
       unsubscribe();

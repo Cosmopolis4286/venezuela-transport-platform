@@ -53,4 +53,14 @@ describe('loadSession', () => {
     const failing = () => Promise.reject(new ApiError(500, 'INTERNAL_ERROR', 'boom'));
     expect((await loadSession(fakeApi(failing), cache)).status).toBe('unavailable');
   });
+
+  it('deletes the saved screens when the session ended by itself', async () => {
+    const cache = memoryResponseCache();
+    cache.write(PROFILE_KEY, user);
+    cache.write('api:/organizations/o1/settlement', { balances: [] });
+    const ended = { hasSession: false, restore: async () => false } as unknown as ApiClient;
+    expect(await loadSession(ended, cache)).toEqual({ status: 'signedOut', expired: true });
+    expect(cache.read(PROFILE_KEY)).toBeNull();
+    expect(cache.read('api:/organizations/o1/settlement')).toBeNull();
+  });
 });
