@@ -21,3 +21,11 @@ export function reportUnexpectedError(
     // An alert must never break the response.
   }
 }
+
+/**
+ * Called when a periodic job fails (BCV rate, weekly payouts…): it reaches the same sink as a
+ * 500, with the job's name where the route would be. Never throws.
+ */
+export function reportJobFailure(job: string, error: unknown): void {
+  reportUnexpectedError(error, { method: 'JOB', path: job } as Request & { id?: string | number });
+}
