@@ -2260,3 +2260,21 @@ moto por tramo pedía a ciegas.
 (`GET /taxi/terminals/:stopId/availability`, que ya sirve para cualquier parada), con las mismas reglas de privacidad
 (puntos redondeados, ninguno de noche o con pocos conductores) y solo de las líneas que activaron el mapa. No hay
 cambios en el API. Con cero conductores no se dice nada: no es garantía de que no haya.
+
+## ADR-113 — La app de transportistas toma el diseño de VenRuta (etapa 3)
+
+**Estado:** aceptada.
+
+**Contexto.** Las etapas 1 (web) y 2 (app de pasajeros) llevaron el diseño de VenRuta: tarjetas con
+línea de tiempo, inicial de la empresa y precio destacado. La app de transportistas seguía con
+tarjetas de texto plano.
+
+**Decisión.** Un componente propio de la app (`TripTimeline` e `InitialTile`) se usa en «Mis viajes»
+del conductor y en «Salidas del día» del despachador, y las organizaciones del inicio muestran su
+inicial. No cambia ninguna ruta, permiso ni dato: solo la presentación. El tablero de solicitudes de
+taxi no se toca (ya es una lista de acciones de un toque, ADR-106). La pantalla del viaje conserva su
+texto por ahora.
+
+**Consecuencias.** Nada que migrar. Las tarjetas de «Salidas del día» parten el nombre de la ruta en
+sus dos extremos (`routeEnds`), porque el tablero de despacho no trae las paradas.
+
