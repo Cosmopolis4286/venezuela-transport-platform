@@ -6,6 +6,8 @@ export interface RuleRow {
   organizationId: string | null;
   method: PaymentMethod;
   enabled: boolean;
+  /** The organization turned the method off itself (organization rows only). */
+  disabledByOrganization?: boolean;
 }
 
 /** The methods blocked by the platform or by `organizationId` (nothing set means allowed). */
@@ -13,7 +15,9 @@ export function blockedMethods(rows: RuleRow[], organizationId: string | null): 
   return new Set(
     rows
       .filter(
-        (r) => !r.enabled && (r.organizationId === null || r.organizationId === organizationId),
+        (r) =>
+          (r.organizationId === null || r.organizationId === organizationId) &&
+          (!r.enabled || (r.organizationId !== null && r.disabledByOrganization === true)),
       )
       .map((r) => r.method),
   );
@@ -28,11 +32,13 @@ export function methodRules(rows: RuleRow[], organizationId: string | null): Pay
       : undefined;
     const platformEnabled = platform?.enabled ?? true;
     const organizationEnabled = own ? own.enabled : null;
+    const organizationDisabled = own?.disabledByOrganization === true;
     return {
       method,
       platformEnabled,
       organizationEnabled,
-      allowed: platformEnabled && organizationEnabled !== false,
+      organizationDisabled,
+      allowed: platformEnabled && organizationEnabled !== false && !organizationDisabled,
     };
   });
 }

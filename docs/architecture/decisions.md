@@ -2138,8 +2138,8 @@ solo miran la regla de la plataforma. Solo el permiso `payment-methods.manage` (
 un método de esta lista: no tienen interruptor para la plataforma, la empresa ni el conductor.
 
 **Compromisos.** Bloquear un método no toca pagos ya iniciados ni cuentas guardadas: solo deja de ofrecerlo. No hay
-nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
-dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.
+nivel «conductor» porque ningún método de esta lista depende del conductor. La elección de la empresa dentro de lo
+liberado llegó con el ADR-110.
 
 ## ADR-104 — Fotos en las inspecciones de vehículos
 
@@ -2217,3 +2217,22 @@ fecha final sea anterior a la inicial y limita los reportes a `MAX_REPORT_DAYS`.
 
 **Compromisos.** Los límites por defecto son un tope de seguridad, no una regla de negocio: si la API acepta más en un
 campo nuevo, ese campo debe declararlo. Pendiente: las mismas revisiones en las apps móviles.
+
+## ADR-110 — La empresa elige entre los métodos de pago que la plataforma liberó
+
+**Contexto.** Con el ADR-103 solo el administrador apagaba métodos. Una empresa que no quiere recibir, por ejemplo, PIX
+no podía dejar de ofrecerlo sin borrar su cuenta de cobro.
+
+**Decisión.** Columna `payment_method_rules.disabled_by_organization` (por defecto falso), separada de `enabled`, que
+sigue siendo la retención del administrador. Un método se bloquea si lo apaga la plataforma, lo retiene el administrador
+o lo apagó la propia empresa (`blockedMethods`). `PUT /organizations/:id/payment-methods/:method` con `{ use }`
+(`finance.manage`: dueño, administrador y contador) solo cambia esa columna, así que la empresa no puede deshacer lo
+que el administrador bloqueó; el portal (Cobros) solo muestra el interruptor en los métodos liberados. Cada cambio
+queda en la auditoría (`payment_method.organization_enabled|organization_disabled`) y en el historial de cambios.
+El efectivo sigue sin interruptor.
+
+**Compromisos.** Dos columnas en vez de una jerarquía de estados: más simple de leer y de auditar. Apagar un método
+no toca pagos iniciados ni cuentas guardadas.
+
+nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
+dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.

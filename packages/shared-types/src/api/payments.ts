@@ -24,8 +24,14 @@ export interface PaymentMethodRule {
   platformEnabled: boolean;
   /** The organization's own setting; null when it has none (and for the platform's own list). */
   organizationEnabled: boolean | null;
-  /** What applies after both: `platformEnabled` and `organizationEnabled !== false`. */
+  /** The organization itself stopped using a method the platform released (ADR-110). */
+  organizationDisabled: boolean;
+  /** What applies after all: platform on, not held by an admin, not turned off by the organization. */
   allowed: boolean;
+}
+
+export interface ChooseOrganizationMethodRequest {
+  use: boolean;
 }
 
 export interface SetPaymentMethodRuleRequest {

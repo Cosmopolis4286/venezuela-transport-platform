@@ -19,6 +19,7 @@ import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/c
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import {
+  chooseOwnMethod,
   confirmOwnPayment,
   markOwnRefunded,
   rejectOwnPayment,
@@ -111,11 +112,17 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
           <div className="flex flex-col gap-1">
             <CardTitle>Métodos de pago permitidos</CardTitle>
             <CardDescription>
-              La plataforma decide qué métodos puede usar tu empresa. Pagar en efectivo al abordar
-              siempre está disponible.
+              La plataforma libera los métodos que tu empresa puede usar; entre los liberados tú
+              eliges cuáles ofrecer. Pagar en efectivo al abordar siempre está disponible.
             </CardDescription>
           </div>
-          <PaymentMethodRules rules={rules} save={null} forOrganization />
+          <PaymentMethodRules
+            rules={rules}
+            save={null}
+            choose={canManage ? chooseOwnMethod : null}
+            hidden={hidden}
+            forOrganization
+          />
         </CardContent>
       </Card>
 

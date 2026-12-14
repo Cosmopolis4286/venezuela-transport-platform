@@ -1,6 +1,10 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
-import type { PaymentMethodRule, SetPaymentMethodRuleRequest } from '@vtp/shared-types';
+import type {
+  ChooseOrganizationMethodRequest,
+  PaymentMethodRule,
+  SetPaymentMethodRuleRequest,
+} from '@vtp/shared-types';
 import { IsBoolean } from 'class-validator';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -17,6 +21,12 @@ class SetRuleDto implements SetPaymentMethodRuleRequest {
   @ApiProperty()
   @IsBoolean()
   enabled!: boolean;
+}
+
+class ChooseMethodDto implements ChooseOrganizationMethodRequest {
+  @ApiProperty()
+  @IsBoolean()
+  use!: boolean;
 }
 
 /** Platform administrators allow or block each payment method for everybody (ADR-103). */
@@ -70,7 +80,10 @@ export class OrganizationMethodRulesAdminController {
   }
 }
 
-/** An organization sees which methods it may use (read only: only the platform changes them). */
+/**
+ * An organization sees which methods it may use and chooses among the released ones (ADR-110): it
+ * can stop offering a method, but cannot undo what the platform held back.
+ */
 @ApiTags('payments')
 @ApiBearerAuth()
 @Controller({ path: 'organizations/:organizationId/payment-methods', version: '1' })
@@ -81,5 +94,23 @@ export class OrganizationMethodRulesController {
   @RequireOrganizationAccess('finance.view')
   list(@CurrentOrganization() access: OrganizationAccess): Promise<PaymentMethodRule[]> {
     return this.rules.list(access.organization.id);
+  }
+
+  @Put(':method')
+  @RequireOrganizationAccess('finance.manage')
+  choose(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param() params: PaymentMethodParamDto,
+    @Body() body: ChooseMethodDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<PaymentMethodRule[]> {
+    return this.rules.chooseForOrganization(
+      access.organization.id,
+      params.method,
+      body.use,
+      auth,
+      meta,
+    );
   }
 }

@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **La empresa elige entre los métodos de pago liberados** (ADR-110): en Cobros, el dueño, administrador o contador
+  puede dejar de ofrecer un método que la plataforma liberó y volver a activarlo. No deshace lo que el administrador
+  bloqueó; el efectivo sigue sin interruptor. Migración `0088`.
+
 - **Pedir taxi o moto por tramo con menos pasos** (ADR-106): la dirección de recogida es opcional (vacía, te esperan en la
   parada de origen), la app recuerda el último tramo, vehículo y pasajeros, y el conductor con una sola línea y un solo
   vehículo toma un viaje de tarifa fija con un toque. Siempre manual: no hay aceptación automática.
