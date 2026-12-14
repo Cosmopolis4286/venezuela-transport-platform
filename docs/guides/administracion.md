@@ -29,7 +29,7 @@ aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca d
 - **Organizaciones**: revisa la razón social y el RIF. **Aprobar** las habilita para operar;
   **Rechazar** o **Suspender** exige una nota que el dueño verá.
 - **Solicitudes KYC**: abre cada solicitud, descarga y revisa los documentos (cada descarga queda
-  registrada), marca cada documento como aceptado o rechazado con el motivo y decide: aprobar,
+  registrada), marca cada documento con **Aceptar** o **Rechazar** (al rechazar escribes el motivo ahí mismo; «Aceptar todos» marca todos de una vez) viendo la foto al lado (los PDF se abren en otra pestaña) y decide: aprobar,
   pedir cambios o rechazar. Para conductores de una **línea de mototaxis**, verifica que la
   licencia sea del grado que permite conducir motos.
 - **Documentos renovados** (ADR-042): los conductores aprobados suben una copia nueva de su
