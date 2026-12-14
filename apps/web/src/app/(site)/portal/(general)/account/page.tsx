@@ -1,13 +1,14 @@
 import { LEGAL_PAGES, LEGAL_VERSION } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { getCurrentUser } from '@/lib/server/session';
-import { deleteAccount } from '../actions';
+import { deleteAccount } from '../../actions';
 
 export default function AccountPage() {
   return (
@@ -29,7 +30,7 @@ async function Account() {
   const accepted = user.termsVersion === LEGAL_VERSION;
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">Mi cuenta</h1>
+      <PageTitle>Mi cuenta</PageTitle>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
           <Avatar className="h-16 w-16">

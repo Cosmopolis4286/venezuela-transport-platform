@@ -22,7 +22,7 @@ const order = (form: FormData, name: string, fallback: number) => {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 };
 
-/** Saves the header menu and the landing sections: order, visibility and texts per language (ADR-115). */
+/** Saves the header menu and the landing sections: order, visibility and texts per language (ADR-116). */
 export async function saveSite(_: FormState, form: FormData): Promise<FormState> {
   const menu = SITE_MENU_KEYS.map((key, index) => ({
     key,

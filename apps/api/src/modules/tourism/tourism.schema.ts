@@ -15,7 +15,7 @@ import { timestamps, users } from '../identity/identity.schema.js';
 
 export const tourismKind = pgEnum('tourism_kind', TOURISM_KINDS);
 
-/** Packages, experiences and places the platform publishes on its tourism page (ADR-116). */
+/** Packages, experiences and places the platform publishes on its tourism page (ADR-117). */
 export const tourismItems = pgTable(
   'tourism_items',
   {

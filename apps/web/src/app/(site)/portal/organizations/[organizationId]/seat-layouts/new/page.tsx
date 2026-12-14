@@ -1,6 +1,7 @@
 import type { OrganizationMembershipSummary } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { SeatLayoutEditor } from '@/components/portal/seat-layout-editor';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
@@ -32,7 +33,7 @@ async function NewSeatLayout({ params }: { params: Promise<{ organizationId: str
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Nuevo mapa de puestos</h1>
+        <PageTitle>Nuevo mapa de puestos</PageTitle>
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">

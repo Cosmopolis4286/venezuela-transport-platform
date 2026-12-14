@@ -10,7 +10,7 @@ import {
 } from './site.controller.js';
 import { SiteService } from './site.service.js';
 
-/** Landing page, header menu and public catalog lists (ADR-115). */
+/** Landing page, header menu and public catalog lists (ADR-116). */
 @Module({
   imports: [IdentityModule, AuditModule],
   controllers: [

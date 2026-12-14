@@ -7,6 +7,7 @@ import {
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -41,7 +42,7 @@ export default async function ZonesPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Zonas operativas</h1>
+        <PageTitle>Zonas operativas</PageTitle>
         <p className="text-sm text-muted-foreground">
           Ciudades o regiones donde opera la plataforma, todas en la misma base de datos. Solo las
           zonas <strong>activas</strong> venden pasajes y taxis; las que están <em>próximamente</em>{' '}

@@ -1,5 +1,6 @@
 import { formatPaymentAmount, type PlatformMetrics, MAX_REPORT_DAYS } from '@vtp/shared-types';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { periodFromQuery } from '@/lib/period';
 import { PortalStat } from '@/components/layout/portal-stat';
 import { Button } from '@/components/ui/button';
@@ -34,7 +35,7 @@ async function Metrics({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Métricas de la plataforma</h1>
+        <PageTitle>Métricas de la plataforma</PageTitle>
         <p className="text-sm text-muted-foreground">Días de Venezuela, ambos incluidos.</p>
       </div>
       <Card>

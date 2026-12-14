@@ -1,29 +1,62 @@
+import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/** VenRuta's stat tile: a small label, a big figure and an optional note. Server-safe. */
+const TINTS = {
+  blue: 'bg-primary/10 text-primary',
+  teal: 'bg-teal/10 text-teal',
+  green: 'bg-success/10 text-success',
+  amber: 'bg-warning/15 text-warning',
+} as const;
+
+/**
+ * VenRuta's stat tile: a small label, a big figure and an optional note. With an `icon` it
+ * becomes the panel tile (icon square on the left). Server-safe.
+ */
 export function PortalStat({
   label,
   value,
   note,
   tone = 'default',
+  icon: Icon,
+  tint = 'blue',
 }: {
   label: string;
   value: React.ReactNode;
   note?: React.ReactNode;
   tone?: 'default' | 'warning';
+  icon?: LucideIcon;
+  tint?: keyof typeof TINTS;
 }) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-1 rounded-xl border bg-card p-4',
+        'flex rounded-xl border bg-card p-4',
+        Icon ? 'items-center gap-4' : 'flex-col gap-1',
         tone === 'warning' && 'border-warning/50',
       )}
     >
-      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </span>
-      <span className="text-2xl font-semibold tabular-nums">{value}</span>
-      {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
+      {Icon ? (
+        <span
+          className={cn(
+            'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg',
+            TINTS[tint],
+          )}
+        >
+          <Icon className="h-5 w-5" />
+        </span>
+      ) : null}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span
+          className={cn(
+            'text-muted-foreground',
+            Icon ? 'text-xs' : 'text-xs font-medium tracking-wide uppercase',
+          )}
+        >
+          {label}
+        </span>
+        <span className="truncate text-2xl font-semibold tabular-nums">{value}</span>
+        {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
+      </div>
     </div>
   );
 }

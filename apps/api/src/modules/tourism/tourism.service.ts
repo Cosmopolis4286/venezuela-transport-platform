@@ -46,7 +46,7 @@ const view = (row: Row): TourismItem => ({
   updatedAt: row.updatedAt.toISOString(),
 });
 
-/** Tourism offers: the public reads published ones, platform admins manage all (ADR-116). */
+/** Tourism offers: the public reads published ones, platform admins manage all (ADR-117). */
 @Injectable()
 export class TourismService {
   constructor(

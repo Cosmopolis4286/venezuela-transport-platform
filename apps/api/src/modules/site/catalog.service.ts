@@ -28,7 +28,7 @@ import {
 import { organizations } from '../organizations/organizations.schema.js';
 import { destinationProfiles } from './site.schema.js';
 
-/** Public lists behind the website's Rutas, Destinos, Empresas and Terminales pages (ADR-115). */
+/** Public lists behind the website's Rutas, Destinos, Empresas and Terminales pages (ADR-116). */
 @Injectable()
 export class CatalogService {
   constructor(

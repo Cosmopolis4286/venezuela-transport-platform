@@ -20,7 +20,7 @@ import { BrandLogo } from '@/components/layout/brand-logo';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-/** One header entry: the admin chooses which exist, their order and their texts (ADR-115). */
+/** One header entry: the admin chooses which exist, their order and their texts (ADR-116). */
 export interface PublicHeaderLink {
   key: string;
   href: string;

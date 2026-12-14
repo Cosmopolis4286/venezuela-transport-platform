@@ -1,6 +1,7 @@
 import type { OrganizationMembershipSummary, Stop } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { RouteEditor } from '@/components/portal/route-editor';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
@@ -33,7 +34,7 @@ async function NewRoute({ params }: { params: Promise<{ organizationId: string }
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Nueva ruta</h1>
+        <PageTitle>Nueva ruta</PageTitle>
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">

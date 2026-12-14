@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n/locales.js';
 
-/** Tourism offers the platform publishes (ADR-116). Not sold on the platform: people ask by WhatsApp. */
+/** Tourism offers the platform publishes (ADR-117). Not sold on the platform: people ask by WhatsApp. */
 export const TOURISM_KINDS = ['package', 'experience', 'place'] as const;
 export type TourismKind = (typeof TOURISM_KINDS)[number];
 

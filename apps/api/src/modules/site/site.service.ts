@@ -22,7 +22,7 @@ import { siteMenuItems, siteModules } from './site.schema.js';
 const clean = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim().slice(0, max) : '';
 
-/** Landing sections and header menu that the platform admin edits (ADR-115). */
+/** Landing sections and header menu that the platform admin edits (ADR-116). */
 @Injectable()
 export class SiteService {
   constructor(

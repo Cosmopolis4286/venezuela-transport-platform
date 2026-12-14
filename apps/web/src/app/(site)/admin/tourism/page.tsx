@@ -9,7 +9,7 @@ import { requirePlatformPermission } from '@/lib/server/session';
 
 export const metadata: Metadata = { title: 'Turismo' };
 
-/** Tourism offers shown on the public site (ADR-116). */
+/** Tourism offers shown on the public site (ADR-117). */
 export default async function TourismAdminPage() {
   await requirePlatformPermission('site.manage');
   const items = await apiFetch<TourismItem[]>('/admin/tourism');

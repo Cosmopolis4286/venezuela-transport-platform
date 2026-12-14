@@ -6,6 +6,7 @@ import {
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -29,7 +30,7 @@ export default async function DocumentExceptionsPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Excepciones de documentos</h1>
+        <PageTitle>Excepciones de documentos</PageTitle>
         <p className="text-sm text-muted-foreground">
           Decide qué documentos obligatorios el equipo puede dispensar por un tiempo limitado a un
           conductor que lo tiene en trámite. La cédula y la licencia nunca se dispensan. Cada

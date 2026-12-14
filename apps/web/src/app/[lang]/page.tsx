@@ -11,7 +11,7 @@ import { siteLines, sitePairs, siteText } from '@/lib/site-content';
 
 const TRUST_ICONS = [ShieldCheck, Clock, Tag];
 
-/** The landing page: its sections, their order and texts come from the admin (ADR-115). */
+/** The landing page: its sections, their order and texts come from the admin (ADR-116). */
 export default function HomePage() {
   return (
     <Suspense fallback={<div className="min-h-96" />}>

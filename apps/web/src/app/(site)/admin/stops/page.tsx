@@ -6,6 +6,7 @@ import {
   type Stop,
 } from '@vtp/shared-types';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ export default async function StopsPage({ searchParams }: PageProps<'/admin/stop
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Revisiones pendientes
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Terminales y paradas</h1>
+        <PageTitle>Terminales y paradas</PageTitle>
         <p className="text-sm text-muted-foreground">
           Catálogo común sobre el que las empresas arman sus rutas. Las paradas inactivas no
           aparecen en la búsqueda ni pueden agregarse a rutas nuevas.

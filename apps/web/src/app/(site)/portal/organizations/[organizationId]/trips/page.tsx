@@ -9,9 +9,12 @@ import {
   type OrganizationMembershipSummary,
   type TripSummary,
 } from '@vtp/shared-types';
+import { Armchair, Bus, Clock, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
+import { OccupancyBar, RowTile } from '@/components/portal/list-bits';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -58,13 +61,25 @@ async function Trips({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Viajes y pasajeros</h1>
+        <PageTitle>Viajes y pasajeros</PageTitle>
       </div>
       <PortalStats>
-        <PortalStat label="Salidas" value={trips.length} />
-        <PortalStat label="Vendidos" value={trips.reduce((n, t) => n + t.soldSeats, 0)} />
-        <PortalStat label="Apartados" value={trips.reduce((n, t) => n + t.heldSeats, 0)} />
+        <PortalStat icon={Bus} tint="blue" label="Salidas" value={trips.length} />
         <PortalStat
+          icon={Ticket}
+          tint="green"
+          label="Vendidos"
+          value={trips.reduce((n, t) => n + t.soldSeats, 0)}
+        />
+        <PortalStat
+          icon={Clock}
+          tint="amber"
+          label="Apartados"
+          value={trips.reduce((n, t) => n + t.heldSeats, 0)}
+        />
+        <PortalStat
+          icon={Armchair}
+          tint="teal"
           label="Libres"
           value={trips.reduce((n, t) => n + t.capacity - t.soldSeats - t.heldSeats, 0)}
         />
@@ -94,24 +109,28 @@ async function Trips({
                   key={trip.id}
                   className="flex flex-wrap items-center justify-between gap-3 py-3"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/portal/organizations/${organization.id}/trips/${trip.id}`}
-                        className="font-medium tabular-nums hover:underline"
-                      >
-                        {trip.departureTime} · {trip.route.name}
-                      </Link>
-                      <Badge variant="outline">{SERVICE_CLASS_LABELS[trip.serviceClass]}</Badge>
-                      {tripProgress(trip) ? (
-                        <Badge variant="secondary">{tripProgress(trip)}</Badge>
-                      ) : null}
+                  <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <RowTile>{trip.departureTime.slice(0, 5)}</RowTile>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/portal/organizations/${organization.id}/trips/${trip.id}`}
+                          className="font-medium hover:underline"
+                        >
+                          {trip.route.name}
+                        </Link>
+                        <Badge variant="outline">{SERVICE_CLASS_LABELS[trip.serviceClass]}</Badge>
+                        {tripProgress(trip) ? (
+                          <Badge variant="secondary">{tripProgress(trip)}</Badge>
+                        ) : null}
+                      </div>
+                      <OccupancyBar
+                        sold={trip.soldSeats}
+                        held={trip.heldSeats}
+                        capacity={trip.capacity}
+                      />
+                      <p className="text-sm text-muted-foreground">{assignmentText(trip)}</p>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {trip.soldSeats} vendidos · {trip.heldSeats} apartados ·{' '}
-                      {trip.capacity - trip.soldSeats - trip.heldSeats} libres de {trip.capacity}
-                    </p>
-                    <p className="text-sm text-muted-foreground">{assignmentText(trip)}</p>
                   </div>
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/portal/organizations/${organization.id}/trips/${trip.id}`}>

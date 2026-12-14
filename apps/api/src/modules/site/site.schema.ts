@@ -1,7 +1,7 @@
 import { boolean, jsonb, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
 import type { SiteContent } from '@vtp/shared-types';
 
-/** Header entries of the public website, in order (ADR-115). A missing row means the default. */
+/** Header entries of the public website, in order (ADR-116). A missing row means the default. */
 export const siteMenuItems = pgTable('site_menu_items', {
   key: text().primaryKey(),
   position: smallint().notNull(),
@@ -20,7 +20,7 @@ export const siteModules = pgTable('site_modules', {
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
-/** What the platform wrote about a city, shown on its destination page (ADR-116). */
+/** What the platform wrote about a city, shown on its destination page (ADR-117). */
 export const destinationProfiles = pgTable('destination_profiles', {
   city: text().primaryKey(),
   /** `{ es?: { summary, body }, en?: …, 'pt-BR'?: … }` */

@@ -2,6 +2,7 @@ import type { AdminLineReview } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -31,7 +32,7 @@ async function LineReviews() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Reseñas de líneas</h1>
+        <PageTitle>Reseñas de líneas</PageTitle>
         <p className="text-sm text-muted-foreground">
           Oculta las que tengan insultos, amenazas o datos personales. Una reseña oculta no se
           muestra ni cuenta en el promedio, y queda el motivo en la auditoría. Una crítica dura pero

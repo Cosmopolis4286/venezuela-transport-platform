@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: 'Página de inicio y menú' };
 const LOCALE_NAMES = { es: 'Español', en: 'English', 'pt-BR': 'Português' } as const;
 
 /**
- * The public website's header menu and landing sections (ADR-115): what shows, in which order and
+ * The public website's header menu and landing sections (ADR-116): what shows, in which order and
  * with which words. An empty text keeps the built-in one.
  */
 export default async function SiteAdminPage() {

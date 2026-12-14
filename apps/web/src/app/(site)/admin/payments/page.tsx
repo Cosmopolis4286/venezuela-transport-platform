@@ -4,6 +4,7 @@ import {
   type PaymentMethodRule,
   type PaymentReview,
 } from '@vtp/shared-types';
+import { PageTitle } from '@/components/layout/page-header';
 import { PaymentMethodRules } from '@/components/portal/method-rules';
 import { PaymentAccountsEditor, PaymentReviewList } from '@/components/portal/payment-queues';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
@@ -31,7 +32,7 @@ export default async function AdminPaymentsPage() {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Pagos</h1>
+        <PageTitle>Pagos</PageTitle>
         <p className="text-sm text-muted-foreground">
           Los pasajeros pagan a las cuentas de la plataforma y escriben el número de operación.
           Búscalo en el banco o la billetera y confirma o rechaza. Mientras esperan, sus puestos
