@@ -34,11 +34,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, RefreshControl, Share } from 'react-native';
 import { DriverMap } from '@/components/driver-map';
 import { useFeeTotal } from '@/components/pending-fees';
+import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { LineReviewCard } from '@/components/line-review-card';
 import { driverLine, isOpenRide, ridePlace } from '@/lib/taxi';
 import { safeRouteId } from '@/lib/route-id';
 import { formatClock, useSecondsLeft } from '@/lib/use-countdown';
+import { usePolling } from '@/lib/use-polling';
 
 const STARS = (['1', '2', '3', '4', '5'] as const).map((value) => ({
   value,
@@ -83,11 +85,7 @@ export default function TaxiRideScreen() {
     ? formatMoney(data.lateCancellationFee.amount, data.lateCancellationFee.currency, locale)
     : null;
 
-  useEffect(() => {
-    if (!open) return;
-    const timer = setInterval(() => void reload(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [open, reload]);
+  usePolling(reload, POLL_MS, open);
 
   const cancel = async () => {
     setBusy(true);
@@ -165,7 +163,11 @@ export default function TaxiRideScreen() {
     <Screen
       refreshControl={<RefreshControl refreshing={ride.loading} onRefresh={() => void reload()} />}
     >
-      {ride.error ? <Banner tone="error">{ride.error.userMessage}</Banner> : null}
+      {ride.error ? (
+        <LoadError loading={ride.loading} onRetry={reload}>
+          {ride.error.userMessage}
+        </LoadError>
+      ) : null}
       {data ? (
         <>
           <Hero title={ridePlace(data, t, shared)} />

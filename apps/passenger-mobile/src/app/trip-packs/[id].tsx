@@ -1,15 +1,4 @@
-import {
-  Badge,
-  Banner,
-  Body,
-  Button,
-  Card,
-  Hero,
-  Row,
-  Screen,
-  useApi,
-  useColors,
-} from '@vtp/mobile-core';
+import { Badge, Body, Button, Card, Hero, Row, Screen, useApi, useColors } from '@vtp/mobile-core';
 import {
   formatMoney,
   longDate,
@@ -20,6 +9,7 @@ import {
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, RefreshControl, Text } from 'react-native';
 import { PaymentPanel } from '@/components/payment-panel';
+import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { safeRouteId } from '@/lib/route-id';
 import { PACK_TONE } from '@/lib/trip-packs';
@@ -37,7 +27,9 @@ export default function TripPackScreen() {
     return (
       <Screen>
         {pack.error ? (
-          <Banner tone="error">{pack.error.userMessage}</Banner>
+          <LoadError loading={pack.loading} onRetry={pack.reload}>
+            {pack.error.userMessage}
+          </LoadError>
         ) : (
           <ActivityIndicator color={colors.text} />
         )}

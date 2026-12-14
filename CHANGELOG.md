@@ -18,6 +18,26 @@ pull request.
   otra cosa (`../`, `?`, texto largo) lleva a la lista en lugar de armar una petición. Medido: el paquete de
   Android pesa 3,4 MB; invitados ya tienen el tope de 3 reservas apartadas.
 
+- **Pasajeros: errores y listas vacías con salida** (app de pasajeros): cuando una pantalla no carga
+  (salidas, puestos, reservas, paradas, paquetes, taxi) ahora trae el botón «Intentar de nuevo» en lugar de
+  solo el aviso, y «Mis viajes» vacío ofrece «Buscar un viaje».
+
+- **Pasajeros: repetir un viaje y ver cuánto falta para pagar** (app de pasajeros): en «Mis reservas», cada
+  reserva que no está por pagar trae «Repetir este viaje» (llena origen y destino y abre las salidas de
+  hoy), y las que están apartadas muestran cuánto tiempo queda para pagar sin abrirlas.
+
+- **Pasajeros: no volver a escribir los datos** (app de pasajeros): al apartar puestos, los nombres y
+  documentos quedan guardados en el teléfono (cifrados, hasta 6 personas) y la próxima vez aparece un botón
+  «Usar a …» por cada una; hay un botón para olvidarlos y se borran al cerrar sesión. Los campos de nombre
+  y teléfono usan el teclado y el autocompletado que corresponden.
+
+- **Rendimiento de la app de pasajeros**: las pantallas que se actualizan solas (pago pendiente, taxi, auto
+  en vivo, ruta en vivo, disponibilidad en terminal) dejan de consultar cuando la app queda en segundo
+  plano o la pantalla no se ve, y piden una vez al volver (`usePolling`). Al volver a una pantalla no se
+  descarga de nuevo si pasaron menos de 30 s; el pago, la lista de taxis y el viaje recargan siempre.
+
+- Menú local simplificado: de 32 opciones a 18; las parecidas se juntan en una que pregunta lo que falta (app en el teléfono, datos de ejemplo, compilar, versiones de Expo, verificar, estado en vivo). Los nombres anteriores siguen funcionando.
+- Menú local (`menu.sh`, `menu.cmd`): estado de lo encendido arriba, búsqueda por palabra, `list`, sugerencia si te equivocas de nombre, y las opciones `backup` (copia verificada de la base), `restore` y `open`; los lanzadores buscan fnm, aceptan wget y muestran los errores en Windows.
 - **Pasajeros: bloqueo opcional de los boletos** (app de pasajeros): en «Mi cuenta», «Pedir huella para ver
   mis boletos» esconde el QR y el PIN hasta que la persona pone su huella, su cara o el PIN del teléfono
   (funciona sin señal). Viene apagado, no bloquea las capturas de pantalla y el PIN lleva un aviso de no

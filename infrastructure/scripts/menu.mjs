@@ -5,9 +5,11 @@
 //
 //   node infrastructure/scripts/menu.mjs            # menu
 //   node infrastructure/scripts/menu.mjs setup      # or: pnpm menu setup
-//   … start | setup | update | dev | passenger | transport | passenger-tunnel | transport-tunnel
-//     | all | build-passenger | build-transport | expo-check | seed | demo | accounts
-//     | admin <email> | stop | reset | status | check | e2e | repair
+//   node infrastructure/scripts/menu.mjs list       # every option and its key
+// Options that ask something (phone, data, build, expo, verify, status) take the answers as
+// arguments too: `menu phone passenger wifi`, `menu data fresh`, `menu build transport cloud`,
+// `menu expo fix`, `menu verify e2e`, `menu status live`. The older narrow keys (seed, demo,
+// passenger-tunnel, build-passenger, expo-check, check, e2e, monitor…) still work, unlisted.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -555,7 +557,7 @@ async function setup() {
 
 /**
  * Ask how this development session will be accessed. The choice is temporary: it never edits
- * .env files and never changes production settings.
+ * .env files and never changes production settings. (A phone running the apps is "phone".)
  */
 async function chooseDevelopmentMode() {
   step('¿Cómo quieres ejecutar VTP?');
@@ -567,34 +569,19 @@ async function chooseDevelopmentMode() {
   console.log(
     dim('     API en 0.0.0.0:4000; permite que dispositivos de tu red privada accedan a la API.'),
   );
-  console.log('  3. Móvil · pasajeros (Expo Tunnel + API por Wi-Fi)');
-  console.log(
-    dim('     Expo conecta Metro mediante túnel; el teléfono llega a la API por la IP LAN del PC.'),
-  );
-  console.log('  4. Móvil · transportistas (Expo Tunnel + API por Wi-Fi)');
-  console.log(dim('     Igual que pasajeros, pero inicia la app de transportistas.'));
   console.log('  0. Cancelar');
   for (;;) {
     const answer = (await ask('Elige modalidad: ')).trim();
     if (answer === '0') return null;
-    if (answer === '1') return { type: 'server', host: '127.0.0.1', label: 'Desarrollo local' };
-    if (answer === '2')
-      return { type: 'server', host: '0.0.0.0', label: 'Desarrollo en red local' };
-    if (answer === '3') return { type: 'tunnel', key: 'passenger' };
-    if (answer === '4') return { type: 'tunnel', key: 'transport' };
-    warn('Opción no válida. Escribe 1, 2, 3, 4 o 0.');
+    if (answer === '1') return { host: '127.0.0.1', label: 'Desarrollo local' };
+    if (answer === '2') return { host: '0.0.0.0', label: 'Desarrollo en red local' };
+    warn('Opción no válida. Escribe 1, 2 o 0.');
   }
 }
 
 /** Launches the selected mode without persisting host or URL settings. */
 async function launchDevelopmentMode(mode) {
   if (!mode) return;
-  if (mode.type === 'tunnel') {
-    const app = MOBILE_APPS[mode.key];
-    if (!(await expoLogin(app))) return;
-    await serveMobileTunnel(mode.key);
-    return;
-  }
   step(mode.label);
   console.log('  API: http://' + mode.host + ':4000/api/v1');
   if (mode.host === '0.0.0.0') {
@@ -1159,6 +1146,212 @@ async function reset() {
   return true;
 }
 
+// --- Backups of the local database ------------------------------------------------------------
+
+const BACKUPS = join(ROOT, 'backups');
+const stamp = () => new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+
+/** Runs `sh -c script` inside the postgres container; `input` goes to its stdin. */
+function inPostgres(script, input) {
+  return spawnSync('docker', ['compose', 'exec', '-T', 'postgres', 'sh', '-c', script], {
+    cwd: ROOT,
+    input,
+    maxBuffer: 4 * 1024 * 1024 * 1024,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+}
+
+/**
+ * Saves the local database to backups/vtp-<date>.dump (PostgreSQL's custom format) and checks the
+ * file can be read back. The folder is ignored by git: it holds real data.
+ */
+async function backup() {
+  step('Copia de seguridad de la base de datos local');
+  if (!(await dockerOk({ wait: false }))) throw new StepError('Docker no está disponible.');
+  const dump = inPostgres('pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc');
+  if (dump.status !== 0 || !dump.stdout?.length) {
+    throw new StepError(
+      `pg_dump falló: ${
+        String(dump.stderr ?? '')
+          .trim()
+          .split('\n')
+          .pop() || 'sin detalle'
+      }`,
+      '¿Está la base arrancada? Usa "Preparar todo" o "Empezar".',
+    );
+  }
+  // A copy that cannot be listed is worthless: check it before calling it a backup.
+  const listing = inPostgres('pg_restore --list > /dev/null', dump.stdout);
+  if (listing.status !== 0) throw new StepError('La copia se hizo pero no se puede leer.');
+  mkdirSync(BACKUPS, { recursive: true });
+  const file = join(BACKUPS, `vtp-${stamp()}.dump`);
+  writeFileSync(file, dump.stdout);
+  ok(`Copia guardada y verificada: ${file} (${(dump.stdout.length / 1_048_576).toFixed(1)} MB)`);
+  console.log(dim('  Restaurar: "restore". La carpeta backups/ no se sube a git.'));
+}
+
+/** Restores a backup over the local database (it replaces what is there). */
+async function restore(file) {
+  step('Restaurar una copia de seguridad');
+  const found = existsSync(BACKUPS)
+    ? readdirSync(BACKUPS)
+        .filter((name) => name.endsWith('.dump'))
+        .sort()
+        .reverse()
+    : [];
+  let chosen = file;
+  if (!chosen) {
+    if (!found.length) throw new StepError('No hay copias en backups/.', 'Crea una con "backup".');
+    found.slice(0, 8).forEach((name, i) => console.log(`  ${i + 1}. ${name}`));
+    const answer = (await ask('Número de la copia (Enter = la más reciente): ')).trim();
+    chosen = found[answer ? Number(answer) - 1 : 0];
+    if (!chosen) throw new StepError('Copia no válida.');
+  }
+  const path = existsSync(chosen) ? chosen : join(BACKUPS, chosen);
+  if (!existsSync(path)) throw new StepError(`No encuentro la copia ${chosen}.`);
+  if (!(await dockerOk({ wait: false }))) throw new StepError('Docker no está disponible.');
+  const answer = await ask(
+    red(`Esto REEMPLAZA los datos locales con ${chosen}. Escribe "vtp" para confirmar: `),
+  );
+  if (answer.trim() !== 'vtp') return warn('Cancelado: no se cambió nada.');
+  const result = inPostgres(
+    'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner',
+    readFileSync(path),
+  );
+  // pg_restore exits 1 on harmless warnings (an extension that already exists): show them.
+  const messages = String(result.stderr ?? '').trim();
+  if (messages) console.log(dim(messages.split('\n').slice(-5).join('\n')));
+  if (result.status !== 0 && result.status !== 1) throw new StepError('La restauración falló.');
+  ok('Copia restaurada. Revisa con "status" y reinicia la API si estaba abierta.');
+}
+
+/** Opens the web, the admin panel or the API docs in the browser. */
+async function open(target) {
+  const urls = {
+    web: 'http://localhost:3000/es',
+    admin: 'http://localhost:3000/admin',
+    api: 'http://localhost:4000/api/docs',
+  };
+  const key = target && urls[target] ? target : 'web';
+  if (target && !urls[target])
+    warn(`"${target}" no es válido; abro la web. Usa: web, admin o api.`);
+  if (process.env.VTP_NO_BROWSER === '1' || !process.stdout.isTTY) console.log(urls[key]);
+  else openBrowser(urls[key]);
+  ok(`${key}: ${urls[key]}`);
+}
+
+// --- Combined options: one entry that asks what is left to choose ----------------------------------
+
+/**
+ * Asks the user to pick one of `choices` ([key, label]); `arg` (from the command line) answers it
+ * without asking. Returns the key, or null when cancelled (0 or a closed input).
+ */
+async function pick(question, choices, arg) {
+  if (arg && choices.some(([key]) => key === arg)) return arg;
+  if (arg) warn(`"${arg}" no es válido aquí; elige: ${choices.map(([key]) => key).join(', ')}.`);
+  console.log(`\n${bold(question)}`);
+  choices.forEach(([, label], i) => console.log(`  ${i + 1}. ${label}`));
+  console.log('  0. Cancelar');
+  for (;;) {
+    const answer = (await ask('Elige: ')).trim();
+    if (answer === '0') return null;
+    const choice = choices[Number(answer) - 1] ?? choices.find(([key]) => key === answer);
+    if (choice) return choice[0];
+    warn('Opción no válida.');
+  }
+}
+
+const APP_CHOICES = [
+  ['passenger', 'App de pasajeros'],
+  ['transport', 'App de transportistas'],
+];
+
+/** An app on a phone: Expo Go on the same Wi-Fi, or Metro through a tunnel (another network). */
+async function phoneApp(args = '') {
+  const [appArg, how] = args.split(/\s+/);
+  const app = await pick('¿Qué app?', APP_CHOICES, appArg);
+  if (!app) return;
+  const mode = await pick(
+    '¿Cómo llega el teléfono a tu PC?',
+    [
+      ['wifi', 'Misma Wi-Fi (Expo Go; abre la API a tu red)'],
+      ['tunnel', 'Otra red, por túnel de Expo (pide cuenta de Expo)'],
+    ],
+    how,
+  );
+  if (mode) await (mode === 'wifi' ? phone(app)() : tunnel(app)());
+}
+
+/** Sample data: load on top, start fresh, or just see the accounts. */
+async function sampleData(arg) {
+  const what = await pick(
+    'Datos de ejemplo',
+    [
+      ['load', 'Cargarlos (empresas, personal, rutas, boletos, ventas, taxis, paquetes)'],
+      ['fresh', 'Empezar de cero: borra lo local y los vuelve a cargar con fechas nuevas'],
+      ['accounts', 'Ver las cuentas de ejemplo y su contraseña'],
+    ],
+    arg,
+  );
+  if (what === 'load') await seed();
+  else if (what === 'fresh') await freshDemo();
+  else if (what === 'accounts') accounts();
+}
+
+/** An Android build of an app: a test APK in Expo's cloud, or a native client on this computer. */
+async function buildApp(args = '') {
+  const [appArg, where] = args.split(/\s+/);
+  const app = await pick('¿Qué app?', APP_CHOICES, appArg);
+  if (!app) return;
+  const how = await pick(
+    '¿Dónde se compila?',
+    [
+      ['cloud', 'En la nube de Expo (APK de prueba, EAS)'],
+      ['local', 'En este PC (cliente nativo, pide Android SDK y un dispositivo)'],
+    ],
+    where,
+  );
+  if (how) await (how === 'cloud' ? easBuild(app) : nativeBuild(app));
+}
+
+/** Expo versions of both apps: look, or also fix. */
+async function expoVersions(arg) {
+  const what = await pick(
+    'Versiones de Expo de las apps',
+    [
+      ['check', 'Solo revisar cuáles están desfasadas'],
+      ['fix', 'Alinearlas (expo install --fix; cambia package.json y el lockfile)'],
+    ],
+    arg,
+  );
+  if (what === 'check') await expoCheck();
+  else if (what === 'fix') await expoFix();
+}
+
+/** Code checks: lint, types and unit tests; the API's e2e tests against the local database; both. */
+async function verify(arg) {
+  const what = await pick(
+    'Verificar el código',
+    [
+      ['quick', 'Lint, tipos y pruebas (pnpm check)'],
+      ['e2e', 'Pruebas e2e de la API (usa la base local)'],
+      ['all', 'Las dos'],
+    ],
+    arg,
+  );
+  if (what === 'quick' || what === 'all') await check();
+  if (what === 'e2e' || what === 'all') await e2e();
+}
+
+/** The state of everything once, and optionally live (the old "monitor"). */
+async function statusAndWatch(arg) {
+  await status();
+  if (arg === 'live') return monitor();
+  if (arg) return;
+  const answer = (await ask(dim('\n¿Seguir en vivo (RAM, Docker, API)? [s/N]: '))).trim();
+  if (/^s/i.test(answer)) await monitor();
+}
+
 // --- Menu -----------------------------------------------------------------------------------
 
 // Lines are queued as they arrive, so answers typed (or piped) ahead of time are not lost. When
@@ -1204,29 +1397,19 @@ const WEB_PORTS = [
   [4000, 'API'],
 ];
 
-// [key, label, action] or a section title (string).
+// [key, label, action, hidden?] or a section title (string). Hidden entries are the old, narrower
+// options: they are not listed, but `pnpm menu <key>` and scripts that used them keep working.
 const OPTIONS = [
   'Empezar',
   ['start', 'Empezar (todo en uno): preparar, cargar ejemplos y abrir la web', start],
   ['setup', 'Preparar todo (dependencias, .env, base de datos)', setup],
   ['update', 'Actualizar (traer cambios, instalar y migrar)', update],
   'Arrancar',
-  ['dev', 'API y web: elegir modalidad local, LAN o móvil', startDevelopment],
+  ['dev', 'API y web (solo este PC o también tu red local)', startDevelopment],
   [
-    'passenger',
-    'App de pasajeros en el teléfono (Expo Go, misma WiFi; abre la API a tu red)',
-    phone('passenger'),
-  ],
-  [
-    'transport',
-    'App de transportistas en el teléfono (Expo Go, misma WiFi; abre la API a tu red)',
-    phone('transport'),
-  ],
-  ['passenger-tunnel', 'App de pasajeros (Metro por túnel + API por Wi-Fi)', tunnel('passenger')],
-  [
-    'transport-tunnel',
-    'App de transportistas (Metro por túnel + API por Wi-Fi)',
-    tunnel('transport'),
+    'phone',
+    'Una app en el teléfono (pasajeros o transportistas; por Wi-Fi o por túnel)',
+    () => phoneApp(),
   ],
   [
     'all',
@@ -1240,56 +1423,87 @@ const OPTIONS = [
       ),
   ],
   'Datos',
-  [
-    'seed',
-    'Cargar datos de ejemplo (empresas, personal, rutas, boletos, ventas, taxis, paquetes)',
-    seed,
-  ],
-  ['demo', 'Datos de ejemplo frescos (borra lo local y los vuelve a cargar)', freshDemo],
-  ['accounts', 'Ver las cuentas de ejemplo y su contraseña', accounts],
+  ['data', 'Datos de ejemplo (cargar, empezar de cero o ver las cuentas)', () => sampleData()],
   ['admin', 'Hacer administradora una cuenta', () => admin()],
+  ['backup', 'Copia de seguridad de la base de datos (backups/, verificada)', backup],
+  ['restore', 'Restaurar una copia de seguridad (reemplaza los datos locales)', () => restore()],
   ['stop', 'Detener la base de datos (se conservan los datos)', stop],
   ['reset', 'Borrar los datos locales y empezar de cero', reset],
-  'Apps en el teléfono',
+  'Apps y revisión',
+  ['build', 'Compilar una app para Android (nube de Expo o este PC)', () => buildApp()],
+  ['expo', 'Versiones de Expo de las apps (revisar o alinear)', () => expoVersions()],
+  ['verify', 'Verificar el código (pnpm check y/o pruebas e2e)', () => verify()],
   [
-    'build-passenger',
-    'Compilar la app de pasajeros para Android (APK de prueba, EAS)',
-    () => easBuild('passenger'),
+    'status',
+    'Ver el estado (Node, Docker, base de datos, servidores; opcional en vivo)',
+    () => statusAndWatch(),
   ],
-  [
-    'build-transport',
-    'Compilar la app de transportistas para Android (APK de prueba, EAS)',
-    () => easBuild('transport'),
-  ],
-  ['expo-check', 'Revisar las versiones de Expo de las apps', expoCheck],
-  'Revisar y reparar',
-  ['status', 'Ver el estado (Node, Docker, base de datos, servidores)', status],
-  ['monitor', 'Métricas en tiempo real (API, puertos, RAM y Docker)', monitor],
-  [
-    'native-passenger',
-    'Reconstruir cliente nativo Android de pasajeros (ExpoCrypto)',
-    () => nativeBuild('passenger'),
-  ],
-  [
-    'native-transport',
-    'Reconstruir cliente nativo Android de transportistas (ExpoCrypto)',
-    () => nativeBuild('transport'),
-  ],
-  ['expo-fix', 'Alinear dependencias de Expo en ambas apps (expo install --fix)', expoFix],
-  ['check', 'Verificar el código (pnpm check)', check],
-  ['e2e', 'Pruebas e2e de la API', e2e],
+  ['open', 'Abrir en el navegador (web, admin o documentación de la API)', () => open()],
   ['repair', 'Reparar (borrar cachés y reinstalar)', repair],
+  // --- Old keys, same work, not listed ---
+  ['passenger', '', phone('passenger'), true],
+  ['transport', '', phone('transport'), true],
+  ['passenger-tunnel', '', tunnel('passenger'), true],
+  ['transport-tunnel', '', tunnel('transport'), true],
+  ['seed', '', seed, true],
+  ['demo', '', freshDemo, true],
+  ['accounts', '', accounts, true],
+  ['build-passenger', '', () => easBuild('passenger'), true],
+  ['build-transport', '', () => easBuild('transport'), true],
+  ['native-passenger', '', () => nativeBuild('passenger'), true],
+  ['native-transport', '', () => nativeBuild('transport'), true],
+  ['expo-check', '', expoCheck, true],
+  ['expo-fix', '', expoFix, true],
+  ['check', '', check, true],
+  ['e2e', '', e2e, true],
+  ['monitor', '', monitor, true],
 ];
 const ACTIONS = OPTIONS.filter((o) => typeof o !== 'string');
+/** What the menu lists (numbered); the rest answer to their key only. */
+const LISTED = ACTIONS.filter((o) => !o[3]);
+
+/** Options that take arguments when run without the menu (`menu admin correo@…`, `menu phone passenger wifi`). */
+const WITH_ARGUMENT = {
+  admin,
+  restore,
+  open,
+  phone: phoneApp,
+  data: sampleData,
+  build: buildApp,
+  expo: expoVersions,
+  verify,
+  status: statusAndWatch,
+};
+
+/** The option keys closest to a mistyped one (shared prefix or a one-letter slip). */
+function suggest(name) {
+  const keys = ACTIONS.map(([key]) => key);
+  const close = (a, b) => {
+    if (a.startsWith(b) || b.startsWith(a) || a.includes(b)) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let diff = 0;
+    for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) diff++;
+    return diff <= 1;
+  };
+  return keys.filter((key) => close(key, name.toLowerCase())).slice(0, 3);
+}
 
 async function runOption(name, extra) {
   const option = ACTIONS.find(([key]) => key === name);
   if (!option) {
-    fail(`Opción desconocida: ${name}. Opciones: ${ACTIONS.map(([key]) => key).join(', ')}`);
+    const near = suggest(name);
+    fail(
+      `Opción desconocida: ${name}.${near.length ? ` ¿Quisiste decir: ${near.join(', ')}?` : ''}`,
+    );
+    console.log(dim('  "list" muestra todas las opciones.'));
     return false;
   }
+  const started = Date.now();
   try {
-    await (name === 'admin' && extra ? admin(extra) : option[2]());
+    const withArgument = WITH_ARGUMENT[name];
+    await (withArgument && extra ? withArgument(extra) : option[2]());
+    const seconds = Math.round((Date.now() - started) / 1000);
+    if (seconds >= 5) console.log(dim(`  (${seconds} s)`));
     return true;
   } catch (error) {
     fail(error.message);
@@ -1298,29 +1512,81 @@ async function runOption(name, extra) {
   }
 }
 
+/** The options as a numbered list; `only` keeps the ones whose key or text contain a word. */
+function printOptions(only) {
+  let n = 0;
+  let pendingTitle = null;
+  for (const option of OPTIONS) {
+    if (typeof option === 'string') {
+      pendingTitle = option;
+      continue;
+    }
+    if (option[3]) continue;
+    n++;
+    if (only && !`${option[0]} ${option[1]}`.toLowerCase().includes(only)) continue;
+    if (pendingTitle) console.log(bold(`  ${pendingTitle}`));
+    pendingTitle = null;
+    console.log(`  ${String(n).padStart(2)}. ${option[1]} ${dim(`[${option[0]}]`)}`);
+  }
+}
+
+/** One line with what is running right now (a few local checks, under two seconds). */
+async function statusLine() {
+  const [api, web, db, passenger, transport] = await Promise.all([
+    apiUp(),
+    portFree(3000).then((free) => !free),
+    portFree(Number(process.env.POSTGRES_PORT) || 5432).then((free) => !free),
+    portFree(8081).then((free) => !free),
+    portFree(8082).then((free) => !free),
+  ]);
+  const dot = (on, name) => `${on ? green('●') : dim('○')} ${name}`;
+  return [
+    dot(db, 'base'),
+    dot(api, 'API'),
+    dot(web, 'web'),
+    dot(passenger, 'pasajeros'),
+    dot(transport, 'transporte'),
+  ].join('  ');
+}
+
 async function menu() {
   for (;;) {
     console.log(`\n${bold('VTP · menú local')} ${dim(`(${ROOT})`)}`);
-    let n = 0;
-    for (const option of OPTIONS) {
-      if (typeof option === 'string') console.log(dim(`  ${option}`));
-      else console.log(`  ${String(++n).padStart(2)}. ${option[1]}`);
-    }
+    console.log(`  ${await statusLine()}`);
+    printOptions();
     console.log('   0. Salir');
+    console.log(dim('  Escribe un número, el nombre entre [corchetes] o una palabra para buscar.'));
     const answer = (await ask('\nElige una opción: ')).trim();
     if (answer === '0' || answer.toLowerCase() === 'q') break;
-    const option = ACTIONS[Number(answer) - 1] ?? ACTIONS.find(([key]) => key === answer);
+    if (!answer) continue;
+    const [word, ...rest] = answer.split(/\s+/);
+    let option = LISTED[Number(word) - 1] ?? ACTIONS.find(([key]) => key === word.toLowerCase());
     if (!option) {
-      warn('Opción no válida.');
-      continue;
+      // Not a number or a key: search the texts, and run the option when only one matches.
+      const found = LISTED.filter(([key, label]) =>
+        `${key} ${label}`.toLowerCase().includes(answer.toLowerCase()),
+      );
+      if (found.length === 1) option = found[0];
+      else if (found.length > 1) {
+        console.log(dim(`\n  Opciones con «${answer}»:`));
+        printOptions(answer.toLowerCase());
+        continue;
+      } else {
+        warn('Opción no válida.');
+        continue;
+      }
     }
-    await runOption(option[0]);
+    await runOption(option[0], rest.join(' ') || undefined);
   }
   releaseInput();
 }
 
 const [command, extra] = process.argv.slice(2);
-if (command) {
+if (command === 'list' || command === '--help' || command === '-h' || command === 'help') {
+  console.log(`${bold('VTP · opciones')} (uso: node infrastructure/scripts/menu.mjs <opción>)`);
+  printOptions();
+  process.exit(0);
+} else if (command) {
   const done = await runOption(command, extra);
   releaseInput();
   process.exit(done ? 0 : 1);

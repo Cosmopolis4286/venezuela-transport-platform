@@ -25,6 +25,7 @@ import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { StretchRideForm } from '@/components/stretch-ride-form';
 import { PendingFeesBanner } from '@/components/pending-fees';
 import { TerminalAvailabilityNote } from '@/components/terminal-availability';
+import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { isOpenRide, ridePlace } from '@/lib/taxi';
 import { useOlder } from '@/lib/use-older';
@@ -51,7 +52,7 @@ export default function RequestTaxiScreen() {
   }));
   const terminals = useApi<TaxiTerminal[]>('/taxi/terminals', { auth: false });
   const rides = useApi<TaxiRide[]>('/me/taxi-rides');
-  useRefreshOnFocus(rides.reload);
+  useRefreshOnFocus(rides.reload, 0);
   const history = useOlder<TaxiRide>('/me/taxi-rides', rides.data, 20, (r) => r.requestedAt);
   const [terminalId, setTerminalId] = useState<string | null>(null);
   const [direction, setDirection] = useState<TaxiDirection>('from_terminal');
@@ -119,7 +120,11 @@ export default function RequestTaxiScreen() {
       ) : (
         <>
           <Subheading>{t.taxi.terminal}</Subheading>
-          {terminals.error ? <Banner tone="error">{terminals.error.userMessage}</Banner> : null}
+          {terminals.error ? (
+            <LoadError loading={terminals.loading} onRetry={terminals.reload}>
+              {terminals.error.userMessage}
+            </LoadError>
+          ) : null}
           {terminals.loading && !terminals.data ? <ActivityIndicator color={colors.text} /> : null}
           {terminals.data?.length === 0 ? <Body muted>{t.taxi.noneYet}</Body> : null}
           {terminals.data?.map((terminal) => {
@@ -183,6 +188,7 @@ export default function RequestTaxiScreen() {
               hint={t.taxi.phoneHint}
               placeholder="0414-1234567"
               keyboardType="phone-pad"
+              autoComplete="tel"
               value={phone}
               onChangeText={setPhone}
             />

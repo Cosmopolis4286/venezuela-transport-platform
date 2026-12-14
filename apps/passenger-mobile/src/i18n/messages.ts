@@ -4,6 +4,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Every text of the passenger app. Spanish is the source; the others must match its keys. */
 const es = {
+  common: {
+    retry: 'Intentar de nuevo',
+  },
   ticketLock: {
     title: 'Proteger mis boletos',
     on: 'Para ver el QR y el PIN de tus boletos, la app pide tu huella, tu cara o el PIN del teléfono.',
@@ -160,6 +163,9 @@ const es = {
     checkNames: 'Revisa los nombres y números de documento.',
     contactPhone: 'Teléfono o WhatsApp (opcional)',
     contactHint: 'Solo para avisarte si hay algún problema con tu viaje.',
+    savedHeading: 'Viajaste con:',
+    useSaved: (name: string) => `Usar a ${name}`,
+    forgetSaved: 'Olvidar estos datos de este teléfono',
     pickupTitle: '¿Dónde te recogemos?',
     pickupStop: (stop: string) => `En la parada: ${stop}`,
     pickupDoor: (extra: string) => `En mi puerta (+${extra} por pasajero)`,
@@ -354,8 +360,11 @@ const es = {
   },
   bookings: {
     none: 'Aún no tienes reservas.',
+    searchTrip: 'Buscar un viaje',
     older: 'Ver viajes anteriores',
     a11y: (code: string) => `Reserva ${code}`,
+    holdLeft: (clock: string) => `Te quedan ${clock} para pagar.`,
+    repeat: (from: string, to: string) => `Repetir este viaje (${from} → ${to})`,
   },
   saved: {
     title: 'Boletos guardados',
@@ -500,6 +509,9 @@ const es = {
 export type Messages = typeof es;
 
 const en: Messages = {
+  common: {
+    retry: 'Try again',
+  },
   ticketLock: {
     title: 'Protect my tickets',
     on: 'To see your tickets’ QR and PIN, the app asks for your fingerprint, face or phone PIN.',
@@ -655,6 +667,9 @@ const en: Messages = {
     checkNames: 'Check the names and ID numbers.',
     contactPhone: 'Phone or WhatsApp (optional)',
     contactHint: 'Only to reach you if there is a problem with your trip.',
+    savedHeading: 'You travelled with:',
+    useSaved: (name) => `Use ${name}`,
+    forgetSaved: 'Forget this data on this phone',
     pickupTitle: 'Where do we pick you up?',
     pickupStop: (stop) => `At the stop: ${stop}`,
     pickupDoor: (extra) => `At my door (+${extra} per passenger)`,
@@ -835,8 +850,11 @@ const en: Messages = {
   },
   bookings: {
     none: 'You have no bookings yet.',
+    searchTrip: 'Find a trip',
     older: 'Show earlier trips',
     a11y: (code) => `Booking ${code}`,
+    holdLeft: (clock) => `${clock} left to pay.`,
+    repeat: (from, to) => `Book this trip again (${from} → ${to})`,
   },
   saved: {
     title: 'Saved tickets',
@@ -978,6 +996,9 @@ const en: Messages = {
 };
 
 const ptBR: Messages = {
+  common: {
+    retry: 'Tentar de novo',
+  },
   ticketLock: {
     title: 'Proteger meus bilhetes',
     on: 'Para ver o QR e o PIN dos seus bilhetes, o app pede sua digital, seu rosto ou o PIN do telefone.',
@@ -1136,6 +1157,9 @@ const ptBR: Messages = {
     checkNames: 'Confira os nomes e os números dos documentos.',
     contactPhone: 'Telefone ou WhatsApp (opcional)',
     contactHint: 'Só para avisar você se houver algum problema com sua viagem.',
+    savedHeading: 'Você viajou com:',
+    useSaved: (name) => `Usar ${name}`,
+    forgetSaved: 'Esquecer esses dados neste telefone',
     pickupTitle: 'Onde buscamos você?',
     pickupStop: (stop) => `Na parada: ${stop}`,
     pickupDoor: (extra) => `Na minha porta (+${extra} por passageiro)`,
@@ -1320,8 +1344,11 @@ const ptBR: Messages = {
   },
   bookings: {
     none: 'Você ainda não tem reservas.',
+    searchTrip: 'Buscar uma viagem',
     older: 'Ver viagens anteriores',
     a11y: (code) => `Reserva ${code}`,
+    holdLeft: (clock) => `Faltam ${clock} para pagar.`,
+    repeat: (from, to) => `Repetir esta viagem (${from} → ${to})`,
   },
   saved: {
     title: 'Bilhetes salvos',

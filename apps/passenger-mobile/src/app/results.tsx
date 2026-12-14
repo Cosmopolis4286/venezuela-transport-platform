@@ -25,6 +25,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, Text } from 'react-native';
 import { useRateText } from '@/components/price-breakdown';
+import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { useSearch } from '@/lib/search-context';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -68,11 +69,11 @@ export default function Results() {
         subtitle={`${longDate(date, locale)} · ${t.results.venezuelanTime}`}
       />
       {departures.error ? (
-        <Banner tone="error">
+        <LoadError loading={departures.loading} onRetry={departures.reload}>
           {departures.error.code === 'VALIDATION_FAILED'
             ? t.results.dateRange
             : departures.error.userMessage}
-        </Banner>
+        </LoadError>
       ) : null}
       {departures.loading && !departures.data ? <ActivityIndicator color={colors.text} /> : null}
       {present.length > 1 ? (
