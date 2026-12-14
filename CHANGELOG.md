@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- Web y apps vuelven a la paleta de VenRuta (azul, navy, teal), fuente Inter, fotos en la portada y el acceso, y sección «Ayuda y contacto» editable desde la administración; reemplaza los colores de ADR-118 (ADR-121). Imágenes y textos del acceso y de la portada se editan en /admin/site.
 - **Nombre y logo de la marca editables desde la administración** (ADR-120): en `/admin/site` el administrador cambia el nombre, el lema y sube el logo (JPG o PNG); la web los muestra en el menú, el pie, el acceso, los paneles y el título de la pestaña. Sin datos se usa «VTP». Falta llevarlo a las apps, los correos y los textos largos. También arregla la entrada «Turismo» del menú, que mostraba la clave en crudo.
 - Barra lateral rediseñada en el portal de organización y en la administración: grupos con título, submenús desplegables según el rol y los permisos, tarjeta de contexto (organización/rol), iconos, modo contraído a iconos que se recuerda en el navegador y cajón móvil con la misma navegación (ADR-120).
 - **Colores de la marca en la web y las dos apps**: azul de marca, azul marino, azul cielo y naranja de acento en lugar del azul de VenRuta y el verde azulado; una sola paleta, con contraste medido (ver `docs/development/diseno-venruta.md`). Solo cambian colores; ninguna pantalla se mueve.

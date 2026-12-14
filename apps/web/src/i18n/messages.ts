@@ -148,6 +148,12 @@ const es = {
     ],
     ctaTitle: '¿Tienes una empresa de transporte o una línea?',
     ctaIntro: 'Publica tus rutas y empieza a recibir reservas.',
+    helpTitle: '¿Necesitas ayuda?',
+    helpIntro:
+      'Nuestro equipo de soporte está disponible para ayudarte con tu reserva o cualquier consulta.',
+    helpEmail: 'Correo electrónico',
+    helpPhone: 'Teléfono',
+    helpImageAlt: 'Paisaje montañoso de Venezuela',
   },
   footer: {
     about:
@@ -461,6 +467,11 @@ const en: Messages = {
     ],
     ctaTitle: 'Do you run a transport company or a line?',
     ctaIntro: 'Publish your routes and start receiving bookings.',
+    helpTitle: 'Need help?',
+    helpIntro: 'Our support team is available to help with your booking or any question.',
+    helpEmail: 'Email',
+    helpPhone: 'Phone',
+    helpImageAlt: 'Mountain landscape in Venezuela',
   },
   footer: {
     about: 'Platform to search and book bus, shared-car, taxi and motorcycle trips in Venezuela.',
@@ -764,6 +775,12 @@ const ptBR: Messages = {
     ],
     ctaTitle: 'Você tem uma empresa de transporte ou uma linha?',
     ctaIntro: 'Publique suas rotas e comece a receber reservas.',
+    helpTitle: 'Precisa de ajuda?',
+    helpIntro:
+      'Nossa equipe de suporte está disponível para ajudar com sua reserva ou qualquer dúvida.',
+    helpEmail: 'E-mail',
+    helpPhone: 'Telefone',
+    helpImageAlt: 'Paisagem montanhosa da Venezuela',
   },
   footer: {
     about:

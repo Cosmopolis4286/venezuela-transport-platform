@@ -1,9 +1,10 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/inter';
 
 @custom-variant dark (&:is(.dark *));
 
-/* Brand palette (Orivana): navy blue, sky blue and orange on a cool light background (same palette as the mobile apps). */
+/* VenRuta design: navy / teal / blue on a cool light background (same palette as the mobile apps). */
 :root {
   --radius: 0.625rem;
   --background: hsl(210 40% 98%);
@@ -12,22 +13,22 @@
   --card-foreground: hsl(222 47% 11%);
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(222 47% 11%);
-  /* Brand blue #0E308E. */
-  --primary: hsl(224 82% 31%);
+  /* Primary blue #2563EB. */
+  --primary: hsl(217 91% 60%);
   --primary-foreground: hsl(0 0% 100%);
-  /* Navy #0A2260. */
-  --secondary: hsl(223 82% 21%);
+  /* Navy. */
+  --secondary: hsl(222 47% 16%);
   --secondary-foreground: hsl(0 0% 100%);
   --muted: hsl(210 40% 96%);
   --muted-foreground: hsl(215 16% 44%);
-  /* Hover surfaces; the brand sky blue is `teal` (token name kept) / `bg-teal` (see the accent button). */
+  /* Hover surfaces; the brand teal is `teal` / `bg-teal` (see the accent button). */
   --accent: hsl(210 40% 96%);
   --accent-foreground: hsl(222 47% 11%);
   --destructive: hsl(0 72% 41%);
   --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(214 32% 91%);
   --input: hsl(214 32% 91%);
-  --ring: hsl(224 82% 31%);
+  --ring: hsl(217 91% 60%);
 }
 
 .dark {
@@ -37,9 +38,8 @@
   --card-foreground: hsl(210 40% 98%);
   --popover: hsl(222 47% 14%);
   --popover-foreground: hsl(210 40% 98%);
-  /* Light sky blue #4DA3E6 with dark text (6,5:1). */
-  --primary: hsl(208 74% 61%);
-  --primary-foreground: hsl(224 82% 12%);
+  --primary: hsl(217 91% 60%);
+  --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(217 33% 18%);
   --secondary-foreground: hsl(210 40% 98%);
   --muted: hsl(217 33% 18%);
@@ -50,10 +50,11 @@
   --destructive-foreground: hsl(210 40% 98%);
   --border: hsl(217 33% 20%);
   --input: hsl(217 33% 20%);
-  --ring: hsl(208 74% 61%);
+  --ring: hsl(217 91% 60%);
 }
 
 @theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -79,34 +80,28 @@
   --color-ring: var(--ring);
 
   /* Brand scales. */
-  --color-navy: #0a2260;
-  --color-navy-50: #e6eaf5;
-  --color-navy-100: #c2cbe6;
-  --color-navy-200: #8b9bcc;
-  --color-navy-300: #5a70b0;
-  --color-navy-400: #34509a;
-  --color-navy-500: #0a2260;
-  --color-navy-600: #081c52;
-  --color-navy-700: #061644;
-  --color-navy-800: #051136;
-  --color-navy-900: #030b22;
-  --color-teal: #0271ad;
-  --color-teal-50: #e5f4fb;
-  --color-teal-100: #bfe3f5;
-  --color-teal-200: #86c9ec;
-  --color-teal-300: #4aaee1;
-  --color-teal-400: #1c98d6;
-  --color-teal-500: #0271ad;
-  --color-teal-600: #015f93;
-  --color-teal-700: #014a73;
-  --color-teal-800: #013654;
-  --color-teal-900: #01202f;
-  /* Orange accent #F36E04: marks and highlights, never text on white (3:1). */
-  --color-orange: #f36e04;
-  --color-orange-50: #fff1e6;
-  --color-orange-100: #ffd9bd;
-  --color-orange-500: #f36e04;
-  --color-orange-700: #b84f00;
+  --color-navy: #14213d;
+  --color-navy-50: #e8eaf0;
+  --color-navy-100: #c5c9d9;
+  --color-navy-200: #939bba;
+  --color-navy-300: #626e9b;
+  --color-navy-400: #475482;
+  --color-navy-500: #14213d;
+  --color-navy-600: #111c33;
+  --color-navy-700: #0e1728;
+  --color-navy-800: #0a1120;
+  --color-navy-900: #070c16;
+  --color-teal: #0f766e;
+  --color-teal-50: #e6f4f3;
+  --color-teal-100: #c0e3e0;
+  --color-teal-200: #8ad0cb;
+  --color-teal-300: #54bdb6;
+  --color-teal-400: #2aaa9f;
+  --color-teal-500: #0f766e;
+  --color-teal-600: #0c5f59;
+  --color-teal-700: #094843;
+  --color-teal-800: #06312d;
+  --color-teal-900: #031b18;
   --color-success: #15803d;
   --color-warning: #b45309;
 

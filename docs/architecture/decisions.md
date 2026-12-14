@@ -2375,3 +2375,13 @@ un navegador real.
 **Decisión.** Una tabla de una sola fila, `site_brand` (nombre, lema, clave del logo en `FileStorage`). Sin fila rige `DEFAULT_BRAND` (`VTP`), así que la web sigue funcionando sin datos ni API. `GET /site` (público) trae `brand` junto al menú; `PUT /admin/site/brand` guarda nombre y lema y `PUT|DELETE /admin/site/brand/logo` sube o quita el logo, todo con `site.manage` (solo `admin`), auditoría (`site.brand_*`) e historial (`site_content`). El logo es JPG o PNG detectado por contenido (no SVG, que puede llevar scripts); su dirección lleva una marca de versión (`?v=`) para que ningún navegador guarde uno viejo. El navegador no habla con la API: la web sirve el archivo en `/marca/logo`. `BrandLogo`, el pie, el acceso, los tres paneles (administración, portal general y de organización) y los títulos de pestaña toman el nombre de ahí.
 
 **Consecuencias.** Una migración (`0093`). Quedan con «VTP» fijo, para una etapa siguiente: los textos largos de las páginas públicas y del diccionario de la web (cambiarlos obliga a mover los textos a una función que lea la marca sin volver dinámicas las páginas estáticas), los diccionarios de las apps y su ícono (requieren nueva compilación), los correos, el WhatsApp, los documentos legales (los revisa un abogado) y los códigos de reserva `VTP-XXXXXX`, que son identificadores y no se renombran.
+
+## ADR-121 — VTP vuelve a la paleta y el diseño exactos de VenRuta
+
+**Estado:** aceptada. Reemplaza la paleta de ADR-118.
+
+**Contexto.** Se pidió que VTP use la misma paleta, fuente, botones e imágenes que VenRuta (repositorio `rutaven`), con páginas idénticas.
+
+**Decisión.** Web y apps recuperan los colores de VenRuta (azul `hsl(217 91% 60%)`, navy `#14213D`, teal `#0F766E`; en las apps botones teal), la fuente Inter (`@fontsource-variable/inter`, sin pedir nada a Google) y el botón `accent` es teal. La portada y el acceso llevan las fotos de VenRuta (Pexels) y la portada suma «Ayuda y contacto» (módulo `help`). Las imágenes de portada y de ayuda se cambian desde `/admin/site` (campo `image`, solo `https`); sin valor se usan las de VenRuta.
+
+**Consecuencias.** Sin migración: los módulos nuevos vienen activos por defecto. El azul exacto de VenRuta da 3,6:1 con texto blanco (no pasa AA para texto pequeño); se aceptó a pedido para que sea idéntico. Las fotos se cargan desde Pexels: si se quiere independencia, subirlas a un almacenamiento propio y pegar la URL en el admin.
