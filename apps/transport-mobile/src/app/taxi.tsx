@@ -7,6 +7,7 @@ import {
   Field,
   Heading,
   Hero,
+  Notice,
   Screen,
   Segmented,
   sendSosWithRetry,
@@ -106,7 +107,7 @@ export default function TaxiScreen() {
       refreshControl={<RefreshControl refreshing={board.loading} onRefresh={() => void reload()} />}
     >
       {board.error ? <Banner tone="error">{board.error.userMessage}</Banner> : null}
-      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      <Notice message={message} />
       {data?.suspension ? (
         // Suspended for low ratings (ADR-044): no lines to drive for until the team reviews it.
         <Banner tone="error">

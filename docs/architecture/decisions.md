@@ -2277,4 +2277,3 @@ texto por ahora.
 
 **Consecuencias.** Nada que migrar. Las tarjetas de «Salidas del día» parten el nombre de la ruta en
 sus dos extremos (`routeEnds`), porque el tablero de despacho no trae las paradas.
-

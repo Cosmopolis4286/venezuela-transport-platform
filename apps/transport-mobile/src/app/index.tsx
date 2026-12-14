@@ -17,21 +17,22 @@ import {
   Body,
   Button,
   Card,
+  DeleteAccount,
+  formatDate,
   Hero,
+  Notice,
   OptionCard,
   Row,
   Screen,
+  statusTone,
   Subheading,
   SupportButton,
   TelegramConnect,
-  formatDate,
-  statusTone,
+  TermsPrompt,
   useApi,
   useAuth,
   useCurrentUser,
   userMessage,
-  DeleteAccount,
-  TermsPrompt,
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -156,7 +157,7 @@ export default function Home() {
         .map((m) => (
           <KeepTicketsOffline key={m.organization.id} organizationId={m.organization.id} />
         ))}
-      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      <Notice message={message} />
 
       {invitations.data?.length ? (
         <>
