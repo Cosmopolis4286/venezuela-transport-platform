@@ -2394,13 +2394,21 @@ un navegador real.
 
 **Consecuencias.** Sin cambios en la API ni en la base de datos. La campana cuenta lo mismo que el resumen, sin reembolsos ni incidencias (otra etapa). Verificado con capturas de la administración (escritorio y teléfono) contra una API simulada; el portal de organización y el portal general comparten el componente pero no se vieron en pantalla.
 
-## ADR-124 — Pie de página: completo en la web pública, de una línea en los paneles
+## ADR-127 — Pie de una línea en los paneles y encabezado público sin desborde
 
-**Contexto.** La raíz de `(site)` dibujaba el pie grande de la web pública debajo de la administración, del portal y de la pantalla de acceso, donde estorba (en el teléfono quedaba un bloque azul largo bajo cada tabla). El pie público tenía cinco columnas con el soporte mezclado entre los enlaces legales, y el encabezado se salía del ancho en pantallas de 1280 px.
+**Contexto.** La raíz de `(site)` dibujaba el pie grande de la web pública debajo de la administración, del portal y de la pantalla de acceso, donde estorba (en el teléfono quedaba un bloque largo bajo cada tabla). Además el encabezado público se salía del ancho a 1280 px.
 
-**Decisión.** El pie grande queda solo en `[lang]` (web pública) y se reorganiza: marca y texto, el botón «Descargar la app», el botón de WhatsApp de soporte (si hay número) y el selector de idioma a la vista, y tres columnas cortas (Plataforma, Transportistas, Legal). La administración, el portal y el acceso usan `PanelFooter`, una línea con la marca, términos, privacidad y el sitio público. El encabezado público oculta el enlace «Portal de operadores» y los íconos del menú por debajo de 1536 px (queda «Soy transportista», que lleva al mismo lugar) y no parte las etiquetas en dos líneas. «Legal y soporte» pasa a «Legal».
+**Decisión.** El pie grande queda solo en `[lang]` (web pública), con el diseño y los textos editables de ADR-125; esta etapa no lo toca. La administración, el portal y el acceso usan `PanelFooter`, una línea con la marca, términos, privacidad y el sitio público. El encabezado público oculta el enlace «Portal de operadores» y los íconos del menú por debajo de 1536 px (queda «Soy transportista», que lleva al mismo lugar) y no parte las etiquetas en dos líneas.
 
-**Consecuencias.** Solo cambia la presentación; sin cambios de API ni de datos. Verificado con capturas del sitio público (escritorio y teléfono) y del acceso contra una API simulada; el botón de WhatsApp no se vio porque la API simulada no tiene número; los pies de la administración y del portal no se vieron en pantalla.
+**Consecuencias.** Solo cambia la presentación; sin cambios de API ni de datos. Un primer rediseño del pie público de esta etapa se descartó a favor del de ADR-125. Verificado con `pnpm check` y `pnpm build`; el pie de una línea se vio en el acceso con una API simulada, no en la administración ni en el portal.
+
+## ADR-126 — El resumen de administración es una bandeja de trabajo; el portal del transportista abre con accesos rápidos
+
+**Contexto.** El resumen (`/admin`) era una lista larga de colas, cada una con su tarjeta aunque estuviera vacía, y sin forma de saltar a una. El portal de un transportista abría con cifras y las acciones de cada día quedaban escondidas en el menú.
+
+**Decisión.** `/admin` pasa a llamarse «Por decidir»: arriba, cuántos asuntos esperan y una tarjeta por cola (solicitudes KYC, renovaciones, fotos, organizaciones y, con `finance.manage`, reembolsos), ordenadas de más a menos pendientes; cada tarjeta lleva a su cola (ancla en la misma página, o a `/admin/refunds`). Las colas vacías ya no dibujan tarjeta y, si todo está al día, se muestra un solo aviso. Cada persona ve solo las colas que su rol puede abrir. En el portal de una empresa de transporte se suma una franja de acciones frecuentes (despachar, viajes y reservas, crear ruta, problemas, pagos, reportes) que muestra solo lo que el permiso del rol permite; la primera es el botón principal.
+
+**Consecuencias.** Sin cambios en la API ni en la base de datos: se leen las mismas listas. Los reembolsos se suman al conteo de quien tiene finanzas. Quedan para otra etapa: incidencias (SOS) en la bandeja, filtros de fecha guardados para finanzas y el panel lateral de reserva para soporte. Verificado con `pnpm check` y `pnpm build`; no se vio en un navegador.
 
 ## ADR-123 — Revisión de documentos con vista previa y botones
 
@@ -2419,3 +2427,13 @@ un navegador real.
 **Decisión.** Cinco módulos nuevos en `SITE_MODULES` (`popular`, `featured`, `tourismPreview`, `taxiBand`, `faq`), con sus textos en es/en/pt-BR y editables en `/admin/site`; el orden es el de VenRuta. Destinos, rutas y turismo salen de los datos reales (`/catalog/*`, `/tourism`); la sección que no tiene datos no se dibuja. Las fotos van como direcciones `https` (`httpsImageUrl`): la de cada ciudad y la de cada oferta viven dentro del JSON `content` (campo `image`), sin migración, y se editan en `/admin/destinations` y `/admin/tourism`; sin foto se usan las de VenRuta (ciudades principales) o un degradado.
 
 **Consecuencias.** Las rutas destacadas no muestran precio ni duración (el catálogo público no los trae). Las fotos se cargan de un servidor externo; subirlas a almacenamiento propio queda para después.
+
+## ADR-125 — Pie de página igual al de VenRuta y editable
+
+**Estado:** aceptada.
+
+**Contexto.** El pie de VTP tenía cinco columnas con pocos enlaces y sin datos de contacto; el de VenRuta tiene marca con contacto y cuatro columnas de enlaces.
+
+**Decisión.** `PublicFooter` pasa a seis columnas (marca y contacto, Plataforma, Cuenta, Transportistas, Legal y soporte) con enlaces a las páginas reales de VTP (las de acceso y portal siguen en español). El módulo `footer` de `SITE_MODULES` (página `shared`) guarda la descripción, el correo, el teléfono y la ubicación por idioma, editables en `/admin/site`; vacíos usan el texto de siempre. Sin migración.
+
+**Consecuencias.** Los enlaces de las columnas son fijos (traducidos); solo cambian los textos de contacto. El correo y el teléfono de ejemplo son los de VenRuta hasta que el administrador ponga los reales.

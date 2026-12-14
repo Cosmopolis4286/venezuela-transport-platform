@@ -13,8 +13,11 @@ pull request.
 
 ### Agregado
 
-- **Pies de página** (ADR-124): la web pública tiene un pie más claro (app, WhatsApp y idioma a la vista, tres columnas); la administración, el portal y el acceso llevan un pie de una línea en lugar del pie grande. El encabezado público ya no se sale del ancho a 1280 px.
+- **Pie de una línea en los paneles** (ADR-127): la administración, el portal y el acceso ya no llevan el pie grande de la web pública debajo; y el encabezado público ya no se sale del ancho a 1280 px.
 
+- **Resumen de administración como bandeja de trabajo** (ADR-126): «Por decidir» con una tarjeta por cola ordenada por pendientes, que lleva directo a cada una; las colas vacías no ocupan espacio y quien tiene finanzas ve los reembolsos. El portal de transporte abre con acciones frecuentes según el rol.
+
+- **Pie de página como el de VenRuta** (ADR-125): seis columnas (marca con contacto, Plataforma, Cuenta, Transportistas, Legal y soporte) y año actual; la descripción, el correo, el teléfono y la ubicación se editan en `/admin/site` («Pie de página»). La sección «Ayuda y contacto» usa los mismos iconos que VenRuta.
 - **Portada completa al estilo VenRuta** (ADR-124): destinos populares (con foto), rutas destacadas, turismo, taxi, preguntas frecuentes y «Ayuda y contacto», todo con datos reales de VTP. Cada sección se enciende, ordena y edita (textos, listas, imágenes) en `/admin/site`; las fotos de cada destino y de cada oferta de turismo se ponen en `/admin/destinations` y `/admin/tourism`. Sin migración.
 - **Revisión de solicitudes con vista previa** (ADR-123): botones Aceptar y Rechazar por documento, el motivo se pide solo al rechazar, «Aceptar todos», contador de revisados y la foto del documento al lado (los PDF se abren en otra pestaña).
 - **Barra superior y menú de cuenta de los paneles** (ADR-122): un solo lugar para el usuario (nombre, rol, mi cuenta, salir), camino de navegación, y en la administración un buscador de reservas por código y una campana con lo pendiente. El logo ya no parece tener un aviso.

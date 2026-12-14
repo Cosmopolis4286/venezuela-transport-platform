@@ -26,6 +26,8 @@ aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca d
 
 ## Revisiones (`/admin`)
 
+La pantalla de inicio se llama **Por decidir**: arriba dice cuántos asuntos esperan y muestra una tarjeta por cola (solicitudes, documentos renovados, fotos, organizaciones y, para finanzas, reembolsos), la más cargada primero. Toca una tarjeta para ir a esa cola. Las colas sin pendientes no aparecen. Cada rol ve solo las colas que puede abrir.
+
 - **Organizaciones**: revisa la razón social y el RIF. **Aprobar** las habilita para operar;
   **Rechazar** o **Suspender** exige una nota que el dueño verá.
 - **Solicitudes KYC**: abre cada solicitud, descarga y revisa los documentos (cada descarga queda
@@ -413,4 +415,4 @@ Las páginas Rutas, Destinos, Empresas y Terminales se arman solas con los datos
 
 En **Sitio web → Turismo** (`/admin/tourism`) creas las ofertas de la página de turismo: paquetes, experiencias y establecimientos. Cada una lleva una _dirección_ (por ejemplo `delta-del-orinoco`, que queda en `/turismo/delta-del-orinoco`), ciudad y estado, un precio «desde» en dólares (vacío: «consultar»), la duración y los textos en español (obligatorio), inglés y portugués. Solo se ven las **publicadas**; las **destacadas** salen primero. Quien la abre escribe por WhatsApp con un mensaje ya listo (hace falta el número de soporte configurado). Borrar quita la oferta; para esconderla sin perderla, desmarca «Publicada».
 
-En **Sitio web → Destinos** (`/admin/destinations`) escribes el resumen y la descripción de cada ciudad con terminal; aparecen en la página del destino junto a sus terminales y rutas. Cada ciudad y cada oferta de turismo admite una **foto** (dirección `https`, por idioma; si falta, se usa la de otro idioma o la de VenRuta). La portada tiene ahora destinos populares, rutas destacadas, turismo, taxi y preguntas frecuentes: cada sección se enciende, se ordena y se edita en **Página de inicio y menú**. Los textos y pasos de las páginas de **Taxi** y **Turismo** se cambian en **Página de inicio y menú**, en «Textos de otras páginas».
+En **Sitio web → Destinos** (`/admin/destinations`) escribes el resumen y la descripción de cada ciudad con terminal; aparecen en la página del destino junto a sus terminales y rutas. El **pie de página** de toda la web (descripción, correo, teléfono y ubicación, por idioma) se edita en «Textos de otras páginas» de la misma pantalla. Cada ciudad y cada oferta de turismo admite una **foto** (dirección `https`, por idioma; si falta, se usa la de otro idioma o la de VenRuta). La portada tiene ahora destinos populares, rutas destacadas, turismo, taxi y preguntas frecuentes: cada sección se enciende, se ordena y se edita en **Página de inicio y menú**. Los textos y pasos de las páginas de **Taxi** y **Turismo** se cambian en **Página de inicio y menú**, en «Textos de otras páginas».

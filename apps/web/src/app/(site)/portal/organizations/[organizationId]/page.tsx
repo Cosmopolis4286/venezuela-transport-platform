@@ -111,6 +111,10 @@ async function Organization({
         ) : null}
       </div>
 
+      {runsRoutes(organization.type) ? (
+        <QuickActions base={`/portal/organizations/${organization.id}`} permissions={permissions} />
+      ) : null}
+
       {runsRoutes(organization.type) &&
       (permissions.includes('bookings.view') || permissions.includes('reports.view')) ? (
         <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
@@ -207,6 +211,28 @@ async function Organization({
 }
 
 /** Selfies of the organization's drivers waiting for review (ADR-053). */
+/** The things an operator does every day, one tap away, only those the role may open. */
+function QuickActions({ base, permissions }: { base: string; permissions: readonly string[] }) {
+  const actions = [
+    { permission: 'operations.dispatch', label: 'Despachar viajes', href: `${base}/dispatch` },
+    { permission: 'bookings.view', label: 'Viajes y reservas', href: `${base}/trips` },
+    { permission: 'routes.manage', label: 'Crear ruta', href: `${base}/routes/new` },
+    { permission: 'bookings.view', label: 'Problemas reportados', href: `${base}/problems` },
+    { permission: 'finance.view', label: 'Pagos', href: `${base}/payments` },
+    { permission: 'reports.view', label: 'Reportes', href: `${base}/reports` },
+  ].filter((action) => permissions.includes(action.permission));
+  if (actions.length === 0) return null;
+  return (
+    <nav aria-label="Acciones frecuentes" className="flex flex-wrap gap-2">
+      {actions.map((action, index) => (
+        <Button key={action.href} asChild size="sm" variant={index === 0 ? 'default' : 'outline'}>
+          <Link href={action.href}>{action.label}</Link>
+        </Button>
+      ))}
+    </nav>
+  );
+}
+
 async function DriverPhotos({ organizationId }: { organizationId: string }) {
   const photos = await apiFetch<DriverPhotoForReview[]>(
     `/organizations/${organizationId}/driver-photos`,

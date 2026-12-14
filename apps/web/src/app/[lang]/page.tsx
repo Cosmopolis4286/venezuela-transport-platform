@@ -1,5 +1,5 @@
 import type { SiteModule } from '@vtp/shared-types';
-import { Check, Clock, Mail, Phone, ShieldCheck, Tag } from 'lucide-react';
+import { Check, Clock, ShieldCheck, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import {
@@ -197,13 +197,13 @@ async function Landing() {
               <div className="mt-6 space-y-3 text-sm">
                 {(
                   [
-                    [Mail, l.helpEmail, text(module, 'email', 'soporte@venruta.com')],
-                    [Phone, l.helpPhone, text(module, 'phone', '+58 212-555-0100')],
+                    ['📧', l.helpEmail, text(module, 'email', 'soporte@venruta.com')],
+                    ['📞', l.helpPhone, text(module, 'phone', '+58 212-555-0100')],
                   ] as const
-                ).map(([Icon, label, value]) => (
+                ).map(([icon, label, value]) => (
                   <div key={label} className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-teal">
-                      <Icon className="h-5 w-5" />
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted ">
+                      {icon}
                     </span>
                     <div>
                       <p className="font-medium">{label}</p>

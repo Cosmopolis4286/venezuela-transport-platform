@@ -15,16 +15,7 @@ const FULL_NAMES: Record<Locale, string> = {
  * Links to the same page in each language. Following one also remembers the choice (the proxy
  * stores the language of every `/[lang]` page visited).
  */
-export function LanguageSwitcher({
-  current,
-  label,
-  onDark = false,
-}: {
-  current: Locale;
-  label: string;
-  /** For the navy footer. */
-  onDark?: boolean;
-}) {
+export function LanguageSwitcher({ current, label }: { current: Locale; label: string }) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const rest = pathname.split('/').slice(2).join('/');
@@ -42,12 +33,8 @@ export function LanguageSwitcher({
           className={cn(
             'rounded px-2 py-1',
             locale === current
-              ? onDark
-                ? 'bg-white/15 font-medium text-white'
-                : 'bg-muted font-medium text-foreground'
-              : onDark
-                ? 'text-white/70 hover:text-white hover:underline'
-                : 'text-muted-foreground hover:underline',
+              ? 'bg-muted font-medium text-foreground'
+              : 'text-muted-foreground hover:underline',
           )}
         >
           {SHORT_NAMES[locale]}
