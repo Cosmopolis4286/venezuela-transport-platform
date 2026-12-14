@@ -14,9 +14,11 @@ import {
   type TaxiDispatchBoard,
   type TaxiRequest,
 } from '@vtp/shared-types';
+import { CarTaxiFront, ClipboardList, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
@@ -112,6 +114,30 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
             : 'Los pasajeros piden una moto entre dos paradas de una zona, para ahora o para más tarde. La primera línea que toma la solicitud se queda con el viaje y cobra su tarifa del tramo; el pasajero le paga al conductor.'}
         </p>
       </div>
+
+      {board ? (
+        <PortalStats>
+          <PortalStat
+            icon={ClipboardList}
+            tint="amber"
+            label="Solicitudes abiertas"
+            value={board.requests.length}
+            tone={board.requests.length ? 'warning' : 'default'}
+          />
+          <PortalStat
+            icon={CarTaxiFront}
+            tint="blue"
+            label="Viajes de la línea"
+            value={board.rides.length}
+          />
+          <PortalStat
+            icon={Users}
+            tint="green"
+            label="Conductores en línea"
+            value={`${board.drivers.filter((d) => d.online).length} de ${board.drivers.length}`}
+          />
+        </PortalStats>
+      ) : null}
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">

@@ -10,9 +10,12 @@ import {
   type RouteSummary,
   type TripDriver,
 } from '@vtp/shared-types';
+import { Bus, CircleCheck, TriangleAlert, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
+import { RowTile } from '@/components/portal/list-bits';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { DOCUMENT_ALERT_TEXT, formatDate, tripProgress } from '@/lib/labels';
@@ -91,6 +94,29 @@ async function Dispatch({
           en dos viajes a la vez.
         </p>
       </div>
+      <PortalStats>
+        <PortalStat
+          icon={Bus}
+          tint="blue"
+          label="Salidas del día"
+          value={board.departures.length}
+        />
+        <PortalStat
+          icon={CircleCheck}
+          tint="green"
+          label="Asignadas"
+          value={board.departures.filter((d) => d.vehicle && d.driver).length}
+        />
+        <PortalStat
+          icon={TriangleAlert}
+          tint="amber"
+          label="Sin asignar"
+          value={
+            board.departures.filter((d) => !d.cancellation && (!d.vehicle || !d.driver)).length
+          }
+        />
+        <PortalStat icon={Users} tint="teal" label="Conductores" value={board.drivers.length} />
+      </PortalStats>
       {publishedRoutes.length ? (
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">
@@ -217,9 +243,9 @@ async function Dispatch({
                   <li key={key} className="flex flex-col gap-3 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium tabular-nums">
-                          {clock(departure.departsAt, departure.serviceDate)} →{' '}
-                          {clock(departure.arrivesAt, departure.serviceDate)}
+                        <RowTile>{clock(departure.departsAt, departure.serviceDate)}</RowTile>
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                          llega {clock(departure.arrivesAt, departure.serviceDate)}
                         </span>
                         <span>{departure.route.name}</span>
                         <Badge variant="outline">
