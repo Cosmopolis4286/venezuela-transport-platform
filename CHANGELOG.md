@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Pasajeros: no volver a escribir los datos** (app de pasajeros): al apartar puestos, los nombres y
+  documentos quedan guardados en el teléfono (cifrados, hasta 6 personas) y la próxima vez aparece un botón
+  «Usar a …» por cada una; hay un botón para olvidarlos y se borran al cerrar sesión. Los campos de nombre
+  y teléfono usan el teclado y el autocompletado que corresponden.
+
 - **Rendimiento de la app de pasajeros**: las pantallas que se actualizan solas (pago pendiente, taxi, auto
   en vivo, ruta en vivo, disponibilidad en terminal) dejan de consultar cuando la app queda en segundo
   plano o la pantalla no se ve, y piden una vez al volver (`usePolling`). Al volver a una pantalla no se

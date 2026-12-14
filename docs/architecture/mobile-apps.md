@@ -193,6 +193,13 @@ efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de 
 - Medido el 14 de diciembre de 2026 con `expo export --platform android`: paquete de JavaScript (Hermes)
   de 3,4 MB, 1394 módulos y 26 recursos. No incluye el tamaño del APK.
 
+## Pasajeros guardados (app de pasajeros)
+
+Al apartar puestos con éxito, `saveTravelers` guarda en `saved-travelers.json` (cifrado con `sealText`)
+hasta 6 personas, una por documento. La pantalla «Pasajeros» ofrece «Usar a …» por cada una que aún no
+esté en el formulario y «Olvidar estos datos». Se borran al cerrar sesión a propósito o al entrar otra
+cuenta, junto con los boletos y las rutas recientes. Nunca salen del teléfono.
+
 ### App de pasajeros
 
 - Cinco pantallas consultan cada 5–20 s (pago pendiente, taxi, auto en vivo, ruta en vivo,
