@@ -1,0 +1,85 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Put } from '@nestjs/common';
+import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
+import type { PaymentMethodRule, SetPaymentMethodRuleRequest } from '@vtp/shared-types';
+import { IsBoolean } from 'class-validator';
+import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
+import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
+import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import {
+  CurrentOrganization,
+  RequireOrganizationAccess,
+  type OrganizationAccess,
+} from '../organizations/organization-access.js';
+import { PaymentMethodRulesService } from './method-rules.service.js';
+import { PaymentMethodParamDto } from './payments.dto.js';
+
+class SetRuleDto implements SetPaymentMethodRuleRequest {
+  @ApiProperty()
+  @IsBoolean()
+  enabled!: boolean;
+}
+
+/** Platform administrators allow or block each payment method for everybody (ADR-103). */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('payment-methods.manage')
+@Controller({ path: 'admin/payment-methods', version: '1' })
+export class PlatformMethodRulesController {
+  constructor(private readonly rules: PaymentMethodRulesService) {}
+
+  @Get()
+  list(): Promise<PaymentMethodRule[]> {
+    return this.rules.list(null);
+  }
+
+  @Put(':method')
+  set(
+    @Param() params: PaymentMethodParamDto,
+    @Body() body: SetRuleDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<PaymentMethodRule[]> {
+    return this.rules.set(null, params.method, body.enabled, auth, meta);
+  }
+}
+
+/** …and release or hold back each method for one organization. */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('payment-methods.manage')
+@Controller({ path: 'admin/organizations/:organizationId/payment-methods', version: '1' })
+export class OrganizationMethodRulesAdminController {
+  constructor(private readonly rules: PaymentMethodRulesService) {}
+
+  @Get()
+  list(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+  ): Promise<PaymentMethodRule[]> {
+    return this.rules.list(organizationId);
+  }
+
+  @Put(':method')
+  set(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Param() params: PaymentMethodParamDto,
+    @Body() body: SetRuleDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<PaymentMethodRule[]> {
+    return this.rules.set(organizationId, params.method, body.enabled, auth, meta);
+  }
+}
+
+/** An organization sees which methods it may use (read only: only the platform changes them). */
+@ApiTags('payments')
+@ApiBearerAuth()
+@Controller({ path: 'organizations/:organizationId/payment-methods', version: '1' })
+export class OrganizationMethodRulesController {
+  constructor(private readonly rules: PaymentMethodRulesService) {}
+
+  @Get()
+  @RequireOrganizationAccess('finance.view')
+  list(@CurrentOrganization() access: OrganizationAccess): Promise<PaymentMethodRule[]> {
+    return this.rules.list(access.organization.id);
+  }
+}

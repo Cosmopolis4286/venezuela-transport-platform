@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Métodos de pago permitidos por jerarquía** (ADR-103): el administrador bloquea o permite pago móvil, transferencia,
+  PIX y USDT para todos (Administración → Pagos) o para una empresa (Liquidaciones → la empresa); la empresa ve lo que
+  tiene permitido en Cobros. Un método bloqueado no se ofrece aunque tenga cuenta activa. El efectivo al abordar no se
+  puede apagar en ningún nivel. Nuevo permiso `payment-methods.manage` (solo `admin`) y migración `0086`.
 - **Pasajeros: errores y listas vacías con salida** (app de pasajeros): cuando una pantalla no carga
   (salidas, puestos, reservas, paradas, paquetes, taxi) ahora trae el botón «Intentar de nuevo» en lugar de
   solo el aviso, y «Mis viajes» vacío ofrece «Buscar un viaje».

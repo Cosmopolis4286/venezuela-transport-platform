@@ -73,3 +73,21 @@ export async function rejectPayment(_: FormState, form: FormData): Promise<FormS
   refresh();
   return { success: 'Pago rechazado; avisamos al pasajero.' };
 }
+
+/** Allow or block one payment method: for everybody, or for the organization named in the form. */
+export async function setMethodRule(_: FormState, form: FormData): Promise<FormState> {
+  const method = methodOf(form);
+  const organizationId = form.get('organizationId');
+  const path =
+    typeof organizationId === 'string' && organizationId
+      ? `/admin/organizations/${encodeURIComponent(organizationId)}/payment-methods/${method}`
+      : `/admin/payment-methods/${method}`;
+  const enabled = form.get('enabled') === 'true';
+  try {
+    await apiRequest(path, { method: 'PUT', body: { enabled } });
+  } catch (error) {
+    return failure(error, {});
+  }
+  refresh();
+  return { success: enabled ? 'Método permitido.' : 'Método bloqueado: ya no se ofrece.' };
+}

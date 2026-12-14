@@ -193,6 +193,10 @@ pagadas siguen valiendo. Las paradas sin zona venden como siempre.
 
 ## Pagos (`/admin/payments`, solo administradores)
 
+**Métodos de pago permitidos** (solo el rol administrador): bloquea o permite cada método para todos. Para una sola
+empresa, entra a **Liquidaciones**, abre la empresa y usa «Métodos de pago de esta empresa». Un método bloqueado no se
+ofrece aunque tenga cuenta activa, y no afecta pagos ya iniciados. El efectivo (pagar al abordar) no se puede apagar.
+
 **Cuentas de cobro**: los datos que ven los pasajeros al pagar (pago móvil, transferencia, PIX,
 USDT). Solo se ofrecen los métodos con una cuenta **activa**; desmarca **Activa** para dejar de
 ofrecer uno sin borrar sus datos.
