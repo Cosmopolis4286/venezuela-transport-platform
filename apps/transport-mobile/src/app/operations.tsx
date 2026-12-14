@@ -1,5 +1,6 @@
 import {
   TRANSPORT_MODE_LABELS,
+  daysBetween,
   localTime,
   todayInVenezuela,
   type CancelDepartureResult,
@@ -31,7 +32,14 @@ import { Alert, RefreshControl } from 'react-native';
 import { SavedAt } from '@/lib/saved-at';
 import { useShowMore } from '@/lib/show-more';
 import { confirmSensitive } from '@/lib/sensitive-access';
-import { departureState, driverName, fittingVehicles, shiftDate } from '@/lib/dispatch-board';
+import { InitialTile, TripTimeline } from '@/components/trip-timeline';
+import {
+  departureState,
+  driverName,
+  fittingVehicles,
+  routeEnds,
+  shiftDate,
+} from '@/lib/dispatch-board';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 /** Vehicle and driver of one departure; changing them needs signal (it affects passengers). */
@@ -346,6 +354,7 @@ function DepartureCard({
 }) {
   const [panel, setPanel] = useState<Panel>(null);
   const state = departureState(departure);
+  const ends = routeEnds(departure.route.name);
   const editable = !departure.cancellation && !departure.departedAt;
   const done = () => {
     setPanel(null);
@@ -355,13 +364,19 @@ function DepartureCard({
   return (
     <Card>
       <Row>
-        <Body>{localTime(departure.departsAt)}</Body>
+        <InitialTile name={departure.route.name} />
+        <Body>{TRANSPORT_MODE_LABELS[departure.mode]}</Body>
         <Badge label={state.label} tone={state.tone} />
       </Row>
-      <Body>{departure.route.name}</Body>
+      <TripTimeline
+        departs={localTime(departure.departsAt)}
+        arrives={localTime(departure.arrivesAt)}
+        from={ends.from}
+        to={ends.to}
+        extraDays={daysBetween(departure.departsAt, departure.arrivesAt)}
+      />
       <Body muted>
-        {TRANSPORT_MODE_LABELS[departure.mode]} · {departure.soldSeats}/{departure.capacity}{' '}
-        vendidos
+        {departure.soldSeats}/{departure.capacity} vendidos
         {departure.heldSeats ? ` · ${departure.heldSeats} apartados` : ''}
       </Body>
       <Body muted>

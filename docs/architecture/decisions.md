@@ -2300,3 +2300,20 @@ web ni en el registro). Una cuenta nueva puede crearse para cada exención del l
 reserva pagada. Los términos de uso deben mencionar el programa antes de abrirlo al público.
 
 **Interruptor.** El programa viene apagado (`platform_settings.referrals_enabled = false`). Un administrador con `finance.manage` lo enciende en `/admin/referrals` (`PUT /admin/referrals`, con auditoría `referrals.enabled/disabled` e historial `referral_program`). Apagado: `GET /me/referrals` devuelve `enabled:false` sin crear códigos, `apply` responde 409 `REFERRALS_DISABLED`, las reservas no reservan ni descuentan créditos y los pagos no premian. Los créditos existentes se conservan y vencen por su fecha.
+
+## ADR-114 — La app de transportistas toma el diseño de VenRuta (etapa 3)
+
+**Estado:** aceptada.
+
+**Contexto.** Las etapas 1 (web) y 2 (app de pasajeros) llevaron el diseño de VenRuta: tarjetas con
+línea de tiempo, inicial de la empresa y precio destacado. La app de transportistas seguía con
+tarjetas de texto plano.
+
+**Decisión.** Un componente propio de la app (`TripTimeline` e `InitialTile`) se usa en «Mis viajes»
+del conductor y en «Salidas del día» del despachador, y las organizaciones del inicio muestran su
+inicial. No cambia ninguna ruta, permiso ni dato: solo la presentación. El tablero de solicitudes de
+taxi no se toca (ya es una lista de acciones de un toque, ADR-106). La pantalla del viaje conserva su
+texto por ahora.
+
+**Consecuencias.** Nada que migrar. Las tarjetas de «Salidas del día» parten el nombre de la ruta en
+sus dos extremos (`routeEnds`), porque el tablero de despacho no trae las paradas.

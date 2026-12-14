@@ -3,6 +3,8 @@ import {
   ORGANIZATION_ROLE_LABELS,
   ORGANIZATION_STATUS_LABELS,
   ORGANIZATION_TYPE_LABELS,
+  daysBetween,
+  localTime,
   runsRoutes,
   type DriverTrip,
   type OrganizationMembershipSummary,
@@ -37,7 +39,8 @@ import { useCallback, useState } from 'react';
 import { Alert, RefreshControl } from 'react-native';
 import { AppLockToggle } from '@/components/app-lock-toggle';
 import { DriverLevelCard } from '@/components/driver-level-card';
-import { tripLoad, tripWhen } from '@/lib/driver-trip';
+import { InitialTile, TripTimeline } from '@/components/trip-timeline';
+import { tripDay, tripLoad } from '@/lib/driver-trip';
 import { unsentWork } from '@/lib/local-data';
 import { dismissFailed, useOutbox } from '@/lib/outbox-store';
 import { useKeepRoutesSaved } from '@/lib/keep-routes';
@@ -196,8 +199,17 @@ export default function Home() {
           ) : driving.data?.length ? (
             driving.data.map((trip) => (
               <Card key={trip.id}>
-                <Body>{trip.route.name}</Body>
-                <Body muted>{tripWhen(trip)}</Body>
+                <Row>
+                  <InitialTile name={trip.route.name} />
+                  <Body>{tripDay(trip)}</Body>
+                </Row>
+                <TripTimeline
+                  departs={localTime(trip.departsAt)}
+                  arrives={localTime(trip.arrivesAt)}
+                  from={trip.from.name}
+                  to={trip.to.name}
+                  extraDays={daysBetween(trip.departsAt, trip.arrivesAt)}
+                />
                 <Body muted>{tripLoad(trip)}</Body>
                 <Button
                   variant="secondary"
@@ -225,14 +237,20 @@ export default function Home() {
             {organization.operatedByPlatform ? (
               // Independent drivers drive "with VTP": the line behind it is never shown (ADR-039).
               <>
-                <Body>VTP</Body>
+                <Row>
+                  <InitialTile name="VTP" />
+                  <Body>VTP</Body>
+                </Row>
                 <Body muted>
                   Conductor independiente · {organization.type === 'moto_line' ? 'Moto' : 'Carro'}
                 </Body>
               </>
             ) : (
               <>
-                <Body>{organization.tradeName ?? organization.legalName}</Body>
+                <Row>
+                  <InitialTile name={organization.tradeName ?? organization.legalName} />
+                  <Body>{organization.tradeName ?? organization.legalName}</Body>
+                </Row>
                 <Body muted>{ORGANIZATION_TYPE_LABELS[organization.type]}</Body>
                 <Row>
                   <Badge label={ORGANIZATION_ROLE_LABELS[role]} />

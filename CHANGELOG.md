@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **App de transportistas con el diseño de VenRuta** (etapa 3 de 3): «Mis viajes» y «Salidas del día» usan la tarjeta con línea de tiempo (hora de salida, puntos y hora de llegada, con las dos paradas debajo) y la inicial de la línea; las organizaciones del inicio llevan su inicial. Solo cambia la presentación (ADR-114).
+
 - **Resultados de la app de pasajeros con el diseño de VenRuta** (etapa 2 de 3): filtros por horario de salida y tipo de
   servicio, orden (más temprano, menor precio, más rápido), conteo de viajes y tarjetas con línea de tiempo y precio por
   pasajero. En es, en y pt-BR.

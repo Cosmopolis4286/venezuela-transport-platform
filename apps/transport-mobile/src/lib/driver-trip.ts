@@ -17,3 +17,9 @@ export function tripLoad(trip: DriverTrip): string {
   const vehicle = trip.vehicle ? `Vehículo ${vehicleName(trip.vehicle)}` : 'Sin vehículo asignado';
   return `${vehicle} · ${trip.soldSeats + trip.heldSeats} de ${trip.capacity} puestos ocupados`;
 }
+
+/** "Jueves, 29 de octubre": the day of the trip (the hours go in the timeline). */
+export function tripDay(trip: Pick<DriverTrip, 'departsAt'>): string {
+  const date = longDate(trip.departsAt);
+  return `${date.charAt(0).toUpperCase()}${date.slice(1)}`;
+}

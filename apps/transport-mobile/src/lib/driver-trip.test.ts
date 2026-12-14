@@ -1,5 +1,5 @@
 import type { DriverTrip } from '@vtp/shared-types';
-import { tripHours, tripLoad, tripWhen } from './driver-trip';
+import { tripDay, tripHours, tripLoad, tripWhen } from './driver-trip';
 
 const trip = {
   departsAt: '2026-10-29T20:00:00-04:00',
@@ -15,6 +15,10 @@ describe('driver trip labels', () => {
     expect(tripHours(trip)).toBe('20:00 → 06:00 (+1)');
     expect(tripHours({ ...trip, arrivesAt: '2026-10-29T23:00:00-04:00' })).toBe('20:00 → 23:00');
     expect(tripWhen(trip)).toBe('Jueves, 29 de octubre · 20:00 → 06:00 (+1)');
+  });
+
+  it('shows the day alone', () => {
+    expect(tripDay(trip)).toBe('Jueves, 29 de octubre');
   });
 
   it('shows the vehicle and the occupied seats', () => {

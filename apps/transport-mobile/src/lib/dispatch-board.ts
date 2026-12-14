@@ -36,3 +36,10 @@ export function departureState(d: DispatchDeparture): {
   if (!d.vehicle || !d.driver) return { label: 'Sin asignar', tone: 'warning' };
   return { label: 'Asignada', tone: 'neutral' };
 }
+
+/** "Caracas → Valencia" as its two ends; a name without an arrow gives the whole name and ''. */
+export function routeEnds(name: string): { from: string; to: string } {
+  const parts = name.split(/\s*(?:→|->)\s*/);
+  if (parts.length < 2) return { from: name, to: '' };
+  return { from: parts[0]!, to: parts[parts.length - 1]! };
+}
