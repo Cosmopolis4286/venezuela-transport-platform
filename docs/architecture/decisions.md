@@ -2317,3 +2317,11 @@ texto por ahora.
 
 **Consecuencias.** Nada que migrar. Las tarjetas de «Salidas del día» parten el nombre de la ruta en
 sus dos extremos (`routeEnds`), porque el tablero de despacho no trae las paradas.
+
+## ADR-115 — Menú y portada de la web editables desde la administración
+
+**Contexto.** La web pública se rediseñó al estilo VenRuta (ADR-114 y etapas anteriores), con un menú de siete entradas, pero el menú y los textos de la portada estaban en el código: cambiar una palabra o apagar una sección exigía un despliegue.
+
+**Decisión.** Dos tablas pequeñas: `site_menu_items` (clave, orden, visible, etiqueta por idioma) y `site_modules` (clave, orden, visible, textos por idioma). Las claves son fijas (`SITE_MENU_KEYS`, `SITE_MODULES`): el administrador no inventa direcciones ni secciones, solo elige qué se ve, en qué orden y con qué palabras. Una fila que no existe equivale al valor por defecto (todo visible, textos del código), así que no hace falta sembrar datos y la web sigue funcionando si la API cae. Los textos vacíos usan los de siempre; los campos de lista usan una línea por elemento y `Título | texto`. Se exige al menos una entrada de menú activa. El permiso nuevo `site.manage` es solo del rol `admin`; cada guardado queda en la auditoría (`site.updated`) y en el historial (`site_content`). Las páginas Rutas, Destinos, Empresas y Terminales leen listas públicas (`/catalog/*`) hechas con los datos que ya existen (rutas activas de empresas activas, ciudades con terminal, terminales) y se guardan en caché unos minutos.
+
+**Consecuencias.** Una migración (`0091`). Turismo, que aparece en el sitio de referencia, no se construyó: es otro dominio. Las páginas de detalle de ruta, destino y empresa quedan para después (hoy enlazan a la búsqueda y a la página de la línea).

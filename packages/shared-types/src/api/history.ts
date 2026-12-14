@@ -11,6 +11,7 @@ export const CHANGE_ENTITIES = [
   'zone',
   'payment_method_rule',
   'referral_program',
+  'site_content',
 ] as const;
 export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];
 
@@ -23,6 +24,7 @@ export const CHANGE_ENTITY_LABELS: Record<ChangeEntity, string> = {
   zone: 'Zona',
   payment_method_rule: 'Método de pago permitido',
   referral_program: 'Programa de referidos',
+  site_content: 'Página de inicio y menú',
 };
 
 export interface ChangeRecord {

@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Menú y portada de la web gestionables desde la administración** (ADR-115): el menú público ahora trae Buscar pasajes, Rutas, Destinos, Empresas, Terminales, Taxi y La app (páginas nuevas `/rutas`, `/destinos`, `/empresas`, `/terminales` y `/taxi`, con listas públicas `GET /catalog/*`), y en `/admin/site` (permiso `site.manage`, solo `admin`) se elige qué entradas y secciones se muestran, su orden y sus textos en español, inglés y portugués (`GET /site`, `GET/PUT /admin/site`, tablas `site_menu_items` y `site_modules`, historial de cambios `site_content`).
+
 - **App de transportistas con el diseño de VenRuta** (etapa 3 de 3): «Mis viajes» y «Salidas del día» usan la tarjeta con línea de tiempo (hora de salida, puntos y hora de llegada, con las dos paradas debajo) y la inicial de la línea; las organizaciones del inicio llevan su inicial. Solo cambia la presentación (ADR-114).
 
 - **Resultados de la app de pasajeros con el diseño de VenRuta** (etapa 2 de 3): filtros por horario de salida y tipo de

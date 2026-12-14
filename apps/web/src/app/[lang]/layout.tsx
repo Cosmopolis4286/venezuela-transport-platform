@@ -1,4 +1,4 @@
-import { LOCALES, localeSegment } from '@vtp/shared-types';
+import { LOCALES, SITE_MENU_PATHS, localeSegment } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { LanguageSwitcher } from '@/components/site/language-switcher';
@@ -6,6 +6,7 @@ import { PublicFooter } from '@/components/layout/public-footer';
 import { PublicHeader } from '@/components/layout/public-header';
 import { SupportLink } from '@/components/site/support-link';
 import { getMessages } from '@/i18n/locale';
+import { getSite } from '@/lib/server/site';
 import '../globals.css';
 
 /** One static copy of the public website per language: /es, /en, /pt-br. */
@@ -31,24 +32,7 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
     <html lang={locale} className="h-full">
       <body className="flex min-h-full flex-col font-sans">
         <Suspense fallback={<div className="h-16 border-b" />}>
-          <PublicHeader
-            segment={localeSegment(locale)}
-            labels={{
-              search: t.nav.search,
-              app: t.nav.app,
-              portal: t.header.portal,
-              operator: t.nav.operator,
-              menu: t.nav.menu,
-              closeMenu: t.nav.closeMenu,
-              main: t.nav.main,
-              mobile: t.nav.mobile,
-            }}
-            languageSwitcher={
-              <Suspense fallback={null}>
-                <LanguageSwitcher current={locale} label={t.header.language} />
-              </Suspense>
-            }
-          />
+          <SiteHeader />
         </Suspense>
         <main className="flex w-full flex-1 flex-col">{children}</main>
         <PublicFooter
@@ -62,5 +46,38 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
         />
       </body>
     </html>
+  );
+}
+
+/** The header with the entries the admin left on, in the admin's order and wording. */
+async function SiteHeader() {
+  const { locale, t } = await getMessages();
+  const site = await getSite();
+  const segment = localeSegment(locale);
+  const links = site.menu
+    .filter((item) => item.enabled)
+    .map((item) => ({
+      key: item.key,
+      href: `/${segment}${SITE_MENU_PATHS[item.key]}`,
+      label: item.labels[locale] || (t.nav as Record<string, string>)[item.key] || item.key,
+    }));
+  return (
+    <PublicHeader
+      segment={segment}
+      links={links}
+      labels={{
+        portal: t.header.portal,
+        operator: t.nav.operator,
+        menu: t.nav.menu,
+        closeMenu: t.nav.closeMenu,
+        main: t.nav.main,
+        mobile: t.nav.mobile,
+      }}
+      languageSwitcher={
+        <Suspense fallback={null}>
+          <LanguageSwitcher current={locale} label={t.header.language} />
+        </Suspense>
+      }
+    />
   );
 }

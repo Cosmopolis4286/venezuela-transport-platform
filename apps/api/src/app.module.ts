@@ -19,6 +19,7 @@ import { OnboardingModule } from './modules/onboarding/onboarding.module.js';
 import { OrganizationsModule } from './modules/organizations/organizations.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ReferralsModule } from './modules/referrals/referrals.module.js';
+import { SiteModule } from './modules/site/site.module.js';
 import { TripPacksModule } from './modules/trip-packs/trip-packs.module.js';
 import { RetentionModule } from './modules/retention/retention.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
@@ -73,6 +74,7 @@ import { StorageModule } from './storage/storage.module.js';
     BookingsModule,
     TripPacksModule,
     ReferralsModule,
+    SiteModule,
     PaymentsModule,
     SettlementsModule,
     FiscalModule,
