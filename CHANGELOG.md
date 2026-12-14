@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Colores de la marca en la web y las dos apps**: azul de marca, azul marino, azul cielo y naranja de acento en lugar del azul de VenRuta y el verde azulado; una sola paleta, con contraste medido (ver `docs/development/diseno-venruta.md`). Solo cambian colores; ninguna pantalla se mueve.
+
 - **Menú y portada de la web gestionables desde la administración** (ADR-116): el menú público ahora trae Buscar pasajes, Rutas, Destinos, Empresas, Terminales, Taxi y La app (páginas nuevas `/rutas`, `/destinos`, `/empresas`, `/terminales` y `/taxi`, con listas públicas `GET /catalog/*`), y en `/admin/site` (permiso `site.manage`, solo `admin`) se elige qué entradas y secciones se muestran, su orden y sus textos en español, inglés y portugués (`GET /site`, `GET/PUT /admin/site`, tablas `site_menu_items` y `site_modules`, historial de cambios `site_content`).
 - **Resto de pantallas internas del portal con el diseño de VenRuta Pro** (ADR-115): Despacho (salidas, asignadas, sin asignar y conductores, con la hora en recuadro), Cobros (pagos por verificar y reembolsos), Incidencias, Taxis (solicitudes, viajes y conductores en línea) y Saldo muestran sus cifras con icono. Terminales no cambia.
 

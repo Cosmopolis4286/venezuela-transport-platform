@@ -40,6 +40,24 @@ pasa AA). VTP usa el azul declarado (`hsl(221 83% 53%)`, 5,2:1). El gris de apoy
 (4,5:1). Resto de pares medidos: blanco sobre teal 5,5:1, blanco sobre el rojo de error 6,7:1, teal claro
 sobre navy 7,1:1, texto oscuro sobre el teal claro del modo oscuro de las apps 6,9:1.
 
+## Colores de la marca (ADR-117)
+
+Los colores de la marca (referencia: pegatinas y termos de «Orivana · Cada destino, más cerca.») son
+azul marino, azul cielo y naranja. Reemplazan a los de VenRuta en la web y en las dos apps:
+
+| Uso                          | Color                                  | Dónde                                       |
+| ---------------------------- | -------------------------------------- | ------------------------------------------- |
+| Acciones y enlaces (primary) | Azul de marca `#0E308E`                | web `--primary`, apps `primary`             |
+| Cabeceras y bandas (navy)    | Azul marino `#0A2260`                  | `bg-navy`, apps `brand`, fondo de iconos    |
+| Acento (token `teal`)        | Azul cielo `#0271AD`                   | `bg-teal`, `text-teal-*`                    |
+| Acento de marca              | Naranja `#F36E04` (token `orange`)     | punto de la marca; nunca texto sobre blanco |
+| Modo oscuro                  | Azul cielo claro `#4DA3E6`, texto navy | web `.dark`, apps `dark`                    |
+
+Contraste medido: blanco sobre `#0E308E` 11,5:1; blanco sobre `#0A2260` 14,9:1; blanco sobre
+`#0271AD` 5,3:1. El azul cielo exacto del logo (`#0287C9`) da 3,9:1 con texto blanco y no pasa AA,
+por eso el token con texto encima es `#0271AD`. El naranja (3:1 con blanco) solo se usa como adorno.
+El nombre del token `teal` se conserva para no tocar decenas de clases; su valor es el azul cielo.
+
 ## Pendiente
 
 - Capturas de pantalla antes/después con la API local (el sandbox de CI no la tiene).

@@ -2335,3 +2335,13 @@ sus dos extremos (`routeEnds`), porque el tablero de despacho no trae las parada
 **Decisión.** Dos tablas pequeñas: `site_menu_items` (clave, orden, visible, etiqueta por idioma) y `site_modules` (clave, orden, visible, textos por idioma). Las claves son fijas (`SITE_MENU_KEYS`, `SITE_MODULES`): el administrador no inventa direcciones ni secciones, solo elige qué se ve, en qué orden y con qué palabras. Una fila que no existe equivale al valor por defecto (todo visible, textos del código), así que no hace falta sembrar datos y la web sigue funcionando si la API cae. Los textos vacíos usan los de siempre; los campos de lista usan una línea por elemento y `Título | texto`. Se exige al menos una entrada de menú activa. El permiso nuevo `site.manage` es solo del rol `admin`; cada guardado queda en la auditoría (`site.updated`) y en el historial (`site_content`). Las páginas Rutas, Destinos, Empresas y Terminales leen listas públicas (`/catalog/*`) hechas con los datos que ya existen (rutas activas de empresas activas, ciudades con terminal, terminales) y se guardan en caché unos minutos.
 
 **Consecuencias.** Una migración (`0091`). Turismo, que aparece en el sitio de referencia, no se construyó: es otro dominio. Las páginas de detalle de ruta, destino y empresa quedan para después (hoy enlazan a la búsqueda y a la página de la línea).
+
+## ADR-117 — Colores de la marca en web y apps
+
+**Estado:** aceptada.
+
+**Contexto.** La web usaba el azul de VenRuta (`#2563EB`) y las apps el verde azulado (`#0F766E`): dos colores principales. La marca (pegatinas y termos de Orivana) usa azul marino, azul cielo y naranja.
+
+**Decisión.** Una sola paleta en la web (`globals.css`) y en las apps (`mobile-core/src/ui/theme.ts`): primary azul de marca `#0E308E`, navy `#0A2260`, azul cielo `#0271AD` en el token `teal` (se conserva el nombre), y naranja `#F36E04` como acento (token `orange`, `accent` en las apps) sin texto encima. El modo oscuro usa el azul cielo claro `#4DA3E6` con texto navy. El fondo del icono de las apps pasa a `#0A2260`.
+
+**Consecuencias.** Solo cambian valores y un adorno de la marca; ninguna pantalla se mueve. Los contrastes se midieron (ver `docs/development/diseno-venruta.md`). El nombre «VTP» en los textos no cambia: la marca de la imagen es otro tema y no se pidió renombrar.
