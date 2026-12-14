@@ -6,7 +6,7 @@ import {
   OrganizationChangeHistoryController,
 } from './history.controller.js';
 
-/** Change history of settings that keep only their current value (ADR-097). */
+/** Change history of settings that keep only their current value (ADR-098). */
 @Module({
   imports: [IdentityModule, OrganizationsModule],
   controllers: [AdminChangeHistoryController, OrganizationChangeHistoryController],

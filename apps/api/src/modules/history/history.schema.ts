@@ -7,7 +7,7 @@ export const changeEntity = pgEnum('change_entity', CHANGE_ENTITIES);
 
 /**
  * Append-only: one row per value that changed in a table that keeps only its current value
- * (ADR-097). Nothing here is edited or deleted.
+ * (ADR-098). Nothing here is edited or deleted.
  */
 export const changeHistory = pgTable(
   'change_history',

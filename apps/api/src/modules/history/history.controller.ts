@@ -17,7 +17,7 @@ const parseQuery = (entity?: string, before?: string, limit?: string) => {
   return { entity: entity as ChangeEntity | undefined, before: at, limit: size };
 };
 
-/** Platform staff read the history of rates, receiving accounts, official fares and zones (ADR-097). */
+/** Platform staff read the history of rates, receiving accounts, official fares and zones (ADR-098). */
 @ApiTags('admin')
 @ApiBearerAuth()
 @RequirePlatformPermission('finance.manage')
