@@ -14,6 +14,17 @@ pull request.
 ### Agregado
 
 - Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
+- **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron
+  menos de 30 segundos (la lista de taxis y la del viaje en curso siguen recargando al instante), y
+  «Salidas del día» y «Supervisión» muestran 20 tarjetas y un botón «Ver más» en vez de dibujar todas.
+  Medido: el paquete de JavaScript de Android pesa 3,4 MB (1394 módulos).
+
+- **Pantallas guardadas se borran si la sesión termina sola** (seguridad, etapa 4): cuando la sesión
+  caduca o la plataforma la cierra, la app borra las pantallas guardadas (saldos, reclamos, pasajeros)
+  y el perfil guardado; antes solo se borraban al cerrar sesión a mano. El trabajo hecho sin señal que
+  espera enviarse se conserva. Además, una prueba comprueba que cancelar una salida deja el registro
+  de auditoría (quién y cuántas reservas).
+
 - Aviso por correo (`ALERT_EMAIL`) cuando falla una tarea periódica: tasa del BCV (dos fallos seguidos) y pagos semanales a conductores (ADR-100).
 - Tasa del BCV: una tasa traída que se aleja más de 15 % de la anterior se rechaza como probable error; se confirma con «Reemplazar la escrita a mano» (ADR-099).
 - Tasa del BCV: la API revisa si está vieja (al pedirla y cada 30 minutos) y la actualiza sola; avisa si una tasa escrita a mano difiere de la oficial y permite reemplazarla; el error de red dice su causa; la siembra de demostración ya no deja una tasa escrita a mano (ADR-097).

@@ -30,7 +30,7 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 export default function TripScreen() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const manifest = useApi<DriverManifest>(`/me/driving/${encodeURIComponent(tripId)}/passengers`);
-  useRefreshOnFocus(manifest.reload);
+  useRefreshOnFocus(manifest.reload, 0);
   const user = useCurrentUser();
   const outbox = useOutbox();
   const trip = manifest.data ? tripWithPending(manifest.data, outbox.pending) : undefined;

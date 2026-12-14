@@ -28,6 +28,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, RefreshControl } from 'react-native';
 import { SavedAt } from '@/lib/saved-at';
+import { useShowMore } from '@/lib/show-more';
 import { confirmSensitive } from '@/lib/sensitive-access';
 import { departureState, driverName, fittingVehicles, shiftDate } from '@/lib/dispatch-board';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -430,6 +431,7 @@ export default function Operations() {
   const { reload } = board;
   useRefreshOnFocus(reload);
   const online = !board.savedAt;
+  const list = useShowMore(board.data?.departures);
 
   return (
     <Screen
@@ -450,7 +452,7 @@ export default function Operations() {
         board.data.departures.length ? (
           <>
             <Subheading>{board.data.departures.length} salidas</Subheading>
-            {board.data.departures.map((d) => (
+            {list.visible.map((d) => (
               <DepartureCard
                 key={`${d.scheduleId}-${d.serviceDate}`}
                 board={board.data!}
@@ -460,6 +462,13 @@ export default function Operations() {
                 onChanged={() => void reload()}
               />
             ))}
+            {list.hidden > 0 ? (
+              <Button
+                variant="secondary"
+                title={`Ver ${Math.min(list.hidden, 20)} más (${list.hidden} ocultas)`}
+                onPress={list.more}
+              />
+            ) : null}
           </>
         ) : (
           <Body muted>No hay salidas programadas este día.</Body>

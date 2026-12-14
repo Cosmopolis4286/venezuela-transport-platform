@@ -171,11 +171,27 @@ y revisar pantallas sin emulador. Es una ayuda de desarrollo, no un producto:
 
 ## Sin señal
 
+Cuando la sesión termina sola (caduca o la plataforma la cierra), la app borra las pantallas guardadas
+y el perfil guardado (`cache.clear()` en `loadSession` y en `onSessionEnded`), igual que al cerrar sesión
+a mano. Lo que sí se conserva es el trabajo hecho sin señal que espera enviarse, que cada app guarda
+aparte.
+
 Las dos apps guardan en el teléfono lo mínimo para seguir sirviendo: la de pasajeros, sus boletos
 pagados (ADR-050); la de transportistas, el perfil, los viajes, la lista de pasajeros y los boletos
 de las salidas de hoy, y la cola de lo que hizo sin señal (marcar salida, abordajes, ventas en
 efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de lo guardado están en
 [conservación y borrado](../legal/conservacion-y-borrado.md).
+
+## Rendimiento
+
+- `useRefreshOnFocus` no vuelve a descargar una pantalla si se cargó hace menos de 30 s
+  (`REFRESH_MIN_GAP_MS`); la lista de solicitudes de taxi y la del viaje en curso pasan `0` y recargan
+  siempre.
+- Las listas largas (salidas del día, supervisión) dibujan 20 tarjetas y piden «Ver más»
+  (`useShowMore`). No se pasó a `FlatList`: las pantallas son un `ScrollView` con encabezado y varias
+  secciones, y con decenas de salidas por día el costo de reescribirlas supera lo que se gana.
+- Medido el 14 de diciembre de 2026 con `expo export --platform android`: paquete de JavaScript (Hermes)
+  de 3,4 MB, 1394 módulos y 26 recursos. No incluye el tamaño del APK.
 
 ## Compilarlas y probarlas
 
