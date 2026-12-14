@@ -1,7 +1,8 @@
-import { LogOut } from 'lucide-react';
+import { Building2, ExternalLink, LogOut, ShieldCheck, User } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { TopMenu } from '@/components/layout/top-menu';
 import { logout } from '@/app/(site)/portal/actions';
 import { getCurrentUser } from '@/lib/server/session';
 
@@ -21,7 +22,7 @@ async function profile() {
   return { user, name, initials };
 }
 
-/** Sidebar footer of the panels (VenRuta's user card): who is signed in, and sign out. Reads the session: render inside <Suspense>. */
+/** User card of the phone drawer (the wide screens use the top-bar menu): who is signed in, and sign out. Reads the session: render inside <Suspense>. */
 export async function UserCard({ showAdminLink = true }: { showAdminLink?: boolean }) {
   const { user, name, initials } = await profile();
   return (
@@ -59,23 +60,80 @@ export async function UserCard({ showAdminLink = true }: { showAdminLink?: boole
   );
 }
 
-/** Top-bar identity: initials and name, and sign out on phones (the sidebar holds it on wide screens). Reads the session: render inside <Suspense>. */
-export async function UserBadge() {
-  const { name, initials } = await profile();
+/**
+ * The one place that says who is signed in: initials and name in the top bar, and a panel with the
+ * account, the other area the person can open, the public site and sign out (ADR-122). Reads the
+ * session: render inside <Suspense>.
+ */
+export async function UserMenu({
+  subtitle,
+  showAdminLink = true,
+  showPortalLink = false,
+}: {
+  /** The role or context shown under the name. */
+  subtitle?: string;
+  showAdminLink?: boolean;
+  showPortalLink?: boolean;
+}) {
+  const { user, name, initials } = await profile();
+  const item =
+    'flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none';
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span className="hidden sm:inline">{name}</span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal text-xs font-bold text-white">
+    <TopMenu
+      label="Menú de la cuenta"
+      trigger={
+        <>
+          <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">{name}</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+            {initials}
+          </span>
+        </>
+      }
+    >
+      <div className="flex items-center gap-3 border-b p-3 pb-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
           {initials}
         </span>
-      </span>
-      <form action={logout} className="lg:hidden">
-        <Button type="submit" variant="outline" size="sm">
-          <LogOut className="h-4 w-4" />
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold">{name}</span>
+          {subtitle ? (
+            <span className="block truncate text-xs text-muted-foreground">{subtitle}</span>
+          ) : null}
+          {user.identityVerified ? (
+            <Badge variant="success" className="mt-1">
+              Verificado
+            </Badge>
+          ) : null}
+        </span>
+      </div>
+      <div className="flex flex-col gap-0.5 py-2">
+        <Link href="/portal/account" className={item}>
+          <User className="h-4 w-4 text-muted-foreground" />
+          Mi cuenta
+        </Link>
+        {showPortalLink ? (
+          <Link href="/portal" className={item}>
+            <Building2 className="h-4 w-4 text-muted-foreground" />
+            Portal de operadores
+          </Link>
+        ) : null}
+        {user.platformRole && showAdminLink ? (
+          <Link href="/admin" className={item}>
+            <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+            Administración
+          </Link>
+        ) : null}
+        <Link href="/es" hrefLang="es" className={item}>
+          <ExternalLink className="h-4 w-4 text-muted-foreground" />
+          Ver el sitio público
+        </Link>
+      </div>
+      <form action={logout} className="border-t pt-2">
+        <button type="submit" className={`${item} w-full text-left`}>
+          <LogOut className="h-4 w-4 text-muted-foreground" />
           Salir
-        </Button>
+        </button>
       </form>
-    </div>
+    </TopMenu>
   );
 }

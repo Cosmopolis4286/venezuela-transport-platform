@@ -2386,7 +2386,15 @@ un navegador real.
 
 **Consecuencias.** Sin migración: los módulos nuevos vienen activos por defecto. El azul exacto de VenRuta da 3,6:1 con texto blanco (no pasa AA para texto pequeño); se aceptó a pedido para que sea idéntico. Las fotos se cargan desde Pexels: si se quiere independencia, subirlas a un almacenamiento propio y pegar la URL en el admin.
 
-## ADR-122 — Portada con las secciones de VenRuta, editable desde la administración
+## ADR-122 — Barra superior y menú de cuenta de los paneles
+
+**Contexto.** En los paneles (administración, portal general y portal de organización) el usuario aparecía dos veces (tarjeta abajo a la izquierda y chip arriba a la derecha), la barra superior solo tenía un enlace, la tarjeta de contexto de la administración repetía «Administración / Rol: Administración» y el punto naranja del logo parecía un aviso sin leer.
+
+**Decisión.** Una sola identidad: `UserMenu` (arriba a la derecha) abre un panel con nombre, rol, «Mi cuenta», el otro área que la persona puede abrir (administración o portal), «Ver el sitio público» y «Salir». La tarjeta del pie de la barra lateral queda solo en el cajón del teléfono. La barra superior muestra el camino de navegación («Operación › Buscar reserva») sacado del mismo menú que dibuja la barra lateral. En la administración se suman un buscador de reserva por código (lleva a `/admin/bookings?code=`, con el permiso `bookings.search`) y una campana con lo pendiente de su rol: las mismas listas que ya lee el resumen (empresas, solicitudes, renovaciones y fotos por revisar), sin endpoints nuevos. El grupo «Sitio web» usa un ícono propio y el contexto de la administración dice «Plataforma · Rol: …». El punto del logo va dentro del cuadro.
+
+**Consecuencias.** Sin cambios en la API ni en la base de datos. La campana cuenta lo mismo que el resumen, sin reembolsos ni incidencias (otra etapa). Verificado con capturas de la administración (escritorio y teléfono) contra una API simulada; el portal de organización y el portal general comparten el componente pero no se vieron en pantalla.
+
+## ADR-123 — Portada con las secciones de VenRuta, editable desde la administración
 
 **Estado:** aceptada.
 

@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { BrandedDashboardShell } from '@/components/layout/branded-shell';
-import { UserBadge, UserCard } from '@/components/layout/user-card';
+import { UserCard, UserMenu } from '@/components/layout/user-card';
 import { TermsNotice } from '@/components/portal/terms-notice';
 
 /** Signed-in area. proxy.ts redirects visitors without a session; every page re-checks via the API. */
@@ -30,7 +30,7 @@ export default function PortalGeneralLayout({ children }: { children: React.Reac
         }
         topBar={
           <Suspense fallback={<span className="h-8" />}>
-            <UserBadge />
+            <UserMenu />
           </Suspense>
         }
       >

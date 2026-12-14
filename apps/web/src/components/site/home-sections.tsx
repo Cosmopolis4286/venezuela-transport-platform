@@ -25,7 +25,7 @@ const PEXELS = '?auto=compress&cs=tinysrgb&h=650&w=940';
 const photo = (id: number) =>
   `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg${PEXELS}`;
 
-/** VenRuta's photos of its main cities; the admin sets one per city in /admin/destinations (ADR-122). */
+/** VenRuta's photos of its main cities; the admin sets one per city in /admin/destinations (ADR-123). */
 const CITY_PHOTOS: Record<string, string> = {
   caracas: photo(38556235),
   valencia: photo(14951613),
