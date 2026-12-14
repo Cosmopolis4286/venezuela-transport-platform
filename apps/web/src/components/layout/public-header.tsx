@@ -1,6 +1,18 @@
 'use client';
 
-import { ChevronRight, LogIn, Menu, Smartphone, Search, X } from 'lucide-react';
+import {
+  Building2,
+  Car,
+  ChevronRight,
+  LogIn,
+  MapPin,
+  Menu,
+  Route,
+  Search,
+  Smartphone,
+  Store,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
@@ -8,9 +20,24 @@ import { BrandLogo } from '@/components/layout/brand-logo';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+/** One header entry: the admin chooses which exist, their order and their texts (ADR-116). */
+export interface PublicHeaderLink {
+  key: string;
+  href: string;
+  label: string;
+}
+
+const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  search: Search,
+  routes: Route,
+  destinations: MapPin,
+  companies: Building2,
+  terminals: Store,
+  taxi: Car,
+  app: Smartphone,
+};
+
 export interface PublicHeaderLabels {
-  search: string;
-  app: string;
   portal: string;
   operator: string;
   menu: string;
@@ -25,10 +52,12 @@ export interface PublicHeaderLabels {
  */
 export function PublicHeader({
   segment,
+  links: entries,
   labels,
   languageSwitcher,
 }: {
   segment: string;
+  links: PublicHeaderLink[];
   labels: PublicHeaderLabels;
   languageSwitcher: React.ReactNode;
 }) {
@@ -37,10 +66,11 @@ export function PublicHeader({
   const pathname = usePathname();
   const open = openAt === pathname;
   const home = `/${segment}`;
-  const links = [
-    { href: home, label: labels.search, icon: Search, exact: true },
-    { href: `${home}/app`, label: labels.app, icon: Smartphone, exact: false },
-  ];
+  const links = entries.map((entry) => ({
+    ...entry,
+    icon: ICONS[entry.key] ?? Search,
+    exact: entry.href === home,
+  }));
   const isActive = (link: (typeof links)[number]) =>
     link.exact
       ? pathname === link.href
