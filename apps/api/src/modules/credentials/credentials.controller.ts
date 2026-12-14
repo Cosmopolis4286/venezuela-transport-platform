@@ -186,7 +186,7 @@ export class VehicleCodesController {
     return this.codes.recordInspection(access, body, auth.user.id, meta);
   }
 
-  /** A photo of the inspection just recorded (multipart field `file`, JPG or PNG; ADR-103). */
+  /** A photo of the inspection just recorded (multipart field `file`, JPG or PNG; ADR-104). */
   @Post('inspections/:inspectionId/photos')
   @RequireOrganizationAccess('vehicles.inspect')
   @UseInterceptors(FileInterceptor('file'))

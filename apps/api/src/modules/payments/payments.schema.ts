@@ -135,6 +135,27 @@ export const paymentAccounts = pgTable(
   ],
 );
 
+/**
+ * A payment method the platform (`organizationId` null) or an organization has blocked or allowed
+ * (ADR-103). No row means allowed; a method is out when any row that applies says `enabled = false`.
+ */
+export const paymentMethodRules = pgTable(
+  'payment_method_rules',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid().references(() => organizations.id, { onDelete: 'cascade' }),
+    method: paymentMethod().notNull(),
+    enabled: boolean().notNull(),
+    updatedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    unique('payment_method_rules_owner_method_key')
+      .on(t.organizationId, t.method)
+      .nullsNotDistinct(),
+  ],
+);
+
 export type ExchangeRateRow = typeof exchangeRates.$inferSelect;
 export type PaymentRow = typeof payments.$inferSelect;
 export type PaymentAccountRow = typeof paymentAccounts.$inferSelect;

@@ -193,7 +193,7 @@ export interface RecordInspectionRequest {
   notes?: string;
 }
 
-/** Photos of an inspection (ADR-103): sent right after recording it, by the same inspector. */
+/** Photos of an inspection (ADR-104): sent right after recording it, by the same inspector. */
 export const INSPECTION_MAX_PHOTOS = 4;
 /** Minutes after recording during which the inspector can still add photos (a log is not edited later). */
 export const INSPECTION_PHOTO_WINDOW_MINUTES = 30;

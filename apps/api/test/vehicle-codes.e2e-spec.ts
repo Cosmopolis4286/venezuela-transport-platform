@@ -272,7 +272,7 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
       .set('Authorization', dispatcher.auth)
       .expect(403);
 
-    // --- Photos (ADR-103): the same inspector, in the minutes after, a few, by content.
+    // --- Photos (ADR-104): the same inspector, in the minutes after, a few, by content.
     const photoUrl = `${org}/credentials/vehicles/inspections/${found.id}/photos`;
     const sendPhoto = (who: { auth: string }, file: Buffer = PNG, name = 'foto.png') =>
       http().post(photoUrl).set('Authorization', who.auth).attach('file', file, name);

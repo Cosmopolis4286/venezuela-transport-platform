@@ -1,5 +1,5 @@
 {
-  "id": "652d854e-a463-441d-b0a1-140356b290be",
+  "id": "ce431d3d-f509-4f46-9d26-7caae266ef65",
   "prevId": "707594f1-e359-4e37-bab7-cc0f8d66c20c",
   "version": "7",
   "dialect": "postgresql",
@@ -5809,6 +5809,101 @@
       "uniqueConstraints": {
         "payment_accounts_owner_method_key": {
           "name": "payment_accounts_owner_method_key",
+          "nullsNotDistinct": true,
+          "columns": [
+            "organization_id",
+            "method"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.payment_method_rules": {
+      "name": "payment_method_rules",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "method": {
+          "name": "method",
+          "type": "payment_method",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_by_user_id": {
+          "name": "updated_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "payment_method_rules_organization_id_organizations_id_fk": {
+          "name": "payment_method_rules_organization_id_organizations_id_fk",
+          "tableFrom": "payment_method_rules",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payment_method_rules_updated_by_user_id_users_id_fk": {
+          "name": "payment_method_rules_updated_by_user_id_users_id_fk",
+          "tableFrom": "payment_method_rules",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "payment_method_rules_owner_method_key": {
+          "name": "payment_method_rules_owner_method_key",
           "nullsNotDistinct": true,
           "columns": [
             "organization_id",
@@ -11783,113 +11878,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.vehicle_inspection_photos": {
-      "name": "vehicle_inspection_photos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "inspection_id": {
-          "name": "inspection_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "storage_key": {
-          "name": "storage_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content_type": {
-          "name": "content_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "vehicle_inspection_photos_inspection_idx": {
-          "name": "vehicle_inspection_photos_inspection_idx",
-          "columns": [
-            {
-              "expression": "inspection_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "vehicle_inspection_photos_inspection_id_vehicle_inspections_id_fk": {
-          "name": "vehicle_inspection_photos_inspection_id_vehicle_inspections_id_fk",
-          "tableFrom": "vehicle_inspection_photos",
-          "tableTo": "vehicle_inspections",
-          "columnsFrom": [
-            "inspection_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "vehicle_inspection_photos_organization_id_organizations_id_fk": {
-          "name": "vehicle_inspection_photos_organization_id_organizations_id_fk",
-          "tableFrom": "vehicle_inspection_photos",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.vehicle_inspections": {
       "name": "vehicle_inspections",
       "schema": "",
@@ -13040,7 +13028,8 @@
         "payment_account",
         "official_fare",
         "bcv_rate",
-        "zone"
+        "zone",
+        "payment_method_rule"
       ]
     }
   },

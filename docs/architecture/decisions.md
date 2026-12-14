@@ -2120,7 +2120,28 @@ parada de origen.
 **Compromisos.** El filtro es del lado del cliente (una sola petición trae ambos tipos). La separación depende de que
 la línea marque bien el `scope` de su ruta.
 
-## ADR-103 — Fotos en las inspecciones de vehículos
+## ADR-103 — Métodos de pago permitidos por jerarquía (plataforma → empresa)
+
+**Contexto.** Un método de pago (pago móvil, transferencia, PIX, USDT) se ofrecía con solo tener una cuenta de cobro
+activa. El administrador no podía apagar un método para todos ni para una sola empresa sin borrar cuentas.
+
+**Decisión.** Tabla `payment_method_rules` (`organization_id` nulo = regla de la plataforma, `method`, `enabled`).
+Sin fila, el método está permitido. Un método se ofrece solo si **no** lo bloquea la plataforma, **no** lo bloquea la
+empresa de la reserva y hay una cuenta activa (`PaymentMethodRulesService.blocked`, usado por `optionsFor` y
+`packOptionsFor`, así que también se rechaza al iniciar el pago). Los paquetes de viajes, que vende la plataforma,
+solo miran la regla de la plataforma. Solo el permiso `payment-methods.manage` (rol `admin`) cambia las reglas
+(`/admin/payment-methods`, `/admin/organizations/:id/payment-methods`); la empresa solo las ve
+(`GET /organizations/:id/payment-methods`, `finance.view`). Cada cambio queda en la auditoría
+(`payment_method.allowed|blocked`) y en el historial de cambios (`payment_method_rule`).
+
+**El efectivo no entra.** Pagar en efectivo al abordar (ADR-077) y la venta en efectivo del conductor (ADR-033) no son
+un método de esta lista: no tienen interruptor para la plataforma, la empresa ni el conductor.
+
+**Compromisos.** Bloquear un método no toca pagos ya iniciados ni cuentas guardadas: solo deja de ofrecerlo. No hay
+nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
+dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.
+
+## ADR-104 — Fotos en las inspecciones de vehículos
 
 **Contexto.** Una inspección (ADR-089) guarda resultado, problemas y nota, pero sin evidencia de lo encontrado.
 

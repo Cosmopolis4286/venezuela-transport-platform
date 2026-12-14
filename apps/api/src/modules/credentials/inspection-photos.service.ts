@@ -30,7 +30,7 @@ export interface InspectionPhotoFile {
 const notFound = () => new ApiException('NOT_FOUND', 'Photo not found', HttpStatus.NOT_FOUND);
 
 /**
- * Photos of a vehicle inspection (ADR-103). The inspection is a log that is never edited, so the
+ * Photos of a vehicle inspection (ADR-104). The inspection is a log that is never edited, so the
  * photos are sent right after it by the same inspector (a short window, a few photos); they are
  * read by whoever reads the vehicle's inspections, only inside the organization.
  */

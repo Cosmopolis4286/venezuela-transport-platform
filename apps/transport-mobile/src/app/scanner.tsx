@@ -286,7 +286,7 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
   const [outcome, setOutcome] = useState<InspectionOutcome>('passed');
   const [problems, setProblems] = useState<InspectionItem[]>([]);
   const [notes, setNotes] = useState('');
-  // Photos taken but not sent yet: they go right after the record (ADR-103).
+  // Photos taken but not sent yet: they go right after the record (ADR-104).
   const [photos, setPhotos] = useState<string[]>([]);
   const [inspectionId, setInspectionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

@@ -13,7 +13,12 @@ pull request.
 
 ### Agregado
 
-- Fotos en las inspecciones de vehículos: el inspector adjunta hasta 4 fotos (en los 30 minutos siguientes), la lectura de la pegatina muestra las de la última inspección y se borran al año (ADR-103).
+- Fotos en las inspecciones de vehículos: el inspector adjunta hasta 4 fotos (en los 30 minutos siguientes), la lectura de la pegatina muestra las de la última inspección y se borran al año (ADR-104).
+- **Métodos de pago permitidos por jerarquía** (ADR-103): el administrador bloquea o permite pago móvil, transferencia,
+  PIX y USDT para todos (Administración → Pagos) o para una empresa (Liquidaciones → la empresa); la empresa ve lo que
+  tiene permitido en Cobros. Un método bloqueado no se ofrece aunque tenga cuenta activa. El efectivo al abordar no se
+  puede apagar en ningún nivel. Nuevo permiso `payment-methods.manage` (solo `admin`) y migración `0086`.
+
 - App de pasajeros: el inicio pregunta «¿Qué necesitas?» (viaje largo, bus de mi zona o moto/taxi; la moto y el taxi del terminal quedan en una sola entrada), muestra tu nombre y tu viaje en curso al iniciar sesión, y el botón de pedir moto o taxi dice qué falta cuando está desactivado. La búsqueda de salidas trae el tipo de ruta (`scope`) (ADR-102).
 - **Pasajeros: enlaces y avisos con ids raros** (seguridad, app de pasajeros): `vtp-passenger://booking/…`, taxi y
   paquete (y los avisos que traen un id) solo aceptan ids con letras, números, guion y guion bajo; cualquier

@@ -103,7 +103,7 @@ export const vehicleInspections = pgTable(
 );
 
 /**
- * A photo of an inspection (ADR-103), kept in private file storage. Sent by the inspector in the
+ * A photo of an inspection (ADR-104), kept in private file storage. Sent by the inspector in the
  * minutes after recording it; never edited. Purged after a year (the inspection itself stays).
  */
 export const vehicleInspectionPhotos = pgTable(

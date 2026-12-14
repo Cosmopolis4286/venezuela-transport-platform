@@ -58,7 +58,7 @@ export const RETENTION = {
   problemCommentsYears: 2,
   /** Access codes already used, expired or revoked (ADR-061): they hold a driver's name. */
   accessCodesDays: 90,
-  /** Photos of a vehicle inspection (ADR-103); the inspection record itself stays. */
+  /** Photos of a vehicle inspection (ADR-104); the inspection record itself stays. */
   inspectionPhotosDays: 365,
 } as const;
 
