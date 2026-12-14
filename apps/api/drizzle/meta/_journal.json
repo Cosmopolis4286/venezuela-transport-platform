@@ -645,6 +645,13 @@
       "when": 1797267659013,
       "tag": "0091_site_content",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797268309528,
+      "tag": "0092_tourism_destinations",
+      "breakpoints": true
     }
   ]
 }

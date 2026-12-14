@@ -49,7 +49,7 @@ async function Companies() {
                 </p>
                 <Link
                   className="mt-auto pt-2 text-sm font-medium text-primary hover:underline"
-                  href={`/${localeSegment(locale)}/lineas/${company.id}`}
+                  href={`/${localeSegment(locale)}/empresas/${company.id}`}
                 >
                   {c.companies.viewLine}
                 </Link>

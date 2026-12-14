@@ -43,3 +43,8 @@ export class UpdateSiteConfigDto {
 
 // Keeps the DTO and the shared contract in step.
 export type _Check = UpdateSiteConfigDto extends UpdateSiteConfigRequest ? true : never;
+
+export class UpdateDestinationDto {
+  @IsObject()
+  content!: Record<string, { summary?: string; body?: string }>;
+}

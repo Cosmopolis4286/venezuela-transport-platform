@@ -38,14 +38,17 @@ async function Routes() {
           <li key={route.id}>
             <Card className="h-full">
               <CardContent className="flex h-full flex-col gap-2 p-4">
-                <p className="flex items-center gap-2 font-semibold">
+                <Link
+                  href={`/${localeSegment(locale)}/rutas/${route.id}`}
+                  className="flex items-center gap-2 font-semibold hover:underline"
+                >
                   {route.originCity} <ArrowRight className="h-4 w-4 text-muted-foreground" />{' '}
                   {route.destinationCity}
-                </p>
+                </Link>
                 <p className="text-sm text-muted-foreground">
                   {c.routes.by}:{' '}
                   <Link
-                    href={`/${localeSegment(locale)}/lineas/${route.organizationId}`}
+                    href={`/${localeSegment(locale)}/empresas/${route.organizationId}`}
                     className="underline-offset-4 hover:underline"
                   >
                     {route.organizationName}

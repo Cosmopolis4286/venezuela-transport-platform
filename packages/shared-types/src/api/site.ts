@@ -8,6 +8,7 @@ export const SITE_MENU_KEYS = [
   'companies',
   'terminals',
   'taxi',
+  'tourism',
   'app',
 ] as const;
 export type SiteMenuKey = (typeof SITE_MENU_KEYS)[number];
@@ -20,6 +21,7 @@ export const SITE_MENU_PATHS: Record<SiteMenuKey, string> = {
   companies: '/empresas',
   terminals: '/terminales',
   taxi: '/taxi',
+  tourism: '/turismo',
   app: '/app',
 };
 
@@ -35,9 +37,12 @@ export interface SiteFieldSpec {
   kind: SiteFieldKind;
 }
 
-/** The sections of the landing page and the texts each one lets the admin change. */
+export type SitePage = 'landing' | 'taxi' | 'tourism';
+
+/** The sections of the landing page and the texts of the pages with editable intros and the texts each one lets the admin change. */
 export const SITE_MODULES = {
   hero: {
+    page: 'landing',
     label: 'Portada',
     fields: [
       { name: 'heading', label: 'Título', kind: 'text' },
@@ -45,10 +50,12 @@ export const SITE_MODULES = {
     ],
   },
   trust: {
+    page: 'landing',
     label: 'Garantías (bajo el buscador)',
     fields: [{ name: 'items', label: 'Una por línea', kind: 'lines' }],
   },
   how: {
+    page: 'landing',
     label: 'Cómo funciona',
     fields: [
       { name: 'title', label: 'Título', kind: 'text' },
@@ -57,6 +64,7 @@ export const SITE_MODULES = {
     ],
   },
   benefits: {
+    page: 'landing',
     label: 'Beneficios',
     fields: [
       { name: 'title', label: 'Título', kind: 'text' },
@@ -68,13 +76,35 @@ export const SITE_MODULES = {
     ],
   },
   cta: {
+    page: 'landing',
     label: 'Llamado a transportistas',
     fields: [
       { name: 'title', label: 'Título', kind: 'text' },
       { name: 'intro', label: 'Texto', kind: 'text' },
     ],
   },
-} as const satisfies Record<string, { label: string; fields: readonly SiteFieldSpec[] }>;
+  taxi: {
+    page: 'taxi',
+    label: 'Página de taxi',
+    fields: [
+      { name: 'title', label: 'Título', kind: 'text' },
+      { name: 'intro', label: 'Texto', kind: 'textarea' },
+      { name: 'steps', label: 'Pasos (Título | texto, uno por línea)', kind: 'pairs' },
+      { name: 'cta', label: 'Texto del botón', kind: 'text' },
+    ],
+  },
+  tourism: {
+    page: 'tourism',
+    label: 'Página de turismo',
+    fields: [
+      { name: 'title', label: 'Título', kind: 'text' },
+      { name: 'intro', label: 'Texto', kind: 'textarea' },
+    ],
+  },
+} as const satisfies Record<
+  string,
+  { page: SitePage; label: string; fields: readonly SiteFieldSpec[] }
+>;
 export type SiteModuleKey = keyof typeof SITE_MODULES;
 export const SITE_MODULE_KEYS = Object.keys(SITE_MODULES) as SiteModuleKey[];
 
@@ -164,4 +194,40 @@ export interface CatalogTerminal {
   state: string;
   address: string | null;
   routes: number;
+}
+
+// --- Detail pages ------------------------------------------------------------------------------
+
+export interface CatalogRouteDetail extends CatalogRoute {
+  stopList: { id: string; name: string; city: string; minutesFromOrigin: number }[];
+  schedules: { time: string; days: number[]; serviceClass: string }[];
+  /** End to end fare, when the route has one. */
+  fare: { amount: string; currency: string } | null;
+}
+
+export interface CatalogCompanyDetail extends CatalogCompany {
+  routeList: CatalogRoute[];
+}
+
+/** Text the platform wrote about a city, per language. */
+export type DestinationContent = Partial<Record<Locale, { summary?: string; body?: string }>>;
+
+export interface CatalogDestinationDetail {
+  city: string;
+  state: string;
+  terminals: CatalogTerminal[];
+  arriving: CatalogRoute[];
+  departing: CatalogRoute[];
+  content: DestinationContent;
+}
+
+export interface AdminDestinationRow {
+  city: string;
+  state: string;
+  stopId: string;
+  hasProfile: boolean;
+}
+
+export interface UpdateDestinationRequest {
+  content: DestinationContent;
 }
