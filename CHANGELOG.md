@@ -18,6 +18,18 @@ pull request.
   «Usar a …» por cada una; hay un botón para olvidarlos y se borran al cerrar sesión. Los campos de nombre
   y teléfono usan el teclado y el autocompletado que corresponden.
 
+- **Rendimiento de la app de pasajeros**: las pantallas que se actualizan solas (pago pendiente, taxi, auto
+  en vivo, ruta en vivo, disponibilidad en terminal) dejan de consultar cuando la app queda en segundo
+  plano o la pantalla no se ve, y piden una vez al volver (`usePolling`). Al volver a una pantalla no se
+  descarga de nuevo si pasaron menos de 30 s; el pago, la lista de taxis y el viaje recargan siempre.
+
+- Menú local simplificado: de 32 opciones a 18; las parecidas se juntan en una que pregunta lo que falta (app en el teléfono, datos de ejemplo, compilar, versiones de Expo, verificar, estado en vivo). Los nombres anteriores siguen funcionando.
+- Menú local (`menu.sh`, `menu.cmd`): estado de lo encendido arriba, búsqueda por palabra, `list`, sugerencia si te equivocas de nombre, y las opciones `backup` (copia verificada de la base), `restore` y `open`; los lanzadores buscan fnm, aceptan wget y muestran los errores en Windows.
+- **Pasajeros: bloqueo opcional de los boletos** (app de pasajeros): en «Mi cuenta», «Pedir huella para ver
+  mis boletos» esconde el QR y el PIN hasta que la persona pone su huella, su cara o el PIN del teléfono
+  (funciona sin señal). Viene apagado, no bloquea las capturas de pantalla y el PIN lleva un aviso de no
+  compartirlo. Usa `expo-local-authentication`: requiere una compilación nueva (no llega por OTA).
+
 - Menú de administración reorganizado: 24 opciones sueltas pasan a 5 grupos (Operación, Red y tarifas, Dinero, Personas y empresas, Métricas) con íconos y las pantallas del grupo como pestañas (ADR-101).
 - Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
 - **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron
