@@ -254,7 +254,7 @@ describe.runIf(expectDatabase)('Organizations (e2e)', () => {
       ).body as OrganizationMembershipSummary[];
       expect(membership).toMatchObject({
         role: 'driver',
-        permissions: ['trips.drive', 'tickets.validate', 'vehicles.verify'],
+        permissions: ['trips.drive', 'tickets.validate', 'vehicles.verify', 'parcels.handle'],
       });
 
       // Drivers can see their organization but not manage it.

@@ -15,6 +15,7 @@ pull request.
 
 - **Pie de una línea en los paneles** (ADR-127): la administración, el portal y el acceso ya no llevan el pie grande de la web pública debajo; y el encabezado público ya no se sale del ancho a 1280 px.
 
+- **Encomiendas** (ADR-126): las empresas reciben paquetes y cargas en sus rutas desde el portal («Encomiendas»): remitente, destinatario, tamaño y monto en efectivo; cada una tiene un código de seguimiento (público en `/es/encomiendas`, sin cuenta ni datos personales) y un PIN que el destinatario dice al recibir. Estados: recibida, en camino, llegó, entregada o cancelada. Permiso nuevo `parcels.handle` (dueño, administrador, despachador, taquillero y conductor). Primer paso: sin comisión ni liquidación todavía.
 - **Resumen de administración como bandeja de trabajo** (ADR-126): «Por decidir» con una tarjeta por cola ordenada por pendientes, que lleva directo a cada una; las colas vacías no ocupan espacio y quien tiene finanzas ve los reembolsos. El portal de transporte abre con acciones frecuentes según el rol.
 
 - **Pie de página como el de VenRuta** (ADR-125): seis columnas (marca con contacto, Plataforma, Cuenta, Transportistas, Legal y soporte) y año actual; la descripción, el correo, el teléfono y la ubicación se editan en `/admin/site` («Pie de página»). La sección «Ayuda y contacto» usa los mismos iconos que VenRuta.

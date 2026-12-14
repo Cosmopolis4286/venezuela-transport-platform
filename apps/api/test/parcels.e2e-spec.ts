@@ -1,0 +1,259 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import {
+  todayInVenezuela,
+  type AuthResponse,
+  type OrganizationMembershipSummary,
+  type OtpChallengeResponse,
+  type Parcel,
+  type ParcelTracking,
+  type Route,
+  type Stop,
+} from '@vtp/shared-types';
+import { eq } from 'drizzle-orm';
+import request from 'supertest';
+import { DatabaseService } from '../src/database/database.service.js';
+import { users } from '../src/modules/identity/identity.schema.js';
+import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
+
+const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
+
+class CapturingOtpSender implements OtpSender {
+  readonly sent: OtpMessage[] = [];
+  async send(message: OtpMessage): Promise<void> {
+    this.sent.push(message);
+  }
+  codeFor(destination: string): string {
+    const message = this.sent.findLast((m) => m.destination === destination);
+    if (!message) throw new Error(`No code sent to ${destination}`);
+    return message.code;
+  }
+}
+
+describe.runIf(expectDatabase)('Parcels (e2e)', () => {
+  let app: NestExpressApplication;
+  const otp = new CapturingOtpSender();
+  const http = () => request(app.getHttpServer());
+  const run = randomUUID().slice(0, 8);
+
+  beforeAll(async () => {
+    process.env.AUTH_RATE_LIMIT_MAX = '1000';
+    process.env.RATE_LIMIT_MAX = '10000';
+    process.env.OTP_RESEND_SECONDS = '0';
+    process.env.OTP_MAX_PER_HOUR = '100';
+    const { AppModule } = await import('../src/app.module.js');
+    const { configureApp } = await import('../src/app.setup.js');
+    const { OTP_SENDER } = await import('../src/modules/identity/otp/otp-sender.js');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(OTP_SENDER)
+      .useValue(otp)
+      .compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const signIn = async (email = `parcel-e2e-${randomUUID()}@example.com`) => {
+    const challenge = (
+      await http()
+        .post('/api/v1/auth/otp/request')
+        .send({ channel: 'email', destination: email })
+        .expect(202)
+    ).body as OtpChallengeResponse;
+    const res = (
+      await http()
+        .post('/api/v1/auth/otp/verify')
+        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'web' })
+        .expect(200)
+    ).body as AuthResponse;
+    return { auth: `Bearer ${res.tokens.accessToken}`, user: res.user, email };
+  };
+
+  it(
+    'registers, moves and delivers a parcel; the public sees only the status',
+    { timeout: 30_000 },
+    async () => {
+      const db = app.get(DatabaseService).db;
+      const reviewer = await signIn();
+      await db
+        .update(users)
+        .set({ platformRole: 'reviewer' })
+        .where(eq(users.id, reviewer.user.id));
+      const stop = async (name: string) =>
+        (
+          await http()
+            .post('/api/v1/admin/stops')
+            .set('Authorization', reviewer.auth)
+            .send({ kind: 'terminal', name: `${name} ${run}`, city: name, state: 'Delta Amacuro' })
+            .expect(201)
+        ).body as Stop;
+      const [triunfo, tucupita] = [await stop('El Triunfo'), await stop('Tucupita')];
+      const owner = await signIn();
+      const { organization } = (
+        await http()
+          .post('/api/v1/organizations')
+          .set('Authorization', owner.auth)
+          .send({
+            type: 'bus_company',
+            legalName: `Encomiendas ${run}`,
+            rif: `J-${randomInt(10_000_000, 99_999_999)}-${randomInt(0, 9)}`,
+          })
+          .expect(201)
+      ).body as OrganizationMembershipSummary;
+      await http()
+        .post(`/api/v1/admin/organizations/${organization.id}/review`)
+        .set('Authorization', reviewer.auth)
+        .send({ decision: 'approve' })
+        .expect(200);
+      const org = `/api/v1/organizations/${organization.id}`;
+      const route = (
+        await http()
+          .post(`${org}/routes`)
+          .set('Authorization', owner.auth)
+          .send({
+            name: 'El Triunfo – Tucupita',
+            stops: [
+              { stopId: triunfo.id, minutesFromOrigin: 0 },
+              { stopId: tucupita.id, minutesFromOrigin: 90 },
+            ],
+          })
+          .expect(201)
+      ).body as Route;
+      await http()
+        .put(`${org}/routes/${route.id}/fares`)
+        .set('Authorization', owner.auth)
+        .send({
+          fares: [{ fromStopId: triunfo.id, toStopId: tucupita.id, amount: '5', currency: 'USD' }],
+        })
+        .expect(200);
+      await http()
+        .post(`${org}/routes/${route.id}/schedules`)
+        .set('Authorization', owner.auth)
+        .send({
+          departureTime: '06:00',
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          validFrom: todayInVenezuela(),
+          serviceClass: 'standard',
+          seats: 40,
+        })
+        .expect(201);
+      await http()
+        .post(`${org}/routes/${route.id}/status`)
+        .set('Authorization', owner.auth)
+        .send({ status: 'active' })
+        .expect(200);
+
+      const body = {
+        routeId: route.id,
+        fromStopId: triunfo.id,
+        toStopId: tucupita.id,
+        senderName: 'María Pérez',
+        senderPhone: '0414-1234567',
+        receiverName: 'José Rojas',
+        receiverPhone: '0424-7654321',
+        description: 'Caja con repuestos',
+        size: 'medium',
+        amount: '3,50',
+        currency: 'USD',
+        payer: 'sender',
+      };
+      // Wrong direction and a stranger are refused.
+      await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send({ ...body, fromStopId: tucupita.id, toStopId: triunfo.id })
+        .expect(400);
+      const stranger = await signIn();
+      await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', stranger.auth)
+        .send(body)
+        .expect(404);
+
+      const parcel = (
+        await http().post(`${org}/parcels`).set('Authorization', owner.auth).send(body).expect(201)
+      ).body as Parcel;
+      expect(parcel.status).toBe('registered');
+      expect(parcel.amount).toBe('3.50');
+      expect(parcel.code).toMatch(/^[A-Z2-9]{8}$/);
+      expect(parcel.pin).toMatch(/^\d{4}$/);
+
+      // Cannot arrive before it was loaded, nor be delivered.
+      await http()
+        .post(`${org}/parcels/${parcel.id}/move`)
+        .set('Authorization', owner.auth)
+        .send({ to: 'arrived' })
+        .expect(409);
+      await http()
+        .post(`${org}/parcels/${parcel.id}/deliver`)
+        .set('Authorization', owner.auth)
+        .send({ pin: parcel.pin })
+        .expect(409);
+      await http()
+        .post(`${org}/parcels/${parcel.id}/move`)
+        .set('Authorization', owner.auth)
+        .send({ to: 'in_transit' })
+        .expect(200);
+
+      // The public sees the status without names, phones or contents.
+      const tracking = (
+        await http().get(`/api/v1/parcels/track/${parcel.code.toLowerCase()}`).expect(200)
+      ).body as ParcelTracking;
+      expect(tracking.status).toBe('in_transit');
+      expect(tracking.from.city).toBe('El Triunfo');
+      expect(JSON.stringify(tracking)).not.toMatch(/María|José|repuestos|0414|0424/);
+      await http().get('/api/v1/parcels/track/NOEXISTE').expect(404);
+
+      // A wrong PIN changes nothing; the right one delivers, once.
+      const wrong = parcel.pin === '0000' ? '1111' : '0000';
+      await http()
+        .post(`${org}/parcels/${parcel.id}/deliver`)
+        .set('Authorization', owner.auth)
+        .send({ pin: wrong })
+        .expect(400);
+      const delivered = (
+        await http()
+          .post(`${org}/parcels/${parcel.id}/deliver`)
+          .set('Authorization', owner.auth)
+          .send({ pin: parcel.pin })
+          .expect(200)
+      ).body as Parcel;
+      expect(delivered.status).toBe('delivered');
+      await http()
+        .post(`${org}/parcels/${parcel.id}/deliver`)
+        .set('Authorization', owner.auth)
+        .send({ pin: parcel.pin })
+        .expect(409);
+
+      // A second parcel is cancelled with a reason; the list can filter by status.
+      const second = (
+        await http().post(`${org}/parcels`).set('Authorization', owner.auth).send(body).expect(201)
+      ).body as Parcel;
+      await http()
+        .post(`${org}/parcels/${second.id}/move`)
+        .set('Authorization', owner.auth)
+        .send({ to: 'cancelled' })
+        .expect(400);
+      await http()
+        .post(`${org}/parcels/${second.id}/move`)
+        .set('Authorization', owner.auth)
+        .send({ to: 'cancelled', reason: 'El cliente se arrepintió' })
+        .expect(200);
+      const cancelled = (
+        await http()
+          .get(`${org}/parcels?status=cancelled`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as Parcel[];
+      expect(cancelled.map((p) => p.id)).toEqual([second.id]);
+      const all = (await http().get(`${org}/parcels`).set('Authorization', owner.auth).expect(200))
+        .body as Parcel[];
+      expect(all).toHaveLength(2);
+    },
+  );
+});

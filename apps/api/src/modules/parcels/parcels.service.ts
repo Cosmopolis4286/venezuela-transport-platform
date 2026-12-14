@@ -1,0 +1,304 @@
+import { randomInt } from 'node:crypto';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import {
+  PARCEL_CODE_ALPHABET,
+  PARCEL_CODE_LENGTH,
+  PARCEL_MOVE_FROM,
+  normalizeParcelCode,
+  type CreateParcelRequest,
+  type Parcel,
+  type ParcelMoveRequest,
+  type ParcelStatus,
+  type ParcelTracking,
+} from '@vtp/shared-types';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { ApiException } from '../../common/errors/api.exception.js';
+import { DatabaseService } from '../../database/database.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { routes, routeStops, stops } from '../network/network.schema.js';
+import { organizations } from '../organizations/organizations.schema.js';
+import type { OrganizationAccess } from '../organizations/organization-access.js';
+import { parcels, type ParcelRow } from './parcels.schema.js';
+
+const invalid = (message: string) =>
+  new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
+const notFound = () => new ApiException('NOT_FOUND', 'Parcel not found', HttpStatus.NOT_FOUND);
+
+function newCode(): string {
+  return Array.from(
+    { length: PARCEL_CODE_LENGTH },
+    () => PARCEL_CODE_ALPHABET[randomInt(PARCEL_CODE_ALPHABET.length)]!,
+  ).join('');
+}
+
+const newPin = () => String(randomInt(10000)).padStart(4, '0');
+
+/** Parcels sent on an operator's routes (ADR-126). */
+@Injectable()
+export class ParcelsService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async create(
+    access: OrganizationAccess,
+    input: CreateParcelRequest,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<Parcel> {
+    const organizationId = access.organization.id;
+    const [route] = await this.database.db
+      .select({ id: routes.id, status: routes.status })
+      .from(routes)
+      .where(and(eq(routes.id, input.routeId), eq(routes.organizationId, organizationId)));
+    if (!route) throw new ApiException('NOT_FOUND', 'Route not found', HttpStatus.NOT_FOUND);
+    if (route.status !== 'active') throw invalid('The route is not published');
+    const onRoute = await this.database.db
+      .select({ stopId: routeStops.stopId, sequence: routeStops.sequence })
+      .from(routeStops)
+      .where(
+        and(
+          eq(routeStops.routeId, route.id),
+          inArray(routeStops.stopId, [input.fromStopId, input.toStopId]),
+        ),
+      );
+    const from = onRoute.find((s) => s.stopId === input.fromStopId);
+    const to = onRoute.find((s) => s.stopId === input.toStopId);
+    if (!from || !to || from.sequence >= to.sequence) {
+      throw invalid('Choose two stops of the route, in the direction of travel');
+    }
+    const amount = Number(input.amount.replace(',', '.'));
+    if (!Number.isFinite(amount) || amount <= 0) throw invalid('The amount must be more than zero');
+    // A code taken by chance is tried again; eight characters make that very rare.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const [row] = await this.database.db
+        .insert(parcels)
+        .values({
+          code: newCode(),
+          pin: newPin(),
+          organizationId,
+          routeId: route.id,
+          fromStopId: input.fromStopId,
+          toStopId: input.toStopId,
+          senderName: input.senderName.trim(),
+          senderPhone: input.senderPhone.trim(),
+          receiverName: input.receiverName.trim(),
+          receiverPhone: input.receiverPhone.trim(),
+          description: input.description.trim(),
+          size: input.size,
+          amount: amount.toFixed(2),
+          currency: input.currency,
+          payer: input.payer,
+          registeredByUserId: actor.user.id,
+        })
+        .onConflictDoNothing({ target: parcels.code })
+        .returning();
+      if (!row) continue;
+      await this.record('parcel.registered', row.id, actor, meta, {
+        organizationId,
+        amount: row.amount,
+        currency: row.currency,
+      });
+      return (await this.view([row]))[0]!;
+    }
+    throw ApiException.conflict('Try again');
+  }
+
+  async list(access: OrganizationAccess, status?: ParcelStatus): Promise<Parcel[]> {
+    const rows = await this.database.db
+      .select()
+      .from(parcels)
+      .where(
+        and(
+          eq(parcels.organizationId, access.organization.id),
+          status ? eq(parcels.status, status) : undefined,
+        ),
+      )
+      .orderBy(desc(parcels.createdAt))
+      .limit(200);
+    return this.view(rows);
+  }
+
+  async move(
+    access: OrganizationAccess,
+    parcelId: string,
+    input: ParcelMoveRequest,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<Parcel> {
+    const reason = input.reason?.trim();
+    if (input.to === 'cancelled' && !reason) throw invalid('Say why it is cancelled');
+    const now = new Date();
+    const patch =
+      input.to === 'in_transit'
+        ? { status: 'in_transit' as const, loadedAt: now }
+        : input.to === 'arrived'
+          ? { status: 'arrived' as const, arrivedAt: now }
+          : { status: 'cancelled' as const, cancelledAt: now, cancelReason: reason! };
+    const [row] = await this.database.db
+      .update(parcels)
+      .set(patch)
+      .where(
+        and(
+          eq(parcels.id, parcelId),
+          eq(parcels.organizationId, access.organization.id),
+          inArray(parcels.status, [...PARCEL_MOVE_FROM[input.to]]),
+        ),
+      )
+      .returning();
+    if (!row) await this.explain(access, parcelId);
+    await this.record(`parcel.${input.to}`, row!.id, actor, meta, {
+      organizationId: access.organization.id,
+    });
+    return (await this.view([row!]))[0]!;
+  }
+
+  /** The receiver shows the PIN; a wrong one is refused and nothing changes. */
+  async deliver(
+    access: OrganizationAccess,
+    parcelId: string,
+    pin: string,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<Parcel> {
+    const [current] = await this.database.db
+      .select()
+      .from(parcels)
+      .where(and(eq(parcels.id, parcelId), eq(parcels.organizationId, access.organization.id)));
+    if (!current) throw notFound();
+    if (current.status !== 'in_transit' && current.status !== 'arrived') {
+      throw ApiException.conflict(
+        current.status === 'delivered'
+          ? 'The parcel was already delivered'
+          : 'The parcel cannot be delivered from its current status',
+      );
+    }
+    if (current.pin !== pin) {
+      throw invalid('The PIN does not match');
+    }
+    const [row] = await this.database.db
+      .update(parcels)
+      .set({ status: 'delivered', deliveredAt: new Date(), deliveredByUserId: actor.user.id })
+      .where(and(eq(parcels.id, parcelId), inArray(parcels.status, ['in_transit', 'arrived'])))
+      .returning();
+    if (!row) throw ApiException.conflict('The parcel was already delivered');
+    await this.record('parcel.delivered', row.id, actor, meta, {
+      organizationId: access.organization.id,
+    });
+    return (await this.view([row]))[0]!;
+  }
+
+  /** Public: where a parcel is, with no names, phones or contents. */
+  async track(code: string): Promise<ParcelTracking> {
+    const from = alias(stops, 'from_stop');
+    const to = alias(stops, 'to_stop');
+    const [row] = await this.database.db
+      .select({
+        parcel: parcels,
+        operator: sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`,
+        from: { name: from.name, city: from.city },
+        to: { name: to.name, city: to.city },
+      })
+      .from(parcels)
+      .innerJoin(organizations, eq(organizations.id, parcels.organizationId))
+      .innerJoin(from, eq(from.id, parcels.fromStopId))
+      .innerJoin(to, eq(to.id, parcels.toStopId))
+      .where(eq(parcels.code, normalizeParcelCode(code)));
+    if (!row) throw notFound();
+    const p = row.parcel;
+    return {
+      code: p.code,
+      status: p.status,
+      size: p.size,
+      operator: row.operator,
+      from: row.from,
+      to: row.to,
+      registeredAt: p.createdAt.toISOString(),
+      loadedAt: p.loadedAt?.toISOString() ?? null,
+      arrivedAt: p.arrivedAt?.toISOString() ?? null,
+      deliveredAt: p.deliveredAt?.toISOString() ?? null,
+      cancelledAt: p.cancelledAt?.toISOString() ?? null,
+    };
+  }
+
+  /** Why a move found no row: it is not this organization's, or it is in another status. */
+  private async explain(access: OrganizationAccess, parcelId: string): Promise<never> {
+    const [row] = await this.database.db
+      .select({ status: parcels.status })
+      .from(parcels)
+      .where(and(eq(parcels.id, parcelId), eq(parcels.organizationId, access.organization.id)));
+    if (!row) throw notFound();
+    throw ApiException.conflict(`The parcel is already ${row.status}`);
+  }
+
+  private async view(rows: ParcelRow[]): Promise<Parcel[]> {
+    if (!rows.length) return [];
+    const from = alias(stops, 'from_stop');
+    const to = alias(stops, 'to_stop');
+    const details = await this.database.db
+      .select({
+        id: parcels.id,
+        route: { id: routes.id, name: routes.name },
+        from: { id: from.id, name: from.name, city: from.city },
+        to: { id: to.id, name: to.name, city: to.city },
+      })
+      .from(parcels)
+      .innerJoin(routes, eq(routes.id, parcels.routeId))
+      .innerJoin(from, eq(from.id, parcels.fromStopId))
+      .innerJoin(to, eq(to.id, parcels.toStopId))
+      .where(
+        inArray(
+          parcels.id,
+          rows.map((r) => r.id),
+        ),
+      );
+    const byId = new Map(details.map((d) => [d.id, d]));
+    return rows.map((row) => {
+      const d = byId.get(row.id)!;
+      return {
+        id: row.id,
+        code: row.code,
+        pin: row.pin,
+        status: row.status,
+        route: d.route,
+        from: d.from,
+        to: d.to,
+        senderName: row.senderName,
+        senderPhone: row.senderPhone,
+        receiverName: row.receiverName,
+        receiverPhone: row.receiverPhone,
+        description: row.description,
+        size: row.size,
+        amount: row.amount,
+        currency: row.currency,
+        payer: row.payer,
+        registeredAt: row.createdAt.toISOString(),
+        loadedAt: row.loadedAt?.toISOString() ?? null,
+        arrivedAt: row.arrivedAt?.toISOString() ?? null,
+        deliveredAt: row.deliveredAt?.toISOString() ?? null,
+        cancelledAt: row.cancelledAt?.toISOString() ?? null,
+        cancelReason: row.cancelReason,
+      };
+    });
+  }
+
+  private record(
+    action: string,
+    targetId: string,
+    actor: Authenticated,
+    meta: RequestMeta,
+    metadata: Record<string, unknown>,
+  ) {
+    return this.audit.record({
+      action,
+      actorUserId: actor.user.id,
+      targetType: 'parcel',
+      targetId,
+      ip: meta.ip,
+      metadata,
+    });
+  }
+}

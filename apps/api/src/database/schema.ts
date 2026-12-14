@@ -16,6 +16,7 @@ export * from '../modules/settlements/settlements.schema.js';
 export * from '../modules/notifications/notifications.schema.js';
 export * from '../modules/fiscal/fiscal.schema.js';
 export * from '../modules/cash-sales/cash-sales.schema.js';
+export * from '../modules/parcels/parcels.schema.js';
 export * from '../modules/whatsapp/whatsapp.schema.js';
 export * from '../modules/telegram/telegram.schema.js';
 export * from '../modules/reviews/reviews.schema.js';
