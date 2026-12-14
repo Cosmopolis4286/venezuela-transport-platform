@@ -46,7 +46,7 @@ export class BcvSyncController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<BcvSyncResult> {
     const replaceManual = body?.replaceManual === true;
-    const result = await this.rates.sync(new Date(), { replaceManual });
+    const result = await this.rates.sync(new Date(), { replaceManual, userId: auth.user.id });
     if (replaceManual && result.ok) {
       await this.audit.record({
         action: 'fiscal.bcv_rate_manual_replaced',

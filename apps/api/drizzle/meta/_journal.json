@@ -596,6 +596,13 @@
       "when": 1797198042496,
       "tag": "0084_terminal_link_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797199007628,
+      "tag": "0085_change_history",
+      "breakpoints": true
     }
   ]
 }

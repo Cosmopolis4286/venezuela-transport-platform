@@ -28,6 +28,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { bookings } from '../bookings/bookings.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { recordChanges } from '../history/history.js';
 import { normalizeRif } from '../organizations/rif.js';
 import { monthRange } from '../settlements/settlements.service.js';
 import {
@@ -136,6 +137,21 @@ export class FiscalService {
       updatedByUserId: actor.user.id,
       source: 'manual' as const,
     };
+    const [previous] = await this.database.db
+      .select()
+      .from(bcvRates)
+      .where(eq(bcvRates.date, input.date));
+    await recordChanges(this.database.db, {
+      entity: 'bcv_rate',
+      userId: actor.user.id,
+      changes: [
+        {
+          key: input.date,
+          from: previous ? { unitsPerUsd: previous.unitsPerUsd, source: previous.source } : null,
+          to: { unitsPerUsd: input.unitsPerUsd, source: 'manual' },
+        },
+      ],
+    });
     await this.database.db
       .insert(bcvRates)
       .values({ date: input.date, ...values })
