@@ -13,7 +13,7 @@ pull request.
 
 ### Agregado
 
-- **La empresa elige entre los métodos de pago liberados** (ADR-105): en Cobros, el dueño, administrador o contador
+- **La empresa elige entre los métodos de pago liberados** (ADR-108): en Cobros, el dueño, administrador o contador
   puede dejar de ofrecer un método que la plataforma liberó y volver a activarlo. No deshace lo que el administrador
   bloqueó; el efectivo sigue sin interruptor. Migración `0088`.
 

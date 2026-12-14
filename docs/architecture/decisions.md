@@ -2139,7 +2139,7 @@ un método de esta lista: no tienen interruptor para la plataforma, la empresa n
 
 **Compromisos.** Bloquear un método no toca pagos ya iniciados ni cuentas guardadas: solo deja de ofrecerlo. No hay
 nivel «conductor» porque ningún método de esta lista depende del conductor. La elección de la empresa dentro de lo
-liberado llegó con el ADR-105.
+liberado llegó con el ADR-108.
 
 ## ADR-104 — Fotos en las inspecciones de vehículos
 
@@ -2154,25 +2154,6 @@ los 365 días (retención).
 
 **Compromisos.** Sin fotos sin señal (la inspección sí se guarda). Las fotos podrían mostrar personas; por eso la
 retención corta y el acceso restringido.
-
-## ADR-105 — La empresa elige entre los métodos de pago que la plataforma liberó
-
-**Contexto.** Con el ADR-103 solo el administrador apagaba métodos. Una empresa que no quiere recibir, por ejemplo, PIX
-no podía dejar de ofrecerlo sin borrar su cuenta de cobro.
-
-**Decisión.** Columna `payment_method_rules.disabled_by_organization` (por defecto falso), separada de `enabled`, que
-sigue siendo la retención del administrador. Un método se bloquea si lo apaga la plataforma, lo retiene el administrador
-o lo apagó la propia empresa (`blockedMethods`). `PUT /organizations/:id/payment-methods/:method` con `{ use }`
-(`finance.manage`: dueño, administrador y contador) solo cambia esa columna, así que la empresa no puede deshacer lo
-que el administrador bloqueó; el portal (Cobros) solo muestra el interruptor en los métodos liberados. Cada cambio
-queda en la auditoría (`payment_method.organization_enabled|organization_disabled`) y en el historial de cambios.
-El efectivo sigue sin interruptor.
-
-**Compromisos.** Dos columnas en vez de una jerarquía de estados: más simple de leer y de auditar. Apagar un método
-no toca pagos iniciados ni cuentas guardadas.
-
-nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
-dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.
 
 ## ADR-105 — Validación de pares de campos y avisos emergentes
 
@@ -2207,3 +2188,22 @@ como error de lectura y no se guarda hasta que quien administra la confirma con 
 
 **Compromisos.** Una tasa escrita a mano ya no se conserva frente a una oficial distinta. Si el BCV publicara un valor
 erróneo que pase el control de salto, el trabajo lo guardará.
+
+## ADR-108 — La empresa elige entre los métodos de pago que la plataforma liberó
+
+**Contexto.** Con el ADR-103 solo el administrador apagaba métodos. Una empresa que no quiere recibir, por ejemplo, PIX
+no podía dejar de ofrecerlo sin borrar su cuenta de cobro.
+
+**Decisión.** Columna `payment_method_rules.disabled_by_organization` (por defecto falso), separada de `enabled`, que
+sigue siendo la retención del administrador. Un método se bloquea si lo apaga la plataforma, lo retiene el administrador
+o lo apagó la propia empresa (`blockedMethods`). `PUT /organizations/:id/payment-methods/:method` con `{ use }`
+(`finance.manage`: dueño, administrador y contador) solo cambia esa columna, así que la empresa no puede deshacer lo
+que el administrador bloqueó; el portal (Cobros) solo muestra el interruptor en los métodos liberados. Cada cambio
+queda en la auditoría (`payment_method.organization_enabled|organization_disabled`) y en el historial de cambios.
+El efectivo sigue sin interruptor.
+
+**Compromisos.** Dos columnas en vez de una jerarquía de estados: más simple de leer y de auditar. Apagar un método
+no toca pagos iniciados ni cuentas guardadas.
+
+nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
+dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.

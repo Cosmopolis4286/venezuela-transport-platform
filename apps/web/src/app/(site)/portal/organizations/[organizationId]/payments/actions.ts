@@ -46,7 +46,7 @@ export async function removeOwnAccount(_: FormState, form: FormData): Promise<Fo
   return { success: 'Cuenta eliminada: ese método ya no se ofrece.' };
 }
 
-/** The organization stops offering a method the platform released, or offers it again (ADR-105). */
+/** The organization stops offering a method the platform released, or offers it again (ADR-108). */
 export async function chooseOwnMethod(_: FormState, form: FormData): Promise<FormState> {
   const use = form.get('use') === 'true';
   try {
