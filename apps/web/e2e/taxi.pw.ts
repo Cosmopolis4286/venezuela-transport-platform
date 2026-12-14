@@ -28,7 +28,7 @@ test('staff ask for a taxi for a WhatsApp customer, who follows and cancels it b
     .selectOption({ label: `${s.originName} · Caracas` });
   await page.getByLabel(/Dirección/).fill('Calle Bolívar, frente a la plaza');
   await page.getByRole('button', { name: 'Pedir' }).click();
-  await expect(page.getByText('Pedido enviado a los conductores.')).toBeVisible();
+  await expect(page.getByText('Pedido enviado a los conductores.').first()).toBeVisible();
 
   const row = page.getByRole('listitem').filter({ hasText: customer });
   await expect(row).toContainText(`Taxi · Calle Bolívar, frente a la plaza → ${s.originName}`);

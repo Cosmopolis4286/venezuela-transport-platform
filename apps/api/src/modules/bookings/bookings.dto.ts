@@ -41,6 +41,7 @@ import {
   IsLongitude,
   MaxLength,
 } from 'class-validator';
+import { DiffersFrom } from '../../common/validators/differs-from.js';
 import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 export class TripQueryDto {
@@ -121,6 +122,7 @@ export class CreateBookingDto implements CreateBookingRequest {
 
   @ApiProperty()
   @IsUUID()
+  @DiffersFrom('fromStopId')
   toStopId!: string;
 
   @ApiProperty({ type: [PassengerDto] })
@@ -264,6 +266,7 @@ export class WeekLegDto implements WeekLeg {
 
   @ApiProperty()
   @IsUUID()
+  @DiffersFrom('fromStopId')
   toStopId!: string;
 }
 

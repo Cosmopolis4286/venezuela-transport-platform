@@ -1,6 +1,7 @@
 import {
   AuthProvider,
   I18nProvider,
+  ToastProvider,
   SplashScreen,
   useAuth,
   useHeaderOptions,
@@ -83,7 +84,9 @@ export default function RootLayout() {
       {/* Saved screens and profile: the app opens and works without signal (ADR-051). */}
       <AuthProvider api={api} cache={responseCache}>
         <AppLockGate>
-          <RootNavigator />
+          <ToastProvider>
+            <RootNavigator />
+          </ToastProvider>
         </AppLockGate>
         <StatusBar style="light" />
       </AuthProvider>

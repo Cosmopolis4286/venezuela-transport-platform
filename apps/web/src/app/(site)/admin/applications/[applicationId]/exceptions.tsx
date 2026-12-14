@@ -4,6 +4,7 @@ import {
   type DocumentException,
   type DocumentExceptionRule,
   type DocumentExceptionState,
+  DOCUMENT_EXCEPTION_CEILING_DAYS,
 } from '@vtp/shared-types';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
@@ -81,7 +82,15 @@ export function Exceptions({
                 </Select>
               </Field>
               <Field label="Días" htmlFor="exception-days">
-                <Input id="exception-days" name="days" type="number" min={1} defaultValue={15} />
+                <Input
+                  id="exception-days"
+                  name="days"
+                  type="number"
+                  min={1}
+                  max={DOCUMENT_EXCEPTION_CEILING_DAYS}
+                  step={1}
+                  defaultValue={15}
+                />
               </Field>
             </div>
             <Field label="Motivo (queda registrado)" htmlFor="exception-reason">

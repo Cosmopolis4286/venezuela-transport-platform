@@ -1994,6 +1994,18 @@ zona de operación puede fijar `holdMinutes` (5–60, columna de `operating_zone
 **Compromisos.** Solo por zona (no por línea ni por ruta). Con señal débil conviene 30 minutos en la zona del piloto; un
 apartado largo bloquea puestos que otro pasajero no puede comprar, así que el máximo es 60.
 
+## ADR-095: Emergencia sin señal
+
+**Decisión.** El botón de emergencia (ADR-043) ya llamaba al 911 antes de avisar a VTP, pero si no había señal el
+aviso fallaba y se perdía. Ahora, en ambas apps, `sendSosWithRetry` (`@vtp/mobile-core`) reintenta cada 15
+segundos hasta 20 minutos mientras la app siga abierta, y la pantalla dice qué hacer entre tanto: llamar al 911 y no
+cerrar la app. Solo se reintentan los fallos de red; una respuesta de la API (viaje terminado, por ejemplo) detiene el
+reintento. Al agotarse el tiempo, el conductor ve que VTP no recibió el aviso.
+
+**Compromisos.** El reintento vive en memoria: si la persona cierra la app o se apaga el teléfono, no continúa. No hay
+SMS de respaldo (el 911 no recibe texto y VTP no tiene aún un número de recepción). La llamada al 911 depende de la
+cobertura del teléfono, no de VTP.
+
 ## ADR-096: Freno y aviso al cancelar o mover salidas
 
 **Decisión.** Cancelar una salida y pasar pasajeros a otra cambian los planes de muchas personas y devuelven dinero, así
@@ -2011,18 +2023,6 @@ que quedan frenados y avisados:
 minutos cubre un día normal, incluso con varios carros dañados; si hiciera falta más, un administrador de la
 plataforma puede cancelar desde el admin. El freno es por cuenta, no por IP: una cuenta robada no puede vaciar un día
 entero, pero varias cuentas robadas sí; para eso sirve el aviso al dueño.
-
-## ADR-095: Emergencia sin señal
-
-**Decisión.** El botón de emergencia (ADR-043) ya llamaba al 911 antes de avisar a VTP, pero si no había señal el
-aviso fallaba y se perdía. Ahora, en ambas apps, `sendSosWithRetry` (`@vtp/mobile-core`) reintenta cada 15
-segundos hasta 20 minutos mientras la app siga abierta, y la pantalla dice qué hacer entre tanto: llamar al 911 y no
-cerrar la app. Solo se reintentan los fallos de red; una respuesta de la API (viaje terminado, por ejemplo) detiene el
-reintento. Al agotarse el tiempo, el conductor ve que VTP no recibió el aviso.
-
-**Compromisos.** El reintento vive en memoria: si la persona cierra la app o se apaga el teléfono, no continúa. No hay
-SMS de respaldo (el 911 no recibe texto y VTP no tiene aún un número de recepción). La llamada al 911 depende de la
-cobertura del teléfono, no de VTP.
 
 ## ADR-097: Tasa del BCV que no se queda vieja
 
@@ -2155,6 +2155,22 @@ los 365 días (retención).
 **Compromisos.** Sin fotos sin señal (la inspección sí se guarda). Las fotos podrían mostrar personas; por eso la
 retención corta y el acceso restringido.
 
+## ADR-105 — Validación de pares de campos y avisos emergentes
+
+**Contexto.** El buscador dejaba elegir la misma parada de origen y destino y solo avisaba al enviar; los
+mensajes de éxito ocupaban espacio dentro de cada formulario.
+
+**Decisión.** La API ya valida cada campo con class-validator (largos, rangos, UUID); se agrega `@DiffersFrom(otro)`
+para los pares (origen/destino en reservas, ventas en efectivo, tarifas oficiales y taxi por tramos). En la web, el
+buscador (que sigue siendo un formulario GET sin JavaScript) añade `StopPairGuard`, que deshabilita en cada lista la
+parada elegida en la otra y bloquea el envío con el mensaje; en la app de pasajeros el selector no ofrece la otra
+parada. Los éxitos de `ActionForm` pasan a toast (los errores siguen junto a los campos); la app tiene su propio
+`ToastProvider`. No se agregó una librería de formularios: zod y class-validator ya cubren el servidor y los
+formularios son simples.
+
+**Compromisos.** Los pares son una regla por DTO (hay que declararla); queda pendiente revisar pantalla por pantalla
+las validaciones del lado cliente de los formularios del portal.
+
 ## ADR-106 — Pedir taxi o moto por tramo con menos pasos
 
 **Contexto.** Los conductores independientes de las rutas suburbanas trabajan como en una app de viajes bajo demanda, y
@@ -2169,3 +2185,35 @@ de tarifa fija y su línea tiene un solo vehículo; en los demás casos se elige
 
 **Se descartó.** Aceptación automática (el conductor decide siempre, a mano) y pedir sin cuenta (el pasajero se
 registra).
+
+## ADR-107 — La tasa oficial del BCV siempre reemplaza una tasa escrita a mano
+
+**Contexto.** Una tasa escrita a mano para el 11 de diciembre (244,70) quedó vigente aunque el BCV ya había publicado
+939,3233: el trabajo automático conservaba siempre lo escrito a mano y solo avisaba en el registro (ADR-048, ADR-097).
+Todos los precios en bolívares de ese día salían con la tasa equivocada hasta que alguien pulsara «Reemplazar».
+
+**Decisión.** La tasa del BCV es automática y se respeta: cuando el trabajo trae la tasa oficial de una fecha, la guarda
+**aunque haya una tasa escrita a mano para esa fecha y sin importar cuánto difieran**. La respuesta de la sincronización
+trae `replacedManual` (fecha, escrita, oficial y diferencia) cuando reemplazó una escrita; el cambio queda en el
+historial (`bcv_rate`) y en el registro. Escribir una tasa a mano solo sirve mientras ninguna fuente responde.
+
+**Se mantiene** el control de salto de ADR-099: una tasa traída que se aleja más de 15 % de la última oficial se rechaza
+como error de lectura y no se guarda hasta que quien administra la confirma con «Reemplazar la escrita a mano»
+(`replaceManual`, que ahora solo acepta ese salto). Quitarlo es cambiar `BCV_MAX_JUMP_PERCENT`.
+
+**Compromisos.** Una tasa escrita a mano ya no se conserva frente a una oficial distinta. Si el BCV publicara un valor
+erróneo que pase el control de salto, el trabajo lo guardará.
+
+## ADR-108 — Límites por defecto en los campos de los formularios web
+
+**Contexto.** Una revisión de los formularios del portal encontró 80 campos sin largo máximo, fechas sin rango y
+periodos que se podían invertir; la API los rechazaba, pero tarde y con mensajes genéricos.
+
+**Decisión.** `Input` y `Textarea` aplican por defecto los límites de `src/lib/input-limits.ts` (texto 300, correo 254,
+contraseña 128, teléfono con patrón, texto largo 2000, importes con `inputMode="decimal"` solo dígitos y punto, fechas
+entre 2020 y 2100) cuando el campo no fija los suyos; los campos con un límite propio de la API lo declaran
+(`reason` 3–500, `rif` 20, etc.). `DateRangeGuard` (cliente, sobre el DOM, formularios GET incluidos) impide que la
+fecha final sea anterior a la inicial y limita los reportes a `MAX_REPORT_DAYS`. La API sigue siendo la autoridad.
+
+**Compromisos.** Los límites por defecto son un tope de seguridad, no una regla de negocio: si la API acepta más en un
+campo nuevo, ese campo debe declararlo. Pendiente: las mismas revisiones en las apps móviles.

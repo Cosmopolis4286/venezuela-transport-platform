@@ -120,6 +120,7 @@ function CodeForm({ next }: { next: string }) {
             <Input
               id="code"
               name="code"
+              minLength={8}
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="\d{6}"
@@ -139,7 +140,14 @@ function CodeForm({ next }: { next: string }) {
             </Select>
           </Field>
           <Field label="Teléfono o correo" htmlFor="destination" hint="Ejemplo: 0412-1234567">
-            <Input id="destination" name="destination" autoComplete="tel" required />
+            <Input
+              id="destination"
+              name="destination"
+              maxLength={254}
+              minLength={3}
+              autoComplete="tel"
+              required
+            />
           </Field>
         </>
       )}

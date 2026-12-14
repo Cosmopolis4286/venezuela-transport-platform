@@ -61,7 +61,7 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
   });
 
   it(
-    'takes the rate from the BCV, or DolarApi when it fails, and never overwrites a typed one',
+    'takes the rate from the BCV, or DolarApi when it fails, and always replaces a typed one',
     { timeout: 30_000 },
     async () => {
       const service = app.get(BcvRatesService);
@@ -87,23 +87,18 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
         errors: ['bcv: BCV page answered 503'],
       });
 
-      // A rate typed by an admin stays as typed.
-      bcv.next = { date: todayInVenezuela(), ...rate };
-      result = await service.sync();
-      expect(result.rate).toMatchObject({ date: todayInVenezuela(), source: 'manual' });
-
-      // ...and the answer says the typed rate differs from the official one (ADR-097).
+      // ...unless the BCV's rate arrives for that day: it always wins, however far apart (ADR-107).
       bcv.next = { date: todayInVenezuela(), unitsPerUsd: '73.000000' };
       result = await service.sync();
       expect(result).toMatchObject({
         ok: true,
-        rate: { source: 'manual', unitsPerUsd: OFFICIAL_RATE },
-        keptManual: { typed: OFFICIAL_RATE, official: '73.000000', differsPercent: 50 },
+        rate: { source: 'bcv', unitsPerUsd: '73.000000' },
+        replacedManual: { typed: OFFICIAL_RATE, official: '73.000000', differsPercent: 50 },
       });
-      // Staff can ask to replace it with the official one (here the same value again).
+      // Staff can still confirm a rate that jumps (here the first value again).
       bcv.next = { date: todayInVenezuela(), ...rate };
       result = await service.sync(new Date(), { replaceManual: true });
-      expect(result).toMatchObject({ ok: true, rate: { source: 'bcv' }, keptManual: null });
+      expect(result).toMatchObject({ ok: true, rate: { source: 'bcv' } });
       await setOfficialRate(app);
       bcv.next = { date: todayInVenezuela(), ...rate };
 

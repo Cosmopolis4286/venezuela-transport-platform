@@ -48,6 +48,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { DiffersFrom } from '../../common/validators/differs-from.js';
 import { Type } from 'class-transformer';
 
 const AMOUNT = /^\d{1,8}(\.\d{1,2})?$/;
@@ -76,6 +77,7 @@ export class RequestTaxiDto implements RequestTaxiRequest {
   @ApiPropertyOptional({ description: 'Stretch rides' })
   @IsOptional()
   @IsUUID()
+  @DiffersFrom('fromStopId')
   toStopId?: string;
 
   @ApiPropertyOptional({ enum: ON_DEMAND_MODES, description: 'Stretch rides' })

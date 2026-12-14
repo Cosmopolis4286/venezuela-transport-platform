@@ -1,9 +1,15 @@
-import { formatPaymentAmount, type OccupancyReport, type SalesReport } from '@vtp/shared-types';
+import {
+  formatPaymentAmount,
+  type OccupancyReport,
+  type SalesReport,
+  MAX_REPORT_DAYS,
+} from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { periodFromQuery } from '@/lib/period';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
+import { DateRangeGuard } from '@/components/form/date-range-guard';
 import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
@@ -75,6 +81,13 @@ async function Reports({
               Hasta
               <Input type="date" name="to" defaultValue={to} />
             </label>
+            <DateRangeGuard
+              fromName="from"
+              toName="to"
+              message="La fecha final no puede ser anterior a la inicial."
+              maxDays={MAX_REPORT_DAYS}
+              maxMessage={`El periodo no puede pasar de ${MAX_REPORT_DAYS} días.`}
+            />
             <Button type="submit" variant="outline">
               Ver
             </Button>

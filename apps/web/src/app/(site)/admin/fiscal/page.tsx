@@ -90,12 +90,20 @@ export default async function FiscalPage() {
           <ActionForm action={saveFiscalSettings}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Razón social o nombre" htmlFor="legalName">
-                <Input id="legalName" name="legalName" defaultValue={settings.legalName} required />
+                <Input
+                  id="legalName"
+                  name="legalName"
+                  maxLength={200}
+                  minLength={2}
+                  defaultValue={settings.legalName}
+                  required
+                />
               </Field>
               <Field label="RIF" htmlFor="rif">
                 <Input
                   id="rif"
                   name="rif"
+                  maxLength={20}
                   defaultValue={settings.rif}
                   placeholder="V-12345678-9"
                   required
@@ -106,6 +114,7 @@ export default async function FiscalPage() {
               <Input
                 id="fiscalAddress"
                 name="fiscalAddress"
+                maxLength={300}
                 defaultValue={settings.fiscalAddress}
                 required
               />
@@ -149,9 +158,9 @@ export default async function FiscalPage() {
               defecto; si falla, reintenta a los 15 minutos) en bcv.org.ve, o en DolarApi si la
               página del BCV falla, y con ella se cobra en bolívares y se facturan los cargos (del
               día de emisión o, si falta, del último día anterior con tasa). Si ninguna fuente
-              responde, escríbela aquí: una tasa escrita a mano no la reemplaza la API sola (te
-              avisa si difiere de la oficial); usa «Reemplazar la escrita a mano» para cambiarla por
-              la del BCV.
+              responde, escríbela aquí: sirve solo hasta que el BCV publique, porque la oficial
+              siempre reemplaza a la escrita a mano. «Reemplazar la escrita a mano» confirma una
+              tasa oficial que salta más de 15 % de la anterior.
             </CardDescription>
           </div>
           <OfficialRate />
