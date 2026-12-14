@@ -141,7 +141,7 @@ describe.runIf(expectDatabase)('Site content and catalog (e2e)', () => {
       modules: body.modules.map((item) => ({ ...item, content: {}, enabled: true })),
     }).expect(200);
   });
-  it('lets the administrator rename the platform and upload its logo (ADR-119)', async () => {
+  it('lets the administrator rename the platform and upload its logo (ADR-120)', async () => {
     const first = (await http().get('/api/v1/site').expect(200)).body as SiteConfig;
     expect(first.brand.name).toBeTruthy();
     await http()

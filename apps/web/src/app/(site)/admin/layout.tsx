@@ -6,7 +6,7 @@ import {
   type PlatformPermission,
 } from '@vtp/shared-types';
 import { BrandedDashboardShell } from '@/components/layout/branded-shell';
-import { SectionTabs } from '@/components/layout/section-tabs';
+import type { NavGroup, NavItem } from '@/components/layout/dashboard-shell';
 import { UserBadge, UserCard } from '@/components/layout/user-card';
 import { requirePlatformStaff } from '@/lib/server/session';
 
@@ -108,21 +108,28 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
       .filter(([, , permission]) => platformRoleHasPermission(user.platformRole, permission))
       .map(([href, label]) => ({ href, label })),
   })).filter((group) => group.sections.length > 0);
-  const items = [
-    { href: '/admin', label: 'Resumen', icon: 'dashboard', exact: true },
-    ...groups.map((group) => ({
-      href: group.sections[0]!.href,
-      label: group.label,
-      icon: group.icon,
-      alsoFor: group.sections.map((section) => section.href),
-    })),
+  // Each group of pages is a submenu; a group with a single page is a plain link.
+  const menu: NavItem[] = groups.map((group) =>
+    group.sections.length === 1
+      ? { ...group.sections[0]!, icon: group.icon }
+      : {
+          href: group.sections[0]!.href,
+          label: group.label,
+          icon: group.icon,
+          children: group.sections,
+        },
+  );
+  const navGroups: NavGroup[] = [
+    { items: [{ href: '/admin', label: 'Resumen', icon: 'dashboard', exact: true }] },
+    { label: 'Plataforma', items: menu },
   ];
   return (
     <BrandedDashboardShell
       homeHref="/admin"
       homeLabel="Sitio público"
-      title={`Administración · ${PLATFORM_ROLE_LABELS[user.platformRole!]}`}
-      items={items}
+      title="Administración"
+      subtitle={`Rol: ${PLATFORM_ROLE_LABELS[user.platformRole!]}`}
+      groups={navGroups}
       labels={{ openMenu: 'Abrir menú', closeMenu: 'Cerrar menú', menu: 'Menú de administración' }}
       sidebarFooter={
         <Suspense fallback={<p className="text-sm text-muted-foreground">…</p>}>
@@ -135,7 +142,6 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
         </Suspense>
       }
     >
-      <SectionTabs groups={groups.map((group) => group.sections)} />
       <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>{children}</Suspense>
     </BrandedDashboardShell>
   );

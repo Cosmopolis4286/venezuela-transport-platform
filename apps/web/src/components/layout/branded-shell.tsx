@@ -4,7 +4,7 @@ import { getBrand } from '@/lib/server/site';
 
 type ShellProps = React.ComponentProps<typeof DashboardShell>;
 
-/** The panel layout with the platform's name and logo from the administration (ADR-119). */
+/** The panel layout with the platform's name and logo from the administration (ADR-120). */
 export async function BrandedDashboardShell(props: Omit<ShellProps, 'brand'>) {
   return <DashboardShell {...props} brand={await getBrand()} />;
 }

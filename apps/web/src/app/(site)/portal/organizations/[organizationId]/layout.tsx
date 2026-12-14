@@ -1,48 +1,78 @@
-import { runsRoutes, type OrganizationMembershipSummary } from '@vtp/shared-types';
+import {
+  ORGANIZATION_ROLE_LABELS,
+  ORGANIZATION_TYPE_LABELS,
+  runsRoutes,
+  type OrganizationMembershipSummary,
+} from '@vtp/shared-types';
 import { Building2, LogOut } from 'lucide-react';
 import { Suspense } from 'react';
 import { BrandedDashboardShell } from '@/components/layout/branded-shell';
-import type { NavItem } from '@/components/layout/dashboard-shell';
+import type { NavGroup, NavItem, NavLeaf } from '@/components/layout/dashboard-shell';
 import { UserBadge } from '@/components/layout/user-card';
 import { TermsNotice } from '@/components/portal/terms-notice';
 import { Button } from '@/components/ui/button';
 import { logout } from '@/app/(site)/portal/actions';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 
-/** The sections of an organization, limited to what the member's role can open (the API checks the same). */
-function sections(membership: OrganizationMembershipSummary): NavItem[] {
+/**
+ * The sidebar of an organization: labelled groups with submenus, limited to what the member's role
+ * can open (the API checks the same). A submenu with a single page shows as a plain link, and a
+ * group with nothing the role can open does not appear.
+ */
+function sections(membership: OrganizationMembershipSummary): NavGroup[] {
   const { organization, permissions } = membership;
   const base = `/portal/organizations/${organization.id}`;
   const can = (permission: string) => (permissions as string[]).includes(permission);
   const routes = runsRoutes(organization.type);
-  return [
-    { href: base, label: 'Resumen', icon: 'dashboard', exact: true },
-    ...(routes && can('bookings.view')
-      ? [
-          { href: `${base}/trips`, label: 'Viajes', icon: 'trips' },
-          { href: `${base}/problems`, label: 'Incidencias', icon: 'problems' },
-        ]
-      : []),
-    ...(routes && can('operations.dispatch')
-      ? [{ href: `${base}/dispatch`, label: 'Despacho', icon: 'dispatch' }]
-      : []),
-    ...(organization.type === 'taxi_line' || organization.type === 'moto_line'
-      ? [{ href: `${base}/taxi`, label: 'Taxis', icon: 'taxi' }]
-      : []),
-    ...(routes ? [{ href: `${base}/vehicles`, label: 'Flota', icon: 'fleet' }] : []),
-    ...(routes && can('reports.view')
-      ? [{ href: `${base}/reports`, label: 'Reportes', icon: 'metrics' }]
-      : []),
-    ...(routes && can('finance.view')
-      ? [
-          { href: `${base}/payments`, label: 'Cobros', icon: 'sales' },
-          { href: `${base}/settlement`, label: 'Saldo', icon: 'money' },
-        ]
-      : []),
-    ...(can('organization.manage')
-      ? [{ href: `${base}/terminal-links`, label: 'Terminales', icon: 'settings' }]
-      : []),
+  const taxiLine = organization.type === 'taxi_line' || organization.type === 'moto_line';
+
+  /** A parent with its pages; one page alone is a link, none is nothing. */
+  const entry = (label: string, icon: string, pages: (NavLeaf | false)[]): NavItem[] => {
+    const children = pages.filter((page): page is NavLeaf => !!page);
+    if (children.length === 0) return [];
+    if (children.length === 1) return [{ ...children[0]!, label: children[0]!.label, icon }];
+    return [{ href: children[0]!.href, label, icon, children }];
+  };
+
+  const groups: NavGroup[] = [
+    { items: [{ href: base, label: 'Resumen', icon: 'dashboard', exact: true }] },
+    {
+      label: 'Operación',
+      items: [
+        ...entry('Viajes', 'trips', [
+          routes &&
+            can('bookings.view') && {
+              href: `${base}/trips`,
+              label: 'Salidas y pasajeros',
+            },
+          routes && can('bookings.view') && { href: `${base}/problems`, label: 'Incidencias' },
+        ]),
+        ...(routes && can('operations.dispatch')
+          ? [{ href: `${base}/dispatch`, label: 'Despacho', icon: 'dispatch' }]
+          : []),
+        ...(taxiLine ? [{ href: `${base}/taxi`, label: 'Taxis', icon: 'taxi' }] : []),
+      ],
+    },
+    {
+      label: 'Recursos',
+      items: routes ? [{ href: `${base}/vehicles`, label: 'Flota', icon: 'fleet' }] : [],
+    },
+    {
+      label: 'Finanzas',
+      items: entry('Finanzas', 'money', [
+        routes && can('finance.view') && { href: `${base}/payments`, label: 'Cobros' },
+        routes && can('finance.view') && { href: `${base}/settlement`, label: 'Saldo' },
+        routes && can('reports.view') && { href: `${base}/reports`, label: 'Reportes' },
+      ]),
+    },
+    {
+      label: 'Organización',
+      items: can('organization.manage')
+        ? [{ href: `${base}/terminal-links`, label: 'Terminales', icon: 'settings' }]
+        : [],
+    },
   ];
+  return groups.filter((group) => group.items.length > 0);
 }
 
 /** The organization's own panel (VenRuta Pro): its sections on the left, its card at the bottom. */
@@ -63,7 +93,8 @@ async function OrganizationShell({
       homeLabel="Mis organizaciones"
       backHref="/portal"
       title={name}
-      items={sections(membership)}
+      subtitle={`${ORGANIZATION_TYPE_LABELS[organization.type]} · ${ORGANIZATION_ROLE_LABELS[membership.role]}`}
+      groups={sections(membership)}
       labels={{ openMenu: 'Abrir menú', closeMenu: 'Cerrar menú', menu: 'Menú de la organización' }}
       sidebarFooter={
         <div className="flex flex-col gap-3">

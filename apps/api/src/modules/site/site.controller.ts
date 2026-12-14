@@ -50,7 +50,7 @@ export class SiteController {
     return this.site.config();
   }
 
-  /** The uploaded logo (ADR-119). The address carries a version stamp, so it can be cached for long. */
+  /** The uploaded logo (ADR-120). The address carries a version stamp, so it can be cached for long. */
   @Public()
   @Get('brand/logo')
   async logo(@Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
@@ -139,7 +139,7 @@ export class AdminSiteController {
     return this.site.update(body, auth, meta);
   }
 
-  /** Name and tagline of the platform (ADR-119). */
+  /** Name and tagline of the platform (ADR-120). */
   @Put('brand')
   updateBrand(
     @Body() body: UpdateSiteBrandDto,

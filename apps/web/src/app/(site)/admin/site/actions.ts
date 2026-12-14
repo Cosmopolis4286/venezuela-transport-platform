@@ -72,7 +72,7 @@ const BRAND_MESSAGES = {
   PAYLOAD_TOO_LARGE: 'El logo es demasiado grande. Usa una imagen de menos de 1 MB.',
 };
 
-/** Saves the platform's name and tagline (ADR-119). */
+/** Saves the platform's name and tagline (ADR-120). */
 export async function saveBrand(_: FormState, form: FormData): Promise<FormState> {
   const body: UpdateSiteBrandRequest = {
     name: String(form.get('name') ?? '').trim(),

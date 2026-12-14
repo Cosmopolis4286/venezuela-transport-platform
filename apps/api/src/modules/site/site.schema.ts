@@ -31,7 +31,7 @@ export const destinationProfiles = pgTable('destination_profiles', {
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
-/** The platform's name and logo: one row, `key = 'brand'` (ADR-119). No row means the built-in brand. */
+/** The platform's name and logo: one row, `key = 'brand'` (ADR-120). No row means the built-in brand. */
 export const siteBrand = pgTable('site_brand', {
   key: text().primaryKey(),
   name: text().notNull(),

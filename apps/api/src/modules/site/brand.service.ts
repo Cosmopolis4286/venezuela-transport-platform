@@ -32,7 +32,7 @@ const badRequest = (message: string) =>
 const clean = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
-/** The platform's name and logo, edited by the admin and read by every public screen (ADR-119). */
+/** The platform's name and logo, edited by the admin and read by every public screen (ADR-120). */
 @Injectable()
 export class BrandService {
   constructor(

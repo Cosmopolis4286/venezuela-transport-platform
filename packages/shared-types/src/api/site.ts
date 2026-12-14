@@ -125,7 +125,7 @@ export interface SiteModule {
 }
 
 /** Everything the public website needs to draw the header and the landing, already in order. */
-/** What the platform calls itself and its logo, edited in the admin (ADR-119). */
+/** What the platform calls itself and its logo, edited in the admin (ADR-120). */
 export interface SiteBrand {
   /** Short name shown next to the logo, in titles and in the footer. */
   name: string;

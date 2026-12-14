@@ -401,7 +401,7 @@ En **Dinero → Invitaciones** (`/admin/referrals`, permiso de finanzas) activas
 
 ## Página de inicio y menú de la web
 
-Al principio de esa misma pantalla está la **Marca: nombre y logo**. Escribes el **nombre** de la plataforma (hasta 40 letras) y, si quieres, un **lema**, y pulsas «Guardar nombre». Con «Subir logo» eliges una imagen **JPG o PNG** de menos de 1 MB (mejor con fondo transparente); «Quitar logo» vuelve a la marca de siempre. El nombre y el logo salen en el menú, el pie, la pantalla de acceso, los paneles y el título de la pestaña, y se actualizan en unos minutos. Los textos largos de las páginas públicas, las apps, los correos y los documentos legales todavía dicen «VTP» (ver ADR-119).
+Al principio de esa misma pantalla está la **Marca: nombre y logo**. Escribes el **nombre** de la plataforma (hasta 40 letras) y, si quieres, un **lema**, y pulsas «Guardar nombre». Con «Subir logo» eliges una imagen **JPG o PNG** de menos de 1 MB (mejor con fondo transparente); «Quitar logo» vuelve a la marca de siempre. El nombre y el logo salen en el menú, el pie, la pantalla de acceso, los paneles y el título de la pestaña, y se actualizan en unos minutos. Los textos largos de las páginas públicas, las apps, los correos y los documentos legales todavía dicen «VTP» (ver ADR-120).
 
 En **Sitio web → Página de inicio y menú** (`/admin/site`, solo administradores) decides cómo se ve la web pública. Arriba está el **menú**: Buscar pasajes, Rutas, Destinos, Empresas, Terminales, Taxi y La app. De cada entrada puedes apagarla, cambiar su **orden** (número menor, primero) y escribir otro nombre en español, inglés y portugués; si lo dejas vacío usa el de siempre. Debe quedar al menos una entrada visible.
 

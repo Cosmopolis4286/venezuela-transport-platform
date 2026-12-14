@@ -5,7 +5,7 @@ import { brandLogoSrc } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 
 /**
- * The platform's mark and name. Both come from the administration (ADR-119): the uploaded logo
+ * The platform's mark and name. Both come from the administration (ADR-120): the uploaded logo
  * replaces the built-in bus tile, and the name is whatever the administrator wrote.
  */
 export function BrandLogo({

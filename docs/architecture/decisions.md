@@ -2354,7 +2354,21 @@ sus dos extremos (`routeEnds`), porque el tablero de despacho no trae las parada
 
 **Consecuencias.** Solo cambian valores y un adorno de la marca; ninguna pantalla se mueve. Los contrastes se midieron (ver `docs/development/diseno-venruta.md`). El nombre «VTP» en los textos no cambia: la marca de la imagen es otro tema y no se pidió renombrar.
 
-## ADR-119 — Nombre y logo de la marca editables desde la administración
+## ADR-119 — Barra lateral con grupos y submenús por rol
+
+**Contexto.** La barra lateral era una lista plana de enlaces y la administración usaba pestañas
+(`SectionTabs`, ADR-101) para sus secciones.
+
+**Decisión.** `DashboardShell` recibe `groups` (títulos opcionales) con elementos que pueden tener
+`children` (submenús desplegables; se abren solos si una hija está activa). Cada layout decide qué
+muestra según tipo de organización, rol y permisos; un submenú con una sola hija se aplana. Se puede
+contraer a iconos (preferencia en `localStorage`, leída con `useSyncExternalStore`). Sustituye a las
+pestañas de la administración (ADR-101); `SectionTabs` se elimina.
+
+**Consecuencias.** La navegación es la misma en escritorio y móvil. Verificado con `pnpm check`, no en
+un navegador real.
+
+## ADR-120 — Nombre y logo de la marca editables desde la administración
 
 **Contexto.** La imagen de marca (Orivana, colores en ADR-118) no coincide con el nombre «VTP» que estaba escrito en el código, y cambiarlo exigía un despliegue en cada pantalla. El administrador pidió que el nombre y el logo salgan de una variable y se gestionen desde el portal.
 

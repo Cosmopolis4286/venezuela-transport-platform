@@ -1,7 +1,7 @@
 import { apiFile } from '@/lib/server/api';
 
 /**
- * The logo the administrator uploaded (ADR-119). The browser never talks to the API, so the web
+ * The logo the administrator uploaded (ADR-120). The browser never talks to the API, so the web
  * hands the image over; the address carries `?v=` and changes with every new logo.
  */
 export async function GET() {
