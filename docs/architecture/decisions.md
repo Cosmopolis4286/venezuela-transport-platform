@@ -2202,3 +2202,17 @@ fecha final sea anterior a la inicial y limita los reportes a `MAX_REPORT_DAYS`.
 
 **Compromisos.** Los límites por defecto son un tope de seguridad, no una regla de negocio: si la API acepta más en un
 campo nuevo, ese campo debe declararlo. Pendiente: las mismas revisiones en las apps móviles.
+
+## ADR-109 — Reglas de escritura y límites por defecto en los campos de las apps
+
+**Contexto.** En las apps, cada pantalla ponía (o no) su propio `maxLength` y filtraba a mano lo que se escribía; fechas y
+horas se tecleaban sin formato y solo se avisaba al enviar.
+
+**Decisión.** `Field` de `@vtp/mobile-core` decide por el teclado: `decimal-pad` solo deja dígitos y un punto
+(la coma se vuelve punto), `number-pad` solo dígitos, `phone-pad` dígitos y `+ - ( )`, y la propiedad `mask`
+(`date`, `time`) da formato `AAAA-MM-DD` / `HH:MM` mientras se escribe. Cada tipo trae un largo máximo por defecto
+(correo 254, contraseña 128, teléfono 30, texto 300, texto largo 2000) que la pantalla puede cambiar. En la app de
+personal, la fecha de nacimiento (1900 a hoy), el vencimiento de un documento (2000-2100) y el año del vehículo
+(1950 al año próximo) se validan en un rango creíble con mensaje en el campo. La API sigue siendo la autoridad.
+
+**Compromisos.** Un campo `number-pad` queda limitado a 12 dígitos si no fija su propio largo.
