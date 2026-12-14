@@ -1,1 +1,0 @@
-ALTER TABLE "payment_method_rules" ADD COLUMN "disabled_by_organization" boolean DEFAULT false NOT NULL;
