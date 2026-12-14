@@ -135,7 +135,12 @@ export function StretchRideForm() {
       {area ? (
         <>
           <Segmented label={t.ride.from} options={stopOptions} value={from} onChange={setFrom} />
-          <Segmented label={t.ride.to} options={stopOptions} value={to} onChange={setTo} />
+          <Segmented
+            label={t.ride.to}
+            options={stopOptions.filter((o) => o.value !== from)}
+            value={to}
+            onChange={setTo}
+          />
         </>
       ) : null}
       {options.loading && !options.data ? <ActivityIndicator /> : null}
@@ -213,6 +218,15 @@ export function StretchRideForm() {
       />
       <PendingFeesBanner />
       {error ? <Banner tone="error">{error}</Banner> : null}
+      {!ready && !busy && !error ? (
+        <Body muted>
+          {!from || !to || from === to
+            ? t.ride.needStops
+            : !timeOk
+              ? t.ride.timeInvalid
+              : t.taxi.needAddress}
+        </Body>
+      ) : null}
       <Button
         title={t.ride.request}
         loading={busy}

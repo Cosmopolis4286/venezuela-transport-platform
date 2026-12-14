@@ -189,6 +189,9 @@ export default function RequestTaxiScreen() {
             />
             <PendingFeesBanner />
             {error ? <Banner tone="error">{error}</Banner> : null}
+            {!ready && !busy ? (
+              <Body muted>{terminalId === null ? t.taxi.needTerminal : t.taxi.needAddress}</Body>
+            ) : null}
             <Button
               title={t.taxi.request}
               loading={busy}

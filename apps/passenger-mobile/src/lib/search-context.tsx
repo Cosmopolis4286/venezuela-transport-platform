@@ -1,4 +1,4 @@
-import { todayInVenezuela, type StopSummary } from '@vtp/shared-types';
+import { todayInVenezuela, type RouteScope, type StopSummary } from '@vtp/shared-types';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 interface SearchState {
@@ -6,6 +6,9 @@ interface SearchState {
   to: StopSummary | null;
   /** Local date, `YYYY-MM-DD`. */
   date: string;
+  /** Long trips between cities, or the short buses of the passenger's zone (ADR-028). */
+  scope: RouteScope;
+  setScope: (scope: RouteScope) => void;
   setStop: (field: 'from' | 'to', stop: StopSummary) => void;
   setDate: (date: string) => void;
   swap: () => void;
@@ -18,11 +21,14 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   const [from, setFrom] = useState<StopSummary | null>(null);
   const [to, setTo] = useState<StopSummary | null>(null);
   const [date, setDate] = useState(() => todayInVenezuela());
+  const [scope, setScope] = useState<RouteScope>('interurban');
   const value = useMemo<SearchState>(
     () => ({
       from,
       to,
       date,
+      scope,
+      setScope,
       setStop: (field, stop) => (field === 'from' ? setFrom(stop) : setTo(stop)),
       setDate,
       swap: () => {
@@ -30,7 +36,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
         setTo(from);
       },
     }),
-    [from, to, date],
+    [from, to, date, scope],
   );
   return <SearchContext.Provider value={value}>{children}</SearchContext.Provider>;
 }

@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- App de pasajeros: el inicio pregunta «¿Qué necesitas?» (viaje largo, bus de mi zona o moto/taxi; la moto y el taxi del terminal quedan en una sola entrada), muestra tu nombre y tu viaje en curso al iniciar sesión, y el botón de pedir moto o taxi dice qué falta cuando está desactivado. La búsqueda de salidas trae el tipo de ruta (`scope`) (ADR-102).
 - **Pasajeros: no volver a escribir los datos** (app de pasajeros): al apartar puestos, los nombres y
   documentos quedan guardados en el teléfono (cifrados, hasta 6 personas) y la próxima vez aparece un botón
   «Usar a …» por cada una; hay un botón para olvidarlos y se borran al cerrar sesión. Los campos de nombre

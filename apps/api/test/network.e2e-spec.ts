@@ -335,6 +335,8 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         operator: expect.objectContaining({ id: organization.id }),
         route: { id: route.id, name: 'Caracas – Maracaibo' },
         mode: 'bus',
+        // The app tells long trips from short ones of a zone by this.
+        scope: 'interurban',
       }),
     ]);
     // Filtering by kind of vehicle.

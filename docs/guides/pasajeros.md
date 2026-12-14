@@ -6,6 +6,8 @@ cambia en **Idioma**, en el inicio o en **Mi cuenta**.
 
 ## 1. Buscar una salida
 
+En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ciudades, interurbano), **Bus de mi zona** (trayectos cortos dentro de tu zona, suburbano; aparece donde hay una zona activa) y **Moto o taxi** (ahora o para más tarde). Con una sesión iniciada, arriba ves tu nombre, el viaje de moto o taxi en curso (para abrirlo) y **Mis reservas**. Si buscas un tipo y solo hay salidas del otro ese día, la app te lo dice y te deja verlas.
+
 1. En el inicio, elige el **origen** y el **destino** (terminales o paradas) y el día.
 2. **Buscar salidas** muestra cada salida con su hora, la empresa, la clase, los puestos libres y
    la tarifa. No hace falta una cuenta para buscar.
