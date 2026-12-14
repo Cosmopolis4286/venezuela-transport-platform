@@ -38,6 +38,7 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
         <main className="flex w-full flex-1 flex-col">{children}</main>
         <Suspense fallback={null}>
           <BrandedFooter
+            locale={locale}
             segment={localeSegment(locale)}
             t={t}
             support={
