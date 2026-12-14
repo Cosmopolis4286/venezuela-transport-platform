@@ -1,5 +1,5 @@
 import type { SiteModule } from '@vtp/shared-types';
-import { Check, Clock, ShieldCheck, Tag } from 'lucide-react';
+import { Check, Clock, Mail, Phone, ShieldCheck, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { SearchForm } from '@/components/search/search-form';
@@ -8,6 +8,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import { getSite } from '@/lib/server/site';
 import { siteLines, sitePairs, siteText } from '@/lib/site-content';
+
+/** VenRuta's photos (Pexels); the admin can replace each one (ADR-120). Only https addresses are drawn. */
+const HERO_IMAGE =
+  'https://images.pexels.com/photos/19199162/pexels-photo-19199162.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+const HELP_IMAGE =
+  'https://images.pexels.com/photos/14948085/pexels-photo-14948085.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+
+function httpsUrl(value: string): string | null {
+  return value.startsWith('https://') && !/[\s"'()<>]/.test(value) ? value : null;
+}
 
 const TRUST_ICONS = [ShieldCheck, Clock, Tag];
 
@@ -34,6 +44,12 @@ async function Landing() {
     const showTrust = trustModule?.enabled ?? true;
     return (
       <section key="hero" className="relative overflow-hidden bg-navy text-white">
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-20"
+          style={{
+            backgroundImage: `url(${httpsUrl(text(module, 'image', HERO_IMAGE)) ?? HERO_IMAGE})`,
+          }}
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-navy/80 via-navy/90 to-navy" />
         <div className="container relative py-16 lg:py-24">
           <div className="mx-auto max-w-3xl text-center">
@@ -158,11 +174,59 @@ async function Landing() {
     </section>
   );
 
+  const help = (module: SiteModule) => (
+    <section key="help" aria-labelledby="help-heading" className="py-12 lg:py-16">
+      <div className="container">
+        <Card className="overflow-hidden">
+          <div className="grid lg:grid-cols-2">
+            <div className="p-8 lg:p-10">
+              <h2
+                id="help-heading"
+                className="text-2xl font-bold tracking-tight text-navy dark:text-foreground"
+              >
+                {text(module, 'title', l.helpTitle)}
+              </h2>
+              <p className="mt-2 text-muted-foreground">{text(module, 'intro', l.helpIntro)}</p>
+              <div className="mt-6 space-y-3 text-sm">
+                {(
+                  [
+                    [Mail, l.helpEmail, text(module, 'email', 'soporte@venruta.com')],
+                    [Phone, l.helpPhone, text(module, 'phone', '+58 212-555-0100')],
+                  ] as const
+                ).map(([Icon, label, value]) => (
+                  <div key={label} className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-teal">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="font-medium">{label}</p>
+                      <p className="text-muted-foreground">{value}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="relative min-h-52 bg-navy">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the address is editable; no fixed host to allow */}
+              <img
+                src={httpsUrl(text(module, 'image', HELP_IMAGE)) ?? HELP_IMAGE}
+                alt={l.helpImageAlt}
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover opacity-60"
+              />
+            </div>
+          </div>
+        </Card>
+      </div>
+    </section>
+  );
+
   const sections: Partial<Record<SiteModule['key'], (module: SiteModule) => React.ReactNode>> = {
     hero,
     how,
     benefits,
     cta,
+    help,
   };
   // `trust` is drawn inside the hero, under the search; every other section is its own block.
   const visible = site.modules.filter((module) => module.enabled && sections[module.key]);

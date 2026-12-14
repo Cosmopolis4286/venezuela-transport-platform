@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- Web y apps vuelven a la paleta de VenRuta (azul, navy, teal), fuente Inter, fotos en la portada y el acceso, y sección «Ayuda y contacto» editable desde la administración; reemplaza los colores de ADR-118 (ADR-120). Imágenes y textos del acceso y de la portada se editan en /admin/site.
 - Barra lateral rediseñada en el portal de organización y en la administración: grupos con título, submenús desplegables según el rol y los permisos, tarjeta de contexto (organización/rol), iconos, modo contraído a iconos que se recuerda en el navegador y cajón móvil con la misma navegación (ADR-119).
 - **Colores de la marca en la web y las dos apps**: azul de marca, azul marino, azul cielo y naranja de acento en lugar del azul de VenRuta y el verde azulado; una sola paleta, con contraste medido (ver `docs/development/diseno-venruta.md`). Solo cambian colores; ninguna pantalla se mueve.
 - **Menú local: cada servidor en su ventana y Expo Go de verdad.** Las opciones que dejan algo corriendo (API y web, las apps en el teléfono, túnel, todo junto, empezar, monitor) se abren en una ventana nueva (Windows, macOS o Linux con terminal gráfica) y el menú queda libre; `VTP_MENU_INLINE=1` las ejecuta en el mismo lugar. Las apps móviles ya no salían en Expo Go ni se podía escanear el QR porque, con `expo-dev-client` instalado, `expo start` apunta al cliente de desarrollo y no a Expo Go: ahora `dev`, `tunnel`, `android` e `ios` usan `--go`, y `dev:client` queda para el cliente de desarrollo.

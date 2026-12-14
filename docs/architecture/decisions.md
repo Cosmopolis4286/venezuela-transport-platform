@@ -2367,3 +2367,13 @@ pestañas de la administración (ADR-101); `SectionTabs` se elimina.
 
 **Consecuencias.** La navegación es la misma en escritorio y móvil. Verificado con `pnpm check`, no en
 un navegador real.
+
+## ADR-120 — VTP vuelve a la paleta y el diseño exactos de VenRuta
+
+**Estado:** aceptada. Reemplaza la paleta de ADR-118.
+
+**Contexto.** Se pidió que VTP use la misma paleta, fuente, botones e imágenes que VenRuta (repositorio `rutaven`), con páginas idénticas.
+
+**Decisión.** Web y apps recuperan los colores de VenRuta (azul `hsl(217 91% 60%)`, navy `#14213D`, teal `#0F766E`; en las apps botones teal), la fuente Inter (`@fontsource-variable/inter`, sin pedir nada a Google) y el botón `accent` es teal. La portada y el acceso llevan las fotos de VenRuta (Pexels) y la portada suma «Ayuda y contacto» (módulo `help`). Las imágenes de portada y de ayuda se cambian desde `/admin/site` (campo `image`, solo `https`); sin valor se usan las de VenRuta.
+
+**Consecuencias.** Sin migración: los módulos nuevos vienen activos por defecto. El azul exacto de VenRuta da 3,6:1 con texto blanco (no pasa AA para texto pequeño); se aceptó a pedido para que sea idéntico. Las fotos se cargan desde Pexels: si se quiere independencia, subirlas a un almacenamiento propio y pegar la URL en el admin.
