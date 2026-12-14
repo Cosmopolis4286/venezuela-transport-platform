@@ -2139,7 +2139,7 @@ un método de esta lista: no tienen interruptor para la plataforma, la empresa n
 
 **Compromisos.** Bloquear un método no toca pagos ya iniciados ni cuentas guardadas: solo deja de ofrecerlo. No hay
 nivel «conductor» porque ningún método de esta lista depende del conductor. La elección de la empresa dentro de lo
-liberado llegó con el ADR-108.
+liberado llegó con el ADR-110.
 
 ## ADR-104 — Fotos en las inspecciones de vehículos
 
