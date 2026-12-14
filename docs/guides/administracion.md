@@ -312,6 +312,10 @@ terminados y cancelados o vencidos. Si se venden paquetes de viajes, también: p
 viajes usados (y las tarifas que se les deben a las empresas por ellos), viajes vendidos que
 todavía no se usan (servicio que la plataforma debe) y viajes que vencieron sin usarse.
 
+## Escáner del personal (`/admin/scanner`, administradores y soporte)
+
+Verifica la credencial de un trabajador (código que empieza por `VTPS1.`) o la calcomanía de un vehículo (`VTPV1.`) de cualquier empresa. Pega el contenido del código, o usa un lector que escriba en el campo, y pulsa «Verificar»: ves si es válido, a quién corresponde, si tiene foto aprobada para compararla, y en un vehículo sus documentos, los viajes asignados y la última inspección. Cada lectura queda registrada (ADR-092).
+
 ## Historial de cambios (`/admin/change-history`)
 
 Muestra los últimos 100 cambios de tasas por operador y de la plataforma, cuentas de cobro, tarifas oficiales, tasa del BCV y zonas, con el valor anterior, el nuevo, quién y cuándo. Filtra por tipo con los enlaces de arriba. Solo hay cambios desde que existe el historial (ADR-098).
