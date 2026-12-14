@@ -44,6 +44,7 @@ import { draftFeeInvoice } from '../fiscal/fiscal-ledger.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { TripPacksService } from '../trip-packs/trip-packs.service.js';
 import { policyFor, recordEarning } from '../settlements/ledger.js';
+import { PaymentMethodRulesService } from './method-rules.service.js';
 import { compareAmounts, convert, toScaled } from './money.js';
 import { accountOwner, PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 import { toPayment } from './payment-view.js';
@@ -101,6 +102,7 @@ export class PaymentsService {
     private readonly packs: TripPacksService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider | null,
     private readonly bcv: BcvRatesService,
+    private readonly methodRules: PaymentMethodRulesService,
   ) {}
 
   // --- Exchange rates (operators) ------------------------------------------------------------
@@ -1028,6 +1030,7 @@ export class PaymentsService {
       booking.currency,
       await this.withOfficialBolivar(rows),
       collector,
+      await this.methodRules.blocked(organizationId),
     );
   }
 
@@ -1051,6 +1054,7 @@ export class PaymentsService {
       pack.currency,
       await this.withOfficialBolivar(rows),
       null,
+      await this.methodRules.blocked(null),
     );
   }
 
@@ -1071,11 +1075,12 @@ export class PaymentsService {
     from: Currency,
     rateRows: { currency: RateCurrency; unitsPerUsd: string }[],
     collector: string | null,
+    blocked: Set<PaymentMethod>,
   ): Promise<PaymentOption[]> {
     const rates = new Map<RateCurrency, string>(rateRows.map((r) => [r.currency, r.unitsPerUsd]));
     const available = this.provider ? await this.provider.methods(collector) : [];
     return PAYMENT_METHODS.flatMap((method) => {
-      if (!available.includes(method)) return [];
+      if (!available.includes(method) || blocked.has(method)) return [];
       const currency = PAYMENT_METHOD_CURRENCY[method];
       const converted = convert(amount, from, currency, rates);
       return converted ? [{ method, currency, ...converted }] : [];

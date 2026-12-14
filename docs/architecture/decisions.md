@@ -2137,3 +2137,24 @@ como error de lectura y no se guarda hasta que quien administra la confirma con 
 
 **Compromisos.** Una tasa escrita a mano ya no se conserva frente a una oficial distinta. Si el BCV publicara un valor
 erróneo que pase el control de salto, el trabajo lo guardará.
+
+## ADR-103 — Métodos de pago permitidos por jerarquía (plataforma → empresa)
+
+**Contexto.** Un método de pago (pago móvil, transferencia, PIX, USDT) se ofrecía con solo tener una cuenta de cobro
+activa. El administrador no podía apagar un método para todos ni para una sola empresa sin borrar cuentas.
+
+**Decisión.** Tabla `payment_method_rules` (`organization_id` nulo = regla de la plataforma, `method`, `enabled`).
+Sin fila, el método está permitido. Un método se ofrece solo si **no** lo bloquea la plataforma, **no** lo bloquea la
+empresa de la reserva y hay una cuenta activa (`PaymentMethodRulesService.blocked`, usado por `optionsFor` y
+`packOptionsFor`, así que también se rechaza al iniciar el pago). Los paquetes de viajes, que vende la plataforma,
+solo miran la regla de la plataforma. Solo el permiso `payment-methods.manage` (rol `admin`) cambia las reglas
+(`/admin/payment-methods`, `/admin/organizations/:id/payment-methods`); la empresa solo las ve
+(`GET /organizations/:id/payment-methods`, `finance.view`). Cada cambio queda en la auditoría
+(`payment_method.allowed|blocked`) y en el historial de cambios (`payment_method_rule`).
+
+**El efectivo no entra.** Pagar en efectivo al abordar (ADR-077) y la venta en efectivo del conductor (ADR-033) no son
+un método de esta lista: no tienen interruptor para la plataforma, la empresa ni el conductor.
+
+**Compromisos.** Bloquear un método no toca pagos ya iniciados ni cuentas guardadas: solo deja de ofrecerlo. No hay
+nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
+dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.

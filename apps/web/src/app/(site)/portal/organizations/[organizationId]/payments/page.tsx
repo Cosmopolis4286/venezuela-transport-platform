@@ -3,11 +3,13 @@ import {
   type OrganizationMembershipSummary,
   type OrganizationSettlement,
   type PaymentAccount,
+  type PaymentMethodRule,
   type PaymentReview,
   type RefundDuePayment,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PaymentMethodRules } from '@/components/portal/method-rules';
 import {
   PaymentAccountsEditor,
   PaymentReviewList,
@@ -38,10 +40,11 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
   const { organizationId } = await params;
   await requireOrganizationPermission(organizationId, 'finance.view');
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
-  const [{ organization, permissions }, settlement, accounts] = await Promise.all([
+  const [{ organization, permissions }, settlement, accounts, rules] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
     apiFetch<OrganizationSettlement>(`${base}/settlement`),
     apiFetch<PaymentAccount[]>(`${base}/payment-accounts`),
+    apiFetch<PaymentMethodRule[]>(`${base}/payment-methods`),
   ]);
   const canManage = permissions.includes('finance.manage');
   const collects = settlement.paymentCollection === 'operator';
@@ -102,6 +105,19 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
           </Card>
         </>
       ) : null}
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Métodos de pago permitidos</CardTitle>
+            <CardDescription>
+              La plataforma decide qué métodos puede usar tu empresa. Pagar en efectivo al abordar
+              siempre está disponible.
+            </CardDescription>
+          </div>
+          <PaymentMethodRules rules={rules} save={null} forOrganization />
+        </CardContent>
+      </Card>
 
       {collects ? (
         <Card>

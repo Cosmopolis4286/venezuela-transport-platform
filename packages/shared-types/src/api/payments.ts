@@ -13,6 +13,25 @@ import type { BookingStatus } from './bookings.js';
 export const PAYMENT_METHODS = ['pago_movil', 'bank_transfer', 'pix', 'usdt'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
+/**
+ * Which methods may be used (ADR-103). The platform allows or blocks each one for everybody, and
+ * for each organization on top of that; a method is offered only when neither blocks it and an
+ * account is active. Cash (paying on boarding, ADR-077) is not a method here: it is always on.
+ */
+export interface PaymentMethodRule {
+  method: PaymentMethod;
+  /** The platform's setting (true when nothing was ever set). */
+  platformEnabled: boolean;
+  /** The organization's own setting; null when it has none (and for the platform's own list). */
+  organizationEnabled: boolean | null;
+  /** What applies after both: `platformEnabled` and `organizationEnabled !== false`. */
+  allowed: boolean;
+}
+
+export interface SetPaymentMethodRuleRequest {
+  enabled: boolean;
+}
+
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> =
   SHARED_MESSAGES.es.paymentMethod;
 

@@ -1,20 +1,32 @@
 import {
   PAYMENT_REVIEW_HOLD_HOURS,
   type PaymentAccount,
+  type PaymentMethodRule,
   type PaymentReview,
 } from '@vtp/shared-types';
+import { PaymentMethodRules } from '@/components/portal/method-rules';
 import { PaymentAccountsEditor, PaymentReviewList } from '@/components/portal/payment-queues';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { confirmPayment, rejectPayment, removeAccount, saveAccount } from './actions';
+import { platformRoleHasPermission } from '@vtp/shared-types';
+import {
+  confirmPayment,
+  rejectPayment,
+  removeAccount,
+  saveAccount,
+  setMethodRule,
+} from './actions';
 
 export default async function AdminPaymentsPage() {
-  await requirePlatformPermission('finance.manage');
-  const [queue, accounts] = await Promise.all([
+  const user = await requirePlatformPermission('finance.manage');
+  // Only administrators see and change which methods are allowed (ADR-102).
+  const canAllow = platformRoleHasPermission(user.platformRole, 'payment-methods.manage');
+  const [queue, accounts, rules] = await Promise.all([
     apiFetch<PaymentReview[]>('/admin/payments/review'),
     apiFetch<PaymentAccount[]>('/admin/payment-accounts'),
+    canAllow ? apiFetch<PaymentMethodRule[]>('/admin/payment-methods') : Promise.resolve(null),
   ]);
   return (
     <>
@@ -52,6 +64,21 @@ export default async function AdminPaymentsPage() {
         </CardContent>
       </Card>
 
+      {rules ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Métodos de pago permitidos</CardTitle>
+              <CardDescription>
+                Un método bloqueado aquí no se ofrece a nadie, aunque tenga cuenta activa. Para
+                liberar o frenar un método en una sola empresa, ve a su pantalla de Liquidaciones.
+                El efectivo (pagar al abordar) no se puede apagar.
+              </CardDescription>
+            </div>
+            <PaymentMethodRules rules={rules} save={setMethodRule} />
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">

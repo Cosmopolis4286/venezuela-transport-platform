@@ -9,6 +9,7 @@ export const CHANGE_ENTITIES = [
   'official_fare',
   'bcv_rate',
   'zone',
+  'payment_method_rule',
 ] as const;
 export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];
 
@@ -19,6 +20,7 @@ export const CHANGE_ENTITY_LABELS: Record<ChangeEntity, string> = {
   official_fare: 'Tarifa oficial',
   bcv_rate: 'Tasa del BCV',
   zone: 'Zona',
+  payment_method_rule: 'Método de pago permitido',
 };
 
 export interface ChangeRecord {
