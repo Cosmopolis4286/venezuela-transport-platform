@@ -28,6 +28,7 @@ export * from './api/problem-reports.js';
 export * from './api/official-fares.js';
 export * from './api/access-codes.js';
 export * from './api/credentials.js';
+export * from './api/referrals.js';
 export * from './api/terminal-links.js';
 export * from './api/network-import.js';
 export * from './api/history.js';

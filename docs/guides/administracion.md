@@ -394,3 +394,7 @@ En **Carga masiva de red** (`/admin/network-import`, permiso de red) pegas un ar
 tramo, tarifa u horario (el formato está en la propia página). Pulsa **Revisar** para ver qué fila falla sin guardar
 nada, y **Cargar** cuando todo esté bien. Las rutas quedan en borrador hasta que la línea las publique, y lo que ya
 existe no se modifica, así que puedes volver a enviar el archivo corregido.
+
+## Programa de invitaciones
+
+En **Dinero → Invitaciones** (`/admin/referrals`, permiso de finanzas) activas o desactivas el programa de referidos. Viene **desactivado**. Mientras esté apagado, la app de pasajeros no muestra el botón, no se aceptan códigos y todas las reservas pagan el cargo por servicio; los créditos ya ganados se conservan (siguen venciendo a los 60 días) y vuelven a servir si lo activas de nuevo. Cada cambio queda en el historial de cambios y en la auditoría. La página muestra códigos creados, invitaciones aceptadas y premiadas, y créditos entregados y usados.

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Banner } from './components';
 import { radius, spacing, useColors } from './theme';
 
 export type ToastTone = 'success' | 'error' | 'info';
@@ -101,3 +102,22 @@ const styles = StyleSheet.create({
   },
   text: { fontSize: 15, fontWeight: '600' },
 });
+
+/**
+ * Shows the result of an action: a success (or info) goes out as a toast and takes no room in
+ * the screen; an error or warning stays as a banner, next to what the person has to fix.
+ */
+export function Notice({
+  message,
+}: {
+  message: { tone: 'error' | 'success' | 'warning' | 'info'; text: string } | null;
+}) {
+  const toast = useToast();
+  useEffect(() => {
+    if (message && (message.tone === 'success' || message.tone === 'info')) {
+      toast.show(message.text, message.tone);
+    }
+  }, [message, toast]);
+  if (!message || message.tone === 'success' || message.tone === 'info') return null;
+  return <Banner tone={message.tone}>{message.text}</Banner>;
+}

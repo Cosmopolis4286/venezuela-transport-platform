@@ -158,6 +158,17 @@ El reembolso se hace por el mismo medio con el que pagaste. Te avisamos cuando s
 cancelación y cuando se envía el dinero. No se puede cancelar después de abordar ni cuando el
 autobús ya salió.
 
+## Invita a un amigo
+
+> Solo aparece cuando la plataforma activa el programa de invitaciones; si no ves el botón, aún no está disponible.
+
+En el inicio (con sesión) toca **Invita a un amigo**: ahí está tu código de 7 caracteres y un botón para
+compartirlo. Tu amigo lo escribe en la misma pantalla (**¿Te invitó alguien?**) **antes de su primera
+reserva pagada**: esa reserva va **sin cargo por servicio**. Cuando él paga su primer viaje, tu próxima
+reserva también va sin cargo. Cada exención vale 60 días, se usa en la siguiente reserva (si esa reserva se
+vence o se cancela sin pagar, la exención vuelve) y puedes ganar hasta 10 al mes. No se paga ni se cobra
+dinero: es solo el cargo por servicio de una reserva.
+
 ## Viajes suburbanos y paquetes de viajes
 
 Si VTP opera viajes suburbanos (por ejemplo, Casacoima – San Félix – Puerto Ordaz), arriba de la
