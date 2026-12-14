@@ -15,6 +15,8 @@ pull request.
 
 - **Portal de operadores con el diseño de VenRuta Pro** (ADR-115): cada organización tiene su propia barra lateral (Resumen, Viajes, Incidencias, Despacho, Flota, Reportes, Cobros…) con su tarjeta abajo, y el Resumen pasa a ser el «Panel de transporte»: cifras del día con icono, próximas salidas, acciones rápidas, ventas de la semana y alertas operativas (viajes sin vehículo o conductor). Cada bloque aparece solo si el rol puede verlo. Las páginas de administración y del portal (todos los roles) usan el mismo título azul marino, y el resumen de administración lleva cifras con icono.
 
+- **App de transportistas con el diseño de VenRuta** (etapa 3 de 3): «Mis viajes» y «Salidas del día» usan la tarjeta con línea de tiempo (hora de salida, puntos y hora de llegada, con las dos paradas debajo) y la inicial de la línea; las organizaciones del inicio llevan su inicial. Solo cambia la presentación (ADR-114).
+
 - **Resultados de la app de pasajeros con el diseño de VenRuta** (etapa 2 de 3): filtros por horario de salida y tipo de
   servicio, orden (más temprano, menor precio, más rápido), conteo de viajes y tarjetas con línea de tiempo y precio por
   pasajero. En es, en y pt-BR.

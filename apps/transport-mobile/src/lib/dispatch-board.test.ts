@@ -1,5 +1,5 @@
 import type { DispatchBoard, DispatchDeparture } from '@vtp/shared-types';
-import { departureState, fittingVehicles, shiftDate } from './dispatch-board';
+import { departureState, fittingVehicles, routeEnds, shiftDate } from './dispatch-board';
 
 const base = {
   scheduleId: 's',
@@ -36,5 +36,11 @@ describe('dispatch board helpers', () => {
     );
     expect(departureState({ ...base, departedAt: 't' }).label).toBe('En camino');
     expect(departureState({ ...base, departedAt: 't', arrivedAt: 'u' }).label).toBe('Llegó');
+  });
+
+  it('splits a route name into its two ends', () => {
+    expect(routeEnds('Caracas → Valencia')).toEqual({ from: 'Caracas', to: 'Valencia' });
+    expect(routeEnds('Caracas → Maracay → Valencia')).toEqual({ from: 'Caracas', to: 'Valencia' });
+    expect(routeEnds('Ruta 5')).toEqual({ from: 'Ruta 5', to: '' });
   });
 });

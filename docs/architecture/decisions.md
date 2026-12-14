@@ -2310,3 +2310,20 @@ reserva pagada. Los términos de uso deben mencionar el programa antes de abrirl
 **Decisión.** El portal se divide en dos marcos: `(general)` (lista de organizaciones, cuenta, nueva organización) y el de cada organización (`organizations/[organizationId]/layout.tsx`), cuya barra lateral muestra solo las secciones que el rol permite, con su tarjeta de organización y el botón de cerrar sesión. El Resumen de las líneas con rutas es el «Panel de transporte» (`OrgDashboard`): usa los datos que ya existen (viajes de hoy y reporte de ventas de 7 días) y cada bloque se oculta si al rol le falta el permiso. Las tarjetas de enlaces del Resumen y las pestañas se eliminan: la barra lateral las reemplaza. El rediseño cubre a todos los roles: las páginas del portal y de administración (personal de la plataforma: admin, finanzas, revisores) usan el mismo título azul marino (`PageTitle`) y el resumen de administración muestra sus cifras con icono; el inicio de sesión y el registro ya tenían la pantalla dividida de VenRuta.
 
 **Consecuencias.** Ninguna ruta de URL ni API cambia. Las páginas de la lista y de la cuenta se movieron al grupo `(general)`. El gráfico de la semana es CSS puro, sin librerías.
+
+## ADR-114 — La app de transportistas toma el diseño de VenRuta (etapa 3)
+
+**Estado:** aceptada.
+
+**Contexto.** Las etapas 1 (web) y 2 (app de pasajeros) llevaron el diseño de VenRuta: tarjetas con
+línea de tiempo, inicial de la empresa y precio destacado. La app de transportistas seguía con
+tarjetas de texto plano.
+
+**Decisión.** Un componente propio de la app (`TripTimeline` e `InitialTile`) se usa en «Mis viajes»
+del conductor y en «Salidas del día» del despachador, y las organizaciones del inicio muestran su
+inicial. No cambia ninguna ruta, permiso ni dato: solo la presentación. El tablero de solicitudes de
+taxi no se toca (ya es una lista de acciones de un toque, ADR-106). La pantalla del viaje conserva su
+texto por ahora.
+
+**Consecuencias.** Nada que migrar. Las tarjetas de «Salidas del día» parten el nombre de la ruta en
+sus dos extremos (`routeEnds`), porque el tablero de despacho no trae las paradas.

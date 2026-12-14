@@ -83,7 +83,7 @@ a todos. Al desconectarte, tu ubicación se borra.
 ## 3. Mis viajes (conductores de autobús)
 
 En el inicio están las salidas que te asignó un despachador (también te llega un aviso al
-teléfono). Abre una para ver las horas, el vehículo y quién viaja en cada puesto con su tramo y si
+teléfono), cada una con la hora de salida y de llegada y las dos paradas. Abre una para ver las horas, el vehículo y quién viaja en cada puesto con su tramo y si
 ya abordó. Por privacidad, no se muestran los documentos de los pasajeros.
 
 ### Marcar la salida y la llegada
