@@ -1,7 +1,24 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { SITE_MENU_KEYS, SITE_MODULE_KEYS, type UpdateSiteConfigRequest } from '@vtp/shared-types';
+import {
+  BRAND_NAME_MAX,
+  BRAND_TAGLINE_MAX,
+  SITE_MENU_KEYS,
+  SITE_MODULE_KEYS,
+  type UpdateSiteBrandRequest,
+  type UpdateSiteConfigRequest,
+} from '@vtp/shared-types';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsObject, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsObject,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 
 export class SiteMenuItemDto {
   @ApiProperty({ enum: SITE_MENU_KEYS })
@@ -48,3 +65,18 @@ export class UpdateDestinationDto {
   @IsObject()
   content!: Record<string, { summary?: string; body?: string }>;
 }
+
+export class UpdateSiteBrandDto {
+  @ApiProperty({ example: 'Orivana', maxLength: BRAND_NAME_MAX })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(BRAND_NAME_MAX)
+  name!: string;
+
+  @ApiProperty({ example: 'Cada destino, más cerca.', maxLength: BRAND_TAGLINE_MAX })
+  @IsString()
+  @MaxLength(BRAND_TAGLINE_MAX)
+  tagline!: string;
+}
+
+export type _CheckBrand = UpdateSiteBrandDto extends UpdateSiteBrandRequest ? true : never;

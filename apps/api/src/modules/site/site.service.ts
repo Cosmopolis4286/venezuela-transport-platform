@@ -17,7 +17,8 @@ import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { recordChanges } from '../history/history.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
-import { siteMenuItems, siteModules } from './site.schema.js';
+import { BrandService } from './brand.service.js';
+import { siteBrand, siteMenuItems, siteModules } from './site.schema.js';
 
 const clean = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim().slice(0, max) : '';
@@ -28,14 +29,17 @@ export class SiteService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly brand: BrandService,
   ) {}
 
   /** The stored order and texts, completed with every entry that was never saved (all on). */
   async config(): Promise<SiteConfig> {
     const db = this.database.db;
-    const [menuRows, moduleRows] = await Promise.all([
+    const [menuRows, moduleRows, brand, brandRows] = await Promise.all([
       db.select().from(siteMenuItems),
       db.select().from(siteModules),
+      this.brand.get(),
+      db.select({ updatedAt: siteBrand.updatedAt }).from(siteBrand),
     ]);
     const order = <T extends { key: string; position: number }>(
       rows: T[],
@@ -56,10 +60,13 @@ export class SiteService {
       enabled: row?.enabled ?? true,
       content: row?.content ?? {},
     }));
-    const updated = [...menuRows, ...moduleRows].map((row) => row.updatedAt.getTime());
+    const updated = [...menuRows, ...moduleRows, ...brandRows].map((row) =>
+      row.updatedAt.getTime(),
+    );
     return {
       menu,
       modules,
+      brand,
       updatedAt: updated.length ? new Date(Math.max(...updated)).toISOString() : null,
     };
   }

@@ -24,6 +24,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import type { SiteBrand } from '@vtp/shared-types';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
@@ -344,6 +345,7 @@ export function DashboardShell({
   topBar,
   children,
   labels,
+  brand,
 }: {
   homeHref: string;
   homeLabel: string;
@@ -358,6 +360,7 @@ export function DashboardShell({
   topBar?: React.ReactNode;
   children: React.ReactNode;
   labels: { openMenu: string; closeMenu: string; menu: string };
+  brand?: SiteBrand;
 }) {
   const navGroups = groups ?? [{ items: items ?? [] }];
   // A drawer belongs to the page it was opened on: navigating closes it.
@@ -387,7 +390,7 @@ export function DashboardShell({
         )}
       >
         <div className={cn('flex flex-col gap-3 p-4 pb-3', collapsed && 'items-center px-2')}>
-          <BrandLogo href={homeHref} showText={!collapsed} />
+          <BrandLogo href={homeHref} showText={!collapsed} brand={brand} />
           {collapsed ? null : <Context title={title} subtitle={subtitle} />}
         </div>
         <div className={cn('min-h-0 flex-1 overflow-y-auto px-3 py-2', collapsed && 'px-2')}>
@@ -456,7 +459,7 @@ export function DashboardShell({
             className="absolute top-0 left-0 flex h-full w-80 max-w-[88%] flex-col bg-background shadow-xl"
           >
             <div className="flex items-center justify-between p-4 pb-3">
-              <BrandLogo href={homeHref} />
+              <BrandLogo href={homeHref} brand={brand} />
               <button
                 type="button"
                 className="rounded-lg p-2 hover:bg-muted"

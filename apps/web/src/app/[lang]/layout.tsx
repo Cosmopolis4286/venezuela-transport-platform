@@ -2,11 +2,11 @@ import { LOCALES, SITE_MENU_PATHS, localeSegment } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { LanguageSwitcher } from '@/components/site/language-switcher';
-import { PublicFooter } from '@/components/layout/public-footer';
+import { BrandedFooter } from '@/components/layout/branded-footer';
 import { PublicHeader } from '@/components/layout/public-header';
 import { SupportLink } from '@/components/site/support-link';
 import { getMessages } from '@/i18n/locale';
-import { getSite } from '@/lib/server/site';
+import { getBrand, getSite } from '@/lib/server/site';
 import '../globals.css';
 
 /** One static copy of the public website per language: /es, /en, /pt-br. */
@@ -16,8 +16,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
+  const brand = await getBrand();
   return {
-    title: { default: t.meta.title, template: '%s · VTP' },
+    title: { default: t.meta.title, template: `%s · ${brand.name}` },
     description: t.meta.description,
     alternates: {
       languages: Object.fromEntries(LOCALES.map((l) => [l, `/${localeSegment(l)}`])),
@@ -35,15 +36,17 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
           <SiteHeader />
         </Suspense>
         <main className="flex w-full flex-1 flex-col">{children}</main>
-        <PublicFooter
-          segment={localeSegment(locale)}
-          t={t}
-          support={
-            <Suspense fallback={null}>
-              <SupportLink t={t.support} />
-            </Suspense>
-          }
-        />
+        <Suspense fallback={null}>
+          <BrandedFooter
+            segment={localeSegment(locale)}
+            t={t}
+            support={
+              <Suspense fallback={null}>
+                <SupportLink t={t.support} />
+              </Suspense>
+            }
+          />
+        </Suspense>
       </body>
     </html>
   );
@@ -65,6 +68,7 @@ async function SiteHeader() {
     <PublicHeader
       segment={segment}
       links={links}
+      brand={site.brand}
       labels={{
         portal: t.header.portal,
         operator: t.nav.operator,

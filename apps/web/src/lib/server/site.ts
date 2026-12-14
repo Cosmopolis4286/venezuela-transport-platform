@@ -1,5 +1,6 @@
 import 'server-only';
 import {
+  DEFAULT_BRAND,
   SITE_MENU_KEYS,
   SITE_MODULE_KEYS,
   type CatalogCompany,
@@ -13,6 +14,7 @@ import {
   type CatalogDestination,
   type CatalogRoute,
   type CatalogTerminal,
+  type SiteBrand,
   type SiteConfig,
 } from '@vtp/shared-types';
 import { cacheLife } from 'next/cache';
@@ -24,6 +26,7 @@ import { ApiError, apiRequest } from './api';
 export const DEFAULT_SITE: SiteConfig = {
   menu: SITE_MENU_KEYS.map((key) => ({ key, enabled: true, labels: {} })),
   modules: SITE_MODULE_KEYS.map((key) => ({ key, enabled: true, content: {} })),
+  brand: DEFAULT_BRAND,
   updatedAt: null,
 };
 
@@ -41,6 +44,11 @@ export async function getSite(): Promise<SiteConfig> {
   } catch {
     return DEFAULT_SITE;
   }
+}
+
+/** The platform's name and logo from the administration, or the built-in brand if the API is down. */
+export async function getBrand(): Promise<SiteBrand> {
+  return (await getSite()).brand ?? DEFAULT_BRAND;
 }
 
 async function cachedCatalog<T>(path: string): Promise<T[]> {

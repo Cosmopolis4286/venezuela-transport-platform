@@ -125,9 +125,34 @@ export interface SiteModule {
 }
 
 /** Everything the public website needs to draw the header and the landing, already in order. */
+/** What the platform calls itself and its logo, edited in the admin (ADR-120). */
+export interface SiteBrand {
+  /** Short name shown next to the logo, in titles and in the footer. */
+  name: string;
+  /** Subtitle of the sign-in screen and of the page titles; empty when none. */
+  tagline: string;
+  /** Path to the uploaded logo on the API (`/site/brand/logo?v=…`), or null for the built-in mark. */
+  logoPath: string | null;
+}
+
+export const BRAND_NAME_MAX = 40;
+export const BRAND_TAGLINE_MAX = 80;
+/** What shows until the admin saves a brand, and when the API is down. */
+export const DEFAULT_BRAND: SiteBrand = {
+  name: 'VTP',
+  tagline: 'Transporte terrestre en Venezuela',
+  logoPath: null,
+};
+
+export interface UpdateSiteBrandRequest {
+  name: string;
+  tagline: string;
+}
+
 export interface SiteConfig {
   menu: SiteMenuItem[];
   modules: SiteModule[];
+  brand: SiteBrand;
   updatedAt: string | null;
 }
 

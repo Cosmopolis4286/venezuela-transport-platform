@@ -1,4 +1,4 @@
-import { LEGAL_PAGES } from '@vtp/shared-types';
+import { DEFAULT_BRAND, LEGAL_PAGES, type SiteBrand } from '@vtp/shared-types';
 import { Smartphone } from 'lucide-react';
 import Link from 'next/link';
 import type * as React from 'react';
@@ -10,11 +10,13 @@ export function PublicFooter({
   segment,
   t,
   support,
+  brand,
 }: {
   segment: string;
   t: Pick<Messages, 'legal' | 'footer' | 'nav' | 'support'>;
   /** Extra links under "Legal and support", e.g. the WhatsApp support link. */
   support?: React.ReactNode;
+  brand?: SiteBrand;
 }) {
   const home = `/${segment}`;
   const legal = [
@@ -32,7 +34,7 @@ export function PublicFooter({
       <div className="container py-12">
         <div className="grid gap-8 lg:grid-cols-5">
           <div className="lg:col-span-2">
-            <BrandLogo href={home} light />
+            <BrandLogo href={home} light brand={brand} />
             <p className="mt-4 max-w-xs text-sm text-white/70">{t.footer.about}</p>
           </div>
           <div>
@@ -78,7 +80,7 @@ export function PublicFooter({
           </div>
         </div>
         <div className="mt-8 border-t border-white/10 pt-6 text-sm text-white/60">
-          © VTP. {t.footer.rights}
+          © {brand?.name ?? DEFAULT_BRAND.name}. {t.footer.rights}
         </div>
       </div>
     </footer>
