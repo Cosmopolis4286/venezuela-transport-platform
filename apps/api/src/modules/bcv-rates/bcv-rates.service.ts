@@ -26,6 +26,11 @@ export const BCV_STALE_CHECK_MS = 10 * 60_000;
 export const BCV_WATCHDOG_MS = 30 * 60_000;
 /** A typed rate this far from the official one is called out (percent). */
 const MANUAL_DIFFERS_PERCENT = 5;
+/**
+ * A fetched rate this far from the previous official one is refused as a probable parsing
+ * mistake or a bad source (percent); staff confirm it with `replaceManual` (ADR-099).
+ */
+export const BCV_MAX_JUMP_PERCENT = 15;
 /** The first run after the API starts. */
 export const BCV_FIRST_RUN_MS = 10_000;
 /** The BCV publishes in the afternoon the rate of the next business day (up to 4 days ahead). */
@@ -185,6 +190,26 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
       try {
         const fetched = await fetcher.fetch();
         if (fetched.date > latest) throw new Error(`date ${fetched.date} is too far ahead`);
+        if (!options.replaceManual) {
+          const [previous] = await this.database.db
+            .select()
+            .from(bcvRates)
+            .where(and(lte(bcvRates.date, fetched.date), ne(bcvRates.source, 'manual')))
+            .orderBy(desc(bcvRates.date))
+            .limit(1);
+          const jump = previous
+            ? Math.round(
+                (Math.abs(Number(fetched.unitsPerUsd) - Number(previous.unitsPerUsd)) /
+                  Number(previous.unitsPerUsd)) *
+                  1000,
+              ) / 10
+            : 0;
+          if (jump > BCV_MAX_JUMP_PERCENT) {
+            throw new Error(
+              `rate ${fetched.unitsPerUsd} is ${jump} % away from the previous ${previous!.unitsPerUsd} (${previous!.date}); confirm it by hand`,
+            );
+          }
+        }
         const [typed] = await this.database.db
           .select()
           .from(bcvRates)

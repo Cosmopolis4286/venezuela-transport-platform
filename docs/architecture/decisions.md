@@ -2043,3 +2043,17 @@ cobertura del teléfono, no de VTP.
 
 **Compromisos.** Una tasa escrita a mano sigue protegida (solo se reemplaza a pedido). No hay validación de saltos
 absurdos entre tasas consecutivas. Las tasas por operador (USDT, BRL) siguen sin historial.
+
+## ADR-099 — Tope al salto de la tasa del BCV
+
+**Contexto.** La tasa se lee de la página del BCV o de DolarApi. Un cambio en la página o un error de lectura puede
+dar un número absurdo, y todos los precios en bolívares se calculan con él.
+
+**Decisión.** Una tasa traída por una fuente que se aleja más de 15 % de la última tasa oficial (no escrita a mano) con
+fecha igual o anterior se rechaza como error de esa fuente («rate X is N % away from the previous Y; confirm it by
+hand»): se prueba la otra fuente y, si ninguna da una tasa razonable, no se guarda nada y se reintenta. Quien
+administra, tras comprobarla, pulsa **Reemplazar la escrita a mano** (`replaceManual: true`), que también acepta el
+salto, o la escribe a mano.
+
+**Compromisos.** Una devaluación real mayor a 15 % entre dos publicaciones exige esa confirmación. Sin tasa previa no
+hay comparación.
