@@ -87,7 +87,7 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
         errors: ['bcv: BCV page answered 503'],
       });
 
-      // ...unless the BCV's rate arrives for that day: it always wins, however far apart (ADR-104).
+      // ...unless the BCV's rate arrives for that day: it always wins, however far apart (ADR-107).
       bcv.next = { date: todayInVenezuela(), unitsPerUsd: '73.000000' };
       result = await service.sync();
       expect(result).toMatchObject({

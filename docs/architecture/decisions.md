@@ -2120,7 +2120,21 @@ parada de origen.
 **Compromisos.** El filtro es del lado del cliente (una sola petición trae ambos tipos). La separación depende de que
 la línea marque bien el `scope` de su ruta.
 
-## ADR-104 — La tasa oficial del BCV siempre reemplaza una tasa escrita a mano
+## ADR-104 — Fotos en las inspecciones de vehículos
+
+**Contexto.** Una inspección (ADR-089) guarda resultado, problemas y nota, pero sin evidencia de lo encontrado.
+
+**Decisión.** Hasta 4 fotos (JPG/PNG validadas por contenido) por inspección, en la tabla `vehicle_inspection_photos` y
+`FileStorage`. Solo el inspector que la registró puede agregarlas, dentro de 30 minutos (`INSPECTION_PHOTO_CLOSED`);
+el límite responde `INSPECTION_PHOTO_LIMIT`. Se suben después de guardar la inspección, de una en una, para poder
+reintentar. Quien verifica (`vehicles.verify`) las descarga con autenticación y `no-store`; `lastInspection.photoIds`
+va vacío fuera de la organización dueña. La app del personal toma las fotos con la cámara (calidad 0,5). Se borran a
+los 365 días (retención).
+
+**Compromisos.** Sin fotos sin señal (la inspección sí se guarda). Las fotos podrían mostrar personas; por eso la
+retención corta y el acceso restringido.
+
+## ADR-107 — La tasa oficial del BCV siempre reemplaza una tasa escrita a mano
 
 **Contexto.** Una tasa escrita a mano para el 11 de diciembre (244,70) quedó vigente aunque el BCV ya había publicado
 939,3233: el trabajo automático conservaba siempre lo escrito a mano y solo avisaba en el registro (ADR-048, ADR-097).

@@ -81,7 +81,7 @@ export interface BcvSyncResult {
   errors: string[];
   /**
    * A rate typed by hand for the same day was replaced by the official one, however far apart they
-   * were (ADR-104). Null when none was typed.
+   * were (ADR-107). Null when none was typed.
    */
   replacedManual?: { date: string; typed: string; official: string; differsPercent: number } | null;
 }

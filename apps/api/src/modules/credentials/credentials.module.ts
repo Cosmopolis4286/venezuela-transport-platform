@@ -10,6 +10,7 @@ import {
 } from './credentials.controller.js';
 import { TerminalLinksModule } from '../terminal-links/terminal-links.module.js';
 import { CredentialsService } from './credentials.service.js';
+import { InspectionPhotosService } from './inspection-photos.service.js';
 import { VehicleCodesService } from './vehicle-codes.service.js';
 
 /** Staff QR credentials (ADR-087): identity and standing, never permission. */
@@ -21,6 +22,6 @@ import { VehicleCodesService } from './vehicle-codes.service.js';
     VehicleCodesController,
     AdminCredentialsController,
   ],
-  providers: [CredentialsService, VehicleCodesService],
+  providers: [CredentialsService, VehicleCodesService, InspectionPhotosService],
 })
 export class CredentialsModule {}

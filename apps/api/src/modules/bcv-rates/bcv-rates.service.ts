@@ -248,7 +248,7 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
               source: fetcher.source,
               updatedAt: new Date(),
             },
-            // The BCV's rate always wins over one typed by hand for the same day (ADR-104): a typed
+            // The BCV's rate always wins over one typed by hand for the same day (ADR-107): a typed
             // rate is only there for when no source answers.
           })
           .returning();
