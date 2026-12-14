@@ -22,7 +22,7 @@ import {
 } from '@vtp/mobile-core';
 import { useState } from 'react';
 import { documentForm, pickDocument } from '@/lib/upload';
-import { isIsoDate } from '@/lib/validation';
+import { isDateBetween } from '@/lib/validation';
 
 /**
  * One required document: what was uploaded, its review verdict, and upload or replace. Approved
@@ -50,7 +50,7 @@ export function DocumentRow({
   const [expiresOn, setExpiresOn] = useState(renewable ? '' : (document?.expiresOn ?? ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const invalidDate = expiresOn !== '' && !isIsoDate(expiresOn);
+  const invalidDate = expiresOn !== '' && !isDateBetween(expiresOn, '2000-01-01', '2100-12-31');
 
   const upload = async () => {
     setError(null);
@@ -126,11 +126,10 @@ export function DocumentRow({
           <Field
             label="Vencimiento de la copia nueva"
             placeholder="AAAA-MM-DD"
+            mask="date"
             value={expiresOn}
             onChangeText={setExpiresOn}
-            keyboardType="numbers-and-punctuation"
-            maxLength={10}
-            error={invalidDate ? 'Usa el formato AAAA-MM-DD.' : undefined}
+            error={invalidDate ? 'Escribe una fecha real, como 2027-05-30.' : undefined}
           />
           {error ? <Banner tone="error">{error}</Banner> : null}
           <Button
@@ -139,7 +138,7 @@ export function DocumentRow({
               renewal?.status === 'pending' ? 'Reemplazar la copia nueva' : 'Renovar documento'
             }
             loading={busy}
-            disabled={!isIsoDate(expiresOn)}
+            disabled={!isDateBetween(expiresOn, '2000-01-01', '2100-12-31')}
             onPress={() => void upload()}
           />
         </>
@@ -149,11 +148,10 @@ export function DocumentRow({
           <Field
             label="Fecha de vencimiento (opcional)"
             placeholder="AAAA-MM-DD"
+            mask="date"
             value={expiresOn}
             onChangeText={setExpiresOn}
-            keyboardType="numbers-and-punctuation"
-            maxLength={10}
-            error={invalidDate ? 'Usa el formato AAAA-MM-DD.' : undefined}
+            error={invalidDate ? 'Escribe una fecha real, como 2027-05-30.' : undefined}
           />
           {error ? <Banner tone="error">{error}</Banner> : null}
           <Button

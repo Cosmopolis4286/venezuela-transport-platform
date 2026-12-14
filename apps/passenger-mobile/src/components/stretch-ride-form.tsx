@@ -192,10 +192,9 @@ export function StretchRideForm() {
           <Field
             label={t.ride.time}
             placeholder="06:30"
+            mask="time"
             value={time}
             onChangeText={setTime}
-            keyboardType="numbers-and-punctuation"
-            maxLength={5}
           />
           {time && !timeValid ? <Body muted>{t.ride.timeInvalid}</Body> : null}
           {past ? <Body muted>{t.ride.timePast}</Body> : null}

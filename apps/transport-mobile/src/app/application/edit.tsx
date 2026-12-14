@@ -23,7 +23,7 @@ import {
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { isIsoDate } from '@/lib/validation';
+import { isDateBetween, todayIso } from '@/lib/validation';
 
 const DOCUMENT_TYPE_LABELS: Record<IdentityDocumentType, string> = {
   V: 'Cédula V',
@@ -80,16 +80,23 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
   const set = (key: keyof typeof form) => (value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  const badBirthDate = form.birthDate !== '' && !isIsoDate(form.birthDate);
+  const badBirthDate =
+    form.birthDate !== '' && !isDateBetween(form.birthDate, '1900-01-01', todayIso());
+  const badYear =
+    form.year.length === 4 &&
+    (Number(form.year) < 1950 || Number(form.year) > Number(todayIso().slice(0, 4)) + 1);
   const complete =
     form.firstName.trim() &&
     form.lastName.trim() &&
     form.documentNumber.trim() &&
-    isIsoDate(form.birthDate) &&
+    form.birthDate !== '' &&
+    !badBirthDate &&
     form.plate.trim() &&
     form.make.trim() &&
     form.model.trim() &&
     /^\d{4}$/.test(form.year) &&
+    Number(form.year) >= 1950 &&
+    Number(form.year) <= Number(todayIso().slice(0, 4)) + 1 &&
     form.color.trim();
 
   const save = async () => {
@@ -167,11 +174,10 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
       <Field
         label="Fecha de nacimiento"
         placeholder="AAAA-MM-DD"
+        mask="date"
         value={form.birthDate}
         onChangeText={set('birthDate')}
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
-        error={badBirthDate ? 'Usa el formato AAAA-MM-DD, por ejemplo 1990-04-21.' : undefined}
+        error={badBirthDate ? 'Escribe una fecha de nacimiento real, como 1990-04-21.' : undefined}
       />
       <Field label="Estado (opcional)" value={form.state} onChangeText={set('state')} />
       <Field label="Ciudad (opcional)" value={form.city} onChangeText={set('city')} />
@@ -185,7 +191,6 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
         value={form.plate}
         onChangeText={set('plate')}
         autoCapitalize="characters"
-        maxLength={10}
       />
       <Field label="Marca" value={form.make} onChangeText={set('make')} />
       <Field label="Modelo" value={form.model} onChangeText={set('model')} />
@@ -193,6 +198,7 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
         label="Año"
         value={form.year}
         onChangeText={set('year')}
+        error={badYear ? 'Escribe un año entre 1950 y el próximo año.' : undefined}
         keyboardType="number-pad"
         maxLength={4}
       />
