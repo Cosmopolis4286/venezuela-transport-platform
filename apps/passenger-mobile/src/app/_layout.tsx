@@ -2,6 +2,7 @@ import {
   AuthProvider,
   Button,
   I18nProvider,
+  ToastProvider,
   SplashScreen,
   useAuth,
   useHeaderOptions,
@@ -114,7 +115,9 @@ export default function RootLayout() {
       <AuthProvider api={api}>
         <SearchProvider>
           <BookingDraftProvider>
-            <RootNavigator />
+            <ToastProvider>
+              <RootNavigator />
+            </ToastProvider>
           </BookingDraftProvider>
         </SearchProvider>
         <StatusBar style="light" />
