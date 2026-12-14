@@ -40,7 +40,7 @@ pasa AA). VTP usa el azul declarado (`hsl(221 83% 53%)`, 5,2:1). El gris de apoy
 (4,5:1). Resto de pares medidos: blanco sobre teal 5,5:1, blanco sobre el rojo de error 6,7:1, teal claro
 sobre navy 7,1:1, texto oscuro sobre el teal claro del modo oscuro de las apps 6,9:1.
 
-## Colores de la marca (ADR-117)
+## Colores de la marca (ADR-118)
 
 Los colores de la marca (referencia: pegatinas y termos de «Orivana · Cada destino, más cerca.») son
 azul marino, azul cielo y naranja. Reemplazan a los de VenRuta en la web y en las dos apps:
