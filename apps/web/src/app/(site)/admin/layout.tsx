@@ -6,6 +6,7 @@ import {
   type PlatformPermission,
 } from '@vtp/shared-types';
 import { DashboardShell } from '@/components/layout/dashboard-shell';
+import { SectionTabs } from '@/components/layout/section-tabs';
 import { UserBadge, UserCard } from '@/components/layout/user-card';
 import { requirePlatformStaff } from '@/lib/server/session';
 
@@ -27,41 +28,84 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   );
 }
 
-/** Each section and the platform permission that opens it (the API checks the same). */
-const SECTIONS: [href: string, label: string, permission: PlatformPermission][] = [
-  ['/admin/stops', 'Terminales y paradas', 'network.manage'],
-  ['/admin/network-import', 'Carga masiva de red', 'network.manage'],
-  ['/admin/bookings', 'Buscar reserva', 'bookings.search'],
-  ['/admin/taxi', 'Taxis por WhatsApp', 'taxi.assist'],
-  ['/admin/safety', 'Emergencias', 'safety.manage'],
-  ['/admin/offline-boarding-incidents', 'Incidencias offline', 'tickets.offline-review'],
-  ['/admin/scanner', 'Escáner del personal', 'credentials.read'],
-  ['/admin/accounts', 'Cuentas', 'accounts.block'],
-  ['/admin/rcv', 'Pólizas RCV', 'organizations.view'],
-  ['/admin/zones', 'Zonas', 'zones.manage'],
-  ['/admin/official-fares', 'Tarifas oficiales', 'zones.manage'],
-  ['/admin/payments', 'Pagos', 'finance.manage'],
-  ['/admin/settlements', 'Liquidaciones', 'finance.manage'],
-  ['/admin/refunds', 'Reembolsos', 'finance.manage'],
-  ['/admin/fiscal', 'Facturación', 'finance.manage'],
-  ['/admin/change-history', 'Historial de cambios', 'finance.manage'],
-  ['/admin/low-fares', 'Tarifas bajas', 'finance.manage'],
-  ['/admin/trip-packs', 'Paquetes', 'products.manage'],
-  ['/admin/independents', 'Independientes', 'independents.manage'],
-  ['/admin/driver-levels', 'Niveles', 'independents.manage'],
-  ['/admin/independent-codes', 'Sin correo', 'applications.review'],
-  ['/admin/document-exceptions', 'Excepciones de documentos', 'kyc.configure'],
-  ['/admin/line-reviews', 'Reseñas', 'reviews.moderate'],
-  ['/admin/metrics', 'Métricas', 'metrics.view'],
+type Section = [href: string, label: string, permission: PlatformPermission];
+
+/**
+ * The admin menu: a few groups in the sidebar, and the pages of the group as tabs above the
+ * page. Each page needs its platform permission (the API checks the same); a group with no page
+ * the role can open is not shown.
+ */
+const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
+  {
+    label: 'Operación',
+    icon: 'operations',
+    sections: [
+      ['/admin/bookings', 'Buscar reserva', 'bookings.search'],
+      ['/admin/safety', 'Emergencias', 'safety.manage'],
+      ['/admin/taxi', 'Taxis por WhatsApp', 'taxi.assist'],
+      ['/admin/offline-boarding-incidents', 'Incidencias offline', 'tickets.offline-review'],
+      ['/admin/scanner', 'Escáner', 'credentials.read'],
+    ],
+  },
+  {
+    label: 'Red y tarifas',
+    icon: 'network',
+    sections: [
+      ['/admin/stops', 'Terminales y paradas', 'network.manage'],
+      ['/admin/network-import', 'Carga masiva', 'network.manage'],
+      ['/admin/zones', 'Zonas', 'zones.manage'],
+      ['/admin/official-fares', 'Tarifas oficiales', 'zones.manage'],
+      ['/admin/low-fares', 'Tarifas bajas', 'finance.manage'],
+      ['/admin/trip-packs', 'Paquetes de viajes', 'products.manage'],
+    ],
+  },
+  {
+    label: 'Dinero',
+    icon: 'money',
+    sections: [
+      ['/admin/payments', 'Pagos', 'finance.manage'],
+      ['/admin/settlements', 'Liquidaciones', 'finance.manage'],
+      ['/admin/refunds', 'Reembolsos', 'finance.manage'],
+      ['/admin/fiscal', 'Facturación', 'finance.manage'],
+      ['/admin/change-history', 'Historial de cambios', 'finance.manage'],
+    ],
+  },
+  {
+    label: 'Personas y empresas',
+    icon: 'people',
+    sections: [
+      ['/admin/accounts', 'Cuentas', 'accounts.block'],
+      ['/admin/independents', 'Independientes', 'independents.manage'],
+      ['/admin/driver-levels', 'Niveles de conductores', 'independents.manage'],
+      ['/admin/independent-codes', 'Conductores sin correo', 'applications.review'],
+      ['/admin/document-exceptions', 'Excepciones de documentos', 'kyc.configure'],
+      ['/admin/rcv', 'Pólizas RCV', 'organizations.view'],
+      ['/admin/line-reviews', 'Reseñas', 'reviews.moderate'],
+    ],
+  },
+  {
+    label: 'Métricas',
+    icon: 'metrics',
+    sections: [['/admin/metrics', 'Métricas', 'metrics.view']],
+  },
 ];
 
 async function StaffShell({ children }: { children: React.ReactNode }) {
   const user = await requirePlatformStaff();
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    sections: group.sections
+      .filter(([, , permission]) => platformRoleHasPermission(user.platformRole, permission))
+      .map(([href, label]) => ({ href, label })),
+  })).filter((group) => group.sections.length > 0);
   const items = [
     { href: '/admin', label: 'Resumen', icon: 'dashboard', exact: true },
-    ...SECTIONS.filter(([, , permission]) =>
-      platformRoleHasPermission(user.platformRole, permission),
-    ).map(([href, label]) => ({ href, label })),
+    ...groups.map((group) => ({
+      href: group.sections[0]!.href,
+      label: group.label,
+      icon: group.icon,
+      alsoFor: group.sections.map((section) => section.href),
+    })),
   ];
   return (
     <DashboardShell
@@ -81,6 +125,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
         </Suspense>
       }
     >
+      <SectionTabs groups={groups.map((group) => group.sections)} />
       <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>{children}</Suspense>
     </DashboardShell>
   );

@@ -2,10 +2,15 @@
 
 import {
   Building2,
+  ChartColumn,
   ChevronLeft,
   LayoutDashboard,
+  Map as MapIcon,
   Menu,
+  ScanLine,
   User,
+  Users,
+  Wallet,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -16,7 +21,16 @@ import { BrandLogo } from '@/components/layout/brand-logo';
 import { cn } from '@/lib/utils';
 
 /** Icons a server layout can ask for by name (functions cannot cross to a Client Component). */
-const ICONS = { dashboard: LayoutDashboard, organizations: Building2, account: User } as const;
+const ICONS = {
+  dashboard: LayoutDashboard,
+  organizations: Building2,
+  account: User,
+  operations: ScanLine,
+  network: MapIcon,
+  money: Wallet,
+  people: Users,
+  metrics: ChartColumn,
+} as const;
 export type NavIconName = keyof typeof ICONS | (string & {});
 
 export interface NavItem {
