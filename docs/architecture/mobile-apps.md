@@ -201,6 +201,15 @@ efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de 
   consultas (backoff): la API no dice si algo cambió.
 - `useRefreshOnFocus` tiene el mismo mínimo de 30 s; `trip`, la lista de taxis y el pago recargan siempre.
 
+## Bloqueo de boletos (app de pasajeros)
+
+Opcional y apagado por defecto (`ticket-lock-store.ts`, clave `vtp.ticketLock.enabled` en SecureStore).
+`TicketLockToggle` (en «Mi cuenta») pide huella/cara/PIN del teléfono al activarlo y al desactivarlo, para no
+dejar a nadie fuera de su boleto. `TicketLockGate` envuelve el QR y el PIN en «Tu reserva» y en «Boletos
+guardados»: con el bloqueo activo muestra «Mostrar mi boleto»; una vez mostrado se queda visible hasta salir de
+la pantalla. No se bloquean las capturas de pantalla (los pasajeros las usan para mostrar el boleto) ni se
+exige a quien no lo quiera. Necesita una compilación nueva por el módulo nativo.
+
 ## Compilarlas y probarlas
 
 Expo Go sirve para el trabajo diario, pero no trae todos los módulos nativos. Para el push, el

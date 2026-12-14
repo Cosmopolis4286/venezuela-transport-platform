@@ -21,6 +21,7 @@ import {
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { TicketLockToggle } from '@/components/ticket-lock-toggle';
 import { useT } from '@/i18n/use-t';
 
 export default function Account() {
@@ -58,6 +59,7 @@ export default function Account() {
           </Row>
         ) : null}
       </Card>
+      <TicketLockToggle />
       <Button title={t.account.myTrips} onPress={() => router.push('/bookings')} />
       <Button
         variant="secondary"
