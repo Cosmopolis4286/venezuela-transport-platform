@@ -11,7 +11,15 @@ Para el personal de VTP. El panel está en `/admin` de la web y en español. Hay
   empresas y KYC sin cédulas ni documentos; no aprueba ni toca dinero.
 - **Administración**: todo lo anterior, más las zonas y los paquetes de viajes.
 
-Cada rol ve en el menú solo sus secciones; si abre otra por su dirección, vuelve al inicio con un
+El menú tiene **Resumen** y cinco grupos; al entrar a un grupo, sus pantallas aparecen como pestañas arriba de la página:
+
+- **Operación**: Buscar reserva, Emergencias, Taxis por WhatsApp, Incidencias offline, Escáner.
+- **Red y tarifas**: Terminales y paradas, Carga masiva, Zonas, Tarifas oficiales, Tarifas bajas, Paquetes de viajes.
+- **Dinero**: Pagos, Liquidaciones, Reembolsos, Facturación, Historial de cambios.
+- **Personas y empresas**: Cuentas, Independientes, Niveles de conductores, Conductores sin correo, Excepciones de documentos, Pólizas RCV, Reseñas.
+- **Métricas**.
+
+Cada rol ve en el menú solo sus secciones (un grupo sin pantallas para su rol no aparece); si abre otra por su dirección, vuelve al inicio con un
 aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca desde la web:
 `pnpm platform:grant --email persona@ejemplo.com --role admin` (o `reviewer`, `finance`,
 `support`, `none`).

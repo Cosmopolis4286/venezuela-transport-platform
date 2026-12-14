@@ -2086,3 +2086,18 @@ línea en el registro y nadie la lee hasta que un usuario se queja.
 fallido seguido (el primero suele ser una fuente caída un minuto); los pagos semanales avisan al fallar la corrida.
 
 **Compromisos.** Solo cubre esas dos tareas; las demás se pueden sumar con una línea. Sin `ALERT_EMAIL` no hay aviso.
+
+## ADR-101 — Menú de administración por grupos
+
+**Contexto.** El menú lateral del panel tenía 24 opciones en una sola lista plana, algunas de la misma familia (tres
+de tarifas, cuatro de dinero, varias de conductores) y con nombres ambiguos («Sin correo», «Niveles», «Paquetes»).
+
+**Decisión.** Cinco grupos en la barra lateral, con ícono: Operación, Red y tarifas, Dinero, Personas y empresas y
+Métricas. Cada grupo enlaza a su primera pantalla permitida y marca como activas todas las de su grupo; encima de la
+página, `SectionTabs` muestra las pantallas del grupo como pestañas. Las rutas no cambian, y el permiso de cada
+pantalla sigue siendo el mismo (un grupo sin pantallas permitidas no se muestra). Nombres más claros: «Conductores sin
+correo», «Niveles de conductores», «Paquetes de viajes», «Carga masiva», «Escáner».
+
+**Compromisos.** Una pantalla de otro grupo queda a un clic más (grupo y pestaña); las pantallas de detalle (solicitudes,
+renovaciones, fotos) siguen colgando del Resumen y no muestran pestañas. No se fusionaron pantallas: la reorganización
+es de navegación.
