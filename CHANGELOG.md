@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Resultados de la app de pasajeros con el diseño de VenRuta** (etapa 2 de 3): filtros por horario de salida y tipo de
+  servicio, orden (más temprano, menor precio, más rápido), conteo de viajes y tarjetas con línea de tiempo y precio por
+  pasajero. En es, en y pt-BR.
 - **Búsqueda de la web con el diseño de VenRuta** (etapa 1 de 3: web, app de pasajeros, app de transportistas): banda azul marino con la tarjeta de búsqueda (iconos, botón para intercambiar origen y destino), resultados con filtros de horario y tipo de servicio, orden, y tarjetas con línea de tiempo y precio por pasajero. Funciona sin JavaScript y en es, en y pt-BR.
 
 - **Conductores disponibles cerca de tu parada** (ADR-111): al pedir un taxi o una moto por tramo, la app dice cuántos conductores

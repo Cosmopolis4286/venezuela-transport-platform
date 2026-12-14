@@ -8,6 +8,7 @@ import {
   Row,
   Screen,
   Segmented,
+  spacing,
   useApi,
   useColors,
 } from '@vtp/mobile-core';
@@ -17,16 +18,26 @@ import {
   formatMoney,
   localTime,
   longDate,
+  SERVICE_CLASSES,
   TRANSPORT_MODES,
   type Departure,
+  type ServiceClass,
   type TransportMode,
 } from '@vtp/shared-types';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, RefreshControl, Text } from 'react-native';
+import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 import { useRateText } from '@/components/price-breakdown';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
+import {
+  DAY_SLOTS,
+  SORTS,
+  slotOfHour,
+  sortDepartures,
+  type DaySlot,
+  type Sort,
+} from '@/lib/results-view';
 import { useSearch } from '@/lib/search-context';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
@@ -35,6 +46,9 @@ export default function Results() {
   const colors = useColors();
   const { t, shared, locale } = useT();
   const [mode, setMode] = useState<TransportMode | 'all'>('all');
+  const [slot, setSlot] = useState<DaySlot | 'all'>('all');
+  const [serviceClass, setServiceClass] = useState<ServiceClass | 'all'>('all');
+  const [sort, setSort] = useState<Sort>('early');
   const query =
     from && to
       ? `/search/departures?${new URLSearchParams({ from: from.id, to: to.id, date })}`
@@ -53,7 +67,31 @@ export default function Results() {
   const present = TRANSPORT_MODES.filter((value) => count(value) > 0);
   // A refresh can leave the chosen mode without departures: fall back to all of them.
   const selected = mode !== 'all' && present.includes(mode) ? mode : 'all';
-  const shown = ofScope?.filter((d) => selected === 'all' || d.mode === selected);
+  const classesPresent = SERVICE_CLASSES.filter((c) => ofScope?.some((d) => d.serviceClass === c));
+  const classSelected =
+    serviceClass !== 'all' && classesPresent.includes(serviceClass) ? serviceClass : 'all';
+  const shown = ofScope
+    ? sortDepartures(
+        ofScope.filter(
+          (d) =>
+            (selected === 'all' || d.mode === selected) &&
+            (slot === 'all' || slotOfHour(Number(localTime(d.departsAt).slice(0, 2))) === slot) &&
+            (classSelected === 'all' || d.serviceClass === classSelected),
+        ),
+        sort,
+      )
+    : undefined;
+  const slotLabels: Record<DaySlot, string> = {
+    dawn: t.results.slotDawn,
+    morning: t.results.slotMorning,
+    afternoon: t.results.slotAfternoon,
+    night: t.results.slotNight,
+  };
+  const sortLabels: Record<Sort, string> = {
+    early: t.results.sortEarly,
+    price: t.results.sortPrice,
+    fast: t.results.sortFast,
+  };
   const modeOptions = (['all', ...present] as const).map((value) => ({
     value,
     label: `${value === 'all' ? t.results.allModes : shared.transportMode[value]} (${count(value)})`,
@@ -98,7 +136,43 @@ export default function Results() {
           onChange={setMode}
         />
       ) : null}
-      {shown?.length === 0 && others === 0 ? <Banner tone="info">{t.results.none}</Banner> : null}
+      {ofScope && ofScope.length > 0 ? (
+        <>
+          <Segmented
+            label={t.results.timeOfDay}
+            options={[
+              { value: 'all' as const, label: t.results.slotAll },
+              ...DAY_SLOTS.map((value) => ({ value, label: slotLabels[value] })),
+            ]}
+            value={slot}
+            onChange={setSlot}
+          />
+          {classesPresent.length > 1 ? (
+            <Segmented
+              label={t.results.serviceType}
+              options={[
+                { value: 'all' as const, label: t.results.slotAll },
+                ...classesPresent.map((value) => ({ value, label: shared.serviceClass[value] })),
+              ]}
+              value={classSelected}
+              onChange={setServiceClass}
+            />
+          ) : null}
+          <Segmented
+            label={t.results.sortBy}
+            options={SORTS.map((value) => ({ value, label: sortLabels[value] }))}
+            value={sort}
+            onChange={setSort}
+          />
+          <Body muted>{t.results.found(shown?.length ?? 0)}</Body>
+        </>
+      ) : null}
+      {shown?.length === 0 && ofScope && ofScope.length > 0 ? (
+        <Banner tone="info">{t.results.noMatch}</Banner>
+      ) : null}
+      {shown?.length === 0 && others === 0 && ofScope?.length === 0 ? (
+        <Banner tone="info">{t.results.none}</Banner>
+      ) : null}
       {shown?.map((departure) => (
         <DepartureCard
           key={`${departure.scheduleId}:${departure.serviceDate}`}
@@ -114,61 +188,100 @@ function DepartureCard({ departure }: { departure: Departure }) {
   const { t, shared, locale } = useT();
   const rateText = useRateText();
   const extraDays = daysBetween(departure.departsAt, departure.arrivesAt);
+  const operator = departure.operator.tradeName ?? departure.operator.legalName;
+  const frequency = departure.headwayMinutes !== null && departure.lastDepartsAt !== null;
+  const bookable = departure.fare !== null && departure.seatsAvailable > 0;
+  const time = { color: colors.text, fontSize: 24, fontWeight: '700' as const };
   return (
     <Card>
-      {departure.headwayMinutes && departure.lastDepartsAt ? (
-        <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>
-          {t.results.frequency(
-            departure.headwayMinutes,
-            localTime(departure.departsAt),
-            localTime(departure.lastDepartsAt),
-          )}
-        </Text>
-      ) : (
-        <Row>
-          <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>
-            {localTime(departure.departsAt)}
+      <Row>
+        <View
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 8,
+            backgroundColor: colors.surface,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ color: colors.text, fontWeight: '700' }}>
+            {operator.charAt(0).toUpperCase()}
           </Text>
-          <Body muted>
-            → {localTime(departure.arrivesAt)}
-            {extraDays ? t.dayOffset(extraDays) : ''} · {formatDuration(departure.durationMinutes)}
-          </Body>
-        </Row>
-      )}
-      <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>
-        {departure.operator.tradeName ?? departure.operator.legalName}
-        {departure.operator.rating?.average
-          ? `  ${t.reviews.average(departure.operator.rating.average.toFixed(1), departure.operator.rating.count)}`
-          : ''}
-      </Text>
-      {departure.serviceNotice ? (
-        <Banner tone="warning">{t.trip.noService(departure.serviceNotice.reason)}</Banner>
-      ) : null}
+        </View>
+        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600', flexShrink: 1 }}>
+          {operator}
+          {departure.operator.rating?.average
+            ? `  ${t.reviews.average(departure.operator.rating.average.toFixed(1), departure.operator.rating.count)}`
+            : ''}
+        </Text>
+      </Row>
       <Row>
         <Badge label={shared.transportMode[departure.mode]} />
         <Badge label={shared.serviceClass[departure.serviceClass]} />
-        {departure.headwayMinutes ? (
-          <Body muted>{formatDuration(departure.durationMinutes)}</Body>
-        ) : (
-          <Body muted>{t.results.seatsFree(departure.seatsAvailable, departure.seats)}</Body>
-        )}
       </Row>
+      {departure.serviceNotice ? (
+        <Banner tone="warning">{t.trip.noService(departure.serviceNotice.reason)}</Banner>
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Text style={time}>{localTime(departure.departsAt)}</Text>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand }} />
+          <View
+            style={{
+              flex: 1,
+              borderTopWidth: 1,
+              borderStyle: 'dashed',
+              borderColor: colors.border,
+            }}
+          />
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
+        </View>
+        <Text style={time}>
+          {localTime(frequency ? departure.lastDepartsAt! : departure.arrivesAt)}
+          {!frequency && extraDays ? (
+            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '400' }}>
+              {t.dayOffset(extraDays)}
+            </Text>
+          ) : null}
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
+        <Body muted>{departure.from.name}</Body>
+        <Body muted>{departure.to.name}</Body>
+      </View>
       <Body muted>
-        {departure.from.name} → {departure.to.name}
+        {frequency
+          ? t.results.frequency(
+              departure.headwayMinutes!,
+              localTime(departure.departsAt),
+              localTime(departure.lastDepartsAt!),
+            )
+          : `${formatDuration(departure.durationMinutes)} · ${t.results.seatsFree(departure.seatsAvailable, departure.seats)}`}
       </Body>
-      <Text style={{ color: colors.primary, fontSize: 22, fontWeight: '700' }}>
-        {departure.fare
-          ? formatMoney(departure.fare.amount, departure.fare.currency, locale)
-          : t.results.priceAtCounter}
-      </Text>
-      {departure.fare && Number(departure.serviceFeeRate) > 0 ? (
-        <Body muted>{t.fees.plus(rateText(departure.serviceFeeRate))}</Body>
-      ) : null}
-      {departure.officialFare ? (
-        <Body muted>
-          {t.results.officialFare(formatMoney(departure.officialFare, 'USD', locale))}
-        </Body>
-      ) : null}
+      <View
+        style={{
+          borderTopWidth: 1,
+          borderColor: colors.border,
+          paddingTop: spacing.md,
+          gap: spacing.xs,
+        }}
+      >
+        {departure.fare ? <Body muted>{t.results.perPassenger}</Body> : null}
+        <Text style={{ color: colors.text, fontSize: 24, fontWeight: '700' }}>
+          {departure.fare
+            ? formatMoney(departure.fare.amount, departure.fare.currency, locale)
+            : t.results.priceAtCounter}
+        </Text>
+        {departure.fare && Number(departure.serviceFeeRate) > 0 ? (
+          <Body muted>{t.fees.plus(rateText(departure.serviceFeeRate))}</Body>
+        ) : null}
+        {departure.officialFare ? (
+          <Body muted>
+            {t.results.officialFare(formatMoney(departure.officialFare, 'USD', locale))}
+          </Body>
+        ) : null}
+      </View>
       {departure.aboveOfficialFare ? (
         <Banner tone="warning">{t.results.aboveOfficial}</Banner>
       ) : null}
@@ -181,7 +294,7 @@ function DepartureCard({ departure }: { departure: Departure }) {
           }
         />
       ) : null}
-      {departure.fare && departure.seatsAvailable > 0 ? (
+      {bookable ? (
         <Button
           title={departure.headwayMinutes ? t.results.buyTickets : t.results.chooseSeats}
           onPress={() =>
