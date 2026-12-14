@@ -3,6 +3,7 @@ import { AuditModule } from '../audit/audit.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { NetworkModule } from '../network/network.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
+import { ReferralsModule } from '../referrals/referrals.module.js';
 import { TripPacksModule } from '../trip-packs/trip-packs.module.js';
 import {
   AdminBookingsController,
@@ -20,7 +21,14 @@ import { TripsService } from './trips.service.js';
 
 /** Trips (one schedule on one date), seat holds, passenger lists and ticket validation. */
 @Module({
-  imports: [IdentityModule, AuditModule, OrganizationsModule, NetworkModule, TripPacksModule],
+  imports: [
+    IdentityModule,
+    AuditModule,
+    OrganizationsModule,
+    NetworkModule,
+    TripPacksModule,
+    ReferralsModule,
+  ],
   controllers: [
     BookingsController,
     OrganizationTripsController,

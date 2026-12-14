@@ -29,6 +29,7 @@ age-keygen -y vtp-backup-key.txt > backup-recipients.txt   # llave pública
 ```sh
 sudo apt-get install -y age            # y rclone si se usa otro proveedor
 sudo install -m 700 infrastructure/backup/backup.sh /usr/local/bin/vtp-backup
+sudo install -m 700 infrastructure/backup/backup-status.sh /usr/local/bin/vtp-backup-status
 ```
 
 `/etc/cron.d/vtp-backup` (03:15 hora del servidor):
@@ -51,6 +52,37 @@ Una copia que solo está en el mismo servidor no protege de perder el servidor: 
 `VTP_BACKUP_RCLONE_REMOTE` con otro proveedor (muchos tienen un plan gratuito o de centavos al
 mes para pocos GB) o descarga las copias periódicamente.
 
+## Aviso si la copia falla o no corre
+
+`backup.sh` puede avisar a un servicio gratuito de «latidos» (por ejemplo healthchecks.io: crea un
+chequeo con periodo de 1 día y 2 horas de gracia, y que te escriba al correo o al teléfono):
+
+```cron
+VTP_BACKUP_HEARTBEAT_URL=https://hc-ping.com/<uuid>
+```
+
+Ping al terminar bien y a `<url>/fail` si algo falla; si el cron nunca corre, el servicio avisa por
+la falta del latido. Además, `infrastructure/backup/backup-status.sh` revisa en el propio servidor
+que la última copia tenga menos de 26 horas, que su suma de verificación (`.sha256`, la crea
+`backup.sh`) coincida y que no sea mucho más pequeña que la anterior (un volcado que encoge a la
+mitad es un volcado roto). Sale con código 1 y el motivo en el error:
+
+```cron
+30 6 * * * root VTP_BACKUP_DIR=/var/backups/vtp /usr/local/bin/vtp-backup-status
+```
+
+## Cuánto se puede perder y cuánto tarda recuperar
+
+| Qué                                    | Valor actual                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| Pérdida máxima de datos (RPO)          | Hasta **24 horas** (una copia por noche)                                       |
+| Tiempo para recuperar (RTO)            | Unas **2 horas** con el servidor sano; **medio día** si hay que armar otro VPS |
+| Recuperación a un minuto exacto (PITR) | No: haría falta archivar el WAL; se evalúa cuando haya más volumen             |
+
+Si en un día se venden muchos boletos y la pérdida de 24 horas es inaceptable, la mejora siguiente
+es `pg_dump` cada 6 horas (cambia el cron a `15 */6 * * *`; las copias diarias siguen igual) antes
+que montar WAL.
+
 ## Prueba de restauración (cada mes)
 
 En tu computadora (con Docker y la llave privada), con la copia más reciente:
@@ -64,14 +96,32 @@ Restaura en un contenedor temporal (nunca en producción), muestra cuántos usua
 organizaciones, reservas, pagos y migraciones tiene, cuenta los documentos KYC y borra todo al
 terminar. Termina con `Restore check OK.`; anota la fecha de la prueba.
 
+Cada prueba (y cada restauración real) se anota en el [registro de pruebas](restore-drills.md).
+
 ## Restaurar de verdad
 
-1. Detén la API (`docker compose ... stop api web`).
-2. Descifra: `age -d -i vtp-backup-key.txt -o db.dump vtp-db-<fecha>.dump.age`.
-3. Restaura sobre una base vacía:
-   `docker compose ... exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' < db.dump`.
-4. Documentos: `age -d -i vtp-backup-key.txt vtp-uploads-<fecha>.tar.age | docker compose ... exec -T api tar -C /app/var/uploads -xf -`.
-5. Arranca la API y revisa `/api/v1/health/ready`.
+Desde tu computadora (con la llave privada), sin copiar la llave al servidor:
+
+```sh
+VTP_COMPOSE='ssh deploy@vps docker compose -f /opt/vtp/compose.yml --env-file /etc/vtp/compose.env' \
+  infrastructure/backup/restore.sh vtp-db-<fecha>.dump.age vtp-backup-key.txt \
+  vtp-uploads-<fecha>.tar.age
+```
+
+`restore.sh` verifica la suma de control y que la llave abra la copia **antes** de tocar nada, pide
+escribir `RESTORE`, guarda una copia de seguridad de lo que hay ahora (`~/vtp-before-restore-*.dump`),
+detiene `api` y `web`, restaura (`--clean --if-exists`), comprueba que haya migraciones, devuelve los
+documentos y vuelve a arrancar los servicios (también si algo falla a medias). Después revisa
+`/api/v1/health/ready` y entra al portal.
+
+Si el servidor mismo se perdió, el orden es: [preparar un VPS nuevo](vps-preparation.md), levantar el
+stack vacío (las migraciones lo dejan al día), restaurar con el comando de arriba y apuntar el DNS.
+Mientras tanto la app de pasajeros muestra el aviso de sin conexión y las ventas en efectivo
+registradas por los conductores se sincronizan al volver.
+
+A mano (si el script no sirve): detén la API, `age -d -i vtp-backup-key.txt -o db.dump <copia>`,
+`pg_restore --clean --if-exists --no-owner` dentro del contenedor de Postgres, documentos con
+`tar -C /app/var/uploads -xf -`, arranca y revisa `/health/ready`.
 
 Si hay que restaurar por un incidente de seguridad, sigue también
 [derechos e incidentes](../legal/derechos-e-incidentes.md).

@@ -266,6 +266,11 @@ const es: SharedMessages = {
     VEHICLE_STICKER_REVOKED: 'Esta pegatina fue reemplazada: no se puede inspeccionar con ella.',
     INSPECTION_NEEDS_DETAIL: 'Indica qué problema encontraste (una opción o una nota).',
     INSPECTION_PHOTO_LIMIT: 'Una inspección lleva hasta 4 fotos.',
+    REFERRALS_DISABLED: 'El programa de invitaciones no está activo por ahora.',
+    REFERRAL_CODE_UNKNOWN: 'Ese código de invitación no existe. Revísalo con quien te lo dio.',
+    REFERRAL_OWN_CODE: 'Ese es tu propio código: compártelo con otra persona.',
+    REFERRAL_ALREADY_APPLIED: 'Ya usaste un código de invitación en esta cuenta.',
+    REFERRAL_NOT_NEW: 'El código de invitación solo sirve antes de tu primera reserva pagada.',
     INSPECTION_PHOTO_CLOSED:
       'Ya pasó el tiempo para agregar fotos a esta inspección (30 minutos) o no la registraste tú.',
     INCIDENT_ALREADY_REVIEWED:
@@ -514,6 +519,12 @@ const en: SharedMessages = {
     VEHICLE_STICKER_REVOKED: 'This sticker was replaced: it cannot be used to inspect.',
     INSPECTION_NEEDS_DETAIL: 'Say what problem you found (an option or a note).',
     INSPECTION_PHOTO_LIMIT: 'An inspection takes up to 4 photos.',
+    REFERRALS_DISABLED: 'The invitation program is not active right now.',
+    REFERRAL_CODE_UNKNOWN:
+      'That invitation code does not exist. Check it with the person who gave it to you.',
+    REFERRAL_OWN_CODE: 'That is your own code: share it with someone else.',
+    REFERRAL_ALREADY_APPLIED: 'You already used an invitation code on this account.',
+    REFERRAL_NOT_NEW: 'An invitation code only works before your first paid booking.',
     INSPECTION_PHOTO_CLOSED:
       'The time to add photos to this inspection (30 minutes) has passed, or you did not record it.',
     INCIDENT_ALREADY_REVIEWED: 'This incident was already reviewed; the first decision stands.',
@@ -763,6 +774,11 @@ const ptBR: SharedMessages = {
     VEHICLE_STICKER_REVOKED: 'Este adesivo foi substituído: não pode ser usado para inspecionar.',
     INSPECTION_NEEDS_DETAIL: 'Diga qual problema encontrou (uma opção ou uma nota).',
     INSPECTION_PHOTO_LIMIT: 'Uma inspeção leva até 4 fotos.',
+    REFERRALS_DISABLED: 'O programa de convites não está ativo no momento.',
+    REFERRAL_CODE_UNKNOWN: 'Esse código de convite não existe. Confira com quem te passou.',
+    REFERRAL_OWN_CODE: 'Esse é o seu próprio código: compartilhe com outra pessoa.',
+    REFERRAL_ALREADY_APPLIED: 'Você já usou um código de convite nesta conta.',
+    REFERRAL_NOT_NEW: 'O código de convite só vale antes da sua primeira reserva paga.',
     INSPECTION_PHOTO_CLOSED:
       'O tempo para adicionar fotos a esta inspeção (30 minutos) passou, ou você não a registrou.',
     INCIDENT_ALREADY_REVIEWED: 'Esta ocorrência já foi revisada; vale a primeira decisão.',

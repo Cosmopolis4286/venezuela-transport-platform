@@ -14,7 +14,7 @@ import {
   useAuth,
   useColors,
 } from '@vtp/mobile-core';
-import type { StopSummary, TaxiRide } from '@vtp/shared-types';
+import type { ReferralSummary, StopSummary, TaxiRide } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -61,6 +61,7 @@ function AccountHeader() {
   const { state } = useAuth();
   const { t, shared } = useT();
   const rides = useApi<TaxiRide[]>(state.status === 'signedIn' ? '/me/taxi-rides' : null);
+  const referrals = useApi<ReferralSummary>(state.status === 'signedIn' ? '/me/referrals' : null);
   if (state.status !== 'signedIn') return null;
   const open = rides.data?.find(isOpenRide);
   const name = state.user.firstName ?? state.user.email ?? '';
@@ -81,6 +82,13 @@ function AccountHeader() {
         title={t.home.myBookings}
         onPress={() => router.push('/bookings')}
       />
+      {referrals.data?.enabled ? (
+        <Button
+          variant="link"
+          title={t.referrals.button}
+          onPress={() => router.push('/referrals')}
+        />
+      ) : null}
     </Card>
   );
 }
