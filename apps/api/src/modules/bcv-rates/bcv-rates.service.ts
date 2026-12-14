@@ -11,15 +11,22 @@ import {
   type BcvRate,
   type BcvSyncResult,
 } from '@vtp/shared-types';
-import { and, desc, eq, gte, lte, ne } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, max, ne } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { bcvRates } from '../fiscal/fiscal.schema.js';
-import { BCV_RATE_FETCHERS, type BcvRateFetcher } from './bcv-sources.js';
+import { recordChanges } from '../history/history.js';
+import { BCV_RATE_FETCHERS, describeFetchError, type BcvRateFetcher } from './bcv-sources.js';
 
 const DAY_MS = 86_400_000;
 /** A run in which no source answered is tried again after this long, not at the next turn. */
 export const BCV_RETRY_MS = 15 * 60_000;
+/** A stale rate triggers a fetch at most this often, however many requests ask for it. */
+export const BCV_STALE_CHECK_MS = 10 * 60_000;
+/** How often the watchdog checks that the rate is fresh (the job itself runs every N hours). */
+export const BCV_WATCHDOG_MS = 30 * 60_000;
+/** A typed rate this far from the official one is called out (percent). */
+const MANUAL_DIFFERS_PERCENT = 5;
 /** The first run after the API starts. */
 export const BCV_FIRST_RUN_MS = 10_000;
 /** The BCV publishes in the afternoon the rate of the next business day (up to 4 days ahead). */
@@ -47,6 +54,8 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
   private readonly logger = new Logger(BcvRatesService.name);
   private timers: NodeJS.Timeout[] = [];
   private retry: NodeJS.Timeout | undefined;
+  private lastStaleFetch = 0;
+  private fetching: Promise<unknown> | null = null;
 
   constructor(
     private readonly database: DatabaseService,
@@ -70,9 +79,13 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
     };
     const first = setTimeout(run, BCV_FIRST_RUN_MS);
     const every = setInterval(run, hours * 3_600_000);
+    // The timers above are lost when the process sleeps or restarts often (a laptop, a small
+    // server): this one only looks, and fetches when the saved rate has gone stale (ADR-096).
+    const watchdog = setInterval(() => void this.refreshIfStale(), BCV_WATCHDOG_MS);
     first.unref();
     every.unref();
-    this.timers = [first, every];
+    watchdog.unref();
+    this.timers = [first, every, watchdog];
     this.logger.log(
       `BCV rate sync: every ${hours} h, the first run in ${BCV_FIRST_RUN_MS / 1000} s`,
     );
@@ -107,7 +120,53 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
       )
       .orderBy(desc(bcvRates.date))
       .limit(1);
+    // Whoever asks for the rate also checks it is fresh: a stale one starts a fetch in the
+    // background (throttled), so a rate never stays old just because a timer did not fire.
+    void this.refreshIfStale(now);
     return row ? toRate(row) : null;
+  }
+
+  /**
+   * True when no source has written a rate for longer than the job's period plus an hour (or
+   * never): the job is not running, or every source fails. Typed rates do not count.
+   */
+  async isStale(now = new Date()): Promise<boolean> {
+    const hours = this.config.get('BCV_RATE_SYNC_HOURS');
+    const [{ last }] = (await this.database.db
+      .select({ last: max(bcvRates.updatedAt) })
+      .from(bcvRates)
+      .where(ne(bcvRates.source, 'manual'))) as [{ last: Date | null }];
+    return !last || now.getTime() - last.getTime() > (hours + 1) * 3_600_000;
+  }
+
+  /**
+   * Starts a fetch in the background when the rate is stale; never more than one at a time, and
+   * not more often than every ten minutes. Off in tests and when the job is off.
+   */
+  refreshIfStale(now = new Date()): Promise<boolean> {
+    if (!this.config.get('BCV_RATE_SYNC_HOURS') || this.config.get('NODE_ENV') === 'test') {
+      return Promise.resolve(false);
+    }
+    if (this.fetching || now.getTime() - this.lastStaleFetch < BCV_STALE_CHECK_MS) {
+      return Promise.resolve(false);
+    }
+    this.lastStaleFetch = now.getTime();
+    const task = this.isStale(now)
+      .then(async (stale) => {
+        if (!stale) return false;
+        this.logger.warn('The BCV rate is stale: fetching it now');
+        await this.sync(now);
+        return true;
+      })
+      .catch((error: unknown) => {
+        this.logger.error(`Stale BCV rate check failed: ${(error as Error).message}`);
+        return false;
+      })
+      .finally(() => {
+        this.fetching = null;
+      });
+    this.fetching = task;
+    return task;
   }
 
   async list(limit = 60): Promise<BcvRate[]> {
@@ -120,13 +179,21 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
   }
 
   /** Fetches the rate now: the first source that answers wins. */
-  async sync(now = new Date()): Promise<BcvSyncResult> {
+  async sync(
+    now = new Date(),
+    options: { replaceManual?: boolean; userId?: string } = {},
+  ): Promise<BcvSyncResult> {
     const errors: string[] = [];
     const latest = shiftDay(todayInVenezuela(now), MAX_DAYS_AHEAD);
     for (const fetcher of this.fetchers) {
       try {
         const fetched = await fetcher.fetch();
         if (fetched.date > latest) throw new Error(`date ${fetched.date} is too far ahead`);
+        const [existing] = await this.database.db
+          .select()
+          .from(bcvRates)
+          .where(eq(bcvRates.date, fetched.date));
+        const typed = existing?.source === 'manual' ? existing : undefined;
         const [row] = await this.database.db
           .insert(bcvRates)
           .values({ date: fetched.date, unitsPerUsd: fetched.unitsPerUsd, source: fetcher.source })
@@ -137,8 +204,8 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
               source: fetcher.source,
               updatedAt: new Date(),
             },
-            // A rate typed by staff stays as typed.
-            setWhere: ne(bcvRates.source, 'manual'),
+            // A rate typed by staff stays as typed, unless staff ask to replace it.
+            ...(options.replaceManual ? {} : { setWhere: ne(bcvRates.source, 'manual') }),
           })
           .returning();
         const saved =
@@ -146,12 +213,45 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
           (
             await this.database.db.select().from(bcvRates).where(eq(bcvRates.date, fetched.date))
           )[0]!;
+        await recordChanges(this.database.db, {
+          entity: 'bcv_rate',
+          userId: options.userId,
+          changes: [
+            {
+              key: saved.date,
+              from: existing
+                ? { unitsPerUsd: existing.unitsPerUsd, source: existing.source }
+                : null,
+              to: { unitsPerUsd: saved.unitsPerUsd, source: saved.source },
+            },
+          ],
+        });
         this.logger.log(
           `BCV rate ${saved.unitsPerUsd} Bs/USD for ${saved.date} (source: ${saved.source})`,
         );
-        return { ok: true, rate: toRate(saved), errors };
+        let keptManual: BcvSyncResult['keptManual'] = null;
+        if (typed && !options.replaceManual) {
+          const differsPercent =
+            Math.round(
+              (Math.abs(Number(typed.unitsPerUsd) - Number(fetched.unitsPerUsd)) /
+                Number(fetched.unitsPerUsd)) *
+                1000,
+            ) / 10;
+          keptManual = {
+            date: typed.date,
+            typed: typed.unitsPerUsd,
+            official: fetched.unitsPerUsd,
+            differsPercent,
+          };
+          if (differsPercent >= MANUAL_DIFFERS_PERCENT) {
+            this.logger.warn(
+              `The typed BCV rate ${typed.unitsPerUsd} for ${typed.date} differs ${differsPercent} % from the official ${fetched.unitsPerUsd} and was kept`,
+            );
+          }
+        }
+        return { ok: true, rate: toRate(saved), errors, keptManual };
       } catch (error) {
-        errors.push(`${fetcher.source}: ${(error as Error).message}`);
+        errors.push(`${fetcher.source}: ${describeFetchError(error)}`);
       }
     }
     this.logger.error(`No source gave the BCV rate: ${errors.join('; ')}`);

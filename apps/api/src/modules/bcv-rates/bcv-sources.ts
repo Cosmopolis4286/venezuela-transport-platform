@@ -15,6 +15,22 @@ export interface BcvRateFetcher {
 
 export const BCV_RATE_FETCHERS = Symbol('BCV_RATE_FETCHERS');
 
+/**
+ * Why a request failed, with the network cause Node hides behind "fetch failed" (a certificate
+ * problem, a DNS failure, a refused connection), so the log says what to fix.
+ */
+export function describeFetchError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const cause = (error as { cause?: { code?: unknown; message?: unknown } } | null)?.cause;
+  const detail =
+    typeof cause?.code === 'string'
+      ? cause.code
+      : typeof cause?.message === 'string'
+        ? cause.message
+        : null;
+  return detail && !message.includes(detail) ? `${message} (${detail})` : message;
+}
+
 const TIMEOUT_MS = 15_000;
 const HEADERS = { 'user-agent': 'VTP-rate-sync/1.0', accept: 'text/html,application/json' };
 
@@ -74,6 +90,8 @@ export class BcvWebsiteFetcher implements BcvRateFetcher {
     const response = await fetch(this.url, {
       headers: HEADERS,
       signal: AbortSignal.timeout(TIMEOUT_MS),
+    }).catch((error: unknown) => {
+      throw new Error(describeFetchError(error));
     });
     if (!response.ok) throw new Error(`BCV page answered ${response.status}`);
     return parseBcvHomePage(await response.text());
@@ -89,6 +107,8 @@ export class DolarApiFetcher implements BcvRateFetcher {
     const response = await fetch(this.url, {
       headers: HEADERS,
       signal: AbortSignal.timeout(TIMEOUT_MS),
+    }).catch((error: unknown) => {
+      throw new Error(describeFetchError(error));
     });
     if (!response.ok) throw new Error(`DolarApi answered ${response.status}`);
     return parseDolarApi(await response.json());

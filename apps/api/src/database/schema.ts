@@ -23,3 +23,4 @@ export * from '../modules/driver-tools/driver-tools.schema.js';
 export * from '../modules/driver-levels/driver-levels.schema.js';
 export * from '../modules/credentials/credentials.schema.js';
 export * from '../modules/terminal-links/terminal-links.schema.js';
+export * from '../modules/history/history.schema.js';

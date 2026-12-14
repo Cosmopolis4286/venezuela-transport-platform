@@ -297,6 +297,9 @@ async function call(method, path, { auth, body, what = `${method} ${path}` } = {
   }
 }
 
+/** Whether the BCV's official rate was fetched (otherwise the demo types one). */
+let officialRate = false;
+
 /** Part of the activity that may not apply right now (e.g. no departure near): warn, go on. */
 let warnings = 0;
 async function attempt(what, fn) {
@@ -796,12 +799,18 @@ async function interurban(admin, sub) {
 
   // Bolívar prices use the BCV's official rate (ADR-048). The API fetches it every few hours;
   // offline, the demo types one so Pago Móvil shows amounts.
-  await attempt('tasa oficial del BCV', () =>
-    call('PUT', '/admin/fiscal/bcv-rates', {
-      auth: admin,
-      body: { date: dayInVenezuela(0), unitsPerUsd: '40' },
-    }),
-  );
+  // Typed rates are never overwritten by the job, so a typed demo value would stay forever and
+  // be far from the real one: fetch the official rate first and type one only if that fails.
+  await attempt('tasa oficial del BCV', async () => {
+    const synced = await call('POST', '/admin/fiscal/bcv-rates/sync', { auth: admin, body: {} });
+    officialRate = synced?.ok === true;
+    if (!officialRate) {
+      await call('PUT', '/admin/fiscal/bcv-rates', {
+        auth: admin,
+        body: { date: dayInVenezuela(0), unitsPerUsd: '40' },
+      });
+    }
+  });
 
   const { coach, sleeper } = llanosFleet;
   const ccsVal = await route(
@@ -1463,7 +1472,9 @@ async function latestFeatures() {
         vatRate: '16.00',
       },
     });
-    for (let back = 0; back < 3; back++) {
+    // Past days only (invoices use the rate of their day); today's is the official one when the
+    // fetch worked.
+    for (let back = officialRate ? 1 : 0; back < 3; back++) {
       await call('PUT', '/admin/fiscal/bcv-rates', {
         auth: admin,
         body: { date: dayInVenezuela(-back), unitsPerUsd: (245.5 - back * 0.4).toFixed(6) },

@@ -2023,3 +2023,41 @@ reintento. Al agotarse el tiempo, el conductor ve que VTP no recibió el aviso.
 **Compromisos.** El reintento vive en memoria: si la persona cierra la app o se apaga el teléfono, no continúa. No hay
 SMS de respaldo (el 911 no recibe texto y VTP no tiene aún un número de recepción). La llamada al 911 depende de la
 cobertura del teléfono, no de VTP.
+
+## ADR-097: Tasa del BCV que no se queda vieja
+
+**Decisión.** Tres arreglos sobre ADR-048 tras ver una tasa local muy por debajo de la oficial:
+
+- **La causa más probable:** una tasa _escrita a mano_ para el día de hoy nunca la reemplaza el trabajo, y la
+  siembra de demostración (`seed-demo`) escribía a mano 40 y 245,5 Bs. El trabajo traía la tasa real y la descartaba en
+  silencio. Ahora la siembra pide primero la del BCV y solo escribe una si falla, y la respuesta de la sincronización
+  trae `keptManual` (la escrita, la oficial y la diferencia en %); si difieren 5 % o más se registra una advertencia. En
+  Administración → Facturación, **Reemplazar la escrita a mano** (`POST /admin/fiscal/bcv-rates/sync` con
+  `{ replaceManual: true }`, auditado como `fiscal.bcv_rate_manual_replaced`) la cambia por la oficial.
+- **Validación que dispara la actualización:** `isStale()` es verdadero si ninguna fuente escribió una tasa en las
+  últimas `BCV_RATE_SYNC_HOURS + 1` horas. Quien pide la tasa vigente (`current()`) y un vigilante cada 30 minutos
+  llaman a `refreshIfStale()`, que lanza la búsqueda en segundo plano, de a una y como máximo cada 10 minutos. Así la
+  tasa no depende de que el temporizador de N horas haya corrido (portátil dormido, reinicios, instancias nuevas).
+- **Diagnóstico:** el error de red ya no es solo «fetch failed»: incluye la causa (`UNABLE_TO_VERIFY_LEAF_SIGNATURE`,
+  `ENOTFOUND`, `ETIMEDOUT`…), que es lo que distingue un problema de certificado o de DNS de un cambio en la página.
+
+**Compromisos.** Una tasa escrita a mano sigue protegida (solo se reemplaza a pedido). No hay validación de saltos
+absurdos entre tasas consecutivas. Las tasas por operador (USDT, BRL) siguen sin historial.
+
+## ADR-098 — Historial de cambios de tasas, cuentas, tarifas oficiales y zonas
+
+**Contexto.** Varias tablas guardan solo el valor vigente: las tasas por operador y de la plataforma, las cuentas de
+cobro, las tarifas oficiales, la tasa del BCV (una fila por fecha) y los ajustes de las zonas. Al editar se pierde el
+valor anterior y no se sabe quién cambió qué, algo que importa con dinero.
+
+**Decisión.** Una tabla genérica de solo inserción, `change_history` (entidad, clave, etiqueta, empresa, valor anterior
+y nuevo en JSON, quién, cuándo). `recordChanges(db|tx, …)` se llama dentro de la misma transacción del cambio y omite
+lo que no cambió; `listChanges` lo lee con nombres de empresa y usuario. Entidades: `exchange_rate`,
+`platform_exchange_rate`, `payment_account`, `official_fare`, `bcv_rate` (tarea y manual), `zone`.
+
+- `GET /admin/change-history?entity&organizationId&before&limit` (`finance.manage`).
+- `GET /organizations/:id/change-history` (`routes.manage`): solo tasas y cuentas de esa empresa.
+- Si se borra el usuario, `changed_by_user_id` queda en nulo; si se borra la empresa, se borran sus filas.
+
+**Compromisos.** No hay pantalla web todavía (solo API). Los valores de cuentas de cobro se guardan tal cual (datos de
+cobro de la empresa, no de personas). Los cambios anteriores a esta versión no tienen historial.

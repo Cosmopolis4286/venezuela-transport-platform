@@ -6,6 +6,7 @@ import {
   type AuthResponse,
   type BcvRate,
   type BcvSyncResult,
+  type ChangeRecord,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
@@ -91,6 +92,21 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
       result = await service.sync();
       expect(result.rate).toMatchObject({ date: todayInVenezuela(), source: 'manual' });
 
+      // ...and the answer says the typed rate differs from the official one (ADR-097).
+      bcv.next = { date: todayInVenezuela(), unitsPerUsd: '73.000000' };
+      result = await service.sync();
+      expect(result).toMatchObject({
+        ok: true,
+        rate: { source: 'manual', unitsPerUsd: OFFICIAL_RATE },
+        keptManual: { typed: OFFICIAL_RATE, official: '73.000000', differsPercent: 50 },
+      });
+      // Staff can ask to replace it with the official one (here the same value again).
+      bcv.next = { date: todayInVenezuela(), ...rate };
+      result = await service.sync(new Date(), { replaceManual: true });
+      expect(result).toMatchObject({ ok: true, rate: { source: 'bcv' }, keptManual: null });
+      await setOfficialRate(app);
+      bcv.next = { date: todayInVenezuela(), ...rate };
+
       // Both fail, or answer a date too far ahead: nothing is saved.
       bcv.next = new Error('timeout');
       dolarApi.next = new Error('DolarApi answered 500');
@@ -101,6 +117,10 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
       });
       bcv.next = { date: inDays(10), ...rate };
       expect((await service.sync()).errors[0]).toMatch(/too far ahead/);
+
+      // A rate nobody has fetched for longer than the job's period is stale (ADR-097).
+      expect(await service.isStale()).toBe(false);
+      expect(await service.isStale(new Date(Date.now() + 8 * 3_600_000))).toBe(true);
 
       // The rate in force is today's, not tomorrow's; a week without a new one: none.
       expect(await service.current()).toMatchObject({ date: todayInVenezuela(), ...rate });
@@ -150,6 +170,48 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
         await http().get('/api/v1/admin/fiscal/bcv-rates').set('Authorization', auth).expect(200)
       ).body as BcvRate[];
       expect(listed.find((r) => r.date === inDays(1))).toMatchObject({ source: 'bcv' });
+
+      // --- Change history (ADR-097): who changed what, and from which value.
+      await http().get('/api/v1/admin/change-history').expect(401);
+      const history = async (query: string) =>
+        (
+          await http()
+            .get(`/api/v1/admin/change-history?${query}`)
+            .set('Authorization', auth)
+            .expect(200)
+        ).body as ChangeRecord[];
+      const bcvChanges = await history('entity=bcv_rate');
+      expect(bcvChanges.length).toBeGreaterThan(0);
+      expect(bcvChanges[0]).toMatchObject({ entity: 'bcv_rate' });
+      await http()
+        .put('/api/v1/admin/exchange-rates')
+        .set('Authorization', auth)
+        .send({ rates: [{ currency: 'BRL', unitsPerUsd: '5.1' }] })
+        .expect(200);
+      await http()
+        .put('/api/v1/admin/exchange-rates')
+        .set('Authorization', auth)
+        .send({ rates: [{ currency: 'BRL', unitsPerUsd: '5.2' }] })
+        .expect(200);
+      const rateChanges = await history('entity=platform_exchange_rate&limit=2');
+      expect(rateChanges[0]).toMatchObject({
+        entity: 'platform_exchange_rate',
+        key: 'BRL',
+        from: 5.1,
+        to: 5.2,
+        changedBy: { id: admin.user.id },
+      });
+      // Saving the same value again records nothing.
+      await http()
+        .put('/api/v1/admin/exchange-rates')
+        .set('Authorization', auth)
+        .send({ rates: [{ currency: 'BRL', unitsPerUsd: '5.2' }] })
+        .expect(200);
+      expect((await history('entity=platform_exchange_rate&limit=1'))[0]).toEqual(rateChanges[0]);
+      await http()
+        .get('/api/v1/admin/change-history?entity=nope')
+        .set('Authorization', auth)
+        .expect(400);
     },
   );
 });

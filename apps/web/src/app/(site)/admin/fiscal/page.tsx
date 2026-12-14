@@ -17,7 +17,7 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { saveBcvRate, saveFiscalSettings, syncBcvRate } from './actions';
+import { replaceBcvRate, saveBcvRate, saveFiscalSettings, syncBcvRate } from './actions';
 import { OfficialRate } from '@/components/portal/official-rate';
 import { formatDateTime } from '@/lib/labels';
 
@@ -149,7 +149,9 @@ export default async function FiscalPage() {
               defecto; si falla, reintenta a los 15 minutos) en bcv.org.ve, o en DolarApi si la
               página del BCV falla, y con ella se cobra en bolívares y se facturan los cargos (del
               día de emisión o, si falta, del último día anterior con tasa). Si ninguna fuente
-              responde, escríbela aquí: una tasa escrita a mano no se reemplaza.
+              responde, escríbela aquí: una tasa escrita a mano no la reemplaza la API sola (te
+              avisa si difiere de la oficial); usa «Reemplazar la escrita a mano» para cambiarla por
+              la del BCV.
             </CardDescription>
           </div>
           <OfficialRate />
@@ -162,11 +164,18 @@ export default async function FiscalPage() {
               «Actualizar ahora»: si falla, el aviso dice por qué falló cada fuente.
             </Alert>
           ) : null}
-          <ActionForm action={syncBcvRate}>
-            <div>
-              <SubmitButton variant="outline">Actualizar ahora desde el BCV</SubmitButton>
-            </div>
-          </ActionForm>
+          <div className="flex flex-wrap gap-3">
+            <ActionForm action={syncBcvRate}>
+              <div>
+                <SubmitButton variant="outline">Actualizar ahora desde el BCV</SubmitButton>
+              </div>
+            </ActionForm>
+            <ActionForm action={replaceBcvRate}>
+              <div>
+                <SubmitButton variant="outline">Reemplazar la escrita a mano</SubmitButton>
+              </div>
+            </ActionForm>
+          </div>
           <ActionForm action={saveBcvRate} className="sm:flex-row sm:items-end">
             <Field label="Fecha" htmlFor="date">
               <Input

@@ -33,6 +33,7 @@ import { BookingsService } from '../bookings/bookings.service.js';
 import { expireHolds } from '../bookings/occupancy.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { recordChanges } from '../history/history.js';
 import { holdMinutesFor } from '../network/hold-time.js';
 import { routes } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -75,6 +76,20 @@ export interface IncomingPayment {
   providerReference: string;
 }
 
+/** What changed, currency by currency, between the saved rates and the ones sent. */
+function rateDeltas(
+  before: { currency: string; unitsPerUsd: string }[],
+  sent: { currency: string; unitsPerUsd: string }[],
+) {
+  const was = new Map(before.map((r) => [r.currency, Number(r.unitsPerUsd)]));
+  const now = new Map(sent.map((r) => [r.currency, Number(r.unitsPerUsd)]));
+  return [...new Set([...was.keys(), ...now.keys()])].map((currency) => ({
+    key: currency,
+    from: was.get(currency) ?? null,
+    to: now.get(currency) ?? null,
+  }));
+}
+
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -112,6 +127,16 @@ export class PaymentsService {
     assertRates(input);
     const organizationId = access.organization.id;
     await this.database.db.transaction(async (tx) => {
+      const before = await tx
+        .select()
+        .from(exchangeRates)
+        .where(eq(exchangeRates.organizationId, organizationId));
+      await recordChanges(tx, {
+        entity: 'exchange_rate',
+        organizationId,
+        userId: auth.user.id,
+        changes: rateDeltas(before, input.rates),
+      });
       await tx.delete(exchangeRates).where(eq(exchangeRates.organizationId, organizationId));
       if (input.rates.length) {
         await tx.insert(exchangeRates).values(
@@ -155,6 +180,12 @@ export class PaymentsService {
   ): Promise<ExchangeRate[]> {
     assertRates(input);
     await this.database.db.transaction(async (tx) => {
+      const before = await tx.select().from(platformExchangeRates);
+      await recordChanges(tx, {
+        entity: 'platform_exchange_rate',
+        userId: auth.user.id,
+        changes: rateDeltas(before, input.rates),
+      });
       await tx.delete(platformExchangeRates);
       if (input.rates.length) {
         await tx.insert(platformExchangeRates).values(
@@ -843,7 +874,7 @@ export class PaymentsService {
     if (problem) throw new ApiException('VALIDATION_FAILED', problem, HttpStatus.BAD_REQUEST);
     const values = { fields, active: input.active, updatedByUserId: auth.user.id };
     const [existing] = await this.database.db
-      .select({ id: paymentAccounts.id })
+      .select()
       .from(paymentAccounts)
       .where(and(accountOwner(owner), eq(paymentAccounts.method, method)));
     const [row] = existing
@@ -856,6 +887,18 @@ export class PaymentsService {
           .insert(paymentAccounts)
           .values({ organizationId: owner, method, ...values })
           .returning();
+    await recordChanges(this.database.db, {
+      entity: 'payment_account',
+      organizationId: owner,
+      userId: auth.user.id,
+      changes: [
+        {
+          key: method,
+          from: existing ? { fields: existing.fields, active: existing.active } : null,
+          to: { fields, active: input.active },
+        },
+      ],
+    });
     await this.audit.record({
       action: 'payment_account.saved',
       actorUserId: auth.user.id,
@@ -876,8 +919,14 @@ export class PaymentsService {
     const [row] = await this.database.db
       .delete(paymentAccounts)
       .where(and(accountOwner(owner), eq(paymentAccounts.method, method)))
-      .returning({ id: paymentAccounts.id });
+      .returning();
     if (!row) throw notFound('No account for this method');
+    await recordChanges(this.database.db, {
+      entity: 'payment_account',
+      organizationId: owner,
+      userId: auth.user.id,
+      changes: [{ key: method, from: { fields: row.fields, active: row.active }, to: null }],
+    });
     await this.audit.record({
       action: 'payment_account.removed',
       actorUserId: auth.user.id,
