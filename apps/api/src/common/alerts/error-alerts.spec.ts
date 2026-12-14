@@ -1,6 +1,6 @@
 import type { AppConfigService } from '../../config/app-config.service.js';
 import type { Mailer } from '../../mail/mailer.js';
-import { reportUnexpectedError, setErrorSink } from './error-alerts.js';
+import { reportJobFailure, reportUnexpectedError, setErrorSink } from './error-alerts.js';
 import { ErrorAlertsService } from './error-alerts.service.js';
 
 function setup(alertEmail: string | undefined, enabled = true) {
@@ -57,6 +57,16 @@ describe('ErrorAlertsService', () => {
         to: 'ops@example.test',
         subject: '[VTP] Error en la API: database down',
       }),
+    ]);
+  });
+
+  it('also alerts when a periodic job fails, naming the job', async () => {
+    const on = setup('ops@example.test');
+    on.service.onApplicationBootstrap();
+    reportJobFailure('bcv-rate-sync', new Error('bcv: timeout'));
+    await Promise.resolve();
+    expect(on.sent).toEqual([
+      expect.objectContaining({ subject: '[VTP] Error en la API: bcv: timeout' }),
     ]);
   });
 });

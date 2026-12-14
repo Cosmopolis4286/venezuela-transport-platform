@@ -5,6 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { reportJobFailure } from '../../common/alerts/error-alerts.js';
 import {
   COMMISSION_PATTERN,
   DRIVER_DEBT_LIMIT,
@@ -78,9 +79,10 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
       const now = new Date();
       const local = new Date(now.getTime() - 4 * 3_600_000);
       if (local.getUTCDay() !== RUN_WEEKDAY || local.getUTCHours() < RUN_HOUR) return;
-      this.run(now).catch((error: unknown) =>
-        this.logger.error(`Driver payout run failed: ${(error as Error).message}`),
-      );
+      this.run(now).catch((error: unknown) => {
+        this.logger.error(`Driver payout run failed: ${(error as Error).message}`);
+        reportJobFailure('driver-payouts', error);
+      });
     }, SWEEP_EVERY_MS);
     this.timer.unref();
   }

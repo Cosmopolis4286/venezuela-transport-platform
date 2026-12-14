@@ -30,6 +30,8 @@ personales. Para no llenar el buzón durante una caída: el mismo error se enví
 cada 15 minutos, y nunca más de 10 alertas por hora. El detalle completo queda en los registros
 (buscar por el `x-request-id`).
 
+Las tareas periódicas también avisan por el mismo correo: la tasa del BCV cuando ninguna fuente responde dos veces seguidas (`JOB bcv-rate-sync`) y los pagos semanales a conductores cuando la corrida falla (`JOB driver-payouts`), con los mismos límites de envío.
+
 ## 3. Registros
 
 Los registros salen en JSON por la salida estándar; Docker los guarda con rotación (ver
