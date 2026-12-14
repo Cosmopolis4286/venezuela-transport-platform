@@ -248,6 +248,29 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
         scheduledFor: null,
         fare: null,
       });
+      // No address written: the pickup is the origin stop itself; a too-short one is still refused.
+      const walker = await signIn();
+      const short = await ask(walker.auth, { mode: 'motorcycle', address: 'abc' }).expect(400);
+      expect(short.body).toBeDefined();
+      const atStop = (
+        await http()
+          .post('/api/v1/me/taxi-rides')
+          .set('Authorization', walker.auth)
+          .send({
+            kind: 'stretch',
+            fromStopId: a.id,
+            toStopId: b.id,
+            mode: 'motorcycle',
+            passengers: 1,
+          })
+          .expect(201)
+      ).body as TaxiRide;
+      expect(atStop.address).toBe(a.name);
+      await http()
+        .post(`/api/v1/me/taxi-rides/${atStop.id}/cancel`)
+        .set('Authorization', walker.auth)
+        .send({})
+        .expect(200);
       const board = async (owner: { auth: string }) =>
         (await http().get('/api/v1/me/taxi').set('Authorization', owner.auth).expect(200))
           .body as DriverTaxiBoard;

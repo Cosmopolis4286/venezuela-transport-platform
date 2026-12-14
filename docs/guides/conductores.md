@@ -194,7 +194,7 @@ boletos guardados.
    muestra las solicitudes de los terminales y tramos donde opera tu línea (te llega un aviso
    cuando hay una nueva).
 2. **Tomar el viaje**: elige el vehículo, escribe la tarifa y confirma con **Tomar**. Si otra línea fue más rápida, la app te lo
-   dice.
+   dice. En los viajes por tramo (tarifa fija), si tu línea tiene un solo vehículo, **Tomar** lo toma con un solo toque.
 3. Al recoger al pasajero, **Pasajero a bordo** (si el viaje está **pagado con paquete**, pídele
    el código de 4 dígitos que ve en su app y escríbelo: sin él no se puede iniciar); al llegar, **Terminar viaje**. Si no puedes
    hacerlo, **No puedo hacer este viaje** lo devuelve a las solicitudes. Es gratis durante los

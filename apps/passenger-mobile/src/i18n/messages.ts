@@ -429,7 +429,9 @@ const es = {
     later: 'Para más tarde',
     day: 'Día',
     time: 'Hora (HH:MM)',
-    pickupLabel: '¿Dónde te buscamos? (cerca de la parada de origen)',
+    pickupLabel: '¿Dónde te buscamos? (opcional: si lo dejas vacío, te esperan en la parada)',
+    addressShort:
+      'Si escribes dónde te buscamos, que tenga al menos 5 letras; o déjalo vacío para esperar en la parada.',
     request: 'Pedir el viaje',
     scheduled: (when: string) => `Para el ${when}`,
     stretch: (from: string, to: string) => `${from} → ${to}`,
@@ -939,7 +941,9 @@ const en: Messages = {
     later: 'Later',
     day: 'Day',
     time: 'Time (HH:MM)',
-    pickupLabel: 'Where do we pick you up? (near the origin stop)',
+    pickupLabel: 'Where do we pick you up? (optional: left empty, you wait at the stop)',
+    addressShort:
+      'If you write where to pick you up, use at least 5 letters; or leave it empty to wait at the stop.',
     request: 'Request the ride',
     scheduled: (when) => `For ${when}`,
     stretch: (from, to) => `${from} → ${to}`,
@@ -1452,7 +1456,9 @@ const ptBR: Messages = {
     later: 'Mais tarde',
     day: 'Dia',
     time: 'Hora (HH:MM)',
-    pickupLabel: 'Onde buscamos você? (perto da parada de origem)',
+    pickupLabel: 'Onde buscamos você? (opcional: vazio, você espera na parada)',
+    addressShort:
+      'Se escrever onde buscamos você, use pelo menos 5 letras; ou deixe vazio para esperar na parada.',
     request: 'Pedir a viagem',
     scheduled: (when) => `Para ${when}`,
     stretch: (from, to) => `${from} → ${to}`,

@@ -2171,6 +2171,21 @@ formularios son simples.
 **Compromisos.** Los pares son una regla por DTO (hay que declararla); queda pendiente revisar pantalla por pantalla
 las validaciones del lado cliente de los formularios del portal.
 
+## ADR-106 — Pedir taxi o moto por tramo con menos pasos
+
+**Contexto.** Los conductores independientes de las rutas suburbanas trabajan como en una app de viajes bajo demanda, y
+el formulario del pasajero pedía una dirección de recogida escrita (5 o más letras) y un vehículo cada vez, aunque el
+pasajero ya estuviera en la parada. El conductor tocaba **Tomar** y luego **Tomar el viaje**.
+
+**Decisión.** (1) La dirección de recogida de un viaje por tramo es **opcional**: vacía, el viaje se pide con el nombre
+de la parada de origen; una escrita de menos de 5 caracteres se sigue rechazando. El taxi en el terminal la sigue
+exigiendo. (2) La app del pasajero recuerda el último tramo, vehículo y pasajeros (archivo local, borrado al cerrar
+sesión) y la próxima vez sale llenos. (3) En la app del conductor, **Tomar** acepta con un solo toque cuando es un viaje
+de tarifa fija y su línea tiene un solo vehículo; en los demás casos se elige como antes.
+
+**Se descartó.** Aceptación automática (el conductor decide siempre, a mano) y pedir sin cuenta (el pasajero se
+registra).
+
 ## ADR-107 — La tasa oficial del BCV siempre reemplaza una tasa escrita a mano
 
 **Contexto.** Una tasa escrita a mano para el 11 de diciembre (244,70) quedó vigente aunque el BCV ya había publicado
