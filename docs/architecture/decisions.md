@@ -2401,3 +2401,11 @@ un navegador real.
 **Decisión.** El pie grande queda solo en `[lang]` (web pública) y se reorganiza: marca y texto, el botón «Descargar la app», el botón de WhatsApp de soporte (si hay número) y el selector de idioma a la vista, y tres columnas cortas (Plataforma, Transportistas, Legal). La administración, el portal y el acceso usan `PanelFooter`, una línea con la marca, términos, privacidad y el sitio público. El encabezado público oculta el enlace «Portal de operadores» y los íconos del menú por debajo de 1536 px (queda «Soy transportista», que lleva al mismo lugar) y no parte las etiquetas en dos líneas. «Legal y soporte» pasa a «Legal».
 
 **Consecuencias.** Solo cambia la presentación; sin cambios de API ni de datos. Verificado con capturas del sitio público (escritorio y teléfono) y del acceso contra una API simulada; el botón de WhatsApp no se vio porque la API simulada no tiene número; los pies de la administración y del portal no se vieron en pantalla.
+
+## ADR-123 — Revisión de documentos con vista previa y botones
+
+**Contexto.** En la revisión de solicitudes cada documento tenía un desplegable «Sin revisar» y un campo de motivo; para ver el archivo había que abrirlo aparte, y el motivo se pedía aunque no se rechazara nada.
+
+**Decisión.** `ReviewForm` pone a la izquierda la lista de documentos con botones **Aceptar** y **Rechazar** (el segundo pide su motivo allí mismo, obligatorio) y un contador «2 de 3 revisados», más «Aceptar todos»; a la derecha, el documento elegido. Las fotos (JPG y PNG) se ven en el lugar con `?inline=1`, que la ruta de la web solo concede a esos dos tipos; los PDF se abren en otra pestaña, porque la web nunca se deja enmarcar (`frame-ancestors 'none'`, `object-src 'none'`) y no se aflojó. «Aprobar» queda apagado si hay un documento rechazado. Los campos enviados al servidor son los mismos de antes (`status:<id>`, `reason:<id>`, `notes`, `decision`), así que la API y la acción no cambian.
+
+**Consecuencias.** Solo cambia la pantalla de solicitudes de conductores. Las listas de renovaciones, fotos y empresas del resumen conservan su formato; llevarles la misma vista previa queda para después. Verificado con capturas contra una API simulada, no con archivos reales ni en teléfono.
