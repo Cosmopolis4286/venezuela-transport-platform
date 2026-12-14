@@ -162,6 +162,8 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
                       <div className="flex flex-wrap gap-2">
                         <Input
                           name="reason"
+                          maxLength={500}
+                          minLength={3}
                           placeholder="Motivo (obligatorio para rechazar)"
                           className="max-w-sm"
                         />
@@ -221,6 +223,7 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
                         <div className="flex flex-wrap gap-2">
                           <Input
                             name="notes"
+                            maxLength={1000}
                             placeholder="Motivo (obligatorio para rechazar)"
                             className="max-w-sm"
                           />

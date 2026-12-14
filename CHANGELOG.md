@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- Formularios del portal: todos los campos tienen un largo máximo (y mínimo donde la API lo exige), los de importe aceptan solo números con punto decimal, los teléfonos y los días tienen formato y rango válidos, y las fechas «desde/hasta» (reportes, métricas, vigencia de rutas) no se pueden invertir ni pasar de un año (ADR-108).
 - Validaciones y avisos: el origen y el destino no pueden ser la misma parada (el buscador web los excluye entre sí, el selector de la app de pasajeros oculta la otra parada y la API lo rechaza en reservas, ventas en efectivo, tarifas y taxi con `@DiffersFrom`); avisos emergentes (toast) para las confirmaciones en el portal web y en las apps, con un `ToastProvider`/`useToast` compartido en `@vtp/mobile-core` (ADR-105).
 - **La tasa del BCV manda siempre** (ADR-104): cuando el trabajo trae la tasa oficial de un día, la guarda aunque haya
   una escrita a mano y sin importar la diferencia (antes la conservaba y solo avisaba en el registro). El cambio queda en

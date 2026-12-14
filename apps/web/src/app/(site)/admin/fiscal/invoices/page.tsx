@@ -145,10 +145,22 @@ async function Invoices({
                     className="sm:flex-row sm:flex-wrap sm:items-end"
                   >
                     <Field label="N.º de factura" htmlFor={`number-${invoice.id}`}>
-                      <Input id={`number-${invoice.id}`} name="number" required />
+                      <Input
+                        id={`number-${invoice.id}`}
+                        name="number"
+                        maxLength={60}
+                        minLength={1}
+                        required
+                      />
                     </Field>
                     <Field label="N.º de control" htmlFor={`control-${invoice.id}`}>
-                      <Input id={`control-${invoice.id}`} name="controlNumber" required />
+                      <Input
+                        id={`control-${invoice.id}`}
+                        name="controlNumber"
+                        maxLength={40}
+                        minLength={1}
+                        required
+                      />
                     </Field>
                     <Field label="Fecha de emisión" htmlFor={`date-${invoice.id}`}>
                       <Input
@@ -177,6 +189,7 @@ async function Invoices({
                           <Input
                             id={`name-${invoice.id}`}
                             name="name"
+                            maxLength={200}
                             defaultValue={invoice.buyer.name}
                             required
                           />
@@ -198,6 +211,7 @@ async function Invoices({
                           <Input
                             id={`idNumber-${invoice.id}`}
                             name="idNumber"
+                            maxLength={40}
                             defaultValue={invoice.buyer.idNumber}
                             required
                           />
@@ -207,6 +221,7 @@ async function Invoices({
                         <Input
                           id={`address-${invoice.id}`}
                           name="address"
+                          maxLength={300}
                           defaultValue={invoice.buyer.address ?? ''}
                         />
                       </Field>
@@ -227,7 +242,13 @@ async function Invoices({
                     className="mt-3 sm:flex-row sm:items-end"
                   >
                     <Field label="Motivo" htmlFor={`reason-${invoice.id}`}>
-                      <Input id={`reason-${invoice.id}`} name="reason" required minLength={3} />
+                      <Input
+                        id={`reason-${invoice.id}`}
+                        name="reason"
+                        maxLength={500}
+                        required
+                        minLength={3}
+                      />
                     </Field>
                     <div>
                       <SubmitButton variant="destructive">Anular documento</SubmitButton>

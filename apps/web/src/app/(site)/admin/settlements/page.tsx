@@ -94,6 +94,7 @@ export default async function AdminSettlementsPage() {
                 <Input
                   id="independentReason"
                   name="reason"
+                  minLength={3}
                   maxLength={300}
                   className="w-full max-w-md"
                 />
@@ -122,6 +123,7 @@ export default async function AdminSettlementsPage() {
                       <div className="flex flex-wrap gap-2">
                         <Input
                           name="reason"
+                          minLength={3}
                           maxLength={300}
                           placeholder="Motivo (para rechazar)"
                           className="max-w-xs"
@@ -258,6 +260,7 @@ export default async function AdminSettlementsPage() {
               <Input
                 id="platformReason"
                 name="reason"
+                minLength={3}
                 maxLength={300}
                 className="w-full max-w-md"
               />

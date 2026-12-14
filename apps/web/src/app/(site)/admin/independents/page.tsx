@@ -163,12 +163,14 @@ export default async function IndependentsPage() {
                 </Select>
               </Field>
               <Field label="RIF" htmlFor="rif">
-                <Input id="rif" name="rif" required placeholder="J-12345678-9" />
+                <Input id="rif" name="rif" maxLength={20} required placeholder="J-12345678-9" />
               </Field>
               <Field label="Razón social" htmlFor="legalName">
                 <Input
                   id="legalName"
                   name="legalName"
+                  maxLength={200}
+                  minLength={2}
                   required
                   placeholder="VTP Conductores Independientes – Mototaxis"
                 />
@@ -177,7 +179,7 @@ export default async function IndependentsPage() {
                 label="Nombre comercial (lo que ven pasajeros y conductores)"
                 htmlFor="tradeName"
               >
-                <Input id="tradeName" name="tradeName" defaultValue="VTP" />
+                <Input id="tradeName" name="tradeName" maxLength={120} defaultValue="VTP" />
               </Field>
             </div>
             <SubmitButton>Crear línea</SubmitButton>

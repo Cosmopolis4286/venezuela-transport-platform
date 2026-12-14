@@ -1,9 +1,10 @@
-import { formatPaymentAmount, type PlatformMetrics } from '@vtp/shared-types';
+import { formatPaymentAmount, type PlatformMetrics, MAX_REPORT_DAYS } from '@vtp/shared-types';
 import { Suspense } from 'react';
 import { periodFromQuery } from '@/lib/period';
 import { PortalStat } from '@/components/layout/portal-stat';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
+import { DateRangeGuard } from '@/components/form/date-range-guard';
 import { Input } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
@@ -47,6 +48,13 @@ async function Metrics({
               Hasta
               <Input type="date" name="to" defaultValue={to} />
             </label>
+            <DateRangeGuard
+              fromName="from"
+              toName="to"
+              message="La fecha final no puede ser anterior a la inicial."
+              maxDays={MAX_REPORT_DAYS}
+              maxMessage={`El periodo no puede pasar de ${MAX_REPORT_DAYS} días.`}
+            />
             <Button type="submit" variant="outline">
               Ver
             </Button>

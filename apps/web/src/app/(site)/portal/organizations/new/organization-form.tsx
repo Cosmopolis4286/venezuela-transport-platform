@@ -26,7 +26,7 @@ export function OrganizationForm() {
         <Input id="rif" name="rif" required maxLength={20} />
       </Field>
       <Field label="Razón social" htmlFor="legalName">
-        <Input id="legalName" name="legalName" required maxLength={160} />
+        <Input id="legalName" name="legalName" minLength={2} required maxLength={160} />
       </Field>
       <Field label="Nombre comercial" htmlFor="tradeName">
         <Input id="tradeName" name="tradeName" maxLength={120} />
@@ -38,10 +38,10 @@ export function OrganizationForm() {
         <Input id="email" name="email" type="email" maxLength={254} />
       </Field>
       <Field label="Estado" htmlFor="state">
-        <Input id="state" name="state" maxLength={60} />
+        <Input id="state" name="state" minLength={2} maxLength={60} />
       </Field>
       <Field label="Ciudad" htmlFor="city">
-        <Input id="city" name="city" maxLength={80} />
+        <Input id="city" name="city" minLength={2} maxLength={80} />
       </Field>
       {state.error ? (
         <Alert variant="destructive" className="sm:col-span-2">

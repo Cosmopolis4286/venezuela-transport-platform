@@ -54,23 +54,55 @@ export default async function StopsPage({ searchParams }: PageProps<'/admin/stop
                 </Select>
               </Field>
               <Field label="Nombre" htmlFor="name">
-                <Input id="name" name="name" required placeholder="Terminal La Bandera" />
+                <Input
+                  id="name"
+                  name="name"
+                  maxLength={200}
+                  required
+                  placeholder="Terminal La Bandera"
+                />
               </Field>
               <Field label="Ciudad" htmlFor="city">
-                <Input id="city" name="city" required placeholder="Caracas" />
+                <Input
+                  id="city"
+                  name="city"
+                  maxLength={80}
+                  minLength={2}
+                  required
+                  placeholder="Caracas"
+                />
               </Field>
               <Field label="Estado" htmlFor="state">
-                <Input id="state" name="state" required placeholder="Distrito Capital" />
+                <Input
+                  id="state"
+                  name="state"
+                  maxLength={60}
+                  minLength={2}
+                  required
+                  placeholder="Distrito Capital"
+                />
               </Field>
               <Field label="Dirección (opcional)" htmlFor="address">
-                <Input id="address" name="address" />
+                <Input id="address" name="address" maxLength={300} />
               </Field>
               <div className="grid grid-cols-2 gap-2">
                 <Field label="Latitud" htmlFor="latitude" hint="Opcional, p. ej. 10.4806">
-                  <Input id="latitude" name="latitude" inputMode="decimal" />
+                  <Input
+                    id="latitude"
+                    name="latitude"
+                    pattern="-?\d{1,3}(\.\d{1,7})?"
+                    title="Número con punto decimal, por ejemplo 8.2533"
+                    inputMode="decimal"
+                  />
                 </Field>
                 <Field label="Longitud" htmlFor="longitude" hint="Opcional, p. ej. -66.9036">
-                  <Input id="longitude" name="longitude" inputMode="decimal" />
+                  <Input
+                    id="longitude"
+                    name="longitude"
+                    pattern="-?\d{1,3}(\.\d{1,7})?"
+                    title="Número con punto decimal, por ejemplo 8.2533"
+                    inputMode="decimal"
+                  />
                 </Field>
               </div>
               <Field
@@ -104,7 +136,12 @@ export default async function StopsPage({ searchParams }: PageProps<'/admin/stop
               <CardDescription>Ordenado por estado y ciudad.</CardDescription>
             </div>
             <form className="flex gap-2" role="search">
-              <Input name="q" defaultValue={query} placeholder="Buscar por nombre o ciudad" />
+              <Input
+                name="q"
+                maxLength={80}
+                defaultValue={query}
+                placeholder="Buscar por nombre o ciudad"
+              />
               <Button type="submit" variant="outline">
                 Buscar
               </Button>

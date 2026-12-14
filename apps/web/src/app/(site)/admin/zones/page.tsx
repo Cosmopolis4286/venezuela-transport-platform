@@ -134,13 +134,21 @@ function ZoneFields({ zone }: { zone?: OperatingZone }) {
         <Input
           id={id('name')}
           name="name"
+          maxLength={200}
           required
           defaultValue={zone?.name}
           placeholder="Eje Casacoima – San Félix"
         />
       </Field>
       <Field label="Identificador" htmlFor={id('slug')} hint="Minúsculas y guiones: san-felix">
-        <Input id={id('slug')} name="slug" required defaultValue={zone?.slug} />
+        <Input
+          id={id('slug')}
+          name="slug"
+          maxLength={60}
+          minLength={2}
+          required
+          defaultValue={zone?.slug}
+        />
       </Field>
       <Field
         label="Moneda de las tarifas"
@@ -184,6 +192,8 @@ function ZoneFields({ zone }: { zone?: OperatingZone }) {
           <Input
             id={id('latitude')}
             name="latitude"
+            pattern="-?\d{1,3}(\.\d{1,7})?"
+            title="Número con punto decimal, por ejemplo 8.2533"
             inputMode="decimal"
             defaultValue={zone?.latitude ?? ''}
           />
@@ -192,6 +202,8 @@ function ZoneFields({ zone }: { zone?: OperatingZone }) {
           <Input
             id={id('longitude')}
             name="longitude"
+            pattern="-?\d{1,3}(\.\d{1,7})?"
+            title="Número con punto decimal, por ejemplo 8.2533"
             inputMode="decimal"
             defaultValue={zone?.longitude ?? ''}
           />

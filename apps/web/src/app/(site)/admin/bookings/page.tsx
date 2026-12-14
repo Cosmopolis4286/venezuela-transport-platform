@@ -69,7 +69,14 @@ async function Lookup({
           <form className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm">
               Código de reserva
-              <Input name="code" defaultValue={code} placeholder="VTP-7K3QXA" required />
+              <Input
+                name="code"
+                maxLength={20}
+                minLength={8}
+                defaultValue={code}
+                placeholder="VTP-7K3QXA"
+                required
+              />
             </label>
             <Button type="submit" variant="outline">
               Buscar

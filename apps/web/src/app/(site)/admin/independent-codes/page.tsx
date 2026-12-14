@@ -58,7 +58,14 @@ export default async function IndependentCodesPage() {
                 </Select>
               </Field>
               <Field label="Número de cédula" htmlFor="documentNumber">
-                <Input id="documentNumber" name="documentNumber" required inputMode="numeric" />
+                <Input
+                  id="documentNumber"
+                  name="documentNumber"
+                  maxLength={20}
+                  minLength={4}
+                  required
+                  inputMode="numeric"
+                />
               </Field>
               <Field label="Vehículo" htmlFor="mode">
                 <Select id="mode" name="mode" defaultValue="car">

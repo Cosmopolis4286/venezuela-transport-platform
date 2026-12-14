@@ -196,16 +196,41 @@ async function Books({
                   />
                 </Field>
                 <Field label="RIF del proveedor" htmlFor="supplierRif">
-                  <Input id="supplierRif" name="supplierRif" placeholder="J-12345678-9" required />
+                  <Input
+                    id="supplierRif"
+                    name="supplierRif"
+                    maxLength={20}
+                    minLength={5}
+                    placeholder="J-12345678-9"
+                    required
+                  />
                 </Field>
                 <Field label="Proveedor" htmlFor="supplierName">
-                  <Input id="supplierName" name="supplierName" required />
+                  <Input
+                    id="supplierName"
+                    name="supplierName"
+                    maxLength={200}
+                    minLength={2}
+                    required
+                  />
                 </Field>
                 <Field label="N.º de factura" htmlFor="invoiceNumber">
-                  <Input id="invoiceNumber" name="invoiceNumber" required />
+                  <Input
+                    id="invoiceNumber"
+                    name="invoiceNumber"
+                    maxLength={40}
+                    minLength={1}
+                    required
+                  />
                 </Field>
                 <Field label="N.º de control" htmlFor="controlNumber">
-                  <Input id="controlNumber" name="controlNumber" required />
+                  <Input
+                    id="controlNumber"
+                    name="controlNumber"
+                    maxLength={40}
+                    minLength={1}
+                    required
+                  />
                 </Field>
                 <Field label="Base imponible (Bs)" htmlFor="base">
                   <Input id="base" name="base" inputMode="decimal" defaultValue="0.00" />

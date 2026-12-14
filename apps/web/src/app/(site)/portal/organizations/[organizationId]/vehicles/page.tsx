@@ -253,6 +253,7 @@ function VehicleDocuments({
                     <div className="flex flex-wrap items-end gap-2">
                       <Input
                         name="number"
+                        minLength={1}
                         required
                         maxLength={60}
                         className="w-40"

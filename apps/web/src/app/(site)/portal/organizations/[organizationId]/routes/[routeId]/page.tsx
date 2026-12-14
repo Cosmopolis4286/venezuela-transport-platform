@@ -26,6 +26,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { DateRangeGuard } from '@/components/form/date-range-guard';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { RouteEditor } from '@/components/portal/route-editor';
 import { Badge } from '@/components/ui/badge';
@@ -668,6 +669,11 @@ function AddSchedule({
           </Field>
           <Field label="Hasta (opcional)" htmlFor="validUntil">
             <Input id="validUntil" name="validUntil" type="date" />
+            <DateRangeGuard
+              fromName="validFrom"
+              toName="validUntil"
+              message="La fecha final no puede ser anterior a la inicial."
+            />
           </Field>
         </div>
         <fieldset className="flex flex-col gap-2">

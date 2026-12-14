@@ -63,6 +63,7 @@ export function RouteEditor({
         <Input
           id="route-name"
           name="name"
+          maxLength={200}
           required
           minLength={2}
           defaultValue={initial?.name}
