@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Pasajeros: repetir un viaje y ver cuánto falta para pagar** (app de pasajeros): en «Mis reservas», cada
+  reserva que no está por pagar trae «Repetir este viaje» (llena origen y destino y abre las salidas de
+  hoy), y las que están apartadas muestran cuánto tiempo queda para pagar sin abrirlas.
 - Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
 - **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron
   menos de 30 segundos (la lista de taxis y la del viaje en curso siguen recargando al instante), y

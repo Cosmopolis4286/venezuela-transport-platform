@@ -340,6 +340,8 @@ const es = {
     none: 'Aún no tienes reservas.',
     older: 'Ver viajes anteriores',
     a11y: (code: string) => `Reserva ${code}`,
+    holdLeft: (clock: string) => `Te quedan ${clock} para pagar.`,
+    repeat: (from: string, to: string) => `Repetir este viaje (${from} → ${to})`,
   },
   saved: {
     title: 'Boletos guardados',
@@ -805,6 +807,8 @@ const en: Messages = {
     none: 'You have no bookings yet.',
     older: 'Show earlier trips',
     a11y: (code) => `Booking ${code}`,
+    holdLeft: (clock) => `${clock} left to pay.`,
+    repeat: (from, to) => `Book this trip again (${from} → ${to})`,
   },
   saved: {
     title: 'Saved tickets',
@@ -1273,6 +1277,8 @@ const ptBR: Messages = {
     none: 'Você ainda não tem reservas.',
     older: 'Ver viagens anteriores',
     a11y: (code) => `Reserva ${code}`,
+    holdLeft: (clock) => `Faltam ${clock} para pagar.`,
+    repeat: (from, to) => `Repetir esta viagem (${from} → ${to})`,
   },
   saved: {
     title: 'Bilhetes salvos',

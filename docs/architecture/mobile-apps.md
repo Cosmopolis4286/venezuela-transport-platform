@@ -193,6 +193,13 @@ efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de 
 - Medido el 14 de diciembre de 2026 con `expo export --platform android`: paquete de JavaScript (Hermes)
   de 3,4 MB, 1394 módulos y 26 recursos. No incluye el tamaño del APK.
 
+## Mis reservas (app de pasajeros)
+
+Cada reserva que no está apartada ofrece «Repetir este viaje»: pone las paradas en la búsqueda, la fecha
+de hoy y abre las salidas (`/results`); no copia pasajeros ni asientos. Las apartadas muestran el tiempo
+que queda para pagar. No hay aviso local antes de que venza: pediría un permiso más y el aviso del pago
+pendiente ya llega por la plataforma.
+
 ## Compilarlas y probarlas
 
 Expo Go sirve para el trabajo diario, pero no trae todos los módulos nativos. Para el push, el
