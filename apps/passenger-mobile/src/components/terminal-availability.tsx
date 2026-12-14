@@ -1,6 +1,6 @@
 import { Body, useApi } from '@vtp/mobile-core';
 import type { TerminalAvailability } from '@vtp/shared-types';
-import { useEffect } from 'react';
+import { usePolling } from '@/lib/use-polling';
 import { Platform } from 'react-native';
 import { LiveMap } from '@/components/live-map';
 import { useT } from '@/i18n/use-t';
@@ -18,10 +18,7 @@ export function TerminalAvailabilityNote({ stopId }: { stopId: string }) {
     { auth: false },
   );
   const { reload } = availability;
-  useEffect(() => {
-    const timer = setInterval(() => void reload(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [reload]);
+  usePolling(reload, POLL_MS);
   const data = availability.data;
   // No line shows its availability here (or nobody is available): keep the screen quiet.
   if (!data || data.count === 0) return null;

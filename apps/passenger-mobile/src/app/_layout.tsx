@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { SavedTicketsView } from '@/components/saved-tickets-view';
 import { BookingDraftProvider } from '@/lib/booking-draft';
 import { clearRecentRoutes } from '@/lib/recent-routes-store';
+import { clearSavedTravelers } from '@/lib/saved-travelers-store';
 import { clearSavedTickets, useKeepTicketsSaved, useSavedTickets } from '@/lib/saved-tickets-store';
 import { SearchProvider } from '@/lib/search-context';
 
@@ -55,6 +56,7 @@ function RootNavigator() {
     if (signedOutOnPurpose || otherAccount) {
       clearSavedTickets();
       clearRecentRoutes();
+      clearSavedTravelers();
     }
   }, [state, userId, saved.userId]);
 

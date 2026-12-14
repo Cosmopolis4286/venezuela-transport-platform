@@ -21,6 +21,7 @@ import {
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { TicketLockToggle } from '@/components/ticket-lock-toggle';
 import { useT } from '@/i18n/use-t';
 
 export default function Account() {
@@ -58,6 +59,7 @@ export default function Account() {
           </Row>
         ) : null}
       </Card>
+      <TicketLockToggle />
       <Button title={t.account.myTrips} onPress={() => router.push('/bookings')} />
       <Button
         variant="secondary"
@@ -116,8 +118,22 @@ function GuestAccount() {
       <Button title={t.account.myTrips} onPress={() => router.push('/bookings')} />
       <Card>
         <Subheading>{t.account.createAccount}</Subheading>
-        <Field label={t.account.firstName} value={firstName} onChangeText={setFirstName} />
-        <Field label={t.account.lastName} value={lastName} onChangeText={setLastName} />
+        <Field
+          label={t.account.firstName}
+          value={firstName}
+          onChangeText={setFirstName}
+          autoCapitalize="words"
+          autoComplete="given-name"
+          textContentType="givenName"
+        />
+        <Field
+          label={t.account.lastName}
+          value={lastName}
+          onChangeText={setLastName}
+          autoCapitalize="words"
+          autoComplete="family-name"
+          textContentType="familyName"
+        />
         <Field
           label={t.account.email}
           value={email}
