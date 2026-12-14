@@ -1,5 +1,5 @@
 import type { TaxiRequest } from '@vtp/shared-types';
-import { feesNotice, parseFare, requestSummary, rideRoute } from './taxi-board';
+import { feesNotice, parseFare, requestSummary, rideEnds, rideRoute } from './taxi-board';
 
 const request = {
   kind: 'terminal',
@@ -67,5 +67,27 @@ describe('taxi board labels', () => {
         { amount: '0.50', currency: 'USD' },
       ]),
     ).toMatch(/^Cobra además .*1,50.* de una cancelación anterior/);
+  });
+
+  it('gives the two ends of a ride', () => {
+    expect(rideEnds(request)).toEqual({
+      from: 'Terminal La Bandera',
+      to: 'Av. Bolívar, Los Teques',
+      meet: null,
+    });
+    expect(rideEnds({ ...request, direction: 'to_terminal' })).toEqual({
+      from: 'Av. Bolívar, Los Teques',
+      to: 'Terminal La Bandera',
+      meet: null,
+    });
+    expect(
+      rideEnds({
+        ...request,
+        kind: 'stretch',
+        terminal: null,
+        from: { city: 'Caicara' },
+        to: { city: 'Puerto Ordaz' },
+      } as TaxiRequest),
+    ).toEqual({ from: 'Caicara', to: 'Puerto Ordaz', meet: 'Av. Bolívar, Los Teques' });
   });
 });

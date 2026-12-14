@@ -1,4 +1,10 @@
-import { DEPART_EARLY_HOURS, networkClock, type DriverManifest } from '@vtp/shared-types';
+import {
+  DEPART_EARLY_HOURS,
+  daysBetween,
+  localTime,
+  networkClock,
+  type DriverManifest,
+} from '@vtp/shared-types';
 import {
   Badge,
   Banner,
@@ -6,6 +12,7 @@ import {
   Button,
   Card,
   Hero,
+  Row,
   Screen,
   Subheading,
   useApi,
@@ -16,7 +23,8 @@ import {
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { RefreshControl } from 'react-native';
-import { tripLoad, tripWhen } from '@/lib/driver-trip';
+import { InitialTile, TripTimeline } from '@/components/trip-timeline';
+import { tripDay, tripLoad } from '@/lib/driver-trip';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { tripWithPending } from '@/lib/outbox';
 import { enqueue, useOutbox } from '@/lib/outbox-store';
@@ -144,12 +152,22 @@ export default function TripScreen() {
       {trip ? (
         <>
           <Hero title={trip.route.name} />
-          <Body>{tripWhen(trip)}</Body>
-          <Body muted>
-            {trip.organization.tradeName ?? trip.organization.legalName} · {trip.from.name} →{' '}
-            {trip.to.name}
-          </Body>
-          <Body muted>{tripLoad(trip)}</Body>
+          <Card>
+            <Row>
+              <InitialTile name={trip.organization.tradeName ?? trip.organization.legalName} />
+              <Body>
+                {trip.organization.tradeName ?? trip.organization.legalName} · {tripDay(trip)}
+              </Body>
+            </Row>
+            <TripTimeline
+              departs={localTime(trip.departsAt)}
+              arrives={localTime(trip.arrivesAt)}
+              from={trip.from.name}
+              to={trip.to.name}
+              extraDays={daysBetween(trip.departsAt, trip.arrivesAt)}
+            />
+            <Body muted>{tripLoad(trip)}</Body>
+          </Card>
 
           <Card>
             <Subheading>Estado del viaje</Subheading>

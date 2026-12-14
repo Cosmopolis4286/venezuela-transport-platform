@@ -22,6 +22,18 @@ export function rideRoute(
     : `${ride.address} → ${ride.terminal.name}`;
 }
 
+/** The two ends of a ride, and where to find the passenger when it is not an end itself. */
+export function rideEnds(
+  ride: Pick<TaxiRequest, 'kind' | 'direction' | 'terminal' | 'from' | 'to' | 'address'>,
+): { from: string; to: string; meet: string | null } {
+  if (ride.kind === 'stretch' || !ride.terminal) {
+    return { from: ride.from?.city ?? '?', to: ride.to?.city ?? '?', meet: ride.address };
+  }
+  return ride.direction === 'from_terminal'
+    ? { from: ride.terminal.name, to: ride.address, meet: null }
+    : { from: ride.address, to: ride.terminal.name, meet: null };
+}
+
 /** "Desde el terminal · 2 pasajeros · hace 3 min", or "Moto · para el 12/11 06:30 · 1 pasajero". */
 export function requestSummary(
   ride: Pick<

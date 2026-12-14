@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Pantallas del viaje y de taxi de la app de transportistas con el diseño de VenRuta** (ADR-115): el viaje del conductor muestra la tarjeta con línea de tiempo, y las solicitudes y viajes de taxi o moto unen origen y destino con la línea de puntos. En el portal de administración, las cifras de Métricas y Pagos llevan icono.
+
 - **Pantallas internas del portal con el diseño de VenRuta Pro** (ADR-115): «Viajes y pasajeros» muestra cada salida con la hora en un recuadro, la barra de ocupación (vendidos, apartados, libres) y cifras con icono; «Reportes» lleva las cifras de venta con icono y un gráfico por día cuando el rango es corto; «Flota» muestra la placa en un recuadro.
 
 - **Portal de operadores con el diseño de VenRuta Pro** (ADR-115): cada organización tiene su propia barra lateral (Resumen, Viajes, Incidencias, Despacho, Flota, Reportes, Cobros…) con su tarjeta abajo, y el Resumen pasa a ser el «Panel de transporte»: cifras del día con icono, próximas salidas, acciones rápidas, ventas de la semana y alertas operativas (viajes sin vehículo o conductor). Cada bloque aparece solo si el rol puede verlo. Las páginas de administración y del portal (todos los roles) usan el mismo título azul marino, y el resumen de administración lleva cifras con icono.
