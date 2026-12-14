@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- Menú local (`menu.sh`, `menu.cmd`): estado de lo encendido arriba, búsqueda por palabra, `list`, sugerencia si te equivocas de nombre, y las opciones `backup` (copia verificada de la base), `restore` y `open`; los lanzadores buscan fnm, aceptan wget y muestran los errores en Windows.
 - Menú de administración reorganizado: 24 opciones sueltas pasan a 5 grupos (Operación, Red y tarifas, Dinero, Personas y empresas, Métricas) con íconos y las pantallas del grupo como pestañas (ADR-101).
 - Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
 - **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron

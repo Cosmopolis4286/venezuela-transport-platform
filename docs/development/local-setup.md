@@ -44,6 +44,10 @@ El menú instala lo que falte:
 
 Cada opción corre también sin menú: `pnpm menu start`, `pnpm menu update`, `pnpm menu dev`,
 `pnpm menu seed`, `pnpm menu demo`, `pnpm menu passenger-tunnel`, `pnpm menu build-passenger`, `pnpm menu expo-check`, `pnpm menu accounts`, `pnpm menu admin correo@ejemplo.com`, `pnpm menu stop`, `pnpm menu status`, etc.
+`pnpm menu list` (o `./menu.sh list`, `menu.cmd list`) muestra todas con su nombre; si te equivocas de nombre, sugiere el más parecido.
+
+En el menú, arriba ves qué está encendido (base, API, web y las dos apps). Además del número, puedes escribir el nombre (`status`) o una palabra para buscar («copia»): si solo una opción la contiene, se ejecuta; si hay varias, las lista. Nuevas opciones: **backup** guarda la base local en `backups/vtp-<fecha>.dump` (carpeta fuera de git) y comprueba que se pueda leer; **restore** la restaura (pide escribir `vtp`); **open** abre la web, el admin o la documentación de la API (`pnpm menu open admin`).
+
 Para que no abra el navegador: `VTP_NO_BROWSER=1`. El resto de esta guía explica lo
 mismo paso a paso.
 
