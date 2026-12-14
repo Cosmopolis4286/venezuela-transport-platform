@@ -1994,6 +1994,18 @@ zona de operación puede fijar `holdMinutes` (5–60, columna de `operating_zone
 **Compromisos.** Solo por zona (no por línea ni por ruta). Con señal débil conviene 30 minutos en la zona del piloto; un
 apartado largo bloquea puestos que otro pasajero no puede comprar, así que el máximo es 60.
 
+## ADR-095: Emergencia sin señal
+
+**Decisión.** El botón de emergencia (ADR-043) ya llamaba al 911 antes de avisar a VTP, pero si no había señal el
+aviso fallaba y se perdía. Ahora, en ambas apps, `sendSosWithRetry` (`@vtp/mobile-core`) reintenta cada 15
+segundos hasta 20 minutos mientras la app siga abierta, y la pantalla dice qué hacer entre tanto: llamar al 911 y no
+cerrar la app. Solo se reintentan los fallos de red; una respuesta de la API (viaje terminado, por ejemplo) detiene el
+reintento. Al agotarse el tiempo, el conductor ve que VTP no recibió el aviso.
+
+**Compromisos.** El reintento vive en memoria: si la persona cierra la app o se apaga el teléfono, no continúa. No hay
+SMS de respaldo (el 911 no recibe texto y VTP no tiene aún un número de recepción). La llamada al 911 depende de la
+cobertura del teléfono, no de VTP.
+
 ## ADR-096: Freno y aviso al cancelar o mover salidas
 
 **Decisión.** Cancelar una salida y pasar pasajeros a otra cambian los planes de muchas personas y devuelven dinero, así
@@ -2011,18 +2023,6 @@ que quedan frenados y avisados:
 minutos cubre un día normal, incluso con varios carros dañados; si hiciera falta más, un administrador de la
 plataforma puede cancelar desde el admin. El freno es por cuenta, no por IP: una cuenta robada no puede vaciar un día
 entero, pero varias cuentas robadas sí; para eso sirve el aviso al dueño.
-
-## ADR-095: Emergencia sin señal
-
-**Decisión.** El botón de emergencia (ADR-043) ya llamaba al 911 antes de avisar a VTP, pero si no había señal el
-aviso fallaba y se perdía. Ahora, en ambas apps, `sendSosWithRetry` (`@vtp/mobile-core`) reintenta cada 15
-segundos hasta 20 minutos mientras la app siga abierta, y la pantalla dice qué hacer entre tanto: llamar al 911 y no
-cerrar la app. Solo se reintentan los fallos de red; una respuesta de la API (viaje terminado, por ejemplo) detiene el
-reintento. Al agotarse el tiempo, el conductor ve que VTP no recibió el aviso.
-
-**Compromisos.** El reintento vive en memoria: si la persona cierra la app o se apaga el teléfono, no continúa. No hay
-SMS de respaldo (el 911 no recibe texto y VTP no tiene aún un número de recepción). La llamada al 911 depende de la
-cobertura del teléfono, no de VTP.
 
 ## ADR-097: Tasa del BCV que no se queda vieja
 
@@ -2120,6 +2120,27 @@ parada de origen.
 **Compromisos.** El filtro es del lado del cliente (una sola petición trae ambos tipos). La separación depende de que
 la línea marque bien el `scope` de su ruta.
 
+## ADR-103 — Métodos de pago permitidos por jerarquía (plataforma → empresa)
+
+**Contexto.** Un método de pago (pago móvil, transferencia, PIX, USDT) se ofrecía con solo tener una cuenta de cobro
+activa. El administrador no podía apagar un método para todos ni para una sola empresa sin borrar cuentas.
+
+**Decisión.** Tabla `payment_method_rules` (`organization_id` nulo = regla de la plataforma, `method`, `enabled`).
+Sin fila, el método está permitido. Un método se ofrece solo si **no** lo bloquea la plataforma, **no** lo bloquea la
+empresa de la reserva y hay una cuenta activa (`PaymentMethodRulesService.blocked`, usado por `optionsFor` y
+`packOptionsFor`, así que también se rechaza al iniciar el pago). Los paquetes de viajes, que vende la plataforma,
+solo miran la regla de la plataforma. Solo el permiso `payment-methods.manage` (rol `admin`) cambia las reglas
+(`/admin/payment-methods`, `/admin/organizations/:id/payment-methods`); la empresa solo las ve
+(`GET /organizations/:id/payment-methods`, `finance.view`). Cada cambio queda en la auditoría
+(`payment_method.allowed|blocked`) y en el historial de cambios (`payment_method_rule`).
+
+**El efectivo no entra.** Pagar en efectivo al abordar (ADR-077) y la venta en efectivo del conductor (ADR-033) no son
+un método de esta lista: no tienen interruptor para la plataforma, la empresa ni el conductor.
+
+**Compromisos.** Bloquear un método no toca pagos ya iniciados ni cuentas guardadas: solo deja de ofrecerlo. No hay
+nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
+dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.
+
 ## ADR-104 — Fotos en las inspecciones de vehículos
 
 **Contexto.** Una inspección (ADR-089) guarda resultado, problemas y nota, pero sin evidencia de lo encontrado.
@@ -2151,24 +2172,3 @@ como error de lectura y no se guarda hasta que quien administra la confirma con 
 
 **Compromisos.** Una tasa escrita a mano ya no se conserva frente a una oficial distinta. Si el BCV publicara un valor
 erróneo que pase el control de salto, el trabajo lo guardará.
-
-## ADR-103 — Métodos de pago permitidos por jerarquía (plataforma → empresa)
-
-**Contexto.** Un método de pago (pago móvil, transferencia, PIX, USDT) se ofrecía con solo tener una cuenta de cobro
-activa. El administrador no podía apagar un método para todos ni para una sola empresa sin borrar cuentas.
-
-**Decisión.** Tabla `payment_method_rules` (`organization_id` nulo = regla de la plataforma, `method`, `enabled`).
-Sin fila, el método está permitido. Un método se ofrece solo si **no** lo bloquea la plataforma, **no** lo bloquea la
-empresa de la reserva y hay una cuenta activa (`PaymentMethodRulesService.blocked`, usado por `optionsFor` y
-`packOptionsFor`, así que también se rechaza al iniciar el pago). Los paquetes de viajes, que vende la plataforma,
-solo miran la regla de la plataforma. Solo el permiso `payment-methods.manage` (rol `admin`) cambia las reglas
-(`/admin/payment-methods`, `/admin/organizations/:id/payment-methods`); la empresa solo las ve
-(`GET /organizations/:id/payment-methods`, `finance.view`). Cada cambio queda en la auditoría
-(`payment_method.allowed|blocked`) y en el historial de cambios (`payment_method_rule`).
-
-**El efectivo no entra.** Pagar en efectivo al abordar (ADR-077) y la venta en efectivo del conductor (ADR-033) no son
-un método de esta lista: no tienen interruptor para la plataforma, la empresa ni el conductor.
-
-**Compromisos.** Bloquear un método no toca pagos ya iniciados ni cuentas guardadas: solo deja de ofrecerlo. No hay
-nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
-dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.
