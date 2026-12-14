@@ -12,6 +12,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { defaultMaxLength, sanitizerFor, type FieldMask } from './input-rules';
 import { radius, spacing, useColors } from './theme';
 
 /** Scrollable page that keeps inputs above the keyboard. */
@@ -99,9 +100,13 @@ export function Field({
   label,
   hint,
   error,
+  mask,
   ...input
-}: TextInputProps & { label: string; hint?: string; error?: string }) {
+}: TextInputProps & { label: string; hint?: string; error?: string; mask?: FieldMask }) {
   const colors = useColors();
+  // Typing rules by keyboard (decimal, digits, phone) or mask (date), and a length cap.
+  const sanitize = sanitizerFor(input, mask);
+  const keyboardType = input.keyboardType ?? (mask ? 'number-pad' : undefined);
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
@@ -116,7 +121,14 @@ export function Field({
             backgroundColor: input.editable === false ? colors.surface : colors.card,
           },
         ]}
+        maxLength={defaultMaxLength({ ...input, keyboardType }, mask)}
         {...input}
+        keyboardType={keyboardType}
+        onChangeText={
+          sanitize && input.onChangeText
+            ? (text) => input.onChangeText?.(sanitize(text))
+            : input.onChangeText
+        }
       />
       {error ? (
         <Text style={[styles.small, { color: colors.danger }]}>{error}</Text>
