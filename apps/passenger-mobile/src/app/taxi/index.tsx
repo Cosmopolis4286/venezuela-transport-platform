@@ -51,7 +51,7 @@ export default function RequestTaxiScreen() {
   }));
   const terminals = useApi<TaxiTerminal[]>('/taxi/terminals', { auth: false });
   const rides = useApi<TaxiRide[]>('/me/taxi-rides');
-  useRefreshOnFocus(rides.reload);
+  useRefreshOnFocus(rides.reload, 0);
   const history = useOlder<TaxiRide>('/me/taxi-rides', rides.data, 20, (r) => r.requestedAt);
   const [terminalId, setTerminalId] = useState<string | null>(null);
   const [direction, setDirection] = useState<TaxiDirection>('from_terminal');
