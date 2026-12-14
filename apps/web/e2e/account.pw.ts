@@ -17,6 +17,8 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL(/\/portal/);
 
+  // Sign-out lives in the account menu of the top bar (ADR-122).
+  await page.getByRole('button', { name: 'Menú de la cuenta' }).click();
   await page.getByRole('button', { name: 'Salir' }).click();
   await expect(page).toHaveURL(/\/login/);
 
