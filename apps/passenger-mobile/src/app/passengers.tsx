@@ -30,6 +30,8 @@ import { useState } from 'react';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { useT } from '@/i18n/use-t';
 import { useBookingDraft } from '@/lib/booking-draft';
+import { travelersToOffer } from '@/lib/saved-travelers';
+import { clearSavedTravelers, saveTravelers, useSavedTravelers } from '@/lib/saved-travelers-store';
 
 /** Name and ID of each traveller, then the seats are held. */
 export default function PassengersScreen() {
@@ -51,6 +53,7 @@ export default function PassengersScreen() {
       documentNumber: '',
     })),
   );
+  const saved = useSavedTravelers();
   const [contactPhone, setContactPhone] = useState(user.phone ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +109,11 @@ export default function PassengersScreen() {
 
   const update = (index: number, patch: Partial<PassengerInput>) =>
     setPassengers((current) => current.map((p, i) => (i === index ? { ...p, ...patch } : p)));
+  // A saved person fills the first card that is still empty.
+  const offered = travelersToOffer(saved, passengers);
+  const emptyCard = passengers.findIndex((p) => !p.documentNumber.trim());
+  const fillWith = (person: (typeof saved)[number]) =>
+    update(emptyCard === -1 ? passengers.length - 1 : emptyCard, person);
   const complete =
     passengers.every(
       (p) => p.firstName.trim() && p.lastName.trim() && p.documentNumber.trim().length >= 4,
@@ -131,6 +139,7 @@ export default function PassengersScreen() {
           ...(door ? { pickup: { reference: landmark.trim(), ...(coords ?? {}) } } : {}),
         },
       });
+      saveTravelers(passengers);
       clear();
       // Back from the booking goes to the results, not to a seat map with stale selections.
       router.dismissTo('/results');
@@ -151,6 +160,20 @@ export default function PassengersScreen() {
     <Screen>
       <Heading>{t.passengers.heading}</Heading>
       <Body muted>{t.passengers.intro}</Body>
+      {offered.length ? (
+        <Card>
+          <Subheading>{t.passengers.savedHeading}</Subheading>
+          {offered.map((person) => (
+            <Button
+              key={`${person.documentType}${person.documentNumber}`}
+              variant="secondary"
+              title={t.passengers.useSaved(`${person.firstName} ${person.lastName}`)}
+              onPress={() => fillWith(person)}
+            />
+          ))}
+          <Button variant="link" title={t.passengers.forgetSaved} onPress={clearSavedTravelers} />
+        </Card>
+      ) : null}
       {passengers.map((passenger, index) => (
         <Card key={passenger.seatNumber || `open-${index}`}>
           <Subheading>
@@ -158,11 +181,17 @@ export default function PassengersScreen() {
           </Subheading>
           <Field
             label={t.passengers.firstNames}
+            autoCapitalize="words"
+            autoComplete="given-name"
+            textContentType="givenName"
             value={passenger.firstName}
             onChangeText={(firstName) => update(index, { firstName })}
           />
           <Field
             label={t.passengers.lastNames}
+            autoCapitalize="words"
+            autoComplete="family-name"
+            textContentType="familyName"
             value={passenger.lastName}
             onChangeText={(lastName) => update(index, { lastName })}
           />
@@ -191,6 +220,8 @@ export default function PassengersScreen() {
         value={contactPhone}
         onChangeText={setContactPhone}
         keyboardType="phone-pad"
+        autoComplete="tel"
+        textContentType="telephoneNumber"
         maxLength={20}
       />
       {usable.length ? (

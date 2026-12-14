@@ -183,6 +183,7 @@ export default function RequestTaxiScreen() {
               hint={t.taxi.phoneHint}
               placeholder="0414-1234567"
               keyboardType="phone-pad"
+              autoComplete="tel"
               value={phone}
               onChangeText={setPhone}
             />

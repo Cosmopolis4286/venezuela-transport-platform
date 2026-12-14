@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Pasajeros: no volver a escribir los datos** (app de pasajeros): al apartar puestos, los nombres y
+  documentos quedan guardados en el teléfono (cifrados, hasta 6 personas) y la próxima vez aparece un botón
+  «Usar a …» por cada una; hay un botón para olvidarlos y se borran al cerrar sesión. Los campos de nombre
+  y teléfono usan el teclado y el autocompletado que corresponden.
 - Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
 - **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron
   menos de 30 segundos (la lista de taxis y la del viaje en curso siguen recargando al instante), y

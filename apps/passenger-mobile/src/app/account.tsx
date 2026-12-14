@@ -116,8 +116,22 @@ function GuestAccount() {
       <Button title={t.account.myTrips} onPress={() => router.push('/bookings')} />
       <Card>
         <Subheading>{t.account.createAccount}</Subheading>
-        <Field label={t.account.firstName} value={firstName} onChangeText={setFirstName} />
-        <Field label={t.account.lastName} value={lastName} onChangeText={setLastName} />
+        <Field
+          label={t.account.firstName}
+          value={firstName}
+          onChangeText={setFirstName}
+          autoCapitalize="words"
+          autoComplete="given-name"
+          textContentType="givenName"
+        />
+        <Field
+          label={t.account.lastName}
+          value={lastName}
+          onChangeText={setLastName}
+          autoCapitalize="words"
+          autoComplete="family-name"
+          textContentType="familyName"
+        />
         <Field
           label={t.account.email}
           value={email}
