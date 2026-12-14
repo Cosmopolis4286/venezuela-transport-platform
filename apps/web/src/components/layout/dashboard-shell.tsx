@@ -1,13 +1,20 @@
 'use client';
 
 import {
+  Banknote,
   Building2,
+  Bus,
+  CarTaxiFront,
   ChartColumn,
   ChevronLeft,
+  ClipboardList,
   LayoutDashboard,
   Map as MapIcon,
   Menu,
   ScanLine,
+  Settings,
+  Ticket,
+  TriangleAlert,
   User,
   Users,
   Wallet,
@@ -30,6 +37,14 @@ const ICONS = {
   money: Wallet,
   people: Users,
   metrics: ChartColumn,
+  trips: Bus,
+  dispatch: ClipboardList,
+  taxi: CarTaxiFront,
+  fleet: Bus,
+  sales: Banknote,
+  tickets: Ticket,
+  problems: TriangleAlert,
+  settings: Settings,
 } as const;
 export type NavIconName = keyof typeof ICONS | (string & {});
 
@@ -89,6 +104,7 @@ function Nav({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void 
 export function DashboardShell({
   homeHref,
   homeLabel,
+  backHref = '/es',
   title,
   items,
   sidebarFooter,
@@ -98,6 +114,8 @@ export function DashboardShell({
 }: {
   homeHref: string;
   homeLabel: string;
+  /** Where the top-bar back link goes (the public home by default). */
+  backHref?: string;
   title: string;
   items: NavItem[];
   sidebarFooter?: React.ReactNode;
@@ -142,8 +160,8 @@ export function DashboardShell({
               <Menu className="h-5 w-5" />
             </button>
             <Link
-              href="/es"
-              hrefLang="es"
+              href={backHref}
+              hrefLang={backHref === '/es' ? 'es' : undefined}
               className="hidden items-center gap-1 text-sm text-muted-foreground hover:text-foreground lg:flex"
             >
               <ChevronLeft className="h-4 w-4" />

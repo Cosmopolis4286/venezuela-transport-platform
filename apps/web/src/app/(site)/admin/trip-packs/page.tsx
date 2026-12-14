@@ -15,6 +15,7 @@ import {
   type TripPackProduct,
 } from '@vtp/shared-types';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { OfficialRate } from '@/components/portal/official-rate';
 import { Badge } from '@/components/ui/badge';
@@ -57,7 +58,7 @@ export default async function TripPacksPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Revisiones pendientes
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Paquetes de viajes</h1>
+        <PageTitle>Paquetes de viajes</PageTitle>
         <p className="text-sm text-muted-foreground">
           Viajes de un tramo de una zona, en un tipo de vehículo, que la plataforma vende por
           adelantado. Sirven en los dos sentidos, vencen y no se devuelven. Cada viaje usado le paga

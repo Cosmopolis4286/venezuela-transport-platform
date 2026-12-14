@@ -12,6 +12,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { DOCUMENT_ALERT_TEXT, formatDate, tripProgress } from '@/lib/labels';
@@ -84,7 +85,7 @@ async function Dispatch({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Despacho</h1>
+        <PageTitle>Despacho</PageTitle>
         <p className="text-sm text-muted-foreground">
           Asigna un vehículo y un conductor a cada salida. Un vehículo o un conductor no puede estar
           en dos viajes a la vez.

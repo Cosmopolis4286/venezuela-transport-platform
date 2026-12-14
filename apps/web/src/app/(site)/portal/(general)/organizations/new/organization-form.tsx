@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
-import { createOrganization } from '../../actions';
+import { createOrganization } from '../../../actions';
 
 export function OrganizationForm() {
   const [state, action, pending] = useActionState(createOrganization, initialFormState);

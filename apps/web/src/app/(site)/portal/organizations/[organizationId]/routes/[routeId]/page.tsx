@@ -26,6 +26,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { DateRangeGuard } from '@/components/form/date-range-guard';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { RouteEditor } from '@/components/portal/route-editor';
@@ -102,7 +103,7 @@ async function RouteDetail({
           ← {organization.tradeName ?? organization.legalName}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{route.name}</h1>
+          <PageTitle>{route.name}</PageTitle>
           <Badge variant={statusVariant(route.status === 'draft' ? 'pending' : route.status)}>
             {ROUTE_STATUS_LABELS[route.status]}
           </Badge>

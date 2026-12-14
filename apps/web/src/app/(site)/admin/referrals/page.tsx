@@ -1,6 +1,7 @@
 import type { AdminReferralSettings } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
@@ -26,7 +27,7 @@ export default async function ReferralsAdminPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Programa de invitaciones</h1>
+        <PageTitle>Programa de invitaciones</PageTitle>
         <p className="text-sm text-muted-foreground">
           Quien invita y quien es invitado no pagan el cargo por servicio en una reserva. Mientras
           esté desactivado, nadie ve ni puede usar códigos y todas las reservas pagan el cargo. Los

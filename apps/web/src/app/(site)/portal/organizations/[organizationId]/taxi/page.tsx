@@ -16,6 +16,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
@@ -104,7 +105,7 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">{taxiLine ? 'Taxis' : 'Mototaxis'}</h1>
+        <PageTitle>{taxiLine ? 'Taxis' : 'Mototaxis'}</PageTitle>
         <p className="text-sm text-muted-foreground">
           {taxiLine
             ? 'Los pasajeros piden un taxi desde o hacia un terminal, o entre dos paradas de una zona. La primera línea que toma la solicitud se queda con el viaje; el pasajero le paga al conductor.'

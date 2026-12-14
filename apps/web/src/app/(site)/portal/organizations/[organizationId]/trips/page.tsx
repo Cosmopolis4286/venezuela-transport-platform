@@ -11,6 +11,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ async function Trips({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Viajes y pasajeros</h1>
+        <PageTitle>Viajes y pasajeros</PageTitle>
       </div>
       <PortalStats>
         <PortalStat label="Salidas" value={trips.length} />

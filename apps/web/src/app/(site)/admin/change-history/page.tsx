@@ -6,6 +6,7 @@ import {
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
@@ -36,7 +37,7 @@ export default async function ChangeHistoryPage({
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Historial de cambios</h1>
+        <PageTitle>Historial de cambios</PageTitle>
         <p className="text-sm text-muted-foreground">
           Los últimos 100 cambios, con el valor anterior y el nuevo. Solo se registran los cambios
           hechos desde que existe el historial.

@@ -9,6 +9,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardTitle, CardContent } from '@/components/ui/card';
@@ -66,7 +67,7 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Vehículos</h1>
+        <PageTitle>Vehículos</PageTitle>
         <p className="text-sm text-muted-foreground">
           {motorcycles
             ? 'Las motos que se asignan a cada salida. Cada moto lleva un pasajero.'

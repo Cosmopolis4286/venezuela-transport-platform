@@ -1,5 +1,6 @@
 import { NETWORK_IMPORT_MAX_CHARS } from '@vtp/shared-types';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/input';
@@ -23,7 +24,7 @@ export default async function NetworkImportPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Revisiones pendientes
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Carga masiva de la red</h1>
+        <PageTitle>Carga masiva de la red</PageTitle>
         <p className="text-sm text-muted-foreground">
           Carga paradas, rutas, tarifas y horarios de una vez. Primero «Revisar»: no guarda nada y
           te dice qué fila falla. «Cargar» guarda solo si todo está bien; las rutas quedan en
