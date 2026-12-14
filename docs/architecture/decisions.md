@@ -2277,3 +2277,26 @@ siguiente, si hace falta, es `pg_dump` cada 6 horas antes que archivar WAL.
 **Compromisos.** El latido depende de un servicio externo gratuito (se puede omitir; `backup-status.sh` cubre el
 servidor). La verificación es de integridad del archivo, no de contenido: la prueba mensual con `restore-check.sh`
 sigue siendo la que demuestra que la copia sirve.
+
+## ADR-113 — Programa de referidos: exención del cargo por servicio
+
+**Contexto.** La plataforma no tiene capital para pagar premios en dinero, y el crecimiento depende de que los
+pasajeros recomienden el servicio en cada pueblo.
+
+**Decisión.** El premio es **no cobrar el cargo por servicio** (ADR-029) de una reserva, para las dos partes: el
+amigo que escribe un código antes de su primera reserva pagada (`referral_codes`, `referrals`) recibe una
+exención ya, y quien lo invitó recibe otra cuando esa primera reserva se paga (en la transacción del pago:
+`BookingsService.confirmHeld` → `ReferralsService.onBookingPaid`). Las exenciones (`fee_credits`) vencen a los 60 días,
+las toma la reserva siguiente (`serviceFeeRate` queda en `0.00`, igual que con un paquete) y se devuelven si esa
+reserva vence o se cancela sin haberse pagado; las bloquea con `FOR UPDATE SKIP LOCKED` para que dos reservas
+simultáneas no compartan una. Controles de abuso: un invitador por persona (índice único), no el propio código, solo
+antes de la primera reserva pagada, un premio por referido y un tope de 10 por mes (hora de Venezuela) que deja el
+referido pendiente hasta que haya cupo. Un abusador debe pagar la tarifa a la empresa para ganar una exención del
+cargo, así que no hay nada que extraer. Se avisa a quien gana (`referral_reward`, es/en/pt-BR).
+
+**Compromisos.** La plataforma deja de ganar el cargo de esas reservas (su costo es el margen de un cliente que no
+tendría); las empresas cobran su tarifa completa, sin cambios. El código solo se escribe en la app (todavía no en la
+web ni en el registro). Una cuenta nueva puede crearse para cada exención del lado del amigo: el costo es una
+reserva pagada. Los términos de uso deben mencionar el programa antes de abrirlo al público.
+
+**Interruptor.** El programa viene apagado (`platform_settings.referrals_enabled = false`). Un administrador con `finance.manage` lo enciende en `/admin/referrals` (`PUT /admin/referrals`, con auditoría `referrals.enabled/disabled` e historial `referral_program`). Apagado: `GET /me/referrals` devuelve `enabled:false` sin crear códigos, `apply` responde 409 `REFERRALS_DISABLED`, las reservas no reservan ni descuentan créditos y los pagos no premian. Los créditos existentes se conservan y vencen por su fecha.

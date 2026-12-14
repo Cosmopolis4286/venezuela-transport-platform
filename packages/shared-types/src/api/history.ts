@@ -10,6 +10,7 @@ export const CHANGE_ENTITIES = [
   'bcv_rate',
   'zone',
   'payment_method_rule',
+  'referral_program',
 ] as const;
 export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];
 
@@ -21,6 +22,7 @@ export const CHANGE_ENTITY_LABELS: Record<ChangeEntity, string> = {
   bcv_rate: 'Tasa del BCV',
   zone: 'Zona',
   payment_method_rule: 'Método de pago permitido',
+  referral_program: 'Programa de referidos',
 };
 
 export interface ChangeRecord {

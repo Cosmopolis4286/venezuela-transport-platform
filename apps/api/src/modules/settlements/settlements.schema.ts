@@ -68,6 +68,8 @@ export const platformSettings = pgTable(
     lowFareRatioPercent: smallint().notNull().default(50),
     lowFareMinRides: smallint().notNull().default(5),
     lowFareWindowDays: smallint().notNull().default(30),
+    /** The referral program (ADR-113) is off until an administrator turns it on. */
+    referralsEnabled: boolean().notNull().default(false),
     updatedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },

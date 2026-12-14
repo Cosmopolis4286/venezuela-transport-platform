@@ -624,6 +624,20 @@
       "when": 1797214369909,
       "tag": "0088_payment_method_organization_choice",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797264132451,
+      "tag": "0089_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797265097663,
+      "tag": "0090_referrals_switch",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ import { AuditModule } from '../audit/audit.module.js';
 import { BookingsModule } from '../bookings/bookings.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
+import { ReferralsModule } from '../referrals/referrals.module.js';
 import { TripPacksModule } from '../trip-packs/trip-packs.module.js';
 import { DatabaseService } from '../../database/database.service.js';
 import {
@@ -30,7 +31,14 @@ import { PaymentsService } from './payments.service.js';
  * booking confirmation and trip pack activation.
  */
 @Module({
-  imports: [IdentityModule, AuditModule, OrganizationsModule, BookingsModule, TripPacksModule],
+  imports: [
+    IdentityModule,
+    AuditModule,
+    OrganizationsModule,
+    BookingsModule,
+    TripPacksModule,
+    ReferralsModule,
+  ],
   controllers: [
     MyPaymentsController,
     ExchangeRatesController,

@@ -4,6 +4,7 @@ import {
   PAYMENT_METHOD_CURRENCY,
   PAYMENT_METHODS,
   PLATFORM_RATE_MAX_HOURS,
+  REFERRAL_CREDIT_DAYS,
   PAYMENT_REVIEW_HOLD_HOURS,
   longDate,
   paymentAccountProblem,
@@ -42,6 +43,7 @@ import { departureText } from '../notifications/format.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { draftFeeInvoice } from '../fiscal/fiscal-ledger.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
+import { ReferralsService } from '../referrals/referrals.service.js';
 import { TripPacksService } from '../trip-packs/trip-packs.service.js';
 import { policyFor, recordEarning } from '../settlements/ledger.js';
 import { PaymentMethodRulesService } from './method-rules.service.js';
@@ -103,6 +105,7 @@ export class PaymentsService {
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider | null,
     private readonly bcv: BcvRatesService,
     private readonly methodRules: PaymentMethodRulesService,
+    private readonly referrals: ReferralsService,
   ) {}
 
   // --- Exchange rates (operators) ------------------------------------------------------------
@@ -520,6 +523,19 @@ export class PaymentsService {
           amount: incoming.amount,
           currency: incoming.currency,
         },
+      });
+    }
+    if (result.outcome === 'confirmed' && result.payment.bookingId) {
+      const bookingId = result.payment.bookingId;
+      this.notifications.later(async () => {
+        const referrer = await this.referrals.rewardedBy(bookingId);
+        if (!referrer) return null;
+        return {
+          kind: 'referral_reward',
+          userIds: [referrer],
+          app: 'passenger',
+          text: (m) => m.referralReward(REFERRAL_CREDIT_DAYS),
+        };
       });
     }
     if (result.outcome === 'confirmed' && result.payment.tripPackId) {

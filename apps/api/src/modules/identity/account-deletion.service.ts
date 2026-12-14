@@ -20,6 +20,7 @@ import { accessCodes, memberships } from '../organizations/organizations.schema.
 import { payments } from '../payments/payments.schema.js';
 import { lineReviews } from '../reviews/reviews.schema.js';
 import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
+import { feeCredits, referralCodes } from '../referrals/referrals.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { otpChallenges, sessions, users } from './identity.schema.js';
 import type { Authenticated, RequestMeta } from './sessions.service.js';
@@ -161,6 +162,9 @@ export class AccountDeletionService {
         .where(eq(sessions.userId, userId));
       await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
       // Connected Telegram chats and their pending connect codes (ADR-086).
+      // The invitation code and the unused fee waivers go; who invited whom is only user ids.
+      await tx.delete(referralCodes).where(eq(referralCodes.userId, userId));
+      await tx.delete(feeCredits).where(eq(feeCredits.userId, userId));
       await tx.delete(telegramChats).where(eq(telegramChats.userId, userId));
       await tx.delete(telegramLinkCodes).where(eq(telegramLinkCodes.userId, userId));
       // Staff QR credentials stop working (ADR-087).

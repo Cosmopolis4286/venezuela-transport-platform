@@ -79,6 +79,7 @@ export interface NotificationMessages {
   tripPackPaymentRejected: (code: string, reason: string) => NotificationText;
   /** A pack with trips left expires soon (`TRIP_PACK_EXPIRY_NOTICE_DAYS`); unused trips are lost. */
   tripPackExpiring: (code: string, remaining: number, expires: string) => NotificationText;
+  referralReward: (days: number) => NotificationText;
   /** The operator cancelled the departure; `refund` is the formatted amount, or null if unpaid. */
   departureCancelled: (
     bookingCode: string,
@@ -332,6 +333,10 @@ const es: NotificationMessages = {
   paymentRejected: (code, reason) => ({
     title: 'No encontramos tu pago',
     body: `Reserva ${code}: ${reason} Revisa los datos y vuelve a intentarlo desde la app.`,
+  }),
+  referralReward: (days) => ({
+    title: 'Tu invitación funcionó',
+    body: `Un amigo que invitaste pagó su primer viaje. Tu próxima reserva va sin cargo por servicio: úsala en los próximos ${days} días.`,
   }),
   tripPackExpiring: (code, remaining, expires) => ({
     title: 'Tu paquete está por vencer',
@@ -597,6 +602,10 @@ const en: NotificationMessages = {
     title: 'We could not find your payment',
     body: `Booking ${code}: ${reason} Check the details and try again from the app.`,
   }),
+  referralReward: (days) => ({
+    title: 'Your invitation worked',
+    body: `A friend you invited paid for their first trip. Your next booking has no service fee: use it within ${days} days.`,
+  }),
   tripPackExpiring: (code, remaining, expires) => ({
     title: 'Your trip pack expires soon',
     body: `Your trip pack ${code} has ${remaining} ${remaining === 1 ? 'trip' : 'trips'} left and expires on ${expires}. Unused trips are lost: book them in the app.`,
@@ -857,6 +866,10 @@ const ptBR: NotificationMessages = {
   paymentRejected: (code, reason) => ({
     title: 'Não encontramos seu pagamento',
     body: `Reserva ${code}: ${reason} Confira os dados e tente de novo pelo app.`,
+  }),
+  referralReward: (days) => ({
+    title: 'Seu convite funcionou',
+    body: `Um amigo que você convidou pagou a primeira viagem. Sua próxima reserva fica sem taxa de serviço: use em até ${days} dias.`,
   }),
   tripPackExpiring: (code, remaining, expires) => ({
     title: 'Seu pacote está vencendo',
