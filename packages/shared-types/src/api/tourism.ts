@@ -19,6 +19,8 @@ export interface TourismText {
   title?: string;
   summary?: string;
   body?: string;
+  /** Photo address (https). */
+  image?: string;
 }
 
 export interface TourismItem {
@@ -41,7 +43,10 @@ export interface TourismItem {
 
 export type SaveTourismItemRequest = Omit<TourismItem, 'id' | 'updatedAt'>;
 
-export function tourismText(item: TourismItem, locale: Locale): Required<TourismText> {
+export function tourismText(
+  item: TourismItem,
+  locale: Locale,
+): Required<Omit<TourismText, 'image'>> {
   const pick = (field: keyof TourismText) =>
     item.content[locale]?.[field]?.trim() || item.content.es?.[field]?.trim() || '';
   return { title: pick('title'), summary: pick('summary'), body: pick('body') };

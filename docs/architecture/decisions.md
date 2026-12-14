@@ -2401,3 +2401,13 @@ un navegador real.
 **Decisión.** `ReviewForm` pone a la izquierda la lista de documentos con botones **Aceptar** y **Rechazar** (el segundo pide su motivo allí mismo, obligatorio) y un contador «2 de 3 revisados», más «Aceptar todos»; a la derecha, el documento elegido. Las fotos (JPG y PNG) se ven en el lugar con `?inline=1`, que la ruta de la web solo concede a esos dos tipos; los PDF se abren en otra pestaña, porque la web nunca se deja enmarcar (`frame-ancestors 'none'`, `object-src 'none'`) y no se aflojó. «Aprobar» queda apagado si hay un documento rechazado. Los campos enviados al servidor son los mismos de antes (`status:<id>`, `reason:<id>`, `notes`, `decision`), así que la API y la acción no cambian.
 
 **Consecuencias.** Solo cambia la pantalla de solicitudes de conductores. Las listas de renovaciones, fotos y empresas del resumen conservan su formato; llevarles la misma vista previa queda para después. Verificado con capturas contra una API simulada, no con archivos reales ni en teléfono.
+
+## ADR-124 — Portada con las secciones de VenRuta, editable desde la administración
+
+**Estado:** aceptada.
+
+**Contexto.** La portada de VTP tenía portada, «cómo funciona», beneficios y llamado a transportistas; VenRuta suma destinos populares, rutas destacadas, turismo, taxi y preguntas frecuentes, con fotos.
+
+**Decisión.** Cinco módulos nuevos en `SITE_MODULES` (`popular`, `featured`, `tourismPreview`, `taxiBand`, `faq`), con sus textos en es/en/pt-BR y editables en `/admin/site`; el orden es el de VenRuta. Destinos, rutas y turismo salen de los datos reales (`/catalog/*`, `/tourism`); la sección que no tiene datos no se dibuja. Las fotos van como direcciones `https` (`httpsImageUrl`): la de cada ciudad y la de cada oferta viven dentro del JSON `content` (campo `image`), sin migración, y se editan en `/admin/destinations` y `/admin/tourism`; sin foto se usan las de VenRuta (ciudades principales) o un degradado.
+
+**Consecuencias.** Las rutas destacadas no muestran precio ni duración (el catálogo público no los trae). Las fotos se cargan de un servidor externo; subirlas a almacenamiento propio queda para después.
