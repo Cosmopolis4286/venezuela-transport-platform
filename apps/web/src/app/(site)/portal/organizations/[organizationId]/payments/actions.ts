@@ -46,6 +46,21 @@ export async function removeOwnAccount(_: FormState, form: FormData): Promise<Fo
   return { success: 'Cuenta eliminada: ese método ya no se ofrece.' };
 }
 
+/** The organization stops offering a method the platform released, or offers it again (ADR-105). */
+export async function chooseOwnMethod(_: FormState, form: FormData): Promise<FormState> {
+  const use = form.get('use') === 'true';
+  try {
+    await apiRequest(`${org(form)}/payment-methods/${methodOf(form)}`, {
+      method: 'PUT',
+      body: { use },
+    });
+  } catch (error) {
+    return failure(error, {});
+  }
+  refresh();
+  return { success: use ? 'Método activado.' : 'Método apagado: tu empresa ya no lo ofrece.' };
+}
+
 export async function confirmOwnPayment(_: FormState, form: FormData): Promise<FormState> {
   const receivedAmount = text(form, 'receivedAmount').replace(',', '.');
   try {

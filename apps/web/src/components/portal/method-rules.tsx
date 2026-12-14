@@ -7,6 +7,7 @@ type Action = (state: FormState, form: FormData) => Promise<FormState>;
 function status(rule: PaymentMethodRule, forOrganization: boolean): string {
   if (!rule.platformEnabled) return 'bloqueado por la plataforma';
   if (rule.organizationEnabled === false) return 'bloqueado para esta empresa';
+  if (rule.organizationDisabled) return 'apagado por la empresa';
   return forOrganization ? 'permitido' : 'permitido para todos';
 }
 
@@ -17,11 +18,14 @@ function status(rule: PaymentMethodRule, forOrganization: boolean): string {
 export function PaymentMethodRules({
   rules,
   save,
+  choose = null,
   hidden = {},
   forOrganization = false,
 }: {
   rules: PaymentMethodRule[];
   save: Action | null;
+  /** The organization's own switch (ADR-105), for a method the platform and admin released. */
+  choose?: Action | null;
   hidden?: Record<string, string>;
   forOrganization?: boolean;
 }) {
@@ -45,6 +49,15 @@ export function PaymentMethodRules({
               >
                 <SubmitButton size="sm" variant="outline">
                   {current ? 'Bloquear' : 'Permitir'}
+                </SubmitButton>
+              </ActionForm>
+            ) : choose && rule.platformEnabled && rule.organizationEnabled !== false ? (
+              <ActionForm
+                action={choose}
+                hidden={{ ...hidden, method: rule.method, use: String(rule.organizationDisabled) }}
+              >
+                <SubmitButton size="sm" variant="outline">
+                  {rule.organizationDisabled ? 'Volver a usar' : 'Dejar de usar'}
                 </SubmitButton>
               </ActionForm>
             ) : null}
