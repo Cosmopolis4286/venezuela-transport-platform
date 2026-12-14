@@ -2394,6 +2394,14 @@ un navegador real.
 
 **Consecuencias.** Sin cambios en la API ni en la base de datos. La campana cuenta lo mismo que el resumen, sin reembolsos ni incidencias (otra etapa). Verificado con capturas de la administración (escritorio y teléfono) contra una API simulada; el portal de organización y el portal general comparten el componente pero no se vieron en pantalla.
 
+## ADR-126 — El resumen de administración es una bandeja de trabajo; el portal del transportista abre con accesos rápidos
+
+**Contexto.** El resumen (`/admin`) era una lista larga de colas, cada una con su tarjeta aunque estuviera vacía, y sin forma de saltar a una. El portal de un transportista abría con cifras y las acciones de cada día quedaban escondidas en el menú.
+
+**Decisión.** `/admin` pasa a llamarse «Por decidir»: arriba, cuántos asuntos esperan y una tarjeta por cola (solicitudes KYC, renovaciones, fotos, organizaciones y, con `finance.manage`, reembolsos), ordenadas de más a menos pendientes; cada tarjeta lleva a su cola (ancla en la misma página, o a `/admin/refunds`). Las colas vacías ya no dibujan tarjeta y, si todo está al día, se muestra un solo aviso. Cada persona ve solo las colas que su rol puede abrir. En el portal de una empresa de transporte se suma una franja de acciones frecuentes (despachar, viajes y reservas, crear ruta, problemas, pagos, reportes) que muestra solo lo que el permiso del rol permite; la primera es el botón principal.
+
+**Consecuencias.** Sin cambios en la API ni en la base de datos: se leen las mismas listas. Los reembolsos se suman al conteo de quien tiene finanzas. Quedan para otra etapa: incidencias (SOS) en la bandeja, filtros de fecha guardados para finanzas y el panel lateral de reserva para soporte. Verificado con `pnpm check` y `pnpm build`; no se vio en un navegador.
+
 ## ADR-123 — Revisión de documentos con vista previa y botones
 
 **Contexto.** En la revisión de solicitudes cada documento tenía un desplegable «Sin revisar» y un campo de motivo; para ver el archivo había que abrirlo aparte, y el motivo se pedía aunque no se rechazara nada.

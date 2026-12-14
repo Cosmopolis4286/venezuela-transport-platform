@@ -26,6 +26,8 @@ aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca d
 
 ## Revisiones (`/admin`)
 
+La pantalla de inicio se llama **Por decidir**: arriba dice cuántos asuntos esperan y muestra una tarjeta por cola (solicitudes, documentos renovados, fotos, organizaciones y, para finanzas, reembolsos), la más cargada primero. Toca una tarjeta para ir a esa cola. Las colas sin pendientes no aparecen. Cada rol ve solo las colas que puede abrir.
+
 - **Organizaciones**: revisa la razón social y el RIF. **Aprobar** las habilita para operar;
   **Rechazar** o **Suspender** exige una nota que el dueño verá.
 - **Solicitudes KYC**: abre cada solicitud, descarga y revisa los documentos (cada descarga queda

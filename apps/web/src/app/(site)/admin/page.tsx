@@ -9,8 +9,17 @@ import {
   type DriverPhotoForReview,
   type Organization,
   type ProviderApplication,
+  type RefundDuePayment,
 } from '@vtp/shared-types';
-import { Building2, Camera, FileCheck, UserCheck, type LucideIcon } from 'lucide-react';
+import {
+  Banknote,
+  Building2,
+  Camera,
+  CheckCircle2,
+  FileCheck,
+  UserCheck,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
@@ -30,7 +39,7 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
   const can = (permission: PlatformPermission) =>
     platformRoleHasPermission(user.platformRole, permission);
   const denied = (await searchParams).denied === '1';
-  const [organizations, applications, renewals, photos] = await Promise.all([
+  const [organizations, applications, renewals, photos, refunds] = await Promise.all([
     can('organizations.view')
       ? apiFetch<Organization[]>('/admin/organizations?status=pending_review')
       : null,
@@ -41,30 +50,74 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
       ? apiFetch<DocumentRenewalForReview[]>('/admin/document-renewals')
       : null,
     can('applications.review') ? apiFetch<DriverPhotoForReview[]>('/admin/driver-photos') : null,
+    can('finance.manage') ? apiFetch<RefundDuePayment[]>('/admin/refunds') : null,
   ]);
+  const tiles: {
+    label: string;
+    list: unknown[] | null;
+    icon: LucideIcon;
+    tint: 'blue' | 'teal' | 'green' | 'amber';
+    href: string;
+  }[] = [
+    { label: 'Solicitudes KYC', list: applications, icon: UserCheck, tint: 'blue', href: '#kyc' },
+    {
+      label: 'Documentos renovados',
+      list: renewals,
+      icon: FileCheck,
+      tint: 'teal',
+      href: '#renovaciones',
+    },
+    { label: 'Fotos de conductores', list: photos, icon: Camera, tint: 'green', href: '#fotos' },
+    {
+      label: 'Organizaciones',
+      list: organizations,
+      icon: Building2,
+      tint: 'amber',
+      href: '#organizaciones',
+    },
+    { label: 'Reembolsos', list: refunds, icon: Banknote, tint: 'amber', href: '/admin/refunds' },
+  ];
+  const visible = tiles.filter((tile) => tile.list);
+  const pending = visible.reduce((sum, tile) => sum + tile.list!.length, 0);
   return (
     <>
-      <PageTitle>Revisiones pendientes</PageTitle>
+      <div className="flex flex-col gap-1">
+        <PageTitle>Por decidir</PageTitle>
+        <p className="text-sm text-muted-foreground">
+          {pending > 0
+            ? `${pending} ${pending === 1 ? 'asunto espera' : 'asuntos esperan'} tu decisión. Toca una tarjeta para ir directo.`
+            : 'No hay nada pendiente en tus colas.'}
+        </p>
+      </div>
       <PortalStats>
-        {[
-          ['Solicitudes KYC', applications, UserCheck, 'blue'],
-          ['Documentos renovados', renewals, FileCheck, 'teal'],
-          ['Fotos de conductores', photos, Camera, 'green'],
-          ['Organizaciones', organizations, Building2, 'amber'],
-        ].map(([label, list, icon, tint]) =>
-          list ? (
-            <PortalStat
-              key={label as string}
-              icon={icon as LucideIcon}
-              tint={tint as 'blue' | 'teal' | 'green' | 'amber'}
-              label={label as string}
-              value={(list as unknown[]).length}
-              note={(list as unknown[]).length ? 'Por revisar' : 'Al día'}
-              tone={(list as unknown[]).length ? 'warning' : 'default'}
-            />
-          ) : null,
-        )}
+        {visible
+          .slice()
+          .sort((x, y) => y.list!.length - x.list!.length)
+          .map((tile) => (
+            <Link
+              key={tile.label}
+              href={tile.href}
+              className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <PortalStat
+                icon={tile.icon}
+                tint={tile.tint}
+                label={tile.label}
+                value={tile.list!.length}
+                note={tile.list!.length ? 'Por revisar' : 'Al día'}
+                tone={tile.list!.length ? 'warning' : 'default'}
+              />
+            </Link>
+          ))}
       </PortalStats>
+      {visible.length > 0 && pending === 0 ? (
+        <Card>
+          <CardContent className="flex items-center gap-3 p-6 text-sm">
+            <CheckCircle2 className="h-5 w-5 text-success" />
+            <span>Todo al día: no hay solicitudes, documentos ni organizaciones por revisar.</span>
+          </CardContent>
+        </Card>
+      ) : null}
       {denied ? (
         <p role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-sm">
           Tu rol ({PLATFORM_ROLE_LABELS[user.platformRole!]}) no permite abrir esa sección.
@@ -76,8 +129,8 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
         </p>
       ) : null}
 
-      {applications ? (
-        <Card>
+      {applications?.length ? (
+        <Card id="kyc" className="scroll-mt-20">
           <CardContent className="flex flex-col gap-4 p-6">
             <div className="flex flex-col gap-1">
               <CardTitle>
@@ -124,8 +177,8 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
         </Card>
       ) : null}
 
-      {renewals ? (
-        <Card>
+      {renewals?.length ? (
+        <Card id="renovaciones" className="scroll-mt-20">
           <CardContent className="flex flex-col gap-4 p-6">
             <div className="flex flex-col gap-1">
               <CardTitle>Documentos renovados · {renewals.length}</CardTitle>
@@ -187,16 +240,18 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
         </Card>
       ) : null}
 
-      {photos ? (
-        <DriverPhotoQueue
-          photos={photos}
-          photoHref={(id) => `/admin/driver-photos/${id}`}
-          action={reviewDriverPhoto}
-        />
+      {photos?.length ? (
+        <div id="fotos" className="scroll-mt-20">
+          <DriverPhotoQueue
+            photos={photos}
+            photoHref={(id) => `/admin/driver-photos/${id}`}
+            action={reviewDriverPhoto}
+          />
+        </div>
       ) : null}
 
-      {organizations ? (
-        <Card>
+      {organizations?.length ? (
+        <Card id="organizaciones" className="scroll-mt-20">
           <CardContent className="flex flex-col gap-4 p-6">
             <div className="flex flex-col gap-1">
               <CardTitle>Organizaciones en revisión · {organizations.length}</CardTitle>
