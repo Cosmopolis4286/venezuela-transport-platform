@@ -1,5 +1,5 @@
 {
-  "id": "f539a882-1d31-46ef-88a0-887795bbe0fc",
+  "id": "8b8bb86f-82cd-4a64-bf88-ef2df31285b0",
   "prevId": "ce431d3d-f509-4f46-9d26-7caae266ef65",
   "version": "7",
   "dialect": "postgresql",
@@ -13135,7 +13135,8 @@
         "payment_account",
         "official_fare",
         "bcv_rate",
-        "zone"
+        "zone",
+        "payment_method_rule"
       ]
     }
   },
