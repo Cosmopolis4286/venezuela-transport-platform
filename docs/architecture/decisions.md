@@ -2250,3 +2250,20 @@ no toca pagos iniciados ni cuentas guardadas.
 
 nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
 dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.
+
+## ADR-111 — Copias de PostgreSQL: restauración guiada y vigilancia de la copia
+
+**Contexto.** Ya había copia nocturna cifrada (`backup.sh`) y prueba de restauración en un contenedor
+(`restore-check.sh`), pero la restauración real era una lista de comandos a mano y nada avisaba si la copia
+dejaba de correr o salía rota.
+
+**Decisión.** `restore.sh` restaura con salvaguardas (suma y llave verificadas antes de detener nada, confirmación
+escrita, copia de lo actual, reinicio garantizado) y funciona por SSH con `VTP_COMPOSE`, de modo que la llave
+privada nunca está en el servidor. `backup.sh` escribe una suma SHA-256 por archivo, borra los `.partial` si falla y
+avisa a un servicio de latidos (éxito y `/fail`); `backup-status.sh` valida edad, suma y tamaño relativo. Se
+documentan RPO (24 h) y RTO (horas) y se lleva un registro mensual de pruebas. Sigue sin haber PITR: el paso
+siguiente, si hace falta, es `pg_dump` cada 6 horas antes que archivar WAL.
+
+**Compromisos.** El latido depende de un servicio externo gratuito (se puede omitir; `backup-status.sh` cubre el
+servidor). La verificación es de integridad del archivo, no de contenido: la prueba mensual con `restore-check.sh`
+sigue siendo la que demuestra que la copia sirve.

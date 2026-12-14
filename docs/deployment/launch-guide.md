@@ -81,7 +81,7 @@ En la web los pasajeros **buscan**; para comprar usan la app Android (o la taqui
   IP).
 
 - Programa `infrastructure/backup/backup.sh` cada noche y ensaya `restore-check.sh` una vez antes
-  de abrir ([copias de seguridad](backups.md)). Guarda la clave de `age` **fuera** del servidor.
+  de abrir ([copias de seguridad](backups.md)). Guarda la clave de `age` **fuera** del servidor. Configura el aviso de latido y `backup-status.sh`, y anota la prueba en el [registro](restore-drills.md).
 - Configura el monitor externo gratuito de [monitoreo](monitoring.md) contra
   `/api/v1/health/ready`.
 - **Comprobar:** existe una copia de la noche anterior y la restauración de prueba terminó bien.

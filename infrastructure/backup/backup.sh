@@ -8,6 +8,9 @@
 #   VTP_BACKUP_DIR=/var/backups/vtp ./backup.sh
 #
 # Optional: VTP_BACKUP_RCLONE_REMOTE=remote:bucket/vtp copies the files to another provider.
+# Optional: VTP_BACKUP_HEARTBEAT_URL=https://hc-ping.com/<uuid> is pinged on success and
+# <url>/fail on failure (healthchecks.io style), so a silent failure or a cron that never ran
+# raises an alert. backup-status.sh checks the same thing on the server itself.
 set -euo pipefail
 umask 077
 
@@ -16,6 +19,12 @@ RECIPIENTS=${VTP_BACKUP_RECIPIENTS:?Set VTP_BACKUP_RECIPIENTS to the age public 
 DIR=${VTP_BACKUP_DIR:-/var/backups/vtp}
 UPLOADS=${VTP_BACKUP_UPLOADS:-1}
 REMOTE=${VTP_BACKUP_RCLONE_REMOTE:-}
+HEARTBEAT=${VTP_BACKUP_HEARTBEAT_URL:-}
+
+ping() {
+  [ -n "$HEARTBEAT" ] && curl -fsS -m 10 --retry 3 -o /dev/null "$HEARTBEAT$1" || true
+}
+trap 'rm -f "$DIR"/daily/*.partial; ping /fail' ERR
 
 # Daily copies; Sunday's also kept as weekly and the 1st of the month as monthly.
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
@@ -38,14 +47,25 @@ if [ "$UPLOADS" = 1 ]; then
   files+=("$up")
 fi
 
+# Checksums next to each copy, so a corrupted or truncated file is caught before it's needed.
+for f in "${files[@]}"; do
+  (cd "$(dirname "$f")" && sha256sum "$(basename "$f")" >"$(basename "$f").sha256")
+  files+=("$f.sha256")
+done
+
 for kind in "${kinds[@]:1}"; do
   for f in "${files[@]}"; do cp "$f" "$DIR/$kind/"; done
 done
 
 # Retention: 7 daily, 4 weekly, 6 monthly (two files per backup when uploads are included).
-per=${#files[@]}
+per=1
+[ "$UPLOADS" = 1 ] && per=2
 prune() {
   ls -1t "$DIR/$1"/vtp-*.age 2>/dev/null | tail -n +$(($2 * per + 1)) | xargs -r rm -f --
+  # Checksums whose copy was pruned.
+  for sum in "$DIR/$1"/vtp-*.age.sha256; do
+    if [ -e "$sum" ] && [ ! -e "${sum%.sha256}" ]; then rm -f -- "$sum"; fi
+  done
 }
 prune daily 7
 prune weekly 4
@@ -55,4 +75,5 @@ if [ -n "$REMOTE" ]; then
   rclone sync "$DIR" "$REMOTE"
 fi
 
+ping ""
 echo "Backup OK: ${files[*]}"
