@@ -182,6 +182,17 @@ de las salidas de hoy, y la cola de lo que hizo sin señal (marcar salida, abord
 efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de lo guardado están en
 [conservación y borrado](../legal/conservacion-y-borrado.md).
 
+## Rendimiento
+
+- `useRefreshOnFocus` no vuelve a descargar una pantalla si se cargó hace menos de 30 s
+  (`REFRESH_MIN_GAP_MS`); la lista de solicitudes de taxi y la del viaje en curso pasan `0` y recargan
+  siempre.
+- Las listas largas (salidas del día, supervisión) dibujan 20 tarjetas y piden «Ver más»
+  (`useShowMore`). No se pasó a `FlatList`: las pantallas son un `ScrollView` con encabezado y varias
+  secciones, y con decenas de salidas por día el costo de reescribirlas supera lo que se gana.
+- Medido el 14 de diciembre de 2026 con `expo export --platform android`: paquete de JavaScript (Hermes)
+  de 3,4 MB, 1394 módulos y 26 recursos. No incluye el tamaño del APK.
+
 ## Compilarlas y probarlas
 
 Expo Go sirve para el trabajo diario, pero no trae todos los módulos nativos. Para el push, el
