@@ -398,3 +398,11 @@ existe no se modifica, así que puedes volver a enviar el archivo corregido.
 ## Programa de invitaciones
 
 En **Dinero → Invitaciones** (`/admin/referrals`, permiso de finanzas) activas o desactivas el programa de referidos. Viene **desactivado**. Mientras esté apagado, la app de pasajeros no muestra el botón, no se aceptan códigos y todas las reservas pagan el cargo por servicio; los créditos ya ganados se conservan (siguen venciendo a los 60 días) y vuelven a servir si lo activas de nuevo. Cada cambio queda en el historial de cambios y en la auditoría. La página muestra códigos creados, invitaciones aceptadas y premiadas, y créditos entregados y usados.
+
+## Página de inicio y menú de la web
+
+En **Sitio web → Página de inicio y menú** (`/admin/site`, solo administradores) decides cómo se ve la web pública. Arriba está el **menú**: Buscar pasajes, Rutas, Destinos, Empresas, Terminales, Taxi y La app. De cada entrada puedes apagarla, cambiar su **orden** (número menor, primero) y escribir otro nombre en español, inglés y portugués; si lo dejas vacío usa el de siempre. Debe quedar al menos una entrada visible.
+
+Abajo están las **secciones de la portada**: portada con título y texto, garantías bajo el buscador, cómo funciona, beneficios y el llamado a transportistas. Cada una se puede apagar, reordenar y reescribir por idioma. En las listas escribe un elemento por línea, y donde hay dos partes usa `Título | texto`. Si apagas la portada, el buscador queda arriba de todos modos. Los cambios aparecen en la web en unos minutos y quedan en el **Historial de cambios**.
+
+Las páginas Rutas, Destinos, Empresas y Terminales se arman solas con los datos de la plataforma: solo salen empresas aprobadas y rutas activas.

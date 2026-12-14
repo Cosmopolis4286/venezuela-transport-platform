@@ -189,6 +189,8 @@ export const PLATFORM_PERMISSIONS = [
   'accounts.block',
   /** Allow or block each payment method for the platform and for each organization (ADR-103). */
   'payment-methods.manage',
+  /** Edit the public landing page, its modules and the header menu (ADR-116). */
+  'site.manage',
 ] as const;
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
 
