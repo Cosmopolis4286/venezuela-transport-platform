@@ -16,6 +16,7 @@ import {
   Card,
   Field,
   Hero,
+  Notice,
   Row,
   Screen,
   Segmented,
@@ -162,7 +163,7 @@ function MovePanel({
   if (!targets.length) return <Body muted>No hay otra salida de esta ruta ese día.</Body>;
   return (
     <>
-      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      <Notice message={message} />
       <Segmented
         label="Pasar los pasajeros a"
         options={targets.map((d) => ({ value: d.scheduleId, label: localTime(d.departsAt) }))}
@@ -306,7 +307,7 @@ function NoticePanel({
 
   return (
     <>
-      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      <Notice message={message} />
       <Field
         label={`Por qué ${departure.route.name} no sale`}
         value={reason}
