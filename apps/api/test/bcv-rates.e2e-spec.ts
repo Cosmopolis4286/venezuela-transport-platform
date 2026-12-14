@@ -118,6 +118,16 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
       bcv.next = { date: inDays(10), ...rate };
       expect((await service.sync()).errors[0]).toMatch(/too far ahead/);
 
+      // A rate far from the previous official one is refused as a probable mistake (ADR-099).
+      bcv.next = { date: inDays(1), unitsPerUsd: '73.000000' };
+      dolarApi.next = { date: inDays(1), unitsPerUsd: '73.000000' };
+      result = await service.sync();
+      expect(result).toMatchObject({ ok: false, rate: null });
+      expect(result.errors[0]).toMatch(/100 % away from the previous 36.500000/);
+      expect(await service.list(5)).not.toContainEqual(
+        expect.objectContaining({ unitsPerUsd: '73.000000' }),
+      );
+
       // A rate nobody has fetched for longer than the job's period is stale (ADR-097).
       expect(await service.isStale()).toBe(false);
       expect(await service.isStale(new Date(Date.now() + 8 * 3_600_000))).toBe(true);

@@ -60,7 +60,7 @@ async function runBcvSync(replaceManual: boolean): Promise<FormState> {
     if (!result.ok) {
       // Why each source failed is what tells a changed page from a network problem.
       return {
-        error: `Ni la página del BCV ni DolarApi dieron la tasa (${result.errors.join('; ')}). Intenta más tarde o escribe la tasa a mano.`,
+        error: `Ni la página del BCV ni DolarApi dieron la tasa (${result.errors.join('; ')}). Intenta más tarde o escribe la tasa a mano. Si dice que la tasa se aleja mucho de la anterior y es correcta, pulsa «Reemplazar la escrita a mano».`,
       };
     }
     const kept = result.keptManual;
