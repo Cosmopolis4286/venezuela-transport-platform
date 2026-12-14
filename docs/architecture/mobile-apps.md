@@ -197,8 +197,8 @@ efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de 
 
 Cada reserva que no está apartada ofrece «Repetir este viaje»: pone las paradas en la búsqueda, la fecha
 de hoy y abre las salidas (`/results`); no copia pasajeros ni asientos. Las apartadas muestran el tiempo
-que queda para pagar. No hay aviso local antes de que venza: pediría un permiso más y el aviso del pago
-pendiente ya llega por la plataforma.
+que queda para pagar. No hay aviso local antes de que venza: pediría un permiso más
+de notificaciones; queda como mejora posible.
 
 ## Compilarlas y probarlas
 
