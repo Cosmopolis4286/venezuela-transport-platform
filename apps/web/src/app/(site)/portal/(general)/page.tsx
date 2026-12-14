@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { ORGANIZATION_STATUS_LABELS, formatDate, statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
-import { respondToInvitation } from './actions';
+import { respondToInvitation } from '../actions';
 
 export default function PortalHomePage() {
   return (

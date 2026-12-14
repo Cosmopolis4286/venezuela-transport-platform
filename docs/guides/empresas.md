@@ -188,4 +188,4 @@ la administración de VTP.
 ## Vincular tu línea con un terminal
 
 Para que un terminal pueda leer los QR de tu personal y tus vehículos, tu línea debe estar vinculada a él: el dueño
-de la línea pide el vínculo al terminal y el terminal lo acepta (pestaña **Terminales** del portal). Cualquiera de las dos partes puede terminarlo y la lectura se cierra de inmediato. La otra organización recibe un aviso (app y correo) con cada cambio.
+de la línea pide el vínculo al terminal y el terminal lo acepta (sección **Terminales** de la barra lateral del portal). Cualquiera de las dos partes puede terminarlo y la lectura se cierra de inmediato. La otra organización recibe un aviso (app y correo) con cada cambio.

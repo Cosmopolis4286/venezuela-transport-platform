@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { getCurrentUser } from '@/lib/server/session';
-import { deleteAccount } from '../actions';
+import { deleteAccount } from '../../actions';
 
 export default function AccountPage() {
   return (

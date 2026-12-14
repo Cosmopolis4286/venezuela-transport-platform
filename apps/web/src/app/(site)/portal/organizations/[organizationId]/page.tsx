@@ -21,7 +21,9 @@ import {
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { PageHeader } from '@/components/layout/page-header';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
+import { OrgDashboard, dashboardDate } from '@/components/portal/org-dashboard';
 import { DriverPhotoQueue } from '@/components/portal/driver-photo-queue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,30 +66,31 @@ async function Organization({
   const { organizationId } = await params;
   // A page the member's role cannot open sends them back here (organization-access.ts).
   const denied = (await searchParams).denied === '1';
-  const { organization, role, permissions } = await requireOrganizationPermission(organizationId);
+  const membership = await requireOrganizationPermission(organizationId);
+  const { organization, role, permissions } = membership;
   const canViewMembers = permissions.includes('members.view');
   const canManage = permissions.includes('members.manage');
   const teamCount = canViewMembers
     ? (await apiFetch<OrganizationMember[]>(`/organizations/${organizationId}/members`)).length
     : null;
 
+  const name = organization.tradeName ?? organization.legalName;
   return (
     <>
       <div className="flex flex-col gap-2">
-        <Link href="/portal" className="text-sm text-muted-foreground hover:underline">
-          ← Mis organizaciones
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">
-            {organization.tradeName ?? organization.legalName}
-          </h1>
-          <Badge variant={statusVariant(organization.status)}>
-            {ORGANIZATION_STATUS_LABELS[organization.status]}
-          </Badge>
-          {organization.operatedByPlatform ? (
-            <Badge variant="outline">Línea de independientes · operada por VTP</Badge>
-          ) : null}
-        </div>
+        <PageHeader
+          title={runsRoutes(organization.type) ? 'Panel de transporte' : name}
+          subtitle={`${name} · ${dashboardDate()}`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={statusVariant(organization.status)}>
+              {ORGANIZATION_STATUS_LABELS[organization.status]}
+            </Badge>
+            {organization.operatedByPlatform ? (
+              <Badge variant="outline">Línea de independientes · operada por VTP</Badge>
+            ) : null}
+          </div>
+        </PageHeader>
         <p className="text-sm text-muted-foreground">
           {ORGANIZATION_TYPE_LABELS[organization.type]} · {organization.legalName} · RIF{' '}
           {organization.rif}
@@ -108,143 +111,22 @@ async function Organization({
         ) : null}
       </div>
 
-      <PortalStats>
-        <PortalStat label="Estado" value={ORGANIZATION_STATUS_LABELS[organization.status]} />
-        <PortalStat label="Tu rol" value={ORGANIZATION_ROLE_LABELS[role]} />
-        <PortalStat label="Tipo" value={ORGANIZATION_TYPE_LABELS[organization.type]} />
-        {teamCount !== null ? (
-          <PortalStat label="Equipo" value={teamCount} note="personas" />
-        ) : null}
-      </PortalStats>
+      {runsRoutes(organization.type) &&
+      (permissions.includes('bookings.view') || permissions.includes('reports.view')) ? (
+        <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+          <OrgDashboard membership={membership} />
+        </Suspense>
+      ) : (
+        <PortalStats>
+          <PortalStat label="Estado" value={ORGANIZATION_STATUS_LABELS[organization.status]} />
+          <PortalStat label="Tu rol" value={ORGANIZATION_ROLE_LABELS[role]} />
+          <PortalStat label="Tipo" value={ORGANIZATION_TYPE_LABELS[organization.type]} />
+          {teamCount !== null ? (
+            <PortalStat label="Equipo" value={teamCount} note="personas" />
+          ) : null}
+        </PortalStats>
+      )}
 
-      {runsRoutes(organization.type) && permissions.includes('bookings.view') ? (
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle>Viajes y pasajeros</CardTitle>
-                <CardDescription>
-                  Reservas de cada salida y lista de pasajeros para abordar.
-                </CardDescription>
-              </div>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/portal/organizations/${organization.id}/trips`}>Ver viajes</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-      {runsRoutes(organization.type) && permissions.includes('bookings.view') ? (
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle>Problemas reportados</CardTitle>
-                <CardDescription>
-                  Lo que los pasajeros cuentan de sus viajes (cobros de más, rutas incompletas…) y
-                  tu respuesta.
-                </CardDescription>
-              </div>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/portal/organizations/${organization.id}/problems`}>
-                  Ver problemas
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-      {organization.type === 'taxi_line' || organization.type === 'moto_line' ? (
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle>
-                  {organization.type === 'taxi_line' ? 'Taxis' : 'Mototaxis bajo demanda'}
-                </CardTitle>
-                <CardDescription>
-                  {organization.type === 'taxi_line'
-                    ? 'Terminales donde opera la línea, tarifas por tramo y solicitudes de los pasajeros.'
-                    : 'Tarifas por tramo y solicitudes de los pasajeros.'}
-                </CardDescription>
-              </div>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/portal/organizations/${organization.id}/taxi`}>Abrir taxis</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-      {runsRoutes(organization.type) && permissions.includes('reports.view') ? (
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle>Reportes</CardTitle>
-                <CardDescription>
-                  Ventas por ruta y por día, y ocupación de cada salida; se descargan en CSV.
-                </CardDescription>
-              </div>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/portal/organizations/${organization.id}/reports`}>Ver reportes</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-      {runsRoutes(organization.type) && permissions.includes('finance.view') ? (
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle>Cobros</CardTitle>
-                <CardDescription>
-                  Quién recibe los pagos de tus pasajeros; si los recibe tu empresa, tus cuentas,
-                  los pagos por verificar y los reembolsos.
-                </CardDescription>
-              </div>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/portal/organizations/${organization.id}/payments`}>Ver cobros</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-      {runsRoutes(organization.type) && permissions.includes('finance.view') ? (
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle>Liquidaciones</CardTitle>
-                <CardDescription>
-                  Lo que la plataforma le debe a la empresa por los boletos vendidos, y los pagos
-                  recibidos.
-                </CardDescription>
-              </div>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/portal/organizations/${organization.id}/settlement`}>Ver saldo</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-      {runsRoutes(organization.type) && permissions.includes('operations.dispatch') ? (
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle>Despacho</CardTitle>
-                <CardDescription>Vehículo y conductor de cada salida del día.</CardDescription>
-              </div>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/portal/organizations/${organization.id}/dispatch`}>
-                  Abrir despacho
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
       {runsRoutes(organization.type) ? (
         <Routes
           organizationId={organization.id}
@@ -348,7 +230,7 @@ async function Routes({
 }) {
   const routes = await apiFetch<RouteSummary[]>(`/organizations/${organizationId}/routes`);
   return (
-    <Card>
+    <Card id="rutas">
       <CardContent className="flex flex-col gap-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col gap-1">

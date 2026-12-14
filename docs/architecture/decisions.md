@@ -2300,3 +2300,13 @@ web ni en el registro). Una cuenta nueva puede crearse para cada exención del l
 reserva pagada. Los términos de uso deben mencionar el programa antes de abrirlo al público.
 
 **Interruptor.** El programa viene apagado (`platform_settings.referrals_enabled = false`). Un administrador con `finance.manage` lo enciende en `/admin/referrals` (`PUT /admin/referrals`, con auditoría `referrals.enabled/disabled` e historial `referral_program`). Apagado: `GET /me/referrals` devuelve `enabled:false` sin crear códigos, `apply` responde 409 `REFERRALS_DISABLED`, las reservas no reservan ni descuentan créditos y los pagos no premian. Los créditos existentes se conservan y vencen por su fecha.
+
+## ADR-115 — Portal de operadores: panel por organización al estilo VenRuta Pro
+
+**Estado:** aceptada.
+
+**Contexto.** El portal tenía una sola barra lateral («Mis organizaciones», «Mi cuenta») y, dentro de una organización, pestañas y una pila de tarjetas con enlaces. VenRuta Pro tiene la barra lateral de cada empresa y un panel con cifras, salidas, acciones y alertas.
+
+**Decisión.** El portal se divide en dos marcos: `(general)` (lista de organizaciones, cuenta, nueva organización) y el de cada organización (`organizations/[organizationId]/layout.tsx`), cuya barra lateral muestra solo las secciones que el rol permite, con su tarjeta de organización y el botón de cerrar sesión. El Resumen de las líneas con rutas es el «Panel de transporte» (`OrgDashboard`): usa los datos que ya existen (viajes de hoy y reporte de ventas de 7 días) y cada bloque se oculta si al rol le falta el permiso. Las tarjetas de enlaces del Resumen y las pestañas se eliminan: la barra lateral las reemplaza.
+
+**Consecuencias.** Ninguna ruta de URL ni API cambia. Las páginas de la lista y de la cuenta se movieron al grupo `(general)`. El gráfico de la semana es CSS puro, sin librerías.
