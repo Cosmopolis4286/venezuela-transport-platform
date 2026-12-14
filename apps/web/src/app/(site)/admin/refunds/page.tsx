@@ -1,4 +1,5 @@
 import type { RefundDuePayment } from '@vtp/shared-types';
+import { PageTitle } from '@/components/layout/page-header';
 import { RefundDueList } from '@/components/portal/payment-queues';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
@@ -11,7 +12,7 @@ export default async function AdminRefundsPage() {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Reembolsos</h1>
+        <PageTitle>Reembolsos</PageTitle>
         <p className="text-sm text-muted-foreground">
           Dinero que llegó y no pudo confirmar una reserva: llegó tarde, de menos, en otra moneda o
           para un pago anulado. Devuélvelo por el mismo medio y registra la referencia.

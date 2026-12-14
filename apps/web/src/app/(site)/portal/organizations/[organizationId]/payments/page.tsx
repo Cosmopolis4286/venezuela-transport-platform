@@ -9,6 +9,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { PaymentMethodRules } from '@/components/portal/method-rules';
 import {
   PaymentAccountsEditor,
@@ -67,7 +68,7 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Cobros</h1>
+        <PageTitle>Cobros</PageTitle>
         <p className="text-sm text-muted-foreground">
           {collects
             ? `Tu empresa recibe los pagos de los pasajeros en sus propias cuentas. Verifica cada pago informado (los puestos esperan hasta ${PAYMENT_REVIEW_HOLD_HOURS} horas), devuelve los reembolsos y págale a la plataforma su comisión (ver Liquidaciones).`

@@ -6,6 +6,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -54,7 +55,7 @@ async function Problems({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Problemas reportados</h1>
+        <PageTitle>Problemas reportados</PageTitle>
         <p className="text-sm text-muted-foreground">
           Lo que los pasajeros cuentan de sus viajes: cobros de más, rutas incompletas, salidas que
           no ocurrieron. Tu respuesta la ven en su reserva. VTP cuenta cuántos tiene cada empresa.

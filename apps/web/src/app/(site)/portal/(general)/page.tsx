@@ -6,6 +6,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,7 @@ export default function PortalHomePage() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">Mis organizaciones</h1>
+        <PageTitle>Mis organizaciones</PageTitle>
         <Button asChild>
           <Link href="/portal/organizations/new">Registrar organización</Link>
         </Button>

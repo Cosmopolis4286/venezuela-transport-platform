@@ -4,6 +4,7 @@ import {
   type TerminalLink,
 } from '@vtp/shared-types';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Select } from '@/components/ui/input';
@@ -87,7 +88,7 @@ async function Links({ params }: { params: Promise<{ organizationId: string }> }
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Terminales vinculados</h1>
+        <PageTitle>Terminales vinculados</PageTitle>
         <p className="text-sm text-muted-foreground">
           {isTerminal
             ? 'Las líneas vinculadas a tu terminal te dejan leer los QR de su personal y de sus vehículos. Acepta solo a las líneas que operan aquí; puedes terminar un vínculo cuando quieras.'

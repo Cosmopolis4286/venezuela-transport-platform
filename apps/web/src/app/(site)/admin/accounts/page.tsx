@@ -9,6 +9,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,7 @@ async function Accounts({
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Cuentas</h1>
+        <PageTitle>Cuentas</PageTitle>
         <p className="text-sm text-muted-foreground">
           Para apartar a quien abusa del servicio (pedidos falsos, insultos). Busca por correo,
           teléfono, nombre o id: un pasajero sin cuenta se encuentra por el teléfono que escribió en

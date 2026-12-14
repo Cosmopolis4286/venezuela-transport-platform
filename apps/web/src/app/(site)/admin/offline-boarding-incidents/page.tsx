@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { OfflineBoardingIncident } from '@vtp/shared-types';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -27,7 +28,7 @@ async function Incidents() {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight">Incidencias de embarque offline</h1>
+        <PageTitle>Incidencias de embarque offline</PageTitle>
         <p className="text-sm text-muted-foreground">
           Registros rechazados porque el viaje fue reasignado mientras el conductor anterior estaba
           sin conexión. Revisar una incidencia no modifica el estado del boleto ni registra el

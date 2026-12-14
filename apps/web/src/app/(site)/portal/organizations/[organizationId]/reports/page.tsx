@@ -6,6 +6,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { periodFromQuery } from '@/lib/period';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -63,7 +64,7 @@ async function Reports({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Reportes</h1>
+        <PageTitle>Reportes</PageTitle>
         <p className="text-sm text-muted-foreground">
           Días de Venezuela, ambos incluidos (hasta un año). Las ventas cuentan el día en que se
           pagó o se canceló cada reserva; la ocupación, el día de cada salida.

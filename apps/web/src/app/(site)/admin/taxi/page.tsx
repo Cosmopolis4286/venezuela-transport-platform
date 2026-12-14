@@ -16,6 +16,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
@@ -82,7 +83,7 @@ async function AssistedTaxi() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Taxis y mototaxis por WhatsApp</h1>
+        <PageTitle>Taxis y mototaxis por WhatsApp</PageTitle>
         <p className="text-sm text-muted-foreground">
           Para quien escribe al WhatsApp (opción 2 del menú) y no usa la app: copia aquí lo que te
           dijo y los conductores lo ven en su app, igual que un pedido normal. Luego mándale el

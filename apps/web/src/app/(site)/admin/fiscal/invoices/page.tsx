@@ -11,6 +11,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -60,7 +61,7 @@ async function Invoices({
         <Link href="/admin/fiscal" className="text-sm text-muted-foreground hover:underline">
           ← Facturación
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Facturas y notas de crédito</h1>
+        <PageTitle>Facturas y notas de crédito</PageTitle>
         <p className="text-sm text-muted-foreground">
           Para emitir un borrador: créalo en el portal del SENIAT con estos datos y anota aquí el
           número de factura, el número de control y la fecha. Una nota de crédito se emite después

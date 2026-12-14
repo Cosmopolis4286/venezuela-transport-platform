@@ -7,6 +7,7 @@ import {
   type Stop,
 } from '@vtp/shared-types';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
@@ -54,7 +55,7 @@ export default async function OfficialFaresPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Revisiones pendientes
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Tarifas oficiales</h1>
+        <PageTitle>Tarifas oficiales</PageTitle>
         <p className="text-sm text-muted-foreground">
           La tarifa que fija la alcaldía para cada tramo, en dólares y por tipo de vehículo. Sirve
           en los dos sentidos. El pasajero la ve junto al precio de cada línea y se marca a la que

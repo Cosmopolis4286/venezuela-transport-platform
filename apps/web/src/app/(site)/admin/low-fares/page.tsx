@@ -1,6 +1,7 @@
 import { LOW_FARE_LIMITS, type LowFareRide, type LowFareSettings } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -27,7 +28,7 @@ export default async function LowFaresPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Tarifas bajas</h1>
+        <PageTitle>Tarifas bajas</PageTitle>
         <p className="text-sm text-muted-foreground">
           Viajes de terminal terminados en los últimos {settings.windowDays} días con un precio
           menor al {settings.ratioPercent} % de lo que suele costar en ese terminal y moneda (se

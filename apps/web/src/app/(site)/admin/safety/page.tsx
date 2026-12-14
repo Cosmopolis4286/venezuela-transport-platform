@@ -7,6 +7,7 @@ import {
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
@@ -35,7 +36,7 @@ async function Safety() {
   return (
     <>
       <AutoRefresh seconds={20} />
-      <h1 className="text-2xl font-bold tracking-tight">Emergencias</h1>
+      <PageTitle>Emergencias</PageTitle>
       <p className="text-sm text-muted-foreground">
         Alertas del botón de Emergencia de pasajeros y conductores. Llama primero a quien la envió;
         si hay riesgo, al {EMERGENCY_PHONE} con la placa y la ubicación. Al terminar, escribe qué

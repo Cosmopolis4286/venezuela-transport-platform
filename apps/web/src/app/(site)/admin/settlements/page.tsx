@@ -14,6 +14,7 @@ import {
   type SettlementPolicy,
 } from '@vtp/shared-types';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { describeRefundTiers, RefundTierFields } from '@/components/portal/refund-policy';
 import { Input } from '@/components/ui/input';
@@ -47,7 +48,7 @@ export default async function AdminSettlementsPage() {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Liquidaciones</h1>
+        <PageTitle>Liquidaciones</PageTitle>
         <p className="text-sm text-muted-foreground">
           Lo que la plataforma le debe a cada empresa por los boletos pagados (la tarifa completa;
           el cargo por servicio que paga el pasajero es de la plataforma). Abre una empresa para

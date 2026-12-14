@@ -1,6 +1,7 @@
 import { type RcvGap } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { formatDate } from '@/lib/labels';
@@ -28,7 +29,7 @@ export default async function RcvGapsPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Pólizas RCV</h1>
+        <PageTitle>Pólizas RCV</PageTitle>
         <p className="text-sm text-muted-foreground">
           Vehículos activos de líneas de taxi y moto que no pueden tomar viajes porque su póliza de
           responsabilidad civil no está registrada o venció. La línea la carga en Vehículos →

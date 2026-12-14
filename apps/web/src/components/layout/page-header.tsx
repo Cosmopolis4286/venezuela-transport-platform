@@ -18,3 +18,12 @@ export function PageHeader({
     </header>
   );
 }
+
+/** The navy title band of any panel page (every role), for pages whose subtitle sits below it. */
+export function PageTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h1 className="rounded-xl bg-navy px-5 py-4 text-2xl font-semibold tracking-tight text-white">
+      {children}
+    </h1>
+  );
+}
