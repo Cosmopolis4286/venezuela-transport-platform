@@ -1488,6 +1488,76 @@ function suggest(name) {
   return keys.filter((key) => close(key, name.toLowerCase())).slice(0, 3);
 }
 
+/**
+ * Options that keep a server running until Ctrl+C. From the menu each one opens in its own
+ * window, so the menu stays free for the next choice (`VTP_MENU_INLINE=1` runs them in place).
+ */
+const OWN_WINDOW = new Set([
+  'start',
+  'dev',
+  'phone',
+  'all',
+  'passenger',
+  'transport',
+  'passenger-tunnel',
+  'transport-tunnel',
+  'monitor',
+]);
+const SCRIPT = fileURLToPath(import.meta.url);
+
+/** Opens `node menu.mjs <key> [extra]` in a new terminal window. False when none could be opened. */
+function openWindow(option, extra) {
+  const [key, label] = option;
+  const title = `VTP - ${label.replace(/\s*\(.*$/, '')}`
+    .normalize('NFD')
+    .replace(/[^\x20-\x7e]/g, '')
+    .replace(/["&|<>^%]/g, '');
+  const args = [key, ...(extra ? extra.split(/\s+/) : [])];
+  const env = { ...process.env, VTP_MENU_INLINE: '1' };
+  try {
+    if (WINDOWS) {
+      // `start` gives the child its own console; `cmd /k` keeps it readable if the option fails.
+      const line = `start "${title}" cmd /k ""${process.execPath}" "${SCRIPT}" ${args.join(' ')}"`;
+      spawn('cmd.exe', ['/d', '/c', line], {
+        cwd: ROOT,
+        env,
+        detached: true,
+        stdio: 'ignore',
+        windowsVerbatimArguments: true,
+      }).unref();
+      return true;
+    }
+    const command = `cd '${ROOT}' && '${process.execPath}' '${SCRIPT}' ${args.join(' ')}; echo; read -r -p 'Presiona Enter para cerrar...' _`;
+    if (process.platform === 'darwin') {
+      const script = `tell application "Terminal" to do script "${command.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+      spawn('osascript', ['-e', script, '-e', 'tell application "Terminal" to activate'], {
+        stdio: 'ignore',
+        detached: true,
+      }).unref();
+      return true;
+    }
+    const terminals = [
+      ['x-terminal-emulator', ['-T', title, '-e']],
+      ['gnome-terminal', ['--title', title, '--']],
+      ['konsole', ['--new-tab', '-e']],
+      ['xfce4-terminal', ['-T', title, '-x']],
+      ['xterm', ['-T', title, '-e']],
+    ];
+    for (const [exe, prefix] of terminals) {
+      if (spawnSync('sh', ['-c', `command -v ${exe}`], { stdio: 'ignore' }).status !== 0) continue;
+      spawn(exe, [...prefix, 'bash', '-c', command], {
+        env,
+        detached: true,
+        stdio: 'ignore',
+      }).unref();
+      return true;
+    }
+  } catch {
+    // Falls through to running in this window.
+  }
+  return false;
+}
+
 async function runOption(name, extra) {
   const option = ACTIONS.find(([key]) => key === name);
   if (!option) {
@@ -1576,7 +1646,16 @@ async function menu() {
         continue;
       }
     }
-    await runOption(option[0], rest.join(' ') || undefined);
+    const optionExtra = rest.join(' ') || undefined;
+    if (OWN_WINDOW.has(option[0]) && !process.env.VTP_MENU_INLINE) {
+      if (openWindow(option, optionExtra)) {
+        ok(`«${option[1]}» se abre en una ventana nueva. Ciérrala (o Ctrl+C) para detenerla.`);
+        await sleep(800);
+        continue;
+      }
+      warn('No pude abrir otra ventana; lo ejecuto aquí.');
+    }
+    await runOption(option[0], optionExtra);
   }
   releaseInput();
 }

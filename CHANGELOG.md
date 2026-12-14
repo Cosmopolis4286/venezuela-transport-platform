@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Menú local: cada servidor en su ventana y Expo Go de verdad.** Las opciones que dejan algo corriendo (API y web, las apps en el teléfono, túnel, todo junto, empezar, monitor) se abren en una ventana nueva (Windows, macOS o Linux con terminal gráfica) y el menú queda libre; `VTP_MENU_INLINE=1` las ejecuta en el mismo lugar. Las apps móviles ya no salían en Expo Go ni se podía escanear el QR porque, con `expo-dev-client` instalado, `expo start` apunta al cliente de desarrollo y no a Expo Go: ahora `dev`, `tunnel`, `android` e `ios` usan `--go`, y `dev:client` queda para el cliente de desarrollo.
+
 - **Pantallas del viaje y de taxi de la app de transportistas con el diseño de VenRuta** (ADR-115): el viaje del conductor muestra la tarjeta con línea de tiempo, y las solicitudes y viajes de taxi o moto unen origen y destino con la línea de puntos. En el portal de administración, las cifras de Métricas y Pagos llevan icono.
 
 - **Menú y portada de la web gestionables desde la administración** (ADR-116): el menú público ahora trae Buscar pasajes, Rutas, Destinos, Empresas, Terminales, Taxi y La app (páginas nuevas `/rutas`, `/destinos`, `/empresas`, `/terminales` y `/taxi`, con listas públicas `GET /catalog/*`), y en `/admin/site` (permiso `site.manage`, solo `admin`) se elige qué entradas y secciones se muestran, su orden y sus textos en español, inglés y portugués (`GET /site`, `GET/PUT /admin/site`, tablas `site_menu_items` y `site_modules`, historial de cambios `site_content`).

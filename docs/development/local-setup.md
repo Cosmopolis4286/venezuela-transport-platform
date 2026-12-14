@@ -12,6 +12,10 @@ Solo hace falta haber clonado el repositorio. En **Windows**, doble clic en `men
 node infrastructure/scripts/menu.mjs
 ```
 
+Las opciones que dejan un servidor corriendo (API y web, apps en el teléfono, túnel, todo junto)
+se abren en **una ventana nueva**, así el menú queda libre para elegir otra; cierra esa ventana (o
+Ctrl+C) para detenerla. `VTP_MENU_INLINE=1` las ejecuta en la misma ventana.
+
 El menú instala lo que falte:
 
 - **Node 24**: si no tienes Node, el lanzador lo instala (winget, Homebrew o fnm). Si usas **fnm**,
