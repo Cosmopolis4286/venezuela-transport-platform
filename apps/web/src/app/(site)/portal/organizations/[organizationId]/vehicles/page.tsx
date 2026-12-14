@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { RowTile } from '@/components/portal/list-bits';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
@@ -111,7 +112,7 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
               {vehicles.map((vehicle) => (
                 <li key={vehicle.id} className="flex flex-col gap-3 py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium tabular-nums">{vehicle.plate}</span>
+                    <RowTile className="h-9 text-sm">{vehicle.plate}</RowTile>
                     <Badge variant="outline">{TRANSPORT_MODE_LABELS[vehicle.mode]}</Badge>
                     {vehicle.owner ? (
                       <span className="text-sm text-muted-foreground">
