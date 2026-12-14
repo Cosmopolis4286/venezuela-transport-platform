@@ -1,5 +1,6 @@
 import {
   ApiError,
+  AuthImage,
   Badge,
   Banner,
   Body,
@@ -16,6 +17,8 @@ import {
   userMessage,
 } from '@vtp/mobile-core';
 import {
+  INSPECTION_MAX_PHOTOS,
+  INSPECTION_PHOTO_WINDOW_MINUTES,
   INSPECTION_ITEMS,
   INSPECTION_ITEM_LABELS,
   INSPECTION_OUTCOME_LABELS,
@@ -24,10 +27,12 @@ import {
   VEHICLE_DOCUMENT_LABELS,
   type InspectionItem,
   type InspectionOutcome,
+  type VehicleInspection,
   type StaffCredentialVerification,
   type VehicleVerification,
 } from '@vtp/shared-types';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -134,7 +139,9 @@ export default function ScannerScreen() {
           ) : null}
           {tickets.result ? <ResultCard result={tickets.result} /> : null}
           {outcome?.kind === 'staff' ? <StaffResult data={outcome.data} /> : null}
-          {outcome?.kind === 'vehicle' ? <VehicleResult data={outcome.data} /> : null}
+          {outcome?.kind === 'vehicle' ? (
+            <VehicleResult data={outcome.data} organizationId={organizationId} />
+          ) : null}
           {outcome?.kind === 'vehicle' && allowed.has('vehicles.inspect') ? (
             <InspectionForm organizationId={organizationId} qr={outcome.qr} />
           ) : null}
@@ -204,7 +211,13 @@ function StaffResult({ data }: { data: StaffCredentialVerification }) {
   );
 }
 
-function VehicleResult({ data }: { data: VehicleVerification }) {
+function VehicleResult({
+  data,
+  organizationId,
+}: {
+  data: VehicleVerification;
+  organizationId: string;
+}) {
   const verdict = vehicleVerdict(data.result);
   return (
     <>
@@ -238,6 +251,18 @@ function VehicleResult({ data }: { data: VehicleVerification }) {
       ) : (
         <Body muted>Sin inspecciones registradas.</Body>
       )}
+      {data.lastInspection?.photoIds.length ? (
+        <Row>
+          {data.lastInspection.photoIds.map((photoId, i) => (
+            <AuthImage
+              key={photoId}
+              path={`/organizations/${organizationId}/credentials/vehicles/inspections/${data.lastInspection!.id}/photos/${photoId}`}
+              size={72}
+              accessibilityLabel={`Foto ${i + 1} de la última inspección`}
+            />
+          ))}
+        </Row>
+      ) : null}
       <Subheading>Asignado ahora</Subheading>
       {data.assignments.length ? (
         data.assignments.map((a, i) => (
@@ -261,6 +286,9 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
   const [outcome, setOutcome] = useState<InspectionOutcome>('passed');
   const [problems, setProblems] = useState<InspectionItem[]>([]);
   const [notes, setNotes] = useState('');
+  // Photos taken but not sent yet: they go right after the record (ADR-103).
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [inspectionId, setInspectionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -268,15 +296,63 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
   const toggle = (item: InspectionItem) =>
     setProblems((now) => (now.includes(item) ? now.filter((i) => i !== item) : [...now, item]));
 
+  const take = async () => {
+    setError(null);
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      setError('Sin permiso para usar la cámara. Actívalo en los ajustes del teléfono.');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 0.5 });
+    const asset = result.canceled ? null : result.assets[0];
+    if (asset) setPhotos((now) => [...now, asset.uri].slice(0, INSPECTION_MAX_PHOTOS));
+  };
+
+  /** Sends the photos still waiting; the ones that fail stay for another try. */
+  const sendPhotos = async (id: string, uris: string[]) => {
+    const failed: string[] = [];
+    for (const uri of uris) {
+      try {
+        const form = new FormData();
+        // React Native's FormData uploads a local file from { uri, name, type }; the API checks
+        // the real type from the content.
+        form.append('file', { uri, name: 'foto.jpg', type: 'image/jpeg' } as unknown as Blob);
+        await api.request(
+          `/organizations/${organizationId}/credentials/vehicles/inspections/${id}/photos`,
+          { method: 'POST', form },
+        );
+      } catch {
+        failed.push(uri);
+      }
+    }
+    setPhotos(failed);
+    return failed.length;
+  };
+
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
-      await api.request(`/organizations/${organizationId}/credentials/vehicles/inspections`, {
-        method: 'POST',
-        body: { qr, outcome, problems: outcome === 'passed' ? [] : problems, notes },
-      });
-      setSaved(true);
+      let id = inspectionId;
+      if (!id) {
+        const created = await api.request<VehicleInspection>(
+          `/organizations/${organizationId}/credentials/vehicles/inspections`,
+          {
+            method: 'POST',
+            body: { qr, outcome, problems: outcome === 'passed' ? [] : problems, notes },
+          },
+        );
+        id = created.id;
+        setInspectionId(id);
+      }
+      const left = await sendPhotos(id, photos);
+      if (left > 0) {
+        setError(
+          `La inspección quedó registrada, pero ${left} foto(s) no se enviaron. Pulsa «Reintentar fotos» (tienes ${INSPECTION_PHOTO_WINDOW_MINUTES} minutos).`,
+        );
+      } else {
+        setSaved(true);
+      }
     } catch (e) {
       setError(userMessage(e));
     } finally {
@@ -288,34 +364,63 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
   return (
     <Card>
       <Subheading>Registrar inspección</Subheading>
-      <Row>
-        {INSPECTION_OUTCOMES.map((o) => (
-          <Button
-            key={o}
-            title={INSPECTION_OUTCOME_LABELS[o]}
-            variant={outcome === o ? 'primary' : 'secondary'}
-            onPress={() => setOutcome(o)}
-          />
-        ))}
-      </Row>
-      {outcome !== 'passed' ? (
+      {inspectionId ? (
+        <Banner tone="info">Inspección registrada. Falta enviar las fotos.</Banner>
+      ) : (
         <>
-          <Body muted>¿Qué encontraste?</Body>
           <Row>
-            {INSPECTION_ITEMS.map((item) => (
+            {INSPECTION_OUTCOMES.map((o) => (
               <Button
-                key={item}
-                title={INSPECTION_ITEM_LABELS[item]}
-                variant={problems.includes(item) ? 'primary' : 'secondary'}
-                onPress={() => toggle(item)}
+                key={o}
+                title={INSPECTION_OUTCOME_LABELS[o]}
+                variant={outcome === o ? 'primary' : 'secondary'}
+                onPress={() => setOutcome(o)}
               />
             ))}
           </Row>
+          {outcome !== 'passed' ? (
+            <>
+              <Body muted>¿Qué encontraste?</Body>
+              <Row>
+                {INSPECTION_ITEMS.map((item) => (
+                  <Button
+                    key={item}
+                    title={INSPECTION_ITEM_LABELS[item]}
+                    variant={problems.includes(item) ? 'primary' : 'secondary'}
+                    onPress={() => toggle(item)}
+                  />
+                ))}
+              </Row>
+            </>
+          ) : null}
+          <Field label="Nota (opcional)" value={notes} onChangeText={setNotes} maxLength={500} />
+          <Body muted>
+            Fotos (opcional, hasta {INSPECTION_MAX_PHOTOS}): {photos.length} tomada(s).
+          </Body>
+          <Row>
+            <Button
+              title="Tomar foto"
+              variant="secondary"
+              disabled={photos.length >= INSPECTION_MAX_PHOTOS || busy}
+              onPress={() => void take()}
+            />
+            {photos.length ? (
+              <Button
+                title="Quitar la última"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => setPhotos((now) => now.slice(0, -1))}
+              />
+            ) : null}
+          </Row>
         </>
-      ) : null}
-      <Field label="Nota (opcional)" value={notes} onChangeText={setNotes} maxLength={500} />
+      )}
       {error ? <Banner tone="error">{error}</Banner> : null}
-      <Button title="Guardar inspección" loading={busy} onPress={() => void save()} />
+      <Button
+        title={inspectionId ? 'Reintentar fotos' : 'Guardar inspección'}
+        loading={busy}
+        onPress={() => void save()}
+      />
     </Card>
   );
 }

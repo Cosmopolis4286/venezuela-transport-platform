@@ -8,15 +8,20 @@ import type {
   VehicleQr,
   VehicleVerification,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
+import { RetentionService } from '../src/modules/retention/retention.service.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
+const PNG = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  Buffer.from('inspection'),
+]);
 
 /** Vehicle QR stickers (ADR-088): state only, never permission. */
 describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
@@ -266,10 +271,76 @@ describe.runIf(expectDatabase)('Vehicle QR (e2e)', () => {
       .get(`${org}/credentials/vehicles/${vehicle.id}/inspections`)
       .set('Authorization', dispatcher.auth)
       .expect(403);
+
+    // --- Photos (ADR-103): the same inspector, in the minutes after, a few, by content.
+    const photoUrl = `${org}/credentials/vehicles/inspections/${found.id}/photos`;
+    const sendPhoto = (who: { auth: string }, file: Buffer = PNG, name = 'foto.png') =>
+      http().post(photoUrl).set('Authorization', who.auth).attach('file', file, name);
+    await sendPhoto(driver).expect(403);
+    await http().post(photoUrl).set('Authorization', inspector.auth).expect(400);
+    await sendPhoto(inspector, Buffer.from('%PDF-1.4 not a photo'), 'x.png').expect(400);
+    const added = (await sendPhoto(inspector).expect(201)).body as { id: string };
+    await sendPhoto(inspector).expect(201);
+    await sendPhoto(inspector).expect(201);
+    await sendPhoto(inspector).expect(201);
+    const full = await sendPhoto(inspector).expect(409);
+    expect(full.body.error.reason).toBe('INSPECTION_PHOTO_LIMIT');
+    const withPhotos = (
+      await http()
+        .get(`${org}/credentials/vehicles/${vehicle.id}/inspections`)
+        .set('Authorization', driver.auth)
+        .expect(200)
+    ).body as VehicleInspection[];
+    expect(withPhotos[0]!.photoIds).toHaveLength(4);
+    expect(withPhotos[0]!.photoIds[0]).toBe(added.id);
+    expect(withPhotos[1]!.photoIds).toEqual([]);
+    const image = await http()
+      .get(`${photoUrl}/${added.id}`)
+      .set('Authorization', driver.auth)
+      .buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(image.headers['content-type']).toContain('image/png');
+    expect(image.headers['cache-control']).toContain('no-store');
+    expect((image.body as Buffer).equals(PNG)).toBe(true);
+    await http().get(`${photoUrl}/${added.id}`).set('Authorization', dispatcher.auth).expect(403);
+    await http().get(`${photoUrl}/${randomUUID()}`).set('Authorization', driver.auth).expect(404);
+    // Another organization cannot reach it, and nobody else adds photos to this inspection.
+    await http()
+      .get(
+        `/api/v1/organizations/${terminalId}/credentials/vehicles/inspections/${found.id}/photos/${added.id}`,
+      )
+      .set('Authorization', terminal.auth)
+      .expect(404);
     expect((await verify(driver, sticker.qr).expect(200)).body.lastInspection).toMatchObject({
       outcome: 'observations',
       problems: ['tires', 'lights'],
     });
+
+    // After the window the inspection no longer takes photos.
+    await db.execute(
+      sql`update vehicle_inspections set created_at = now() - interval '2 hours' where id = ${found.id}`,
+    );
+    const closed = await sendPhoto(inspector).expect(409);
+    expect(closed.body.error.reason).toBe('INSPECTION_PHOTO_CLOSED');
+    // A year later the photos (files and rows) are purged; the inspection stays.
+    await db.execute(
+      sql`update vehicle_inspection_photos set created_at = now() - interval '400 days' where inspection_id = ${found.id}`,
+    );
+    const swept = await app.get(RetentionService).sweep();
+    expect(swept.inspectionPhotos).toBeGreaterThanOrEqual(4);
+    const after = (
+      await http()
+        .get(`${org}/credentials/vehicles/${vehicle.id}/inspections`)
+        .set('Authorization', driver.auth)
+        .expect(200)
+    ).body as VehicleInspection[];
+    expect(after.find((i) => i.id === found.id)).toMatchObject({ photoIds: [] });
+    await http().get(`${photoUrl}/${added.id}`).set('Authorization', driver.auth).expect(404);
 
     // --- An expired paper, a deactivated vehicle, a replaced sticker.
     await db.execute(
