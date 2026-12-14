@@ -312,6 +312,10 @@ terminados y cancelados o vencidos. Si se venden paquetes de viajes, también: p
 viajes usados (y las tarifas que se les deben a las empresas por ellos), viajes vendidos que
 todavía no se usan (servicio que la plataforma debe) y viajes que vencieron sin usarse.
 
+## Historial de cambios (`/admin/change-history`)
+
+Muestra los últimos 100 cambios de tasas por operador y de la plataforma, cuentas de cobro, tarifas oficiales, tasa del BCV y zonas, con el valor anterior, el nuevo, quién y cuándo. Filtra por tipo con los enlaces de arriba. Solo hay cambios desde que existe el historial (ADR-098).
+
 ## Facturación (`/admin/fiscal`, solo administradores)
 
 La plataforma factura su tarifa por servicio (IVA incluido); el pasaje lo factura cada empresa.

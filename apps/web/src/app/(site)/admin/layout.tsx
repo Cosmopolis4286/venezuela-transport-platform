@@ -43,6 +43,7 @@ const SECTIONS: [href: string, label: string, permission: PlatformPermission][] 
   ['/admin/settlements', 'Liquidaciones', 'finance.manage'],
   ['/admin/refunds', 'Reembolsos', 'finance.manage'],
   ['/admin/fiscal', 'Facturación', 'finance.manage'],
+  ['/admin/change-history', 'Historial de cambios', 'finance.manage'],
   ['/admin/low-fares', 'Tarifas bajas', 'finance.manage'],
   ['/admin/trip-packs', 'Paquetes', 'products.manage'],
   ['/admin/independents', 'Independientes', 'independents.manage'],
