@@ -12,6 +12,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ async function Lookup({
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Buscar reserva</h1>
+        <PageTitle>Buscar reserva</PageTitle>
         <p className="text-sm text-muted-foreground">
           Para atender por WhatsApp o correo: escribe el código que te envió el pasajero
           (VTP-7K3QXA, o solo 7K3QXA). Cada búsqueda queda en la auditoría.

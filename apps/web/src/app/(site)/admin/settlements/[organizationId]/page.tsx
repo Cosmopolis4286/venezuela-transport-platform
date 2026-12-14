@@ -12,6 +12,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { cursorFromQuery } from '@/lib/period';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { PaymentMethodRules } from '@/components/portal/method-rules';
@@ -77,7 +78,7 @@ async function OrganizationSettlementView({
         <Link href="/admin/settlements" className="text-sm text-muted-foreground hover:underline">
           ← Liquidaciones
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">{settlement.organization.name}</h1>
+        <PageTitle>{settlement.organization.name}</PageTitle>
         <p className="text-sm text-muted-foreground">
           {ORGANIZATION_TYPE_LABELS[settlement.organization.type]} · liquidación
         </p>

@@ -7,14 +7,17 @@ import {
   type PaymentReview,
   type RefundDuePayment,
 } from '@vtp/shared-types';
+import { Clock, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { PaymentMethodRules } from '@/components/portal/method-rules';
 import {
   PaymentAccountsEditor,
   PaymentReviewList,
   RefundDueList,
 } from '@/components/portal/payment-queues';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
@@ -67,13 +70,31 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Cobros</h1>
+        <PageTitle>Cobros</PageTitle>
         <p className="text-sm text-muted-foreground">
           {collects
             ? `Tu empresa recibe los pagos de los pasajeros en sus propias cuentas. Verifica cada pago informado (los puestos esperan hasta ${PAYMENT_REVIEW_HOLD_HOURS} horas), devuelve los reembolsos y págale a la plataforma su comisión (ver Liquidaciones).`
             : 'La plataforma recibe los pagos de los pasajeros y le paga a tu empresa lo que gana (ver Liquidaciones). Si quieres cobrar con tus propias cuentas, pídeselo a VTP.'}
         </p>
       </div>
+
+      {collects && canManage ? (
+        <PortalStats>
+          <PortalStat
+            icon={Clock}
+            tint="amber"
+            label="Pagos por verificar"
+            value={queue.length}
+            tone={queue.length ? 'warning' : 'default'}
+          />
+          <PortalStat
+            icon={Wallet}
+            tint="blue"
+            label="Reembolsos por hacer"
+            value={refunds.length}
+          />
+        </PortalStats>
+      ) : null}
 
       {collects && canManage ? (
         <>

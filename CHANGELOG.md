@@ -13,7 +13,12 @@ pull request.
 
 ### Agregado
 
-- **Menú y portada de la web gestionables desde la administración** (ADR-115): el menú público ahora trae Buscar pasajes, Rutas, Destinos, Empresas, Terminales, Taxi y La app (páginas nuevas `/rutas`, `/destinos`, `/empresas`, `/terminales` y `/taxi`, con listas públicas `GET /catalog/*`), y en `/admin/site` (permiso `site.manage`, solo `admin`) se elige qué entradas y secciones se muestran, su orden y sus textos en español, inglés y portugués (`GET /site`, `GET/PUT /admin/site`, tablas `site_menu_items` y `site_modules`, historial de cambios `site_content`).
+- **Menú y portada de la web gestionables desde la administración** (ADR-116): el menú público ahora trae Buscar pasajes, Rutas, Destinos, Empresas, Terminales, Taxi y La app (páginas nuevas `/rutas`, `/destinos`, `/empresas`, `/terminales` y `/taxi`, con listas públicas `GET /catalog/*`), y en `/admin/site` (permiso `site.manage`, solo `admin`) se elige qué entradas y secciones se muestran, su orden y sus textos en español, inglés y portugués (`GET /site`, `GET/PUT /admin/site`, tablas `site_menu_items` y `site_modules`, historial de cambios `site_content`).
+- **Resto de pantallas internas del portal con el diseño de VenRuta Pro** (ADR-115): Despacho (salidas, asignadas, sin asignar y conductores, con la hora en recuadro), Cobros (pagos por verificar y reembolsos), Incidencias, Taxis (solicitudes, viajes y conductores en línea) y Saldo muestran sus cifras con icono. Terminales no cambia.
+
+- **Pantallas internas del portal con el diseño de VenRuta Pro** (ADR-115): «Viajes y pasajeros» muestra cada salida con la hora en un recuadro, la barra de ocupación (vendidos, apartados, libres) y cifras con icono; «Reportes» lleva las cifras de venta con icono y un gráfico por día cuando el rango es corto; «Flota» muestra la placa en un recuadro.
+
+- **Portal de operadores con el diseño de VenRuta Pro** (ADR-115): cada organización tiene su propia barra lateral (Resumen, Viajes, Incidencias, Despacho, Flota, Reportes, Cobros…) con su tarjeta abajo, y el Resumen pasa a ser el «Panel de transporte»: cifras del día con icono, próximas salidas, acciones rápidas, ventas de la semana y alertas operativas (viajes sin vehículo o conductor). Cada bloque aparece solo si el rol puede verlo. Las páginas de administración y del portal (todos los roles) usan el mismo título azul marino, y el resumen de administración lleva cifras con icono.
 
 - **App de transportistas con el diseño de VenRuta** (etapa 3 de 3): «Mis viajes» y «Salidas del día» usan la tarjeta con línea de tiempo (hora de salida, puntos y hora de llegada, con las dos paradas debajo) y la inicial de la línea; las organizaciones del inicio llevan su inicial. Solo cambia la presentación (ADR-114).
 

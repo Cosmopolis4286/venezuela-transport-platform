@@ -2,6 +2,7 @@ import { todayInVenezuela, type PurchasesBook, type SalesBook } from '@vtp/share
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -46,7 +47,7 @@ async function Books({
         <Link href="/admin/fiscal" className="text-sm text-muted-foreground hover:underline">
           ← Facturación
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Libros de ventas y compras</h1>
+        <PageTitle>Libros de ventas y compras</PageTitle>
         <p className="text-sm text-muted-foreground">
           Montos en bolívares. El libro de ventas lista los documentos emitidos en el mes; las notas
           de crédito restan y los anulados quedan con monto cero. Descarga el CSV para tu contador y

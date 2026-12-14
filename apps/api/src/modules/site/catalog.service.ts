@@ -11,7 +11,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { routeStops, routes, stops } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 
-/** Public lists behind the website's Rutas, Destinos, Empresas and Terminales pages (ADR-115). */
+/** Public lists behind the website's Rutas, Destinos, Empresas and Terminales pages (ADR-116). */
 @Injectable()
 export class CatalogService {
   constructor(private readonly database: DatabaseService) {}

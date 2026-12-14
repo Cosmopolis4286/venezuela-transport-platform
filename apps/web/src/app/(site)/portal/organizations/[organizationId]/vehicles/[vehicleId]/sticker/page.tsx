@@ -1,6 +1,7 @@
 import type { FleetVehicle, OrganizationMembershipSummary, VehicleQr } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { qrSvg } from '@/lib/qr-svg';
@@ -65,7 +66,7 @@ async function Sticker({
         <Link href={back} className="text-sm text-muted-foreground hover:underline">
           ← Vehículos
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Pegatina QR de {vehicle.plate}</h1>
+        <PageTitle>Pegatina QR de {vehicle.plate}</PageTitle>
         <p className="text-sm text-muted-foreground">
           Pégala en un lugar visible del vehículo (parabrisas o puerta). Los inspectores y los
           conductores la escanean con VTP Transportistas para ver si el vehículo está en regla. El

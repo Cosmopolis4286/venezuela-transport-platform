@@ -4,9 +4,12 @@ import {
   type ProblemReport,
   type ProblemStatus,
 } from '@vtp/shared-types';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -54,12 +57,20 @@ async function Problems({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Problemas reportados</h1>
+        <PageTitle>Problemas reportados</PageTitle>
         <p className="text-sm text-muted-foreground">
           Lo que los pasajeros cuentan de sus viajes: cobros de más, rutas incompletas, salidas que
           no ocurrieron. Tu respuesta la ven en su reserva. VTP cuenta cuántos tiene cada empresa.
         </p>
       </div>
+      <PortalStats>
+        <PortalStat
+          icon={status === 'open' ? TriangleAlert : CircleCheck}
+          tint={status === 'open' ? 'amber' : 'green'}
+          label={status === 'open' ? 'Por responder' : 'Respondidos'}
+          value={reports.length}
+        />
+      </PortalStats>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">

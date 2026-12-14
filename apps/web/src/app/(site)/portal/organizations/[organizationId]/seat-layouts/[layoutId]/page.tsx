@@ -1,6 +1,7 @@
 import type { OrganizationMembershipSummary, SeatLayout } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { SeatLayoutEditor, SeatLayoutView } from '@/components/portal/seat-layout-editor';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -40,7 +41,7 @@ async function SeatLayoutDetail({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">{layout.name}</h1>
+        <PageTitle>{layout.name}</PageTitle>
         <p className="text-sm text-muted-foreground">
           {layout.capacity} puestos · {layout.decks === 2 ? 'dos pisos · ' : ''}
           {layout.scheduleCount === 1

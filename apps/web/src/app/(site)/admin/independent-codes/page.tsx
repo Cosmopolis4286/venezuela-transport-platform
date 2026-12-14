@@ -1,6 +1,7 @@
 import { ACCESS_CODE_STATUS_LABELS, type IndependentAccessCode } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
@@ -26,7 +27,7 @@ export default async function IndependentCodesPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Conductores sin correo</h1>
+        <PageTitle>Conductores sin correo</PageTitle>
         <p className="text-sm text-muted-foreground">
           Para un taxista o mototaxista independiente que no usa correo. Que venga en persona con
           sus documentos originales: comprueba que la cédula es de quien está delante, genera su

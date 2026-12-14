@@ -10,7 +10,9 @@ import {
   type Organization,
   type ProviderApplication,
 } from '@vtp/shared-types';
+import { Building2, Camera, FileCheck, UserCheck, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { DriverPhotoQueue } from '@/components/portal/driver-photo-queue';
@@ -42,17 +44,19 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
   ]);
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">Revisiones pendientes</h1>
+      <PageTitle>Revisiones pendientes</PageTitle>
       <PortalStats>
         {[
-          ['Solicitudes KYC', applications],
-          ['Documentos renovados', renewals],
-          ['Fotos de conductores', photos],
-          ['Organizaciones', organizations],
-        ].map(([label, list]) =>
+          ['Solicitudes KYC', applications, UserCheck, 'blue'],
+          ['Documentos renovados', renewals, FileCheck, 'teal'],
+          ['Fotos de conductores', photos, Camera, 'green'],
+          ['Organizaciones', organizations, Building2, 'amber'],
+        ].map(([label, list, icon, tint]) =>
           list ? (
             <PortalStat
               key={label as string}
+              icon={icon as LucideIcon}
+              tint={tint as 'blue' | 'teal' | 'green' | 'amber'}
               label={label as string}
               value={(list as unknown[]).length}
               note={(list as unknown[]).length ? 'Por revisar' : 'Al día'}

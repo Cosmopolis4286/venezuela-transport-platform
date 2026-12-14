@@ -1,3 +1,4 @@
+import { TriangleAlert, Wallet } from 'lucide-react';
 import {
   formatPaymentAmount,
   PAYOUT_METHOD_LABELS,
@@ -73,6 +74,8 @@ export function SettlementBalances({
             {settlement.balances.map((b) => (
               <PortalStat
                 key={b.currency}
+                icon={b.balance.startsWith('-') ? TriangleAlert : Wallet}
+                tint={b.balance.startsWith('-') ? 'amber' : 'green'}
                 label={`Saldo ${b.currency}`}
                 value={balanceText(b.balance, b.currency)}
                 note={`Para la empresa: ${formatPaymentAmount(b.earned, b.currency)}`}

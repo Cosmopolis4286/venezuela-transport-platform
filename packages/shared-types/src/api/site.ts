@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n/locales.js';
 
-/** Header entries of the public website; their addresses are fixed, the admin edits label, order and visibility (ADR-115). */
+/** Header entries of the public website; their addresses are fixed, the admin edits label, order and visibility (ADR-116). */
 export const SITE_MENU_KEYS = [
   'search',
   'routes',

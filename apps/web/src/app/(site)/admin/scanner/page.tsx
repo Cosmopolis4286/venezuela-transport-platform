@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -20,7 +21,7 @@ export default async function ScannerPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Escáner del personal</h1>
+        <PageTitle>Escáner del personal</PageTitle>
         <p className="text-sm text-muted-foreground">
           Lee la credencial de un trabajador (empieza por VTPS1.) o la calcomanía de un vehículo
           (VTPV1.) de cualquier empresa. Pega el contenido del código o usa un lector que escriba en

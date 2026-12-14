@@ -4,9 +4,13 @@ import {
   type SalesReport,
   MAX_REPORT_DAYS,
 } from '@vtp/shared-types';
+import { Banknote, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
 import { periodFromQuery } from '@/lib/period';
+import { PortalStat } from '@/components/layout/portal-stat';
+import { WeekBars } from '@/components/portal/week-bars';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { DateRangeGuard } from '@/components/form/date-range-guard';
@@ -51,6 +55,19 @@ async function Reports({
     canSales ? apiFetch<SalesReport>(`${base}/reports/sales?${range}`) : null,
     apiFetch<OccupancyReport>(`${base}/reports/occupancy?${range}`),
   ]);
+  // A daily chart of the first currency, only while the range is short enough to read.
+  const chartCurrency = sales?.totals[0]?.currency;
+  const chartDays = sales?.byDay.filter((d) => d.currency === chartCurrency) ?? [];
+  const chart =
+    chartCurrency && chartDays.length > 1 && chartDays.length <= 14
+      ? {
+          days: chartDays.map((d) => ({
+            label: shortDate(d.date).replace(/\.$/, ''),
+            value: Number(d.gross),
+          })),
+          format: (value: number) => formatPaymentAmount(value.toFixed(2), chartCurrency),
+        }
+      : null;
   const exportHref = (kind: string) =>
     `/portal/organizations/${organization.id}/reports/export?kind=${kind}&${range}`;
 
@@ -63,7 +80,7 @@ async function Reports({
         >
           ← {organization.tradeName ?? organization.legalName}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Reportes</h1>
+        <PageTitle>Reportes</PageTitle>
         <p className="text-sm text-muted-foreground">
           Días de Venezuela, ambos incluidos (hasta un año). Las ventas cuentan el día en que se
           pagó o se canceló cada reserva; la ocupación, el día de cada salida.
@@ -115,25 +132,23 @@ async function Reports({
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {sales.totals.map((t) => (
-                    <div key={t.currency} className="rounded-lg border p-4">
-                      <p className="text-sm text-muted-foreground">
-                        Para la empresa ({t.currency})
-                      </p>
-                      <p className="text-2xl font-semibold tabular-nums">
-                        {formatPaymentAmount(t.earned, t.currency)}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {t.bookings} reservas · {t.seats} puestos
-                        {t.packSeats ? ` (${t.packSeats} con paquete de viajes)` : ''} · vendido{' '}
-                        {formatPaymentAmount(t.gross, t.currency)} · comisión{' '}
-                        {formatPaymentAmount(t.commission, t.currency)}
-                        {t.cancellations
+                    <PortalStat
+                      key={t.currency}
+                      icon={Banknote}
+                      tint="green"
+                      label={`Para la empresa (${t.currency})`}
+                      value={formatPaymentAmount(t.earned, t.currency)}
+                      note={`${t.bookings} reservas · ${t.seats} puestos${
+                        t.packSeats ? ` (${t.packSeats} con paquete de viajes)` : ''
+                      } · vendido ${formatPaymentAmount(t.gross, t.currency)} · comisión ${formatPaymentAmount(t.commission, t.currency)}${
+                        t.cancellations
                           ? ` · ${t.cancellations} canceladas (${formatPaymentAmount(t.refunded, t.currency)} devueltos)`
-                          : ''}
-                      </p>
-                    </div>
+                          : ''
+                      }`}
+                    />
                   ))}
                 </div>
+                {chart ? <WeekBars days={chart.days} format={chart.format} /> : null}
                 <Table
                   head={['Ruta', 'Reservas', 'Puestos', 'Vendido', 'Para la empresa', 'Canceladas']}
                   rows={sales.byRoute.map((r) => [
@@ -172,13 +187,14 @@ async function Reports({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {sales.cash.totals.map((t) => (
-                <div key={t.currency} className="rounded-lg border p-4">
-                  <p className="text-sm text-muted-foreground">Efectivo ({t.currency})</p>
-                  <p className="text-2xl font-semibold tabular-nums">
-                    {formatPaymentAmount(t.amount, t.currency)}
-                  </p>
-                  <p className="text-sm text-muted-foreground">{t.passengers} pasajeros</p>
-                </div>
+                <PortalStat
+                  key={t.currency}
+                  icon={Wallet}
+                  tint="amber"
+                  label={`Efectivo (${t.currency})`}
+                  value={formatPaymentAmount(t.amount, t.currency)}
+                  note={`${t.passengers} pasajeros`}
+                />
               ))}
             </div>
             <Table

@@ -1,7 +1,7 @@
 import { boolean, jsonb, pgTable, smallint, text, timestamp } from 'drizzle-orm/pg-core';
 import type { SiteContent } from '@vtp/shared-types';
 
-/** Header entries of the public website, in order (ADR-115). A missing row means the default. */
+/** Header entries of the public website, in order (ADR-116). A missing row means the default. */
 export const siteMenuItems = pgTable('site_menu_items', {
   key: text().primaryKey(),
   position: smallint().notNull(),

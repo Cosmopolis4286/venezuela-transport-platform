@@ -8,6 +8,7 @@ import {
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -35,7 +36,7 @@ export default async function DriverLevelsPage() {
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Niveles de conductores</h1>
+        <PageTitle>Niveles de conductores</PageTitle>
         <p className="text-sm text-muted-foreground">
           Solo para conductores independientes de la línea de la plataforma. Cada conductor queda en
           el nivel más alto cuyos requisitos cumple (viajes, meses y calificación). Si debe a la
