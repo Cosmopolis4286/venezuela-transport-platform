@@ -114,6 +114,8 @@ async function AssistedTaxi() {
                   <Input
                     id="customerPhone"
                     name="customerPhone"
+                    maxLength={20}
+                    minLength={7}
                     required
                     placeholder="0414-1234567"
                     inputMode="tel"

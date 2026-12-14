@@ -24,7 +24,7 @@ export function PaymentMethodRules({
 }: {
   rules: PaymentMethodRule[];
   save: Action | null;
-  /** The organization's own switch (ADR-108), for a method the platform and admin released. */
+  /** The organization's own switch (ADR-110), for a method the platform and admin released. */
   choose?: Action | null;
   hidden?: Record<string, string>;
   forOrganization?: boolean;

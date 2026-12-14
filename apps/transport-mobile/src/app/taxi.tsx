@@ -417,6 +417,7 @@ function RequestCard({
   // Stretch rides cost the line's fixed fare for the stretch: nothing to type (ADR-028).
   const fixedFare = request.kind === 'stretch';
   const vehicle = line?.vehicles.find((v) => v.id === vehicleId) ?? line?.vehicles[0];
+  const quick = fixedFare && board.lines.length === 1 && line?.vehicles.length === 1;
 
   return (
     <Card>
@@ -509,7 +510,18 @@ function RequestCard({
           <Button variant="link" title="Cancelar" onPress={onOpen} />
         </>
       ) : (
-        <Button variant="secondary" title="Tomar" disabled={busy} onPress={onOpen} />
+        <Button
+          variant="secondary"
+          title="Tomar"
+          disabled={busy}
+          onPress={
+            // One line, one vehicle and a fixed fare: nothing to choose, so one tap takes it.
+            quick
+              ? () =>
+                  void onAccept({ organizationId: line!.organization.id, vehicleId: vehicle!.id })
+              : onOpen
+          }
+        />
       )}
     </Card>
   );

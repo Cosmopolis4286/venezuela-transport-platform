@@ -149,7 +149,7 @@ reserva, y deja de ofrecerse aunque haya una cuenta activa (también al iniciar 
 (`payment-methods.manage`) cambia las reglas, en **Pagos** (todos) y en **Liquidaciones → empresa** (una empresa);
 la empresa las ve en **Cobros**. El efectivo al abordar no depende de estas reglas.
 
-**Elección de la empresa (ADR-108).** Entre los métodos que la plataforma liberó, la empresa apaga o vuelve a activar
+**Elección de la empresa (ADR-110).** Entre los métodos que la plataforma liberó, la empresa apaga o vuelve a activar
 los que quiera ofrecer (`PUT /organizations/:id/payment-methods/:method`, `finance.manage`). Es una columna aparte
 (`disabled_by_organization`): no deshace lo que bloqueó el administrador.
 

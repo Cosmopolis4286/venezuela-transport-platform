@@ -90,12 +90,20 @@ export default async function FiscalPage() {
           <ActionForm action={saveFiscalSettings}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Razón social o nombre" htmlFor="legalName">
-                <Input id="legalName" name="legalName" defaultValue={settings.legalName} required />
+                <Input
+                  id="legalName"
+                  name="legalName"
+                  maxLength={200}
+                  minLength={2}
+                  defaultValue={settings.legalName}
+                  required
+                />
               </Field>
               <Field label="RIF" htmlFor="rif">
                 <Input
                   id="rif"
                   name="rif"
+                  maxLength={20}
                   defaultValue={settings.rif}
                   placeholder="V-12345678-9"
                   required
@@ -106,6 +114,7 @@ export default async function FiscalPage() {
               <Input
                 id="fiscalAddress"
                 name="fiscalAddress"
+                maxLength={300}
                 defaultValue={settings.fiscalAddress}
                 required
               />

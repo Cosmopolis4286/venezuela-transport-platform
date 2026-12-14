@@ -2171,6 +2171,21 @@ formularios son simples.
 **Compromisos.** Los pares son una regla por DTO (hay que declararla); queda pendiente revisar pantalla por pantalla
 las validaciones del lado cliente de los formularios del portal.
 
+## ADR-106 — Pedir taxi o moto por tramo con menos pasos
+
+**Contexto.** Los conductores independientes de las rutas suburbanas trabajan como en una app de viajes bajo demanda, y
+el formulario del pasajero pedía una dirección de recogida escrita (5 o más letras) y un vehículo cada vez, aunque el
+pasajero ya estuviera en la parada. El conductor tocaba **Tomar** y luego **Tomar el viaje**.
+
+**Decisión.** (1) La dirección de recogida de un viaje por tramo es **opcional**: vacía, el viaje se pide con el nombre
+de la parada de origen; una escrita de menos de 5 caracteres se sigue rechazando. El taxi en el terminal la sigue
+exigiendo. (2) La app del pasajero recuerda el último tramo, vehículo y pasajeros (archivo local, borrado al cerrar
+sesión) y la próxima vez sale llenos. (3) En la app del conductor, **Tomar** acepta con un solo toque cuando es un viaje
+de tarifa fija y su línea tiene un solo vehículo; en los demás casos se elige como antes.
+
+**Se descartó.** Aceptación automática (el conductor decide siempre, a mano) y pedir sin cuenta (el pasajero se
+registra).
+
 ## ADR-107 — La tasa oficial del BCV siempre reemplaza una tasa escrita a mano
 
 **Contexto.** Una tasa escrita a mano para el 11 de diciembre (244,70) quedó vigente aunque el BCV ya había publicado
@@ -2189,7 +2204,21 @@ como error de lectura y no se guarda hasta que quien administra la confirma con 
 **Compromisos.** Una tasa escrita a mano ya no se conserva frente a una oficial distinta. Si el BCV publicara un valor
 erróneo que pase el control de salto, el trabajo lo guardará.
 
-## ADR-108 — La empresa elige entre los métodos de pago que la plataforma liberó
+## ADR-108 — Límites por defecto en los campos de los formularios web
+
+**Contexto.** Una revisión de los formularios del portal encontró 80 campos sin largo máximo, fechas sin rango y
+periodos que se podían invertir; la API los rechazaba, pero tarde y con mensajes genéricos.
+
+**Decisión.** `Input` y `Textarea` aplican por defecto los límites de `src/lib/input-limits.ts` (texto 300, correo 254,
+contraseña 128, teléfono con patrón, texto largo 2000, importes con `inputMode="decimal"` solo dígitos y punto, fechas
+entre 2020 y 2100) cuando el campo no fija los suyos; los campos con un límite propio de la API lo declaran
+(`reason` 3–500, `rif` 20, etc.). `DateRangeGuard` (cliente, sobre el DOM, formularios GET incluidos) impide que la
+fecha final sea anterior a la inicial y limita los reportes a `MAX_REPORT_DAYS`. La API sigue siendo la autoridad.
+
+**Compromisos.** Los límites por defecto son un tope de seguridad, no una regla de negocio: si la API acepta más en un
+campo nuevo, ese campo debe declararlo. Pendiente: las mismas revisiones en las apps móviles.
+
+## ADR-110 — La empresa elige entre los métodos de pago que la plataforma liberó
 
 **Contexto.** Con el ADR-103 solo el administrador apagaba métodos. Una empresa que no quiere recibir, por ejemplo, PIX
 no podía dejar de ofrecerlo sin borrar su cuenta de cobro.

@@ -96,7 +96,7 @@ export class PaymentMethodRulesService {
   }
 
   /**
-   * The organization turns off a method the platform released, or back on (ADR-108). It cannot
+   * The organization turns off a method the platform released, or back on (ADR-110). It cannot
    * undo what an administrator blocked: that is a different column.
    */
   async chooseForOrganization(

@@ -20,7 +20,7 @@ describe('blockedMethods', () => {
   });
 });
 
-describe('organization choice (ADR-108)', () => {
+describe('organization choice (ADR-110)', () => {
   const own: RuleRow[] = [
     { organizationId: 'org-a', method: 'usdt', enabled: false, disabledByOrganization: false },
   ];

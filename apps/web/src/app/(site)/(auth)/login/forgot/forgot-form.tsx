@@ -44,6 +44,7 @@ export function ForgotForm() {
                 <Input
                   id="code"
                   name="code"
+                  minLength={8}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   pattern="\d{6}"

@@ -82,9 +82,10 @@ export interface RequestTaxiRequest {
   scheduledFor?: string;
   /**
    * Terminal rides: the other end of the ride. Stretch rides: where to pick the passenger up,
-   * near the origin stop (no map: the line decides if it gets there).
+   * near the origin stop (no map: the line decides if it gets there). Optional for stretch rides:
+   * left out, the pickup is the origin stop itself.
    */
-  address: string;
+  address?: string;
   notes?: string;
   /** A motorcycle carries one. */
   passengers: number;

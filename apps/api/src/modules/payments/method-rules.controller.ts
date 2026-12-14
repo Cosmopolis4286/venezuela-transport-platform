@@ -81,7 +81,7 @@ export class OrganizationMethodRulesAdminController {
 }
 
 /**
- * An organization sees which methods it may use and chooses among the released ones (ADR-108): it
+ * An organization sees which methods it may use and chooses among the released ones (ADR-110): it
  * can stop offering a method, but cannot undo what the platform held back.
  */
 @ApiTags('payments')

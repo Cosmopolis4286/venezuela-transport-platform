@@ -13,10 +13,14 @@ pull request.
 
 ### Agregado
 
-- **La empresa elige entre los métodos de pago liberados** (ADR-108): en Cobros, el dueño, administrador o contador
+- **La empresa elige entre los métodos de pago liberados** (ADR-110): en Cobros, el dueño, administrador o contador
   puede dejar de ofrecer un método que la plataforma liberó y volver a activarlo. No deshace lo que el administrador
   bloqueó; el efectivo sigue sin interruptor. Migración `0088`.
 
+- **Pedir taxi o moto por tramo con menos pasos** (ADR-106): la dirección de recogida es opcional (vacía, te esperan en la
+  parada de origen), la app recuerda el último tramo, vehículo y pasajeros, y el conductor con una sola línea y un solo
+  vehículo toma un viaje de tarifa fija con un toque. Siempre manual: no hay aceptación automática.
+- Formularios del portal: todos los campos tienen un largo máximo (y mínimo donde la API lo exige), los de importe aceptan solo números con punto decimal, los teléfonos y los días tienen formato y rango válidos, y las fechas «desde/hasta» (reportes, métricas, vigencia de rutas) no se pueden invertir ni pasar de un año (ADR-108).
 - Validaciones y avisos: el origen y el destino no pueden ser la misma parada (el buscador web los excluye entre sí, el selector de la app de pasajeros oculta la otra parada y la API lo rechaza en reservas, ventas en efectivo, tarifas y taxi con `@DiffersFrom`); avisos emergentes (toast) para las confirmaciones en el portal web y en las apps, con un `ToastProvider`/`useToast` compartido en `@vtp/mobile-core` (ADR-105).
 - **La tasa del BCV manda siempre** (ADR-104): cuando el trabajo trae la tasa oficial de un día, la guarda aunque haya
   una escrita a mano y sin importar la diferencia (antes la conservaba y solo avisaba en el registro). El cambio queda en

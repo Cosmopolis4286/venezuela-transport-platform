@@ -394,7 +394,7 @@ export class TaxiService {
     const terminal = (await this.terminals()).find((t) => t.id === input.terminalStopId);
     if (!terminal) throw conflict('No taxi line serves this terminal', 'TAXI_TERMINAL_NOT_SERVED');
     await this.stops.assertServed([terminal.id]);
-    const address = input.address.trim();
+    const address = (input.address ?? '').trim();
     if (address.length < 5) throw invalid('Describe the address in at least 5 characters');
     let contactPhone: string | null = auth.user.phoneVerifiedAt ? auth.user.phone : null;
     if (input.contactPhone?.trim()) {
@@ -499,8 +499,12 @@ export class TaxiService {
         'TAXI_STRETCH_NOT_SERVED',
       );
     }
-    const address = input.address.trim();
-    if (address.length < 5) throw invalid('Describe the address in at least 5 characters');
+    // No address: the passenger waits at the origin stop (a short, written place is still welcome).
+    const written = (input.address ?? '').trim();
+    if (written && written.length < 5) {
+      throw invalid('Describe the address in at least 5 characters');
+    }
+    const address = written || stopsOf.get(fromStopId)!.name;
     let contactPhone: string | null = auth.user.phoneVerifiedAt ? auth.user.phone : null;
     if (input.contactPhone?.trim()) {
       contactPhone = normalizePhone(input.contactPhone);
