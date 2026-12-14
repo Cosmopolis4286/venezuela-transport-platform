@@ -5,7 +5,7 @@ import { apiFile } from '@/lib/server/api';
  * and audits the access; this handler only forwards the session token and the file.
  */
 export async function GET(
-  _: Request,
+  request: Request,
   { params }: RouteContext<'/admin/applications/[applicationId]/documents/[documentId]'>,
 ) {
   const { applicationId, documentId } = await params;
@@ -21,6 +21,14 @@ export async function GET(
   for (const name of ['content-type', 'content-disposition']) {
     const value = upstream.headers.get(name);
     if (value) headers.set(name, value);
+  }
+  // The review screen shows photos in place (`?inline=1`); anything else is always a download.
+  const type = upstream.headers.get('content-type');
+  if (
+    new URL(request.url).searchParams.get('inline') === '1' &&
+    (type === 'image/jpeg' || type === 'image/png')
+  ) {
+    headers.set('content-disposition', 'inline');
   }
   return new Response(upstream.body, { status: 200, headers });
 }
