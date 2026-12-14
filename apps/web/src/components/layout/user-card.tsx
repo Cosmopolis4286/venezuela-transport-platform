@@ -62,7 +62,7 @@ export async function UserCard({ showAdminLink = true }: { showAdminLink?: boole
 
 /**
  * The one place that says who is signed in: initials and name in the top bar, and a panel with the
- * account, the other area the person can open, the public site and sign out (ADR-121). Reads the
+ * account, the other area the person can open, the public site and sign out (ADR-122). Reads the
  * session: render inside <Suspense>.
  */
 export async function UserMenu({

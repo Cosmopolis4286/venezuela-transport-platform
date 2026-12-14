@@ -47,6 +47,7 @@ export const SITE_MODULES = {
     fields: [
       { name: 'heading', label: 'Título', kind: 'text' },
       { name: 'intro', label: 'Texto', kind: 'textarea' },
+      { name: 'image', label: 'Imagen de fondo (URL https)', kind: 'text' },
     ],
   },
   trust: {
@@ -81,6 +82,26 @@ export const SITE_MODULES = {
     fields: [
       { name: 'title', label: 'Título', kind: 'text' },
       { name: 'intro', label: 'Texto', kind: 'text' },
+    ],
+  },
+  help: {
+    page: 'landing',
+    label: 'Ayuda y contacto',
+    fields: [
+      { name: 'title', label: 'Título', kind: 'text' },
+      { name: 'intro', label: 'Texto', kind: 'text' },
+      { name: 'email', label: 'Correo de soporte', kind: 'text' },
+      { name: 'phone', label: 'Teléfono de soporte', kind: 'text' },
+      { name: 'image', label: 'Imagen (URL https)', kind: 'text' },
+    ],
+  },
+  access: {
+    page: 'landing',
+    label: 'Panel de inicio de sesión y registro',
+    fields: [
+      { name: 'title', label: 'Título', kind: 'text' },
+      { name: 'intro', label: 'Texto', kind: 'textarea' },
+      { name: 'image', label: 'Imagen de fondo (URL https)', kind: 'text' },
     ],
   },
   taxi: {

@@ -87,3 +87,7 @@ con la estructura de sus paneles.
 Notas técnicas: VenRuta usa Tailwind 3 y VTP Tailwind 4, así que se portan `container` y las animaciones
 a `globals.css`. El `Select` nativo de VTP se mantiene en `ui/input` (los formularios de búsqueda
 funcionan sin JavaScript); el `Select` de Radix de VenRuta está en `ui/select`.
+
+## Paleta exacta de VenRuta (ADR-120)
+
+La paleta de marca de ADR-118 se retiró: web y apps usan otra vez los colores, la fuente Inter y las fotos de VenRuta.
