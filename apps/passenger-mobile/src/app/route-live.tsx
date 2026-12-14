@@ -1,7 +1,7 @@
 import { Banner, Body, Card, Heading, Screen, Subheading, useApi } from '@vtp/mobile-core';
 import { localTime, type RouteLive } from '@vtp/shared-types';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { usePolling } from '@/lib/use-polling';
 import { Platform } from 'react-native';
 import { LiveMap } from '@/components/live-map';
 import { useT } from '@/i18n/use-t';
@@ -14,10 +14,7 @@ export default function RouteLiveScreen() {
   const { t } = useT();
   const live = useApi<RouteLive>(`/routes/${encodeURIComponent(routeId)}/live`, { auth: false });
   const { reload } = live;
-  useEffect(() => {
-    const timer = setInterval(() => void reload(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [reload]);
+  usePolling(reload, POLL_MS);
 
   const data = live.data;
   return (

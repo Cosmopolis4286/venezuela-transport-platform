@@ -193,6 +193,14 @@ efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de 
 - Medido el 14 de diciembre de 2026 con `expo export --platform android`: paquete de JavaScript (Hermes)
   de 3,4 MB, 1394 módulos y 26 recursos. No incluye el tamaño del APK.
 
+### App de pasajeros
+
+- Cinco pantallas consultan cada 5–20 s (pago pendiente, taxi, auto en vivo, ruta en vivo,
+  disponibilidad en terminal). `usePolling` (`apps/passenger-mobile/src/lib/use-polling.ts`) las pausa con
+  la app en segundo plano o con otra pantalla encima y consulta una vez al volver. No se espacian las
+  consultas (backoff): la API no dice si algo cambió.
+- `useRefreshOnFocus` tiene el mismo mínimo de 30 s; `trip`, la lista de taxis y el pago recargan siempre.
+
 ## Bloqueo de boletos (app de pasajeros)
 
 Opcional y apagado por defecto (`ticket-lock-store.ts`, clave `vtp.ticketLock.enabled` en SecureStore).

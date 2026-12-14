@@ -1,6 +1,7 @@
 import { Body, Card, Subheading, useApi } from '@vtp/mobile-core';
 import type { Booking, BookingLive } from '@vtp/shared-types';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { usePolling } from '@/lib/use-polling';
 import { Platform } from 'react-native';
 import { LiveMap } from '@/components/live-map';
 import { useT } from '@/i18n/use-t';
@@ -21,14 +22,14 @@ export function LiveCar({ booking }: { booking: Booking }) {
     now <= Date.parse(booking.trip.arrivesAt) + WINDOW_MS;
   const live = useApi<BookingLive>(inWindow ? `/me/bookings/${booking.id}/live` : null);
   const { reload } = live;
-  useEffect(() => {
-    if (!inWindow) return;
-    const timer = setInterval(() => {
+  usePolling(
+    () => {
       setNow(Date.now());
       void reload();
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [inWindow, reload]);
+    },
+    POLL_MS,
+    inWindow,
+  );
 
   if (!inWindow || !live.data || live.data.visibility === 'off') return null;
   const { position } = live.data;

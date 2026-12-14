@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Rendimiento de la app de pasajeros**: las pantallas que se actualizan solas (pago pendiente, taxi, auto
+  en vivo, ruta en vivo, disponibilidad en terminal) dejan de consultar cuando la app queda en segundo
+  plano o la pantalla no se ve, y piden una vez al volver (`usePolling`). Al volver a una pantalla no se
+  descarga de nuevo si pasaron menos de 30 s; el pago, la lista de taxis y el viaje recargan siempre.
+
 - Menú local simplificado: de 32 opciones a 18; las parecidas se juntan en una que pregunta lo que falta (app en el teléfono, datos de ejemplo, compilar, versiones de Expo, verificar, estado en vivo). Los nombres anteriores siguen funcionando.
 - Menú local (`menu.sh`, `menu.cmd`): estado de lo encendido arriba, búsqueda por palabra, `list`, sugerencia si te equivocas de nombre, y las opciones `backup` (copia verificada de la base), `restore` y `open`; los lanzadores buscan fnm, aceptan wget y muestran los errores en Windows.
 - **Pasajeros: bloqueo opcional de los boletos** (app de pasajeros): en «Mi cuenta», «Pedir huella para ver
