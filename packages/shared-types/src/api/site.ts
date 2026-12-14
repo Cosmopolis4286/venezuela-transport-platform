@@ -37,7 +37,7 @@ export interface SiteFieldSpec {
   kind: SiteFieldKind;
 }
 
-export type SitePage = 'landing' | 'taxi' | 'tourism';
+export type SitePage = 'landing' | 'taxi' | 'tourism' | 'shared';
 
 /** The sections of the landing page and the texts of the pages with editable intros and the texts each one lets the admin change. */
 export const SITE_MODULES = {
@@ -102,6 +102,16 @@ export const SITE_MODULES = {
       { name: 'title', label: 'Título', kind: 'text' },
       { name: 'intro', label: 'Texto', kind: 'textarea' },
       { name: 'image', label: 'Imagen de fondo (URL https)', kind: 'text' },
+    ],
+  },
+  footer: {
+    page: 'shared',
+    label: 'Pie de página (todas las páginas públicas)',
+    fields: [
+      { name: 'about', label: 'Descripción de la plataforma', kind: 'textarea' },
+      { name: 'email', label: 'Correo de contacto', kind: 'text' },
+      { name: 'phone', label: 'Teléfono de contacto', kind: 'text' },
+      { name: 'location', label: 'Ubicación', kind: 'text' },
     ],
   },
   taxi: {

@@ -2393,3 +2393,13 @@ un navegador real.
 **Decisión.** Una sola identidad: `UserMenu` (arriba a la derecha) abre un panel con nombre, rol, «Mi cuenta», el otro área que la persona puede abrir (administración o portal), «Ver el sitio público» y «Salir». La tarjeta del pie de la barra lateral queda solo en el cajón del teléfono. La barra superior muestra el camino de navegación («Operación › Buscar reserva») sacado del mismo menú que dibuja la barra lateral. En la administración se suman un buscador de reserva por código (lleva a `/admin/bookings?code=`, con el permiso `bookings.search`) y una campana con lo pendiente de su rol: las mismas listas que ya lee el resumen (empresas, solicitudes, renovaciones y fotos por revisar), sin endpoints nuevos. El grupo «Sitio web» usa un ícono propio y el contexto de la administración dice «Plataforma · Rol: …». El punto del logo va dentro del cuadro.
 
 **Consecuencias.** Sin cambios en la API ni en la base de datos. La campana cuenta lo mismo que el resumen, sin reembolsos ni incidencias (otra etapa). Verificado con capturas de la administración (escritorio y teléfono) contra una API simulada; el portal de organización y el portal general comparten el componente pero no se vieron en pantalla.
+
+## ADR-123 — Pie de página igual al de VenRuta y editable
+
+**Estado:** aceptada.
+
+**Contexto.** El pie de VTP tenía cinco columnas con pocos enlaces y sin datos de contacto; el de VenRuta tiene marca con contacto y cuatro columnas de enlaces.
+
+**Decisión.** `PublicFooter` pasa a seis columnas (marca y contacto, Plataforma, Cuenta, Transportistas, Legal y soporte) con enlaces a las páginas reales de VTP (las de acceso y portal siguen en español). El módulo `footer` de `SITE_MODULES` (página `shared`) guarda la descripción, el correo, el teléfono y la ubicación por idioma, editables en `/admin/site`; vacíos usan el texto de siempre. Sin migración.
+
+**Consecuencias.** Los enlaces de las columnas son fijos (traducidos); solo cambian los textos de contacto. El correo y el teléfono de ejemplo son los de VenRuta hasta que el administrador ponga los reales.

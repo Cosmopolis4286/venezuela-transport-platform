@@ -23,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="flex min-h-full flex-col font-sans">
         <div className="flex flex-1 flex-col">{children}</div>
         <Suspense fallback={null}>
-          <BrandedFooter segment="es" t={MESSAGES.es} />
+          <BrandedFooter locale="es" segment="es" t={MESSAGES.es} />
         </Suspense>
         <Toaster />
       </body>
