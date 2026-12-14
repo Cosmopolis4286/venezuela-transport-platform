@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Conductores disponibles cerca de tu parada** (ADR-111): al pedir un taxi o una moto por tramo, la app dice cuántos conductores
+  hay en línea cerca de la parada de origen, con las mismas reglas de privacidad que en el terminal.
 - **La empresa elige entre los métodos de pago liberados** (ADR-110): en Cobros, el dueño, administrador o contador
   puede dejar de ofrecer un método que la plataforma liberó y volver a activarlo. No deshace lo que el administrador
   bloqueó; el efectivo sigue sin interruptor. Migración `0088`.

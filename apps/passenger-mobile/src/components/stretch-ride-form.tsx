@@ -23,6 +23,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { PendingFeesBanner } from '@/components/pending-fees';
+import { TerminalAvailabilityNote } from '@/components/terminal-availability';
 import { useT } from '@/i18n/use-t';
 import { upcomingDays } from '@/lib/dates';
 import { readLastStretch, saveLastStretch } from '@/lib/last-stretch-store';
@@ -157,6 +158,7 @@ export function StretchRideForm() {
           />
         </>
       ) : null}
+      {from ? <TerminalAvailabilityNote stopId={from} stop /> : null}
       {options.loading && !options.data ? <ActivityIndicator /> : null}
       {options.data && options.data.length === 0 ? (
         <Banner tone="info">{t.ride.noVehicle}</Banner>

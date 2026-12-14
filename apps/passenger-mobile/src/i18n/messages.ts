@@ -41,6 +41,12 @@ const es = {
         : n === 1
           ? 'Hay 1 conductor disponible cerca de este terminal.'
           : `Hay ${n} conductores disponibles cerca de este terminal.`,
+    availableNearStop: (n: number) =>
+      n === 0
+        ? 'Ahora no hay conductores disponibles cerca de esta parada.'
+        : n === 1
+          ? 'Hay 1 conductor disponible cerca de esta parada.'
+          : `Hay ${n} conductores disponibles cerca de esta parada.`,
     availableHidden:
       'Por seguridad de los conductores no mostramos puntos en el mapa a esta hora o con tan pocos.',
     availableMap: 'Zonas aproximadas donde hay conductores disponibles',
@@ -569,6 +575,12 @@ const en: Messages = {
         : n === 1
           ? '1 driver is available near this terminal.'
           : `${n} drivers are available near this terminal.`,
+    availableNearStop: (n: number) =>
+      n === 0
+        ? 'There are no drivers available near this stop right now.'
+        : n === 1
+          ? 'There is 1 driver available near this stop.'
+          : `There are ${n} drivers available near this stop.`,
     availableHidden:
       "For drivers' safety we do not show map points at this hour or with so few drivers.",
     availableMap: 'Approximate areas with available drivers',
@@ -1078,6 +1090,12 @@ const ptBR: Messages = {
         : n === 1
           ? 'Há 1 motorista disponível perto deste terminal.'
           : `Há ${n} motoristas disponíveis perto deste terminal.`,
+    availableNearStop: (n: number) =>
+      n === 0
+        ? 'Agora não há motoristas disponíveis perto desta parada.'
+        : n === 1
+          ? 'Há 1 motorista disponível perto desta parada.'
+          : `Há ${n} motoristas disponíveis perto desta parada.`,
     availableHidden:
       'Pela segurança dos motoristas não mostramos pontos no mapa neste horário ou com tão poucos.',
     availableMap: 'Áreas aproximadas com motoristas disponíveis',
