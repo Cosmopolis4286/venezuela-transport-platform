@@ -2437,3 +2437,13 @@ un navegador real.
 **Decisión.** `PublicFooter` pasa a seis columnas (marca y contacto, Plataforma, Cuenta, Transportistas, Legal y soporte) con enlaces a las páginas reales de VTP (las de acceso y portal siguen en español). El módulo `footer` de `SITE_MODULES` (página `shared`) guarda la descripción, el correo, el teléfono y la ubicación por idioma, editables en `/admin/site`; vacíos usan el texto de siempre. Sin migración.
 
 **Consecuencias.** Los enlaces de las columnas son fijos (traducidos); solo cambian los textos de contacto. El correo y el teléfono de ejemplo son los de VenRuta hasta que el administrador ponga los reales.
+
+## ADR-126 — Encomiendas en las rutas de las empresas
+
+**Estado:** aceptada.
+
+**Contexto.** En rutas rurales con pocos pasajeros (Casacoima, Tucupita, el Delta) la gente manda medicinas, repuestos y mercancía en el mismo carro o lancha. Es un ingreso extra sobre viajes que ya salen y no existía en la plataforma (auditoría del Delta, `docs/analisis/auditoria-delta-amacuro-2026-12.md`).
+
+**Decisión.** Tabla `parcels`: tramo de una ruta publicada de la empresa, remitente y destinatario (nombre y teléfono), descripción, tamaño, monto en efectivo y quién paga (remitente al entregar el bulto o destinatario al recibirlo). Cada una recibe un código de seguimiento de 8 caracteres (sin 0/O/1/I/L) y un PIN de 4 dígitos. El personal con el permiso nuevo `parcels.handle` la registra, la marca en camino y llegada, la cancela con motivo, y la entrega solo con el PIN. `GET /parcels/track/:code` es público y devuelve estado, tramo, empresa y fechas, sin nombres, teléfonos ni contenido. Cada cambio queda en la auditoría.
+
+**Consecuencias.** Sin comisión ni liquidación: el dinero es de la empresa y cuenta aparte en sus reportes futuros. El monto lo escribe quien recibe (aún no hay tarifario de encomiendas). No hay avisos al destinatario ni en las apps móviles todavía: siguientes pasos. El PIN se guarda en claro porque solo lo ve el personal de la empresa y protege contra una entrega equivocada, no contra un ataque.

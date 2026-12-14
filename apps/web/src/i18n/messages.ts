@@ -23,6 +23,7 @@ const es = {
     terminals: 'Terminales',
     taxi: 'Taxi',
     tourism: 'Turismo',
+    parcels: 'Encomiendas',
   },
   catalog: {
     seeTrips: 'Ver salidas',
@@ -207,6 +208,31 @@ const es = {
         'Entra a «Soy transportista» para acceder al portal de proveedores. Allí gestionas rutas, horarios, flota y ventas.',
       ],
     ],
+  },
+  parcels: {
+    title: 'Seguimiento de encomiendas',
+    intro: 'Escribe el código que te dio la empresa para saber dónde está tu encomienda.',
+    code: 'Código de seguimiento',
+    search: 'Buscar',
+    notFound: 'No encontramos una encomienda con ese código. Revisa que esté bien escrito.',
+    sentBy: 'Transporta',
+    route: 'Trayecto',
+    size: { small: 'Pequeño', medium: 'Mediano', large: 'Grande' },
+    status: {
+      registered: 'Recibida: espera ser cargada',
+      in_transit: 'En camino',
+      arrived: 'Llegó al destino: lista para entregar',
+      delivered: 'Entregada',
+      cancelled: 'Cancelada',
+    },
+    steps: {
+      registered: 'Recibida',
+      loaded: 'En camino desde',
+      arrived: 'Llegó al destino',
+      delivered: 'Entregada',
+      cancelled: 'Cancelada',
+    },
+    pinNote: 'Para recibirla, el destinatario dice su PIN de 4 dígitos al transportista.',
   },
   footer: {
     about:
@@ -402,6 +428,7 @@ const en: Messages = {
     terminals: 'Terminals',
     taxi: 'Taxi',
     tourism: 'Tourism',
+    parcels: 'Parcels',
   },
   catalog: {
     seeTrips: 'See departures',
@@ -586,6 +613,31 @@ const en: Messages = {
         'Go to “I am a carrier” to reach the provider portal, where you manage routes, schedules, fleet and sales.',
       ],
     ],
+  },
+  parcels: {
+    title: 'Parcel tracking',
+    intro: 'Enter the code the company gave you to see where your parcel is.',
+    code: 'Tracking code',
+    search: 'Search',
+    notFound: 'We could not find a parcel with that code. Check that it is typed correctly.',
+    sentBy: 'Carried by',
+    route: 'Route',
+    size: { small: 'Small', medium: 'Medium', large: 'Large' },
+    status: {
+      registered: 'Received: waiting to be loaded',
+      in_transit: 'On its way',
+      arrived: 'Arrived: ready to hand over',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled',
+    },
+    steps: {
+      registered: 'Received',
+      loaded: 'On its way since',
+      arrived: 'Arrived',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled',
+    },
+    pinNote: 'To collect it, the receiver tells the carrier their 4-digit PIN.',
   },
   footer: {
     about: 'Platform to search and book bus, shared-car, taxi and motorcycle trips in Venezuela.',
@@ -778,6 +830,7 @@ const ptBR: Messages = {
     terminals: 'Terminais',
     taxi: 'Táxi',
     tourism: 'Turismo',
+    parcels: 'Encomiendas',
   },
   catalog: {
     seeTrips: 'Ver saídas',
@@ -956,6 +1009,32 @@ const ptBR: Messages = {
         'Acesse “Sou transportador” para chegar ao portal de fornecedores, onde você gerencia rotas, horários, frota e vendas.',
       ],
     ],
+  },
+  parcels: {
+    title: 'Rastreamento de encomendas',
+    intro: 'Digite o código que a empresa lhe deu para ver onde está sua encomenda.',
+    code: 'Código de rastreamento',
+    search: 'Buscar',
+    notFound:
+      'Não encontramos uma encomenda com esse código. Confira se está digitado corretamente.',
+    sentBy: 'Transportada por',
+    route: 'Trajeto',
+    size: { small: 'Pequena', medium: 'Média', large: 'Grande' },
+    status: {
+      registered: 'Recebida: aguardando ser carregada',
+      in_transit: 'A caminho',
+      arrived: 'Chegou ao destino: pronta para entrega',
+      delivered: 'Entregue',
+      cancelled: 'Cancelada',
+    },
+    steps: {
+      registered: 'Recebida',
+      loaded: 'A caminho desde',
+      arrived: 'Chegou ao destino',
+      delivered: 'Entregue',
+      cancelled: 'Cancelada',
+    },
+    pinNote: 'Para retirá-la, o destinatário diz seu PIN de 4 dígitos ao transportador.',
   },
   footer: {
     about:

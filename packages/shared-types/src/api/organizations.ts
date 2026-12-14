@@ -86,15 +86,23 @@ export const ORGANIZATION_PERMISSIONS = [
   'vehicles.verify',
   /** Record an inspection of a vehicle after scanning its sticker (ADR-089). */
   'vehicles.inspect',
+  /** Receive, move and deliver parcels (ADR-126). */
+  'parcels.handle',
 ] as const;
 export type OrganizationPermission = (typeof ORGANIZATION_PERMISSIONS)[number];
 
 export const ROLE_PERMISSIONS: Record<OrganizationRole, readonly OrganizationPermission[]> = {
   owner: ORGANIZATION_PERMISSIONS,
   admin: ORGANIZATION_PERMISSIONS.filter((p) => p !== 'trips.drive'),
-  dispatcher: ['members.view', 'operations.dispatch', 'bookings.view', 'reports.view'],
-  ticket_agent: ['tickets.sell', 'bookings.view'],
-  driver: ['trips.drive', 'tickets.validate', 'vehicles.verify'],
+  dispatcher: [
+    'members.view',
+    'operations.dispatch',
+    'bookings.view',
+    'reports.view',
+    'parcels.handle',
+  ],
+  ticket_agent: ['tickets.sell', 'bookings.view', 'parcels.handle'],
+  driver: ['trips.drive', 'tickets.validate', 'vehicles.verify', 'parcels.handle'],
   inspector: [
     'tickets.validate',
     'bookings.view',

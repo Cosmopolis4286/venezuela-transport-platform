@@ -51,6 +51,9 @@ function sections(membership: OrganizationMembershipSummary): NavGroup[] {
           ? [{ href: `${base}/dispatch`, label: 'Despacho', icon: 'dispatch' }]
           : []),
         ...(taxiLine ? [{ href: `${base}/taxi`, label: 'Taxis', icon: 'taxi' }] : []),
+        ...(routes && can('parcels.handle')
+          ? [{ href: `${base}/parcels`, label: 'Encomiendas', icon: 'parcels' }]
+          : []),
       ],
     },
     {
