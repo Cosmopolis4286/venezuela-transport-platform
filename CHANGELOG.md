@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron
+  menos de 30 segundos (la lista de taxis y la del viaje en curso siguen recargando al instante), y
+  «Salidas del día» y «Supervisión» muestran 20 tarjetas y un botón «Ver más» en vez de dibujar todas.
+  Medido: el paquete de JavaScript de Android pesa 3,4 MB (1394 módulos).
+
 - **Pantallas guardadas se borran si la sesión termina sola** (seguridad, etapa 4): cuando la sesión
   caduca o la plataforma la cierra, la app borra las pantallas guardadas (saldos, reclamos, pasajeros)
   y el perfil guardado; antes solo se borraban al cerrar sesión a mano. El trabajo hecho sin señal que

@@ -46,7 +46,7 @@ export default function TaxiScreen() {
   const { api } = useAuth();
   const board = useApi<DriverTaxiBoard>('/me/taxi');
   const { reload } = board;
-  useRefreshOnFocus(reload);
+  useRefreshOnFocus(reload, 0);
   const [taking, setTaking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pickupCode, setPickupCode] = useState('');

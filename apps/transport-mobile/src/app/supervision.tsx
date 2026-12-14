@@ -25,6 +25,7 @@ import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { driverName } from '@/lib/dispatch-board';
 import { SavedAt } from '@/lib/saved-at';
+import { useShowMore } from '@/lib/show-more';
 import { boardingCount, soldPercent, tripProgress } from '@/lib/supervision';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
@@ -91,6 +92,7 @@ export default function Supervision() {
   const problems = useApi<ProblemReport[]>(
     organizationId ? `${base}/problem-reports?status=open` : null,
   );
+  const list = useShowMore(trips.data);
   const { reload: reloadTrips } = trips;
   const { reload: reloadIssues } = issues;
   const { reload: reloadProblems } = problems;
@@ -111,7 +113,18 @@ export default function Supervision() {
 
       <Subheading>Salidas</Subheading>
       {trips.data?.length ? (
-        trips.data.map((t) => <TripCard key={t.id} trip={t} organizationId={organizationId} />)
+        <>
+          {list.visible.map((t) => (
+            <TripCard key={t.id} trip={t} organizationId={organizationId} />
+          ))}
+          {list.hidden > 0 ? (
+            <Button
+              variant="secondary"
+              title={`Ver ${Math.min(list.hidden, 20)} más (${list.hidden} ocultas)`}
+              onPress={list.more}
+            />
+          ) : null}
+        </>
       ) : trips.data ? (
         <Body muted>Hoy no hay salidas con reservas.</Body>
       ) : null}
