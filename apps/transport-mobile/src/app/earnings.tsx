@@ -5,6 +5,7 @@ import {
   Card,
   Field,
   Hero,
+  Notice,
   Screen,
   Segmented,
   Subheading,
@@ -291,7 +292,7 @@ export default function EarningsScreen() {
         value={account.holderName}
         onChangeText={(holderName) => update({ holderName })}
       />
-      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      <Notice message={message} />
       <Button title="Guardar cuenta" loading={busy} disabled={!complete} onPress={save} />
     </Screen>
   );
