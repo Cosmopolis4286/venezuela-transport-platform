@@ -2,6 +2,7 @@ import { formatPaymentAmount, type PlatformMetrics, MAX_REPORT_DAYS } from '@vtp
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { periodFromQuery } from '@/lib/period';
+import { Banknote, ChartColumn, Ticket, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
 import { PortalStat } from '@/components/layout/portal-stat';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -9,6 +10,17 @@ import { DateRangeGuard } from '@/components/form/date-range-guard';
 import { Input } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+
+/** The icon of a metric tile, by what its label talks about. */
+function tileLook(label: string): { icon: LucideIcon; tint: 'blue' | 'teal' | 'green' | 'amber' } {
+  const l = label.toLowerCase();
+  if (/problema|reportad|sin responder/.test(l)) return { icon: TriangleAlert, tint: 'amber' };
+  if (/usuario|conductor|cuenta|organizaci/.test(l)) return { icon: Users, tint: 'teal' };
+  if (/venta|pago|comisi|cobr|dinero|usd|bs|fiscal|ingreso/.test(l))
+    return { icon: Banknote, tint: 'green' };
+  if (/reserva|boleto|puesto|viaje|salida/.test(l)) return { icon: Ticket, tint: 'blue' };
+  return { icon: ChartColumn, tint: 'blue' };
+}
 
 export default function AdminMetricsPage({ searchParams }: PageProps<'/admin/metrics'>) {
   return (
@@ -28,9 +40,12 @@ async function Metrics({
   const { from, to } = periodFromQuery(query);
   const m = await apiFetch<PlatformMetrics>(`/admin/metrics?from=${from}&to=${to}`);
 
-  const tile = (label: string, value: string | number, detail?: string) => (
-    <PortalStat key={label} label={label} value={value} note={detail} />
-  );
+  const tile = (label: string, value: string | number, detail?: string) => {
+    const { icon, tint } = tileLook(label);
+    return (
+      <PortalStat key={label} icon={icon} tint={tint} label={label} value={value} note={detail} />
+    );
+  };
 
   return (
     <>

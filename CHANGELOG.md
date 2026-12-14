@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Pantallas del viaje y de taxi de la app de transportistas con el diseño de VenRuta** (ADR-115): el viaje del conductor muestra la tarjeta con línea de tiempo, y las solicitudes y viajes de taxi o moto unen origen y destino con la línea de puntos. En el portal de administración, las cifras de Métricas y Pagos llevan icono.
+
 - **Menú y portada de la web gestionables desde la administración** (ADR-116): el menú público ahora trae Buscar pasajes, Rutas, Destinos, Empresas, Terminales, Taxi y La app (páginas nuevas `/rutas`, `/destinos`, `/empresas`, `/terminales` y `/taxi`, con listas públicas `GET /catalog/*`), y en `/admin/site` (permiso `site.manage`, solo `admin`) se elige qué entradas y secciones se muestran, su orden y sus textos en español, inglés y portugués (`GET /site`, `GET/PUT /admin/site`, tablas `site_menu_items` y `site_modules`, historial de cambios `site_content`).
 - **Resto de pantallas internas del portal con el diseño de VenRuta Pro** (ADR-115): Despacho (salidas, asignadas, sin asignar y conductores, con la hora en recuadro), Cobros (pagos por verificar y reembolsos), Incidencias, Taxis (solicitudes, viajes y conductores en línea) y Saldo muestran sus cifras con icono. Terminales no cambia.
 

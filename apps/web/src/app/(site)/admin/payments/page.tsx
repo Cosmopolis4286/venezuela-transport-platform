@@ -7,6 +7,7 @@ import {
 import { PageTitle } from '@/components/layout/page-header';
 import { PaymentMethodRules } from '@/components/portal/method-rules';
 import { PaymentAccountsEditor, PaymentReviewList } from '@/components/portal/payment-queues';
+import { Clock, Landmark } from 'lucide-react';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
@@ -42,12 +43,14 @@ export default async function AdminPaymentsPage() {
 
       <PortalStats>
         <PortalStat
+          icon={Clock}
+          tint="amber"
           label="Por verificar"
           value={queue.length}
           note={queue.length ? 'Los más antiguos primero' : 'Nada pendiente'}
           tone={queue.length ? 'warning' : 'default'}
         />
-        <PortalStat label="Cuentas de cobro" value={accounts.length} />
+        <PortalStat icon={Landmark} tint="blue" label="Cuentas de cobro" value={accounts.length} />
       </PortalStats>
 
       <Card>
