@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Pasajeros: repetir un viaje y ver cuánto falta para pagar** (app de pasajeros): en «Mis reservas», cada
+  reserva que no está por pagar trae «Repetir este viaje» (llena origen y destino y abre las salidas de
+  hoy), y las que están apartadas muestran cuánto tiempo queda para pagar sin abrirlas.
+
 - **Pasajeros: no volver a escribir los datos** (app de pasajeros): al apartar puestos, los nombres y
   documentos quedan guardados en el teléfono (cifrados, hasta 6 personas) y la próxima vez aparece un botón
   «Usar a …» por cada una; hay un botón para olvidarlos y se borran al cerrar sesión. Los campos de nombre
