@@ -1,23 +1,43 @@
-import { Injectable } from '@nestjs/common';
-import type {
-  CatalogCompany,
-  CatalogDestination,
-  CatalogRoute,
-  CatalogTerminal,
+import { HttpStatus, Injectable } from '@nestjs/common';
+import {
+  LOCALES,
+  type AdminDestinationRow,
+  type CatalogCompany,
+  type CatalogCompanyDetail,
+  type CatalogDestination,
+  type CatalogDestinationDetail,
+  type CatalogRoute,
+  type CatalogRouteDetail,
+  type CatalogTerminal,
+  type DestinationContent,
 } from '@vtp/shared-types';
 import { and, asc, count, countDistinct, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { routeStops, routes, stops } from '../network/network.schema.js';
+import { AuditService } from '../audit/audit.service.js';
+import { recordChanges } from '../history/history.js';
+import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import {
+  routeFares,
+  routeSchedules,
+  routeStops,
+  routes,
+  stops,
+} from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { destinationProfiles } from './site.schema.js';
 
 /** Public lists behind the website's Rutas, Destinos, Empresas and Terminales pages (ADR-116). */
 @Injectable()
 export class CatalogService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly audit: AuditService,
+  ) {}
 
   /** Active interurban routes of active companies, with their first and last stop. */
-  async routes(): Promise<CatalogRoute[]> {
+  async routes(filter?: { routeId?: string; organizationId?: string }): Promise<CatalogRoute[]> {
     const db = this.database.db;
     const first = alias(routeStops, 'first_stop');
     const last = alias(routeStops, 'last_stop');
@@ -48,6 +68,8 @@ export class CatalogService {
           eq(routes.status, 'active'),
           eq(routes.scope, 'interurban'),
           eq(organizations.status, 'active'),
+          filter?.routeId ? eq(routes.id, filter.routeId) : undefined,
+          filter?.organizationId ? eq(routes.organizationId, filter.organizationId) : undefined,
         ),
       )
       .orderBy(asc(origin.city), asc(destination.city), asc(routes.name))
@@ -126,5 +148,142 @@ export class CatalogService {
       .where(and(eq(stops.active, true), eq(stops.kind, 'terminal')))
       .groupBy(stops.id)
       .orderBy(asc(stops.state), asc(stops.city), asc(stops.name));
+  }
+
+  private notFound(what: string): ApiException {
+    return new ApiException('NOT_FOUND', `${what} not found`, HttpStatus.NOT_FOUND);
+  }
+
+  /** One public route: its stops in order, its weekly times and the end to end fare. */
+  async routeDetail(routeId: string): Promise<CatalogRouteDetail> {
+    const db = this.database.db;
+    const [route] = await this.routes({ routeId });
+    if (!route) throw this.notFound('Route');
+    const stopRows = await db
+      .select({
+        id: stops.id,
+        name: stops.name,
+        city: stops.city,
+        minutesFromOrigin: routeStops.minutesFromOrigin,
+      })
+      .from(routeStops)
+      .innerJoin(stops, eq(stops.id, routeStops.stopId))
+      .where(eq(routeStops.routeId, routeId))
+      .orderBy(asc(routeStops.sequence));
+    const schedules = await db
+      .select({
+        time: routeSchedules.departureTime,
+        days: routeSchedules.daysOfWeek,
+        serviceClass: routeSchedules.serviceClass,
+      })
+      .from(routeSchedules)
+      .where(
+        and(
+          eq(routeSchedules.routeId, routeId),
+          sql`(${routeSchedules.validUntil} is null or ${routeSchedules.validUntil} >= current_date)`,
+        ),
+      )
+      .orderBy(asc(routeSchedules.departureTime))
+      .limit(40);
+    const [fare] = await db
+      .select({ amount: routeFares.amount, currency: routeFares.currency })
+      .from(routeFares)
+      .where(
+        and(
+          eq(routeFares.routeId, routeId),
+          eq(routeFares.fromStopId, route.originId),
+          eq(routeFares.toStopId, route.destinationId),
+        ),
+      );
+    return { ...route, stopList: stopRows, schedules, fare: fare ?? null };
+  }
+
+  async companyDetail(organizationId: string): Promise<CatalogCompanyDetail> {
+    const company = (await this.companies()).find((item) => item.id === organizationId);
+    if (!company) throw this.notFound('Company');
+    return { ...company, routeList: await this.routes({ organizationId }) };
+  }
+
+  private async profile(city: string): Promise<DestinationContent> {
+    const [row] = await this.database.db
+      .select({ content: destinationProfiles.content })
+      .from(destinationProfiles)
+      .where(eq(destinationProfiles.city, city));
+    return (row?.content ?? {}) as DestinationContent;
+  }
+
+  /** A city: its terminals, the routes that arrive and leave, and the text the platform wrote. */
+  async destinationDetail(stopId: string): Promise<CatalogDestinationDetail> {
+    const db = this.database.db;
+    const [stop] = await db
+      .select({ city: stops.city, state: stops.state })
+      .from(stops)
+      .where(and(eq(stops.id, stopId), eq(stops.active, true), eq(stops.kind, 'terminal')));
+    if (!stop) throw this.notFound('Destination');
+    const [terminals, all, content] = await Promise.all([
+      this.terminals().then((list) => list.filter((t) => t.city === stop.city)),
+      this.routes(),
+      this.profile(stop.city),
+    ]);
+    return {
+      city: stop.city,
+      state: stop.state,
+      terminals,
+      arriving: all.filter((route) => route.destinationCity === stop.city),
+      departing: all.filter((route) => route.originCity === stop.city),
+      content,
+    };
+  }
+
+  async adminDestinations(): Promise<AdminDestinationRow[]> {
+    const db = this.database.db;
+    const [list, profiles] = await Promise.all([
+      this.destinations(),
+      db.select({ city: destinationProfiles.city }).from(destinationProfiles),
+    ]);
+    const have = new Set(profiles.map((row) => row.city));
+    return list.map((item) => ({
+      city: item.city,
+      state: item.state,
+      stopId: item.stopId,
+      hasProfile: have.has(item.city),
+    }));
+  }
+
+  async updateDestination(
+    stopId: string,
+    input: DestinationContent,
+    auth: Authenticated,
+    meta: RequestMeta,
+  ): Promise<CatalogDestinationDetail> {
+    const detail = await this.destinationDetail(stopId);
+    const content: Record<string, { summary?: string; body?: string }> = {};
+    for (const locale of LOCALES) {
+      const summary = input[locale]?.summary?.trim().slice(0, 300);
+      const body = input[locale]?.body?.trim().slice(0, 4000);
+      if (summary || body)
+        content[locale] = { ...(summary ? { summary } : {}), ...(body ? { body } : {}) };
+    }
+    await this.database.db.transaction(async (tx) => {
+      await tx
+        .insert(destinationProfiles)
+        .values({ city: detail.city, content })
+        .onConflictDoUpdate({
+          target: destinationProfiles.city,
+          set: { content, updatedAt: new Date() },
+        });
+      await recordChanges(tx, {
+        entity: 'destination_profile',
+        userId: auth.user.id,
+        changes: [{ key: detail.city, from: detail.content, to: content }],
+      });
+    });
+    await this.audit.record({
+      action: 'destination.updated',
+      actorUserId: auth.user.id,
+      targetType: 'destination',
+      ip: meta.ip,
+    });
+    return this.destinationDetail(stopId);
   }
 }

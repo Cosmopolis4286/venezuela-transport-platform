@@ -27,6 +27,85 @@ const LOCALE_NAMES = { es: 'Español', en: 'English', 'pt-BR': 'Português' } as
 export default async function SiteAdminPage() {
   await requirePlatformPermission('site.manage');
   const site = await apiFetch<SiteConfig>('/admin/site');
+  const intro =
+    'Las garantías se muestran dentro de la portada, bajo el buscador; si apagas la portada, el buscador queda igual arriba. En los textos con lista, una línea por elemento y «Título | texto» donde haya dos partes.';
+  const otherIntro =
+    'Título, texto y pasos de las páginas de Taxi y Turismo. Vacío usa el texto de siempre. «Orden» solo importa entre secciones de la portada.';
+  const sections = (group: 'landing' | 'other', title: string, description: string) => (
+    <Card>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <CardTitle>{title}</CardTitle>
+        <p className="text-sm text-muted-foreground">{description}</p>
+        {site.modules
+          .filter(
+            (module) => (SITE_MODULES[module.key].page === 'landing') === (group === 'landing'),
+          )
+          .map((module, index) => {
+            const spec = SITE_MODULES[module.key];
+            return (
+              <details
+                key={module.key}
+                className="rounded-md border p-3"
+                open={index === 0 && group === 'landing'}
+              >
+                <summary className="cursor-pointer text-sm font-medium">{spec.label}</summary>
+                <div className="mt-3 flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center gap-4 text-sm">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        name={`modOn:${module.key}`}
+                        defaultChecked={module.enabled}
+                      />
+                      Visible
+                    </label>
+                    <label className="flex items-center gap-2">
+                      Orden
+                      <Input
+                        type="number"
+                        min={1}
+                        max={99}
+                        name={`modOrder:${module.key}`}
+                        defaultValue={index + 1}
+                        className="w-20"
+                      />
+                    </label>
+                  </div>
+                  <div className="grid gap-4 lg:grid-cols-3">
+                    {LOCALES.map((locale) => (
+                      <div key={locale} className="flex flex-col gap-2">
+                        <p className="text-xs font-semibold uppercase text-muted-foreground">
+                          {LOCALE_NAMES[locale]}
+                        </p>
+                        {spec.fields.map((field) => {
+                          const name = `mod:${module.key}:${locale}:${field.name}`;
+                          const value = module.content[locale]?.[field.name] ?? '';
+                          return (
+                            <label key={name} className="flex flex-col gap-1 text-xs">
+                              {field.label}
+                              {field.kind === 'text' ? (
+                                <Input name={name} defaultValue={value} maxLength={200} />
+                              ) : (
+                                <Textarea
+                                  name={name}
+                                  defaultValue={value}
+                                  rows={field.kind === 'textarea' ? 3 : 5}
+                                  maxLength={SITE_FIELD_MAX}
+                                />
+                              )}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </details>
+            );
+          })}
+      </CardContent>
+    </Card>
+  );
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -92,75 +171,8 @@ export default async function SiteAdminPage() {
               ))}
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="flex flex-col gap-4 p-6">
-              <CardTitle>Secciones de la portada</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Las garantías se muestran dentro de la portada, bajo el buscador; si apagas la
-                portada, el buscador queda igual arriba. En los textos con lista, una línea por
-                elemento y «Título | texto» donde haya dos partes.
-              </p>
-              {site.modules.map((module, index) => {
-                const spec = SITE_MODULES[module.key];
-                return (
-                  <details key={module.key} className="rounded-md border p-3" open={index === 0}>
-                    <summary className="cursor-pointer text-sm font-medium">{spec.label}</summary>
-                    <div className="mt-3 flex flex-col gap-4">
-                      <div className="flex flex-wrap items-center gap-4 text-sm">
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            name={`modOn:${module.key}`}
-                            defaultChecked={module.enabled}
-                          />
-                          Visible
-                        </label>
-                        <label className="flex items-center gap-2">
-                          Orden
-                          <Input
-                            type="number"
-                            min={1}
-                            max={99}
-                            name={`modOrder:${module.key}`}
-                            defaultValue={index + 1}
-                            className="w-20"
-                          />
-                        </label>
-                      </div>
-                      <div className="grid gap-4 lg:grid-cols-3">
-                        {LOCALES.map((locale) => (
-                          <div key={locale} className="flex flex-col gap-2">
-                            <p className="text-xs font-semibold uppercase text-muted-foreground">
-                              {LOCALE_NAMES[locale]}
-                            </p>
-                            {spec.fields.map((field) => {
-                              const name = `mod:${module.key}:${locale}:${field.name}`;
-                              const value = module.content[locale]?.[field.name] ?? '';
-                              return (
-                                <label key={name} className="flex flex-col gap-1 text-xs">
-                                  {field.label}
-                                  {field.kind === 'text' ? (
-                                    <Input name={name} defaultValue={value} maxLength={200} />
-                                  ) : (
-                                    <Textarea
-                                      name={name}
-                                      defaultValue={value}
-                                      rows={field.kind === 'textarea' ? 3 : 5}
-                                      maxLength={SITE_FIELD_MAX}
-                                    />
-                                  )}
-                                </label>
-                              );
-                            })}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </details>
-                );
-              })}
-            </CardContent>
-          </Card>
+          {sections('landing', 'Secciones de la portada', intro)}
+          {sections('other', 'Textos de otras páginas', otherIntro)}
           <SubmitButton>Guardar</SubmitButton>
         </div>
       </ActionForm>

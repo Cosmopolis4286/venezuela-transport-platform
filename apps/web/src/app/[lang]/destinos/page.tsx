@@ -37,7 +37,7 @@ async function Destinations() {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {destinations.map((destination) => (
           <li key={destination.city}>
-            <Link href={`/${localeSegment(locale)}/buscar?to=${destination.stopId}`}>
+            <Link href={`/${localeSegment(locale)}/destinos/${destination.stopId}`}>
               <Card className="h-full transition-colors hover:bg-muted/50">
                 <CardContent className="flex flex-col gap-1 p-4">
                   <p className="flex items-center gap-2 font-semibold">
