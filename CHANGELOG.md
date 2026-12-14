@@ -14,6 +14,8 @@ pull request.
 ### Agregado
 
 - Programa de referidos: cada pasajero tiene un código de invitación; el amigo que lo escribe antes de su primera reserva pagada no paga cargo por servicio en esa reserva y, cuando paga su primer viaje, quien lo invitó gana lo mismo en su próxima reserva (vale 60 días, hasta 10 por mes). `GET /me/referrals`, `POST /me/referrals/apply`, pantalla «Invita a un amigo» en la app de pasajeros, aviso a quien gana la exención, interruptor en `/admin/referrals` (`GET/PUT /admin/referrals`, permiso `finance.manage`; viene **desactivado**: sin él nadie ve códigos, no se aplican exenciones ni premios) y tablas `referral_codes`, `referrals` y `fee_credits` (ADR-113).
+- **Búsqueda de la web con el diseño de VenRuta** (etapa 1 de 3: web, app de pasajeros, app de transportistas): banda azul marino con la tarjeta de búsqueda (iconos, botón para intercambiar origen y destino), resultados con filtros de horario y tipo de servicio, orden, y tarjetas con línea de tiempo y precio por pasajero. Funciona sin JavaScript y en es, en y pt-BR.
+
 - **Conductores disponibles cerca de tu parada** (ADR-111): al pedir un taxi o una moto por tramo, la app dice cuántos conductores
   hay en línea cerca de la parada de origen, con las mismas reglas de privacidad que en el terminal.
 
