@@ -44,7 +44,10 @@ Hazlo solo en una red de confianza: cualquiera en esa red puede llegar a la API.
    `EXPO_PUBLIC_API_BASE_URL=http://192.168.1.50:4000/api/v1`.
 2. `pnpm dev:passenger` (o `pnpm dev:transport`). Windows puede pedir permiso para que Node.js use
    las redes privadas: permítelo, porque Metro también tiene que ser accesible.
-3. Abre **Expo Go** en el teléfono y escanea el código QR que aparece en la terminal.
+3. Abre **Expo Go** en el teléfono y escanea el código QR que aparece en la terminal. Las apps
+   arrancan con `--go` (Expo Go) aunque tengan `expo-dev-client` instalado; sin eso, Expo apunta al
+   cliente de desarrollo y Expo Go no la muestra ni abre el QR. Para el cliente de desarrollo usa
+   `pnpm --filter @vtp/passenger-mobile dev:client`.
 4. Después de editar un `.env`, reinicia Metro limpiando la caché:
    `pnpm --filter @vtp/passenger-mobile exec expo start --clear --port 8081`.
 

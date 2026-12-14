@@ -14,6 +14,7 @@ pull request.
 ### Agregado
 
 - **Colores de la marca en la web y las dos apps**: azul de marca, azul marino, azul cielo y naranja de acento en lugar del azul de VenRuta y el verde azulado; una sola paleta, con contraste medido (ver `docs/development/diseno-venruta.md`). Solo cambian colores; ninguna pantalla se mueve.
+- **Menú local: cada servidor en su ventana y Expo Go de verdad.** Las opciones que dejan algo corriendo (API y web, las apps en el teléfono, túnel, todo junto, empezar, monitor) se abren en una ventana nueva (Windows, macOS o Linux con terminal gráfica) y el menú queda libre; `VTP_MENU_INLINE=1` las ejecuta en el mismo lugar. Las apps móviles ya no salían en Expo Go ni se podía escanear el QR porque, con `expo-dev-client` instalado, `expo start` apunta al cliente de desarrollo y no a Expo Go: ahora `dev`, `tunnel`, `android` e `ios` usan `--go`, y `dev:client` queda para el cliente de desarrollo.
 
 - **Pantallas del viaje y de taxi de la app de transportistas con el diseño de VenRuta** (ADR-115): el viaje del conductor muestra la tarjeta con línea de tiempo, y las solicitudes y viajes de taxi o moto unen origen y destino con la línea de puntos. En el portal de administración, las cifras de Métricas y Pagos llevan icono.
 
