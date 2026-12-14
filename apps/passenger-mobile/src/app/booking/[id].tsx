@@ -37,6 +37,7 @@ import { ProblemReport } from '@/components/problem-report';
 import { PaymentPanel } from '@/components/payment-panel';
 import { QrCode } from '@/components/qr-code';
 import { TicketCard } from '@/components/ticket-card';
+import { TicketLockGate } from '@/components/ticket-lock-gate';
 import { TicketPin } from '@/components/ticket-pin';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
@@ -251,8 +252,10 @@ export default function BookingScreen() {
             document={`${p.documentType}-${p.documentNumber}`}
             badge={p.ticket.boardedAt ? <Badge label={t.booking.boarded} tone="success" /> : null}
           >
-            <QrCode value={p.ticket.qr} />
-            {p.ticket.pin ? <TicketPin pin={p.ticket.pin} /> : null}
+            <TicketLockGate>
+              <QrCode value={p.ticket.qr} />
+              {p.ticket.pin ? <TicketPin pin={p.ticket.pin} /> : null}
+            </TicketLockGate>
           </TicketCard>
         ) : (
           <Row key={p.seatNumber}>
