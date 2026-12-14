@@ -91,6 +91,7 @@ async function Accounts({
               Correo, teléfono, nombre o id
               <Input
                 name="q"
+                maxLength={80}
                 defaultValue={q}
                 placeholder="+58 412 1234567"
                 minLength={3}

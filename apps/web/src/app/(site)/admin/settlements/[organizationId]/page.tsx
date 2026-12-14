@@ -233,7 +233,13 @@ async function OrganizationSettlementView({
               </span>
             </label>
             <Field label="Motivo (opcional)" htmlFor="orgReason" hint="Queda en el historial">
-              <Input id="orgReason" name="reason" maxLength={300} className="w-full max-w-md" />
+              <Input
+                id="orgReason"
+                name="reason"
+                minLength={3}
+                maxLength={300}
+                className="w-full max-w-md"
+              />
             </Field>
             <div>
               <SubmitButton variant="outline">Guardar política</SubmitButton>

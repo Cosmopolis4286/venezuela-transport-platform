@@ -59,6 +59,8 @@ export function DriverPhotoQueue({
                       <div className="flex flex-wrap gap-2">
                         <Input
                           name="reason"
+                          maxLength={500}
+                          minLength={3}
                           placeholder="Motivo (obligatorio para rechazar)"
                           className="max-w-sm"
                         />

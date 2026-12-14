@@ -93,7 +93,13 @@ export function ScheduleForm({
         </>
       ) : null}
       <Field label="Motivo (opcional)" htmlFor={`why-${id}`} hint="Queda en el historial">
-        <Input id={`why-${id}`} name="reason" maxLength={300} className="w-full max-w-md" />
+        <Input
+          id={`why-${id}`}
+          name="reason"
+          minLength={3}
+          maxLength={300}
+          className="w-full max-w-md"
+        />
       </Field>
       <div>
         <SubmitButton variant="outline">Programar cambio</SubmitButton>

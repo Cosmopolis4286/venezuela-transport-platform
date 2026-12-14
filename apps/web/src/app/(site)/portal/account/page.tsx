@@ -87,6 +87,8 @@ async function Account() {
               <Input
                 name="confirm"
                 required
+                pattern="BORRAR"
+                title="Escribe BORRAR en mayúsculas"
                 autoComplete="off"
                 className="w-48"
                 placeholder="Escribe BORRAR"

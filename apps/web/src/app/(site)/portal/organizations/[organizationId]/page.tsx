@@ -659,7 +659,14 @@ async function Invite({
               </Select>
             </Field>
             <Field label="Teléfono o correo" htmlFor="destination">
-              <Input id="destination" name="destination" required placeholder="0414-1234567" />
+              <Input
+                id="destination"
+                name="destination"
+                maxLength={254}
+                minLength={3}
+                required
+                placeholder="0414-1234567"
+              />
             </Field>
             <Field label="Rol" htmlFor="role">
               <Select

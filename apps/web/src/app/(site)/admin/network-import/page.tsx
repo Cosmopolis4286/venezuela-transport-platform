@@ -1,3 +1,4 @@
+import { NETWORK_IMPORT_MAX_CHARS } from '@vtp/shared-types';
 import Link from 'next/link';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
@@ -37,6 +38,7 @@ export default async function NetworkImportPage() {
           <ActionForm action={runNetworkImport}>
             <Textarea
               name="csv"
+              maxLength={NETWORK_IMPORT_MAX_CHARS}
               required
               rows={16}
               className="font-mono text-xs"

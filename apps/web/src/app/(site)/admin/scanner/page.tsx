@@ -33,6 +33,8 @@ export default async function ScannerPage() {
           <ActionForm action={scanQr} resetOnSuccess>
             <Input
               name="qr"
+              maxLength={100}
+              minLength={10}
               required
               autoFocus
               autoComplete="off"

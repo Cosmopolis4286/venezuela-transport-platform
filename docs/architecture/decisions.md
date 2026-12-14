@@ -2188,3 +2188,17 @@ como error de lectura y no se guarda hasta que quien administra la confirma con 
 
 **Compromisos.** Una tasa escrita a mano ya no se conserva frente a una oficial distinta. Si el BCV publicara un valor
 erróneo que pase el control de salto, el trabajo lo guardará.
+
+## ADR-108 — Límites por defecto en los campos de los formularios web
+
+**Contexto.** Una revisión de los formularios del portal encontró 80 campos sin largo máximo, fechas sin rango y
+periodos que se podían invertir; la API los rechazaba, pero tarde y con mensajes genéricos.
+
+**Decisión.** `Input` y `Textarea` aplican por defecto los límites de `src/lib/input-limits.ts` (texto 300, correo 254,
+contraseña 128, teléfono con patrón, texto largo 2000, importes con `inputMode="decimal"` solo dígitos y punto, fechas
+entre 2020 y 2100) cuando el campo no fija los suyos; los campos con un límite propio de la API lo declaran
+(`reason` 3–500, `rif` 20, etc.). `DateRangeGuard` (cliente, sobre el DOM, formularios GET incluidos) impide que la
+fecha final sea anterior a la inicial y limita los reportes a `MAX_REPORT_DAYS`. La API sigue siendo la autoridad.
+
+**Compromisos.** Los límites por defecto son un tope de seguridad, no una regla de negocio: si la API acepta más en un
+campo nuevo, ese campo debe declararlo. Pendiente: las mismas revisiones en las apps móviles.
