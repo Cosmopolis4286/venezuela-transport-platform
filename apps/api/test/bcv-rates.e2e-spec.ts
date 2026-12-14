@@ -6,6 +6,7 @@ import {
   type AuthResponse,
   type BcvRate,
   type BcvSyncResult,
+  type ChangeRecord,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
@@ -179,6 +180,48 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
         await http().get('/api/v1/admin/fiscal/bcv-rates').set('Authorization', auth).expect(200)
       ).body as BcvRate[];
       expect(listed.find((r) => r.date === inDays(1))).toMatchObject({ source: 'bcv' });
+
+      // --- Change history (ADR-097): who changed what, and from which value.
+      await http().get('/api/v1/admin/change-history').expect(401);
+      const history = async (query: string) =>
+        (
+          await http()
+            .get(`/api/v1/admin/change-history?${query}`)
+            .set('Authorization', auth)
+            .expect(200)
+        ).body as ChangeRecord[];
+      const bcvChanges = await history('entity=bcv_rate');
+      expect(bcvChanges.length).toBeGreaterThan(0);
+      expect(bcvChanges[0]).toMatchObject({ entity: 'bcv_rate' });
+      await http()
+        .put('/api/v1/admin/exchange-rates')
+        .set('Authorization', auth)
+        .send({ rates: [{ currency: 'BRL', unitsPerUsd: '5.1' }] })
+        .expect(200);
+      await http()
+        .put('/api/v1/admin/exchange-rates')
+        .set('Authorization', auth)
+        .send({ rates: [{ currency: 'BRL', unitsPerUsd: '5.2' }] })
+        .expect(200);
+      const rateChanges = await history('entity=platform_exchange_rate&limit=2');
+      expect(rateChanges[0]).toMatchObject({
+        entity: 'platform_exchange_rate',
+        key: 'BRL',
+        from: 5.1,
+        to: 5.2,
+        changedBy: { id: admin.user.id },
+      });
+      // Saving the same value again records nothing.
+      await http()
+        .put('/api/v1/admin/exchange-rates')
+        .set('Authorization', auth)
+        .send({ rates: [{ currency: 'BRL', unitsPerUsd: '5.2' }] })
+        .expect(200);
+      expect((await history('entity=platform_exchange_rate&limit=1'))[0]).toEqual(rateChanges[0]);
+      await http()
+        .get('/api/v1/admin/change-history?entity=nope')
+        .set('Authorization', auth)
+        .expect(400);
     },
   );
 });

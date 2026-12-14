@@ -15,6 +15,7 @@ import { and, desc, eq, gte, lte, max, ne } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { bcvRates } from '../fiscal/fiscal.schema.js';
+import { recordChanges } from '../history/history.js';
 import { BCV_RATE_FETCHERS, describeFetchError, type BcvRateFetcher } from './bcv-sources.js';
 
 const DAY_MS = 86_400_000;
@@ -183,7 +184,10 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
   }
 
   /** Fetches the rate now: the first source that answers wins. */
-  async sync(now = new Date(), options: { replaceManual?: boolean } = {}): Promise<BcvSyncResult> {
+  async sync(
+    now = new Date(),
+    options: { replaceManual?: boolean; userId?: string } = {},
+  ): Promise<BcvSyncResult> {
     const errors: string[] = [];
     const latest = shiftDay(todayInVenezuela(now), MAX_DAYS_AHEAD);
     for (const fetcher of this.fetchers) {
@@ -210,10 +214,11 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
             );
           }
         }
-        const [typed] = await this.database.db
+        const [existing] = await this.database.db
           .select()
           .from(bcvRates)
-          .where(and(eq(bcvRates.date, fetched.date), eq(bcvRates.source, 'manual')));
+          .where(eq(bcvRates.date, fetched.date));
+        const typed = existing?.source === 'manual' ? existing : undefined;
         const [row] = await this.database.db
           .insert(bcvRates)
           .values({ date: fetched.date, unitsPerUsd: fetched.unitsPerUsd, source: fetcher.source })
@@ -233,6 +238,19 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
           (
             await this.database.db.select().from(bcvRates).where(eq(bcvRates.date, fetched.date))
           )[0]!;
+        await recordChanges(this.database.db, {
+          entity: 'bcv_rate',
+          userId: options.userId,
+          changes: [
+            {
+              key: saved.date,
+              from: existing
+                ? { unitsPerUsd: existing.unitsPerUsd, source: existing.source }
+                : null,
+              to: { unitsPerUsd: saved.unitsPerUsd, source: saved.source },
+            },
+          ],
+        });
         this.logger.log(
           `BCV rate ${saved.unitsPerUsd} Bs/USD for ${saved.date} (source: ${saved.source})`,
         );

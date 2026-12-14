@@ -30,6 +30,7 @@ export * from './api/access-codes.js';
 export * from './api/credentials.js';
 export * from './api/terminal-links.js';
 export * from './api/network-import.js';
+export * from './api/history.js';
 export * from './api/live-map.js';
 export * from './api/support.js';
 export * from './api/reviews.js';

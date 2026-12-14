@@ -15,6 +15,7 @@ pull request.
 
 - Tasa del BCV: una tasa traída que se aleja más de 15 % de la anterior se rechaza como probable error; se confirma con «Reemplazar la escrita a mano» (ADR-099).
 - Tasa del BCV: la API revisa si está vieja (al pedirla y cada 30 minutos) y la actualiza sola; avisa si una tasa escrita a mano difiere de la oficial y permite reemplazarla; el error de red dice su causa; la siembra de demostración ya no deja una tasa escrita a mano (ADR-097).
+- Tasa del BCV: la API revisa si está vieja (al pedirla y cada 30 minutos) y la actualiza sola; avisa si una tasa escrita a mano difiere de la oficial y permite reemplazarla; el error de red dice su causa; la siembra de demostración ya no deja una tasa escrita a mano (ADR-098).
 - **Confirmación reforzada en la app de transportistas** (seguridad, etapa 3): cancelar una salida con
   asientos pagados pide la huella, la cara o el PIN del teléfono (siempre, aunque se haya desbloqueado
   hace un momento), y la pantalla de Cobros la pide al entrar y de nuevo tras 5 minutos sin
@@ -32,6 +33,8 @@ pull request.
   «Seguridad» en el inicio, y apagarlo pide la huella o el PIN. La sesión y los datos guardados no
   cambian.
 
+- Historial de cambios (quién, qué y valor anterior) de tasas por operador y de la plataforma, cuentas de cobro, tarifas oficiales, tasa del BCV y ajustes de zonas: `GET /admin/change-history` y `GET /organizations/:id/change-history` (ADR-098).
+- Tasa del BCV: la API revisa si está vieja (al pedirla y cada 30 minutos) y la actualiza sola; avisa si una tasa escrita a mano difiere de la oficial y permite reemplazarla; el error de red dice su causa; la siembra de demostración ya no deja una tasa escrita a mano (ADR-096).
 - Avisos (push y correo) a quien administra la otra organización cuando se pide, acepta, rechaza, retira o termina un vínculo línea ↔ terminal (ADR-091).
 
 - Emergencia sin señal: las apps reintentan el aviso a VTP durante 20 minutos y dicen qué hacer mientras tanto (ADR-095).
