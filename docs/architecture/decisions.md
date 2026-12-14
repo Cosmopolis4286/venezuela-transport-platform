@@ -2141,6 +2141,20 @@ un método de esta lista: no tienen interruptor para la plataforma, la empresa n
 nivel «conductor» porque ningún método de esta lista depende del conductor. La elección de la empresa dentro de lo
 liberado llegó con el ADR-105.
 
+## ADR-104 — Fotos en las inspecciones de vehículos
+
+**Contexto.** Una inspección (ADR-089) guarda resultado, problemas y nota, pero sin evidencia de lo encontrado.
+
+**Decisión.** Hasta 4 fotos (JPG/PNG validadas por contenido) por inspección, en la tabla `vehicle_inspection_photos` y
+`FileStorage`. Solo el inspector que la registró puede agregarlas, dentro de 30 minutos (`INSPECTION_PHOTO_CLOSED`);
+el límite responde `INSPECTION_PHOTO_LIMIT`. Se suben después de guardar la inspección, de una en una, para poder
+reintentar. Quien verifica (`vehicles.verify`) las descarga con autenticación y `no-store`; `lastInspection.photoIds`
+va vacío fuera de la organización dueña. La app del personal toma las fotos con la cámara (calidad 0,5). Se borran a
+los 365 días (retención).
+
+**Compromisos.** Sin fotos sin señal (la inspección sí se guarda). Las fotos podrían mostrar personas; por eso la
+retención corta y el acceso restringido.
+
 ## ADR-105 — La empresa elige entre los métodos de pago que la plataforma liberó
 
 **Contexto.** Con el ADR-103 solo el administrador apagaba métodos. Una empresa que no quiere recibir, por ejemplo, PIX
@@ -2156,3 +2170,6 @@ El efectivo sigue sin interruptor.
 
 **Compromisos.** Dos columnas en vez de una jerarquía de estados: más simple de leer y de auditar. Apagar un método
 no toca pagos iniciados ni cuentas guardadas.
+
+nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
+dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.

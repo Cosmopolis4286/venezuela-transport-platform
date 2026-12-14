@@ -23,6 +23,7 @@ import { routes } from '../network/network.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { TerminalLinksService } from '../terminal-links/terminal-links.service.js';
+import { InspectionPhotosService } from './inspection-photos.service.js';
 import { vehicleCodes, vehicleInspections } from './credentials.schema.js';
 import type { RecordInspectionDto } from './credentials.dto.js';
 
@@ -40,6 +41,7 @@ export class VehicleCodesService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly links: TerminalLinksService,
+    private readonly photos: InspectionPhotosService,
   ) {}
 
   private async vehicleOf(access: OrganizationAccess, vehicleId: string) {
@@ -197,6 +199,12 @@ export class VehicleCodesService {
       .orderBy(desc(vehicleInspections.createdAt))
       .limit(1);
 
+    // Only the owning organization can open the photos, so others are not told their ids.
+    const lastPhotos =
+      last && access && !crossOrganization
+        ? ((await this.photos.idsFor([last.id])).get(last.id) ?? [])
+        : [];
+
     let result: VehicleVerification['result'];
     if (row.code.status === 'revoked') result = 'revoked';
     else if (!row.vehicle.active || row.organization.status !== 'active') result = 'inactive';
@@ -226,8 +234,10 @@ export class VehicleCodesService {
       documents,
       lastInspection: last
         ? {
+            id: last.id,
             outcome: last.outcome,
             problems: last.problems,
+            photoIds: lastPhotos,
             createdAt: last.createdAt.toISOString(),
           }
         : null,
@@ -287,7 +297,7 @@ export class VehicleCodesService {
       ip: meta.ip,
       metadata: { organizationId: access.organization.id, outcome: input.outcome },
     });
-    return this.toInspection(created!, null);
+    return this.toInspection(created!, null, []);
   }
 
   /** A vehicle's inspections, newest first. */
@@ -304,14 +314,20 @@ export class VehicleCodesService {
       .where(eq(vehicleInspections.vehicleId, vehicleId))
       .orderBy(desc(vehicleInspections.createdAt))
       .limit(100);
+    const photos = await this.photos.idsFor(rows.map((r) => r.inspection.id));
     return rows.map((r) =>
-      this.toInspection(r.inspection, [r.firstName, r.lastName].filter(Boolean).join(' ') || null),
+      this.toInspection(
+        r.inspection,
+        [r.firstName, r.lastName].filter(Boolean).join(' ') || null,
+        photos.get(r.inspection.id) ?? [],
+      ),
     );
   }
 
   private toInspection(
     row: typeof vehicleInspections.$inferSelect,
     inspectorName: string | null,
+    photoIds: string[],
   ): VehicleInspection {
     return {
       id: row.id,
@@ -320,6 +336,7 @@ export class VehicleCodesService {
       problems: row.problems,
       notes: row.notes,
       inspectorName,
+      photoIds,
       createdAt: row.createdAt.toISOString(),
     };
   }

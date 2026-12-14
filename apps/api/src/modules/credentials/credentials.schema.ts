@@ -101,3 +101,24 @@ export const vehicleInspections = pgTable(
   },
   (t) => [index('vehicle_inspections_vehicle_idx').on(t.vehicleId, t.createdAt)],
 );
+
+/**
+ * A photo of an inspection (ADR-104), kept in private file storage. Sent by the inspector in the
+ * minutes after recording it; never edited. Purged after a year (the inspection itself stays).
+ */
+export const vehicleInspectionPhotos = pgTable(
+  'vehicle_inspection_photos',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    inspectionId: uuid()
+      .notNull()
+      .references(() => vehicleInspections.id, { onDelete: 'cascade' }),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    storageKey: text().notNull(),
+    contentType: text().notNull(),
+    ...timestamps,
+  },
+  (t) => [index('vehicle_inspection_photos_inspection_idx').on(t.inspectionId, t.createdAt)],
+);

@@ -142,7 +142,11 @@ export interface VehicleVerification {
   documents: VehicleQrDocument[];
   assignments: VehicleQrAssignment[];
   /** The most recent inspection, if any (ADR-089). */
-  lastInspection: Pick<VehicleInspection, 'outcome' | 'problems' | 'createdAt'> | null;
+  /** `photoIds` are empty for readers outside the owning organization (they cannot open them). */
+  lastInspection: Pick<
+    VehicleInspection,
+    'id' | 'outcome' | 'problems' | 'createdAt' | 'photoIds'
+  > | null;
 }
 
 // --- Vehicle inspections (ADR-089) ------------------------------------------------------------
@@ -189,6 +193,11 @@ export interface RecordInspectionRequest {
   notes?: string;
 }
 
+/** Photos of an inspection (ADR-104): sent right after recording it, by the same inspector. */
+export const INSPECTION_MAX_PHOTOS = 4;
+/** Minutes after recording during which the inspector can still add photos (a log is not edited later). */
+export const INSPECTION_PHOTO_WINDOW_MINUTES = 30;
+
 export interface VehicleInspection {
   id: string;
   vehicleId: string;
@@ -196,5 +205,7 @@ export interface VehicleInspection {
   problems: InspectionItem[];
   notes: string | null;
   inspectorName: string | null;
+  /** Ids of its photos, in the order they were sent (the image: `…/inspections/:id/photos/:photoId`). */
+  photoIds: string[];
   createdAt: string;
 }

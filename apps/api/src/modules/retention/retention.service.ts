@@ -18,6 +18,7 @@ import {
 } from '../bookings/bookings.schema.js';
 import { otpChallenges, sessions, users } from '../identity/identity.schema.js';
 import { notifications } from '../notifications/notifications.schema.js';
+import { vehicleInspectionPhotos } from '../credentials/credentials.schema.js';
 import { accessCodes } from '../organizations/organizations.schema.js';
 import {
   applicationDocuments,
@@ -57,6 +58,8 @@ export const RETENTION = {
   problemCommentsYears: 2,
   /** Access codes already used, expired or revoked (ADR-061): they hold a driver's name. */
   accessCodesDays: 90,
+  /** Photos of a vehicle inspection (ADR-104); the inspection record itself stays. */
+  inspectionPhotosDays: 365,
 } as const;
 
 export interface RetentionResult {
@@ -75,6 +78,7 @@ export interface RetentionResult {
   problemComments: number;
   accessCodes: number;
   positions: number;
+  inspectionPhotos: number;
 }
 
 /**
@@ -263,6 +267,16 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
     // Connect codes nobody used (ADR-086); the connected chats stay until the person disconnects.
     await db.delete(telegramLinkCodes).where(lt(telegramLinkCodes.expiresAt, daysAgo(1)));
 
+    // Inspection photos: the file first, then the row, so a failure leaves a row to retry.
+    const oldPhotos = await db
+      .select({ id: vehicleInspectionPhotos.id, storageKey: vehicleInspectionPhotos.storageKey })
+      .from(vehicleInspectionPhotos)
+      .where(lt(vehicleInspectionPhotos.createdAt, daysAgo(RETENTION.inspectionPhotosDays)));
+    for (const photo of oldPhotos) {
+      await this.storage.delete(photo.storageKey);
+      await db.delete(vehicleInspectionPhotos).where(eq(vehicleInspectionPhotos.id, photo.id));
+    }
+
     return {
       otpChallenges: otp.length,
       notifications: sent.length,
@@ -279,6 +293,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       problemComments: problems.length,
       accessCodes: spentCodes.length,
       positions: positions.length,
+      inspectionPhotos: oldPhotos.length,
     };
   }
 

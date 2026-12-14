@@ -15,7 +15,9 @@ pull request.
 
 - **La empresa elige entre los métodos de pago liberados** (ADR-105): en Cobros, el dueño, administrador o contador
   puede dejar de ofrecer un método que la plataforma liberó y volver a activarlo. No deshace lo que el administrador
-  bloqueó; el efectivo sigue sin interruptor. Migración `0087`.
+  bloqueó; el efectivo sigue sin interruptor. Migración `0088`.
+
+- Fotos en las inspecciones de vehículos: el inspector adjunta hasta 4 fotos (en los 30 minutos siguientes), la lectura de la pegatina muestra las de la última inspección y se borran al año (ADR-104).
 - **Métodos de pago permitidos por jerarquía** (ADR-103): el administrador bloquea o permite pago móvil, transferencia,
   PIX y USDT para todos (Administración → Pagos) o para una empresa (Liquidaciones → la empresa); la empresa ve lo que
   tiene permitido en Cobros. Un método bloqueado no se ofrece aunque tenga cuenta activa. El efectivo al abordar no se
