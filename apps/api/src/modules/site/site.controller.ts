@@ -1,5 +1,20 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Put,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import type {
   AdminDestinationRow,
   CatalogCompany,
@@ -9,25 +24,44 @@ import type {
   CatalogRoute,
   CatalogRouteDetail,
   CatalogTerminal,
+  SiteBrand,
   SiteConfig,
 } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { BrandService } from './brand.service.js';
 import { CatalogService } from './catalog.service.js';
-import { UpdateDestinationDto, UpdateSiteConfigDto } from './site.dto.js';
+import { UpdateDestinationDto, UpdateSiteBrandDto, UpdateSiteConfigDto } from './site.dto.js';
 import { SiteService } from './site.service.js';
 
 /** What the public website reads to draw its header and landing page. */
 @ApiTags('site')
 @Controller({ path: 'site', version: '1' })
 export class SiteController {
-  constructor(private readonly site: SiteService) {}
+  constructor(
+    private readonly site: SiteService,
+    private readonly brand: BrandService,
+  ) {}
 
   @Public()
   @Get()
   config(): Promise<SiteConfig> {
     return this.site.config();
+  }
+
+  /** The uploaded logo (ADR-120). The address carries a version stamp, so it can be cached for long. */
+  @Public()
+  @Get('brand/logo')
+  async logo(@Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
+    const file = await this.brand.logoFile();
+    if (!file) throw new NotFoundException();
+    res.set({
+      'Content-Type': file.contentType,
+      'Cache-Control': 'public, max-age=86400',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(file.stream);
   }
 }
 
@@ -86,7 +120,10 @@ export class CatalogController {
 @RequirePlatformPermission('site.manage')
 @Controller({ path: 'admin/site', version: '1' })
 export class AdminSiteController {
-  constructor(private readonly site: SiteService) {}
+  constructor(
+    private readonly site: SiteService,
+    private readonly brand: BrandService,
+  ) {}
 
   @Get()
   config(): Promise<SiteConfig> {
@@ -100,6 +137,40 @@ export class AdminSiteController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<SiteConfig> {
     return this.site.update(body, auth, meta);
+  }
+
+  /** Name and tagline of the platform (ADR-120). */
+  @Put('brand')
+  updateBrand(
+    @Body() body: UpdateSiteBrandDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<SiteBrand> {
+    return this.brand.update(body, auth, meta);
+  }
+
+  /** Uploads or replaces the logo (multipart field `file`: JPG or PNG). */
+  @Put('brand/logo')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  setLogo(
+    @UploadedFile() file: { buffer: Buffer; size: number } | undefined,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<SiteBrand> {
+    return this.brand.setLogo(file, auth, meta);
+  }
+
+  @Delete('brand/logo')
+  removeLogo(@CurrentAuth() auth: Authenticated, @ReqMeta() meta: RequestMeta): Promise<SiteBrand> {
+    return this.brand.removeLogo(auth, meta);
   }
 }
 

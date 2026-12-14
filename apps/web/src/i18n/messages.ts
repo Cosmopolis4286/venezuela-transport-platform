@@ -22,6 +22,7 @@ const es = {
     companies: 'Empresas',
     terminals: 'Terminales',
     taxi: 'Taxi',
+    tourism: 'Turismo',
   },
   catalog: {
     seeTrips: 'Ver salidas',
@@ -339,6 +340,7 @@ const en: Messages = {
     companies: 'Companies',
     terminals: 'Terminals',
     taxi: 'Taxi',
+    tourism: 'Tourism',
   },
   catalog: {
     seeTrips: 'See departures',
@@ -653,6 +655,7 @@ const ptBR: Messages = {
     companies: 'Empresas',
     terminals: 'Terminais',
     taxi: 'Táxi',
+    tourism: 'Turismo',
   },
   catalog: {
     seeTrips: 'Ver saídas',

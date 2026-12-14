@@ -2368,7 +2368,15 @@ pestañas de la administración (ADR-101); `SectionTabs` se elimina.
 **Consecuencias.** La navegación es la misma en escritorio y móvil. Verificado con `pnpm check`, no en
 un navegador real.
 
-## ADR-120 — VTP vuelve a la paleta y el diseño exactos de VenRuta
+## ADR-120 — Nombre y logo de la marca editables desde la administración
+
+**Contexto.** La imagen de marca (Orivana, colores en ADR-118) no coincide con el nombre «VTP» que estaba escrito en el código, y cambiarlo exigía un despliegue en cada pantalla. El administrador pidió que el nombre y el logo salgan de una variable y se gestionen desde el portal.
+
+**Decisión.** Una tabla de una sola fila, `site_brand` (nombre, lema, clave del logo en `FileStorage`). Sin fila rige `DEFAULT_BRAND` (`VTP`), así que la web sigue funcionando sin datos ni API. `GET /site` (público) trae `brand` junto al menú; `PUT /admin/site/brand` guarda nombre y lema y `PUT|DELETE /admin/site/brand/logo` sube o quita el logo, todo con `site.manage` (solo `admin`), auditoría (`site.brand_*`) e historial (`site_content`). El logo es JPG o PNG detectado por contenido (no SVG, que puede llevar scripts); su dirección lleva una marca de versión (`?v=`) para que ningún navegador guarde uno viejo. El navegador no habla con la API: la web sirve el archivo en `/marca/logo`. `BrandLogo`, el pie, el acceso, los tres paneles (administración, portal general y de organización) y los títulos de pestaña toman el nombre de ahí.
+
+**Consecuencias.** Una migración (`0093`). Quedan con «VTP» fijo, para una etapa siguiente: los textos largos de las páginas públicas y del diccionario de la web (cambiarlos obliga a mover los textos a una función que lea la marca sin volver dinámicas las páginas estáticas), los diccionarios de las apps y su ícono (requieren nueva compilación), los correos, el WhatsApp, los documentos legales (los revisa un abogado) y los códigos de reserva `VTP-XXXXXX`, que son identificadores y no se renombran.
+
+## ADR-121 — VTP vuelve a la paleta y el diseño exactos de VenRuta
 
 **Estado:** aceptada. Reemplaza la paleta de ADR-118.
 

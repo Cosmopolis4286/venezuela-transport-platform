@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
+import { BrandService } from './brand.service.js';
 import { CatalogService } from './catalog.service.js';
 import {
   AdminDestinationsController,
@@ -19,6 +20,6 @@ import { SiteService } from './site.service.js';
     AdminSiteController,
     AdminDestinationsController,
   ],
-  providers: [SiteService, CatalogService],
+  providers: [SiteService, CatalogService, BrandService],
 })
 export class SiteModule {}

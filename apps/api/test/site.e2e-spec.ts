@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import type { AuthResponse, OtpChallengeResponse, SiteConfig } from '@vtp/shared-types';
+import type { AuthResponse, OtpChallengeResponse, SiteBrand, SiteConfig } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
@@ -140,5 +140,63 @@ describe.runIf(expectDatabase)('Site content and catalog (e2e)', () => {
       menu: body.menu.map((item) => ({ ...item, labels: {} })),
       modules: body.modules.map((item) => ({ ...item, content: {}, enabled: true })),
     }).expect(200);
+  });
+  it('lets the administrator rename the platform and upload its logo (ADR-120)', async () => {
+    const first = (await http().get('/api/v1/site').expect(200)).body as SiteConfig;
+    expect(first.brand.name).toBeTruthy();
+    await http()
+      .get('/api/v1/site/brand/logo')
+      .expect(first.brand.logoPath ? 200 : 404);
+
+    await http().put('/api/v1/admin/site/brand').send({ name: 'X', tagline: '' }).expect(401);
+    const nobody = await signIn();
+    await http()
+      .put('/api/v1/admin/site/brand')
+      .set('Authorization', nobody)
+      .send({ name: 'X', tagline: '' })
+      .expect(403);
+
+    const admin = await signIn('admin');
+    const put = (payload: unknown) =>
+      http()
+        .put('/api/v1/admin/site/brand')
+        .set('Authorization', admin)
+        .send(payload as object);
+    await put({ name: '   ', tagline: '' }).expect(400);
+    await put({ name: 'x'.repeat(41), tagline: '' }).expect(400);
+    const saved = (
+      await put({ name: '  Orivana  ', tagline: 'Cada destino, más cerca.' }).expect(200)
+    ).body as SiteBrand;
+    expect(saved.name).toBe('Orivana');
+
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(32),
+    ]);
+    const upload = (content: Buffer, name: string) =>
+      http()
+        .put('/api/v1/admin/site/brand/logo')
+        .set('Authorization', admin)
+        .attach('file', content, name);
+    // By content: a text file renamed to .png, and an SVG, are refused.
+    await upload(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'), 'logo.png').expect(
+      400,
+    );
+    const withLogo = (await upload(png, 'logo.png').expect(200)).body as SiteBrand;
+    expect(withLogo.logoPath).toMatch(/^\/site\/brand\/logo\?v=\d+$/);
+    const served = await http().get('/api/v1/site/brand/logo').expect(200);
+    expect(served.headers['content-type']).toContain('image/png');
+    expect(((await http().get('/api/v1/site').expect(200)).body as SiteConfig).brand.name).toBe(
+      'Orivana',
+    );
+
+    const removed = (
+      await http().delete('/api/v1/admin/site/brand/logo').set('Authorization', admin).expect(200)
+    ).body as SiteBrand;
+    expect(removed.logoPath).toBeNull();
+    await http().get('/api/v1/site/brand/logo').expect(404);
+
+    // Back to the built-in brand for other tests.
+    await put({ name: first.brand.name, tagline: first.brand.tagline }).expect(200);
   });
 });

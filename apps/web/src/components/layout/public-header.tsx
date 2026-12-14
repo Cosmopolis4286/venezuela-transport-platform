@@ -13,6 +13,7 @@ import {
   Store,
   X,
 } from 'lucide-react';
+import type { SiteBrand } from '@vtp/shared-types';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
@@ -55,11 +56,13 @@ export function PublicHeader({
   links: entries,
   labels,
   languageSwitcher,
+  brand,
 }: {
   segment: string;
   links: PublicHeaderLink[];
   labels: PublicHeaderLabels;
   languageSwitcher: React.ReactNode;
+  brand?: SiteBrand;
 }) {
   // The menu belongs to the page it was opened on: navigating closes it.
   const [openAt, setOpenAt] = React.useState<string | null>(null);
@@ -79,7 +82,7 @@ export function PublicHeader({
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="container flex h-16 items-center justify-between gap-4">
-        <BrandLogo href={home} />
+        <BrandLogo href={home} brand={brand} />
         <nav className="hidden items-center gap-1 lg:flex" aria-label={labels.main}>
           {links.map((link) => (
             <Link

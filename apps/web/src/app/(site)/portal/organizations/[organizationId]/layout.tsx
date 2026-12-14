@@ -6,12 +6,8 @@ import {
 } from '@vtp/shared-types';
 import { Building2, LogOut } from 'lucide-react';
 import { Suspense } from 'react';
-import {
-  DashboardShell,
-  type NavGroup,
-  type NavItem,
-  type NavLeaf,
-} from '@/components/layout/dashboard-shell';
+import { BrandedDashboardShell } from '@/components/layout/branded-shell';
+import type { NavGroup, NavItem, NavLeaf } from '@/components/layout/dashboard-shell';
 import { UserBadge } from '@/components/layout/user-card';
 import { TermsNotice } from '@/components/portal/terms-notice';
 import { Button } from '@/components/ui/button';
@@ -92,7 +88,7 @@ async function OrganizationShell({
   const { organization } = membership;
   const name = organization.tradeName ?? organization.legalName;
   return (
-    <DashboardShell
+    <BrandedDashboardShell
       homeHref={`/portal/organizations/${organization.id}`}
       homeLabel="Mis organizaciones"
       backHref="/portal"
@@ -131,7 +127,7 @@ async function OrganizationShell({
         <TermsNotice />
       </Suspense>
       {children}
-    </DashboardShell>
+    </BrandedDashboardShell>
   );
 }
 

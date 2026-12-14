@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { DashboardShell } from '@/components/layout/dashboard-shell';
+import { BrandedDashboardShell } from '@/components/layout/branded-shell';
 import { UserBadge, UserCard } from '@/components/layout/user-card';
 import { TermsNotice } from '@/components/portal/terms-notice';
 
@@ -8,7 +8,7 @@ export default function PortalGeneralLayout({ children }: { children: React.Reac
   return (
     // usePathname (active link) reads the request: the shell renders behind a boundary.
     <Suspense fallback={<div className="flex-1 bg-muted/30" />}>
-      <DashboardShell
+      <BrandedDashboardShell
         homeHref="/portal"
         homeLabel="Sitio público"
         title="Portal de operadores"
@@ -38,7 +38,7 @@ export default function PortalGeneralLayout({ children }: { children: React.Reac
           <TermsNotice />
         </Suspense>
         {children}
-      </DashboardShell>
+      </BrandedDashboardShell>
     </Suspense>
   );
 }

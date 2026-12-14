@@ -30,3 +30,14 @@ export const destinationProfiles = pgTable('destination_profiles', {
     .default({}),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/** The platform's name and logo: one row, `key = 'brand'` (ADR-120). No row means the built-in brand. */
+export const siteBrand = pgTable('site_brand', {
+  key: text().primaryKey(),
+  name: text().notNull(),
+  tagline: text().notNull().default(''),
+  /** Where the logo lives in `FileStorage`; null while none was uploaded. */
+  logoKey: text(),
+  logoContentType: text(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});

@@ -5,7 +5,8 @@ import {
   platformRoleHasPermission,
   type PlatformPermission,
 } from '@vtp/shared-types';
-import { DashboardShell, type NavGroup, type NavItem } from '@/components/layout/dashboard-shell';
+import { BrandedDashboardShell } from '@/components/layout/branded-shell';
+import type { NavGroup, NavItem } from '@/components/layout/dashboard-shell';
 import { UserBadge, UserCard } from '@/components/layout/user-card';
 import { requirePlatformStaff } from '@/lib/server/session';
 
@@ -123,7 +124,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
     { label: 'Plataforma', items: menu },
   ];
   return (
-    <DashboardShell
+    <BrandedDashboardShell
       homeHref="/admin"
       homeLabel="Sitio público"
       title="Administración"
@@ -142,6 +143,6 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
       }
     >
       <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>{children}</Suspense>
-    </DashboardShell>
+    </BrandedDashboardShell>
   );
 }
