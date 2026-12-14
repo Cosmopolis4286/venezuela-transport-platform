@@ -10,6 +10,8 @@ import {
   type CatalogRouteDetail,
   type CatalogTerminal,
   type DestinationContent,
+  httpsImageUrl,
+  pickImage,
 } from '@vtp/shared-types';
 import { and, asc, count, countDistinct, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -101,7 +103,13 @@ export class CatalogService {
       .where(and(eq(stops.active, true), eq(stops.kind, 'terminal')))
       .groupBy(stops.city)
       .orderBy(asc(stops.city));
-    return rows;
+    const profiles = await db
+      .select({ city: destinationProfiles.city, content: destinationProfiles.content })
+      .from(destinationProfiles);
+    const images = new Map(
+      profiles.map((row) => [row.city, pickImage(row.content as DestinationContent, 'es')]),
+    );
+    return rows.map((row) => ({ ...row, image: images.get(row.city) ?? null }));
   }
 
   /** Active bus companies with at least one active route. */
@@ -257,12 +265,17 @@ export class CatalogService {
     meta: RequestMeta,
   ): Promise<CatalogDestinationDetail> {
     const detail = await this.destinationDetail(stopId);
-    const content: Record<string, { summary?: string; body?: string }> = {};
+    const content: Record<string, { summary?: string; body?: string; image?: string }> = {};
     for (const locale of LOCALES) {
       const summary = input[locale]?.summary?.trim().slice(0, 300);
       const body = input[locale]?.body?.trim().slice(0, 4000);
-      if (summary || body)
-        content[locale] = { ...(summary ? { summary } : {}), ...(body ? { body } : {}) };
+      const image = httpsImageUrl(input[locale]?.image);
+      if (summary || body || image)
+        content[locale] = {
+          ...(summary ? { summary } : {}),
+          ...(body ? { body } : {}),
+          ...(image ? { image } : {}),
+        };
     }
     await this.database.db.transaction(async (tx) => {
       await tx
