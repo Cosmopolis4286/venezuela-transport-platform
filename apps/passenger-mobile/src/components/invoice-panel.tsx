@@ -1,9 +1,9 @@
 import {
-  Banner,
   Body,
   Button,
   Card,
   Field,
+  Notice,
   Segmented,
   Subheading,
   useAuth,
@@ -76,7 +76,7 @@ export function InvoicePanel({
       ) : (
         <Body muted>{t.invoice.pending(buyerName)}</Body>
       )}
-      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      <Notice message={message} />
       {editable && !open ? (
         <Button variant="secondary" title={t.invoice.otherName} onPress={() => setOpen(true)} />
       ) : null}

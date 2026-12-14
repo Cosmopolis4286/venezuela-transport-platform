@@ -14,6 +14,7 @@ pull request.
 ### Agregado
 
 - Copias de seguridad de PostgreSQL en producción: `restore.sh` (restauración guiada con confirmación, copia de lo actual, verificación y reinicio de servicios), sumas de control en cada copia, aviso por latido si la copia falla o no corre, `backup-status.sh` (edad, suma y tamaño de la última copia), RPO/RTO documentados y registro de pruebas de restauración (ADR-112).
+- Apps: los resultados de una acción (guardado, registrado, enviado) salen como aviso emergente y ya no ocupan espacio en la pantalla; los errores y advertencias siguen como franja junto a lo que hay que corregir (componente `Notice` de `@vtp/mobile-core`). Los estados persistentes (reserva confirmada, solicitud aprobada) se quedan como franja.
 - **Búsqueda de la web con el diseño de VenRuta** (etapa 1 de 3: web, app de pasajeros, app de transportistas): banda azul marino con la tarjeta de búsqueda (iconos, botón para intercambiar origen y destino), resultados con filtros de horario y tipo de servicio, orden, y tarjetas con línea de tiempo y precio por pasajero. Funciona sin JavaScript y en es, en y pt-BR.
 
 - **Conductores disponibles cerca de tu parada** (ADR-111): al pedir un taxi o una moto por tramo, la app dice cuántos conductores
