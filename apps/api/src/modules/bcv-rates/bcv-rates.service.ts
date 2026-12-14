@@ -12,6 +12,7 @@ import {
   type BcvSyncResult,
 } from '@vtp/shared-types';
 import { and, desc, eq, gte, lte, max, ne } from 'drizzle-orm';
+import { reportJobFailure } from '../../common/alerts/error-alerts.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { bcvRates } from '../fiscal/fiscal.schema.js';
@@ -56,6 +57,8 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
   private retry: NodeJS.Timeout | undefined;
   private lastStaleFetch = 0;
   private fetching: Promise<unknown> | null = null;
+  /** Runs of the job in a row in which no source answered. */
+  private failures = 0;
 
   constructor(
     private readonly database: DatabaseService,
@@ -70,10 +73,21 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
     const run = () => {
       this.sync()
         .then((result) => {
-          if (!result.ok) this.retrySoon(run);
+          if (!result.ok) {
+            this.failures += 1;
+            // The first failure is usual (a source down for a minute); the second in a row is not.
+            if (this.failures === 2) {
+              reportJobFailure('bcv-rate-sync', new Error(result.errors.join('; ')));
+            }
+            this.retrySoon(run);
+          } else {
+            this.failures = 0;
+          }
         })
         .catch((error: unknown) => {
           this.logger.error(`BCV rate sync failed: ${(error as Error).message}`);
+          this.failures += 1;
+          if (this.failures === 2) reportJobFailure('bcv-rate-sync', error);
           this.retrySoon(run);
         });
     };

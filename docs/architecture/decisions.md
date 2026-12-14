@@ -2061,3 +2061,14 @@ lo que no cambió; `listChanges` lo lee con nombres de empresa y usuario. Entida
 
 **Compromisos.** No hay pantalla web todavía (solo API). Los valores de cuentas de cobro se guardan tal cual (datos de
 cobro de la empresa, no de personas). Los cambios anteriores a esta versión no tienen historial.
+
+## ADR-100 — Aviso por correo cuando falla una tarea periódica
+
+**Contexto.** Las tareas periódicas (tasa del BCV, pagos semanales a conductores) fallan en silencio: solo queda una
+línea en el registro y nadie la lee hasta que un usuario se queja.
+
+**Decisión.** `reportJobFailure(job, error)` usa el mismo canal que los errores 500 (`ALERT_EMAIL`, mismos límites de
+15 minutos por error y 10 por hora), con `JOB <nombre>` donde iría la ruta. La tasa del BCV avisa al segundo intento
+fallido seguido (el primero suele ser una fuente caída un minuto); los pagos semanales avisan al fallar la corrida.
+
+**Compromisos.** Solo cubre esas dos tareas; las demás se pueden sumar con una línea. Sin `ALERT_EMAIL` no hay aviso.
