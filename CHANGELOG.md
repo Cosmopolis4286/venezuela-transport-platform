@@ -17,6 +17,8 @@ pull request.
   mis boletos» esconde el QR y el PIN hasta que la persona pone su huella, su cara o el PIN del teléfono
   (funciona sin señal). Viene apagado, no bloquea las capturas de pantalla y el PIN lleva un aviso de no
   compartirlo. Usa `expo-local-authentication`: requiere una compilación nueva (no llega por OTA).
+
+- Menú de administración reorganizado: 24 opciones sueltas pasan a 5 grupos (Operación, Red y tarifas, Dinero, Personas y empresas, Métricas) con íconos y las pantallas del grupo como pestañas (ADR-101).
 - Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
 - **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron
   menos de 30 segundos (la lista de taxis y la del viaje en curso siguen recargando al instante), y
