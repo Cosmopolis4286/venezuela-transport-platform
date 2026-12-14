@@ -31,7 +31,8 @@ import {
 import { useEffect, useState } from 'react';
 import { Alert, Linking, RefreshControl } from 'react-native';
 import { RatePassengerCard } from '@/components/rate-passenger-card';
-import { parseFare, requestSummary, rideRoute, feesNotice } from '@/lib/taxi-board';
+import { RouteLine } from '@/components/trip-timeline';
+import { parseFare, requestSummary, rideEnds, feesNotice } from '@/lib/taxi-board';
 import { useDriverLocation } from '@/lib/use-driver-location';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
@@ -169,7 +170,7 @@ export default function TaxiScreen() {
           <Heading>Tu viaje</Heading>
           <Card>
             <Badge label={TAXI_RIDE_STATUS_LABELS[current.status]} tone="success" />
-            <Body>{rideRoute(current)}</Body>
+            <RouteLine {...rideEnds(current)} />
             <Body>
               {[current.passenger.firstName, current.passenger.lastName]
                 .filter(Boolean)
@@ -336,7 +337,7 @@ export default function TaxiScreen() {
           <Heading>Viajes programados</Heading>
           {data.upcoming.map((ride) => (
             <Card key={ride.id}>
-              <Body>{rideRoute(ride)}</Body>
+              <RouteLine {...rideEnds(ride)} />
               <Body muted>{requestSummary(ride)}</Body>
               <Body muted>
                 {[ride.passenger.firstName, ride.passenger.lastName].filter(Boolean).join(' ') ||
@@ -422,7 +423,7 @@ function RequestCard({
 
   return (
     <Card>
-      <Body>{rideRoute(request)}</Body>
+      <RouteLine {...rideEnds(request)} />
       <Body muted>
         {requestSummary(request)}
         {request.distanceKm !== null

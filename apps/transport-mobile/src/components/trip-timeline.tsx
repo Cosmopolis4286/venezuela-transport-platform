@@ -75,3 +75,26 @@ export function InitialTile({ name }: { name: string }) {
     </View>
   );
 }
+
+/** The two ends of a ride joined by a dotted line, without hours (taxi and moto requests). */
+export function RouteLine({ from, to, meet }: { from: string; to: string; meet?: string | null }) {
+  const colors = useColors();
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand }} />
+        <View
+          style={{ flex: 1, borderTopWidth: 1, borderStyle: 'dashed', borderColor: colors.border }}
+        />
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
+        <Text style={{ color: colors.text, fontWeight: '600', flexShrink: 1 }}>{from}</Text>
+        <Text style={{ color: colors.text, fontWeight: '600', flexShrink: 1, textAlign: 'right' }}>
+          {to}
+        </Text>
+      </View>
+      {meet ? <Body muted>Buscar en {meet}</Body> : null}
+    </View>
+  );
+}
