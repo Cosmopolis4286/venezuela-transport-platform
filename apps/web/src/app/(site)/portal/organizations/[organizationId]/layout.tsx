@@ -8,7 +8,7 @@ import { Building2, LogOut } from 'lucide-react';
 import { Suspense } from 'react';
 import { BrandedDashboardShell } from '@/components/layout/branded-shell';
 import type { NavGroup, NavItem, NavLeaf } from '@/components/layout/dashboard-shell';
-import { UserBadge } from '@/components/layout/user-card';
+import { UserMenu } from '@/components/layout/user-card';
 import { TermsNotice } from '@/components/portal/terms-notice';
 import { Button } from '@/components/ui/button';
 import { logout } from '@/app/(site)/portal/actions';
@@ -119,7 +119,7 @@ async function OrganizationShell({
       }
       topBar={
         <Suspense fallback={<span className="h-8" />}>
-          <UserBadge />
+          <UserMenu subtitle={`Rol: ${ORGANIZATION_ROLE_LABELS[membership.role]}`} />
         </Suspense>
       }
     >

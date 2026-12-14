@@ -7,7 +7,8 @@ import {
 } from '@vtp/shared-types';
 import { BrandedDashboardShell } from '@/components/layout/branded-shell';
 import type { NavGroup, NavItem } from '@/components/layout/dashboard-shell';
-import { UserBadge, UserCard } from '@/components/layout/user-card';
+import { AdminAlerts, AdminSearch } from '@/components/layout/admin-tools';
+import { UserCard, UserMenu } from '@/components/layout/user-card';
 import { requirePlatformStaff } from '@/lib/server/session';
 
 export const metadata: Metadata = {
@@ -86,7 +87,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
   },
   {
     label: 'Sitio web',
-    icon: 'dashboard',
+    icon: 'globe',
     sections: [
       ['/admin/site', 'Página de inicio y menú', 'site.manage'],
       ['/admin/tourism', 'Turismo', 'site.manage'],
@@ -121,13 +122,13 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
   );
   const navGroups: NavGroup[] = [
     { items: [{ href: '/admin', label: 'Resumen', icon: 'dashboard', exact: true }] },
-    { label: 'Plataforma', items: menu },
+    { label: 'Gestión', items: menu },
   ];
   return (
     <BrandedDashboardShell
       homeHref="/admin"
       homeLabel="Sitio público"
-      title="Administración"
+      title="Plataforma"
       subtitle={`Rol: ${PLATFORM_ROLE_LABELS[user.platformRole!]}`}
       groups={navGroups}
       labels={{ openMenu: 'Abrir menú', closeMenu: 'Cerrar menú', menu: 'Menú de administración' }}
@@ -137,9 +138,19 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
         </Suspense>
       }
       topBar={
-        <Suspense fallback={<span className="h-8" />}>
-          <UserBadge />
-        </Suspense>
+        <>
+          <AdminSearch platformRole={user.platformRole} />
+          <Suspense fallback={<span className="h-8 w-8" />}>
+            <AdminAlerts platformRole={user.platformRole} />
+          </Suspense>
+          <Suspense fallback={<span className="h-8" />}>
+            <UserMenu
+              subtitle={`Rol: ${PLATFORM_ROLE_LABELS[user.platformRole!]}`}
+              showAdminLink={false}
+              showPortalLink
+            />
+          </Suspense>
+        </>
       }
     >
       <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>{children}</Suspense>

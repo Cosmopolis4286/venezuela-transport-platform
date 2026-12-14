@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Barra superior y menú de cuenta de los paneles** (ADR-121): un solo lugar para el usuario (nombre, rol, mi cuenta, salir), camino de navegación, y en la administración un buscador de reservas por código y una campana con lo pendiente. El logo ya no parece tener un aviso.
 - **Nombre y logo de la marca editables desde la administración** (ADR-120): en `/admin/site` el administrador cambia el nombre, el lema y sube el logo (JPG o PNG); la web los muestra en el menú, el pie, el acceso, los paneles y el título de la pestaña. Sin datos se usa «VTP». Falta llevarlo a las apps, los correos y los textos largos. También arregla la entrada «Turismo» del menú, que mostraba la clave en crudo.
 - Barra lateral rediseñada en el portal de organización y en la administración: grupos con título, submenús desplegables según el rol y los permisos, tarjeta de contexto (organización/rol), iconos, modo contraído a iconos que se recuerda en el navegador y cajón móvil con la misma navegación (ADR-120).
 - **Colores de la marca en la web y las dos apps**: azul de marca, azul marino, azul cielo y naranja de acento en lugar del azul de VenRuta y el verde azulado; una sola paleta, con contraste medido (ver `docs/development/diseno-venruta.md`). Solo cambian colores; ninguna pantalla se mueve.

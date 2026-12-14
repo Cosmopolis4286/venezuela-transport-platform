@@ -49,7 +49,7 @@ export function BrandLogo({
         >
           <Bus className="h-5 w-5" />
           <span
-            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-orange"
+            className="absolute top-1 right-1 h-2 w-2 rounded-full bg-orange"
             aria-hidden="true"
           />
         </span>

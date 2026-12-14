@@ -9,6 +9,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ClipboardList,
+  ChevronRight,
+  Globe,
   LayoutDashboard,
   Map as MapIcon,
   Menu,
@@ -49,6 +51,7 @@ const ICONS = {
   tickets: Ticket,
   problems: TriangleAlert,
   settings: Settings,
+  globe: Globe,
 } as const;
 export type NavIconName = keyof typeof ICONS | (string & {});
 
@@ -327,10 +330,27 @@ function writeCollapsed(value: boolean) {
   collapseListeners.forEach((listener) => listener());
 }
 
+/** "Group › Page" of the current path, from the same menu the sidebar draws; empty off the menu. */
+function crumbsFor(pathname: string, groups: NavGroup[]): string[] {
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (item.children?.length) {
+        const leaf = item.children.find((child) => leafActive(pathname, child));
+        if (leaf) return [item.label, leaf.label];
+      } else if (itemActive(pathname, item)) {
+        return [item.label];
+      }
+    }
+  }
+  return [];
+}
+
 /**
  * VenRuta's panel layout: a sticky sidebar (brand, context card, labelled groups with submenus,
  * user card) that can shrink to icons, a top bar with the menu button on phones, and the page on
- * the right. The server fills `sidebarFooter` and `topBar`, so no function crosses to the client.
+ * the right. The server fills `topBar` (search, alerts, user menu) and `sidebarFooter` (only the
+ * phone drawer shows it: on wide screens the user menu holds the account), so no function crosses
+ * to the client.
  * Give `groups` for labelled blocks and submenus, or `items` for a flat list.
  */
 export function DashboardShell({
@@ -363,6 +383,7 @@ export function DashboardShell({
   brand?: SiteBrand;
 }) {
   const navGroups = groups ?? [{ items: items ?? [] }];
+  const crumbs = crumbsFor(usePathname(), navGroups);
   // A drawer belongs to the page it was opened on: navigating closes it.
   const pathname = usePathname();
   const [openAt, setOpenAt] = React.useState<string | null>(null);
@@ -397,7 +418,6 @@ export function DashboardShell({
           <Nav groups={navGroups} collapsed={collapsed} />
         </div>
         <div className="flex flex-col gap-3 border-t p-3">
-          {!collapsed && sidebarFooter ? sidebarFooter : null}
           <button
             type="button"
             onClick={toggle}
@@ -424,7 +444,7 @@ export function DashboardShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur lg:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               className="rounded-lg p-2 hover:bg-muted lg:hidden"
@@ -441,8 +461,31 @@ export function DashboardShell({
               <ChevronLeft className="h-4 w-4" />
               {homeLabel}
             </Link>
+            {crumbs.length ? (
+              <nav aria-label="Dónde estás" className="flex min-w-0 items-center gap-1 text-sm">
+                <ChevronRight className="hidden h-4 w-4 text-muted-foreground/60 lg:block" />
+                {crumbs.map((crumb, index) => (
+                  <React.Fragment key={crumb}>
+                    {index > 0 ? (
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+                    ) : null}
+                    <span
+                      className={cn(
+                        'truncate',
+                        index === crumbs.length - 1
+                          ? 'font-semibold text-foreground'
+                          : 'text-muted-foreground',
+                      )}
+                      aria-current={index === crumbs.length - 1 ? 'page' : undefined}
+                    >
+                      {crumb}
+                    </span>
+                  </React.Fragment>
+                ))}
+              </nav>
+            ) : null}
           </div>
-          {topBar}
+          <div className="flex shrink-0 items-center gap-2">{topBar}</div>
         </header>
         <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 lg:p-8">
           {children}
