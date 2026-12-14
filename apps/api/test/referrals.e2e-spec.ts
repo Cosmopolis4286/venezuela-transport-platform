@@ -18,6 +18,7 @@ import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { setOfficialRate } from './support/official-rate.js';
 import { bookings } from '../src/modules/bookings/bookings.schema.js';
+import { platformSettings } from '../src/modules/settlements/settlements.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { addDays, todayInVenezuela } from '../src/modules/network/departures.js';
@@ -86,6 +87,76 @@ describe.runIf(expectDatabase)('Referrals (e2e)', () => {
     lastName: `Viajera ${run}`,
     documentType: 'V',
     documentNumber: `${n}`,
+  });
+
+  const adminSwitch = async (enabled: boolean) => {
+    const admin = await signIn();
+    const db = app.get(DatabaseService).db;
+    await db.update(users).set({ platformRole: 'admin' }).where(eq(users.id, admin.user.id));
+    await http()
+      .put('/api/v1/admin/referrals')
+      .set('Authorization', admin.auth)
+      .send({ enabled })
+      .expect(200);
+  };
+
+  it('is off until an administrator turns it on, and only finance staff can switch it', async () => {
+    const db = app.get(DatabaseService).db;
+    await db
+      .update(platformSettings)
+      .set({ referralsEnabled: false })
+      .where(eq(platformSettings.id, 1));
+    const ana = await signIn();
+    const summary = await http()
+      .get('/api/v1/me/referrals')
+      .set('Authorization', ana.auth)
+      .expect(200);
+    expect(summary.body).toMatchObject({ enabled: false, code: '' });
+    const apply = await http()
+      .post('/api/v1/me/referrals/apply')
+      .set('Authorization', ana.auth)
+      .send({ code: 'ABCDEFG' })
+      .expect(409);
+    expect(apply.body.error.reason).toBe('REFERRALS_DISABLED');
+
+    // Nobody without the finance permission can read or change the switch.
+    await http().get('/api/v1/admin/referrals').set('Authorization', ana.auth).expect(403);
+    await http()
+      .put('/api/v1/admin/referrals')
+      .set('Authorization', ana.auth)
+      .send({ enabled: true })
+      .expect(403);
+    const reviewer = await signIn();
+    await db.update(users).set({ platformRole: 'reviewer' }).where(eq(users.id, reviewer.user.id));
+    await http()
+      .put('/api/v1/admin/referrals')
+      .set('Authorization', reviewer.auth)
+      .send({ enabled: true })
+      .expect(403);
+    await http().put('/api/v1/admin/referrals').send({ enabled: true }).expect(401);
+
+    const admin = await signIn();
+    await db.update(users).set({ platformRole: 'admin' }).where(eq(users.id, admin.user.id));
+    await http()
+      .put('/api/v1/admin/referrals')
+      .set('Authorization', admin.auth)
+      .send({ enabled: 'yes' })
+      .expect(400);
+    const on = await http()
+      .put('/api/v1/admin/referrals')
+      .set('Authorization', admin.auth)
+      .send({ enabled: true })
+      .expect(200);
+    expect(on.body.enabled).toBe(true);
+    const mine = await http()
+      .get('/api/v1/me/referrals')
+      .set('Authorization', ana.auth)
+      .expect(200);
+    expect(mine.body.enabled).toBe(true);
+    expect(mine.body.code).toHaveLength(7);
+    await adminSwitch(false);
+    await http().get('/api/v1/me/referrals').set('Authorization', ana.auth).expect(200);
+    await adminSwitch(true);
   });
 
   it(

@@ -409,6 +409,7 @@ const es = {
         ? 'Tienes 1 reserva sin cargo por servicio.'
         : `Tienes ${n} reservas sin cargo por servicio.`,
     creditsNone: 'Todavía no tienes reservas sin cargo.',
+    unavailable: 'El programa de invitaciones no está activo por ahora.',
     expires: (date: string) => `La más próxima vence el ${date}.`,
     cap: (n: number) => `Ganas hasta ${n} reservas sin cargo por mes invitando.`,
   },
@@ -951,6 +952,7 @@ const en: Messages = {
         ? 'You have 1 booking with no service fee.'
         : `You have ${n} bookings with no service fee.`,
     creditsNone: 'You have no fee-free bookings yet.',
+    unavailable: 'The invitation program is not active right now.',
     expires: (date) => `The soonest expires on ${date}.`,
     cap: (n) => `You earn up to ${n} fee-free bookings a month by inviting.`,
   },
@@ -1495,6 +1497,7 @@ const ptBR: Messages = {
         ? 'Você tem 1 reserva sem taxa de serviço.'
         : `Você tem ${n} reservas sem taxa de serviço.`,
     creditsNone: 'Você ainda não tem reservas sem taxa.',
+    unavailable: 'O programa de convites não está ativo no momento.',
     expires: (date) => `A mais próxima vence em ${date}.`,
     cap: (n) => `Você ganha até ${n} reservas sem taxa por mês convidando.`,
   },

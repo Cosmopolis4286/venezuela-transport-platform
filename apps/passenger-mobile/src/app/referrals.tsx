@@ -54,7 +54,12 @@ export default function ReferralsScreen() {
         </LoadError>
       ) : null}
       {!data && summary.loading ? <ActivityIndicator /> : null}
-      {data ? (
+      {data && !data.enabled ? (
+        <Card>
+          <Body muted>{t.referrals.unavailable}</Body>
+        </Card>
+      ) : null}
+      {data?.enabled ? (
         <>
           <Card>
             <Subheading>{t.referrals.title}</Subheading>

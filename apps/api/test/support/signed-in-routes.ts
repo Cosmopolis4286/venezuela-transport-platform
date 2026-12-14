@@ -27,6 +27,8 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'GET /me/organizations signed-in',
   'DELETE /me/telegram/ signed-in',
   'GET /me/telegram/ signed-in',
+  'GET /me/referrals/ signed-in',
+  'POST /me/referrals/apply signed-in',
   'GET /me/credentials/staff/ signed-in',
   'POST /me/credentials/staff/ signed-in',
   'POST /me/credentials/staff/:credentialId/revoke signed-in',

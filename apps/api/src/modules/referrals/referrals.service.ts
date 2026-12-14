@@ -6,11 +6,20 @@ import {
   REFERRAL_CREDIT_DAYS,
   REFERRER_CREDITS_PER_MONTH,
   normalizeReferralCode,
+  type AdminReferralSettings,
   type ReferralSummary,
 } from '@vtp/shared-types';
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
-import { DatabaseService, type Transaction } from '../../database/database.service.js';
+import {
+  DatabaseService,
+  type Database,
+  type Transaction,
+} from '../../database/database.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { recordChanges } from '../history/history.js';
+import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { platformSettings } from '../settlements/settlements.schema.js';
 import { bookings } from '../bookings/bookings.schema.js';
 import { feeCredits, referralCodes, referrals } from './referrals.schema.js';
 
@@ -36,7 +45,19 @@ const isUniqueViolation = (error: unknown) =>
  */
 @Injectable()
 export class ReferralsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** The program is on. Off by default: an administrator turns it on (ADR-113). */
+  async isEnabled(db: Database | Transaction = this.database.db): Promise<boolean> {
+    const [row] = await db
+      .select({ enabled: platformSettings.referralsEnabled })
+      .from(platformSettings)
+      .where(eq(platformSettings.id, 1));
+    return row?.enabled ?? false;
+  }
 
   /** The person's code, made the first time it is asked for. */
   async codeFor(userId: string): Promise<string> {
@@ -77,6 +98,20 @@ export class ReferralsService {
   }
 
   async summary(userId: string): Promise<ReferralSummary> {
+    if (!(await this.isEnabled())) {
+      return {
+        enabled: false,
+        code: '',
+        referredBy: false,
+        canApplyCode: false,
+        invited: 0,
+        rewarded: 0,
+        availableCredits: 0,
+        nextCreditExpiresAt: null,
+        creditDays: REFERRAL_CREDIT_DAYS,
+        monthlyCap: REFERRER_CREDITS_PER_MONTH,
+      };
+    }
     const code = await this.codeFor(userId);
     const db = this.database.db;
     const [[inviter], [invited], [rewarded], [available], [paid]] = await Promise.all([
@@ -97,6 +132,7 @@ export class ReferralsService {
         .where(and(eq(bookings.userId, userId), isNotNull(bookings.confirmedAt))),
     ]);
     return {
+      enabled: true,
       code,
       referredBy: Boolean(inviter),
       canApplyCode: !inviter && (paid?.n ?? 0) === 0,
@@ -111,6 +147,9 @@ export class ReferralsService {
 
   /** The person enters a friend's code: the friend is recorded and this person earns a waiver. */
   async apply(userId: string, input: string): Promise<ReferralSummary> {
+    if (!(await this.isEnabled())) {
+      throw ApiException.conflict('The referral program is off', 'REFERRALS_DISABLED');
+    }
     const code = normalizeReferralCode(input);
     if (!REFERRAL_CODE_PATTERN.test(code)) {
       throw ApiException.conflict('Unknown invitation code', 'REFERRAL_CODE_UNKNOWN');
@@ -167,6 +206,8 @@ export class ReferralsService {
    * booking row exists.
    */
   async reserve(tx: Transaction, userId: string): Promise<string | null> {
+    // Off: bookings pay the fee. Waivers already earned wait, and expire on their own.
+    if (!(await this.isEnabled(tx))) return null;
     const [credit] = await tx
       .select({ id: feeCredits.id })
       .from(feeCredits)
@@ -190,6 +231,7 @@ export class ReferralsService {
    * to the monthly cap). Runs inside the payment's transaction.
    */
   async onBookingPaid(tx: Transaction, userId: string, bookingId: string): Promise<void> {
+    if (!(await this.isEnabled(tx))) return;
     const [referral] = await tx
       .select()
       .from(referrals)
@@ -227,5 +269,63 @@ export class ReferralsService {
       .from(referrals)
       .where(and(eq(referrals.qualifyingBookingId, bookingId), eq(referrals.status, 'rewarded')));
     return row?.referrerUserId ?? null;
+  }
+
+  // --- Administration -------------------------------------------------------------------------
+
+  async adminSettings(): Promise<AdminReferralSettings> {
+    const db = this.database.db;
+    const [[settings], [codes], [people], [rewarded], [issued], [used]] = await Promise.all([
+      db
+        .select({
+          enabled: platformSettings.referralsEnabled,
+          updatedAt: platformSettings.updatedAt,
+        })
+        .from(platformSettings)
+        .where(eq(platformSettings.id, 1)),
+      db.select({ n: count() }).from(referralCodes),
+      db.select({ n: count() }).from(referrals),
+      db.select({ n: count() }).from(referrals).where(eq(referrals.status, 'rewarded')),
+      db.select({ n: count() }).from(feeCredits),
+      db.select({ n: count() }).from(feeCredits).where(isNotNull(feeCredits.usedBookingId)),
+    ]);
+    return {
+      enabled: settings?.enabled ?? false,
+      stats: {
+        codes: codes?.n ?? 0,
+        referrals: people?.n ?? 0,
+        rewarded: rewarded?.n ?? 0,
+        creditsIssued: issued?.n ?? 0,
+        creditsUsed: used?.n ?? 0,
+      },
+      updatedAt: settings?.updatedAt?.toISOString() ?? null,
+    };
+  }
+
+  /** Turns the program on or off; recorded in the audit log and the change history. */
+  async setEnabled(
+    auth: Authenticated,
+    enabled: boolean,
+    meta: RequestMeta,
+  ): Promise<AdminReferralSettings> {
+    await this.database.db.transaction(async (tx) => {
+      const before = await this.isEnabled(tx);
+      await tx
+        .update(platformSettings)
+        .set({ referralsEnabled: enabled, updatedByUserId: auth.user.id })
+        .where(eq(platformSettings.id, 1));
+      await recordChanges(tx, {
+        entity: 'referral_program',
+        userId: auth.user.id,
+        changes: [{ key: 'enabled', from: { enabled: before }, to: { enabled } }],
+      });
+    });
+    await this.audit.record({
+      action: enabled ? 'referrals.enabled' : 'referrals.disabled',
+      actorUserId: auth.user.id,
+      targetType: 'platform_settings',
+      ip: meta.ip,
+    });
+    return this.adminSettings();
   }
 }

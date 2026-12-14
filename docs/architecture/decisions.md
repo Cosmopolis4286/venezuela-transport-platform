@@ -2281,3 +2281,5 @@ cargo, así que no hay nada que extraer. Se avisa a quien gana (`referral_reward
 tendría); las empresas cobran su tarifa completa, sin cambios. El código solo se escribe en la app (todavía no en la
 web ni en el registro). Una cuenta nueva puede crearse para cada exención del lado del amigo: el costo es una
 reserva pagada. Los términos de uso deben mencionar el programa antes de abrirlo al público.
+
+**Interruptor.** El programa viene apagado (`platform_settings.referrals_enabled = false`). Un administrador con `finance.manage` lo enciende en `/admin/referrals` (`PUT /admin/referrals`, con auditoría `referrals.enabled/disabled` e historial `referral_program`). Apagado: `GET /me/referrals` devuelve `enabled:false` sin crear códigos, `apply` responde 409 `REFERRALS_DISABLED`, las reservas no reservan ni descuentan créditos y los pagos no premian. Los créditos existentes se conservan y vencen por su fecha.

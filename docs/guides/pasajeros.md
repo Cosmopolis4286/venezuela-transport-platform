@@ -157,6 +157,8 @@ autobús ya salió.
 
 ## Invita a un amigo
 
+> Solo aparece cuando la plataforma activa el programa de invitaciones; si no ves el botón, aún no está disponible.
+
 En el inicio (con sesión) toca **Invita a un amigo**: ahí está tu código de 7 caracteres y un botón para
 compartirlo. Tu amigo lo escribe en la misma pantalla (**¿Te invitó alguien?**) **antes de su primera
 reserva pagada**: esa reserva va **sin cargo por servicio**. Cuando él paga su primer viaje, tu próxima

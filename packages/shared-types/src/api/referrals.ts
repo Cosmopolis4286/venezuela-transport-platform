@@ -15,6 +15,11 @@ export const REFERRER_CREDITS_PER_MONTH = 10;
 
 /** `GET /me/referrals` */
 export interface ReferralSummary {
+  /**
+   * The program is on (an administrator turns it on, ADR-113). Off: no code, no waivers and the
+   * apps hide it; everything below is empty.
+   */
+  enabled: boolean;
   /** The code this person shares. */
   code: string;
   /** Someone's code was already applied to this account. */
@@ -41,4 +46,26 @@ export interface ApplyReferralCodeRequest {
 /** Normalizes what the person typed (case, spaces, dashes) into a code to look up. */
 export function normalizeReferralCode(input: string): string {
   return input.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+/** `GET /admin/referrals` and the answer of `PUT /admin/referrals`. */
+export interface AdminReferralSettings {
+  /** Off by default. */
+  enabled: boolean;
+  stats: {
+    codes: number;
+    /** People who joined with a code. */
+    referrals: number;
+    /** Of those, how many paid a first booking. */
+    rewarded: number;
+    creditsIssued: number;
+    /** Waivers taken by a booking that was paid or is still held. */
+    creditsUsed: number;
+  };
+  updatedAt: string | null;
+}
+
+/** `PUT /admin/referrals` */
+export interface UpdateReferralSettingsRequest {
+  enabled: boolean;
 }
