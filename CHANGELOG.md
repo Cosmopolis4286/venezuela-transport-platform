@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- Programa de referidos: cada pasajero tiene un código de invitación; el amigo que lo escribe antes de su primera reserva pagada no paga cargo por servicio en esa reserva y, cuando paga su primer viaje, quien lo invitó gana lo mismo en su próxima reserva (vale 60 días, hasta 10 por mes). `GET /me/referrals`, `POST /me/referrals/apply`, pantalla «Invita a un amigo» en la app de pasajeros, aviso a quien gana la exención y tablas `referral_codes`, `referrals` y `fee_credits` (ADR-112).
 - Apps móviles: los campos aplican reglas al escribir (importes con solo dígitos y punto, teléfonos, números enteros, fechas `AAAA-MM-DD` y horas `HH:MM` con formato automático) y un largo máximo por tipo de campo; la fecha de nacimiento, el vencimiento de documentos y el año del vehículo se validan en un rango creíble (ADR-109).
 - **La empresa elige entre los métodos de pago liberados** (ADR-110): en Cobros, el dueño, administrador o contador
   puede dejar de ofrecer un método que la plataforma liberó y volver a activarlo. No deshace lo que el administrador

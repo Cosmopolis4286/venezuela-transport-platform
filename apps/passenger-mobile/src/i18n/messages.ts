@@ -55,6 +55,7 @@ const es = {
     booking: 'Tu reserva',
     bookings: 'Mis viajes',
     savedTickets: 'Boletos guardados',
+    referrals: 'Invita a un amigo',
     taxiRequest: 'Pedir un taxi',
     taxiRide: 'Tu taxi',
     tripPacks: 'Paquetes de viajes',
@@ -382,6 +383,29 @@ const es = {
     holdLeft: (clock: string) => `Te quedan ${clock} para pagar.`,
     repeat: (from: string, to: string) => `Repetir este viaje (${from} → ${to})`,
   },
+  referrals: {
+    button: 'Invita a un amigo',
+    title: 'Invita y viaja sin cargo',
+    intro: (days: number) =>
+      `Tu amigo escribe tu código antes de su primera reserva y esa reserva va sin cargo por servicio. Cuando pague su primer viaje, tu próxima reserva también va sin cargo (vale ${days} días).`,
+    yourCode: 'Tu código',
+    share: 'Compartir mi código',
+    shareText: (code: string) =>
+      `Reserva tus viajes en VTP y usa mi código ${code} para tu primera reserva sin cargo por servicio.`,
+    haveCode: '¿Te invitó alguien?',
+    codeLabel: 'Código de invitación',
+    apply: 'Usar código',
+    applied: 'Listo: tu próxima reserva va sin cargo por servicio.',
+    stats: (invited: number, rewarded: number) =>
+      `Invitaste a ${invited} (${rewarded} ya pagó su primer viaje).`,
+    credits: (n: number) =>
+      n === 1
+        ? 'Tienes 1 reserva sin cargo por servicio.'
+        : `Tienes ${n} reservas sin cargo por servicio.`,
+    creditsNone: 'Todavía no tienes reservas sin cargo.',
+    expires: (date: string) => `La más próxima vence el ${date}.`,
+    cap: (n: number) => `Ganas hasta ${n} reservas sin cargo por mes invitando.`,
+  },
   saved: {
     title: 'Boletos guardados',
     button: (n: number) => `Mis boletos guardados (${n})`,
@@ -583,6 +607,7 @@ const en: Messages = {
     booking: 'Your booking',
     bookings: 'My trips',
     savedTickets: 'Saved tickets',
+    referrals: 'Invite a friend',
     taxiRequest: 'Request a taxi',
     taxiRide: 'Your taxi',
     tripPacks: 'Trip packs',
@@ -894,6 +919,29 @@ const en: Messages = {
     holdLeft: (clock) => `${clock} left to pay.`,
     repeat: (from, to) => `Book this trip again (${from} → ${to})`,
   },
+  referrals: {
+    button: 'Invite a friend',
+    title: 'Invite and ride with no fee',
+    intro: (days) =>
+      `Your friend enters your code before their first booking and that booking has no service fee. When they pay for their first trip, your next booking has no fee either (valid ${days} days).`,
+    yourCode: 'Your code',
+    share: 'Share my code',
+    shareText: (code) =>
+      `Book your trips on VTP and use my code ${code} for a first booking with no service fee.`,
+    haveCode: 'Did someone invite you?',
+    codeLabel: 'Invitation code',
+    apply: 'Use code',
+    applied: 'Done: your next booking has no service fee.',
+    stats: (invited, rewarded) =>
+      `You invited ${invited} (${rewarded} already paid for a first trip).`,
+    credits: (n) =>
+      n === 1
+        ? 'You have 1 booking with no service fee.'
+        : `You have ${n} bookings with no service fee.`,
+    creditsNone: 'You have no fee-free bookings yet.',
+    expires: (date) => `The soonest expires on ${date}.`,
+    cap: (n) => `You earn up to ${n} fee-free bookings a month by inviting.`,
+  },
   saved: {
     title: 'Saved tickets',
     button: (n) => `My saved tickets (${n})`,
@@ -1092,6 +1140,7 @@ const ptBR: Messages = {
     booking: 'Sua reserva',
     bookings: 'Minhas viagens',
     savedTickets: 'Bilhetes salvos',
+    referrals: 'Convide um amigo',
     taxiRequest: 'Pedir um táxi',
     taxiRide: 'Seu táxi',
     tripPacks: 'Pacotes de viagens',
@@ -1407,6 +1456,29 @@ const ptBR: Messages = {
     a11y: (code) => `Reserva ${code}`,
     holdLeft: (clock) => `Faltam ${clock} para pagar.`,
     repeat: (from, to) => `Repetir esta viagem (${from} → ${to})`,
+  },
+  referrals: {
+    button: 'Convide um amigo',
+    title: 'Convide e viaje sem taxa',
+    intro: (days) =>
+      `Seu amigo digita seu código antes da primeira reserva e essa reserva sai sem taxa de serviço. Quando ele pagar a primeira viagem, sua próxima reserva também sai sem taxa (vale ${days} dias).`,
+    yourCode: 'Seu código',
+    share: 'Compartilhar meu código',
+    shareText: (code) =>
+      `Reserve suas viagens na VTP e use meu código ${code} para a primeira reserva sem taxa de serviço.`,
+    haveCode: 'Alguém te convidou?',
+    codeLabel: 'Código de convite',
+    apply: 'Usar código',
+    applied: 'Pronto: sua próxima reserva sai sem taxa de serviço.',
+    stats: (invited, rewarded) =>
+      `Você convidou ${invited} (${rewarded} já pagou a primeira viagem).`,
+    credits: (n) =>
+      n === 1
+        ? 'Você tem 1 reserva sem taxa de serviço.'
+        : `Você tem ${n} reservas sem taxa de serviço.`,
+    creditsNone: 'Você ainda não tem reservas sem taxa.',
+    expires: (date) => `A mais próxima vence em ${date}.`,
+    cap: (n) => `Você ganha até ${n} reservas sem taxa por mês convidando.`,
   },
   saved: {
     title: 'Bilhetes salvos',

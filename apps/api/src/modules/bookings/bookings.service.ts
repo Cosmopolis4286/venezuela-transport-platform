@@ -74,6 +74,7 @@ import {
   withServiceFee,
 } from '../settlements/ledger.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
+import { ReferralsService } from '../referrals/referrals.service.js';
 import { TripPacksService } from '../trip-packs/trip-packs.service.js';
 import {
   bookingPassengers,
@@ -154,6 +155,7 @@ export class BookingsService {
     private readonly config: AppConfigService,
     private readonly notifications: NotificationsService,
     private readonly packs: TripPacksService,
+    private readonly referrals: ReferralsService,
   ) {}
 
   /** Holds the seats for `BOOKING_HOLD_MINUTES`; payment confirms the booking. */
@@ -237,7 +239,7 @@ export class BookingsService {
     const serviceFeeRate = packId
       ? '0.00'
       : await commissionFor(this.database.db, context.operator.id, input.fromStopId);
-    const { fee: serviceFee, total } = withServiceFee(fares, serviceFeeRate);
+    const priced = withServiceFee(fares, serviceFeeRate);
     let booking: BookingRow | undefined;
     for (let attempt = 0; !booking && attempt < 5; attempt++) {
       try {
@@ -284,6 +286,11 @@ export class BookingsService {
             }
           }
 
+          // An invitation waiver (ADR-112) takes the service fee off this booking.
+          const credit = packId ? null : await this.referrals.reserve(tx, auth.user.id);
+          const waived = credit !== null && Number(serviceFeeRate) > 0;
+          const { fee: serviceFee, total } = waived ? withServiceFee(fares, '0.00') : priced;
+          const feeRate = waived ? '0.00' : serviceFeeRate;
           const [row] = await tx
             .insert(bookings)
             .values({
@@ -303,13 +310,14 @@ export class BookingsService {
               totalAmount: total,
               contactPhone: input.contactPhone?.replace(/[^\d+]/g, '') || null,
               serviceFee,
-              serviceFeeRate,
+              serviceFeeRate: feeRate,
               currency: fare.currency,
               ...(packId
                 ? { status: 'confirmed' as const, confirmedAt: new Date(), tripPackId: packId }
                 : { expiresAt: sql`now() + make_interval(mins => ${holdMinutes})` }),
             })
             .returning();
+          if (waived) await this.referrals.attach(tx, credit, row!.id);
           // The partial unique index on (trip, seat) rejects seats another booking holds.
           const pins = await this.freePins(tx, trip.id, passengerCount);
           await tx.insert(bookingPassengers).values(
@@ -1257,7 +1265,9 @@ export class BookingsService {
       .update(bookings)
       .set({ status: 'confirmed', confirmedAt: new Date(), expiresAt: null })
       .where(and(eq(bookings.id, bookingId), eq(bookings.status, 'held')))
-      .returning({ id: bookings.id });
+      .returning({ id: bookings.id, userId: bookings.userId });
+    // A paid booking by an invited person earns the inviter a waiver (ADR-112).
+    if (confirmed?.userId) await this.referrals.onBookingPaid(tx, confirmed.userId, confirmed.id);
     return Boolean(confirmed);
   }
 

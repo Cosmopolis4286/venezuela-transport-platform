@@ -81,6 +81,7 @@ function AccountHeader() {
         title={t.home.myBookings}
         onPress={() => router.push('/bookings')}
       />
+      <Button variant="link" title={t.referrals.button} onPress={() => router.push('/referrals')} />
     </Card>
   );
 }
