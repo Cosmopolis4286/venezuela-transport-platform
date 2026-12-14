@@ -270,7 +270,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
         .post(`/api/v1/me/taxi-rides/${atStop.id}/cancel`)
         .set('Authorization', walker.auth)
         .send({})
-        .expect(201);
+        .expect(200);
       const board = async (owner: { auth: string }) =>
         (await http().get('/api/v1/me/taxi').set('Authorization', owner.auth).expect(200))
           .body as DriverTaxiBoard;
