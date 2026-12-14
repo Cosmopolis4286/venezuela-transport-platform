@@ -6,6 +6,7 @@ import {
   SITE_MODULE_KEYS,
   SITE_MODULES,
   type SiteContent,
+  type UpdateSiteBrandRequest,
   type UpdateSiteConfigRequest,
 } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
@@ -64,4 +65,55 @@ export async function saveSite(_: FormState, form: FormData): Promise<FormState>
   }
   refresh();
   return { success: 'Guardado. La página pública se actualiza en unos minutos.' };
+}
+
+const BRAND_MESSAGES = {
+  VALIDATION_FAILED: 'Revisa el nombre (hasta 40 letras) y que el logo sea un JPG o PNG.',
+  PAYLOAD_TOO_LARGE: 'El logo es demasiado grande. Usa una imagen de menos de 1 MB.',
+};
+
+/** Saves the platform's name and tagline (ADR-119). */
+export async function saveBrand(_: FormState, form: FormData): Promise<FormState> {
+  const body: UpdateSiteBrandRequest = {
+    name: String(form.get('name') ?? '').trim(),
+    tagline: String(form.get('tagline') ?? '').trim(),
+  };
+  if (!body.name) return { error: 'Escribe el nombre de la marca.' };
+  try {
+    await apiRequest('/admin/site/brand', { method: 'PUT', body });
+  } catch (error) {
+    return failure(error, BRAND_MESSAGES);
+  }
+  refresh();
+  return { success: 'Guardado. El nombre se actualiza en la web en unos minutos.' };
+}
+
+const LOGO_MAX_BYTES = 1_000_000;
+
+/** Uploads the logo (JPG or PNG; the API checks the real format). */
+export async function uploadLogo(_: FormState, form: FormData): Promise<FormState> {
+  const file = form.get('file');
+  if (!(file instanceof File) || file.size === 0)
+    return { error: 'Elige una imagen para el logo.' };
+  if (file.size > LOGO_MAX_BYTES) return { error: BRAND_MESSAGES.PAYLOAD_TOO_LARGE };
+  const body = new FormData();
+  body.set('file', file, file.name);
+  try {
+    await apiRequest('/admin/site/brand/logo', { method: 'PUT', body });
+  } catch (error) {
+    return failure(error, BRAND_MESSAGES);
+  }
+  refresh();
+  return { success: 'Logo guardado. Se ve en la web en unos minutos.' };
+}
+
+/** Goes back to the built-in mark. */
+export async function removeLogo(): Promise<FormState> {
+  try {
+    await apiRequest('/admin/site/brand/logo', { method: 'DELETE' });
+  } catch (error) {
+    return failure(error, BRAND_MESSAGES);
+  }
+  refresh();
+  return { success: 'Logo quitado. Se usa la marca de siempre.' };
 }

@@ -3,6 +3,8 @@ import {
   SITE_MENU_PATHS,
   SITE_MODULES,
   SITE_MENU_LABEL_MAX,
+  BRAND_NAME_MAX,
+  BRAND_TAGLINE_MAX,
   SITE_FIELD_MAX,
   type SiteConfig,
 } from '@vtp/shared-types';
@@ -14,7 +16,8 @@ import { Input, Textarea } from '@/components/ui/input';
 import { MESSAGES } from '@/i18n/messages';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { saveSite } from './actions';
+import { brandLogoSrc } from '@/lib/brand';
+import { removeLogo, saveBrand, saveSite, uploadLogo } from './actions';
 
 export const metadata: Metadata = { title: 'Página de inicio y menú' };
 
@@ -27,6 +30,7 @@ const LOCALE_NAMES = { es: 'Español', en: 'English', 'pt-BR': 'Português' } as
 export default async function SiteAdminPage() {
   await requirePlatformPermission('site.manage');
   const site = await apiFetch<SiteConfig>('/admin/site');
+  const logo = brandLogoSrc(site.brand);
   const intro =
     'Las garantías se muestran dentro de la portada, bajo el buscador; si apagas la portada, el buscador queda igual arriba. En los textos con lista, una línea por elemento y «Título | texto» donde haya dos partes.';
   const otherIntro =
@@ -119,6 +123,64 @@ export default async function SiteAdminPage() {
           cambios se ven en la web en unos minutos.
         </p>
       </div>
+      <Card>
+        <CardContent className="flex flex-col gap-6 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Marca: nombre y logo</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              El nombre y el logo salen en el menú, el pie, el acceso, los paneles y el título de la
+              pestaña. Sin logo se usa la marca de siempre.
+            </p>
+          </div>
+          <ActionForm action={saveBrand} className="grid gap-4 lg:grid-cols-3">
+            <label className="flex flex-col gap-1 text-sm">
+              Nombre
+              <Input
+                name="name"
+                defaultValue={site.brand.name}
+                maxLength={BRAND_NAME_MAX}
+                required
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm lg:col-span-2">
+              Lema (opcional)
+              <Input
+                name="tagline"
+                defaultValue={site.brand.tagline}
+                maxLength={BRAND_TAGLINE_MAX}
+              />
+            </label>
+            <div className="lg:col-span-3">
+              <SubmitButton>Guardar nombre</SubmitButton>
+            </div>
+          </ActionForm>
+          <div className="flex flex-col gap-3 border-t pt-4">
+            <p className="text-sm font-medium">Logo</p>
+            <div className="flex items-center gap-4">
+              {logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logo} alt="Logo actual" className="h-14 w-auto rounded-md border p-1" />
+              ) : (
+                <span className="text-sm text-muted-foreground">
+                  Ninguno: se usa el de siempre.
+                </span>
+              )}
+            </div>
+            <ActionForm action={uploadLogo} className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1 text-sm">
+                Imagen JPG o PNG (hasta 1 MB, mejor con fondo transparente)
+                <Input type="file" name="file" accept="image/png,image/jpeg" required />
+              </label>
+              <SubmitButton>Subir logo</SubmitButton>
+            </ActionForm>
+            {logo ? (
+              <ActionForm action={removeLogo}>
+                <SubmitButton variant="outline">Quitar logo</SubmitButton>
+              </ActionForm>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
       <ActionForm action={saveSite}>
         <div className="flex flex-col gap-6">
           <Card>

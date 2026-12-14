@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Nombre y logo de la marca editables desde la administración** (ADR-119): en `/admin/site` el administrador cambia el nombre, el lema y sube el logo (JPG o PNG); la web los muestra en el menú, el pie, el acceso, los paneles y el título de la pestaña. Sin datos se usa «VTP». Falta llevarlo a las apps, los correos y los textos largos. También arregla la entrada «Turismo» del menú, que mostraba la clave en crudo.
 - **Colores de la marca en la web y las dos apps**: azul de marca, azul marino, azul cielo y naranja de acento en lugar del azul de VenRuta y el verde azulado; una sola paleta, con contraste medido (ver `docs/development/diseno-venruta.md`). Solo cambian colores; ninguna pantalla se mueve.
 - **Menú local: cada servidor en su ventana y Expo Go de verdad.** Las opciones que dejan algo corriendo (API y web, las apps en el teléfono, túnel, todo junto, empezar, monitor) se abren en una ventana nueva (Windows, macOS o Linux con terminal gráfica) y el menú queda libre; `VTP_MENU_INLINE=1` las ejecuta en el mismo lugar. Las apps móviles ya no salían en Expo Go ni se podía escanear el QR porque, con `expo-dev-client` instalado, `expo start` apunta al cliente de desarrollo y no a Expo Go: ahora `dev`, `tunnel`, `android` e `ios` usan `--go`, y `dev:client` queda para el cliente de desarrollo.
 

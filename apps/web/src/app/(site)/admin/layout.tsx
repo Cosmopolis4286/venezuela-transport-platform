@@ -5,7 +5,7 @@ import {
   platformRoleHasPermission,
   type PlatformPermission,
 } from '@vtp/shared-types';
-import { DashboardShell } from '@/components/layout/dashboard-shell';
+import { BrandedDashboardShell } from '@/components/layout/branded-shell';
 import { SectionTabs } from '@/components/layout/section-tabs';
 import { UserBadge, UserCard } from '@/components/layout/user-card';
 import { requirePlatformStaff } from '@/lib/server/session';
@@ -118,7 +118,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
     })),
   ];
   return (
-    <DashboardShell
+    <BrandedDashboardShell
       homeHref="/admin"
       homeLabel="Sitio público"
       title={`Administración · ${PLATFORM_ROLE_LABELS[user.platformRole!]}`}
@@ -137,6 +137,6 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
     >
       <SectionTabs groups={groups.map((group) => group.sections)} />
       <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>{children}</Suspense>
-    </DashboardShell>
+    </BrandedDashboardShell>
   );
 }

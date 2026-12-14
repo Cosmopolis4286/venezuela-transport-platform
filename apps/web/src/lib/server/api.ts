@@ -58,7 +58,9 @@ export async function apiRequest<T>(path: string, options: ApiRequest = {}): Pro
     ...(options.forwardClient === false ? {} : await visitorHeaders()),
     accept: 'application/json',
   };
-  if (options.body !== undefined) headers['content-type'] = 'application/json';
+  const isForm = options.body instanceof FormData;
+  // A form (file upload) sets its own content type with the boundary.
+  if (options.body !== undefined && !isForm) headers['content-type'] = 'application/json';
   if (options.auth !== false) {
     const token = options.accessToken ?? (await accessTokenFromCookies());
     if (token) headers.authorization = `Bearer ${token}`;
@@ -66,7 +68,12 @@ export async function apiRequest<T>(path: string, options: ApiRequest = {}): Pro
   const response = await fetch(`${apiBaseUrl}${path}`, {
     method: options.method ?? 'GET',
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body:
+      options.body === undefined
+        ? undefined
+        : isForm
+          ? (options.body as FormData)
+          : JSON.stringify(options.body),
     cache: 'no-store',
   });
   if (response.status === 204) return undefined as T;
