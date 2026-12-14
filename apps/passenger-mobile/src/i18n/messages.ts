@@ -65,6 +65,19 @@ const es = {
     subtitle: 'Entra para buscar y reservar tus viajes en autobús y taxi.',
   },
   home: {
+    hello: (name: string) => `Hola, ${name}`,
+    need: '¿Qué necesitas?',
+    needLong: 'Viaje largo',
+    needZone: 'Bus de mi zona',
+    needTaxi: 'Moto o taxi',
+    longHint: 'Entre ciudades: autobuses y por puesto (interurbano).',
+    zoneHint: 'Dentro de tu zona, como Casacoima: buses de trayecto corto (suburbano).',
+    taxiHint:
+      'Una moto o un taxi, ahora o para más tarde: entre paradas de tu zona o desde y hacia el terminal.',
+    askTaxi: 'Pedir moto o taxi',
+    openRide: (status: string) => `Tienes un viaje de moto o taxi en curso (${status}).`,
+    viewRide: 'Ver mi viaje',
+    myBookings: 'Mis reservas',
     heading: '¿A dónde viajas?',
     intro: 'Autobuses y por puesto entre terminales de todo el país.',
     origin: 'Origen',
@@ -103,6 +116,9 @@ const es = {
     none: 'No encontramos terminales ni paradas con ese nombre.',
   },
   results: {
+    otherScope: (n: number) =>
+      `No hay salidas de este tipo ese día, pero hay ${n} de otro tipo (otra clase de viaje).`,
+    otherScopeButton: 'Ver esas salidas',
     venezuelanTime: 'horas de Venezuela',
     dateRange: 'Elige una fecha entre hoy y los próximos 180 días.',
     none: 'No hay salidas publicadas para ese día. Prueba con otra fecha o una terminal cercana.',
@@ -395,6 +411,7 @@ const es = {
     created: 'Listo: tu cuenta quedó creada y tus viajes siguen aquí.',
   },
   ride: {
+    needStops: 'Elige una parada de origen y otra de destino distintas.',
     heading: 'Taxi o moto por tramo',
     intro:
       'Te buscan cerca de la parada de origen y te llevan a tu destino. La primera línea que tome el viaje cobra su tarifa del tramo; le pagas al conductor o usas tu paquete de viajes.',
@@ -445,6 +462,9 @@ const es = {
     driverAverage: (value: string) => `Conductor ★ ${value}`,
   },
   taxi: {
+    needAddress:
+      'Escribe dónde te buscamos (calle, sector y un punto de referencia) para poder pedir.',
+    needTerminal: 'Elige el terminal para poder pedir.',
     heading: 'Taxi desde o hacia el terminal',
     intro:
       'Las líneas de taxi del terminal ven tu solicitud; la primera que la toma te dice la tarifa. Pagas al conductor.',
@@ -571,6 +591,19 @@ const en: Messages = {
     subtitle: 'Sign in to search and book your bus and taxi trips in Venezuela.',
   },
   home: {
+    hello: (name) => `Hi, ${name}`,
+    need: 'What do you need?',
+    needLong: 'Long trip',
+    needZone: 'Bus in my area',
+    needTaxi: 'Motorcycle or taxi',
+    longHint: 'Between cities: buses and shared cars (intercity).',
+    zoneHint: 'Inside your area, like Casacoima: short-trip buses (suburban).',
+    taxiHint:
+      'A motorcycle or a taxi, now or later: between stops of your area or to and from the terminal.',
+    askTaxi: 'Get a motorcycle or taxi',
+    openRide: (status) => `You have a motorcycle or taxi ride in progress (${status}).`,
+    viewRide: 'View my ride',
+    myBookings: 'My bookings',
     heading: 'Where are you going?',
     intro: 'Buses and shared cars between terminals all over Venezuela.',
     origin: 'From',
@@ -608,6 +641,9 @@ const en: Messages = {
     none: 'We could not find terminals or stops with that name.',
   },
   results: {
+    otherScope: (n) =>
+      `No departures of this kind that day, but there are ${n} of the other kind of trip.`,
+    otherScopeButton: 'Show those departures',
     venezuelanTime: 'Venezuelan time',
     dateRange: 'Choose a date between today and the next 180 days.',
     none: 'No departures are published for that day. Try another date or a nearby terminal.',
@@ -885,6 +921,7 @@ const en: Messages = {
     created: 'Done: your account is ready and your trips are still here.',
   },
   ride: {
+    needStops: 'Choose an origin stop and a different destination stop.',
     heading: 'Taxi or motorcycle by stretch',
     intro:
       'You are picked up near the origin stop and taken to your destination. The first line to take the ride charges its fare for the stretch; you pay the driver or use your trip pack.',
@@ -935,6 +972,8 @@ const en: Messages = {
     driverAverage: (value) => `Driver ★ ${value}`,
   },
   taxi: {
+    needAddress: 'Write where we pick you up (street, area and a landmark) to be able to request.',
+    needTerminal: 'Choose the terminal to be able to request.',
     heading: 'Taxi to or from the terminal',
     intro:
       'The taxi companies at the terminal see your request; the first to take it tells you the fare. You pay the driver.',
@@ -1059,6 +1098,19 @@ const ptBR: Messages = {
     subtitle: 'Entre para buscar e reservar suas viagens de ônibus e táxi na Venezuela.',
   },
   home: {
+    hello: (name) => `Olá, ${name}`,
+    need: 'De que você precisa?',
+    needLong: 'Viagem longa',
+    needZone: 'Ônibus da minha região',
+    needTaxi: 'Moto ou táxi',
+    longHint: 'Entre cidades: ônibus e carros de lotação (intermunicipal).',
+    zoneHint: 'Dentro da sua região, como Casacoima: ônibus de trajeto curto (suburbano).',
+    taxiHint:
+      'Uma moto ou um táxi, agora ou mais tarde: entre paradas da sua região ou de e para o terminal.',
+    askTaxi: 'Pedir moto ou táxi',
+    openRide: (status) => `Você tem uma corrida de moto ou táxi em andamento (${status}).`,
+    viewRide: 'Ver minha corrida',
+    myBookings: 'Minhas reservas',
     heading: 'Para onde você vai?',
     intro: 'Ônibus e carros compartilhados entre terminais de toda a Venezuela.',
     origin: 'Origem',
@@ -1097,6 +1149,8 @@ const ptBR: Messages = {
     none: 'Não encontramos terminais nem paradas com esse nome.',
   },
   results: {
+    otherScope: (n) => `Não há saídas deste tipo nesse dia, mas há ${n} do outro tipo de viagem.`,
+    otherScopeButton: 'Ver essas saídas',
     venezuelanTime: 'horário da Venezuela',
     dateRange: 'Escolha uma data entre hoje e os próximos 180 dias.',
     none: 'Não há partidas publicadas para esse dia. Tente outra data ou um terminal próximo.',
@@ -1380,6 +1434,7 @@ const ptBR: Messages = {
     created: 'Pronto: sua conta foi criada e suas viagens continuam aqui.',
   },
   ride: {
+    needStops: 'Escolha uma parada de origem e outra de destino diferentes.',
     heading: 'Táxi ou moto por trecho',
     intro:
       'Buscam você perto da parada de origem e levam ao seu destino. A primeira linha que aceitar cobra sua tarifa do trecho; você paga ao motorista ou usa seu pacote.',
@@ -1431,6 +1486,9 @@ const ptBR: Messages = {
     driverAverage: (value) => `Motorista ★ ${value}`,
   },
   taxi: {
+    needAddress:
+      'Escreva onde buscamos você (rua, setor e um ponto de referência) para poder pedir.',
+    needTerminal: 'Escolha o terminal para poder pedir.',
     heading: 'Táxi para ou do terminal',
     intro:
       'As cooperativas de táxi do terminal veem seu pedido; a primeira que aceitar informa a tarifa. Você paga ao motorista.',
