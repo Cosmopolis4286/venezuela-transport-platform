@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Hero,
+  Notice,
   Row,
   Screen,
   Segmented,
@@ -243,7 +244,7 @@ export default function CashScreen() {
         </>
       ) : null}
 
-      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      <Notice message={message} />
 
       {unsent.length ? (
         <>

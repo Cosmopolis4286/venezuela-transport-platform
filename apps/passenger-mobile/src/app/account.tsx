@@ -1,6 +1,5 @@
 import {
   Badge,
-  Banner,
   Body,
   Button,
   Card,
@@ -9,11 +8,12 @@ import {
   Heading,
   Hero,
   LanguagePicker,
-  SupportButton,
-  TelegramConnect,
+  Notice,
   Row,
   Screen,
   Subheading,
+  SupportButton,
+  TelegramConnect,
   TermsPrompt,
   useAuth,
   useCurrentUser,
@@ -149,7 +149,7 @@ function GuestAccount() {
           secureTextEntry
           autoComplete="new-password"
         />
-        {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+        <Notice message={message} />
         <Button
           title={t.account.createAccount}
           loading={busy}
