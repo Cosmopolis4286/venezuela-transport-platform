@@ -43,7 +43,10 @@ export interface TourismItem {
 
 export type SaveTourismItemRequest = Omit<TourismItem, 'id' | 'updatedAt'>;
 
-export function tourismText(item: TourismItem, locale: Locale): Required<Omit<TourismText, 'image'>> {
+export function tourismText(
+  item: TourismItem,
+  locale: Locale,
+): Required<Omit<TourismText, 'image'>> {
   const pick = (field: keyof TourismText) =>
     item.content[locale]?.[field]?.trim() || item.content.es?.[field]?.trim() || '';
   return { title: pick('title'), summary: pick('summary'), body: pick('body') };
