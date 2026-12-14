@@ -14,6 +14,7 @@ export async function saveDestination(_: FormState, form: FormData): Promise<For
     content[locale] = {
       summary: text(form, `summary:${locale}`),
       body: text(form, `body:${locale}`),
+      image: text(form, `image:${locale}`),
     };
   }
   try {

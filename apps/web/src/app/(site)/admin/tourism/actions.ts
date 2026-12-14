@@ -27,6 +27,7 @@ function readItem(form: FormData): SaveTourismItemRequest {
       title: text(form, `title:${locale}`),
       summary: text(form, `summary:${locale}`),
       body: text(form, `body:${locale}`),
+      image: text(form, `image:${locale}`),
     };
   }
   return {

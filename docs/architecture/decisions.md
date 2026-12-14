@@ -2385,3 +2385,13 @@ un navegador real.
 **Decisión.** Web y apps recuperan los colores de VenRuta (azul `hsl(217 91% 60%)`, navy `#14213D`, teal `#0F766E`; en las apps botones teal), la fuente Inter (`@fontsource-variable/inter`, sin pedir nada a Google) y el botón `accent` es teal. La portada y el acceso llevan las fotos de VenRuta (Pexels) y la portada suma «Ayuda y contacto» (módulo `help`). Las imágenes de portada y de ayuda se cambian desde `/admin/site` (campo `image`, solo `https`); sin valor se usan las de VenRuta.
 
 **Consecuencias.** Sin migración: los módulos nuevos vienen activos por defecto. El azul exacto de VenRuta da 3,6:1 con texto blanco (no pasa AA para texto pequeño); se aceptó a pedido para que sea idéntico. Las fotos se cargan desde Pexels: si se quiere independencia, subirlas a un almacenamiento propio y pegar la URL en el admin.
+
+## ADR-122 — Portada con las secciones de VenRuta, editable desde la administración
+
+**Estado:** aceptada.
+
+**Contexto.** La portada de VTP tenía portada, «cómo funciona», beneficios y llamado a transportistas; VenRuta suma destinos populares, rutas destacadas, turismo, taxi y preguntas frecuentes, con fotos.
+
+**Decisión.** Cinco módulos nuevos en `SITE_MODULES` (`popular`, `featured`, `tourismPreview`, `taxiBand`, `faq`), con sus textos en es/en/pt-BR y editables en `/admin/site`; el orden es el de VenRuta. Destinos, rutas y turismo salen de los datos reales (`/catalog/*`, `/tourism`); la sección que no tiene datos no se dibuja. Las fotos van como direcciones `https` (`httpsImageUrl`): la de cada ciudad y la de cada oferta viven dentro del JSON `content` (campo `image`), sin migración, y se editan en `/admin/destinations` y `/admin/tourism`; sin foto se usan las de VenRuta (ciudades principales) o un degradado.
+
+**Consecuencias.** Las rutas destacadas no muestran precio ni duración (el catálogo público no los trae). Las fotos se cargan de un servidor externo; subirlas a almacenamiento propio queda para después.
