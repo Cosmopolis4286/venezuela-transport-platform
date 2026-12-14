@@ -79,6 +79,16 @@ export interface BcvSyncResult {
   rate: BcvRate | null;
   /** What failed, per source, in English (for staff). */
   errors: string[];
+  /**
+   * The source answered but a rate typed by staff for that day was kept, so the saved rate is
+   * the typed one (ADR-048). `differsPercent` says how far the typed one is from the official.
+   */
+  keptManual?: { date: string; typed: string; official: string; differsPercent: number } | null;
+}
+
+/** `POST /admin/fiscal/bcv-rates/sync`: `replaceManual` also overwrites a rate typed by hand. */
+export interface BcvSyncRequest {
+  replaceManual?: boolean;
 }
 
 export const INVOICE_KINDS = ['invoice', 'credit_note'] as const;

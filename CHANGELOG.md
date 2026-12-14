@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- Tasa del BCV: la API revisa si está vieja (al pedirla y cada 30 minutos) y la actualiza sola; avisa si una tasa escrita a mano difiere de la oficial y permite reemplazarla; el error de red dice su causa; la siembra de demostración ya no deja una tasa escrita a mano (ADR-097).
 - **Confirmación reforzada en la app de transportistas** (seguridad, etapa 3): cancelar una salida con
   asientos pagados pide la huella, la cara o el PIN del teléfono (siempre, aunque se haya desbloqueado
   hace un momento), y la pantalla de Cobros la pide al entrar y de nuevo tras 5 minutos sin
