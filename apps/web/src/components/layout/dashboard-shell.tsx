@@ -366,6 +366,7 @@ export function DashboardShell({
   children,
   labels,
   brand,
+  footer,
 }: {
   homeHref: string;
   homeLabel: string;
@@ -381,6 +382,8 @@ export function DashboardShell({
   children: React.ReactNode;
   labels: { openMenu: string; closeMenu: string; menu: string };
   brand?: SiteBrand;
+  /** Under the page, inside the scrolling column. */
+  footer?: React.ReactNode;
 }) {
   const navGroups = groups ?? [{ items: items ?? [] }];
   const crumbs = crumbsFor(usePathname(), navGroups);
@@ -490,6 +493,7 @@ export function DashboardShell({
         <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 lg:p-8">
           {children}
         </main>
+        {footer}
       </div>
 
       {open ? (

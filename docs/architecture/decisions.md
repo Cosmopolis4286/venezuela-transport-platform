@@ -2394,6 +2394,14 @@ un navegador real.
 
 **Consecuencias.** Sin cambios en la API ni en la base de datos. La campana cuenta lo mismo que el resumen, sin reembolsos ni incidencias (otra etapa). Verificado con capturas de la administración (escritorio y teléfono) contra una API simulada; el portal de organización y el portal general comparten el componente pero no se vieron en pantalla.
 
+## ADR-127 — Pie de una línea en los paneles y encabezado público sin desborde
+
+**Contexto.** La raíz de `(site)` dibujaba el pie grande de la web pública debajo de la administración, del portal y de la pantalla de acceso, donde estorba (en el teléfono quedaba un bloque largo bajo cada tabla). Además el encabezado público se salía del ancho a 1280 px.
+
+**Decisión.** El pie grande queda solo en `[lang]` (web pública), con el diseño y los textos editables de ADR-125; esta etapa no lo toca. La administración, el portal y el acceso usan `PanelFooter`, una línea con la marca, términos, privacidad y el sitio público. El encabezado público oculta el enlace «Portal de operadores» y los íconos del menú por debajo de 1536 px (queda «Soy transportista», que lleva al mismo lugar) y no parte las etiquetas en dos líneas.
+
+**Consecuencias.** Solo cambia la presentación; sin cambios de API ni de datos. Un primer rediseño del pie público de esta etapa se descartó a favor del de ADR-125. Verificado con `pnpm check` y `pnpm build`; el pie de una línea se vio en el acceso con una API simulada, no en la administración ni en el portal.
+
 ## ADR-126 — El resumen de administración es una bandeja de trabajo; el portal del transportista abre con accesos rápidos
 
 **Contexto.** El resumen (`/admin`) era una lista larga de colas, cada una con su tarjeta aunque estuviera vacía, y sin forma de saltar a una. El portal de un transportista abría con cifras y las acciones de cada día quedaban escondidas en el menú.
