@@ -17,6 +17,7 @@ pull request.
   en vivo, ruta en vivo, disponibilidad en terminal) dejan de consultar cuando la app queda en segundo
   plano o la pantalla no se ve, y piden una vez al volver (`usePolling`). Al volver a una pantalla no se
   descarga de nuevo si pasaron menos de 30 s; el pago, la lista de taxis y el viaje recargan siempre.
+- Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
 - **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron
   menos de 30 segundos (la lista de taxis y la del viaje en curso siguen recargando al instante), y
   «Salidas del día» y «Supervisión» muestran 20 tarjetas y un botón «Ver más» en vez de dibujar todas.
