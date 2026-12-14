@@ -87,7 +87,11 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
   {
     label: 'Sitio web',
     icon: 'dashboard',
-    sections: [['/admin/site', 'Página de inicio y menú', 'site.manage']],
+    sections: [
+      ['/admin/site', 'Página de inicio y menú', 'site.manage'],
+      ['/admin/tourism', 'Turismo', 'site.manage'],
+      ['/admin/destinations', 'Destinos', 'site.manage'],
+    ],
   },
   {
     label: 'Métricas',

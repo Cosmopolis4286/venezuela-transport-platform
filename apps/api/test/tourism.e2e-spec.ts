@@ -1,0 +1,168 @@
+import { randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import type {
+  AuthResponse,
+  CatalogDestination,
+  OtpChallengeResponse,
+  TourismItem,
+} from '@vtp/shared-types';
+import { eq } from 'drizzle-orm';
+import request from 'supertest';
+import { DatabaseService } from '../src/database/database.service.js';
+import { users } from '../src/modules/identity/identity.schema.js';
+import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
+
+const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
+
+class CapturingOtpSender implements OtpSender {
+  readonly sent: OtpMessage[] = [];
+  async send(message: OtpMessage): Promise<void> {
+    this.sent.push(message);
+  }
+  codeFor(destination: string): string {
+    const message = this.sent.findLast((m) => m.destination === destination);
+    if (!message) throw new Error(`No code sent to ${destination}`);
+    return message.code;
+  }
+}
+
+describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
+  let app: NestExpressApplication;
+  const otp = new CapturingOtpSender();
+  const http = () => request(app.getHttpServer());
+
+  beforeAll(async () => {
+    process.env.AUTH_RATE_LIMIT_MAX = '1000';
+    process.env.RATE_LIMIT_MAX = '10000';
+    process.env.OTP_RESEND_SECONDS = '0';
+    process.env.OTP_MAX_PER_HOUR = '100';
+    const { AppModule } = await import('../src/app.module.js');
+    const { configureApp } = await import('../src/app.setup.js');
+    const { OTP_SENDER } = await import('../src/modules/identity/otp/otp-sender.js');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(OTP_SENDER)
+      .useValue(otp)
+      .compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const signIn = async (role?: 'admin' | 'finance' | 'reviewer') => {
+    const email = `site-e2e-${randomUUID()}@example.com`;
+    const challenge = (
+      await http()
+        .post('/api/v1/auth/otp/request')
+        .send({ channel: 'email', destination: email })
+        .expect(202)
+    ).body as OtpChallengeResponse;
+    const res = (
+      await http()
+        .post('/api/v1/auth/otp/verify')
+        .send({ challengeId: challenge.challengeId, code: otp.codeFor(email), client: 'web' })
+        .expect(200)
+    ).body as AuthResponse;
+    if (role) {
+      await app
+        .get(DatabaseService)
+        .db.update(users)
+        .set({ platformRole: role })
+        .where(eq(users.id, res.user.id));
+    }
+    return `Bearer ${res.tokens.accessToken}`;
+  };
+
+  const item = (slug: string, over: object = {}) => ({
+    slug,
+    kind: 'package',
+    published: true,
+    featured: false,
+    position: 10,
+    city: 'Tucupita',
+    state: 'Delta Amacuro',
+    priceFrom: '45',
+    durationLabel: '2 días',
+    content: { es: { title: 'Delta del Orinoco', summary: 'Dos días en el delta.' } },
+    ...over,
+  });
+
+  it('lets only administrators manage tourism and shows the public only what is published', async () => {
+    const slug = `delta-${randomUUID().slice(0, 8)}`;
+    await http().post('/api/v1/admin/tourism').send(item(slug)).expect(401);
+    for (const role of [undefined, 'finance', 'reviewer'] as const) {
+      const auth = await signIn(role);
+      await http().get('/api/v1/admin/tourism').set('Authorization', auth).expect(403);
+      await http()
+        .post('/api/v1/admin/tourism')
+        .set('Authorization', auth)
+        .send(item(slug))
+        .expect(403);
+    }
+    const admin = await signIn('admin');
+    const as = (req: request.Test) => req.set('Authorization', admin);
+    // Checks: a title in Spanish, a valid address, a valid price.
+    await as(http().post('/api/v1/admin/tourism'))
+      .send(item(slug, { content: { en: { title: 'x' } } }))
+      .expect(400);
+    await as(http().post('/api/v1/admin/tourism')).send(item('Mala Dirección')).expect(400);
+    await as(http().post('/api/v1/admin/tourism'))
+      .send(item(slug, { priceFrom: '-3' }))
+      .expect(400);
+    const created = (
+      await as(http().post('/api/v1/admin/tourism'))
+        .send(item(slug, { published: false }))
+        .expect(201)
+    ).body as TourismItem;
+    expect(created.priceFrom).toBe('45.00');
+    await as(http().post('/api/v1/admin/tourism')).send(item(slug)).expect(409);
+    // Hidden until published.
+    await http().get(`/api/v1/tourism/${slug}`).expect(404);
+    let list = (await http().get('/api/v1/tourism').expect(200)).body as TourismItem[];
+    expect(list.some((x) => x.slug === slug)).toBe(false);
+    await as(http().put(`/api/v1/admin/tourism/${created.id}`))
+      .send(item(slug, { published: true, featured: true }))
+      .expect(200);
+    const open = (await http().get(`/api/v1/tourism/${slug}`).expect(200)).body as TourismItem;
+    expect(open.content.es?.title).toBe('Delta del Orinoco');
+    list = (await http().get('/api/v1/tourism?kind=package').expect(200)).body as TourismItem[];
+    expect(list.some((x) => x.slug === slug)).toBe(true);
+    list = (await http().get('/api/v1/tourism?kind=place').expect(200)).body as TourismItem[];
+    expect(list.some((x) => x.slug === slug)).toBe(false);
+    await as(http().delete(`/api/v1/admin/tourism/${created.id}`)).expect(204);
+    await http().get(`/api/v1/tourism/${slug}`).expect(404);
+  });
+
+  it('answers 404 for unknown details and lets admins write about a destination', async () => {
+    const missing = randomUUID();
+    for (const path of ['routes', 'companies', 'destinations']) {
+      await http().get(`/api/v1/catalog/${path}/${missing}`).expect(404);
+      await http().get(`/api/v1/catalog/${path}/not-a-uuid`).expect(400);
+    }
+    const auth = await signIn('reviewer');
+    await http().get('/api/v1/admin/destinations').set('Authorization', auth).expect(403);
+    const admin = await signIn('admin');
+    const rows = (
+      await http().get('/api/v1/admin/destinations').set('Authorization', admin).expect(200)
+    ).body as CatalogDestination[];
+    const first = rows[0];
+    if (!first) return; // No terminals in this database: nothing to write about.
+    const put = await http()
+      .put(`/api/v1/admin/destinations/${first.stopId}`)
+      .set('Authorization', admin)
+      .send({ content: { es: { summary: ' Ciudad del delta ', body: '' } } })
+      .expect(200);
+    expect(put.body.content).toEqual({ es: { summary: 'Ciudad del delta' } });
+    const open = await http().get(`/api/v1/catalog/destinations/${first.stopId}`).expect(200);
+    expect(open.body.content.es.summary).toBe('Ciudad del delta');
+    await http()
+      .put(`/api/v1/admin/destinations/${first.stopId}`)
+      .set('Authorization', admin)
+      .send({ content: {} })
+      .expect(200);
+  });
+});

@@ -19,3 +19,14 @@ export const siteModules = pgTable('site_modules', {
   content: jsonb().$type<SiteContent>().notNull().default({}),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/** What the platform wrote about a city, shown on its destination page (ADR-116). */
+export const destinationProfiles = pgTable('destination_profiles', {
+  city: text().primaryKey(),
+  /** `{ es?: { summary, body }, en?: …, 'pt-BR'?: … }` */
+  content: jsonb()
+    .$type<Record<string, { summary?: string; body?: string }>>()
+    .notNull()
+    .default({}),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
