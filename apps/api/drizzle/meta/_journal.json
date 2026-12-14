@@ -617,6 +617,13 @@
       "when": 1797214037877,
       "tag": "0087_inspection_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797214369909,
+      "tag": "0088_payment_method_organization_choice",
+      "breakpoints": true
     }
   ]
 }

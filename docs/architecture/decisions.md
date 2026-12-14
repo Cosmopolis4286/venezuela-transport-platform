@@ -2138,8 +2138,8 @@ solo miran la regla de la plataforma. Solo el permiso `payment-methods.manage` (
 un método de esta lista: no tienen interruptor para la plataforma, la empresa ni el conductor.
 
 **Compromisos.** Bloquear un método no toca pagos ya iniciados ni cuentas guardadas: solo deja de ofrecerlo. No hay
-nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
-dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.
+nivel «conductor» porque ningún método de esta lista depende del conductor. La elección de la empresa dentro de lo
+liberado llegó con el ADR-110.
 
 ## ADR-104 — Fotos en las inspecciones de vehículos
 
@@ -2170,6 +2170,21 @@ formularios son simples.
 
 **Compromisos.** Los pares son una regla por DTO (hay que declararla); queda pendiente revisar pantalla por pantalla
 las validaciones del lado cliente de los formularios del portal.
+
+## ADR-106 — Pedir taxi o moto por tramo con menos pasos
+
+**Contexto.** Los conductores independientes de las rutas suburbanas trabajan como en una app de viajes bajo demanda, y
+el formulario del pasajero pedía una dirección de recogida escrita (5 o más letras) y un vehículo cada vez, aunque el
+pasajero ya estuviera en la parada. El conductor tocaba **Tomar** y luego **Tomar el viaje**.
+
+**Decisión.** (1) La dirección de recogida de un viaje por tramo es **opcional**: vacía, el viaje se pide con el nombre
+de la parada de origen; una escrita de menos de 5 caracteres se sigue rechazando. El taxi en el terminal la sigue
+exigiendo. (2) La app del pasajero recuerda el último tramo, vehículo y pasajeros (archivo local, borrado al cerrar
+sesión) y la próxima vez sale llenos. (3) En la app del conductor, **Tomar** acepta con un solo toque cuando es un viaje
+de tarifa fija y su línea tiene un solo vehículo; en los demás casos se elige como antes.
+
+**Se descartó.** Aceptación automática (el conductor decide siempre, a mano) y pedir sin cuenta (el pasajero se
+registra).
 
 ## ADR-107 — La tasa oficial del BCV siempre reemplaza una tasa escrita a mano
 
@@ -2216,3 +2231,22 @@ personal, la fecha de nacimiento (1900 a hoy), el vencimiento de un documento (2
 (1950 al año próximo) se validan en un rango creíble con mensaje en el campo. La API sigue siendo la autoridad.
 
 **Compromisos.** Un campo `number-pad` queda limitado a 12 dígitos si no fija su propio largo.
+
+## ADR-110 — La empresa elige entre los métodos de pago que la plataforma liberó
+
+**Contexto.** Con el ADR-103 solo el administrador apagaba métodos. Una empresa que no quiere recibir, por ejemplo, PIX
+no podía dejar de ofrecerlo sin borrar su cuenta de cobro.
+
+**Decisión.** Columna `payment_method_rules.disabled_by_organization` (por defecto falso), separada de `enabled`, que
+sigue siendo la retención del administrador. Un método se bloquea si lo apaga la plataforma, lo retiene el administrador
+o lo apagó la propia empresa (`blockedMethods`). `PUT /organizations/:id/payment-methods/:method` con `{ use }`
+(`finance.manage`: dueño, administrador y contador) solo cambia esa columna, así que la empresa no puede deshacer lo
+que el administrador bloqueó; el portal (Cobros) solo muestra el interruptor en los métodos liberados. Cada cambio
+queda en la auditoría (`payment_method.organization_enabled|organization_disabled`) y en el historial de cambios.
+El efectivo sigue sin interruptor.
+
+**Compromisos.** Dos columnas en vez de una jerarquía de estados: más simple de leer y de auditar. Apagar un método
+no toca pagos iniciados ni cuentas guardadas.
+
+nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
+dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.

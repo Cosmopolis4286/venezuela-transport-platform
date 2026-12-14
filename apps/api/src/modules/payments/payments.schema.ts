@@ -146,6 +146,8 @@ export const paymentMethodRules = pgTable(
     organizationId: uuid().references(() => organizations.id, { onDelete: 'cascade' }),
     method: paymentMethod().notNull(),
     enabled: boolean().notNull(),
+    /** The organization's own choice to stop using a method the platform released (ADR-110). */
+    disabledByOrganization: boolean().notNull().default(false),
     updatedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },

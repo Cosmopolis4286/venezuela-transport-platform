@@ -179,8 +179,9 @@ Tus paquetes**): varios viajes de un tramo, en bus, taxi o moto, por un precio f
 ### Taxi o moto por tramo
 
 En **Suburbano**, **Pedir taxi o moto**: elige desde qué parada y hasta cuál, el vehículo (ves
-el precio antes de pedir), **ahora** o **para más tarde** (día y hora), y dónde te buscan cerca de
-la parada de origen. La primera línea que lo toma cobra su tarifa del tramo; le pagas al
+el precio antes de pedir), **ahora** o **para más tarde** (día y hora), y, si quieres, dónde te buscan cerca de
+la parada de origen (si lo dejas vacío, te esperan en la parada). La app recuerda tu último tramo y vehículo: la
+siguiente vez ya sale lleno y pides con un toque. La primera línea que lo toma cobra su tarifa del tramo; le pagas al
 conductor. Una moto lleva un solo pasajero.
 
 Si tienes un **paquete de viajes** de ese tramo y vehículo, en **¿Cómo pagas?** puedes usarlo: no

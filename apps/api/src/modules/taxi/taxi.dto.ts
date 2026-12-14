@@ -90,10 +90,14 @@ export class RequestTaxiDto implements RequestTaxiRequest {
   @IsISO8601()
   scheduledFor?: string;
 
-  @ApiProperty({ example: 'Av. Bolívar, edificio Sol, frente a la plaza' })
+  @ApiPropertyOptional({
+    example: 'Av. Bolívar, edificio Sol, frente a la plaza',
+    description: 'Required for terminal rides; stretch rides default to the origin stop',
+  })
+  @IsOptional()
   @IsString()
   @Length(5, 200)
-  address!: string;
+  address?: string;
 
   @ApiPropertyOptional({ example: 'Llevo dos maletas' })
   @IsOptional()

@@ -25,6 +25,7 @@ import { ActivityIndicator } from 'react-native';
 import { PendingFeesBanner } from '@/components/pending-fees';
 import { useT } from '@/i18n/use-t';
 import { upcomingDays } from '@/lib/dates';
+import { readLastStretch, saveLastStretch } from '@/lib/last-stretch-store';
 import { useSellingZones } from '@/lib/zones';
 
 const SEATS = (['1', '2', '3', '4'] as const).map((value) => ({ value, label: value }));
@@ -39,21 +40,23 @@ export function StretchRideForm() {
   const { t, shared, locale } = useT();
   const areas = useSellingZones();
   // Several zones: choose one first, so the stops stay a short list.
-  const [areaId, setAreaId] = useState<string>('');
+  // The last stretch asked for starts filled in, so repeating it is one tap.
+  const [last] = useState(readLastStretch);
+  const [areaId, setAreaId] = useState<string>(last?.areaId ?? '');
   const area = areas.find((a) => a.id === areaId) ?? (areas.length === 1 ? areas[0] : undefined);
   const zoneStops = useApi<Stop[]>(area ? `/stops?zoneId=${area.id}` : null, { auth: false });
   const stops = [...(zoneStops.data ?? [])].sort((a, b) => a.city.localeCompare(b.city));
   const stopOptions = stops.map((s) => ({ value: s.id, label: s.name }));
-  const [from, setFrom] = useState<string>('');
-  const [to, setTo] = useState<string>('');
-  const [mode, setMode] = useState<OnDemandMode | null>(null);
+  const [from, setFrom] = useState<string>(last?.from ?? '');
+  const [to, setTo] = useState<string>(last?.to ?? '');
+  const [mode, setMode] = useState<OnDemandMode | null>(last?.mode ?? null);
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const days = upcomingDays(7, undefined, locale, t.home);
   const [day, setDay] = useState(days[0]!.value);
   const [time, setTime] = useState('');
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
-  const [seats, setSeats] = useState<(typeof SEATS)[number]['value']>('1');
+  const [seats, setSeats] = useState<(typeof SEATS)[number]['value']>(last?.seats ?? '1');
   const [busy, setBusy] = useState(false);
   // When the form opened: enough to tell a time that already passed (the API checks it again).
   const [openedAt] = useState(() => Date.now());
@@ -85,7 +88,9 @@ export function StretchRideForm() {
   const at = timeValid ? Date.parse(`${day}T${time}:00${NETWORK_UTC_OFFSET}`) : NaN;
   const past = when === 'later' && timeValid && at <= openedAt;
   const timeOk = when === 'now' || (timeValid && !past);
-  const ready = chosen !== null && address.trim().length >= 5 && timeOk && !busy;
+  // The pickup address is optional: left empty, the driver goes to the origin stop.
+  const addressOk = address.trim().length === 0 || address.trim().length >= 5;
+  const ready = chosen !== null && addressOk && timeOk && !busy;
 
   const submit = async () => {
     if (!chosen) return;
@@ -104,12 +109,21 @@ export function StretchRideForm() {
             when === 'later'
               ? new Date(`${day}T${time}:00${NETWORK_UTC_OFFSET}`).toISOString()
               : undefined,
-          address: address.trim(),
+          address: address.trim() || undefined,
           notes: notes.trim() || undefined,
           passengers: passengerCount,
           ...(payChoice !== 'driver' ? { tripPackId: payChoice } : {}),
         },
       });
+      if (area) {
+        saveLastStretch({
+          areaId: area.id,
+          from,
+          to,
+          mode: chosen.mode,
+          seats: seats,
+        });
+      }
       router.replace({ pathname: '/taxi/[id]', params: { id: ride.id } });
     } catch (e) {
       setError(userMessage(e));
@@ -223,7 +237,7 @@ export function StretchRideForm() {
             ? t.ride.needStops
             : !timeOk
               ? t.ride.timeInvalid
-              : t.taxi.needAddress}
+              : t.ride.addressShort}
         </Body>
       ) : null}
       <Button

@@ -29,6 +29,7 @@ export class PaymentMethodRulesService {
         organizationId: paymentMethodRules.organizationId,
         method: paymentMethodRules.method,
         enabled: paymentMethodRules.enabled,
+        disabledByOrganization: paymentMethodRules.disabledByOrganization,
       })
       .from(paymentMethodRules)
       .where(
@@ -92,6 +93,58 @@ export class PaymentMethodRulesService {
       });
     }
     return this.list(owner);
+  }
+
+  /**
+   * The organization turns off a method the platform released, or back on (ADR-110). It cannot
+   * undo what an administrator blocked: that is a different column.
+   */
+  async chooseForOrganization(
+    organizationId: string,
+    method: PaymentMethod,
+    use: boolean,
+    auth: Authenticated,
+    meta: RequestMeta,
+  ): Promise<PaymentMethodRule[]> {
+    await this.requireOrganization(organizationId);
+    const where = and(
+      eq(paymentMethodRules.organizationId, organizationId),
+      eq(paymentMethodRules.method, method),
+    );
+    const [existing] = await this.database.db.select().from(paymentMethodRules).where(where);
+    const was = !existing?.disabledByOrganization;
+    if (existing) {
+      await this.database.db
+        .update(paymentMethodRules)
+        .set({ disabledByOrganization: !use, updatedByUserId: auth.user.id })
+        .where(eq(paymentMethodRules.id, existing.id));
+    } else if (!use) {
+      await this.database.db.insert(paymentMethodRules).values({
+        organizationId,
+        method,
+        enabled: true,
+        disabledByOrganization: true,
+        updatedByUserId: auth.user.id,
+      });
+    }
+    if (was !== use) {
+      await recordChanges(this.database.db, {
+        entity: 'payment_method_rule',
+        organizationId,
+        userId: auth.user.id,
+        changes: [{ key: method, from: { organizationUses: was }, to: { organizationUses: use } }],
+      });
+      await this.audit.record({
+        action: use
+          ? 'payment_method.organization_enabled'
+          : 'payment_method.organization_disabled',
+        actorUserId: auth.user.id,
+        targetType: 'payment_method',
+        ip: meta.ip,
+        metadata: { organizationId, method },
+      });
+    }
+    return this.list(organizationId);
   }
 
   private async requireOrganization(organizationId: string): Promise<void> {
