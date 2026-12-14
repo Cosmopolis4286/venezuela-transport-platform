@@ -80,13 +80,13 @@ export interface BcvSyncResult {
   /** What failed, per source, in English (for staff). */
   errors: string[];
   /**
-   * The source answered but a rate typed by staff for that day was kept, so the saved rate is
-   * the typed one (ADR-048). `differsPercent` says how far the typed one is from the official.
+   * A rate typed by hand for the same day was replaced by the official one, however far apart they
+   * were (ADR-107). Null when none was typed.
    */
-  keptManual?: { date: string; typed: string; official: string; differsPercent: number } | null;
+  replacedManual?: { date: string; typed: string; official: string; differsPercent: number } | null;
 }
 
-/** `POST /admin/fiscal/bcv-rates/sync`: `replaceManual` also overwrites a rate typed by hand. */
+/** `POST /admin/fiscal/bcv-rates/sync`: `replaceManual` also accepts a rate that jumps more than the allowed percent (ADR-099). */
 export interface BcvSyncRequest {
   replaceManual?: boolean;
 }

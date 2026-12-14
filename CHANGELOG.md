@@ -14,6 +14,10 @@ pull request.
 ### Agregado
 
 - Validaciones y avisos: el origen y el destino no pueden ser la misma parada (el buscador web los excluye entre sí, el selector de la app de pasajeros oculta la otra parada y la API lo rechaza en reservas, ventas en efectivo, tarifas y taxi con `@DiffersFrom`); avisos emergentes (toast) para las confirmaciones en el portal web y en las apps, con un `ToastProvider`/`useToast` compartido en `@vtp/mobile-core` (ADR-105).
+- **La tasa del BCV manda siempre** (ADR-104): cuando el trabajo trae la tasa oficial de un día, la guarda aunque haya
+  una escrita a mano y sin importar la diferencia (antes la conservaba y solo avisaba en el registro). El cambio queda en
+  el historial y «Actualizar ahora desde el BCV» lo informa. Sigue el control de salto de 15 % (ADR-099).
+
 - Fotos en las inspecciones de vehículos: el inspector adjunta hasta 4 fotos (en los 30 minutos siguientes), la lectura de la pegatina muestra las de la última inspección y se borran al año (ADR-104).
 - **Métodos de pago permitidos por jerarquía** (ADR-103): el administrador bloquea o permite pago móvil, transferencia,
   PIX y USDT para todos (Administración → Pagos) o para una empresa (Liquidaciones → la empresa); la empresa ve lo que

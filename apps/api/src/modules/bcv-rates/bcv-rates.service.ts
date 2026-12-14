@@ -26,8 +26,6 @@ export const BCV_RETRY_MS = 15 * 60_000;
 export const BCV_STALE_CHECK_MS = 10 * 60_000;
 /** How often the watchdog checks that the rate is fresh (the job itself runs every N hours). */
 export const BCV_WATCHDOG_MS = 30 * 60_000;
-/** A typed rate this far from the official one is called out (percent). */
-const MANUAL_DIFFERS_PERCENT = 5;
 /**
  * A fetched rate this far from the previous official one is refused as a probable parsing
  * mistake or a bad source (percent); staff confirm it with `replaceManual` (ADR-099).
@@ -53,7 +51,7 @@ const toRate = (row: BcvRateRow): BcvRate => ({
  * The BCV's official bolívar rate (ADR-048). A job fetches it every `BCV_RATE_SYNC_HOURS` (6 by
  * default, 8 at most: at least 3 times a day) from the BCV's website, or from DolarApi when the
  * website fails, and saves it by its "fecha valor". A run that fails is retried after 15 minutes. Bolívar prices of bookings and trip packs use the rate in force; staff can type
- * one when both sources fail, and a typed rate is never overwritten by the job.
+ * one when both sources fail; the job always replaces a typed rate with the official one (ADR-104).
  */
 @Injectable()
 export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -233,6 +231,13 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
           .from(bcvRates)
           .where(eq(bcvRates.date, fetched.date));
         const typed = existing?.source === 'manual' ? existing : undefined;
+        const differsPercent = typed
+          ? Math.round(
+              (Math.abs(Number(typed.unitsPerUsd) - Number(fetched.unitsPerUsd)) /
+                Number(fetched.unitsPerUsd)) *
+                1000,
+            ) / 10
+          : 0;
         const [row] = await this.database.db
           .insert(bcvRates)
           .values({ date: fetched.date, unitsPerUsd: fetched.unitsPerUsd, source: fetcher.source })
@@ -243,8 +248,8 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
               source: fetcher.source,
               updatedAt: new Date(),
             },
-            // A rate typed by staff stays as typed, unless staff ask to replace it.
-            ...(options.replaceManual ? {} : { setWhere: ne(bcvRates.source, 'manual') }),
+            // The BCV's rate always wins over one typed by hand for the same day (ADR-107): a typed
+            // rate is only there for when no source answers.
           })
           .returning();
         const saved =
@@ -268,27 +273,19 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
         this.logger.log(
           `BCV rate ${saved.unitsPerUsd} Bs/USD for ${saved.date} (source: ${saved.source})`,
         );
-        let keptManual: BcvSyncResult['keptManual'] = null;
-        if (typed && !options.replaceManual) {
-          const differsPercent =
-            Math.round(
-              (Math.abs(Number(typed.unitsPerUsd) - Number(fetched.unitsPerUsd)) /
-                Number(fetched.unitsPerUsd)) *
-                1000,
-            ) / 10;
-          keptManual = {
+        let replacedManual: BcvSyncResult['replacedManual'] = null;
+        if (typed) {
+          replacedManual = {
             date: typed.date,
             typed: typed.unitsPerUsd,
             official: fetched.unitsPerUsd,
             differsPercent,
           };
-          if (differsPercent >= MANUAL_DIFFERS_PERCENT) {
-            this.logger.warn(
-              `The typed BCV rate ${typed.unitsPerUsd} for ${typed.date} differs ${differsPercent} % from the official ${fetched.unitsPerUsd} and was kept`,
-            );
-          }
+          this.logger.warn(
+            `The typed BCV rate ${typed.unitsPerUsd} for ${typed.date} was replaced by the official ${fetched.unitsPerUsd} (${differsPercent} % apart)`,
+          );
         }
-        return { ok: true, rate: toRate(saved), errors, keptManual };
+        return { ok: true, rate: toRate(saved), errors, replacedManual };
       } catch (error) {
         errors.push(`${fetcher.source}: ${describeFetchError(error)}`);
       }

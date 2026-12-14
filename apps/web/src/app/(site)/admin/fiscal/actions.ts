@@ -63,10 +63,10 @@ async function runBcvSync(replaceManual: boolean): Promise<FormState> {
         error: `Ni la página del BCV ni DolarApi dieron la tasa (${result.errors.join('; ')}). Intenta más tarde o escribe la tasa a mano. Si dice que la tasa se aleja mucho de la anterior y es correcta, pulsa «Reemplazar la escrita a mano».`,
       };
     }
-    const kept = result.keptManual;
-    if (kept) {
+    const replaced = result.replacedManual;
+    if (replaced) {
       return {
-        error: `El BCV da ${kept.official} Bs. por dólar para el ${kept.date}, pero hay una tasa escrita a mano (${kept.typed}, ${kept.differsPercent} % de diferencia) y se conservó. Si la del BCV es la correcta, pulsa «Reemplazar la escrita a mano».`,
+        success: `La tasa escrita a mano para el ${replaced.date} (${replaced.typed}) se alejaba ${replaced.differsPercent} % de la del BCV y se reemplazó por ${replaced.official} Bs. por dólar.`,
       };
     }
     return {

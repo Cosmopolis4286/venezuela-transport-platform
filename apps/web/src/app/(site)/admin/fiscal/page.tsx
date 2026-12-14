@@ -149,9 +149,9 @@ export default async function FiscalPage() {
               defecto; si falla, reintenta a los 15 minutos) en bcv.org.ve, o en DolarApi si la
               página del BCV falla, y con ella se cobra en bolívares y se facturan los cargos (del
               día de emisión o, si falta, del último día anterior con tasa). Si ninguna fuente
-              responde, escríbela aquí: una tasa escrita a mano no la reemplaza la API sola (te
-              avisa si difiere de la oficial); usa «Reemplazar la escrita a mano» para cambiarla por
-              la del BCV.
+              responde, escríbela aquí: sirve solo hasta que el BCV publique, porque la oficial
+              siempre reemplaza a la escrita a mano. «Reemplazar la escrita a mano» confirma una
+              tasa oficial que salta más de 15 % de la anterior.
             </CardDescription>
           </div>
           <OfficialRate />
