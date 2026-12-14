@@ -5,6 +5,8 @@ import {
   ORGANIZATION_TYPE_LABELS,
   type AdminSettlementSummary,
   type Payout,
+  type PaymentMethodRule,
+  platformRoleHasPermission,
   type ScheduledSetting,
   type SettlementEntry,
 } from '@vtp/shared-types';
@@ -12,6 +14,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { cursorFromQuery } from '@/lib/period';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { PaymentMethodRules } from '@/components/portal/method-rules';
 import { RefundTierFields } from '@/components/portal/refund-policy';
 import {
   PayoutLine,
@@ -26,6 +29,7 @@ import { Field } from '@/components/ui/label';
 import { monthParam } from '@/lib/month';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+import { setMethodRule } from '../../payments/actions';
 import { createPayout, setOrganizationPolicy, voidPayout } from '../actions';
 import { ScheduleForm, ScheduledList } from '../scheduled-settings';
 
@@ -47,19 +51,21 @@ async function OrganizationSettlementView({
   params: Promise<{ organizationId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requirePlatformPermission('finance.manage');
+  const user = await requirePlatformPermission('finance.manage');
+  const canAllow = platformRoleHasPermission(user.platformRole, 'payment-methods.manage');
   const { organizationId } = await params;
   const query = await searchParams;
   const month = monthParam(query.month);
   const payoutsBefore = cursorFromQuery(query.payoutsBefore);
   const base = `/admin/organizations/${encodeURIComponent(organizationId)}`;
-  const [settlement, entries, payouts, allScheduled] = await Promise.all([
+  const [settlement, entries, payouts, allScheduled, rules] = await Promise.all([
     apiFetch<AdminSettlementSummary>(`${base}/settlement`),
     apiFetch<SettlementEntry[]>(`${base}/settlement/entries?month=${month}`),
     apiFetch<Payout[]>(
       `${base}/payouts${payoutsBefore ? `?before=${encodeURIComponent(payoutsBefore)}` : ''}`,
     ),
     apiFetch<ScheduledSetting[]>('/admin/scheduled-settings'),
+    canAllow ? apiFetch<PaymentMethodRule[]>(`${base}/payment-methods`) : Promise.resolve(null),
   ]);
   const scheduled = allScheduled.filter((item) => item.organization?.id === organizationId);
   const hidden = { organizationId: settlement.organizationId };
@@ -141,6 +147,27 @@ async function OrganizationSettlementView({
           />
         </CardContent>
       </Card>
+
+      {rules ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Métodos de pago de esta empresa</CardTitle>
+              <CardDescription>
+                Un método bloqueado aquí no se ofrece en las reservas de esta empresa, aunque tenga
+                cuenta activa. Si la plataforma lo bloqueó para todos, sigue bloqueado. El efectivo
+                (pagar al abordar) no se puede apagar.
+              </CardDescription>
+            </div>
+            <PaymentMethodRules
+              rules={rules}
+              save={setMethodRule}
+              hidden={hidden}
+              forOrganization
+            />
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">

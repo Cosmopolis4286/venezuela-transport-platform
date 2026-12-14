@@ -12,6 +12,12 @@ import {
   SimulatedPaymentProvider,
 } from './payment-provider.js';
 import {
+  OrganizationMethodRulesAdminController,
+  OrganizationMethodRulesController,
+  PlatformMethodRulesController,
+} from './method-rules.controller.js';
+import { PaymentMethodRulesService } from './method-rules.service.js';
+import {
   AdminPaymentsController,
   ExchangeRatesController,
   MyPaymentsController,
@@ -30,9 +36,13 @@ import { PaymentsService } from './payments.service.js';
     ExchangeRatesController,
     AdminPaymentsController,
     OrganizationPaymentsController,
+    PlatformMethodRulesController,
+    OrganizationMethodRulesAdminController,
+    OrganizationMethodRulesController,
   ],
   providers: [
     PaymentsService,
+    PaymentMethodRulesService,
     {
       provide: PAYMENT_PROVIDER,
       inject: [AppConfigService, DatabaseService],

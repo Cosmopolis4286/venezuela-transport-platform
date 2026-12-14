@@ -142,6 +142,13 @@ Solo los administradores de la plataforma ven las cuentas y la cola (es dinero).
 auditoría: `payment.reported`, `payment.verified`, `payment.rejected`, `payment_account.saved`,
 `payment_account.removed`.
 
+## Métodos permitidos (ADR-103)
+
+Antes de ofrecer un método se mira `payment_method_rules`: lo bloquea la plataforma, o la empresa dueña de la
+reserva, y deja de ofrecerse aunque haya una cuenta activa (también al iniciar el pago). Solo el rol `admin`
+(`payment-methods.manage`) cambia las reglas, en **Pagos** (todos) y en **Liquidaciones → empresa** (una empresa);
+la empresa las ve en **Cobros**. El efectivo al abordar no depende de estas reglas.
+
 ## Cobro por empresa
 
 Por defecto cobra la plataforma. Un administrador puede hacer que una empresa cobre con **sus
