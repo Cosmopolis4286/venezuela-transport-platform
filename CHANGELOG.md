@@ -13,7 +13,12 @@ pull request.
 
 ### Agregado
 
-- Copias de seguridad de PostgreSQL en producción: `restore.sh` (restauración guiada con confirmación, copia de lo actual, verificación y reinicio de servicios), sumas de control en cada copia, aviso por latido si la copia falla o no corre, `backup-status.sh` (edad, suma y tamaño de la última copia), RPO/RTO documentados y registro de pruebas de restauración (ADR-111).
+- Copias de seguridad de PostgreSQL en producción: `restore.sh` (restauración guiada con confirmación, copia de lo actual, verificación y reinicio de servicios), sumas de control en cada copia, aviso por latido si la copia falla o no corre, `backup-status.sh` (edad, suma y tamaño de la última copia), RPO/RTO documentados y registro de pruebas de restauración (ADR-112).
+- **Búsqueda de la web con el diseño de VenRuta** (etapa 1 de 3: web, app de pasajeros, app de transportistas): banda azul marino con la tarjeta de búsqueda (iconos, botón para intercambiar origen y destino), resultados con filtros de horario y tipo de servicio, orden, y tarjetas con línea de tiempo y precio por pasajero. Funciona sin JavaScript y en es, en y pt-BR.
+
+- **Conductores disponibles cerca de tu parada** (ADR-111): al pedir un taxi o una moto por tramo, la app dice cuántos conductores
+  hay en línea cerca de la parada de origen, con las mismas reglas de privacidad que en el terminal.
+
 - Apps móviles: los campos aplican reglas al escribir (importes con solo dígitos y punto, teléfonos, números enteros, fechas `AAAA-MM-DD` y horas `HH:MM` con formato automático) y un largo máximo por tipo de campo; la fecha de nacimiento, el vencimiento de documentos y el año del vehículo se validan en un rango creíble (ADR-109).
 - **La empresa elige entre los métodos de pago liberados** (ADR-110): en Cobros, el dueño, administrador o contador
   puede dejar de ofrecer un método que la plataforma liberó y volver a activarlo. No deshace lo que el administrador

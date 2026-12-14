@@ -1,0 +1,417 @@
+import {
+  daysBetween,
+  formatDuration,
+  formatMoney,
+  localTime,
+  localeSegment,
+  longDate,
+  SERVICE_CLASSES,
+  TRANSPORT_MODES,
+  type Departure,
+  type ServiceClass,
+  type TransportMode,
+} from '@vtp/shared-types';
+import { ArrowRight, CalendarDays, SlidersHorizontal, Users } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { SearchForm } from '@/components/search/search-form';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { getMessages } from '@/i18n/locale';
+import { searchDepartures } from '@/lib/server/network';
+import { cn } from '@/lib/utils';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getMessages();
+  return { title: t.meta.search };
+}
+
+const param = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
+
+const modeParam = (value: string): TransportMode | null =>
+  (TRANSPORT_MODES as readonly string[]).includes(value) ? (value as TransportMode) : null;
+
+const classParam = (value: string): ServiceClass | null =>
+  (SERVICE_CLASSES as readonly string[]).includes(value) ? (value as ServiceClass) : null;
+
+const SLOTS = ['dawn', 'morning', 'afternoon', 'night'] as const;
+type Slot = (typeof SLOTS)[number];
+const slotParam = (value: string): Slot | null =>
+  (SLOTS as readonly string[]).includes(value) ? (value as Slot) : null;
+
+const SORTS = ['early', 'price', 'fast'] as const;
+type Sort = (typeof SORTS)[number];
+const sortParam = (value: string): Sort =>
+  (SORTS as readonly string[]).includes(value) ? (value as Sort) : 'early';
+
+/** The part of the day a departure leaves in (Venezuelan time, as shown on the card). */
+function slotOf(departure: Departure): Slot {
+  const hour = Number(localTime(departure.departsAt).slice(0, 2));
+  return hour < 6 ? 'dawn' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'night';
+}
+
+const amountOf = (d: Departure) => (d.fare ? Number(d.fare.amount) : Number.POSITIVE_INFINITY);
+
+const SORTERS: Record<Sort, (a: Departure, b: Departure) => number> = {
+  early: (a, b) => a.departsAt.localeCompare(b.departsAt),
+  price: (a, b) => amountOf(a) - amountOf(b) || a.departsAt.localeCompare(b.departsAt),
+  fast: (a, b) => a.durationMinutes - b.durationMinutes || a.departsAt.localeCompare(b.departsAt),
+};
+
+export default async function SearchPage({ searchParams }: PageProps<'/[lang]/buscar'>) {
+  const { t } = await getMessages();
+  return (
+    <Suspense
+      fallback={
+        <>
+          <div className="h-56 bg-navy" />
+          <p className="container py-8 text-muted-foreground">{t.results.searching}</p>
+        </>
+      }
+    >
+      <Results searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Results({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const { locale, t, shared } = await getMessages();
+  const from = param(params.from);
+  const to = param(params.to);
+  const date = param(params.date);
+  const mode = modeParam(param(params.mode));
+  const slot = slotParam(param(params.slot));
+  const serviceClass = classParam(param(params.class));
+  const sort = sortParam(param(params.sort));
+  const complete = from && to && date;
+  const result = complete ? await searchDepartures(from, to, date, locale) : null;
+  const all = result?.departures ?? [];
+  const first = all[0];
+  const shown = all
+    .filter(
+      (d) =>
+        (!mode || d.mode === mode) &&
+        (!slot || slotOf(d) === slot) &&
+        (!serviceClass || d.serviceClass === serviceClass),
+    )
+    .sort(SORTERS[sort]);
+  // Every link keeps the search and the other filters; `null` removes one.
+  const href = (changes: {
+    mode?: TransportMode | null;
+    slot?: Slot | null;
+    class?: ServiceClass | null;
+    sort?: Sort;
+  }) => {
+    const next = { mode, slot, class: serviceClass, sort, ...changes };
+    const query = new URLSearchParams({ from, to, date });
+    if (next.mode) query.set('mode', next.mode);
+    if (next.slot) query.set('slot', next.slot);
+    if (next.class) query.set('class', next.class);
+    if (next.sort !== 'early') query.set('sort', next.sort);
+    return `/${localeSegment(locale)}/buscar?${query}`;
+  };
+  const modesPresent = TRANSPORT_MODES.filter((m) => all.some((d) => d.mode === m));
+  const classesPresent = SERVICE_CLASSES.filter((c) => all.some((d) => d.serviceClass === c));
+  const filtered = mode !== null || slot !== null || serviceClass !== null;
+  const slotLabels: Record<Slot, string> = {
+    dawn: t.results.slotDawn,
+    morning: t.results.slotMorning,
+    afternoon: t.results.slotAfternoon,
+    night: t.results.slotNight,
+  };
+  const sortLabels: Record<Sort, string> = {
+    early: t.results.sortEarly,
+    price: t.results.sortPrice,
+    fast: t.results.sortFast,
+  };
+
+  return (
+    <>
+      <section className="bg-navy py-8">
+        <div className="container">
+          <SearchForm from={from} to={to} date={date || undefined} />
+        </div>
+      </section>
+      <div className="container flex flex-col gap-6 py-8">
+        {!complete ? (
+          <Alert>{t.results.choose}</Alert>
+        ) : result?.error ? (
+          <Alert variant="destructive">{result.error}</Alert>
+        ) : (
+          <>
+            <div className="flex flex-col gap-1">
+              <h1 className="text-3xl font-bold tracking-tight text-navy dark:text-foreground">
+                {t.results.title}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                {first ? `${first.from.city} → ${first.to.city} · ` : ''}
+                {longDate(date, locale)} ·{' '}
+                <Link
+                  href={`/${localeSegment(locale)}/buscar?${new URLSearchParams({
+                    from: to,
+                    to: from,
+                    date,
+                    ...(mode ? { mode } : {}),
+                  })}`}
+                  className="font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  {t.results.returnTrip}
+                </Link>
+              </p>
+            </div>
+            <div className="grid gap-6 lg:grid-cols-[16rem_1fr] lg:items-start">
+              <aside
+                aria-label={t.results.filters}
+                className="flex flex-col gap-5 rounded-xl border bg-card p-4 lg:sticky lg:top-20"
+              >
+                <h2 className="flex items-center gap-2 font-semibold">
+                  <SlidersHorizontal className="h-4 w-4" />
+                  {t.results.filters}
+                </h2>
+                <FilterGroup label={t.results.timeOfDay}>
+                  <Chip href={href({ slot: null })} active={slot === null}>
+                    {t.results.slotAll}
+                  </Chip>
+                  {SLOTS.map((s) => (
+                    <Chip key={s} href={href({ slot: s })} active={slot === s}>
+                      {slotLabels[s]}
+                    </Chip>
+                  ))}
+                </FilterGroup>
+                {classesPresent.length > 1 || serviceClass ? (
+                  <FilterGroup label={t.results.serviceType}>
+                    <Chip href={href({ class: null })} active={serviceClass === null}>
+                      {t.results.slotAll}
+                    </Chip>
+                    {classesPresent.map((c) => (
+                      <Chip key={c} href={href({ class: c })} active={serviceClass === c}>
+                        {shared.serviceClass[c]}
+                      </Chip>
+                    ))}
+                  </FilterGroup>
+                ) : null}
+                {modesPresent.length > 1 || mode ? (
+                  <FilterGroup label={t.results.modes}>
+                    <Chip href={href({ mode: null })} active={mode === null}>
+                      {t.results.allModes}
+                    </Chip>
+                    {modesPresent.map((m) => (
+                      <Chip key={m} href={href({ mode: m })} active={mode === m}>
+                        {shared.transportMode[m]}
+                      </Chip>
+                    ))}
+                  </FilterGroup>
+                ) : null}
+                {filtered ? (
+                  <Link
+                    href={href({ mode: null, slot: null, class: null })}
+                    className="text-sm font-medium text-primary underline-offset-2 hover:underline"
+                  >
+                    {t.results.clearFilters}
+                  </Link>
+                ) : null}
+              </aside>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm text-muted-foreground">{t.results.found(shown.length)}</p>
+                  <nav aria-label={t.results.sortBy} className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-muted-foreground">{t.results.sortBy}</span>
+                    {SORTS.map((s) => (
+                      <Chip key={s} href={href({ sort: s })} active={sort === s}>
+                        {sortLabels[s]}
+                      </Chip>
+                    ))}
+                  </nav>
+                </div>
+                {shown.length === 0 ? (
+                  <Alert>{all.length === 0 ? t.results.none : t.results.noMatch}</Alert>
+                ) : (
+                  <ul className="flex flex-col gap-4">
+                    {shown.map((departure) => (
+                      <DepartureCard
+                        key={`${departure.scheduleId}:${departure.serviceDate}`}
+                        departure={departure}
+                      />
+                    ))}
+                  </ul>
+                )}
+                <p className="text-xs text-muted-foreground">{t.results.footnote}</p>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-sm text-muted-foreground">{label}</h3>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+/** Links, not buttons: each filter is a shareable URL and works without JavaScript. */
+function Chip({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'true' : undefined}
+      className={cn(
+        'rounded-full border px-3 py-1 text-sm transition-colors',
+        active
+          ? 'border-primary bg-primary text-primary-foreground'
+          : 'bg-card text-foreground hover:bg-muted',
+      )}
+    >
+      {children}
+    </Link>
+  );
+}
+
+async function DepartureCard({ departure }: { departure: Departure }) {
+  const { locale, t, shared } = await getMessages();
+  const extraDays = daysBetween(departure.departsAt, departure.arrivesAt);
+  const operator = departure.operator.tradeName ?? departure.operator.legalName;
+  const frequency = departure.headwayMinutes !== null;
+  return (
+    <li className="grid overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md sm:grid-cols-[1fr_14rem]">
+      <div className="flex flex-col gap-4 p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            aria-hidden
+            className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-sm font-bold text-navy dark:text-foreground"
+          >
+            {operator.charAt(0).toUpperCase()}
+          </span>
+          <p className="font-medium">{operator}</p>
+          <Badge variant="outline">{shared.serviceClass[departure.serviceClass]}</Badge>
+          <Badge variant="secondary">{shared.transportMode[departure.mode]}</Badge>
+          {departure.operator.rating?.average ? (
+            <Link
+              href={`/${localeSegment(locale)}/lineas/${departure.operator.id}`}
+              className="text-sm text-muted-foreground underline-offset-2 hover:underline"
+              aria-label={t.lineReviews.see}
+            >
+              ★ {departure.operator.rating.average.toFixed(1)} ({departure.operator.rating.count})
+            </Link>
+          ) : null}
+        </div>
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1">
+          <time
+            dateTime={departure.departsAt}
+            className="text-2xl font-bold tabular-nums text-navy dark:text-foreground"
+          >
+            {localTime(departure.departsAt)}
+          </time>
+          <div className="flex items-center gap-2" aria-hidden>
+            <span className="h-2 w-2 rounded-full bg-primary" />
+            <span className="h-px flex-1 border-t border-dashed" />
+            <span className="h-2 w-2 rounded-full bg-teal" />
+          </div>
+          <time
+            dateTime={frequency ? (departure.lastDepartsAt ?? undefined) : departure.arrivesAt}
+            className="text-right text-2xl font-bold tabular-nums text-navy dark:text-foreground"
+          >
+            {frequency && departure.lastDepartsAt
+              ? localTime(departure.lastDepartsAt)
+              : localTime(departure.arrivesAt)}
+            {!frequency && extraDays ? (
+              <span className="text-sm font-normal text-muted-foreground">
+                {t.results.dayOffset(extraDays)}
+              </span>
+            ) : null}
+          </time>
+          <p className="text-sm text-muted-foreground">{departure.from.name}</p>
+          <p className="hidden text-center text-xs text-muted-foreground sm:block">
+            {frequency
+              ? t.results.frequency(departure.headwayMinutes!)
+              : `${formatDuration(departure.durationMinutes)} · ${t.results.route(departure.route.name)}`}
+          </p>
+          <p className="text-right text-sm text-muted-foreground">{departure.to.name}</p>
+          <p className="col-span-3 text-center text-xs text-muted-foreground sm:hidden">
+            {frequency
+              ? t.results.frequency(departure.headwayMinutes!)
+              : `${formatDuration(departure.durationMinutes)} · ${t.results.route(departure.route.name)}`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <CalendarDays className="h-4 w-4" />
+            {longDate(departure.departsAt.slice(0, 10), locale)}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Users className="h-4 w-4" />
+            {frequency
+              ? t.results.openTicket
+              : t.results.seatsFree(departure.seatsAvailable, departure.seats)}
+          </span>
+          {departure.liveMap === 'public' ? (
+            <Link
+              href={`/${localeSegment(locale)}/ruta/${departure.route.id}`}
+              className="font-medium text-primary underline-offset-2 hover:underline"
+            >
+              {t.liveMap.viewCars}
+            </Link>
+          ) : null}
+        </div>
+        {departure.serviceNotice ? (
+          <p role="status" className="text-sm font-medium text-destructive">
+            {t.results.noService(departure.serviceNotice.reason)}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-col items-center justify-center gap-2 border-t bg-muted/40 p-5 text-center sm:border-t-0 sm:border-l">
+        {departure.fare ? (
+          <>
+            <p className="text-sm text-muted-foreground">{t.results.perPassenger}</p>
+            <p className="text-2xl font-bold text-navy dark:text-foreground">
+              {formatMoney(departure.fare.amount, departure.fare.currency, locale)}
+            </p>
+            {Number(departure.serviceFeeRate) > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t.results.serviceFee(Number(departure.serviceFeeRate).toLocaleString(locale))}
+              </p>
+            ) : null}
+            {departure.officialFare ? (
+              <p className="text-xs text-muted-foreground">
+                {t.results.officialFare(formatMoney(departure.officialFare, 'USD', locale))}
+              </p>
+            ) : null}
+            {departure.aboveOfficialFare ? (
+              <p className="text-xs font-medium text-destructive">{t.results.aboveOfficial}</p>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t.results.priceAtCounter}</p>
+        )}
+        {departure.serviceNotice ? null : (
+          <Link
+            href={`/${localeSegment(locale)}/app`}
+            className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            {t.results.reserveInApp}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        )}
+      </div>
+    </li>
+  );
+}

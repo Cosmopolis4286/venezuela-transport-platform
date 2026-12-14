@@ -9,7 +9,9 @@ const seed = () => JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
 test('the public search lists the departure with its price and free seats', async ({ page }) => {
   const s = seed();
   await page.goto(`/es/buscar?from=${s.originId}&to=${s.destinationId}&date=${s.serviceDate}`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Caracas → Valencia');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Resultados de búsqueda');
+  // The route is the line under the title.
+  await expect(page.getByText('Caracas → Valencia').first()).toBeVisible();
   const card = page.getByRole('listitem').filter({ hasText: s.originName });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText('11 de 12 puestos libres');
