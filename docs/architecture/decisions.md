@@ -2102,6 +2102,24 @@ correo», «Niveles de conductores», «Paquetes de viajes», «Carga masiva», 
 renovaciones, fotos) siguen colgando del Resumen y no muestran pestañas. No se fusionaron pantallas: la reorganización
 es de navegación.
 
+## ADR-102 — Inicio del pasajero por necesidad: viaje largo, bus de la zona, moto o taxi
+
+**Contexto.** El inicio de la app mezclaba la búsqueda de salidas con dos tarjetas de taxi (por tramo y en el
+terminal) y no distinguía el viaje largo (interurbano) del bus corto de una zona (suburbano); con sesión iniciada no
+se notaba que lo estaba. El botón de pedir moto o taxi aparecía desactivado sin decir por qué (faltaba la dirección de
+recogida).
+
+**Decisión.** Un selector «¿Qué necesitas?» (Viaje largo · Bus de mi zona, donde hay zona activa · Moto o taxi). Las
+dos primeras opciones usan la misma búsqueda con un filtro `scope` (`interurban` o `suburban`) que `GET
+/search/departures` ahora devuelve en cada salida; si el tipo elegido no tiene salidas y el otro sí, los resultados
+lo dicen y ofrecen cambiar. «Moto o taxi» es una sola entrada que lleva a la pantalla de pedido (donde ya se elige
+tramo de la zona o terminal). Con sesión, el inicio saluda, muestra el viaje de moto o taxi en curso y enlaza a Mis
+reservas. Los formularios de pedido dicen qué falta cuando el botón está desactivado, y el destino ya no ofrece la
+parada de origen.
+
+**Compromisos.** El filtro es del lado del cliente (una sola petición trae ambos tipos). La separación depende de que
+la línea marque bien el `scope` de su ruta.
+
 ## ADR-103 — Métodos de pago permitidos por jerarquía (plataforma → empresa)
 
 **Contexto.** Un método de pago (pago móvil, transferencia, PIX, USDT) se ofrecía con solo tener una cuenta de cobro

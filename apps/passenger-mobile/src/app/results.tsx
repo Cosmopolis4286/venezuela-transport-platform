@@ -31,7 +31,7 @@ import { useSearch } from '@/lib/search-context';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 export default function Results() {
-  const { from, to, date } = useSearch();
+  const { from, to, date, scope, setScope } = useSearch();
   const colors = useColors();
   const { t, shared, locale } = useT();
   const [mode, setMode] = useState<TransportMode | 'all'>('all');
@@ -42,14 +42,18 @@ export default function Results() {
   const departures = useApi<Departure[]>(query, { auth: false });
   useRefreshOnFocus(departures.reload);
   if (!from || !to) return <Redirect href="/" />;
-  // Filtered here: one request gives every mode and the count of each.
+  // Filtered here: one request gives every scope and mode, and the count of each. The home asks
+  // for long trips or the short buses of the zone; the other kind is offered, never hidden.
+  const ofScope = departures.data?.filter((d) => d.scope === scope);
+  const otherScope = scope === 'interurban' ? 'suburban' : 'interurban';
+  const others = departures.data?.filter((d) => d.scope === otherScope).length ?? 0;
   const count = (value: TransportMode | 'all') =>
-    departures.data?.filter((d) => value === 'all' || d.mode === value).length ?? 0;
+    ofScope?.filter((d) => value === 'all' || d.mode === value).length ?? 0;
   // Only the modes this search has; no chips at all for a single mode.
   const present = TRANSPORT_MODES.filter((value) => count(value) > 0);
   // A refresh can leave the chosen mode without departures: fall back to all of them.
   const selected = mode !== 'all' && present.includes(mode) ? mode : 'all';
-  const shown = departures.data?.filter((d) => selected === 'all' || d.mode === selected);
+  const shown = ofScope?.filter((d) => selected === 'all' || d.mode === selected);
   const modeOptions = (['all', ...present] as const).map((value) => ({
     value,
     label: `${value === 'all' ? t.results.allModes : shared.transportMode[value]} (${count(value)})`,
@@ -76,6 +80,16 @@ export default function Results() {
         </LoadError>
       ) : null}
       {departures.loading && !departures.data ? <ActivityIndicator color={colors.text} /> : null}
+      {departures.data && ofScope?.length === 0 && others > 0 ? (
+        <Banner tone="info">{t.results.otherScope(others)}</Banner>
+      ) : null}
+      {departures.data && ofScope?.length === 0 && others > 0 ? (
+        <Button
+          variant="secondary"
+          title={t.results.otherScopeButton}
+          onPress={() => setScope(otherScope)}
+        />
+      ) : null}
       {present.length > 1 ? (
         <Segmented
           label={t.results.modes}
@@ -84,7 +98,7 @@ export default function Results() {
           onChange={setMode}
         />
       ) : null}
-      {shown?.length === 0 ? <Banner tone="info">{t.results.none}</Banner> : null}
+      {shown?.length === 0 && others === 0 ? <Banner tone="info">{t.results.none}</Banner> : null}
       {shown?.map((departure) => (
         <DepartureCard
           key={`${departure.scheduleId}:${departure.serviceDate}`}

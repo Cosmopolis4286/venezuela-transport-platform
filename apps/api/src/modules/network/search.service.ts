@@ -69,6 +69,7 @@ export class SearchService {
         schedule: routeSchedules,
         route: { id: routes.id, name: routes.name },
         mode: routes.mode,
+        scope: routes.scope,
         doorPickupSurcharge: routes.doorPickupSurcharge,
         liveMap: routes.liveMap,
         serviceNoticeReason: routes.serviceNoticeReason,
@@ -162,6 +163,7 @@ export class SearchService {
         .map((trip) => ({
           scheduleId: row.schedule.id,
           mode: row.mode,
+          scope: row.scope,
           serviceDate: trip.serviceDate,
           operator: { ...row.operator, rating: lines.get(row.operator.id) ?? null },
           route: row.route,

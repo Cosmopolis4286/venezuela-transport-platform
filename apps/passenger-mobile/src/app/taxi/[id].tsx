@@ -29,7 +29,7 @@ import {
   type ShareTaxiRideResponse,
   type TaxiRide,
 } from '@vtp/shared-types';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, RefreshControl, Share } from 'react-native';
 import { DriverMap } from '@/components/driver-map';
@@ -38,6 +38,7 @@ import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { LineReviewCard } from '@/components/line-review-card';
 import { driverLine, isOpenRide, ridePlace } from '@/lib/taxi';
+import { safeRouteId } from '@/lib/route-id';
 import { formatClock, useSecondsLeft } from '@/lib/use-countdown';
 import { usePolling } from '@/lib/use-polling';
 
@@ -59,10 +60,11 @@ const TONES = {
 } as const;
 
 export default function TaxiRideScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = safeRouteId(params.id) ?? '';
   const { api } = useAuth();
   const { t, shared, locale } = useT();
-  const ride = useApi<TaxiRide>(`/me/taxi-rides/${encodeURIComponent(id)}`);
+  const ride = useApi<TaxiRide>(id ? `/me/taxi-rides/${id}` : null);
   const { reload, mutate } = ride;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -156,6 +158,7 @@ export default function TaxiRideScreen() {
     }
   };
 
+  if (!id) return <Redirect href="/taxi" />;
   return (
     <Screen
       refreshControl={<RefreshControl refreshing={ride.loading} onRefresh={() => void reload()} />}

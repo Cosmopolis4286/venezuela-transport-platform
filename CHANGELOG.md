@@ -17,6 +17,13 @@ pull request.
   PIX y USDT para todos (Administración → Pagos) o para una empresa (Liquidaciones → la empresa); la empresa ve lo que
   tiene permitido en Cobros. Un método bloqueado no se ofrece aunque tenga cuenta activa. El efectivo al abordar no se
   puede apagar en ningún nivel. Nuevo permiso `payment-methods.manage` (solo `admin`) y migración `0086`.
+
+- App de pasajeros: el inicio pregunta «¿Qué necesitas?» (viaje largo, bus de mi zona o moto/taxi; la moto y el taxi del terminal quedan en una sola entrada), muestra tu nombre y tu viaje en curso al iniciar sesión, y el botón de pedir moto o taxi dice qué falta cuando está desactivado. La búsqueda de salidas trae el tipo de ruta (`scope`) (ADR-102).
+- **Pasajeros: enlaces y avisos con ids raros** (seguridad, app de pasajeros): `vtp-passenger://booking/…`, taxi y
+  paquete (y los avisos que traen un id) solo aceptan ids con letras, números, guion y guion bajo; cualquier
+  otra cosa (`../`, `?`, texto largo) lleva a la lista en lugar de armar una petición. Medido: el paquete de
+  Android pesa 3,4 MB; invitados ya tienen el tope de 3 reservas apartadas.
+
 - **Pasajeros: errores y listas vacías con salida** (app de pasajeros): cuando una pantalla no carga
   (salidas, puestos, reservas, paradas, paquetes, taxi) ahora trae el botón «Intentar de nuevo» en lugar de
   solo el aviso, y «Mis viajes» vacío ofrece «Buscar un viaje».

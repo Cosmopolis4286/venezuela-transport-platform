@@ -340,6 +340,8 @@ export interface ChangeRouteStatusRequest {
 export interface Departure {
   scheduleId: string;
   mode: TransportMode;
+  /** Long trip between cities, or a short urban or suburban one (the passenger app tells them apart). */
+  scope: RouteScope;
   /** Date the bus leaves the route's origin (may be the day before `departsAt` at an intermediate stop). */
   serviceDate: string;
   operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'> & {
