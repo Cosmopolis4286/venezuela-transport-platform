@@ -2072,3 +2072,17 @@ línea en el registro y nadie la lee hasta que un usuario se queja.
 fallido seguido (el primero suele ser una fuente caída un minuto); los pagos semanales avisan al fallar la corrida.
 
 **Compromisos.** Solo cubre esas dos tareas; las demás se pueden sumar con una línea. Sin `ALERT_EMAIL` no hay aviso.
+
+## ADR-099 — Tope al salto de la tasa del BCV
+
+**Contexto.** La tasa se lee de la página del BCV o de DolarApi. Un cambio en la página o un error de lectura puede
+dar un número absurdo, y todos los precios en bolívares se calculan con él.
+
+**Decisión.** Una tasa traída por una fuente que se aleja más de 15 % de la última tasa oficial (no escrita a mano) con
+fecha igual o anterior se rechaza como error de esa fuente («rate X is N % away from the previous Y; confirm it by
+hand»): se prueba la otra fuente y, si ninguna da una tasa razonable, no se guarda nada y se reintenta. Quien
+administra, tras comprobarla, pulsa **Reemplazar la escrita a mano** (`replaceManual: true`), que también acepta el
+salto, o la escribe a mano.
+
+**Compromisos.** Una devaluación real mayor a 15 % entre dos publicaciones exige esa confirmación. Sin tasa previa no
+hay comparación.
