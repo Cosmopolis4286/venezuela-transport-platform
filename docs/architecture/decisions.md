@@ -2343,3 +2343,13 @@ sus dos extremos (`routeEnds`), porque el tablero de despacho no trae las parada
 **Decisión.** Turismo es un catálogo editorial: `tourism_items` (tipo paquete, experiencia o establecimiento; dirección única; publicada y destacada; orden; ciudad y estado; precio desde en US$ opcional; duración; título, resumen y descripción por idioma, con el español obligatorio y los demás con respaldo en español). No se vende en la plataforma: cada oferta lleva a WhatsApp con un mensaje ya escrito, sin pagos ni reservas. Sin fotos por ahora (tarjeta con degradado), para no abrir otra superficie de archivos. Los detalles de ruta, empresa y destino se arman con datos que ya existen (paradas, horarios, tarifa de punta a punta, rutas activas de empresas activas); lo único editorial nuevo es `destination_profiles` (texto por ciudad). La página de taxi muestra terminales con líneas y cuántos conductores hay visibles con los mismos límites de privacidad de ADR-063, y sus textos y pasos se editan como las secciones de la portada (módulos `taxi` y `tourism` de `site_modules`). Todo se edita con el permiso `site.manage` (solo `admin`), con auditoría (`tourism.*`, `destination.updated`) e historial (`tourism_item`, `destination_profile`).
 
 **Consecuencias.** Una migración (`0092`). Pedir un taxi sigue siendo solo en la app. Una dirección desconocida muestra la página de «no encontrado» con estado 200 por el renderizado en streaming (igual que el mapa en vivo). Fotos, reservas de paquetes y reseñas quedan para después.
+
+## ADR-118 — Colores de la marca en web y apps
+
+**Estado:** aceptada.
+
+**Contexto.** La web usaba el azul de VenRuta (`#2563EB`) y las apps el verde azulado (`#0F766E`): dos colores principales. La marca (pegatinas y termos de Orivana) usa azul marino, azul cielo y naranja.
+
+**Decisión.** Una sola paleta en la web (`globals.css`) y en las apps (`mobile-core/src/ui/theme.ts`): primary azul de marca `#0E308E`, navy `#0A2260`, azul cielo `#0271AD` en el token `teal` (se conserva el nombre), y naranja `#F36E04` como acento (token `orange`, `accent` en las apps) sin texto encima. El modo oscuro usa el azul cielo claro `#4DA3E6` con texto navy. El fondo del icono de las apps pasa a `#0A2260`.
+
+**Consecuencias.** Solo cambian valores y un adorno de la marca; ninguna pantalla se mueve. Los contrastes se midieron (ver `docs/development/diseno-venruta.md`). El nombre «VTP» en los textos no cambia: la marca de la imagen es otro tema y no se pidió renombrar.

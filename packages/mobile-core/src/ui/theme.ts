@@ -1,17 +1,19 @@
 import { useColorScheme } from 'react-native';
 
-/** VenRuta palette (navy / teal on a cool light background), shared with the web. */
+/** Brand palette (Orivana): navy blue, sky blue and orange on a cool light background, shared with the web. */
 const light = {
   background: '#f8fafc',
   card: '#ffffff',
-  text: '#14213d',
+  text: '#0a1a4a',
   muted: '#64748b',
   surface: '#f1f5f9',
   border: '#e2e8f0',
-  primary: '#0f766e',
+  primary: '#0e308e',
   primaryText: '#ffffff',
   /** Navy, for headers and hero blocks. */
-  brand: '#14213d',
+  brand: '#0a2260',
+  /** Orange accent: marks and highlights, never text on white. */
+  accent: '#f36e04',
   brandText: '#ffffff',
   danger: '#dc2626',
   dangerSurface: '#fef2f2',
@@ -24,15 +26,16 @@ const light = {
 export type Palette = typeof light;
 
 const dark: Palette = {
-  background: '#0b1220',
-  card: '#14213d',
+  background: '#050d26',
+  card: '#0a2260',
   text: '#f8fafc',
   muted: '#94a3b8',
-  surface: '#1f2e4d',
-  border: '#2a3a5c',
-  primary: '#14b8a6',
-  primaryText: '#04201d',
-  brand: '#14213d',
+  surface: '#12307a',
+  border: '#1f3f8f',
+  primary: '#4da3e6',
+  primaryText: '#04163f',
+  brand: '#0a2260',
+  accent: '#f36e04',
   brandText: '#ffffff',
   danger: '#f87171',
   dangerSurface: '#2a1212',

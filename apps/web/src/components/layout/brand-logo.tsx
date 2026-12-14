@@ -23,11 +23,15 @@ export function BrandLogo({
     >
       <span
         className={cn(
-          'flex h-9 w-9 items-center justify-center rounded-lg',
+          'relative flex h-9 w-9 items-center justify-center rounded-lg',
           light ? 'bg-white/10 text-white' : 'bg-navy text-white',
         )}
       >
         <Bus className="h-5 w-5" />
+        <span
+          className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-orange"
+          aria-hidden="true"
+        />
       </span>
       {showText ? (
         <span
