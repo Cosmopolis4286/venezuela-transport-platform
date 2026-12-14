@@ -14,6 +14,11 @@ pull request.
 ### Agregado
 
 - Apps: los resultados de una acción (guardado, registrado, enviado) salen como aviso emergente y ya no ocupan espacio en la pantalla; los errores y advertencias siguen como franja junto a lo que hay que corregir (componente `Notice` de `@vtp/mobile-core`). Los estados persistentes (reserva confirmada, solicitud aprobada) se quedan como franja.
+- **Búsqueda de la web con el diseño de VenRuta** (etapa 1 de 3: web, app de pasajeros, app de transportistas): banda azul marino con la tarjeta de búsqueda (iconos, botón para intercambiar origen y destino), resultados con filtros de horario y tipo de servicio, orden, y tarjetas con línea de tiempo y precio por pasajero. Funciona sin JavaScript y en es, en y pt-BR.
+
+- **Conductores disponibles cerca de tu parada** (ADR-111): al pedir un taxi o una moto por tramo, la app dice cuántos conductores
+  hay en línea cerca de la parada de origen, con las mismas reglas de privacidad que en el terminal.
+
 - Apps móviles: los campos aplican reglas al escribir (importes con solo dígitos y punto, teléfonos, números enteros, fechas `AAAA-MM-DD` y horas `HH:MM` con formato automático) y un largo máximo por tipo de campo; la fecha de nacimiento, el vencimiento de documentos y el año del vehículo se validan en un rango creíble (ADR-109).
 - **La empresa elige entre los métodos de pago liberados** (ADR-110): en Cobros, el dueño, administrador o contador
   puede dejar de ofrecer un método que la plataforma liberó y volver a activarlo. No deshace lo que el administrador
