@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
 - Aviso por correo (`ALERT_EMAIL`) cuando falla una tarea periódica: tasa del BCV (dos fallos seguidos) y pagos semanales a conductores (ADR-100).
 - Tasa del BCV: una tasa traída que se aleja más de 15 % de la anterior se rechaza como probable error; se confirma con «Reemplazar la escrita a mano» (ADR-099).
 - Tasa del BCV: la API revisa si está vieja (al pedirla y cada 30 minutos) y la actualiza sola; avisa si una tasa escrita a mano difiere de la oficial y permite reemplazarla; el error de red dice su causa; la siembra de demostración ya no deja una tasa escrita a mano (ADR-097).
