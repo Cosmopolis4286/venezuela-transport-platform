@@ -13,6 +13,11 @@ pull request.
 
 ### Agregado
 
+- **Pasajeros: enlaces y avisos con ids raros** (seguridad, app de pasajeros): `vtp-passenger://booking/…`, taxi y
+  paquete (y los avisos que traen un id) solo aceptan ids con letras, números, guion y guion bajo; cualquier
+  otra cosa (`../`, `?`, texto largo) lleva a la lista en lugar de armar una petición. Medido: el paquete de
+  Android pesa 3,4 MB; invitados ya tienen el tope de 3 reservas apartadas.
+
 - **Pasajeros: errores y listas vacías con salida** (app de pasajeros): cuando una pantalla no carga
   (salidas, puestos, reservas, paradas, paquetes, taxi) ahora trae el botón «Intentar de nuevo» en lugar de
   solo el aviso, y «Mis viajes» vacío ofrece «Buscar un viaje».

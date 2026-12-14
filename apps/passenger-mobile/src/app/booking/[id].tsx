@@ -25,7 +25,7 @@ import {
   type CancellationQuote,
   type RefundTier,
 } from '@vtp/shared-types';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { DriverCard } from '@/components/driver-card';
@@ -43,10 +43,12 @@ import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
 import { saveBooking, useSavedTickets } from '@/lib/saved-tickets-store';
+import { safeRouteId } from '@/lib/route-id';
 import { formatClock, useSecondsLeft } from '@/lib/use-countdown';
 
 export default function BookingScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = safeRouteId(params.id);
   const { api } = useAuth();
   const colors = useColors();
   const { t, shared, locale } = useT();
@@ -61,6 +63,8 @@ export default function BookingScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // A link with something that is not an id goes to the list, not to a request.
+  if (!id) return <Redirect href="/bookings" />;
   if (!booking.data) {
     return (
       <Screen>
