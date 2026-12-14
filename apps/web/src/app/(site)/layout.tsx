@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Toaster } from '@/components/ui/toaster';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { MESSAGES } from '@/i18n/messages';
 import '../globals.css';
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="flex min-h-full flex-col font-sans">
         <div className="flex flex-1 flex-col">{children}</div>
         <PublicFooter segment="es" t={MESSAGES.es} />
+        <Toaster />
       </body>
     </html>
   );

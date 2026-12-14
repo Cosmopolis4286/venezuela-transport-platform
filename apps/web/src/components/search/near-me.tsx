@@ -45,7 +45,10 @@ export function NearMe({ stops, labels }: { stops: NearMeStop[]; labels: NearMeL
         }
         if (!best || best.km > MAX_KM) return setMessage(labels.none);
         const select = document.getElementById('from') as HTMLSelectElement | null;
-        if (select) select.value = best.stop.id;
+        if (select) {
+          select.value = best.stop.id;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         const km = Math.round(best.km * 10) / 10;
         setMessage(labels.nearest.replace('{name}', best.stop.name).replace('{km}', String(km)));
       },
