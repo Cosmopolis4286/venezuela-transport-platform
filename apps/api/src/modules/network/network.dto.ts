@@ -61,6 +61,7 @@ import {
   ValidateNested,
   ValidateIf,
 } from 'class-validator';
+import { DiffersFrom } from '../../common/validators/differs-from.js';
 import { MAX_MINUTES_FROM_ORIGIN } from './departures.js';
 import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
@@ -232,6 +233,7 @@ export class FareDto implements Fare {
 
   @ApiProperty()
   @IsUUID()
+  @DiffersFrom('fromStopId')
   toStopId!: string;
 
   @ApiProperty({ example: '25.00' })

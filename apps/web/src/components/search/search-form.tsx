@@ -4,6 +4,7 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { getMessages } from '@/i18n/locale';
 import { getStops } from '@/lib/server/network';
+import { StopPairGuard } from './stop-pair-guard';
 import { NearMe, type NearMeStop } from './near-me';
 
 function StopOptions({ stops, collator }: { stops: Stop[]; collator: string }) {
@@ -70,6 +71,7 @@ export async function SearchForm({
         />
       </Field>
       <Button type="submit">{t.form.submit}</Button>
+      <StopPairGuard message={t.results.sameStop} />
       {located.length > 0 ? (
         <NearMe
           stops={located}

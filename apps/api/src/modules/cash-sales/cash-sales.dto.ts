@@ -14,6 +14,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { DiffersFrom } from '../../common/validators/differs-from.js';
 import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 export class CreateCashSaleDto implements CreateCashSaleRequest {
@@ -27,6 +28,7 @@ export class CreateCashSaleDto implements CreateCashSaleRequest {
 
   @ApiProperty()
   @IsUUID()
+  @DiffersFrom('fromStopId')
   toStopId!: string;
 
   @ApiProperty({ example: 3 })

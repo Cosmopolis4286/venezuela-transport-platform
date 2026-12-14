@@ -15,6 +15,7 @@ import {
   useAuth,
   useColors,
   userMessage,
+  useToast,
 } from '@vtp/mobile-core';
 import {
   INSPECTION_MAX_PHOTOS,
@@ -283,6 +284,7 @@ function VehicleResult({
 /** Records an inspection of the vehicle just scanned (ADR-089): a log, it blocks nothing. */
 function InspectionForm({ organizationId, qr }: { organizationId: string; qr: string }) {
   const { api } = useAuth();
+  const toast = useToast();
   const [outcome, setOutcome] = useState<InspectionOutcome>('passed');
   const [problems, setProblems] = useState<InspectionItem[]>([]);
   const [notes, setNotes] = useState('');
@@ -352,6 +354,7 @@ function InspectionForm({ organizationId, qr }: { organizationId: string; qr: st
         );
       } else {
         setSaved(true);
+        toast.show('Inspección registrada.', 'success');
       }
     } catch (e) {
       setError(userMessage(e));

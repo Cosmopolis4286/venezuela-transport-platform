@@ -10,7 +10,9 @@ import { useSearch } from '@/lib/search-context';
 /** Searches active terminals and stops; choosing one fills the origin or destination. */
 export default function StopPicker() {
   const { field } = useLocalSearchParams<{ field: 'from' | 'to' }>();
-  const { setStop } = useSearch();
+  const { setStop, from, to } = useSearch();
+  // The other end of the trip can't be chosen again: origin and destination must differ.
+  const other = field === 'to' ? from : to;
   const colors = useColors();
   const { t, shared } = useT();
   const [query, setQuery] = useState('');
@@ -39,24 +41,28 @@ export default function StopPicker() {
         </LoadError>
       ) : null}
       {stops.loading && !stops.data ? <ActivityIndicator color={colors.text} /> : null}
-      {stops.data?.map((stop) => (
-        <Pressable
-          key={stop.id}
-          accessibilityRole="button"
-          accessibilityLabel={`${stop.city}, ${stop.name}`}
-          onPress={() => {
-            setStop(field === 'to' ? 'to' : 'from', stop);
-            router.back();
-          }}
-        >
-          <Card>
-            <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>{stop.city}</Text>
-            <Body muted>
-              {stop.name} · {shared.stopKind[stop.kind]} · {stop.state}
-            </Body>
-          </Card>
-        </Pressable>
-      ))}
+      {stops.data
+        ?.filter((stop) => stop.id !== other?.id)
+        .map((stop) => (
+          <Pressable
+            key={stop.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${stop.city}, ${stop.name}`}
+            onPress={() => {
+              setStop(field === 'to' ? 'to' : 'from', stop);
+              router.back();
+            }}
+          >
+            <Card>
+              <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>
+                {stop.city}
+              </Text>
+              <Body muted>
+                {stop.name} · {shared.stopKind[stop.kind]} · {stop.state}
+              </Body>
+            </Card>
+          </Pressable>
+        ))}
       {stops.data && stops.data.length === 0 ? <Body muted>{t.stopPicker.none}</Body> : null}
     </Screen>
   );

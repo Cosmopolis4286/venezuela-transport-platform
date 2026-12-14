@@ -11,6 +11,7 @@ import {
 import { useFormStatus } from 'react-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/use-toast';
 import { initialFormState, type FormState } from '@/lib/form-state';
 import { cn } from '@/lib/utils';
 
@@ -42,6 +43,8 @@ export function ActionForm({
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (resetOnSuccess && state.success) formRef.current?.reset();
+    // A success is a passing confirmation (toast); an error stays next to the fields to fix.
+    if (state.success) toast({ variant: 'success', description: state.success });
   }, [state, resetOnSuccess]);
   return (
     <form
@@ -63,11 +66,6 @@ export function ActionForm({
       {state.error ? (
         <Alert variant="destructive" className="whitespace-pre-line">
           {state.error}
-        </Alert>
-      ) : null}
-      {state.success ? (
-        <Alert variant="success" className="whitespace-pre-line">
-          {state.success}
         </Alert>
       ) : null}
     </form>

@@ -2155,6 +2155,22 @@ los 365 días (retención).
 **Compromisos.** Sin fotos sin señal (la inspección sí se guarda). Las fotos podrían mostrar personas; por eso la
 retención corta y el acceso restringido.
 
+## ADR-105 — Validación de pares de campos y avisos emergentes
+
+**Contexto.** El buscador dejaba elegir la misma parada de origen y destino y solo avisaba al enviar; los
+mensajes de éxito ocupaban espacio dentro de cada formulario.
+
+**Decisión.** La API ya valida cada campo con class-validator (largos, rangos, UUID); se agrega `@DiffersFrom(otro)`
+para los pares (origen/destino en reservas, ventas en efectivo, tarifas oficiales y taxi por tramos). En la web, el
+buscador (que sigue siendo un formulario GET sin JavaScript) añade `StopPairGuard`, que deshabilita en cada lista la
+parada elegida en la otra y bloquea el envío con el mensaje; en la app de pasajeros el selector no ofrece la otra
+parada. Los éxitos de `ActionForm` pasan a toast (los errores siguen junto a los campos); la app tiene su propio
+`ToastProvider`. No se agregó una librería de formularios: zod y class-validator ya cubren el servidor y los
+formularios son simples.
+
+**Compromisos.** Los pares son una regla por DTO (hay que declararla); queda pendiente revisar pantalla por pantalla
+las validaciones del lado cliente de los formularios del portal.
+
 ## ADR-107 — La tasa oficial del BCV siempre reemplaza una tasa escrita a mano
 
 **Contexto.** Una tasa escrita a mano para el 11 de diciembre (244,70) quedó vigente aunque el BCV ya había publicado
