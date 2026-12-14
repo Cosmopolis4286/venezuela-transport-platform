@@ -11,7 +11,14 @@ const POLL_MS = 20_000;
  * How many drivers are available near a terminal (ADR-063). Nothing when no line shows it. The
  * map has only rounded, merged points and none at night or with few drivers.
  */
-export function TerminalAvailabilityNote({ stopId }: { stopId: string }) {
+export function TerminalAvailabilityNote({
+  stopId,
+  stop = false,
+}: {
+  stopId: string;
+  /** An ordinary stop of a corridor (taxi or moto by stretch) instead of a terminal. */
+  stop?: boolean;
+}) {
   const { t } = useT();
   const availability = useApi<TerminalAvailability>(
     `/taxi/terminals/${encodeURIComponent(stopId)}/availability`,
@@ -24,7 +31,7 @@ export function TerminalAvailabilityNote({ stopId }: { stopId: string }) {
   if (!data || data.count === 0) return null;
   return (
     <>
-      <Body>{t.liveMap.availableNear(data.count)}</Body>
+      <Body>{(stop ? t.liveMap.availableNearStop : t.liveMap.availableNear)(data.count)}</Body>
       {data.hidden ? <Body muted>{t.liveMap.availableHidden}</Body> : null}
       {Platform.OS !== 'web' && data.points.length > 0 ? (
         <LiveMap
