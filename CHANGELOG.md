@@ -19,6 +19,7 @@ pull request.
   espera enviarse se conserva. Además, una prueba comprueba que cancelar una salida deja el registro
   de auditoría (quién y cuántas reservas).
 
+- Pantalla Administración → Historial de cambios (filtro por tipo) sobre el historial de ADR-098.
 - Tasa del BCV: la API revisa si está vieja (al pedirla y cada 30 minutos) y la actualiza sola; avisa si una tasa escrita a mano difiere de la oficial y permite reemplazarla; el error de red dice su causa; la siembra de demostración ya no deja una tasa escrita a mano (ADR-098).
 - **Confirmación reforzada en la app de transportistas** (seguridad, etapa 3): cancelar una salida con
   asientos pagados pide la huella, la cara o el PIN del teléfono (siempre, aunque se haya desbloqueado
