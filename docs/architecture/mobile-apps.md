@@ -193,6 +193,15 @@ efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de 
 - Medido el 14 de diciembre de 2026 con `expo export --platform android`: paquete de JavaScript (Hermes)
   de 3,4 MB, 1394 módulos y 26 recursos. No incluye el tamaño del APK.
 
+## Errores de carga y accesibilidad (app de pasajeros)
+
+- `LoadError` (`components/load-error.tsx`) muestra el aviso y «Intentar de nuevo» (`reload` del hook
+  `useApi`) en las pantallas donde un fallo dejaba al pasajero sin acción. El texto está en `common.retry`
+  en es / en / pt-BR.
+- Revisión de accesibilidad: los botones compartidos ya llevan `accessibilityRole="button"` y estado, los
+  avisos de error son `alert`, los títulos son `header` y los `Pressable` propios de la app ya tenían
+  etiqueta. No se agregaron etiquetas nuevas; falta probarla con TalkBack/VoiceOver en un teléfono.
+
 ## Mis reservas (app de pasajeros)
 
 Cada reserva que no está apartada ofrece «Repetir este viaje»: pone las paradas en la búsqueda, la fecha

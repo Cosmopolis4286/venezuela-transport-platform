@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Pasajeros: errores y listas vacías con salida** (app de pasajeros): cuando una pantalla no carga
+  (salidas, puestos, reservas, paradas, paquetes, taxi) ahora trae el botón «Intentar de nuevo» en lugar de
+  solo el aviso, y «Mis viajes» vacío ofrece «Buscar un viaje».
+
 - **Pasajeros: repetir un viaje y ver cuánto falta para pagar** (app de pasajeros): en «Mis reservas», cada
   reserva que no está por pagar trae «Repetir este viaje» (llena origen y destino y abre las salidas de
   hoy), y las que están apartadas muestran cuánto tiempo queda para pagar sin abrirlas.
