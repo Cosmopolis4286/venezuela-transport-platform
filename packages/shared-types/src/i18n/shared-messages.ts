@@ -265,6 +265,9 @@ const es: SharedMessages = {
     NOT_A_TERMINAL: 'Esa organización no es un terminal activo.',
     VEHICLE_STICKER_REVOKED: 'Esta pegatina fue reemplazada: no se puede inspeccionar con ella.',
     INSPECTION_NEEDS_DETAIL: 'Indica qué problema encontraste (una opción o una nota).',
+    INSPECTION_PHOTO_LIMIT: 'Una inspección lleva hasta 4 fotos.',
+    INSPECTION_PHOTO_CLOSED:
+      'Ya pasó el tiempo para agregar fotos a esta inspección (30 minutos) o no la registraste tú.',
     INCIDENT_ALREADY_REVIEWED:
       'Esta incidencia ya fue revisada; la primera decisión es la que vale.',
     IDENTITY_NOT_APPROVED_FOR_CREDENTIAL:
@@ -510,6 +513,9 @@ const en: SharedMessages = {
     NOT_A_TERMINAL: 'That organization is not an active terminal.',
     VEHICLE_STICKER_REVOKED: 'This sticker was replaced: it cannot be used to inspect.',
     INSPECTION_NEEDS_DETAIL: 'Say what problem you found (an option or a note).',
+    INSPECTION_PHOTO_LIMIT: 'An inspection takes up to 4 photos.',
+    INSPECTION_PHOTO_CLOSED:
+      'The time to add photos to this inspection (30 minutes) has passed, or you did not record it.',
     INCIDENT_ALREADY_REVIEWED: 'This incident was already reviewed; the first decision stands.',
     IDENTITY_NOT_APPROVED_FOR_CREDENTIAL:
       'Your identity check is not approved yet, so you cannot get the credential.',
@@ -756,6 +762,9 @@ const ptBR: SharedMessages = {
     NOT_A_TERMINAL: 'Essa organização não é um terminal ativo.',
     VEHICLE_STICKER_REVOKED: 'Este adesivo foi substituído: não pode ser usado para inspecionar.',
     INSPECTION_NEEDS_DETAIL: 'Diga qual problema encontrou (uma opção ou uma nota).',
+    INSPECTION_PHOTO_LIMIT: 'Uma inspeção leva até 4 fotos.',
+    INSPECTION_PHOTO_CLOSED:
+      'O tempo para adicionar fotos a esta inspeção (30 minutos) passou, ou você não a registrou.',
     INCIDENT_ALREADY_REVIEWED: 'Esta ocorrência já foi revisada; vale a primeira decisão.',
     IDENTITY_NOT_APPROVED_FOR_CREDENTIAL:
       'Sua verificação de identidade ainda não foi aprovada, então você não pode obter a credencial.',

@@ -120,7 +120,7 @@ verificación, con el permiso de cada una. Las credenciales y los vehículos sol
 organización (un **terminal** activo puede leer también los de las líneas vinculadas a él, y se marcan «De otra
 organización»), necesitan señal y cada lectura queda registrada; los boletos siguen validándose sin señal.
 Si tienes permiso de inspección, al leer la pegatina de un vehículo puedes **registrar una inspección**: resultado, qué
-encontraste y una nota. Es un registro (no bloquea el vehículo) y la próxima lectura muestra la última.
+encontraste y una nota. Es un registro (no bloquea el vehículo) y la próxima lectura muestra la última. Puedes **tomar hasta 4 fotos** de lo que encontraste; si alguna falla al subir, queda un botón «Reintentar fotos» durante 30 minutos.
 **Validar boletos** sigue ahí para escribir el código a mano.
 
 ### Mi foto

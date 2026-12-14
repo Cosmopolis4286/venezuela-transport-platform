@@ -7,8 +7,14 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import type {
   VehicleInspection,
   VehicleQr,
@@ -33,7 +39,13 @@ import {
   RecordInspectionDto,
 } from './credentials.dto.js';
 import { CredentialsService } from './credentials.service.js';
+import { InspectionPhotosService } from './inspection-photos.service.js';
 import { VehicleCodesService } from './vehicle-codes.service.js';
+
+interface Upload {
+  buffer: Buffer;
+  size: number;
+}
 
 /** The caller's own staff credential (ADR-087). */
 @ApiTags('credentials')
@@ -123,7 +135,10 @@ export class OrganizationCredentialsController {
 @ApiBearerAuth()
 @Controller({ path: 'organizations/:organizationId/credentials/vehicles', version: '1' })
 export class VehicleCodesController {
-  constructor(private readonly codes: VehicleCodesService) {}
+  constructor(
+    private readonly codes: VehicleCodesService,
+    private readonly photos: InspectionPhotosService,
+  ) {}
 
   @Post('verify')
   @HttpCode(HttpStatus.OK)
@@ -169,6 +184,42 @@ export class VehicleCodesController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<VehicleInspection> {
     return this.codes.recordInspection(access, body, auth.user.id, meta);
+  }
+
+  /** A photo of the inspection just recorded (multipart field `file`, JPG or PNG; ADR-104). */
+  @Post('inspections/:inspectionId/photos')
+  @RequireOrganizationAccess('vehicles.inspect')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  addPhoto(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @Param('inspectionId', ParseUUIDPipe) inspectionId: string,
+    @UploadedFile() file: Upload | undefined,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ id: string }> {
+    return this.photos.add(access, inspectionId, auth.user.id, file, meta);
+  }
+
+  /** The image of one photo; sent to be shown, never cached. */
+  @Get('inspections/:inspectionId/photos/:photoId')
+  @RequireOrganizationAccess('vehicles.verify')
+  async photo(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('inspectionId', ParseUUIDPipe) inspectionId: string,
+    @Param('photoId', ParseUUIDPipe) photoId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.photos.file(access, inspectionId, photoId);
+    res.set({ 'Content-Type': file.contentType, 'Cache-Control': 'private, no-store' });
+    return new StreamableFile(file.stream);
   }
 
   /** The vehicle's inspections, for whoever manages the fleet or reads stickers. */

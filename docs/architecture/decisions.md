@@ -2140,3 +2140,17 @@ un método de esta lista: no tienen interruptor para la plataforma, la empresa n
 **Compromisos.** Bloquear un método no toca pagos ya iniciados ni cuentas guardadas: solo deja de ofrecerlo. No hay
 nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
 dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.
+
+## ADR-104 — Fotos en las inspecciones de vehículos
+
+**Contexto.** Una inspección (ADR-089) guarda resultado, problemas y nota, pero sin evidencia de lo encontrado.
+
+**Decisión.** Hasta 4 fotos (JPG/PNG validadas por contenido) por inspección, en la tabla `vehicle_inspection_photos` y
+`FileStorage`. Solo el inspector que la registró puede agregarlas, dentro de 30 minutos (`INSPECTION_PHOTO_CLOSED`);
+el límite responde `INSPECTION_PHOTO_LIMIT`. Se suben después de guardar la inspección, de una en una, para poder
+reintentar. Quien verifica (`vehicles.verify`) las descarga con autenticación y `no-store`; `lastInspection.photoIds`
+va vacío fuera de la organización dueña. La app del personal toma las fotos con la cámara (calidad 0,5). Se borran a
+los 365 días (retención).
+
+**Compromisos.** Sin fotos sin señal (la inspección sí se guarda). Las fotos podrían mostrar personas; por eso la
+retención corta y el acceso restringido.
