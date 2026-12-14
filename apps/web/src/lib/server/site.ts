@@ -3,6 +3,13 @@ import {
   SITE_MENU_KEYS,
   SITE_MODULE_KEYS,
   type CatalogCompany,
+  type CatalogCompanyDetail,
+  type CatalogDestinationDetail,
+  type CatalogRouteDetail,
+  type TaxiTerminal,
+  type TerminalAvailability,
+  type TourismItem,
+  type TourismKind,
   type CatalogDestination,
   type CatalogRoute,
   type CatalogTerminal,
@@ -10,7 +17,8 @@ import {
 } from '@vtp/shared-types';
 import { cacheLife } from 'next/cache';
 import { connection } from 'next/server';
-import { apiRequest } from './api';
+import { notFound } from 'next/navigation';
+import { ApiError, apiRequest } from './api';
 
 /** What the site shows when nothing was ever saved, or the API is down: everything, in order. */
 export const DEFAULT_SITE: SiteConfig = {
@@ -38,7 +46,7 @@ export async function getSite(): Promise<SiteConfig> {
 async function cachedCatalog<T>(path: string): Promise<T[]> {
   'use cache';
   cacheLife('minutes');
-  return apiRequest<T[]>(`/catalog/${path}`, { auth: false, forwardClient: false });
+  return apiRequest<T[]>(path, { auth: false, forwardClient: false });
 }
 
 async function catalog<T>(path: string): Promise<T[]> {
@@ -50,7 +58,76 @@ async function catalog<T>(path: string): Promise<T[]> {
   }
 }
 
-export const getCatalogRoutes = () => catalog<CatalogRoute>('routes');
-export const getCatalogDestinations = () => catalog<CatalogDestination>('destinations');
-export const getCatalogCompanies = () => catalog<CatalogCompany>('companies');
-export const getCatalogTerminals = () => catalog<CatalogTerminal>('terminals');
+export const getCatalogRoutes = () => catalog<CatalogRoute>('/catalog/routes');
+export const getCatalogDestinations = () => catalog<CatalogDestination>('/catalog/destinations');
+export const getCatalogCompanies = () => catalog<CatalogCompany>('/catalog/companies');
+export const getCatalogTerminals = () => catalog<CatalogTerminal>('/catalog/terminals');
+
+async function cachedGet<T>(path: string): Promise<T | null> {
+  'use cache';
+  cacheLife('minutes');
+  try {
+    return await apiRequest<T>(path, { auth: false, forwardClient: false });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** A public detail by path; an unknown one is a 404 page, an API outage an error page. */
+async function detail<T>(path: string): Promise<T> {
+  await connection();
+  const value = await cachedGet<T>(path);
+  if (!value) notFound();
+  return value;
+}
+
+export const getRouteDetail = (id: string) =>
+  detail<CatalogRouteDetail>(`/catalog/routes/${encodeURIComponent(id)}`);
+export const getCompanyDetail = (id: string) =>
+  detail<CatalogCompanyDetail>(`/catalog/companies/${encodeURIComponent(id)}`);
+export const getDestinationDetail = (stopId: string) =>
+  detail<CatalogDestinationDetail>(`/catalog/destinations/${encodeURIComponent(stopId)}`);
+export const getTourismItem = (slug: string) =>
+  detail<TourismItem>(`/tourism/${encodeURIComponent(slug)}`);
+
+export async function getTourism(kind?: TourismKind): Promise<TourismItem[]> {
+  return catalog<TourismItem>(kind ? `/tourism?kind=${kind}` : '/tourism');
+}
+
+/** Terminals with taxi lines and, for the first few, how many drivers are visible (ADR-063). */
+export async function getTaxiTerminals(): Promise<
+  { terminal: TaxiTerminal; availability: TerminalAvailability | null }[]
+> {
+  await connection();
+  try {
+    const terminals = await cachedTaxiTerminals();
+    return await Promise.all(
+      terminals.slice(0, 12).map(async (terminal) => ({
+        terminal,
+        availability: await cachedAvailability(terminal.id),
+      })),
+    );
+  } catch {
+    return [];
+  }
+}
+
+async function cachedTaxiTerminals(): Promise<TaxiTerminal[]> {
+  'use cache';
+  cacheLife('minutes');
+  return apiRequest<TaxiTerminal[]>('/taxi/terminals', { auth: false, forwardClient: false });
+}
+
+async function cachedAvailability(stopId: string): Promise<TerminalAvailability | null> {
+  'use cache';
+  cacheLife('seconds');
+  try {
+    return await apiRequest<TerminalAvailability>(`/taxi/terminals/${stopId}/availability`, {
+      auth: false,
+      forwardClient: false,
+    });
+  } catch {
+    return null;
+  }
+}

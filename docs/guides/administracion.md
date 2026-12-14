@@ -406,3 +406,9 @@ En **Sitio web → Página de inicio y menú** (`/admin/site`, solo administrado
 Abajo están las **secciones de la portada**: portada con título y texto, garantías bajo el buscador, cómo funciona, beneficios y el llamado a transportistas. Cada una se puede apagar, reordenar y reescribir por idioma. En las listas escribe un elemento por línea, y donde hay dos partes usa `Título | texto`. Si apagas la portada, el buscador queda arriba de todos modos. Los cambios aparecen en la web en unos minutos y quedan en el **Historial de cambios**.
 
 Las páginas Rutas, Destinos, Empresas y Terminales se arman solas con los datos de la plataforma: solo salen empresas aprobadas y rutas activas.
+
+## Turismo, destinos y textos de taxi
+
+En **Sitio web → Turismo** (`/admin/tourism`) creas las ofertas de la página de turismo: paquetes, experiencias y establecimientos. Cada una lleva una _dirección_ (por ejemplo `delta-del-orinoco`, que queda en `/turismo/delta-del-orinoco`), ciudad y estado, un precio «desde» en dólares (vacío: «consultar»), la duración y los textos en español (obligatorio), inglés y portugués. Solo se ven las **publicadas**; las **destacadas** salen primero. Quien la abre escribe por WhatsApp con un mensaje ya listo (hace falta el número de soporte configurado). Borrar quita la oferta; para esconderla sin perderla, desmarca «Publicada».
+
+En **Sitio web → Destinos** (`/admin/destinations`) escribes el resumen y la descripción de cada ciudad con terminal; aparecen en la página del destino junto a sus terminales y rutas. Los textos y pasos de las páginas de **Taxi** y **Turismo** se cambian en **Página de inicio y menú**, en «Textos de otras páginas».
