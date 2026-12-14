@@ -4,6 +4,21 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Every text of the passenger app. Spanish is the source; the others must match its keys. */
 const es = {
+  ticketLock: {
+    title: 'Proteger mis boletos',
+    on: 'Para ver el QR y el PIN de tus boletos, la app pide tu huella, tu cara o el PIN del teléfono.',
+    off: 'Tus boletos se muestran sin pedir nada. Puedes pedir tu huella para verlos.',
+    enable: 'Pedir huella para ver mis boletos',
+    disable: 'Dejar de pedir huella',
+    noScreenLock: 'Tu teléfono no tiene bloqueo de pantalla: ponle uno para poder usar esto.',
+    pinNotice: 'El PIN de tu boleto es personal: díselo solo al conductor al abordar, a nadie más.',
+    confirm: 'Confirma que eres tú',
+    prompt: 'Confirma que eres tú para ver tu boleto',
+    cancel: 'Cancelar',
+    hidden: 'Tu boleto está protegido.',
+    show: 'Mostrar mi boleto',
+    failed: 'No se pudo comprobar que eres tú. Inténtalo de nuevo.',
+  },
   liveMap: {
     title: 'Dónde viene tu carro',
     waiting: 'Cuando el conductor salga y comparta su ubicación, verás aquí por dónde viene.',
@@ -207,7 +222,8 @@ const es = {
     boarded: 'Abordó',
     pin: (pin: string) => `PIN para abordar: ${pin}`,
     pinA11y: (pin: string) => `PIN para abordar ${pin.split('').join(' ')}`,
-    pinHelp: 'Si no puedes mostrar el QR, dile este PIN al conductor.',
+    pinHelp:
+      'Si no puedes mostrar el QR, dile este PIN al conductor. No lo compartas con nadie más.',
     driverTitle: 'Tu conductor',
     problemTitle: 'Reportar un problema',
     problemIntro:
@@ -484,6 +500,22 @@ const es = {
 export type Messages = typeof es;
 
 const en: Messages = {
+  ticketLock: {
+    title: 'Protect my tickets',
+    on: 'To see your tickets’ QR and PIN, the app asks for your fingerprint, face or phone PIN.',
+    off: 'Your tickets show without asking anything. You can ask for your fingerprint to see them.',
+    enable: 'Ask for my fingerprint to see my tickets',
+    disable: 'Stop asking for my fingerprint',
+    noScreenLock: 'Your phone has no screen lock: set one to use this.',
+    pinNotice:
+      'Your ticket PIN is personal: tell it only to the driver when boarding, to no one else.',
+    confirm: 'Confirm it is you',
+    prompt: 'Confirm it is you to see your ticket',
+    cancel: 'Cancel',
+    hidden: 'Your ticket is protected.',
+    show: 'Show my ticket',
+    failed: 'We could not check that it is you. Try again.',
+  },
   liveMap: {
     title: 'Where your car is',
     waiting: 'Once the driver leaves and shares their location, you will see where they are here.',
@@ -684,7 +716,7 @@ const en: Messages = {
     boarded: 'Boarded',
     pin: (pin) => `Boarding PIN: ${pin}`,
     pinA11y: (pin) => `Boarding PIN ${pin.split('').join(' ')}`,
-    pinHelp: "If you can't show the QR, tell the driver this PIN.",
+    pinHelp: "If you can't show the QR, tell the driver this PIN. Don't share it with anyone else.",
     driverTitle: 'Your driver',
     problemTitle: 'Report a problem',
     problemIntro:
@@ -946,6 +978,22 @@ const en: Messages = {
 };
 
 const ptBR: Messages = {
+  ticketLock: {
+    title: 'Proteger meus bilhetes',
+    on: 'Para ver o QR e o PIN dos seus bilhetes, o app pede sua digital, seu rosto ou o PIN do telefone.',
+    off: 'Seus bilhetes aparecem sem pedir nada. Você pode pedir sua digital para vê-los.',
+    enable: 'Pedir minha digital para ver meus bilhetes',
+    disable: 'Parar de pedir minha digital',
+    noScreenLock: 'Seu telefone não tem bloqueio de tela: configure um para usar isto.',
+    pinNotice:
+      'O PIN do seu bilhete é pessoal: diga-o só ao motorista ao embarcar, a mais ninguém.',
+    confirm: 'Confirme que é você',
+    prompt: 'Confirme que é você para ver seu bilhete',
+    cancel: 'Cancelar',
+    hidden: 'Seu bilhete está protegido.',
+    show: 'Mostrar meu bilhete',
+    failed: 'Não foi possível confirmar que é você. Tente de novo.',
+  },
   liveMap: {
     title: 'Onde está o seu carro',
     waiting:
@@ -1150,7 +1198,8 @@ const ptBR: Messages = {
     boarded: 'Embarcou',
     pin: (pin) => `PIN de embarque: ${pin}`,
     pinA11y: (pin) => `PIN de embarque ${pin.split('').join(' ')}`,
-    pinHelp: 'Se não puder mostrar o QR, diga este PIN ao motorista.',
+    pinHelp:
+      'Se não puder mostrar o QR, diga este PIN ao motorista. Não o compartilhe com mais ninguém.',
     driverTitle: 'Seu motorista',
     problemTitle: 'Relatar um problema',
     problemIntro:

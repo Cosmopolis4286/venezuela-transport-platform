@@ -193,6 +193,15 @@ efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de 
 - Medido el 14 de diciembre de 2026 con `expo export --platform android`: paquete de JavaScript (Hermes)
   de 3,4 MB, 1394 módulos y 26 recursos. No incluye el tamaño del APK.
 
+## Bloqueo de boletos (app de pasajeros)
+
+Opcional y apagado por defecto (`ticket-lock-store.ts`, clave `vtp.ticketLock.enabled` en SecureStore).
+`TicketLockToggle` (en «Mi cuenta») pide huella/cara/PIN del teléfono al activarlo y al desactivarlo, para no
+dejar a nadie fuera de su boleto. `TicketLockGate` envuelve el QR y el PIN en «Tu reserva» y en «Boletos
+guardados»: con el bloqueo activo muestra «Mostrar mi boleto»; una vez mostrado se queda visible hasta salir de
+la pantalla. No se bloquean las capturas de pantalla (los pasajeros las usan para mostrar el boleto) ni se
+exige a quien no lo quiera. Necesita una compilación nueva por el módulo nativo.
+
 ## Compilarlas y probarlas
 
 Expo Go sirve para el trabajo diario, pero no trae todos los módulos nativos. Para el push, el
