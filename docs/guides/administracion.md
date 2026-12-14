@@ -338,8 +338,8 @@ Ver [fiscal.md](../architecture/fiscal.md).
 2. **Tasa BCV**: se actualiza sola al menos 3 veces al día (cada 6 horas por defecto) desde
    bcv.org.ve (o DolarApi si la página del BCV falla); con ella se cobra en bolívares y se
    factura. Si pasan más de 9 horas sin actualizarse, la página lo avisa en rojo. **Actualizar ahora
-   desde el BCV** la busca en el momento y, si falla, dice por qué falló cada fuente. Si ninguna fuente responde, escríbela a mano: se conserva mientras la oficial
-   esté a menos de 5 % de ella; si el BCV publica una que se aleja 5 % o más, la oficial la reemplaza sola. Sin una tasa de los últimos 5 días no se ofrece pagar en bolívares.
+   desde el BCV** la busca en el momento y, si falla, dice por qué falló cada fuente. Si ninguna fuente responde, escríbela a mano: sirve solo mientras el
+   BCV no publique: cuando llega la oficial de ese día, la reemplaza sola, sea cual sea la diferencia. Sin una tasa de los últimos 5 días no se ofrece pagar en bolívares.
 3. **Facturas** (`/admin/fiscal/invoices`): cada pago deja un borrador. Créalo en el portal del
    SENIAT con esos datos y anota el número de factura, el número de control y la fecha: el sistema
    calcula base, IVA y total en bolívares. Si el comprador pide la factura a otro nombre, cámbialo

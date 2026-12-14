@@ -2120,17 +2120,20 @@ parada de origen.
 **Compromisos.** El filtro es del lado del cliente (una sola petición trae ambos tipos). La separación depende de que
 la línea marque bien el `scope` de su ruta.
 
-## ADR-104 — La tasa oficial del BCV corrige sola una tasa escrita a mano que se aleja
+## ADR-104 — La tasa oficial del BCV siempre reemplaza una tasa escrita a mano
 
 **Contexto.** Una tasa escrita a mano para el 11 de diciembre (244,70) quedó vigente aunque el BCV ya había publicado
 939,3233: el trabajo automático conservaba siempre lo escrito a mano y solo avisaba en el registro (ADR-048, ADR-097).
 Todos los precios en bolívares de ese día salían con la tasa equivocada hasta que alguien pulsara «Reemplazar».
 
-**Decisión.** Cuando el trabajo trae una tasa oficial que **pasa el control de salto** (ADR-099) y hay una tasa escrita a
-mano para esa misma fecha que difiere **5 % o más**, la oficial la reemplaza sola. La respuesta de la sincronización trae
-`replacedManual` (fecha, escrita, oficial y diferencia), el cambio queda en el historial (`bcv_rate`: de «manual» a la
-fuente) y en el registro. Si difieren menos de 5 %, la escrita se conserva y la respuesta trae `keptManual`, como antes.
+**Decisión.** La tasa del BCV es automática y se respeta: cuando el trabajo trae la tasa oficial de una fecha, la guarda
+**aunque haya una tasa escrita a mano para esa fecha y sin importar cuánto difieran**. La respuesta de la sincronización
+trae `replacedManual` (fecha, escrita, oficial y diferencia) cuando reemplazó una escrita; el cambio queda en el
+historial (`bcv_rate`) y en el registro. Escribir una tasa a mano solo sirve mientras ninguna fuente responde.
 
-**Compromisos.** Escribir una tasa a mano sigue sirviendo cuando ninguna fuente responde, pero ya no la protege de una
-tasa oficial muy distinta que llegue después. Si el BCV publica un valor que pasa el control de salto pero es erróneo, el
-trabajo lo guardará: el control de salto (15 %) y la revisión del historial siguen siendo la defensa.
+**Se mantiene** el control de salto de ADR-099: una tasa traída que se aleja más de 15 % de la última oficial se rechaza
+como error de lectura y no se guarda hasta que quien administra la confirma con «Reemplazar la escrita a mano»
+(`replaceManual`, que ahora solo acepta ese salto). Quitarlo es cambiar `BCV_MAX_JUMP_PERCENT`.
+
+**Compromisos.** Una tasa escrita a mano ya no se conserva frente a una oficial distinta. Si el BCV publicara un valor
+erróneo que pase el control de salto, el trabajo lo guardará.

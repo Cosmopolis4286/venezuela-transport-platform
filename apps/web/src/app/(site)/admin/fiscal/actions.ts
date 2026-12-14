@@ -69,12 +69,6 @@ async function runBcvSync(replaceManual: boolean): Promise<FormState> {
         success: `La tasa escrita a mano para el ${replaced.date} (${replaced.typed}) se alejaba ${replaced.differsPercent} % de la del BCV y se reemplazó por ${replaced.official} Bs. por dólar.`,
       };
     }
-    const kept = result.keptManual;
-    if (kept) {
-      return {
-        error: `El BCV da ${kept.official} Bs. por dólar para el ${kept.date}, pero hay una tasa escrita a mano (${kept.typed}, ${kept.differsPercent} % de diferencia) y se conservó. Si la del BCV es la correcta, pulsa «Reemplazar la escrita a mano».`,
-      };
-    }
     return {
       success: `Tasa del BCV actualizada: ${result.rate!.unitsPerUsd} Bs. por dólar, vigente desde el ${result.rate!.date}.`,
     };

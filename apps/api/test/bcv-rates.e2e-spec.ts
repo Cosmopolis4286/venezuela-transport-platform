@@ -61,7 +61,7 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
   });
 
   it(
-    'takes the rate from the BCV, or DolarApi when it fails, and replaces a typed one only when it is far from the official',
+    'takes the rate from the BCV, or DolarApi when it fails, and always replaces a typed one',
     { timeout: 30_000 },
     async () => {
       const service = app.get(BcvRatesService);
@@ -87,35 +87,18 @@ describe.runIf(expectDatabase)('BCV official rate (e2e)', () => {
         errors: ['bcv: BCV page answered 503'],
       });
 
-      // A rate typed by an admin stays as typed.
-      bcv.next = { date: todayInVenezuela(), ...rate };
-      result = await service.sync();
-      expect(result.rate).toMatchObject({ date: todayInVenezuela(), source: 'manual' });
-
-      // ...a typed rate close to the official one stays (ADR-097, ADR-104).
-      const closeToTyped = (Number(OFFICIAL_RATE) * 1.02).toFixed(6);
-      bcv.next = { date: todayInVenezuela(), unitsPerUsd: closeToTyped };
-      result = await service.sync();
-      expect(result).toMatchObject({
-        ok: true,
-        rate: { source: 'manual', unitsPerUsd: OFFICIAL_RATE },
-        keptManual: { typed: OFFICIAL_RATE, official: closeToTyped },
-        replacedManual: null,
-      });
-
-      // ...one far from it (a typing mistake) is replaced by the official one on its own.
+      // ...unless the BCV's rate arrives for that day: it always wins, however far apart (ADR-104).
       bcv.next = { date: todayInVenezuela(), unitsPerUsd: '73.000000' };
       result = await service.sync();
       expect(result).toMatchObject({
         ok: true,
         rate: { source: 'bcv', unitsPerUsd: '73.000000' },
-        keptManual: null,
         replacedManual: { typed: OFFICIAL_RATE, official: '73.000000', differsPercent: 50 },
       });
-      // Staff can still ask to replace a typed rate (here with the first value again).
+      // Staff can still confirm a rate that jumps (here the first value again).
       bcv.next = { date: todayInVenezuela(), ...rate };
       result = await service.sync(new Date(), { replaceManual: true });
-      expect(result).toMatchObject({ ok: true, rate: { source: 'bcv' }, keptManual: null });
+      expect(result).toMatchObject({ ok: true, rate: { source: 'bcv' } });
       await setOfficialRate(app);
       bcv.next = { date: todayInVenezuela(), ...rate };
 

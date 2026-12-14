@@ -13,9 +13,9 @@ pull request.
 
 ### Agregado
 
-- **La tasa del BCV se corrige sola** (ADR-104): si la tasa oficial que trae el trabajo se aleja 5 % o más de una tasa
-  escrita a mano para ese día, la reemplaza (antes la conservaba y solo avisaba en el registro). El cambio queda en el
-  historial y el botón «Actualizar ahora desde el BCV» lo informa. Menos de 5 % de diferencia: se conserva la escrita.
+- **La tasa del BCV manda siempre** (ADR-104): cuando el trabajo trae la tasa oficial de un día, la guarda aunque haya
+  una escrita a mano y sin importar la diferencia (antes la conservaba y solo avisaba en el registro). El cambio queda en
+  el historial y «Actualizar ahora desde el BCV» lo informa. Sigue el control de salto de 15 % (ADR-099).
 - App de pasajeros: el inicio pregunta «¿Qué necesitas?» (viaje largo, bus de mi zona o moto/taxi; la moto y el taxi del terminal quedan en una sola entrada), muestra tu nombre y tu viaje en curso al iniciar sesión, y el botón de pedir moto o taxi dice qué falta cuando está desactivado. La búsqueda de salidas trae el tipo de ruta (`scope`) (ADR-102).
 - **Pasajeros: enlaces y avisos con ids raros** (seguridad, app de pasajeros): `vtp-passenger://booking/…`, taxi y
   paquete (y los avisos que traen un id) solo aceptan ids con letras, números, guion y guion bajo; cualquier

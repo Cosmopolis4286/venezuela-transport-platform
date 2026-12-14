@@ -26,8 +26,6 @@ export const BCV_RETRY_MS = 15 * 60_000;
 export const BCV_STALE_CHECK_MS = 10 * 60_000;
 /** How often the watchdog checks that the rate is fresh (the job itself runs every N hours). */
 export const BCV_WATCHDOG_MS = 30 * 60_000;
-/** A typed rate this far from the official one is called out (percent). */
-const MANUAL_DIFFERS_PERCENT = 5;
 /**
  * A fetched rate this far from the previous official one is refused as a probable parsing
  * mistake or a bad source (percent); staff confirm it with `replaceManual` (ADR-099).
@@ -53,8 +51,7 @@ const toRate = (row: BcvRateRow): BcvRate => ({
  * The BCV's official bolívar rate (ADR-048). A job fetches it every `BCV_RATE_SYNC_HOURS` (6 by
  * default, 8 at most: at least 3 times a day) from the BCV's website, or from DolarApi when the
  * website fails, and saves it by its "fecha valor". A run that fails is retried after 15 minutes. Bolívar prices of bookings and trip packs use the rate in force; staff can type
- * one when both sources fail; the job replaces a typed rate only when the official one is 5 % or
- * more away from it (ADR-104).
+ * one when both sources fail; the job always replaces a typed rate with the official one (ADR-104).
  */
 @Injectable()
 export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -241,10 +238,6 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
                 1000,
             ) / 10
           : 0;
-        // An official rate that passed the checks above corrects a typed one that is far from it
-        // (a typing mistake must not stand); a typed one close to it is kept (ADR-104).
-        const autoReplace = Boolean(typed) && differsPercent >= MANUAL_DIFFERS_PERCENT;
-        const overwriteManual = options.replaceManual || autoReplace;
         const [row] = await this.database.db
           .insert(bcvRates)
           .values({ date: fetched.date, unitsPerUsd: fetched.unitsPerUsd, source: fetcher.source })
@@ -255,9 +248,8 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
               source: fetcher.source,
               updatedAt: new Date(),
             },
-            // A rate typed by staff stays as typed unless it is far from the official one, or
-            // staff ask to replace it.
-            ...(overwriteManual ? {} : { setWhere: ne(bcvRates.source, 'manual') }),
+            // The BCV's rate always wins over one typed by hand for the same day (ADR-104): a typed
+            // rate is only there for when no source answers.
           })
           .returning();
         const saved =
@@ -281,9 +273,8 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
         this.logger.log(
           `BCV rate ${saved.unitsPerUsd} Bs/USD for ${saved.date} (source: ${saved.source})`,
         );
-        let keptManual: BcvSyncResult['keptManual'] = null;
         let replacedManual: BcvSyncResult['replacedManual'] = null;
-        if (typed && autoReplace && !options.replaceManual) {
+        if (typed) {
           replacedManual = {
             date: typed.date,
             typed: typed.unitsPerUsd,
@@ -291,17 +282,10 @@ export class BcvRatesService implements OnApplicationBootstrap, OnApplicationShu
             differsPercent,
           };
           this.logger.warn(
-            `The typed BCV rate ${typed.unitsPerUsd} for ${typed.date} differed ${differsPercent} % from the official ${fetched.unitsPerUsd} and was replaced`,
+            `The typed BCV rate ${typed.unitsPerUsd} for ${typed.date} was replaced by the official ${fetched.unitsPerUsd} (${differsPercent} % apart)`,
           );
-        } else if (typed && !options.replaceManual) {
-          keptManual = {
-            date: typed.date,
-            typed: typed.unitsPerUsd,
-            official: fetched.unitsPerUsd,
-            differsPercent,
-          };
         }
-        return { ok: true, rate: toRate(saved), errors, keptManual, replacedManual };
+        return { ok: true, rate: toRate(saved), errors, replacedManual };
       } catch (error) {
         errors.push(`${fetcher.source}: ${describeFetchError(error)}`);
       }
