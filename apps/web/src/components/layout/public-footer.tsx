@@ -18,7 +18,7 @@ export function PublicFooter({
   /** Extra links under "Legal and support", e.g. the WhatsApp support link. */
   support?: React.ReactNode;
   brand?: SiteBrand;
-  /** Texts the administration set for the footer (ADR-123); empty ones use the built-in text. */
+  /** Texts the administration set for the footer (ADR-125); empty ones use the built-in text. */
   contact?: { about?: string; email?: string; phone?: string; location?: string };
 }) {
   const home = `/${segment}`;

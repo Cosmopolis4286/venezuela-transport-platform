@@ -56,6 +56,16 @@ async function Edit({ params }: { params: Promise<{ stopId: string }> }) {
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-xs">
+                    Foto (URL https; vacía: la de la portada o la de otro idioma)
+                    <Input
+                      name={`image:${locale}`}
+                      type="url"
+                      maxLength={500}
+                      placeholder="https://…"
+                      defaultValue={destination.content[locale]?.image ?? ''}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs">
                     Descripción
                     <Textarea
                       name={`body:${locale}`}

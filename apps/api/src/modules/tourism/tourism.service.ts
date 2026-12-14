@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   LOCALES,
+  httpsImageUrl,
   TOURISM_BODY_MAX,
   TOURISM_SUMMARY_MAX,
   TOURISM_TITLE_MAX,
@@ -102,6 +103,8 @@ export class TourismService {
       if (title) text.title = title;
       if (summary) text.summary = summary;
       if (body) text.body = body;
+      const image = httpsImageUrl(raw?.image);
+      if (image) text.image = image;
       if (Object.keys(text).length > 0) content[locale] = text;
     }
     if (!content.es?.title) {

@@ -154,6 +154,59 @@ const es = {
     helpEmail: 'Correo electrónico',
     helpPhone: 'Teléfono',
     helpImageAlt: 'Paisaje montañoso de Venezuela',
+    popularTitle: 'Destinos populares',
+    popularIntro: 'Las ciudades más buscadas por nuestros pasajeros',
+    popularMore: 'Ver todos',
+    featuredTitle: 'Rutas destacadas',
+    featuredIntro: 'Viajes frecuentes con salidas confirmadas',
+    featuredMore: 'Ver todas las rutas',
+    featuredDetails: 'Ver detalles',
+    featuredStops: 'paradas',
+    tourismKicker: 'Turismo',
+    tourismTitle: 'Escapadas y experiencias en Venezuela',
+    tourismIntro:
+      'Paquetes, experiencias y establecimientos para conocer el país con proveedores verificados.',
+    tourismMore: 'Ver todo',
+    taxiBadge: 'Servicio conectado',
+    taxiTitle: 'Taxi desde y hacia la terminal',
+    taxiIntro:
+      'Conecta con servicios de taxi asociados a las terminales de pasajeros. Solicita tu taxi al llegar a tu destino o desde tu ubicación hacia la terminal de salida.',
+    taxiItems: [
+      'Solicitud de taxi desde la terminal',
+      'Información del conductor y vehículo',
+      'Estado del viaje en tiempo real',
+      'Historial de viajes',
+    ],
+    taxiCta: 'Solicitar taxi',
+    taxiImageAlt: 'Servicio de taxi conectado a terminal de pasajeros',
+    faqTitle: 'Preguntas frecuentes',
+    faqIntro: 'Resolvemos las dudas más comunes sobre la plataforma',
+    faq: [
+      [
+        '¿Cómo compro un pasaje?',
+        'Ingresa tu origen, destino y fecha en el buscador. Compara las opciones disponibles, selecciona tu viaje, ingresa los datos de los pasajeros y confirma tu reserva.',
+      ],
+      [
+        '¿Puedo elegir mi asiento?',
+        'Algunos servicios permiten selección de asientos. Si el operador ofrece asientos asignados, podrás elegirlos durante el proceso de reserva.',
+      ],
+      [
+        '¿Qué métodos de pago aceptan?',
+        'Los métodos de pago dependen del operador. Se muestran las opciones disponibles durante la reserva.',
+      ],
+      [
+        '¿Puedo cancelar mi reserva?',
+        'Las políticas de cancelación varían según el operador. Cada viaje muestra su política antes de confirmar la reserva.',
+      ],
+      [
+        '¿Cómo recibo mi boleto?',
+        'Una vez confirmada tu reserva, recibirás tu boleto digital en «Mis reservas», con un código QR para validarlo en la terminal.',
+      ],
+      [
+        'Soy una empresa de transporte, ¿cómo me registro?',
+        'Entra a «Soy transportista» para acceder al portal de proveedores. Allí gestionas rutas, horarios, flota y ventas.',
+      ],
+    ],
   },
   footer: {
     about:
@@ -480,6 +533,59 @@ const en: Messages = {
     helpEmail: 'Email',
     helpPhone: 'Phone',
     helpImageAlt: 'Mountain landscape in Venezuela',
+    popularTitle: 'Popular destinations',
+    popularIntro: 'The cities our passengers search for most',
+    popularMore: 'See all',
+    featuredTitle: 'Featured routes',
+    featuredIntro: 'Frequent trips with confirmed departures',
+    featuredMore: 'See all routes',
+    featuredDetails: 'View details',
+    featuredStops: 'stops',
+    tourismKicker: 'Tourism',
+    tourismTitle: 'Getaways and experiences in Venezuela',
+    tourismIntro:
+      'Packages, experiences and places to discover the country with verified providers.',
+    tourismMore: 'See all',
+    taxiBadge: 'Connected service',
+    taxiTitle: 'Taxi to and from the terminal',
+    taxiIntro:
+      'Connect with taxi services linked to passenger terminals. Request your taxi when you arrive, or from where you are to the departure terminal.',
+    taxiItems: [
+      'Taxi request from the terminal',
+      'Driver and vehicle information',
+      'Live trip status',
+      'Trip history',
+    ],
+    taxiCta: 'Request a taxi',
+    taxiImageAlt: 'Taxi service connected to a passenger terminal',
+    faqTitle: 'Frequently asked questions',
+    faqIntro: 'Answers to the most common questions about the platform',
+    faq: [
+      [
+        'How do I buy a ticket?',
+        'Enter your origin, destination and date in the search. Compare the options, pick your trip, enter the passengers and confirm your booking.',
+      ],
+      [
+        'Can I choose my seat?',
+        'Some services allow seat selection. If the operator offers assigned seats, you can pick them while booking.',
+      ],
+      [
+        'Which payment methods do you accept?',
+        'Payment methods depend on the operator. The available options are shown during booking.',
+      ],
+      [
+        'Can I cancel my booking?',
+        'Cancellation policies vary by operator. Each trip shows its policy before you confirm.',
+      ],
+      [
+        'How do I get my ticket?',
+        'Once your booking is confirmed, your digital ticket appears under “My bookings”, with a QR code to validate at the terminal.',
+      ],
+      [
+        'I run a transport company, how do I sign up?',
+        'Go to “I am a carrier” to reach the provider portal, where you manage routes, schedules, fleet and sales.',
+      ],
+    ],
   },
   footer: {
     about: 'Platform to search and book bus, shared-car, taxi and motorcycle trips in Venezuela.',
@@ -797,6 +903,59 @@ const ptBR: Messages = {
     helpEmail: 'E-mail',
     helpPhone: 'Telefone',
     helpImageAlt: 'Paisagem montanhosa da Venezuela',
+    popularTitle: 'Destinos populares',
+    popularIntro: 'As cidades mais procuradas pelos nossos passageiros',
+    popularMore: 'Ver todos',
+    featuredTitle: 'Rotas em destaque',
+    featuredIntro: 'Viagens frequentes com saídas confirmadas',
+    featuredMore: 'Ver todas as rotas',
+    featuredDetails: 'Ver detalhes',
+    featuredStops: 'paradas',
+    tourismKicker: 'Turismo',
+    tourismTitle: 'Escapadas e experiências na Venezuela',
+    tourismIntro:
+      'Pacotes, experiências e locais para conhecer o país com fornecedores verificados.',
+    tourismMore: 'Ver tudo',
+    taxiBadge: 'Serviço conectado',
+    taxiTitle: 'Táxi de e para o terminal',
+    taxiIntro:
+      'Conecte-se a serviços de táxi ligados aos terminais de passageiros. Peça seu táxi ao chegar ou do local onde está até o terminal de saída.',
+    taxiItems: [
+      'Pedido de táxi a partir do terminal',
+      'Informações do motorista e do veículo',
+      'Status da viagem em tempo real',
+      'Histórico de viagens',
+    ],
+    taxiCta: 'Pedir táxi',
+    taxiImageAlt: 'Serviço de táxi conectado a um terminal de passageiros',
+    faqTitle: 'Perguntas frequentes',
+    faqIntro: 'Respostas para as dúvidas mais comuns sobre a plataforma',
+    faq: [
+      [
+        'Como compro uma passagem?',
+        'Informe origem, destino e data na busca. Compare as opções, escolha a viagem, informe os passageiros e confirme a reserva.',
+      ],
+      [
+        'Posso escolher meu assento?',
+        'Alguns serviços permitem escolher o assento. Se a empresa oferece assentos marcados, você escolhe durante a reserva.',
+      ],
+      [
+        'Quais formas de pagamento vocês aceitam?',
+        'As formas de pagamento dependem da empresa. As opções disponíveis aparecem durante a reserva.',
+      ],
+      [
+        'Posso cancelar minha reserva?',
+        'As políticas de cancelamento variam conforme a empresa. Cada viagem mostra a política antes de você confirmar.',
+      ],
+      [
+        'Como recebo meu bilhete?',
+        'Com a reserva confirmada, seu bilhete digital aparece em “Minhas reservas”, com um QR code para validar no terminal.',
+      ],
+      [
+        'Tenho uma empresa de transporte, como me cadastro?',
+        'Acesse “Sou transportador” para chegar ao portal de fornecedores, onde você gerencia rotas, horários, frota e vendas.',
+      ],
+    ],
   },
   footer: {
     about:
