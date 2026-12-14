@@ -15,6 +15,7 @@ import { localTime, longDate, type Booking } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, Text } from 'react-native';
+import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
 import { useOlder } from '@/lib/use-older';
@@ -54,7 +55,11 @@ export default function MyBookings() {
           onPress={() => router.push('/trip-packs')}
         />
       ) : null}
-      {bookings.error ? <Banner tone="error">{bookings.error.userMessage}</Banner> : null}
+      {bookings.error ? (
+        <LoadError loading={bookings.loading} onRetry={bookings.reload}>
+          {bookings.error.userMessage}
+        </LoadError>
+      ) : null}
       {bookings.error && saved.bookings.length ? (
         <>
           <Body muted>{t.saved.noSignal}</Body>
@@ -65,7 +70,12 @@ export default function MyBookings() {
         </>
       ) : null}
       {bookings.loading && !bookings.data ? <ActivityIndicator color={colors.text} /> : null}
-      {bookings.data?.length === 0 ? <Body muted>{t.bookings.none}</Body> : null}
+      {bookings.data?.length === 0 ? (
+        <>
+          <Body muted>{t.bookings.none}</Body>
+          <Button title={t.bookings.searchTrip} onPress={() => router.push('/')} />
+        </>
+      ) : null}
       {history.items.map((booking) => (
         <Pressable
           key={booking.id}

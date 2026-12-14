@@ -4,6 +4,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Every text of the passenger app. Spanish is the source; the others must match its keys. */
 const es = {
+  common: {
+    retry: 'Intentar de nuevo',
+  },
   liveMap: {
     title: 'Dónde viene tu carro',
     waiting: 'Cuando el conductor salga y comparta su ubicación, verás aquí por dónde viene.',
@@ -338,6 +341,7 @@ const es = {
   },
   bookings: {
     none: 'Aún no tienes reservas.',
+    searchTrip: 'Buscar un viaje',
     older: 'Ver viajes anteriores',
     a11y: (code: string) => `Reserva ${code}`,
   },
@@ -484,6 +488,9 @@ const es = {
 export type Messages = typeof es;
 
 const en: Messages = {
+  common: {
+    retry: 'Try again',
+  },
   liveMap: {
     title: 'Where your car is',
     waiting: 'Once the driver leaves and shares their location, you will see where they are here.',
@@ -803,6 +810,7 @@ const en: Messages = {
   },
   bookings: {
     none: 'You have no bookings yet.',
+    searchTrip: 'Find a trip',
     older: 'Show earlier trips',
     a11y: (code) => `Booking ${code}`,
   },
@@ -946,6 +954,9 @@ const en: Messages = {
 };
 
 const ptBR: Messages = {
+  common: {
+    retry: 'Tentar de novo',
+  },
   liveMap: {
     title: 'Onde está o seu carro',
     waiting:
@@ -1271,6 +1282,7 @@ const ptBR: Messages = {
   },
   bookings: {
     none: 'Você ainda não tem reservas.',
+    searchTrip: 'Buscar uma viagem',
     older: 'Ver viagens anteriores',
     a11y: (code) => `Reserva ${code}`,
   },

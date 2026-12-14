@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Pasajeros: errores y listas vacías con salida** (app de pasajeros): cuando una pantalla no carga
+  (salidas, puestos, reservas, paradas, paquetes, taxi) ahora trae el botón «Intentar de nuevo» en lugar de
+  solo el aviso, y «Mis viajes» vacío ofrece «Buscar un viaje».
 - Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
 - **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron
   menos de 30 segundos (la lista de taxis y la del viaje en curso siguen recargando al instante), y

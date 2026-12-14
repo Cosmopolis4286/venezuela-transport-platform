@@ -1,8 +1,9 @@
-import { Banner, Body, Card, Field, Screen, useApi, useColors } from '@vtp/mobile-core';
+import { Body, Card, Field, Screen, useApi, useColors } from '@vtp/mobile-core';
 import type { Stop } from '@vtp/shared-types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { useSearch } from '@/lib/search-context';
 
@@ -32,7 +33,11 @@ export default function StopPicker() {
         autoFocus
         autoCorrect={false}
       />
-      {stops.error ? <Banner tone="error">{stops.error.userMessage}</Banner> : null}
+      {stops.error ? (
+        <LoadError loading={stops.loading} onRetry={stops.reload}>
+          {stops.error.userMessage}
+        </LoadError>
+      ) : null}
       {stops.loading && !stops.data ? <ActivityIndicator color={colors.text} /> : null}
       {stops.data?.map((stop) => (
         <Pressable

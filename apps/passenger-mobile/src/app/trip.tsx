@@ -25,6 +25,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { SeatMap } from '@/components/seat-map';
+import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { useBookingDraft } from '@/lib/booking-draft';
 import { useSearch } from '@/lib/search-context';
@@ -63,7 +64,9 @@ export default function TripScreen() {
     return (
       <Screen>
         {trip.error ? (
-          <Banner tone="error">{trip.error.userMessage}</Banner>
+          <LoadError loading={trip.loading} onRetry={trip.reload}>
+            {trip.error.userMessage}
+          </LoadError>
         ) : (
           <ActivityIndicator color={colors.text} />
         )}
