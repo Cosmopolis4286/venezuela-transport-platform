@@ -191,7 +191,8 @@ En **Suburbano**, **Pedir taxi o moto**: elige desde qué parada y hasta cuál, 
 el precio antes de pedir), **ahora** o **para más tarde** (día y hora), y, si quieres, dónde te buscan cerca de
 la parada de origen (si lo dejas vacío, te esperan en la parada). La app recuerda tu último tramo y vehículo: la
 siguiente vez ya sale lleno y pides con un toque. La primera línea que lo toma cobra su tarifa del tramo; le pagas al
-conductor. Una moto lleva un solo pasajero.
+conductor. Una moto lleva un solo pasajero. Al elegir la parada de origen, si hay conductores en línea cerca, la app te dice cuántos
+(se actualiza sola; sin mapa de noche o con pocos). Si no dice nada, no es garantía de que no haya.
 
 Si tienes un **paquete de viajes** de ese tramo y vehículo, en **¿Cómo pagas?** puedes usarlo: no
 le pagas al conductor. Cuando una línea lo toma, la app te muestra un **código de recogida** de 4

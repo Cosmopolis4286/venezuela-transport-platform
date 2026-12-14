@@ -286,7 +286,7 @@ export class BookingsService {
             }
           }
 
-          // An invitation waiver (ADR-112) takes the service fee off this booking.
+          // An invitation waiver (ADR-113) takes the service fee off this booking.
           const credit = packId ? null : await this.referrals.reserve(tx, auth.user.id);
           const waived = credit !== null && Number(serviceFeeRate) > 0;
           const { fee: serviceFee, total } = waived ? withServiceFee(fares, '0.00') : priced;
@@ -1266,7 +1266,7 @@ export class BookingsService {
       .set({ status: 'confirmed', confirmedAt: new Date(), expiresAt: null })
       .where(and(eq(bookings.id, bookingId), eq(bookings.status, 'held')))
       .returning({ id: bookings.id, userId: bookings.userId });
-    // A paid booking by an invited person earns the inviter a waiver (ADR-112).
+    // A paid booking by an invited person earns the inviter a waiver (ADR-113).
     if (confirmed?.userId) await this.referrals.onBookingPaid(tx, confirmed.userId, confirmed.id);
     return Boolean(confirmed);
   }

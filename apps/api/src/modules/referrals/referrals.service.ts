@@ -30,7 +30,7 @@ const isUniqueViolation = (error: unknown) =>
   (error as { cause?: { code?: string } })?.cause?.code === '23505';
 
 /**
- * Referral program (ADR-112): personal codes, who invited whom, and the service-fee waivers both
+ * Referral program (ADR-113): personal codes, who invited whom, and the service-fee waivers both
  * sides earn. No cash moves; a waiver is taken by the next booking and given back if that booking
  * expires or is cancelled before it was paid.
  */

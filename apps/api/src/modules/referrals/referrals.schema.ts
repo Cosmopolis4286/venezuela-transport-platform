@@ -5,7 +5,7 @@ import { users } from '../identity/identity.schema.js';
 export const referralStatus = pgEnum('referral_status', ['pending', 'rewarded']);
 export const feeCreditSource = pgEnum('fee_credit_source', ['referred', 'referrer']);
 
-/** The code each passenger shares (ADR-112); made the first time they ask for it. */
+/** The code each passenger shares (ADR-113); made the first time they ask for it. */
 export const referralCodes = pgTable(
   'referral_codes',
   {

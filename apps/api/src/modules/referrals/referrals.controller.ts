@@ -6,7 +6,7 @@ import type { Authenticated } from '../identity/sessions.service.js';
 import { ApplyReferralCodeDto } from './referrals.dto.js';
 import { ReferralsService } from './referrals.service.js';
 
-/** The passenger's invitation code and the waivers it earns (ADR-112). */
+/** The passenger's invitation code and the waivers it earns (ADR-113). */
 @ApiTags('referrals')
 @ApiBearerAuth()
 @Controller({ path: 'me/referrals', version: '1' })

@@ -2251,7 +2251,17 @@ no toca pagos iniciados ni cuentas guardadas.
 nivel «conductor» porque ningún método de esta lista depende del conductor. No hay, todavía, que la empresa elija
 dentro de lo liberado: lo que no está bloqueado se ofrece si tiene cuenta.
 
-## ADR-112 — Programa de referidos: exención del cargo por servicio
+## ADR-111 — Conductores disponibles cerca de la parada de origen
+
+**Contexto.** El pasajero veía cuántos conductores había cerca solo en los terminales (ADR-063); al pedir un taxi o una
+moto por tramo pedía a ciegas.
+
+**Decisión.** El formulario por tramo muestra, al elegir la parada de origen, el mismo aviso y mapa del terminal
+(`GET /taxi/terminals/:stopId/availability`, que ya sirve para cualquier parada), con las mismas reglas de privacidad
+(puntos redondeados, ninguno de noche o con pocos conductores) y solo de las líneas que activaron el mapa. No hay
+cambios en el API. Con cero conductores no se dice nada: no es garantía de que no haya.
+
+## ADR-113 — Programa de referidos: exención del cargo por servicio
 
 **Contexto.** La plataforma no tiene capital para pagar premios en dinero, y el crecimiento depende de que los
 pasajeros recomienden el servicio en cada pueblo.
