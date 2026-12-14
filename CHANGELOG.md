@@ -13,6 +13,9 @@ pull request.
 
 ### Agregado
 
+- **Pedir taxi o moto por tramo con menos pasos** (ADR-106): la dirección de recogida es opcional (vacía, te esperan en la
+  parada de origen), la app recuerda el último tramo, vehículo y pasajeros, y el conductor con una sola línea y un solo
+  vehículo toma un viaje de tarifa fija con un toque. Siempre manual: no hay aceptación automática.
 - Fotos en las inspecciones de vehículos: el inspector adjunta hasta 4 fotos (en los 30 minutos siguientes), la lectura de la pegatina muestra las de la última inspección y se borran al año (ADR-104).
 - **Métodos de pago permitidos por jerarquía** (ADR-103): el administrador bloquea o permite pago móvil, transferencia,
   PIX y USDT para todos (Administración → Pagos) o para una empresa (Liquidaciones → la empresa); la empresa ve lo que
