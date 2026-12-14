@@ -193,6 +193,21 @@ efectivo, Llegué), que envía sola al volver (ADR-049, ADR-051). Los plazos de 
 - Medido el 14 de diciembre de 2026 con `expo export --platform android`: paquete de JavaScript (Hermes)
   de 3,4 MB, 1394 módulos y 26 recursos. No incluye el tamaño del APK.
 
+## Revisión de la app de pasajeros (enlaces, invitados, tamaño)
+
+- **Enlaces**: el esquema `vtp-passenger://` abre cualquier ruta de la app. La API solo entrega lo que es del
+  usuario que pregunta, pero el id del enlace iba sin filtrar al camino de la petición. `safeRouteId`
+  (`lib/route-id.ts`) lo limita a `[A-Za-z0-9_-]{1,64}`; reserva, taxi y paquete redirigen a su lista si el id no
+  sirve. Lo mismo vale para los ids que traen los avisos. Las pantallas `passengers` y `trip` ya redirigen
+  al inicio sin borrador o sin parámetros.
+- **Invitados**: son usuarios con la marca `guest`, así que ya tienen el tope de 3 reservas apartadas a la vez
+  (`MAX_ACTIVE_HOLDS_PER_USER`, `TOO_MANY_HOLDS`); crear el invitado tiene límite de intentos (`AuthThrottle`)
+  y la alerta de invitados nuevos por IP (ADR-082). No hizo falta otro tope.
+- **Tamaño**: medido el 14 de diciembre de 2026 con `expo export --platform android`: paquete de JavaScript
+  (Hermes) de 3,4 MB. No incluye el tamaño del APK.
+- **Sin caché de respuestas**: la app de pasajeros no usa `ResponseCache`; se decidió no agregarla: los boletos
+  pagados ya se guardan cifrados (`saved-tickets`) y las demás pantallas piden datos al abrirse.
+
 ## Compilarlas y probarlas
 
 Expo Go sirve para el trabajo diario, pero no trae todos los módulos nativos. Para el push, el

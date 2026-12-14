@@ -17,19 +17,22 @@ import {
   toNetworkIso,
   type TripPack,
 } from '@vtp/shared-types';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, RefreshControl, Text } from 'react-native';
 import { PaymentPanel } from '@/components/payment-panel';
 import { useT } from '@/i18n/use-t';
+import { safeRouteId } from '@/lib/route-id';
 import { PACK_TONE } from '@/lib/trip-packs';
 
 /** One trip pack: its terms, the trips left, and paying it while it waits for the money. */
 export default function TripPackScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = safeRouteId(params.id);
   const colors = useColors();
   const { t, shared, locale } = useT();
-  const pack = useApi<TripPack>(`/me/trip-packs/${id}`);
+  const pack = useApi<TripPack>(id ? `/me/trip-packs/${id}` : null);
   const data = pack.data;
+  if (!id) return <Redirect href="/trip-packs" />;
   if (!data) {
     return (
       <Screen>

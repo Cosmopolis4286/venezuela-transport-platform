@@ -13,6 +13,10 @@ pull request.
 
 ### Agregado
 
+- **Pasajeros: enlaces y avisos con ids raros** (seguridad, app de pasajeros): `vtp-passenger://booking/…`, taxi y
+  paquete (y los avisos que traen un id) solo aceptan ids con letras, números, guion y guion bajo; cualquier
+  otra cosa (`../`, `?`, texto largo) lleva a la lista en lugar de armar una petición. Medido: el paquete de
+  Android pesa 3,4 MB; invitados ya tienen el tope de 3 reservas apartadas.
 - Menú de administración reorganizado: 24 opciones sueltas pasan a 5 grupos (Operación, Red y tarifas, Dinero, Personas y empresas, Métricas) con íconos y las pantallas del grupo como pestañas (ADR-101).
 - Pantalla Administración → Escáner del personal: verifica credenciales de personal y calcomanías de vehículos de cualquier empresa (ADR-092).
 - **Rendimiento de la app de transportistas**: al volver a una pantalla no se descarga de nuevo si pasaron
