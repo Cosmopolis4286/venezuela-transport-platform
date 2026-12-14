@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Pies de página** (ADR-124): la web pública tiene un pie más claro (app, WhatsApp y idioma a la vista, tres columnas); la administración, el portal y el acceso llevan un pie de una línea en lugar del pie grande. El encabezado público ya no se sale del ancho a 1280 px.
 - **Barra superior y menú de cuenta de los paneles** (ADR-122): un solo lugar para el usuario (nombre, rol, mi cuenta, salir), camino de navegación, y en la administración un buscador de reservas por código y una campana con lo pendiente. El logo ya no parece tener un aviso.
 - Web y apps vuelven a la paleta de VenRuta (azul, navy, teal), fuente Inter, fotos en la portada y el acceso, y sección «Ayuda y contacto» editable desde la administración; reemplaza los colores de ADR-118 (ADR-121). Imágenes y textos del acceso y de la portada se editan en /admin/site.
 - **Nombre y logo de la marca editables desde la administración** (ADR-120): en `/admin/site` el administrador cambia el nombre, el lema y sube el logo (JPG o PNG); la web los muestra en el menú, el pie, el acceso, los paneles y el título de la pestaña. Sin datos se usa «VTP». Falta llevarlo a las apps, los correos y los textos largos. También arregla la entrada «Turismo» del menú, que mostraba la clave en crudo.

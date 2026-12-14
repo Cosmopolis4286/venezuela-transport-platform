@@ -45,6 +45,11 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
                 <SupportLink t={t.support} />
               </Suspense>
             }
+            languageSwitcher={
+              <Suspense fallback={null}>
+                <LanguageSwitcher current={locale} label={t.header.language} onDark />
+              </Suspense>
+            }
           />
         </Suspense>
       </body>
