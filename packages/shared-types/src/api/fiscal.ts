@@ -84,6 +84,11 @@ export interface BcvSyncResult {
    * the typed one (ADR-048). `differsPercent` says how far the typed one is from the official.
    */
   keptManual?: { date: string; typed: string; official: string; differsPercent: number } | null;
+  /**
+   * A rate typed by hand was 5 % or more away from the official one, so the official one replaced
+   * it (ADR-104).
+   */
+  replacedManual?: { date: string; typed: string; official: string; differsPercent: number } | null;
 }
 
 /** `POST /admin/fiscal/bcv-rates/sync`: `replaceManual` also overwrites a rate typed by hand. */
