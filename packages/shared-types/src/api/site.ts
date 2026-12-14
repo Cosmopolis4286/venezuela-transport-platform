@@ -55,6 +55,34 @@ export const SITE_MODULES = {
     label: 'Garantías (bajo el buscador)',
     fields: [{ name: 'items', label: 'Una por línea', kind: 'lines' }],
   },
+  popular: {
+    page: 'landing',
+    label: 'Destinos populares',
+    fields: [
+      { name: 'title', label: 'Título', kind: 'text' },
+      { name: 'intro', label: 'Texto', kind: 'text' },
+      { name: 'more', label: 'Texto del enlace «ver todos»', kind: 'text' },
+    ],
+  },
+  featured: {
+    page: 'landing',
+    label: 'Rutas destacadas',
+    fields: [
+      { name: 'title', label: 'Título', kind: 'text' },
+      { name: 'intro', label: 'Texto', kind: 'text' },
+      { name: 'more', label: 'Texto del enlace «ver todas»', kind: 'text' },
+    ],
+  },
+  tourismPreview: {
+    page: 'landing',
+    label: 'Turismo en la portada',
+    fields: [
+      { name: 'kicker', label: 'Etiqueta', kind: 'text' },
+      { name: 'title', label: 'Título', kind: 'text' },
+      { name: 'intro', label: 'Texto', kind: 'textarea' },
+      { name: 'more', label: 'Texto del enlace «ver todo»', kind: 'text' },
+    ],
+  },
   how: {
     page: 'landing',
     label: 'Cómo funciona',
@@ -76,12 +104,33 @@ export const SITE_MODULES = {
       { name: 'companyItems', label: 'Para empresas (Título | texto)', kind: 'pairs' },
     ],
   },
+  taxiBand: {
+    page: 'landing',
+    label: 'Taxi en la portada',
+    fields: [
+      { name: 'badge', label: 'Etiqueta', kind: 'text' },
+      { name: 'title', label: 'Título', kind: 'text' },
+      { name: 'intro', label: 'Texto', kind: 'textarea' },
+      { name: 'items', label: 'Lista (una por línea)', kind: 'lines' },
+      { name: 'cta', label: 'Texto del botón', kind: 'text' },
+      { name: 'image', label: 'Imagen (URL https)', kind: 'text' },
+    ],
+  },
   cta: {
     page: 'landing',
     label: 'Llamado a transportistas',
     fields: [
       { name: 'title', label: 'Título', kind: 'text' },
       { name: 'intro', label: 'Texto', kind: 'text' },
+    ],
+  },
+  faq: {
+    page: 'landing',
+    label: 'Preguntas frecuentes',
+    fields: [
+      { name: 'title', label: 'Título', kind: 'text' },
+      { name: 'intro', label: 'Texto', kind: 'text' },
+      { name: 'items', label: 'Preguntas (Pregunta | respuesta, una por línea)', kind: 'pairs' },
     ],
   },
   help: {
@@ -222,6 +271,8 @@ export interface CatalogDestination {
   routesIn: number;
   /** A terminal of the city, to prefill the search. */
   stopId: string;
+  /** Photo set by the platform, or null (the web uses its default). */
+  image: string | null;
 }
 
 export interface CatalogCompany {
@@ -256,7 +307,23 @@ export interface CatalogCompanyDetail extends CatalogCompany {
 }
 
 /** Text the platform wrote about a city, per language. */
-export type DestinationContent = Partial<Record<Locale, { summary?: string; body?: string }>>;
+export type DestinationContent = Partial<
+  Record<Locale, { summary?: string; body?: string; image?: string }>
+>;
+
+/** An image address the platform may draw: `https` only, no spaces, quotes or brackets (it goes into CSS and `src`). */
+export function httpsImageUrl(value: string | null | undefined): string | null {
+  const url = value?.trim() ?? '';
+  return /^https:\/\/[^\s"'()<>\\]{1,500}$/.test(url) ? url : null;
+}
+
+/** The photo of a city or offer: this language's, else Spanish's. */
+export function pickImage(
+  content: Partial<Record<Locale, { image?: string }>> | undefined,
+  locale: Locale,
+): string | null {
+  return httpsImageUrl(content?.[locale]?.image) ?? httpsImageUrl(content?.es?.image);
+}
 
 export interface CatalogDestinationDetail {
   city: string;

@@ -2401,3 +2401,21 @@ un navegador real.
 **Decisión.** `/admin` pasa a llamarse «Por decidir»: arriba, cuántos asuntos esperan y una tarjeta por cola (solicitudes KYC, renovaciones, fotos, organizaciones y, con `finance.manage`, reembolsos), ordenadas de más a menos pendientes; cada tarjeta lleva a su cola (ancla en la misma página, o a `/admin/refunds`). Las colas vacías ya no dibujan tarjeta y, si todo está al día, se muestra un solo aviso. Cada persona ve solo las colas que su rol puede abrir. En el portal de una empresa de transporte se suma una franja de acciones frecuentes (despachar, viajes y reservas, crear ruta, problemas, pagos, reportes) que muestra solo lo que el permiso del rol permite; la primera es el botón principal.
 
 **Consecuencias.** Sin cambios en la API ni en la base de datos: se leen las mismas listas. Los reembolsos se suman al conteo de quien tiene finanzas. Quedan para otra etapa: incidencias (SOS) en la bandeja, filtros de fecha guardados para finanzas y el panel lateral de reserva para soporte. Verificado con `pnpm check` y `pnpm build`; no se vio en un navegador.
+
+## ADR-123 — Revisión de documentos con vista previa y botones
+
+**Contexto.** En la revisión de solicitudes cada documento tenía un desplegable «Sin revisar» y un campo de motivo; para ver el archivo había que abrirlo aparte, y el motivo se pedía aunque no se rechazara nada.
+
+**Decisión.** `ReviewForm` pone a la izquierda la lista de documentos con botones **Aceptar** y **Rechazar** (el segundo pide su motivo allí mismo, obligatorio) y un contador «2 de 3 revisados», más «Aceptar todos»; a la derecha, el documento elegido. Las fotos (JPG y PNG) se ven en el lugar con `?inline=1`, que la ruta de la web solo concede a esos dos tipos; los PDF se abren en otra pestaña, porque la web nunca se deja enmarcar (`frame-ancestors 'none'`, `object-src 'none'`) y no se aflojó. «Aprobar» queda apagado si hay un documento rechazado. Los campos enviados al servidor son los mismos de antes (`status:<id>`, `reason:<id>`, `notes`, `decision`), así que la API y la acción no cambian.
+
+**Consecuencias.** Solo cambia la pantalla de solicitudes de conductores. Las listas de renovaciones, fotos y empresas del resumen conservan su formato; llevarles la misma vista previa queda para después. Verificado con capturas contra una API simulada, no con archivos reales ni en teléfono.
+
+## ADR-124 — Portada con las secciones de VenRuta, editable desde la administración
+
+**Estado:** aceptada.
+
+**Contexto.** La portada de VTP tenía portada, «cómo funciona», beneficios y llamado a transportistas; VenRuta suma destinos populares, rutas destacadas, turismo, taxi y preguntas frecuentes, con fotos.
+
+**Decisión.** Cinco módulos nuevos en `SITE_MODULES` (`popular`, `featured`, `tourismPreview`, `taxiBand`, `faq`), con sus textos en es/en/pt-BR y editables en `/admin/site`; el orden es el de VenRuta. Destinos, rutas y turismo salen de los datos reales (`/catalog/*`, `/tourism`); la sección que no tiene datos no se dibuja. Las fotos van como direcciones `https` (`httpsImageUrl`): la de cada ciudad y la de cada oferta viven dentro del JSON `content` (campo `image`), sin migración, y se editan en `/admin/destinations` y `/admin/tourism`; sin foto se usan las de VenRuta (ciudades principales) o un degradado.
+
+**Consecuencias.** Las rutas destacadas no muestran precio ni duración (el catálogo público no los trae). Las fotos se cargan de un servidor externo; subirlas a almacenamiento propio queda para después.

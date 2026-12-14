@@ -63,7 +63,7 @@ export type _Check = UpdateSiteConfigDto extends UpdateSiteConfigRequest ? true 
 
 export class UpdateDestinationDto {
   @IsObject()
-  content!: Record<string, { summary?: string; body?: string }>;
+  content!: Record<string, { summary?: string; body?: string; image?: string }>;
 }
 
 export class UpdateSiteBrandDto {

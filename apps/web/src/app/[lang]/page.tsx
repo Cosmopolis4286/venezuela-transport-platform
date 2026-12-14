@@ -2,6 +2,13 @@ import type { SiteModule } from '@vtp/shared-types';
 import { Check, Clock, Mail, Phone, ShieldCheck, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import {
+  FaqSection,
+  FeaturedSection,
+  PopularSection,
+  TaxiBand,
+  TourismSection,
+} from '@/components/site/home-sections';
 import { SearchForm } from '@/components/search/search-form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -221,8 +228,19 @@ async function Landing() {
     </section>
   );
 
+  const lazy = (module: SiteModule, node: React.ReactNode) => (
+    <Suspense key={module.key} fallback={<div className="min-h-40" />}>
+      {node}
+    </Suspense>
+  );
+  const props = (module: SiteModule) => ({ module, locale, t });
   const sections: Partial<Record<SiteModule['key'], (module: SiteModule) => React.ReactNode>> = {
     hero,
+    popular: (module) => lazy(module, <PopularSection {...props(module)} />),
+    featured: (module) => lazy(module, <FeaturedSection {...props(module)} />),
+    tourismPreview: (module) => lazy(module, <TourismSection {...props(module)} />),
+    taxiBand: (module) => <TaxiBand key={module.key} {...props(module)} />,
+    faq: (module) => <FaqSection key={module.key} {...props(module)} />,
     how,
     benefits,
     cta,
