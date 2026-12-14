@@ -23,6 +23,7 @@ import {
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, Text } from 'react-native';
+import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { PACK_TONE } from '@/lib/trip-packs';
 
@@ -109,7 +110,11 @@ export default function TripPacks() {
       {past?.map((pack) => (
         <PackCard key={pack.id} pack={pack} />
       ))}
-      {mine.error ? <Banner tone="error">{mine.error.userMessage}</Banner> : null}
+      {mine.error ? (
+        <LoadError loading={mine.loading} onRetry={mine.reload}>
+          {mine.error.userMessage}
+        </LoadError>
+      ) : null}
     </Screen>
   );
 }

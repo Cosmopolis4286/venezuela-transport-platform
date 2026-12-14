@@ -14,6 +14,14 @@ pull request.
 ### Agregado
 
 - App de pasajeros: el inicio pregunta «¿Qué necesitas?» (viaje largo, bus de mi zona o moto/taxi; la moto y el taxi del terminal quedan en una sola entrada), muestra tu nombre y tu viaje en curso al iniciar sesión, y el botón de pedir moto o taxi dice qué falta cuando está desactivado. La búsqueda de salidas trae el tipo de ruta (`scope`) (ADR-102).
+- **Pasajeros: errores y listas vacías con salida** (app de pasajeros): cuando una pantalla no carga
+  (salidas, puestos, reservas, paradas, paquetes, taxi) ahora trae el botón «Intentar de nuevo» en lugar de
+  solo el aviso, y «Mis viajes» vacío ofrece «Buscar un viaje».
+
+- **Pasajeros: repetir un viaje y ver cuánto falta para pagar** (app de pasajeros): en «Mis reservas», cada
+  reserva que no está por pagar trae «Repetir este viaje» (llena origen y destino y abre las salidas de
+  hoy), y las que están apartadas muestran cuánto tiempo queda para pagar sin abrirlas.
+
 - **Pasajeros: no volver a escribir los datos** (app de pasajeros): al apartar puestos, los nombres y
   documentos quedan guardados en el teléfono (cifrados, hasta 6 personas) y la próxima vez aparece un botón
   «Usar a …» por cada una; hay un botón para olvidarlos y se borran al cerrar sesión. Los campos de nombre

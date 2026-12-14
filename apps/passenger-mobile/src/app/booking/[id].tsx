@@ -39,6 +39,7 @@ import { QrCode } from '@/components/qr-code';
 import { TicketCard } from '@/components/ticket-card';
 import { TicketLockGate } from '@/components/ticket-lock-gate';
 import { TicketPin } from '@/components/ticket-pin';
+import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
 import { saveBooking, useSavedTickets } from '@/lib/saved-tickets-store';
@@ -65,7 +66,9 @@ export default function BookingScreen() {
       <Screen>
         {booking.error ? (
           <>
-            <Banner tone="error">{booking.error.userMessage}</Banner>
+            <LoadError loading={booking.loading} onRetry={booking.reload}>
+              {booking.error.userMessage}
+            </LoadError>
             {saved.bookings.length ? (
               <Button
                 title={t.saved.button(saved.bookings.length)}
