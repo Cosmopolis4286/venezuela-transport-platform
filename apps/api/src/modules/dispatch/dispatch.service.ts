@@ -432,7 +432,7 @@ export class DispatchService {
       metadata: { organizationId: access.organization.id, reason: reason ?? undefined },
     });
     let notified = 0;
-    // The route runs again: those who asked to be told (ADR-128).
+    // The route runs again: those who asked to be told (ADR-129).
     if (!reason) notified = await this.waitlist.routeResumed(route.id, route.name);
     if (reason) {
       // One notice per passenger account, opening one of its bookings still valid on this route.

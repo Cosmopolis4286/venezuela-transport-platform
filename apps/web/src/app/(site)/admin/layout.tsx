@@ -83,6 +83,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
       ['/admin/document-exceptions', 'Excepciones de documentos', 'kyc.configure'],
       ['/admin/rcv', 'Pólizas RCV', 'organizations.view'],
       ['/admin/line-reviews', 'Reseñas', 'reviews.moderate'],
+      ['/admin/road-reports', 'Estado de las vías', 'roads.moderate'],
     ],
   },
   {

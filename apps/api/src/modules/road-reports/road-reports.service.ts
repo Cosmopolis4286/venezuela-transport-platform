@@ -1,0 +1,260 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import {
+  ROAD_REPORT_CLEARED_FLAG,
+  ROAD_REPORT_DAILY_LIMIT,
+  ROAD_REPORT_LIFETIME_HOURS,
+  type AdminRoadReport,
+  type ConfirmRoadReportRequest,
+  type CreateRoadReportRequest,
+  type RoadReport,
+  type RoadReportCategory,
+  type RoadReportConfirmationKind,
+  type RoadReportShownStatus,
+} from '@vtp/shared-types';
+import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { ApiException } from '../../common/errors/api.exception.js';
+import { DatabaseService } from '../../database/database.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { users } from '../identity/identity.schema.js';
+import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { routes } from '../network/network.schema.js';
+import { roadReportConfirmations, roadReports } from './road-reports.schema.js';
+
+const HOUR_MS = 3_600_000;
+const LIST_LIMIT = 100;
+
+const notFound = () => new ApiException('NOT_FOUND', 'Road report not found', HttpStatus.NOT_FOUND);
+
+const trimmed = (value: string | undefined) => value?.trim() || null;
+
+type Row = typeof roadReports.$inferSelect;
+
+/** Reports about the state of the road and the service, with moderation (ADR-128). */
+@Injectable()
+export class RoadReportsService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly audit: AuditService,
+  ) {}
+
+  // --- Passengers, drivers and operators -------------------------------------------------
+
+  async create(auth: Authenticated, input: CreateRoadReportRequest): Promise<RoadReport> {
+    const since = new Date(Date.now() - 24 * HOUR_MS);
+    const [counted] = await this.database.db
+      .select({ today: sql<number>`count(*)::int` })
+      .from(roadReports)
+      .where(and(eq(roadReports.reporterUserId, auth.user.id), gt(roadReports.createdAt, since)));
+    if ((counted?.today ?? 0) >= ROAD_REPORT_DAILY_LIMIT) {
+      throw ApiException.conflict('Daily report limit reached', 'ROAD_REPORT_DAILY_LIMIT');
+    }
+    if (input.routeId) {
+      const [route] = await this.database.db
+        .select({ id: routes.id })
+        .from(routes)
+        .where(eq(routes.id, input.routeId));
+      if (!route) throw notFound();
+    }
+    const now = new Date();
+    const report = await this.database.db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(roadReports)
+        .values({
+          reporterUserId: auth.user.id,
+          category: input.category,
+          place: input.place.trim(),
+          note: trimmed(input.note),
+          routeId: input.routeId ?? null,
+          latitude: input.latitude ?? null,
+          longitude: input.longitude ?? null,
+          expiresAt: new Date(now.getTime() + ROAD_REPORT_LIFETIME_HOURS * HOUR_MS),
+        })
+        .returning();
+      await tx
+        .insert(roadReportConfirmations)
+        .values({ reportId: created!.id, userId: auth.user.id, kind: 'still_there' });
+      return created!;
+    });
+    const [shown] = await this.present([report], auth.user.id);
+    return shown!;
+  }
+
+  /** Active reports (pending and verified, not expired). Anyone can read; `userId` adds "mine". */
+  async listActive(userId: string | null, routeId?: string): Promise<RoadReport[]> {
+    const rows = await this.activeRows(routeId);
+    return this.present(rows, userId);
+  }
+
+  /** «Sigue ahí» or «ya pasó», once per person; changing your mind replaces it. */
+  async confirm(
+    userId: string,
+    reportId: string,
+    input: ConfirmRoadReportRequest,
+  ): Promise<RoadReport> {
+    const [row] = await this.database.db
+      .select()
+      .from(roadReports)
+      .where(eq(roadReports.id, reportId));
+    if (!row) throw notFound();
+    if (shownStatus(row) !== 'pending' && shownStatus(row) !== 'verified') {
+      throw ApiException.conflict('The report is closed', 'ROAD_REPORT_CLOSED');
+    }
+    await this.database.db
+      .insert(roadReportConfirmations)
+      .values({ reportId, userId, kind: input.kind })
+      .onConflictDoUpdate({
+        target: [roadReportConfirmations.reportId, roadReportConfirmations.userId],
+        set: { kind: input.kind, createdAt: new Date() },
+      });
+    const [shown] = await this.present([row], userId);
+    return shown!;
+  }
+
+  // --- Moderation ------------------------------------------------------------------------
+
+  async adminList(): Promise<AdminRoadReport[]> {
+    const rows = await this.activeRows();
+    const base = await this.present(rows, null);
+    const names = await this.reporterNames(rows.map((row) => row.reporterUserId));
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const reports = base.map<AdminRoadReport>((report) => {
+      const row = byId.get(report.id)!;
+      return {
+        ...report,
+        reporterName: names.get(row.reporterUserId) ?? '—',
+        moderationNote: row.moderationNote,
+        flaggedCleared: report.cleared >= ROAD_REPORT_CLEARED_FLAG,
+      };
+    });
+    // Probably over first, then the ones nobody checked yet, then the verified.
+    const rank = (r: AdminRoadReport) => (r.flaggedCleared ? 0 : r.status === 'pending' ? 1 : 2);
+    return reports.sort((a, b) => rank(a) - rank(b));
+  }
+
+  verify(auth: Authenticated, id: string, note: string | undefined, meta: RequestMeta) {
+    return this.moderate(auth, id, 'verified', note, meta, ['pending']);
+  }
+
+  resolve(auth: Authenticated, id: string, note: string | undefined, meta: RequestMeta) {
+    return this.moderate(auth, id, 'resolved', note, meta, ['pending', 'verified']);
+  }
+
+  reject(auth: Authenticated, id: string, note: string, meta: RequestMeta) {
+    return this.moderate(auth, id, 'rejected', note, meta, ['pending', 'verified']);
+  }
+
+  private async moderate(
+    auth: Authenticated,
+    id: string,
+    to: 'verified' | 'resolved' | 'rejected',
+    note: string | undefined,
+    meta: RequestMeta,
+    from: readonly string[],
+  ): Promise<void> {
+    const now = new Date();
+    const [row] = await this.database.db
+      .update(roadReports)
+      .set({
+        status: to,
+        moderatedByUserId: auth.user.id,
+        moderatedAt: now,
+        moderationNote: trimmed(note),
+        // Verifying restarts the clock: a checked report stays up for a full period.
+        ...(to === 'verified'
+          ? { expiresAt: new Date(now.getTime() + ROAD_REPORT_LIFETIME_HOURS * HOUR_MS) }
+          : {}),
+      })
+      .where(and(eq(roadReports.id, id), inArray(roadReports.status, [...from])))
+      .returning({ id: roadReports.id, category: roadReports.category });
+    if (!row) {
+      const [exists] = await this.database.db
+        .select({ id: roadReports.id })
+        .from(roadReports)
+        .where(eq(roadReports.id, id));
+      if (!exists) throw notFound();
+      throw ApiException.conflict('The report is closed', 'ROAD_REPORT_CLOSED');
+    }
+    await this.audit.record({
+      action: `road_report.${to}`,
+      actorUserId: auth.user.id,
+      targetType: 'road_report',
+      targetId: row.id,
+      ip: meta.ip,
+      metadata: { category: row.category },
+    });
+  }
+
+  // --- Reading ---------------------------------------------------------------------------
+
+  private activeRows(routeId?: string): Promise<Row[]> {
+    return this.database.db
+      .select()
+      .from(roadReports)
+      .where(
+        and(
+          inArray(roadReports.status, ['pending', 'verified']),
+          gt(roadReports.expiresAt, new Date()),
+          routeId ? eq(roadReports.routeId, routeId) : undefined,
+        ),
+      )
+      .orderBy(desc(roadReports.createdAt))
+      .limit(LIST_LIMIT);
+  }
+
+  private async reporterNames(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.database.db
+      .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+      .from(users)
+      .where(inArray(users.id, ids));
+    return new Map(
+      rows.map((u) => [u.id, [u.firstName, u.lastName].filter(Boolean).join(' ') || '—']),
+    );
+  }
+
+  private async present(rows: Row[], userId: string | null): Promise<RoadReport[]> {
+    if (rows.length === 0) return [];
+    const ids = rows.map((row) => row.id);
+    const votes = await this.database.db
+      .select()
+      .from(roadReportConfirmations)
+      .where(inArray(roadReportConfirmations.reportId, ids));
+    const routeIds = [...new Set(rows.flatMap((row) => (row.routeId ? [row.routeId] : [])))];
+    const routeRows = routeIds.length
+      ? await this.database.db
+          .select({ id: routes.id, name: routes.name })
+          .from(routes)
+          .where(inArray(routes.id, routeIds))
+      : [];
+    const routeNames = new Map(routeRows.map((r) => [r.id, r.name]));
+    return rows.map((row) => {
+      const mine = votes.find((v) => v.reportId === row.id && v.userId === userId);
+      const count = (kind: RoadReportConfirmationKind) =>
+        votes.filter((v) => v.reportId === row.id && v.kind === kind).length;
+      return {
+        id: row.id,
+        category: row.category as RoadReportCategory,
+        place: row.place,
+        note: row.note,
+        status: shownStatus(row),
+        routeId: row.routeId,
+        routeName: row.routeId ? (routeNames.get(row.routeId) ?? null) : null,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        createdAt: row.createdAt.toISOString(),
+        expiresAt: row.expiresAt.toISOString(),
+        stillThere: count('still_there'),
+        cleared: count('cleared'),
+        myConfirmation: (mine?.kind as RoadReportConfirmationKind | undefined) ?? null,
+        mine: userId !== null && row.reporterUserId === userId,
+      };
+    });
+  }
+}
+
+/** The status a person sees: a pending or verified report past its time is `expired`. */
+function shownStatus(row: Row): RoadReportShownStatus {
+  const status = row.status as RoadReportShownStatus;
+  const open = status === 'pending' || status === 'verified';
+  return open && row.expiresAt.getTime() <= Date.now() ? 'expired' : status;
+}
