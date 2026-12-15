@@ -3,7 +3,7 @@ import { users } from '../identity/identity.schema.js';
 import { routes } from '../network/network.schema.js';
 
 /**
- * Passengers waiting for a route that is not running to run again (ADR-130). One row per passenger
+ * Passengers waiting for a route that is not running to run again (ADR-131). One row per passenger
  * and route; `notifiedAt` is set when the route resumes and the notice went out.
  */
 export const routeWaitlist = pgTable(

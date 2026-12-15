@@ -296,7 +296,7 @@ export interface CatalogCompany {
   city: string | null;
   state: string | null;
   routes: number;
-  /** Departures that ran in the last 30 days (ADR-130). */
+  /** Departures that ran in the last 30 days (ADR-131). */
   reliability: Reliability;
 }
 

@@ -206,7 +206,7 @@ export async function deleteAccount(_: FormState, form: FormData): Promise<FormS
   redirect('/login?deleted=1');
 }
 
-/** "Avísame cuando vuelva el servicio" (ADR-130). */
+/** "Avísame cuando vuelva el servicio" (ADR-131). */
 export async function joinWaitlist(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest('/me/waitlist', { method: 'POST', body: { routeId: text(form, 'routeId') } });

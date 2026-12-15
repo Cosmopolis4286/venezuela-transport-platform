@@ -10,7 +10,7 @@ import { trips } from '../bookings/bookings.schema.js';
 import { addDays } from '../network/departures.js';
 
 /**
- * Reliability per company and per route (ADR-130). Counts past departures of the last
+ * Reliability per company and per route (ADR-131). Counts past departures of the last
  * `RELIABILITY_WINDOW_DAYS` days that had paying passengers (or were cancelled with bookings):
  * a departure ran when its driver marked it or a ticket was scanned.
  */

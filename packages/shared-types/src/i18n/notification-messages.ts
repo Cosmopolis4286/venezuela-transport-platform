@@ -1,3 +1,4 @@
+import type { RoadReportCategory } from '../api/road-reports.js';
 import type { VehicleDocumentKind } from '../api/fleet.js';
 import type { RefundTier } from '../api/settlements.js';
 import { formatHoursBefore } from '../api/settlements.js';
@@ -31,7 +32,7 @@ export interface NotificationMessages {
   taxiNoShow: (fee: string | null) => NotificationText;
   /** The line says the route is not running (fuel, road, rain), ADR-058. */
   serviceSuspended: (route: string, reason: string) => NotificationText;
-  /** A route the passenger was waiting for runs again (waitlist, ADR-130). */
+  /** A route the passenger was waiting for runs again (waitlist, ADR-131). */
   serviceResumed: (route: string) => NotificationText;
   /** The company moved the booking to another departure, e.g. a backup car (ADR-055). */
   bookingMoved: (
@@ -82,6 +83,12 @@ export interface NotificationMessages {
   /** A pack with trips left expires soon (`TRIP_PACK_EXPIRY_NOTICE_DAYS`); unused trips are lost. */
   tripPackExpiring: (code: string, remaining: number, expires: string) => NotificationText;
   referralReward: (days: number) => NotificationText;
+  /** A moderator verified a road report on the route of the passenger's upcoming trip (ADR-130). */
+  roadReportVerified: (
+    category: RoadReportCategory,
+    place: string,
+    route: string,
+  ) => NotificationText;
   /** The operator cancelled the departure; `refund` is the formatted amount, or null if unpaid. */
   departureCancelled: (
     bookingCode: string,
@@ -340,6 +347,25 @@ const es: NotificationMessages = {
     title: 'No encontramos tu pago',
     body: `Reserva ${code}: ${reason} Revisa los datos y vuelve a intentarlo desde la app.`,
   }),
+  roadReportVerified: (category, place, route) => {
+    const labels: Record<RoadReportCategory, string> = {
+      bad_road: 'Carretera deteriorada',
+      blocked_road: 'Carretera intransitable',
+      bridge_damaged: 'Puente dañado o cerrado',
+      vehicle_broken: 'Unidad averiada',
+      no_fuel: 'Falta de combustible',
+      delay: 'Retrasos',
+      service_suspended: 'Salidas suspendidas',
+      irregular_fare: 'Tarifa irregular',
+      incomplete_route: 'Recorrido incompleto',
+      security: 'Problema de seguridad',
+      accessibility: 'Problema de accesibilidad',
+    };
+    return {
+      title: 'Aviso en tu ruta',
+      body: `${labels[category]} en ${place}. Tu viaje (${route}) puede verse afectado: revisa el estado antes de salir.`,
+    };
+  },
   referralReward: (days) => ({
     title: 'Tu invitación funcionó',
     body: `Un amigo que invitaste pagó su primer viaje. Tu próxima reserva va sin cargo por servicio: úsala en los próximos ${days} días.`,
@@ -612,6 +638,25 @@ const en: NotificationMessages = {
     title: 'We could not find your payment',
     body: `Booking ${code}: ${reason} Check the details and try again from the app.`,
   }),
+  roadReportVerified: (category, place, route) => {
+    const labels: Record<RoadReportCategory, string> = {
+      bad_road: 'Damaged road',
+      blocked_road: 'Impassable road',
+      bridge_damaged: 'Damaged or closed bridge',
+      vehicle_broken: 'Broken-down vehicle',
+      no_fuel: 'No fuel',
+      delay: 'Delays',
+      service_suspended: 'Suspended departures',
+      irregular_fare: 'Irregular fare',
+      incomplete_route: 'Incomplete route',
+      security: 'Safety problem',
+      accessibility: 'Accessibility problem',
+    };
+    return {
+      title: 'Notice on your route',
+      body: `${labels[category]} at ${place}. Your trip (${route}) may be affected: check the status before you leave.`,
+    };
+  },
   referralReward: (days) => ({
     title: 'Your invitation worked',
     body: `A friend you invited paid for their first trip. Your next booking has no service fee: use it within ${days} days.`,
@@ -881,6 +926,25 @@ const ptBR: NotificationMessages = {
     title: 'Não encontramos seu pagamento',
     body: `Reserva ${code}: ${reason} Confira os dados e tente de novo pelo app.`,
   }),
+  roadReportVerified: (category, place, route) => {
+    const labels: Record<RoadReportCategory, string> = {
+      bad_road: 'Estrada danificada',
+      blocked_road: 'Estrada intransitável',
+      bridge_damaged: 'Ponte danificada ou fechada',
+      vehicle_broken: 'Veículo quebrado',
+      no_fuel: 'Falta de combustível',
+      delay: 'Atrasos',
+      service_suspended: 'Saídas suspensas',
+      irregular_fare: 'Tarifa irregular',
+      incomplete_route: 'Percurso incompleto',
+      security: 'Problema de segurança',
+      accessibility: 'Problema de acessibilidade',
+    };
+    return {
+      title: 'Aviso na sua rota',
+      body: `${labels[category]} em ${place}. Sua viagem (${route}) pode ser afetada: veja o estado antes de sair.`,
+    };
+  },
   referralReward: (days) => ({
     title: 'Seu convite funcionou',
     body: `Um amigo que você convidou pagou a primeira viagem. Sua próxima reserva fica sem taxa de serviço: use em até ${days} dias.`,

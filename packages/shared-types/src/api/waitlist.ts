@@ -1,5 +1,5 @@
 /**
- * Waitlist ("avísame cuando vuelva el servicio", ADR-130): a passenger asks to be told when a
+ * Waitlist ("avísame cuando vuelva el servicio", ADR-131): a passenger asks to be told when a
  * route that is not running (ADR-058) runs again. One entry per passenger and route; it is
  * notified once and then closed.
  */

@@ -1,7 +1,7 @@
 /**
  * Reliability of a line (cumplimiento): of the departures that had paying passengers in the last
  * `RELIABILITY_WINDOW_DAYS` days, how many actually ran. Public, so passengers know which line
- * to trust and operators are encouraged to keep their word (ADR-130).
+ * to trust and operators are encouraged to keep their word (ADR-131).
  */
 export const RELIABILITY_WINDOW_DAYS = 30;
 

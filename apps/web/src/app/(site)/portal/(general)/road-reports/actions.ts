@@ -18,6 +18,7 @@ export async function createRoadReport(_: FormState, form: FormData): Promise<Fo
         category: text(form, 'category'),
         place: text(form, 'place'),
         note: text(form, 'note') || undefined,
+        routeId: text(form, 'routeId') || undefined,
       },
     });
   } catch (error) {
