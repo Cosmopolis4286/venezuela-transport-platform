@@ -10,7 +10,10 @@ import {
   Segmented,
   spacing,
   useApi,
+  useAuth,
   useColors,
+  useToast,
+  userMessage,
 } from '@vtp/mobile-core';
 import {
   daysBetween,
@@ -187,6 +190,20 @@ function DepartureCard({ departure }: { departure: Departure }) {
   const colors = useColors();
   const { t, shared, locale } = useT();
   const rateText = useRateText();
+  const { api } = useAuth();
+  const toast = useToast();
+  const [waiting, setWaiting] = useState(false);
+  const notifyMe = async () => {
+    setWaiting(true);
+    try {
+      await api.request('/me/waitlist', { method: 'POST', body: { routeId: departure.route.id } });
+      toast.show(t.trip.notifyDone, 'success');
+    } catch (e) {
+      toast.show(userMessage(e), 'error');
+    } finally {
+      setWaiting(false);
+    }
+  };
   const extraDays = daysBetween(departure.departsAt, departure.arrivesAt);
   const operator = departure.operator.tradeName ?? departure.operator.legalName;
   const frequency = departure.headwayMinutes !== null && departure.lastDepartsAt !== null;
@@ -220,8 +237,23 @@ function DepartureCard({ departure }: { departure: Departure }) {
         <Badge label={shared.transportMode[departure.mode]} />
         <Badge label={shared.serviceClass[departure.serviceClass]} />
       </Row>
+      {departure.operator.reliability.level ? (
+        <Row>
+          <Badge
+            label={`${t.trip.reliability[departure.operator.reliability.level]} · ${departure.operator.reliability.rate}%`}
+          />
+        </Row>
+      ) : null}
       {departure.serviceNotice ? (
-        <Banner tone="warning">{t.trip.noService(departure.serviceNotice.reason)}</Banner>
+        <>
+          <Banner tone="warning">{t.trip.noService(departure.serviceNotice.reason)}</Banner>
+          <Button
+            title={t.trip.notifyMe}
+            variant="secondary"
+            loading={waiting}
+            onPress={() => void notifyMe()}
+          />
+        </>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Text style={time}>{localTime(departure.departsAt)}</Text>
