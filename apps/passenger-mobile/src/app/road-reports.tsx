@@ -15,7 +15,6 @@ import {
 } from '@vtp/mobile-core';
 import {
   ROAD_REPORT_CATEGORIES,
-  ROAD_REPORT_CATEGORY_LABELS,
   ROAD_REPORT_STATUS_LABELS,
   type RoadReport,
   type RoadReportCategory,
@@ -133,7 +132,7 @@ export default function RoadReportsScreen() {
         reports.data.map((report) => (
           <Card key={report.id}>
             <Badge
-              label={ROAD_REPORT_STATUS_LABELS[report.status]}
+              label={t.roadReports.status[report.status]}
               tone={
                 report.status === 'verified'
                   ? 'success'
