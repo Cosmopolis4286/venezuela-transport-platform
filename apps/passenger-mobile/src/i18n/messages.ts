@@ -158,6 +158,13 @@ const es = {
     departed: 'Esta salida ya partió.',
     counterOnly: 'Este tramo se vende solo en la taquilla.',
     noService: (reason: string) => `Sin servicio por ahora: ${reason}. No se puede reservar.`,
+    notifyMe: 'Avísame cuando vuelva',
+    notifyDone: 'Listo, te avisamos cuando vuelva el servicio.',
+    reliability: {
+      high: 'Muy cumplidor',
+      medium: 'Cumple casi siempre',
+      low: 'Falla seguido',
+    },
     chooseSeats: 'Elige tus puestos',
     seatsHelp: (free: number, max: number) =>
       `${free} libres · hasta ${max} por reserva · el frente del vehículo está arriba`,
@@ -729,6 +736,13 @@ const en: Messages = {
     departed: 'This departure has already left.',
     counterOnly: 'This segment is only sold at the ticket office.',
     noService: (reason) => `No service for now: ${reason}. It cannot be booked.`,
+    notifyMe: 'Tell me when it is back',
+    notifyDone: 'Done, we will tell you when the service is back.',
+    reliability: {
+      high: 'Very reliable',
+      medium: 'Usually on time',
+      low: 'Often fails',
+    },
     chooseSeats: 'Choose your seats',
     seatsHelp: (free, max) =>
       `${free} available · up to ${max} per booking · the front of the vehicle is at the top`,
@@ -1284,6 +1298,13 @@ const ptBR: Messages = {
     departed: 'Esta partida já saiu.',
     counterOnly: 'Este trecho só é vendido no guichê.',
     noService: (reason) => `Sem serviço por enquanto: ${reason}. Não é possível reservar.`,
+    notifyMe: 'Avise-me quando voltar',
+    notifyDone: 'Pronto, avisaremos quando o serviço voltar.',
+    reliability: {
+      high: 'Muito pontual',
+      medium: 'Cumpre quase sempre',
+      low: 'Falha com frequência',
+    },
     chooseSeats: 'Escolha seus assentos',
     seatsHelp: (free, max) =>
       `${free} livres · até ${max} por reserva · a frente do veículo fica em cima`,
