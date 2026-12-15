@@ -63,6 +63,7 @@ export const NOTIFICATION_KINDS = [
   'taxi_completed',
   'terminal_link_changed',
   'referral_reward',
+  'road_report_verified',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

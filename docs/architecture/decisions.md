@@ -2463,3 +2463,11 @@ un navegador real.
 **Decisión.** `/[lang]/estado-vias` (es, en, pt-BR) lista los avisos activos de `GET /road-reports`, los verificados primero y cada uno marcado «Verificado» o «Sin verificar», con lugar, nota, hora (zona de Caracas) y cuántas personas dicen que sigue o que ya pasó. La página es de solo lectura, sin cuenta y sin datos de quien reportó. Se enlaza desde el pie de página («Estado de las vías», en `nav.roads`); no entra al menú del encabezado, que se edita desde la administración.
 
 **Consecuencias.** Sin cambios en la API ni en la base de datos. El texto libre de cada aviso lo escribe un usuario y no se traduce. Quedan las apps (reportar y confirmar con ubicación y foto) y los avisos a pasajeros con viaje en la ruta afectada. Verificado con `pnpm check` y `pnpm build`; la página se vio en escritorio (español) y teléfono (inglés) contra una API simulada.
+
+## ADR-130 — Aviso a los pasajeros cuando se verifica un reporte de su ruta
+
+**Contexto.** ADR-128 muestra los reportes de la vía, pero quien ya tiene un viaje reservado no se entera si no abre la página.
+
+**Decisión.** Un reporte puede llevar la ruta afectada (`routeId`; el portal ofrece la lista de rutas del catálogo). Cuando el personal **verifica** uno que tiene ruta, `RoadReportsService` envía un aviso (`road_report_verified`, push a la app de pasajeros, en su idioma) a cada persona con una reserva **confirmada** en una salida de esa ruta que aún no salió, está programada y sale en las próximas 48 horas: una sola vez por persona. El aviso nombra el problema, el lugar y la ruta, y abre su reserva. Un reporte sin verificar, o sin ruta, no avisa a nadie, y ningún aviso cambia ni cancela reservas o salidas. Se manda después de la decisión y fuera de cualquier transacción (ADR-026): si falla, la verificación ya quedó hecha.
+
+**Consecuencias.** Una migración (`0096`, valor nuevo del enum `notification_kind`). La prueba automática cubre los textos en los tres idiomas; el envío en sí (quién recibe el aviso) no tiene prueba e2e porque exige armar reserva, pago y salida, y no se verificó aquí sin Docker. Quedan las apps (reportar y confirmar con ubicación y foto) y que quien reporta pueda elegir la ruta desde ellas.

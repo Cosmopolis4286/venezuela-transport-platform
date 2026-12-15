@@ -11,17 +11,21 @@ import {
   type RoadReportConfirmationKind,
   type RoadReportShownStatus,
 } from '@vtp/shared-types';
-import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { bookings, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { roadReportConfirmations, roadReports } from './road-reports.schema.js';
 
 const HOUR_MS = 3_600_000;
 const LIST_LIMIT = 100;
+/** A verified report on a route warns passengers whose trip leaves within this many hours. */
+const NOTICE_HORIZON_HOURS = 48;
 
 const notFound = () => new ApiException('NOT_FOUND', 'Road report not found', HttpStatus.NOT_FOUND);
 
@@ -35,6 +39,7 @@ export class RoadReportsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // --- Passengers, drivers and operators -------------------------------------------------
@@ -131,16 +136,28 @@ export class RoadReportsService {
     return reports.sort((a, b) => rank(a) - rank(b));
   }
 
-  verify(auth: Authenticated, id: string, note: string | undefined, meta: RequestMeta) {
-    return this.moderate(auth, id, 'verified', note, meta, ['pending']);
+  async verify(
+    auth: Authenticated,
+    id: string,
+    note: string | undefined,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const report = await this.moderate(auth, id, 'verified', note, meta, ['pending']);
+    // After the decision, outside any transaction (ADR-026): a failed push never undoes it.
+    if (report.routeId) await this.warnPassengers(report);
   }
 
-  resolve(auth: Authenticated, id: string, note: string | undefined, meta: RequestMeta) {
-    return this.moderate(auth, id, 'resolved', note, meta, ['pending', 'verified']);
+  async resolve(
+    auth: Authenticated,
+    id: string,
+    note: string | undefined,
+    meta: RequestMeta,
+  ): Promise<void> {
+    await this.moderate(auth, id, 'resolved', note, meta, ['pending', 'verified']);
   }
 
-  reject(auth: Authenticated, id: string, note: string, meta: RequestMeta) {
-    return this.moderate(auth, id, 'rejected', note, meta, ['pending', 'verified']);
+  async reject(auth: Authenticated, id: string, note: string, meta: RequestMeta): Promise<void> {
+    await this.moderate(auth, id, 'rejected', note, meta, ['pending', 'verified']);
   }
 
   private async moderate(
@@ -150,7 +167,7 @@ export class RoadReportsService {
     note: string | undefined,
     meta: RequestMeta,
     from: readonly string[],
-  ): Promise<void> {
+  ) {
     const now = new Date();
     const [row] = await this.database.db
       .update(roadReports)
@@ -165,7 +182,12 @@ export class RoadReportsService {
           : {}),
       })
       .where(and(eq(roadReports.id, id), inArray(roadReports.status, [...from])))
-      .returning({ id: roadReports.id, category: roadReports.category });
+      .returning({
+        id: roadReports.id,
+        category: roadReports.category,
+        place: roadReports.place,
+        routeId: roadReports.routeId,
+      });
     if (!row) {
       const [exists] = await this.database.db
         .select({ id: roadReports.id })
@@ -182,6 +204,52 @@ export class RoadReportsService {
       ip: meta.ip,
       metadata: { category: row.category },
     });
+    return row;
+  }
+
+  /** One notice per passenger with a paid booking on an upcoming trip of the report's route. */
+  private async warnPassengers(report: {
+    category: string;
+    place: string;
+    routeId: string | null;
+  }): Promise<void> {
+    if (!report.routeId) return;
+    const now = new Date();
+    const until = new Date(now.getTime() + NOTICE_HORIZON_HOURS * HOUR_MS);
+    const holders = await this.database.db
+      .select({
+        userId: bookings.userId,
+        bookingId: bookings.id,
+        routeName: routes.name,
+      })
+      .from(bookings)
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .where(
+        and(
+          eq(trips.routeId, report.routeId),
+          eq(trips.status, 'scheduled'),
+          isNull(trips.departedAt),
+          gt(trips.departsAt, now),
+          lt(trips.departsAt, until),
+          eq(bookings.status, 'confirmed'),
+        ),
+      );
+    const byUser = new Map(holders.map((h) => [h.userId, h]));
+    for (const [userId, holder] of byUser) {
+      this.notifications.send({
+        kind: 'road_report_verified',
+        userIds: [userId],
+        app: 'passenger',
+        reference: { key: 'bookingId', id: holder.bookingId },
+        text: (m) =>
+          m.roadReportVerified(
+            report.category as RoadReportCategory,
+            report.place,
+            holder.routeName,
+          ),
+      });
+    }
   }
 
   // --- Reading ---------------------------------------------------------------------------
