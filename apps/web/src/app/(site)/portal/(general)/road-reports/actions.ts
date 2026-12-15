@@ -1,0 +1,43 @@
+'use server';
+
+import { refresh } from 'next/cache';
+import type { FormState } from '@/lib/form-state';
+import { apiRequest } from '@/lib/server/api';
+import { failure, text } from '@/lib/server/form-actions';
+
+const MESSAGES = {
+  VALIDATION_FAILED: 'Revisa el lugar (mínimo 3 letras) y la categoría.',
+  NOT_FOUND: 'El reporte ya no existe.',
+};
+
+export async function createRoadReport(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest('/me/road-reports', {
+      method: 'POST',
+      body: {
+        category: text(form, 'category'),
+        place: text(form, 'place'),
+        note: text(form, 'note') || undefined,
+      },
+    });
+  } catch (error) {
+    return failure(error, MESSAGES);
+  }
+  refresh();
+  return {
+    success: 'Reporte enviado. Aparece como «sin verificar» hasta que el equipo lo revise.',
+  };
+}
+
+export async function confirmRoadReport(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/me/road-reports/${encodeURIComponent(text(form, 'reportId'))}/confirm`, {
+      method: 'POST',
+      body: { kind: text(form, 'kind') },
+    });
+  } catch (error) {
+    return failure(error, MESSAGES);
+  }
+  refresh();
+  return { success: 'Gracias, anotamos tu respuesta.' };
+}

@@ -20,6 +20,7 @@ export default function PortalGeneralLayout({ children }: { children: React.Reac
             exact: true,
             alsoFor: ['/portal/organizations'],
           },
+          { href: '/portal/road-reports', label: 'Estado de las vías', icon: 'problems' },
           { href: '/portal/account', label: 'Mi cuenta', icon: 'account' },
         ]}
         labels={{ openMenu: 'Abrir menú', closeMenu: 'Cerrar menú', menu: 'Menú del portal' }}
