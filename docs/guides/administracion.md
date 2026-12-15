@@ -77,7 +77,7 @@ documento.
 
 ## Estado de las vías (`/admin/road-reports`, administradores, soporte y revisión)
 
-Aquí llegan los reportes de carreteras, puentes, combustible y servicio que envían las personas. Cada tarjeta muestra qué pasa, dónde, cuántos dicen que sigue y cuántos que ya pasó. **Verificar** lo marca como verificado y reinicia las 48 horas de vida; **Ya se resolvió** lo quita de la lista; **Descartar** pide el motivo. Los que varias personas dicen que ya pasaron salen primero. Un reporte sin verificar se ve en público como «sin verificar» y nunca suspende una ruta: para suspender una salida usa los días sin servicio. Los operadores reportan desde **Estado de las vías** en su portal.
+Aquí llegan los reportes de carreteras, puentes, combustible y servicio que envían las personas. Cada tarjeta muestra qué pasa, dónde, cuántos dicen que sigue y cuántos que ya pasó. **Verificar** lo marca como verificado y reinicia las 48 horas de vida; **Ya se resolvió** lo quita de la lista; **Descartar** pide el motivo. Los que varias personas dicen que ya pasaron salen primero. Un reporte sin verificar se ve en público como «sin verificar» y nunca suspende una ruta: para suspender una salida usa los días sin servicio. Si el reporte indica una ruta, al **verificarlo** se avisa por la app a quienes tienen una reserva confirmada en una salida de esa ruta en las próximas 48 horas; por eso conviene verificar con cuidado. Los operadores reportan desde **Estado de las vías** en su portal y pueden elegir la ruta afectada.
 
 ## Reseñas de líneas (`/admin/line-reviews`, administradores y soporte)
 

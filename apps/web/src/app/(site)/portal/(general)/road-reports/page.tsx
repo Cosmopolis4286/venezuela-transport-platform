@@ -13,6 +13,7 @@ import { RoadReportInfo } from '@/components/portal/road-report-info';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
+import { getCatalogRoutes } from '@/lib/server/site';
 import { confirmRoadReport, createRoadReport } from './actions';
 
 export const metadata: Metadata = { title: 'Estado de las vías' };
@@ -28,44 +29,64 @@ export default function RoadReportsPage() {
           verificar» y no cambia ninguna ruta. Puedes enviar hasta 5 reportes al día.
         </p>
       </div>
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-6">
-          <CardTitle>Nuevo reporte</CardTitle>
-          <ActionForm action={createRoadReport} resetOnSuccess>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm">
-                ¿Qué pasa?
-                <Select name="category" required defaultValue="bad_road">
-                  {ROAD_REPORT_CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {ROAD_REPORT_CATEGORY_LABELS[category]}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                ¿Dónde?
-                <Input
-                  name="place"
-                  required
-                  minLength={3}
-                  maxLength={ROAD_REPORT_PLACE_MAX}
-                  placeholder="Puente sobre el río Caroní, vía Upata"
-                />
-              </label>
-            </div>
-            <label className="flex flex-col gap-1 text-sm">
-              Detalle (opcional)
-              <Input name="note" maxLength={ROAD_REPORT_NOTE_MAX} />
-            </label>
-            <SubmitButton className="w-fit">Enviar reporte</SubmitButton>
-          </ActionForm>
-        </CardContent>
-      </Card>
+      <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+        <NewReport />
+      </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
         <ActiveReports />
       </Suspense>
     </>
+  );
+}
+
+async function NewReport() {
+  const routes = await getCatalogRoutes();
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <CardTitle>Nuevo reporte</CardTitle>
+        <ActionForm action={createRoadReport} resetOnSuccess>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-sm">
+              ¿Qué pasa?
+              <Select name="category" required defaultValue="bad_road">
+                {ROAD_REPORT_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {ROAD_REPORT_CATEGORY_LABELS[category]}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              ¿Dónde?
+              <Input
+                name="place"
+                required
+                minLength={3}
+                maxLength={ROAD_REPORT_PLACE_MAX}
+                placeholder="Puente sobre el río Caroní, vía Upata"
+              />
+            </label>
+          </div>
+          <label className="flex flex-col gap-1 text-sm">
+            Ruta afectada (opcional: avisa a quienes viajan en ella cuando se verifique)
+            <Select name="routeId" defaultValue="">
+              <option value="">Ninguna en particular</option>
+              {routes.map((route) => (
+                <option key={route.id} value={route.id}>
+                  {route.name}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Detalle (opcional)
+            <Input name="note" maxLength={ROAD_REPORT_NOTE_MAX} />
+          </label>
+          <SubmitButton className="w-fit">Enviar reporte</SubmitButton>
+        </ActionForm>
+      </CardContent>
+    </Card>
   );
 }
 
