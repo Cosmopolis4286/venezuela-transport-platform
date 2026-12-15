@@ -2491,3 +2491,12 @@ un navegador real.
 **Decisión.** Un horario puede llevar `min_passengers` (2 hasta los puestos, no con frecuencia). La hora del horario es la más temprana; la salida solo sale con ese mínimo de pasajeros con pago confirmado. La búsqueda devuelve `fillToDepart` (`minPassengers`, `booked`, `missing`) y la web y la app muestran «faltan N de M». Un barrido cada 5 minutos (`TripRemindersService.sweepFilled`) marca `trips.filled_notified_at` con un solo UPDATE … RETURNING y envía a cada pasajero confirmado la notificación `trip_filled`, una sola vez aunque haya varias instancias de la API. El portal de la empresa fija el mínimo al crear el horario.
 
 **Consecuencias.** No cancela ni mueve salidas que no se llenan: la empresa decide con su despacho (cancelar con motivo, ADR-055). La cuenta para mostrar usa puestos retenidos y pagados; la del aviso, solo pagados. Falta editar el mínimo desde el portal (solo al crear) y que el chofer vea cuántos faltan.
+
+
+## ADR-132 — Elegibilidad y visibilidad de reportes viales
+
+**Contexto.** La publicación de reportes sin verificar puede facilitar spam y exponer acusaciones sobre empresas o personas.
+
+**Decisión.** Cualquier cuenta autenticada puede confirmar reportes. Para crear uno se requiere ser personal de VTP, miembro de una organización de transporte activa o pasajero con una reserva confirmada durante los últimos 30 días. Membresías en organizaciones pendientes, suspendidas o rechazadas no habilitan esta acción. El límite móvil de 24 horas es de 3 reportes para pasajeros y 5 para personal y miembros de empresas activas. Los reportes de tarifa irregular, recorrido incompleto y seguridad solo se muestran a su autor y a moderación hasta que sean verificados.
+
+**Consecuencias.** No requiere migración. La API responde `ROAD_REPORT_NOT_ELIGIBLE` cuando no se cumplen los requisitos. Los textos del error se traducen a español, inglés y portugués.

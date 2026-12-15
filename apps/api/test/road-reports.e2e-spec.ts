@@ -12,6 +12,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { memberships, organizations } from '../src/modules/organizations/organizations.schema.js';
 import { roadReports } from '../src/modules/road-reports/road-reports.schema.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -64,8 +65,8 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
 
   it('reports, confirms, verifies, resolves and expires', { timeout: 30_000 }, async () => {
     const [reporter, neighbour, moderator, reviewer] = [
-      await person(),
-      await person(),
+      await person('finance'),
+      await person('finance'),
       await person('support'),
       await person('reviewer'),
     ];
@@ -95,6 +96,14 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
       .send({ category: 'ufo', place })
       .expect(400);
 
+    // A passenger without a recent confirmed booking cannot report, but can confirm.
+    const passenger = await person();
+    const ineligible = await http().post('/api/v1/me/road-reports').set('Authorization', passenger.auth)
+      .send({ category: 'delay', place: 'Peaje de prueba' }).expect(409);
+    expect((ineligible.body as { error: { reason?: string } }).error.reason).toBe('ROAD_REPORT_NOT_ELIGIBLE');
+    await http().post('/api/v1/me/road-reports/' + created.id + '/confirm')
+      .set('Authorization', passenger.auth).send({ kind: 'still_there' }).expect(200);
+
     // A neighbour confirms; changing the mind replaces the vote instead of adding another.
     const confirmed = (
       await http()
@@ -103,7 +112,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
         .send({ kind: 'still_there' })
         .expect(200)
     ).body as RoadReport;
-    expect(confirmed).toMatchObject({ stillThere: 2, myConfirmation: 'still_there' });
+    expect(confirmed).toMatchObject({ stillThere: 3, myConfirmation: 'still_there' });
     const changed = (
       await http()
         .post(`/api/v1/me/road-reports/${created.id}/confirm`)
@@ -111,7 +120,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
         .send({ kind: 'cleared' })
         .expect(200)
     ).body as RoadReport;
-    expect(changed).toMatchObject({ stillThere: 1, cleared: 1, myConfirmation: 'cleared' });
+    expect(changed).toMatchObject({ stillThere: 2, cleared: 1, myConfirmation: 'cleared' });
 
     // Moderation needs the permission; an ordinary account cannot open the queue.
     await http().get('/api/v1/admin/road-reports').set('Authorization', neighbour.auth).expect(403);
@@ -167,6 +176,18 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
       ),
     ).toBe('ROAD_REPORT_CLOSED');
 
+    // Sensitive allegations remain private until a moderator verifies them.
+    const sensitive = (await http().post('/api/v1/me/road-reports').set('Authorization', reporter.auth)
+      .send({ category: 'irregular_fare', place: 'Terminal de prueba' }).expect(201)).body as RoadReport;
+    const publicBefore = (await http().get('/api/v1/road-reports').expect(200)).body as RoadReport[];
+    expect(publicBefore.some((r) => r.id === sensitive.id)).toBe(false);
+    const own = (await http().get('/api/v1/me/road-reports').set('Authorization', reporter.auth).expect(200)).body as RoadReport[];
+    expect(own.some((r) => r.id === sensitive.id)).toBe(true);
+    await http().post('/api/v1/admin/road-reports/' + sensitive.id + '/verify')
+      .set('Authorization', moderator.auth).send({}).expect(204);
+    const publicAfter = (await http().get('/api/v1/road-reports').expect(200)).body as RoadReport[];
+    expect(publicAfter.some((r) => r.id === sensitive.id)).toBe(true);
+
     // A report that nobody verified expires on its own and disappears.
     const old = (
       await http()
@@ -185,7 +206,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
   });
 
   it('limits how many reports one person sends per day', { timeout: 30_000 }, async () => {
-    const spammer = await person();
+    const spammer = await person('finance');
     for (let i = 0; i < ROAD_REPORT_DAILY_LIMIT; i += 1) {
       await http()
         .post('/api/v1/me/road-reports')
