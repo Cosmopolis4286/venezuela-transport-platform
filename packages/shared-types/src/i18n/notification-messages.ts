@@ -31,7 +31,7 @@ export interface NotificationMessages {
   taxiNoShow: (fee: string | null) => NotificationText;
   /** The line says the route is not running (fuel, road, rain), ADR-058. */
   serviceSuspended: (route: string, reason: string) => NotificationText;
-  /** A route the passenger was waiting for runs again (waitlist, ADR-128). */
+  /** A route the passenger was waiting for runs again (waitlist, ADR-129). */
   serviceResumed: (route: string) => NotificationText;
   /** The company moved the booking to another departure, e.g. a backup car (ADR-055). */
   bookingMoved: (

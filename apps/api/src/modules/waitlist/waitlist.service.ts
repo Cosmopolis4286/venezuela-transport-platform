@@ -9,7 +9,7 @@ import { serviceNoticeOf } from '../network/routes.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { routeWaitlist } from './waitlist.schema.js';
 
-/** "Avísame cuando vuelva el servicio" (ADR-128). */
+/** "Avísame cuando vuelva el servicio" (ADR-129). */
 @Injectable()
 export class WaitlistService {
   constructor(

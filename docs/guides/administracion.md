@@ -75,6 +75,10 @@ vencer el plazo sin el documento, el conductor deja de recibir viajes (y, si era
 vehículo también) hasta que suba el documento y lo apruebes. No se prorroga: una por solicitud y
 documento.
 
+## Estado de las vías (`/admin/road-reports`, administradores, soporte y revisión)
+
+Aquí llegan los reportes de carreteras, puentes, combustible y servicio que envían las personas. Cada tarjeta muestra qué pasa, dónde, cuántos dicen que sigue y cuántos que ya pasó. **Verificar** lo marca como verificado y reinicia las 48 horas de vida; **Ya se resolvió** lo quita de la lista; **Descartar** pide el motivo. Los que varias personas dicen que ya pasaron salen primero. Un reporte sin verificar se ve en público como «sin verificar» y nunca suspende una ruta: para suspender una salida usa los días sin servicio. Los operadores reportan desde **Estado de las vías** en su portal.
+
 ## Reseñas de líneas (`/admin/line-reviews`, administradores y soporte)
 
 Lista las reseñas que los pasajeros escriben sobre cada línea (más nuevas primero). Oculta con un

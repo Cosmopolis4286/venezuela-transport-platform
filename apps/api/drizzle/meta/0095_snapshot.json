@@ -1,5 +1,5 @@
 {
-  "id": "85f5c7c6-3291-43a6-8f6c-8fb603ee4996",
+  "id": "d5f58c5e-a759-4ce3-89f3-aec4e9caa3d8",
   "prevId": "6066e43e-546d-4fcd-ae97-9e8a2cadef6c",
   "version": "7",
   "dialect": "postgresql",
@@ -10540,95 +10540,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.route_waitlist": {
-      "name": "route_waitlist",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "route_id": {
-          "name": "route_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "notified_at": {
-          "name": "notified_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "route_waitlist_route_idx": {
-          "name": "route_waitlist_route_idx",
-          "columns": [
-            {
-              "expression": "route_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "route_waitlist_user_id_users_id_fk": {
-          "name": "route_waitlist_user_id_users_id_fk",
-          "tableFrom": "route_waitlist",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "route_waitlist_route_id_routes_id_fk": {
-          "name": "route_waitlist_route_id_routes_id_fk",
-          "tableFrom": "route_waitlist",
-          "tableTo": "routes",
-          "columnsFrom": [
-            "route_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "route_waitlist_user_id_route_id_pk": {
-          "name": "route_waitlist_user_id_route_id_pk",
-          "columns": [
-            "user_id",
-            "route_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.whatsapp_chats": {
       "name": "whatsapp_chats",
       "schema": "",
@@ -11389,6 +11300,287 @@
         "line_reviews_one_source_check": {
           "name": "line_reviews_one_source_check",
           "value": "(\"line_reviews\".\"taxi_ride_id\" is null) <> (\"line_reviews\".\"booking_id\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.road_report_confirmations": {
+      "name": "road_report_confirmations",
+      "schema": "",
+      "columns": {
+        "report_id": {
+          "name": "report_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "road_report_confirmations_report_id_road_reports_id_fk": {
+          "name": "road_report_confirmations_report_id_road_reports_id_fk",
+          "tableFrom": "road_report_confirmations",
+          "tableTo": "road_reports",
+          "columnsFrom": [
+            "report_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "road_report_confirmations_user_id_users_id_fk": {
+          "name": "road_report_confirmations_user_id_users_id_fk",
+          "tableFrom": "road_report_confirmations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "road_report_confirmations_report_id_user_id_pk": {
+          "name": "road_report_confirmations_report_id_user_id_pk",
+          "columns": [
+            "report_id",
+            "user_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "road_report_confirmations_kind_check": {
+          "name": "road_report_confirmations_kind_check",
+          "value": "\"road_report_confirmations\".\"kind\" in ('still_there', 'cleared')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.road_reports": {
+      "name": "road_reports",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "reporter_user_id": {
+          "name": "reporter_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "route_id": {
+          "name": "route_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "moderated_by_user_id": {
+          "name": "moderated_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "moderated_at": {
+          "name": "moderated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "moderation_note": {
+          "name": "moderation_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "road_reports_status_expires_idx": {
+          "name": "road_reports_status_expires_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "road_reports_reporter_idx": {
+          "name": "road_reports_reporter_idx",
+          "columns": [
+            {
+              "expression": "reporter_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "road_reports_route_idx": {
+          "name": "road_reports_route_idx",
+          "columns": [
+            {
+              "expression": "route_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "road_reports_reporter_user_id_users_id_fk": {
+          "name": "road_reports_reporter_user_id_users_id_fk",
+          "tableFrom": "road_reports",
+          "tableTo": "users",
+          "columnsFrom": [
+            "reporter_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "road_reports_route_id_routes_id_fk": {
+          "name": "road_reports_route_id_routes_id_fk",
+          "tableFrom": "road_reports",
+          "tableTo": "routes",
+          "columnsFrom": [
+            "route_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "road_reports_moderated_by_user_id_users_id_fk": {
+          "name": "road_reports_moderated_by_user_id_users_id_fk",
+          "tableFrom": "road_reports",
+          "tableTo": "users",
+          "columnsFrom": [
+            "moderated_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "road_reports_status_check": {
+          "name": "road_reports_status_check",
+          "value": "\"road_reports\".\"status\" in ('pending', 'verified', 'resolved', 'rejected')"
         }
       },
       "isRLSEnabled": false
@@ -13990,7 +14182,6 @@
         "driver_at_stop",
         "booking_moved",
         "service_suspended",
-        "service_resumed",
         "maintenance_due",
         "taxi_driver_released",
         "taxi_no_show",
