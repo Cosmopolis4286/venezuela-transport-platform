@@ -3,7 +3,7 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { WaitlistController } from './waitlist.controller.js';
 import { WaitlistService } from './waitlist.service.js';
 
-/** Passengers waiting for a route to run again (ADR-129). */
+/** Passengers waiting for a route to run again (ADR-130). */
 @Module({
   imports: [IdentityModule],
   controllers: [WaitlistController],

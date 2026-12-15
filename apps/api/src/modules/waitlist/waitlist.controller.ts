@@ -12,7 +12,7 @@ class JoinWaitlistDto implements JoinWaitlistRequest {
   routeId!: string;
 }
 
-/** The passenger's own waitlist (ADR-129). */
+/** The passenger's own waitlist (ADR-130). */
 @ApiTags('waitlist')
 @ApiBearerAuth()
 @Controller({ path: 'me/waitlist', version: '1' })

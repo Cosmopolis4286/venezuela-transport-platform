@@ -2456,7 +2456,15 @@ un navegador real.
 
 **Consecuencias.** Una migración (`0095`). Queda para la etapa siguiente: reportar y confirmar desde las apps de pasajeros y de conductores (con ubicación del teléfono y foto como evidencia, que aquí no se guarda), página pública de lectura en tres idiomas, y avisos a los pasajeros con viaje en la ruta afectada (se apoyará en `NotificationsService`, fuera de la transacción). El texto libre del reporte no se borra con la cuenta; quien reportó queda anonimizado como en el resto de la plataforma. Verificado con `pnpm check`; la prueba e2e (`road-reports.e2e-spec.ts`) y la migración corren solo en el CI porque aquí no hay Docker, y la pantalla no se vio en un navegador.
 
-## ADR-129 — Lista de espera e indicador de cumplimiento por línea
+## ADR-129 — Página pública del estado de las vías
+
+**Contexto.** ADR-128 dejó los reportes de la vía visibles solo para operadores y personal; quien viaja no los veía.
+
+**Decisión.** `/[lang]/estado-vias` (es, en, pt-BR) lista los avisos activos de `GET /road-reports`, los verificados primero y cada uno marcado «Verificado» o «Sin verificar», con lugar, nota, hora (zona de Caracas) y cuántas personas dicen que sigue o que ya pasó. La página es de solo lectura, sin cuenta y sin datos de quien reportó. Se enlaza desde el pie de página («Estado de las vías», en `nav.roads`); no entra al menú del encabezado, que se edita desde la administración.
+
+**Consecuencias.** Sin cambios en la API ni en la base de datos. El texto libre de cada aviso lo escribe un usuario y no se traduce. Quedan las apps (reportar y confirmar con ubicación y foto) y los avisos a pasajeros con viaje en la ruta afectada. Verificado con `pnpm check` y `pnpm build`; la página se vio en escritorio (español) y teléfono (inglés) contra una API simulada.
+
+## ADR-130 — Lista de espera e indicador de cumplimiento por línea
 
 **Estado:** aceptada.
 

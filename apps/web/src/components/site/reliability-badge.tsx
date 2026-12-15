@@ -4,7 +4,7 @@ import type { Messages } from '@/i18n/messages';
 
 const VARIANT = { high: 'success', medium: 'warning', low: 'destructive' } as const;
 
-/** Public reliability of a company or route (ADR-129): level, rate and the numbers behind it. */
+/** Public reliability of a company or route (ADR-130): level, rate and the numbers behind it. */
 export function ReliabilityBadge({
   reliability,
   t,
