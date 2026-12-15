@@ -31,6 +31,7 @@ import { ParcelsModule } from './modules/parcels/parcels.module.js';
 import { DriverToolsModule } from './modules/driver-tools/driver-tools.module.js';
 import { DriverLevelsModule } from './modules/driver-levels/driver-levels.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
+import { RoadReportsModule } from './modules/road-reports/road-reports.module.js';
 import { HistoryModule } from './modules/history/history.module.js';
 import { TerminalLinksModule } from './modules/terminal-links/terminal-links.module.js';
 import { CredentialsModule } from './modules/credentials/credentials.module.js';
@@ -89,6 +90,7 @@ import { StorageModule } from './storage/storage.module.js';
     AccountsModule,
     DriverLevelsModule,
     ReviewsModule,
+    RoadReportsModule,
     TaxiModule,
     BcvRatesModule,
     TelegramCoreModule,

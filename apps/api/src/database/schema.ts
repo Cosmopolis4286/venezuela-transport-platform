@@ -20,6 +20,7 @@ export * from '../modules/parcels/parcels.schema.js';
 export * from '../modules/whatsapp/whatsapp.schema.js';
 export * from '../modules/telegram/telegram.schema.js';
 export * from '../modules/reviews/reviews.schema.js';
+export * from '../modules/road-reports/road-reports.schema.js';
 export * from '../modules/driver-tools/driver-tools.schema.js';
 export * from '../modules/driver-levels/driver-levels.schema.js';
 export * from '../modules/credentials/credentials.schema.js';

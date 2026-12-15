@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Estado de las vías** (ADR-128): cualquier persona con sesión reporta una carretera dañada, un puente cerrado, falta de combustible o salidas suspendidas; otros confirman o dicen que ya pasó, y el personal lo verifica, resuelve o descarta en `/admin/road-reports`. Un reporte sin verificar se muestra marcado y nunca suspende una ruta; vence solo a las 48 horas. Hasta 5 reportes por persona al día. Operadores: `/portal/road-reports`. Faltan las apps, la página pública y los avisos a pasajeros.
 - **Pie de una línea en los paneles** (ADR-127): la administración, el portal y el acceso ya no llevan el pie grande de la web pública debajo; y el encabezado público ya no se sale del ancho a 1280 px.
 
 - **Encomiendas** (ADR-126): las empresas reciben paquetes y cargas en sus rutas desde el portal («Encomiendas»): remitente, destinatario, tamaño y monto en efectivo; cada una tiene un código de seguimiento (público en `/es/encomiendas`, sin cuenta ni datos personales) y un PIN que el destinatario dice al recibir. Estados: recibida, en camino, llegó, entregada o cancelada. Permiso nuevo `parcels.handle` (dueño, administrador, despachador, taquillero y conductor). Primer paso: sin comisión ni liquidación todavía.
