@@ -215,6 +215,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
     'network.manage',
     'bookings.search',
     'taxi.assist',
+    'roads.moderate',
   ],
   finance: [
     'organizations.view',
@@ -222,7 +223,6 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
     'bookings.search',
     'finance.manage',
     'metrics.view',
-    'roads.moderate',
   ],
   support: [
     'organizations.view',
