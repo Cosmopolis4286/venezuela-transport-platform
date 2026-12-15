@@ -271,3 +271,8 @@ el código de tu reserva ya escrito. También está al pie de la web.
 | ¿Cómo borro mi cuenta?                     | En **Mi cuenta → Borrar mi cuenta**. Antes debes no tener viajes pagados pendientes ni reembolsos por recibir. Se borran tus datos personales; lo que la ley obliga a conservar (reservas, pagos) queda guardado sin vínculo con tu cuenta |
 | ¿Dónde están los términos y la privacidad? | En el pie de página del sitio web (Información legal) y en los enlaces de la pantalla de registro                                                                                                                                          |
 | ¿Puedo cambiar de fecha?                   | Todavía no: cancela (con el reembolso que corresponda) y compra otra salida                                                                                                                                                                |
+
+## Lista de espera y cumplimiento de las líneas
+
+- En la página de una ruta sin servicio aparece el motivo y el botón **Avísame cuando vuelva** (pide iniciar sesión). Tu lista está en `/portal/waitlist`; cuando la empresa levanta el aviso te llega una notificación una sola vez.
+- Cada empresa y cada ruta muestra su cumplimiento de los últimos 30 días: **Muy cumplidor** (90 % o más), **Cumple casi siempre** (70 % o más) o **Falla seguido**. Solo sale con 5 salidas o más.

@@ -1,3 +1,4 @@
+import type { Reliability } from './reliability.js';
 import type { Rating } from './reviews.js';
 import { DEFAULT_LOCALE, INTL_LOCALES, type Locale } from '../i18n/locales.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
@@ -172,7 +173,7 @@ export interface Schedule {
    */
   headwayMinutes: number | null;
   lastDepartureTime: string | null;
-  /** "Sale cuando se llena" (ADR-131): leaves once this many passengers have paid; null: fixed time. */
+  /** "Sale cuando se llena" (ADR-132): leaves once this many passengers have paid; null: fixed time. */
   minPassengers: number | null;
   active: boolean;
   /** Published by a driver with "Voy saliendo" (ADR-056): one departure, that day only. */
@@ -351,6 +352,8 @@ export interface Departure {
   operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'> & {
     /** The line's stars from its passengers (ADR-073); null with too few reviews. */
     rating: Rating | null;
+    /** How often the line's departures ran in the last 30 days (ADR-131). */
+    reliability: Reliability;
   };
   route: { id: string; name: string };
   from: StopSummary;
@@ -384,7 +387,7 @@ export interface Departure {
   headwayMinutes: number | null;
   lastDepartsAt: string | null;
   /**
-   * "Sale cuando se llena" (ADR-131): the departure time is the earliest; it only leaves with
+   * "Sale cuando se llena" (ADR-132): the departure time is the earliest; it only leaves with
    * `minPassengers` passengers. `missing` is how many are still needed (0: it leaves).
    */
   fillToDepart: { minPassengers: number; booked: number; missing: number } | null;

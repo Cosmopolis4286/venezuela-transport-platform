@@ -102,7 +102,7 @@ export class TripRemindersService implements OnApplicationBootstrap, OnApplicati
   }
 
   /**
-   * "Sale cuando se llena" (ADR-131): tells the passengers once when a departure reaches the
+   * "Sale cuando se llena" (ADR-132): tells the passengers once when a departure reaches the
    * minimum of paid passengers; returns how many departures just filled. Marked with one UPDATE …
    * RETURNING, so several API instances tell them once.
    */

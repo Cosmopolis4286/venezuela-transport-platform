@@ -67,7 +67,7 @@ export const trips = pgTable(
     cancellationReason: text(),
     cancelledAt: timestamp({ withTimezone: true }),
     cancelledByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
-    /** The minimum of a "sale cuando se llena" schedule was reached and passengers were told (ADR-131). */
+    /** The minimum of a "sale cuando se llena" schedule was reached and passengers were told (ADR-132). */
     filledNotifiedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },

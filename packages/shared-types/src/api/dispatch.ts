@@ -100,7 +100,7 @@ export interface SetServiceNoticeRequest {
 
 export interface SetServiceNoticeResult {
   serviceNotice: ServiceNotice | null;
-  /** Passengers with tickets on this route who were told (when a notice is set). */
+  /** Passengers told: ticket holders when a notice is set, the waitlist when the route resumes. */
   notified: number;
 }
 

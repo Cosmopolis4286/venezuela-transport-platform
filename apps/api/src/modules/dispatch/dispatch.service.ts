@@ -27,6 +27,7 @@ import { DatabaseService, type Transaction } from '../../database/database.servi
 import { AuditService } from '../audit/audit.service.js';
 import { departureText } from '../notifications/format.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { WaitlistService } from '../waitlist/waitlist.service.js';
 import {
   bookingPassengers,
   bookings,
@@ -90,6 +91,7 @@ export class DispatchService {
     private readonly stops: StopsService,
     private readonly notifications: NotificationsService,
     private readonly liveMap: LiveMapService,
+    private readonly waitlist: WaitlistService,
   ) {}
 
   /** Every departure of the organization on `date`, booked or not, with its assignment. */
@@ -430,6 +432,8 @@ export class DispatchService {
       metadata: { organizationId: access.organization.id, reason: reason ?? undefined },
     });
     let notified = 0;
+    // The route runs again: those who asked to be told (ADR-131).
+    if (!reason) notified = await this.waitlist.routeResumed(route.id, route.name);
     if (reason) {
       // One notice per passenger account, opening one of its bookings still valid on this route.
       const holders = await this.database.db

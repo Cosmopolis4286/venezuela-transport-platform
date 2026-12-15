@@ -1,5 +1,5 @@
 {
-  "id": "5f046aff-e1e5-4586-9249-a048fd8c30ec",
+  "id": "ad2e7b0f-0a7d-43f2-904f-cdb54d2ecb5c",
   "prevId": "f172b27b-3b2c-46c6-a66c-47370cdede83",
   "version": "7",
   "dialect": "postgresql",
@@ -3116,12 +3116,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "min_passengers": {
-          "name": "min_passengers",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "active": {
           "name": "active",
           "type": "boolean",
@@ -3212,10 +3206,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "route_schedules_min_passengers_check": {
-          "name": "route_schedules_min_passengers_check",
-          "value": "\"route_schedules\".\"min_passengers\" is null or (\"route_schedules\".\"min_passengers\" between 2 and \"route_schedules\".\"seats\" and \"route_schedules\".\"headway_minutes\" is null)"
-        },
         "route_schedules_seats_check": {
           "name": "route_schedules_seats_check",
           "value": "\"route_schedules\".\"seats\" between 1 and 100"
@@ -4896,12 +4886,6 @@
         "cancelled_by_user_id": {
           "name": "cancelled_by_user_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "filled_notified_at": {
-          "name": "filled_notified_at",
-          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -10556,6 +10540,95 @@
       },
       "isRLSEnabled": false
     },
+    "public.route_waitlist": {
+      "name": "route_waitlist",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "route_id": {
+          "name": "route_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "notified_at": {
+          "name": "notified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "route_waitlist_route_idx": {
+          "name": "route_waitlist_route_idx",
+          "columns": [
+            {
+              "expression": "route_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "route_waitlist_user_id_users_id_fk": {
+          "name": "route_waitlist_user_id_users_id_fk",
+          "tableFrom": "route_waitlist",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "route_waitlist_route_id_routes_id_fk": {
+          "name": "route_waitlist_route_id_routes_id_fk",
+          "tableFrom": "route_waitlist",
+          "tableTo": "routes",
+          "columnsFrom": [
+            "route_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "route_waitlist_user_id_route_id_pk": {
+          "name": "route_waitlist_user_id_route_id_pk",
+          "columns": [
+            "user_id",
+            "route_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.whatsapp_chats": {
       "name": "whatsapp_chats",
       "schema": "",
@@ -14176,7 +14249,6 @@
         "booking_cancelled",
         "refund_sent",
         "trip_reminder",
-        "trip_filled",
         "trip_assigned",
         "taxi_accepted",
         "taxi_requested",
@@ -14199,6 +14271,7 @@
         "driver_at_stop",
         "booking_moved",
         "service_suspended",
+        "service_resumed",
         "maintenance_due",
         "taxi_driver_released",
         "taxi_no_show",

@@ -201,7 +201,7 @@ export const routeSchedules = pgTable(
     /** Frequency service: a unit every N minutes until `lastDepartureTime` (open tickets). */
     headwayMinutes: smallint(),
     lastDepartureTime: time(),
-    /** "Sale cuando se llena" (ADR-131): leaves once this many passengers have paid; null: fixed time. */
+    /** "Sale cuando se llena" (ADR-132): leaves once this many passengers have paid; null: fixed time. */
     minPassengers: smallint(),
     active: boolean().notNull().default(true),
     /** A one-day departure a driver published with "Voy saliendo" (ADR-056). */

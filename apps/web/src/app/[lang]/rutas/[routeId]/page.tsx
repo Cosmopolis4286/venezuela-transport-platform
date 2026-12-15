@@ -3,6 +3,7 @@ import { ArrowRight, Clock } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { ReliabilityBadge } from '@/components/site/reliability-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
@@ -59,7 +60,21 @@ async function Route({ params }: { params: Promise<{ routeId: string }> }) {
             </>
           ) : null}
         </p>
+        <ReliabilityBadge reliability={route.reliability} t={t.catalog.reliability} detailed />
       </header>
+      {route.serviceNotice ? (
+        <Card className="border-warning">
+          <CardContent className="flex flex-col gap-2 p-5">
+            <h2 className="font-semibold">{t.catalog.serviceNotice.title}</h2>
+            <p className="text-sm">{route.serviceNotice.reason}</p>
+            <Button variant="outline" asChild className="w-fit">
+              <Link href={`/portal/waitlist?route=${route.id}`}>
+                {t.catalog.serviceNotice.notify}
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardContent className="flex flex-col gap-3 p-5">
           <h2 className="font-semibold">{d.stops}</h2>

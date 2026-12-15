@@ -57,6 +57,7 @@ export const NOTIFICATION_KINDS = [
   'driver_at_stop',
   'booking_moved',
   'service_suspended',
+  'service_resumed',
   'maintenance_due',
   'taxi_driver_released',
   'taxi_no_show',

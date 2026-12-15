@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { ReliabilityBadge } from '@/components/site/reliability-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
@@ -41,6 +42,9 @@ async function Company({ params }: { params: Promise<{ companyId: string }> }) {
         <p className="mt-1 text-muted-foreground">
           {[company.city, company.state].filter(Boolean).join(', ')}
         </p>
+        <div className="mt-2">
+          <ReliabilityBadge reliability={company.reliability} t={t.catalog.reliability} detailed />
+        </div>
       </header>
       <h2 className="font-semibold">{d.companyRoutes}</h2>
       <ul className="flex flex-col gap-3">

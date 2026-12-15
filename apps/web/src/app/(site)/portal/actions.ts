@@ -205,3 +205,26 @@ export async function deleteAccount(_: FormState, form: FormData): Promise<FormS
   await endSession();
   redirect('/login?deleted=1');
 }
+
+/** "Avísame cuando vuelva el servicio" (ADR-131). */
+export async function joinWaitlist(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest('/me/waitlist', { method: 'POST', body: { routeId: text(form, 'routeId') } });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Listo: te avisamos cuando vuelva el servicio.' };
+}
+
+export async function leaveWaitlist(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/me/waitlist/${encodeURIComponent(text(form, 'routeId'))}`, {
+      method: 'DELETE',
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Saliste de la lista.' };
+}

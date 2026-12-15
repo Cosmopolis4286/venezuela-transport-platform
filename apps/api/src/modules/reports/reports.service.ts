@@ -1,4 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import type { OrganizationReliability } from '@vtp/shared-types';
+import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import {
   CURRENCIES,
   MAX_REPORT_DAYS,
@@ -112,6 +114,24 @@ const percent = (part: number, whole: number) => (whole ? Math.round((part * 100
 @Injectable()
 export class ReportsService {
   constructor(private readonly database: DatabaseService) {}
+
+  /** The public reliability of the company and of each of its routes (ADR-128). */
+  async reliability(organizationId: string): Promise<OrganizationReliability> {
+    const { byOrganization, byRoute } = await reliabilityStats(this.database);
+    const own = await this.database.db
+      .select({ id: routes.id, name: routes.name })
+      .from(routes)
+      .where(eq(routes.organizationId, organizationId))
+      .orderBy(routes.name);
+    return {
+      overall: byOrganization.get(organizationId) ?? NO_HISTORY,
+      routes: own.map((r) => ({
+        routeId: r.id,
+        routeName: r.name,
+        reliability: byRoute.get(r.id) ?? NO_HISTORY,
+      })),
+    };
+  }
 
   /** Sales of one operator: paid bookings minus cancellations, by currency, route and day. */
   async sales(organizationId: string, range: ReportRange): Promise<SalesReport> {

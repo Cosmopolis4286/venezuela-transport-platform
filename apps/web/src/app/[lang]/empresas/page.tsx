@@ -3,6 +3,7 @@ import { Building2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { ReliabilityBadge } from '@/components/site/reliability-badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import { getCatalogCompanies } from '@/lib/server/site';
@@ -47,6 +48,7 @@ async function Companies() {
                 <p className="text-xs text-muted-foreground">
                   {company.routes} {c.companies.routes}
                 </p>
+                <ReliabilityBadge reliability={company.reliability} t={c.reliability} />
                 <Link
                   className="mt-auto pt-2 text-sm font-medium text-primary hover:underline"
                   href={`/${localeSegment(locale)}/empresas/${company.id}`}

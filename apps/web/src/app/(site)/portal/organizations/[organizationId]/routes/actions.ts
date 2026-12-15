@@ -190,7 +190,7 @@ export async function addSchedule(_: FormState, form: FormData): Promise<FormSta
         lastDepartureTime: text(form, 'headwayMinutes')
           ? text(form, 'lastDepartureTime') || null
           : null,
-        // "Sale cuando se llena" (ADR-131).
+        // "Sale cuando se llena" (ADR-132).
         minPassengers: Number(text(form, 'minPassengers')) || null,
       },
     });
