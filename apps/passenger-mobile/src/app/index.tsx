@@ -14,7 +14,7 @@ import {
   useAuth,
   useColors,
 } from '@vtp/mobile-core';
-import type { ReferralSummary, StopSummary, TaxiRide } from '@vtp/shared-types';
+import type { ReferralSummary, StopSummary, TaxiRide, WaitlistEntry } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -62,6 +62,7 @@ function AccountHeader() {
   const { t, shared } = useT();
   const rides = useApi<TaxiRide[]>(state.status === 'signedIn' ? '/me/taxi-rides' : null);
   const referrals = useApi<ReferralSummary>(state.status === 'signedIn' ? '/me/referrals' : null);
+  const waitlist = useApi<WaitlistEntry[]>(state.status === 'signedIn' ? '/me/waitlist' : null);
   if (state.status !== 'signedIn') return null;
   const open = rides.data?.find(isOpenRide);
   const name = state.user.firstName ?? state.user.email ?? '';
@@ -82,6 +83,13 @@ function AccountHeader() {
         title={t.home.myBookings}
         onPress={() => router.push('/bookings')}
       />
+      {waitlist.data && waitlist.data.length > 0 ? (
+        <Button
+          variant="link"
+          title={t.waitlist.button(waitlist.data.length)}
+          onPress={() => router.push('/waitlist')}
+        />
+      ) : null}
       {referrals.data?.enabled ? (
         <Button
           variant="link"
