@@ -449,6 +449,14 @@ export default function Home() {
           />
         </>
       ) : null}
+      {organizations.data?.some((m) => m.organization.status === 'active') ? (
+        <OptionCard
+          glyph="V"
+          title="Estado de las vías"
+          subtitle="Reporta incidencias y confirma si siguen ocurriendo"
+          onPress={() => router.push('/road-reports')}
+        />
+      ) : null}
       <OptionCard
         glyph="$"
         title="Mis cobros"
