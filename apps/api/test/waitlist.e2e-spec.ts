@@ -195,6 +195,16 @@ describe.runIf(expectDatabase)('Waitlist and reliability (e2e)', () => {
         .body as CatalogCompany[];
       expect(companies.find((c) => c.id === organization.id)?.reliability.level).toBeNull();
 
+      const own = (
+        await http().get(`${org}/reports/reliability`).set('Authorization', owner.auth).expect(200)
+      ).body as { overall: { trips: number }; routes: { routeId: string }[] };
+      expect(own.overall.trips).toBe(0);
+      expect(own.routes.map((r) => r.routeId)).toContain(route.id);
+      await http()
+        .get(`${org}/reports/reliability`)
+        .set('Authorization', passenger.auth)
+        .expect(404);
+
       const resumed = (await notice(null).expect(200)).body as { notified: number };
       expect(resumed.notified).toBe(1);
       await app.get(NotificationsService).settled();

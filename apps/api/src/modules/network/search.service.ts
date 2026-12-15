@@ -13,6 +13,7 @@ import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { trips } from '../bookings/bookings.schema.js';
 import { takenSeatCounts } from '../bookings/occupancy.js';
+import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import {
   addDays,
@@ -156,6 +157,7 @@ export class SearchService {
       this.database.db,
       rows.map((row) => row.operator.id),
     );
+    const { byOrganization: reliability } = await reliabilityStats(this.database);
     const departures: Departure[] = rows.flatMap((row) =>
       occurrencesOn(date, row.schedule, row.fromOffset, row.toOffset)
         .filter((trip) => !cancelled.has(`${row.schedule.id}:${trip.serviceDate}`))
@@ -165,7 +167,11 @@ export class SearchService {
           mode: row.mode,
           scope: row.scope,
           serviceDate: trip.serviceDate,
-          operator: { ...row.operator, rating: lines.get(row.operator.id) ?? null },
+          operator: {
+            ...row.operator,
+            rating: lines.get(row.operator.id) ?? null,
+            reliability: reliability.get(row.operator.id) ?? NO_HISTORY,
+          },
           route: row.route,
           from: stops.get(from)!,
           to: stops.get(to)!,

@@ -55,3 +55,9 @@ export function computeReliability(counts: {
     level: rate === null ? null : reliabilityLevel(rate),
   };
 }
+
+/** `GET /organizations/:id/reports/reliability`: what the public sees of this company, per route. */
+export interface OrganizationReliability {
+  overall: Reliability;
+  routes: { routeId: string; routeName: string; reliability: Reliability }[];
+}

@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { SearchForm } from '@/components/search/search-form';
 import { Alert } from '@/components/ui/alert';
+import { ReliabilityBadge } from '@/components/site/reliability-badge';
 import { Badge } from '@/components/ui/badge';
 import { getMessages } from '@/i18n/locale';
 import { searchDepartures } from '@/lib/server/network';
@@ -313,6 +314,10 @@ async function DepartureCard({ departure }: { departure: Departure }) {
               ★ {departure.operator.rating.average.toFixed(1)} ({departure.operator.rating.count})
             </Link>
           ) : null}
+          <ReliabilityBadge
+            reliability={departure.operator.reliability}
+            t={t.catalog.reliability}
+          />
         </div>
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1">
           <time

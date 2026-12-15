@@ -14,13 +14,27 @@ import { addDays } from '../network/departures.js';
  * `RELIABILITY_WINDOW_DAYS` days that had paying passengers (or were cancelled with bookings):
  * a departure ran when its driver marked it or a ticket was scanned.
  */
-export async function reliabilityStats(
+type Stats = { byOrganization: Map<string, Reliability>; byRoute: Map<string, Reliability> };
+
+const CACHE_MS = 60_000;
+let cached: { at: number; stats: Stats } | null = null;
+
+/**
+ * Same numbers as `computeReliabilityStats`, kept one minute in memory: the public catalog and
+ * every search ask for them and they only change when a day closes. Tests always recompute.
+ */
+export async function reliabilityStats(database: DatabaseService): Promise<Stats> {
+  if (process.env.NODE_ENV === 'test') return computeReliabilityStats(database);
+  if (cached && Date.now() - cached.at < CACHE_MS) return cached.stats;
+  const stats = await computeReliabilityStats(database);
+  cached = { at: Date.now(), stats };
+  return stats;
+}
+
+export async function computeReliabilityStats(
   database: DatabaseService,
   now = new Date(),
-): Promise<{
-  byOrganization: Map<string, Reliability>;
-  byRoute: Map<string, Reliability>;
-}> {
+): Promise<Stats> {
   const today = todayInVenezuela(now);
   const from = addDays(today, -RELIABILITY_WINDOW_DAYS);
   const hasConfirmed = sql`exists (select 1 from bookings b where b.trip_id = ${trips.id} and b.status = 'confirmed')`;
