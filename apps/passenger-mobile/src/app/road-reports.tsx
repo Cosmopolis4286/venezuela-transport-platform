@@ -15,7 +15,6 @@ import {
 } from '@vtp/mobile-core';
 import {
   ROAD_REPORT_CATEGORIES,
-  ROAD_REPORT_STATUS_LABELS,
   type RoadReport,
   type RoadReportCategory,
   type RoadReportConfirmationKind,
