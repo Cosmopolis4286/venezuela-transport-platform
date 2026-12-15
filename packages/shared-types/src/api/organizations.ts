@@ -199,6 +199,8 @@ export const PLATFORM_PERMISSIONS = [
   'payment-methods.manage',
   /** Edit the public landing page, its modules and the header menu (ADR-116). */
   'site.manage',
+  /** Verify, resolve or discard road reports (ADR-128). */
+  'roads.moderate',
 ] as const;
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
 
@@ -220,6 +222,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
     'bookings.search',
     'finance.manage',
     'metrics.view',
+    'roads.moderate',
   ],
   support: [
     'organizations.view',
@@ -229,6 +232,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
     'taxi.assist',
     'safety.manage',
     'reviews.moderate',
+    'roads.moderate',
     'accounts.block',
     'tickets.offline-review',
     'credentials.read',
