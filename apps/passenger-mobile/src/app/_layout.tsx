@@ -94,6 +94,7 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="account" options={{ title: t.nav.account }} />
         <Stack.Screen name="referrals" options={{ title: t.nav.referrals }} />
+        <Stack.Screen name="waitlist" options={{ title: t.nav.waitlist }} />
         <Stack.Screen name="passengers" options={{ title: t.nav.passengers }} />
         <Stack.Screen name="booking/[id]" options={{ title: t.nav.booking }} />
         <Stack.Screen name="bookings" options={{ title: t.nav.bookings }} />

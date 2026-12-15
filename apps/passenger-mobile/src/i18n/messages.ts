@@ -62,6 +62,7 @@ const es = {
     bookings: 'Mis viajes',
     savedTickets: 'Boletos guardados',
     referrals: 'Invita a un amigo',
+    waitlist: 'Mi lista de espera',
     taxiRequest: 'Pedir un taxi',
     taxiRide: 'Tu taxi',
     tripPacks: 'Paquetes de viajes',
@@ -410,6 +411,13 @@ const es = {
     holdLeft: (clock: string) => `Te quedan ${clock} para pagar.`,
     repeat: (from: string, to: string) => `Repetir este viaje (${from} → ${to})`,
   },
+  waitlist: {
+    button: (count: number) => `Mi lista de espera (${count})`,
+    empty:
+      'No esperas ninguna ruta. Cuando una salida no tenga servicio, pide que te avisemos desde los resultados.',
+    leave: 'Dejar de esperar',
+    left: 'Saliste de la lista.',
+  },
   referrals: {
     button: 'Invita a un amigo',
     title: 'Invita y viaja sin cargo',
@@ -642,6 +650,7 @@ const en: Messages = {
     bookings: 'My trips',
     savedTickets: 'Saved tickets',
     referrals: 'Invite a friend',
+    waitlist: 'My waitlist',
     taxiRequest: 'Request a taxi',
     taxiRide: 'Your taxi',
     tripPacks: 'Trip packs',
@@ -974,6 +983,13 @@ const en: Messages = {
     holdLeft: (clock) => `${clock} left to pay.`,
     repeat: (from, to) => `Book this trip again (${from} → ${to})`,
   },
+  waitlist: {
+    button: (count) => `My waitlist (${count})`,
+    empty:
+      'You are not waiting for any route. When a departure has no service, ask us to tell you from the results.',
+    leave: 'Stop waiting',
+    left: 'You left the list.',
+  },
   referrals: {
     button: 'Invite a friend',
     title: 'Invite and ride with no fee',
@@ -1203,6 +1219,7 @@ const ptBR: Messages = {
     bookings: 'Minhas viagens',
     savedTickets: 'Bilhetes salvos',
     referrals: 'Convide um amigo',
+    waitlist: 'Minha lista de espera',
     taxiRequest: 'Pedir um táxi',
     taxiRide: 'Seu táxi',
     tripPacks: 'Pacotes de viagens',
@@ -1539,6 +1556,13 @@ const ptBR: Messages = {
     a11y: (code) => `Reserva ${code}`,
     holdLeft: (clock) => `Faltam ${clock} para pagar.`,
     repeat: (from, to) => `Repetir esta viagem (${from} → ${to})`,
+  },
+  waitlist: {
+    button: (count) => `Minha lista de espera (${count})`,
+    empty:
+      'Você não espera nenhuma rota. Quando uma saída estiver sem serviço, peça para avisarmos pelos resultados.',
+    leave: 'Deixar de esperar',
+    left: 'Você saiu da lista.',
   },
   referrals: {
     button: 'Convide um amigo',
