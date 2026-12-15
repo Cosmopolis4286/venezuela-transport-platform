@@ -14,6 +14,7 @@ import {
   type CatalogDestination,
   type CatalogRoute,
   type CatalogTerminal,
+  type RoadReport,
   type SiteBrand,
   type SiteConfig,
 } from '@vtp/shared-types';
@@ -69,6 +70,7 @@ async function catalog<T>(path: string): Promise<T[]> {
 export const getCatalogRoutes = () => catalog<CatalogRoute>('/catalog/routes');
 export const getCatalogDestinations = () => catalog<CatalogDestination>('/catalog/destinations');
 export const getCatalogCompanies = () => catalog<CatalogCompany>('/catalog/companies');
+export const getRoadReports = () => catalog<RoadReport>('/road-reports');
 export const getCatalogTerminals = () => catalog<CatalogTerminal>('/catalog/terminals');
 
 async function cachedGet<T>(path: string): Promise<T | null> {
