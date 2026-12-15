@@ -200,6 +200,15 @@ export class SearchService {
           serviceFeeRate: feeRates.get(row.operator.id)!,
           headwayMinutes: row.schedule.headwayMinutes,
           lastDepartsAt: trip.lastDepartsAt,
+          fillToDepart: fillToDepartOf(
+            row.schedule.minPassengers,
+            scheduleCapacity(row.schedule) -
+              Math.max(
+                0,
+                scheduleCapacity(row.schedule) -
+                  (taken.get(`${row.schedule.id}:${trip.serviceDate}`) ?? 0),
+              ),
+          ),
         })),
     );
     // Same offset everywhere, so the ISO strings sort chronologically.
@@ -209,3 +218,12 @@ export class SearchService {
 
 const invalid = (message: string) =>
   new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
+
+/** What a "sale cuando se llena" departure still needs; null for fixed-time schedules. */
+export function fillToDepartOf(
+  minPassengers: number | null,
+  booked: number,
+): Departure['fillToDepart'] {
+  if (minPassengers === null) return null;
+  return { minPassengers, booked, missing: Math.max(0, minPassengers - booked) };
+}

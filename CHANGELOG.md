@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **«Sale cuando se llena»** (ADR-132): un horario puede salir solo con un mínimo de pasajeros pagados; la búsqueda (web y app) muestra cuántos faltan y cada pasajero recibe un aviso cuando se llena.
 - **Lista de espera e indicador de cumplimiento** (ADR-131): el pasajero pide "avísame cuando vuelva" en una ruta sin servicio y recibe la notificación al levantarse el aviso (`/portal/waitlist`); cada empresa y ruta muestra su cumplimiento de los últimos 30 días (Muy cumplidor / Cumple casi siempre / Falla seguido).
 - **Cumplimiento en la app del pasajero y en el portal de la empresa** (ADR-131): la app muestra la etiqueta de cumplimiento en los resultados y el botón "Avísame cuando vuelva" en las salidas sin servicio; el portal de la empresa (Reportes) muestra lo que ve el público, en total y por ruta (`GET /organizations/:id/reports/reliability`, permiso `reports.view`).
 - **Cumplimiento en la búsqueda** (ADR-131): cada salida de la búsqueda web muestra la etiqueta de cumplimiento de su línea (`operator.reliability`); el cálculo se guarda un minuto en memoria porque lo piden el catálogo y todas las búsquedas.

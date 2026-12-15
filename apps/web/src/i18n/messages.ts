@@ -366,6 +366,10 @@ const es = {
     aboveOfficial: 'Esta línea cobra más que la tarifa oficial.',
     serviceFee: (rate: string) => `+ ${rate} % de cargo por servicio`,
     frequency: (minutes: number) => `Cada ${minutes} min · boleto abierto, sin puesto fijo`,
+    fillToDepart: (missing: number, min: number) =>
+      missing === 0
+        ? 'Ya se llenó: sale'
+        : `Sale cuando se llena: faltan ${missing} de ${min} pasajeros`,
     dayOffset: (days: number) => ` (+${days} d)`,
     sameStop: 'Elige un destino distinto del origen.',
     dateRange: 'Elige una fecha entre hoy y los próximos 180 días.',
@@ -808,6 +812,10 @@ const en: Messages = {
     aboveOfficial: 'This line charges more than the official fare.',
     serviceFee: (rate) => `+ ${rate}% service fee`,
     frequency: (minutes) => `Every ${minutes} min · open ticket, no fixed seat`,
+    fillToDepart: (missing, min) =>
+      missing === 0
+        ? 'Full enough: it leaves'
+        : `Leaves when full: ${missing} of ${min} passengers still needed`,
     dayOffset: (days) => ` (+${days} d)`,
     sameStop: 'Choose a destination different from the origin.',
     dateRange: 'Choose a date between today and the next 180 days.',
@@ -1245,6 +1253,8 @@ const ptBR: Messages = {
     aboveOfficial: 'Esta linha cobra mais que a tarifa oficial.',
     serviceFee: (rate) => `+ ${rate}% de taxa de serviço`,
     frequency: (minutes) => `A cada ${minutes} min · bilhete aberto, sem assento fixo`,
+    fillToDepart: (missing, min) =>
+      missing === 0 ? 'Já lotou: sai' : `Sai quando lotar: faltam ${missing} de ${min} passageiros`,
     dayOffset: (days) => ` (+${days} d)`,
     sameStop: 'Escolha um destino diferente da origem.',
     dateRange: 'Escolha uma data entre hoje e os próximos 180 dias.',

@@ -2464,6 +2464,14 @@ un navegador real.
 
 **Consecuencias.** Sin cambios en la API ni en la base de datos. El texto libre de cada aviso lo escribe un usuario y no se traduce. Quedan las apps (reportar y confirmar con ubicación y foto) y los avisos a pasajeros con viaje en la ruta afectada. Verificado con `pnpm check` y `pnpm build`; la página se vio en escritorio (español) y teléfono (inglés) contra una API simulada.
 
+## ADR-130 — Aviso a los pasajeros cuando se verifica un reporte de su ruta
+
+**Contexto.** ADR-128 muestra los reportes de la vía, pero quien ya tiene un viaje reservado no se entera si no abre la página.
+
+**Decisión.** Un reporte puede llevar la ruta afectada (`routeId`; el portal ofrece la lista de rutas del catálogo). Cuando el personal **verifica** uno que tiene ruta, `RoadReportsService` envía un aviso (`road_report_verified`, push a la app de pasajeros, en su idioma) a cada persona con una reserva **confirmada** en una salida de esa ruta que aún no salió, está programada y sale en las próximas 48 horas: una sola vez por persona. El aviso nombra el problema, el lugar y la ruta, y abre su reserva. Un reporte sin verificar, o sin ruta, no avisa a nadie, y ningún aviso cambia ni cancela reservas o salidas. Se manda después de la decisión y fuera de cualquier transacción (ADR-026): si falla, la verificación ya quedó hecha.
+
+**Consecuencias.** Una migración (`0096`, valor nuevo del enum `notification_kind`). La prueba automática cubre los textos en los tres idiomas; el envío en sí (quién recibe el aviso) no tiene prueba e2e porque exige armar reserva, pago y salida, y no se verificó aquí sin Docker. Quedan las apps (reportar y confirmar con ubicación y foto) y que quien reporta pueda elegir la ruta desde ellas.
+
 ## ADR-131 — Lista de espera e indicador de cumplimiento por línea
 
 **Estado:** aceptada.
@@ -2474,10 +2482,12 @@ un navegador real.
 
 **Consecuencias.** Depende de que los choferes marquen salida y aborden (ADR-033/049): sin datos la etiqueta no sale en vez de salir en rojo. La tasa se calcula al vuelo con una consulta agrupada; si pesa, se guarda. La búsqueda, la app del pasajero y el portal de la empresa (Reportes) también lo muestran; falta la app del chofer.
 
-## ADR-130 — Aviso a los pasajeros cuando se verifica un reporte de su ruta
+## ADR-132 — «Sale cuando se llena»
 
-**Contexto.** ADR-128 muestra los reportes de la vía, pero quien ya tiene un viaje reservado no se entera si no abre la página.
+**Estado:** aceptada.
 
-**Decisión.** Un reporte puede llevar la ruta afectada (`routeId`; el portal ofrece la lista de rutas del catálogo). Cuando el personal **verifica** uno que tiene ruta, `RoadReportsService` envía un aviso (`road_report_verified`, push a la app de pasajeros, en su idioma) a cada persona con una reserva **confirmada** en una salida de esa ruta que aún no salió, está programada y sale en las próximas 48 horas: una sola vez por persona. El aviso nombra el problema, el lugar y la ruta, y abre su reserva. Un reporte sin verificar, o sin ruta, no avisa a nadie, y ningún aviso cambia ni cancela reservas o salidas. Se manda después de la decisión y fuera de cualquier transacción (ADR-026): si falla, la verificación ya quedó hecha.
+**Contexto.** En las rutas rurales y suburbanas los carritos salen al llenarse, no a una hora fija (auditoría del Delta). Hoy el pasajero compra un puesto sin saber si el carro saldrá y la empresa no tiene cómo decirle que ya se llenó.
 
-**Consecuencias.** Una migración (`0096`, valor nuevo del enum `notification_kind`). La prueba automática cubre los textos en los tres idiomas; el envío en sí (quién recibe el aviso) no tiene prueba e2e porque exige armar reserva, pago y salida, y no se verificó aquí sin Docker. Quedan las apps (reportar y confirmar con ubicación y foto) y que quien reporta pueda elegir la ruta desde ellas.
+**Decisión.** Un horario puede llevar `min_passengers` (2 hasta los puestos, no con frecuencia). La hora del horario es la más temprana; la salida solo sale con ese mínimo de pasajeros con pago confirmado. La búsqueda devuelve `fillToDepart` (`minPassengers`, `booked`, `missing`) y la web y la app muestran «faltan N de M». Un barrido cada 5 minutos (`TripRemindersService.sweepFilled`) marca `trips.filled_notified_at` con un solo UPDATE … RETURNING y envía a cada pasajero confirmado la notificación `trip_filled`, una sola vez aunque haya varias instancias de la API. El portal de la empresa fija el mínimo al crear el horario.
+
+**Consecuencias.** No cancela ni mueve salidas que no se llenan: la empresa decide con su despacho (cancelar con motivo, ADR-055). La cuenta para mostrar usa puestos retenidos y pagados; la del aviso, solo pagados. Falta editar el mínimo desde el portal (solo al crear) y que el chofer vea cuántos faltan.

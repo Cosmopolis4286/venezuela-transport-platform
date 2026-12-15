@@ -8,7 +8,7 @@ import { longDate, toNetworkIso, TRIP_PACK_EXPIRY_NOTICE_DAYS } from '@vtp/share
 import { and, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { bookings, trips } from '../bookings/bookings.schema.js';
+import { bookingPassengers, bookings, trips } from '../bookings/bookings.schema.js';
 import { routes, routeSchedules, stops } from '../network/network.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { departureText } from './format.js';
@@ -38,6 +38,9 @@ export class TripRemindersService implements OnApplicationBootstrap, OnApplicati
     this.timer = setInterval(() => {
       this.sweep().catch((error: unknown) =>
         this.logger.error(`Trip reminder sweep failed: ${(error as Error).message}`),
+      );
+      this.sweepFilled().catch((error: unknown) =>
+        this.logger.error(`Filled departure sweep failed: ${(error as Error).message}`),
       );
       this.sweepPacks().catch((error: unknown) =>
         this.logger.error(`Trip pack reminder sweep failed: ${(error as Error).message}`),
@@ -96,6 +99,47 @@ export class TripRemindersService implements OnApplicationBootstrap, OnApplicati
       });
     }
     return due.length;
+  }
+
+  /**
+   * "Sale cuando se llena" (ADR-132): tells the passengers once when a departure reaches the
+   * minimum of paid passengers; returns how many departures just filled. Marked with one UPDATE …
+   * RETURNING, so several API instances tell them once.
+   */
+  async sweepFilled(now = new Date()): Promise<number> {
+    const filled = await this.database.db
+      .update(trips)
+      .set({ filledNotifiedAt: now })
+      .where(
+        and(
+          eq(trips.status, 'scheduled'),
+          isNull(trips.filledNotifiedAt),
+          gt(trips.departsAt, now),
+          sql`exists (select 1 from ${routeSchedules} s where s.id = ${trips.scheduleId} and s.min_passengers is not null and s.min_passengers <= (select count(*) from ${bookingPassengers} p join ${bookings} b on b.id = p.booking_id where p.trip_id = ${trips.id} and p.active and b.status = 'confirmed'))`,
+        ),
+      )
+      .returning({ id: trips.id, routeId: trips.routeId, departsAt: trips.departsAt });
+    for (const trip of filled) {
+      const [route] = await this.database.db
+        .select({ name: routes.name })
+        .from(routes)
+        .where(eq(routes.id, trip.routeId));
+      const riders = await this.database.db
+        .selectDistinct({ userId: bookings.userId, id: bookings.id })
+        .from(bookings)
+        .where(and(eq(bookings.tripId, trip.id), eq(bookings.status, 'confirmed')));
+      for (const rider of riders) {
+        this.notifications.send({
+          kind: 'trip_filled',
+          userIds: [rider.userId],
+          app: 'passenger',
+          reference: { key: 'bookingId', id: rider.id },
+          text: (m, locale) =>
+            m.tripFilled(route?.name ?? '', departureText(trip.departsAt, locale)),
+        });
+      }
+    }
+    return filled.length;
   }
 
   /**

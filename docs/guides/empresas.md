@@ -193,3 +193,7 @@ de la línea pide el vínculo al terminal y el terminal lo acepta (sección **Te
 ## Encomiendas
 
 Si tu línea también lleva paquetes, entra a **Encomiendas** en el menú (lo ven el dueño, el administrador, el despachador, el taquillero y el conductor). Elige el tramo, escribe remitente y destinatario con sus teléfonos, qué lleva, el tamaño y el monto que cobras en efectivo, y di si paga el remitente o el destinatario. Al registrarla sale un **código de seguimiento**: dáselo al remitente, que lo escribe en `/es/encomiendas` para ver dónde va su paquete (sin cuenta y sin ver datos personales). Marca **Cargada** cuando sale, **Llegó al destino** cuando llega y **Entregar** cuando el destinatario te dice su **PIN de 4 dígitos**. Si no se puede llevar, **Cancelar** con el motivo. Por ahora VTP no cobra comisión por las encomiendas.
+
+## Salidas que salen cuando se llenan
+
+Al agregar un horario puedes poner **Sale cuando se llena** con el mínimo de pasajeros (2 hasta los puestos). La hora es la más temprana; el pasajero ve «faltan N de M» y, cuando se completan los pagos, recibe el aviso de que sale. Si no se llena, cancela la salida con motivo desde el despacho. No se combina con frecuencia.

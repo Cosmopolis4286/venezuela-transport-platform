@@ -24,6 +24,8 @@ export interface NotificationMessages {
   bookingCancelled: (bookingCode: string, refund: string | null) => NotificationText;
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
+  /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
+  tripFilled: (route: string, departs: string) => NotificationText;
   /** A driver's maintenance item is due `when` (a date or a kilometre reading) or already is (ADR-075). */
   maintenanceDue: (name: string, overdue: boolean, when: string) => NotificationText;
   /** The driver gave the ride back: it is open again for another one. */
@@ -246,6 +248,10 @@ const es: NotificationMessages = {
   driverAtStop: (stop, minutes, plate) => ({
     title: 'Tu carro llegó',
     body: `Te espera en ${stop}${plate ? ` (placa ${plate})` : ''} por ${minutes} minutos. Ten listo tu QR o tu PIN.`,
+  }),
+  tripFilled: (route, departs) => ({
+    title: 'Ya se llenó tu salida',
+    body: `${route}: ya hay pasajeros suficientes, sale ${departs}. Llega con tiempo.`,
   }),
   tripReminder: (route, departs, from) => ({
     title: 'Tu viaje es hoy',
@@ -537,6 +543,10 @@ const en: NotificationMessages = {
     title: 'Your ride is here',
     body: `It is waiting at ${stop}${plate ? ` (plate ${plate})` : ''} for ${minutes} minutes. Have your QR or PIN ready.`,
   }),
+  tripFilled: (route, departs) => ({
+    title: 'Your departure is full enough',
+    body: `${route}: enough passengers have paid, it leaves ${departs}. Arrive early.`,
+  }),
   tripReminder: (route, departs, from) => ({
     title: 'Your trip is today',
     body: `${route}: you leave ${departs} from ${from}. Arrive early and have your QR code ready.`,
@@ -824,6 +834,10 @@ const ptBR: NotificationMessages = {
   driverAtStop: (stop, minutes, plate) => ({
     title: 'Seu carro chegou',
     body: `Ele espera em ${stop}${plate ? ` (placa ${plate})` : ''} por ${minutes} minutos. Tenha seu QR ou PIN em mãos.`,
+  }),
+  tripFilled: (route, departs) => ({
+    title: 'Sua saída está confirmada',
+    body: `${route}: já há passageiros suficientes, sai ${departs}. Chegue com antecedência.`,
   }),
   tripReminder: (route, departs, from) => ({
     title: 'Sua viagem é hoje',

@@ -311,6 +311,18 @@ export class ScheduleDto implements ScheduleInput {
   @Matches(TIME_OF_DAY, { message: 'lastDepartureTime must be HH:MM' })
   lastDepartureTime?: string | null;
 
+  @ApiPropertyOptional({
+    example: 4,
+    nullable: true,
+    description:
+      '"Sale cuando se llena": leaves once this many passengers paid (2 up to the seats)',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(2)
+  @Max(100)
+  minPassengers?: number | null;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

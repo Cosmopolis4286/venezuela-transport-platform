@@ -237,6 +237,14 @@ function DepartureCard({ departure }: { departure: Departure }) {
         <Badge label={shared.transportMode[departure.mode]} />
         <Badge label={shared.serviceClass[departure.serviceClass]} />
       </Row>
+      {departure.fillToDepart ? (
+        <Banner tone="info">
+          {t.results.fillToDepart(
+            departure.fillToDepart.missing,
+            departure.fillToDepart.minPassengers,
+          )}
+        </Banner>
+      ) : null}
       {departure.operator.reliability.level ? (
         <Row>
           <Badge
