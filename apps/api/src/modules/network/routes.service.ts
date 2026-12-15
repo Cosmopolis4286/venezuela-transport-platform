@@ -363,6 +363,11 @@ export class RoutesService {
         serviceClass: input.serviceClass,
         ...seating,
         ...frequency,
+        minPassengers: minPassengersOf(
+          input.minPassengers ?? null,
+          seating.seats,
+          frequency.headwayMinutes,
+        ),
         active: input.active ?? true,
       })
       .returning();
@@ -407,6 +412,11 @@ export class RoutesService {
         ...(input.serviceClass ? { serviceClass: input.serviceClass } : {}),
         ...seating,
         ...frequency,
+        minPassengers: minPassengersOf(
+          input.minPassengers === undefined ? current.minPassengers : input.minPassengers,
+          seating.seats,
+          frequency.headwayMinutes,
+        ),
         ...(input.active === undefined ? {} : { active: input.active }),
       })
       .where(eq(routeSchedules.id, current.id));
@@ -652,7 +662,22 @@ export function toSchedule(row: RouteScheduleRow): Schedule {
     seatLayoutId: row.seatLayoutId,
     headwayMinutes: row.headwayMinutes,
     lastDepartureTime: row.lastDepartureTime?.slice(0, 5) ?? null,
+    minPassengers: row.minPassengers,
     active: row.active,
     publishedByDriver: row.publishedByUserId !== null,
   };
+}
+
+/** "Sale cuando se llena": between 2 and the seats, and never on a frequency schedule. */
+function minPassengersOf(
+  minPassengers: number | null,
+  seats: number,
+  headwayMinutes: number | null,
+): number | null {
+  if (minPassengers === null) return null;
+  if (headwayMinutes !== null) throw invalid('minPassengers does not apply to frequency schedules');
+  if (!Number.isInteger(minPassengers) || minPassengers < 2 || minPassengers > seats) {
+    throw invalid('minPassengers must be between 2 and the seats of the vehicle');
+  }
+  return minPassengers;
 }

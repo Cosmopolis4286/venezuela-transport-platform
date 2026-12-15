@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **«Sale cuando se llena»** (ADR-131): un horario puede salir solo con un mínimo de pasajeros pagados; la búsqueda (web y app) muestra cuántos faltan y cada pasajero recibe un aviso cuando se llena.
 - **Estado de las vías** (ADR-128): cualquier persona con sesión reporta una carretera dañada, un puente cerrado, falta de combustible o salidas suspendidas; otros confirman o dicen que ya pasó, y el personal lo verifica, resuelve o descarta en `/admin/road-reports`. Un reporte sin verificar se muestra marcado y nunca suspende una ruta; vence solo a las 48 horas. Hasta 5 reportes por persona al día. Operadores: `/portal/road-reports`. Faltan las apps, la página pública y los avisos a pasajeros.
 - **Aviso a pasajeros por reportes de su ruta** (ADR-130): al verificar un reporte que tiene ruta, quienes tienen una reserva confirmada en una salida de esa ruta en las próximas 48 horas reciben un aviso en la app (en su idioma). Los reportes sin verificar no avisan a nadie y nada cambia en las reservas.
 - **Página pública del estado de las vías** (ADR-129): `/es/estado-vias` (también en inglés y portugués) muestra los avisos activos, los verificados primero y los demás marcados «sin verificar», con enlace en el pie de página.

@@ -352,6 +352,14 @@ async function DepartureCard({ departure }: { departure: Departure }) {
               : `${formatDuration(departure.durationMinutes)} · ${t.results.route(departure.route.name)}`}
           </p>
         </div>
+        {departure.fillToDepart ? (
+          <p className="text-sm font-medium text-primary">
+            {t.results.fillToDepart(
+              departure.fillToDepart.missing,
+              departure.fillToDepart.minPassengers,
+            )}
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <CalendarDays className="h-4 w-4" />

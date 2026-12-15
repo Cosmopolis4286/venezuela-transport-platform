@@ -172,6 +172,8 @@ export interface Schedule {
    */
   headwayMinutes: number | null;
   lastDepartureTime: string | null;
+  /** "Sale cuando se llena" (ADR-131): leaves once this many passengers have paid; null: fixed time. */
+  minPassengers: number | null;
   active: boolean;
   /** Published by a driver with "Voy saliendo" (ADR-056): one departure, that day only. */
   publishedByDriver: boolean;
@@ -190,6 +192,8 @@ export interface ScheduleInput {
   /** Both or neither; frequency schedules have no seat layout. */
   headwayMinutes?: number | null;
   lastDepartureTime?: string | null;
+  /** 2 up to the seats; not for frequency schedules. */
+  minPassengers?: number | null;
   active?: boolean;
 }
 
@@ -379,6 +383,11 @@ export interface Departure {
    */
   headwayMinutes: number | null;
   lastDepartsAt: string | null;
+  /**
+   * "Sale cuando se llena" (ADR-131): the departure time is the earliest; it only leaves with
+   * `minPassengers` passengers. `missing` is how many are still needed (0: it leaves).
+   */
+  fillToDepart: { minPassengers: number; booked: number; missing: number } | null;
 }
 
 /**

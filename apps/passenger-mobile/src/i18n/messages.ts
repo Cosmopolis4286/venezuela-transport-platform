@@ -150,6 +150,10 @@ const es = {
     chooseSeats: 'Elegir puestos',
     frequency: (minutes: number, first: string, last: string) =>
       `Cada ${minutes} min, de ${first} a ${last} · boleto abierto`,
+    fillToDepart: (missing: number, min: number) =>
+      missing === 0
+        ? 'Ya se llenó: sale'
+        : `Sale cuando se llena: faltan ${missing} de ${min} pasajeros`,
     buyTickets: 'Comprar boletos',
     modes: 'Tipo de vehículo',
     allModes: 'Todos',
@@ -721,6 +725,10 @@ const en: Messages = {
     aboveOfficial: 'This line charges more than the official fare.',
     chooseSeats: 'Choose seats',
     frequency: (minutes, first, last) => `Every ${minutes} min, ${first} to ${last} · open ticket`,
+    fillToDepart: (missing, min) =>
+      missing === 0
+        ? 'Full enough: it leaves'
+        : `Leaves when full: ${missing} of ${min} passengers still needed`,
     buyTickets: 'Buy tickets',
     modes: 'Kind of vehicle',
     allModes: 'All',
@@ -1276,6 +1284,8 @@ const ptBR: Messages = {
     chooseSeats: 'Escolher assentos',
     frequency: (minutes, first, last) =>
       `A cada ${minutes} min, das ${first} às ${last} · bilhete aberto`,
+    fillToDepart: (missing, min) =>
+      missing === 0 ? 'Já lotou: sai' : `Sai quando lotar: faltam ${missing} de ${min} passageiros`,
     buyTickets: 'Comprar bilhetes',
     modes: 'Tipo de veículo',
     allModes: 'Todos',

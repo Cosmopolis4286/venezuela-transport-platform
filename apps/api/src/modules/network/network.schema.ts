@@ -201,6 +201,8 @@ export const routeSchedules = pgTable(
     /** Frequency service: a unit every N minutes until `lastDepartureTime` (open tickets). */
     headwayMinutes: smallint(),
     lastDepartureTime: time(),
+    /** "Sale cuando se llena" (ADR-131): leaves once this many passengers have paid; null: fixed time. */
+    minPassengers: smallint(),
     active: boolean().notNull().default(true),
     /** A one-day departure a driver published with "Voy saliendo" (ADR-056). */
     publishedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
@@ -208,6 +210,10 @@ export const routeSchedules = pgTable(
   },
   (t) => [
     index('route_schedules_route_idx').on(t.routeId),
+    check(
+      'route_schedules_min_passengers_check',
+      sql`${t.minPassengers} is null or (${t.minPassengers} between 2 and ${t.seats} and ${t.headwayMinutes} is null)`,
+    ),
     check('route_schedules_seats_check', sql`${t.seats} between 1 and 100`),
     check(
       'route_schedules_validity_check',

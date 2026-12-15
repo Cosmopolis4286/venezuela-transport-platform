@@ -521,6 +521,9 @@ function Schedules({
                         : `${schedule.departureTime} → ${arrivalTime(schedule.departureTime)}`}
                     </p>
                     {schedule.headwayMinutes ? <Badge>Boleto abierto</Badge> : null}
+                    {schedule.minPassengers ? (
+                      <Badge variant="teal">Sale con {schedule.minPassengers} pasajeros</Badge>
+                    ) : null}
                     {schedule.publishedByDriver ? (
                       <Badge variant="outline">Publicada por el conductor</Badge>
                     ) : null}
@@ -662,6 +665,13 @@ function AddSchedule({
               </Field>
               <Field label="Última salida" htmlFor="lastDepartureTime" hint="Solo con frecuencia.">
                 <Input id="lastDepartureTime" name="lastDepartureTime" type="time" />
+              </Field>
+              <Field
+                label="Sale cuando se llena (opcional)"
+                htmlFor="minPassengers"
+                hint="Pasajeros mínimos con pago confirmado para que salga (2 hasta los puestos). La hora es la más temprana; les avisamos cuando se llena. No va con frecuencia."
+              >
+                <Input id="minPassengers" name="minPassengers" type="number" min={2} max={100} />
               </Field>
             </>
           )}
