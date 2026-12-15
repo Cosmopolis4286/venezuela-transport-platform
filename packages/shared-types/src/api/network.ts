@@ -348,7 +348,7 @@ export interface Departure {
   operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'> & {
     /** The line's stars from its passengers (ADR-073); null with too few reviews. */
     rating: Rating | null;
-    /** How often the line's departures ran in the last 30 days (ADR-128). */
+    /** How often the line's departures ran in the last 30 days (ADR-129). */
     reliability: Reliability;
   };
   route: { id: string; name: string };
