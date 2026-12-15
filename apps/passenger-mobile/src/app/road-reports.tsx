@@ -28,7 +28,9 @@ export default function RoadReportsScreen() {
   const { api, state } = useAuth();
   const { t } = useT();
   const signedIn = state.status === 'signedIn';
-  const reports = useApi<RoadReport[]>(signedIn ? '/me/road-reports' : '/road-reports');
+  const reports = useApi<RoadReport[]>(signedIn ? '/me/road-reports' : '/road-reports', {
+    auth: signedIn,
+  });
   const [category, setCategory] = useState<RoadReportCategory>('bad_road');
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
