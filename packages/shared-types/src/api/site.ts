@@ -1,4 +1,6 @@
 import type { Locale } from '../i18n/locales.js';
+import type { ServiceNotice } from './network.js';
+import type { Reliability } from './reliability.js';
 
 /** Header entries of the public website; their addresses are fixed, the admin edits label, order and visibility (ADR-116). */
 export const SITE_MENU_KEYS = [
@@ -271,6 +273,8 @@ export interface CatalogRoute {
   destinationId: string;
   destinationCity: string;
   stops: number;
+  /** The line says it is not running now (ADR-058); null when it runs. */
+  serviceNotice: ServiceNotice | null;
 }
 
 export interface CatalogDestination {
@@ -292,6 +296,8 @@ export interface CatalogCompany {
   city: string | null;
   state: string | null;
   routes: number;
+  /** Departures that ran in the last 30 days (ADR-128). */
+  reliability: Reliability;
 }
 
 export interface CatalogTerminal {
@@ -310,6 +316,7 @@ export interface CatalogRouteDetail extends CatalogRoute {
   schedules: { time: string; days: number[]; serviceClass: string }[];
   /** End to end fare, when the route has one. */
   fare: { amount: string; currency: string } | null;
+  reliability: Reliability;
 }
 
 export interface CatalogCompanyDetail extends CatalogCompany {

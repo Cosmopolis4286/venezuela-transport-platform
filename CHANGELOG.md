@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Lista de espera e indicador de cumplimiento** (ADR-128): el pasajero pide "avísame cuando vuelva" en una ruta sin servicio y recibe la notificación al levantarse el aviso (`/portal/waitlist`); cada empresa y ruta muestra su cumplimiento de los últimos 30 días (Muy cumplidor / Cumple casi siempre / Falla seguido).
 - **Pie de una línea en los paneles** (ADR-127): la administración, el portal y el acceso ya no llevan el pie grande de la web pública debajo; y el encabezado público ya no se sale del ancho a 1280 px.
 
 - **Encomiendas** (ADR-126): las empresas reciben paquetes y cargas en sus rutas desde el portal («Encomiendas»): remitente, destinatario, tamaño y monto en efectivo; cada una tiene un código de seguimiento (público en `/es/encomiendas`, sin cuenta ni datos personales) y un PIN que el destinatario dice al recibir. Estados: recibida, en camino, llegó, entregada o cancelada. Permiso nuevo `parcels.handle` (dueño, administrador, despachador, taquillero y conductor). Primer paso: sin comisión ni liquidación todavía.

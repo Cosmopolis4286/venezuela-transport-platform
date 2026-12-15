@@ -31,6 +31,8 @@ export interface NotificationMessages {
   taxiNoShow: (fee: string | null) => NotificationText;
   /** The line says the route is not running (fuel, road, rain), ADR-058. */
   serviceSuspended: (route: string, reason: string) => NotificationText;
+  /** A route the passenger was waiting for runs again (waitlist, ADR-128). */
+  serviceResumed: (route: string) => NotificationText;
   /** The company moved the booking to another departure, e.g. a backup car (ADR-055). */
   bookingMoved: (
     code: string,
@@ -225,6 +227,10 @@ const es: NotificationMessages = {
   serviceSuspended: (route, reason) => ({
     title: 'Sin servicio por ahora',
     body: `${route}: ${reason}. Revisa tu reserva antes de ir a la parada.`,
+  }),
+  serviceResumed: (route) => ({
+    title: 'Volvió el servicio',
+    body: `${route} ya está operando otra vez. Busca tu salida y reserva.`,
   }),
   bookingMoved: (code, route, departs, plate) => ({
     title: 'Cambio de carro',
@@ -493,6 +499,10 @@ const en: NotificationMessages = {
     title: 'No service for now',
     body: `${route}: ${reason}. Check your booking before going to the stop.`,
   }),
+  serviceResumed: (route) => ({
+    title: 'Service is back',
+    body: `${route} is running again. Find your departure and book.`,
+  }),
   bookingMoved: (code, route, departs, plate) => ({
     title: 'Change of car',
     body: `Your booking ${code} (${route}) moved to the ${departs} departure${plate ? `, plate ${plate}` : ''}. Your ticket is still valid; nothing more to pay.`,
@@ -757,6 +767,10 @@ const ptBR: NotificationMessages = {
   serviceSuspended: (route, reason) => ({
     title: 'Sem serviço por enquanto',
     body: `${route}: ${reason}. Confira sua reserva antes de ir à parada.`,
+  }),
+  serviceResumed: (route) => ({
+    title: 'O serviço voltou',
+    body: `${route} está funcionando de novo. Procure sua saída e reserve.`,
   }),
   bookingMoved: (code, route, departs, plate) => ({
     title: 'Troca de carro',
