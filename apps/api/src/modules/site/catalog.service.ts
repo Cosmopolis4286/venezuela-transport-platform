@@ -28,6 +28,8 @@ import {
   stops,
 } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { serviceNoticeOf } from '../network/routes.service.js';
+import { NO_HISTORY, reliabilityStats } from './reliability.js';
 import { destinationProfiles } from './site.schema.js';
 
 /** Public lists behind the website's Rutas, Destinos, Empresas and Terminales pages (ADR-116). */
@@ -58,6 +60,8 @@ export class CatalogService {
         destinationId: destination.id,
         destinationCity: destination.city,
         stops: sql<number>`(select count(*)::int from ${routeStops} where ${routeStops.routeId} = ${routes.id})`,
+        serviceNoticeReason: routes.serviceNoticeReason,
+        serviceNoticeAt: routes.serviceNoticeAt,
       })
       .from(routes)
       .innerJoin(organizations, eq(organizations.id, routes.organizationId))
@@ -76,7 +80,10 @@ export class CatalogService {
       )
       .orderBy(asc(origin.city), asc(destination.city), asc(routes.name))
       .limit(500);
-    return rows;
+    return rows.map(({ serviceNoticeReason, serviceNoticeAt, ...route }) => ({
+      ...route,
+      serviceNotice: serviceNoticeOf({ serviceNoticeReason, serviceNoticeAt }),
+    }));
   }
 
   /** Cities with an active terminal, and how many routes arrive there. */
@@ -115,7 +122,7 @@ export class CatalogService {
   /** Active bus companies with at least one active route. */
   async companies(): Promise<CatalogCompany[]> {
     const db = this.database.db;
-    return db
+    const rows = await db
       .select({
         id: organizations.id,
         name: sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`,
@@ -136,6 +143,8 @@ export class CatalogService {
       .where(and(eq(organizations.status, 'active'), eq(organizations.type, 'bus_company')))
       .groupBy(organizations.id)
       .orderBy(asc(sql`coalesce(${organizations.tradeName}, ${organizations.legalName})`));
+    const { byOrganization } = await reliabilityStats(this.database);
+    return rows.map((row) => ({ ...row, reliability: byOrganization.get(row.id) ?? NO_HISTORY }));
   }
 
   /** Active terminals, with how many active routes stop at each. */
@@ -203,7 +212,14 @@ export class CatalogService {
           eq(routeFares.toStopId, route.destinationId),
         ),
       );
-    return { ...route, stopList: stopRows, schedules, fare: fare ?? null };
+    const { byRoute } = await reliabilityStats(this.database);
+    return {
+      ...route,
+      stopList: stopRows,
+      schedules,
+      fare: fare ?? null,
+      reliability: byRoute.get(route.id) ?? NO_HISTORY,
+    };
   }
 
   async companyDetail(organizationId: string): Promise<CatalogCompanyDetail> {

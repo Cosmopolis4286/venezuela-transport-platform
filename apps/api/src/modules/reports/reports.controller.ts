@@ -1,6 +1,11 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { OccupancyReport, PlatformMetrics, SalesReport } from '@vtp/shared-types';
+import type {
+  OccupancyReport,
+  OrganizationReliability,
+  PlatformMetrics,
+  SalesReport,
+} from '@vtp/shared-types';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import {
   CurrentOrganization,
@@ -24,6 +29,12 @@ export class OrganizationReportsController {
     @Query() query: ReportRangeQueryDto,
   ): Promise<SalesReport> {
     return this.reports.sales(access.organization.id, reportRange(query.from, query.to));
+  }
+
+  @Get('reliability')
+  @RequireOrganizationAccess('reports.view')
+  reliability(@CurrentOrganization() access: OrganizationAccess): Promise<OrganizationReliability> {
+    return this.reports.reliability(access.organization.id);
   }
 
   @Get('occupancy')

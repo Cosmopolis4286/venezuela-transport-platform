@@ -2394,22 +2394,6 @@ un navegador real.
 
 **Consecuencias.** Sin cambios en la API ni en la base de datos. La campana cuenta lo mismo que el resumen, sin reembolsos ni incidencias (otra etapa). Verificado con capturas de la administración (escritorio y teléfono) contra una API simulada; el portal de organización y el portal general comparten el componente pero no se vieron en pantalla.
 
-## ADR-127 — Pie de una línea en los paneles y encabezado público sin desborde
-
-**Contexto.** La raíz de `(site)` dibujaba el pie grande de la web pública debajo de la administración, del portal y de la pantalla de acceso, donde estorba (en el teléfono quedaba un bloque largo bajo cada tabla). Además el encabezado público se salía del ancho a 1280 px.
-
-**Decisión.** El pie grande queda solo en `[lang]` (web pública), con el diseño y los textos editables de ADR-125; esta etapa no lo toca. La administración, el portal y el acceso usan `PanelFooter`, una línea con la marca, términos, privacidad y el sitio público. El encabezado público oculta el enlace «Portal de operadores» y los íconos del menú por debajo de 1536 px (queda «Soy transportista», que lleva al mismo lugar) y no parte las etiquetas en dos líneas.
-
-**Consecuencias.** Solo cambia la presentación; sin cambios de API ni de datos. Un primer rediseño del pie público de esta etapa se descartó a favor del de ADR-125. Verificado con `pnpm check` y `pnpm build`; el pie de una línea se vio en el acceso con una API simulada, no en la administración ni en el portal.
-
-## ADR-126 — El resumen de administración es una bandeja de trabajo; el portal del transportista abre con accesos rápidos
-
-**Contexto.** El resumen (`/admin`) era una lista larga de colas, cada una con su tarjeta aunque estuviera vacía, y sin forma de saltar a una. El portal de un transportista abría con cifras y las acciones de cada día quedaban escondidas en el menú.
-
-**Decisión.** `/admin` pasa a llamarse «Por decidir»: arriba, cuántos asuntos esperan y una tarjeta por cola (solicitudes KYC, renovaciones, fotos, organizaciones y, con `finance.manage`, reembolsos), ordenadas de más a menos pendientes; cada tarjeta lleva a su cola (ancla en la misma página, o a `/admin/refunds`). Las colas vacías ya no dibujan tarjeta y, si todo está al día, se muestra un solo aviso. Cada persona ve solo las colas que su rol puede abrir. En el portal de una empresa de transporte se suma una franja de acciones frecuentes (despachar, viajes y reservas, crear ruta, problemas, pagos, reportes) que muestra solo lo que el permiso del rol permite; la primera es el botón principal.
-
-**Consecuencias.** Sin cambios en la API ni en la base de datos: se leen las mismas listas. Los reembolsos se suman al conteo de quien tiene finanzas. Quedan para otra etapa: incidencias (SOS) en la bandeja, filtros de fecha guardados para finanzas y el panel lateral de reserva para soporte. Verificado con `pnpm check` y `pnpm build`; no se vio en un navegador.
-
 ## ADR-123 — Revisión de documentos con vista previa y botones
 
 **Contexto.** En la revisión de solicitudes cada documento tenía un desplegable «Sin revisar» y un campo de motivo; para ver el archivo había que abrirlo aparte, y el motivo se pedía aunque no se rechazara nada.
@@ -2438,6 +2422,14 @@ un navegador real.
 
 **Consecuencias.** Los enlaces de las columnas son fijos (traducidos); solo cambian los textos de contacto. El correo y el teléfono de ejemplo son los de VenRuta hasta que el administrador ponga los reales.
 
+## ADR-126 — El resumen de administración es una bandeja de trabajo; el portal del transportista abre con accesos rápidos
+
+**Contexto.** El resumen (`/admin`) era una lista larga de colas, cada una con su tarjeta aunque estuviera vacía, y sin forma de saltar a una. El portal de un transportista abría con cifras y las acciones de cada día quedaban escondidas en el menú.
+
+**Decisión.** `/admin` pasa a llamarse «Por decidir»: arriba, cuántos asuntos esperan y una tarjeta por cola (solicitudes KYC, renovaciones, fotos, organizaciones y, con `finance.manage`, reembolsos), ordenadas de más a menos pendientes; cada tarjeta lleva a su cola (ancla en la misma página, o a `/admin/refunds`). Las colas vacías ya no dibujan tarjeta y, si todo está al día, se muestra un solo aviso. Cada persona ve solo las colas que su rol puede abrir. En el portal de una empresa de transporte se suma una franja de acciones frecuentes (despachar, viajes y reservas, crear ruta, problemas, pagos, reportes) que muestra solo lo que el permiso del rol permite; la primera es el botón principal.
+
+**Consecuencias.** Sin cambios en la API ni en la base de datos: se leen las mismas listas. Los reembolsos se suman al conteo de quien tiene finanzas. Quedan para otra etapa: incidencias (SOS) en la bandeja, filtros de fecha guardados para finanzas y el panel lateral de reserva para soporte. Verificado con `pnpm check` y `pnpm build`; no se vio en un navegador.
+
 ## ADR-126 — Encomiendas en las rutas de las empresas
 
 **Estado:** aceptada.
@@ -2447,6 +2439,14 @@ un navegador real.
 **Decisión.** Tabla `parcels`: tramo de una ruta publicada de la empresa, remitente y destinatario (nombre y teléfono), descripción, tamaño, monto en efectivo y quién paga (remitente al entregar el bulto o destinatario al recibirlo). Cada una recibe un código de seguimiento de 8 caracteres (sin 0/O/1/I/L) y un PIN de 4 dígitos. El personal con el permiso nuevo `parcels.handle` la registra, la marca en camino y llegada, la cancela con motivo, y la entrega solo con el PIN. `GET /parcels/track/:code` es público y devuelve estado, tramo, empresa y fechas, sin nombres, teléfonos ni contenido. Cada cambio queda en la auditoría.
 
 **Consecuencias.** Sin comisión ni liquidación: el dinero es de la empresa y cuenta aparte en sus reportes futuros. El monto lo escribe quien recibe (aún no hay tarifario de encomiendas). No hay avisos al destinatario ni en las apps móviles todavía: siguientes pasos. El PIN se guarda en claro porque solo lo ve el personal de la empresa y protege contra una entrega equivocada, no contra un ataque.
+
+## ADR-127 — Pie de una línea en los paneles y encabezado público sin desborde
+
+**Contexto.** La raíz de `(site)` dibujaba el pie grande de la web pública debajo de la administración, del portal y de la pantalla de acceso, donde estorba (en el teléfono quedaba un bloque largo bajo cada tabla). Además el encabezado público se salía del ancho a 1280 px.
+
+**Decisión.** El pie grande queda solo en `[lang]` (web pública), con el diseño y los textos editables de ADR-125; esta etapa no lo toca. La administración, el portal y el acceso usan `PanelFooter`, una línea con la marca, términos, privacidad y el sitio público. El encabezado público oculta el enlace «Portal de operadores» y los íconos del menú por debajo de 1536 px (queda «Soy transportista», que lleva al mismo lugar) y no parte las etiquetas en dos líneas.
+
+**Consecuencias.** Solo cambia la presentación; sin cambios de API ni de datos. Un primer rediseño del pie público de esta etapa se descartó a favor del de ADR-125. Verificado con `pnpm check` y `pnpm build`; el pie de una línea se vio en el acceso con una API simulada, no en la administración ni en el portal.
 
 ## ADR-128 — Estado de las vías: reportes con confirmación y moderación
 
@@ -2463,6 +2463,16 @@ un navegador real.
 **Decisión.** `/[lang]/estado-vias` (es, en, pt-BR) lista los avisos activos de `GET /road-reports`, los verificados primero y cada uno marcado «Verificado» o «Sin verificar», con lugar, nota, hora (zona de Caracas) y cuántas personas dicen que sigue o que ya pasó. La página es de solo lectura, sin cuenta y sin datos de quien reportó. Se enlaza desde el pie de página («Estado de las vías», en `nav.roads`); no entra al menú del encabezado, que se edita desde la administración.
 
 **Consecuencias.** Sin cambios en la API ni en la base de datos. El texto libre de cada aviso lo escribe un usuario y no se traduce. Quedan las apps (reportar y confirmar con ubicación y foto) y los avisos a pasajeros con viaje en la ruta afectada. Verificado con `pnpm check` y `pnpm build`; la página se vio en escritorio (español) y teléfono (inglés) contra una API simulada.
+
+## ADR-131 — Lista de espera e indicador de cumplimiento por línea
+
+**Estado:** aceptada.
+
+**Contexto.** En el Delta las salidas se caen por falta de gasolina, de pasajeros o por el río, y el pasajero se entera en el terminal. Dos huecos de la auditoría del Delta: no hay forma de pedir "avísame cuando vuelva" y no hay forma de saber qué línea cumple.
+
+**Decisión.** (1) Tabla `route_waitlist` (pasajero, ruta, `notified_at`): se entra solo a una ruta activa con aviso de "sin servicio" (ADR-058), máximo 20 pendientes, `POST/GET /me/waitlist` y `DELETE /me/waitlist/:routeId`. Al levantar el aviso (`setServiceNotice` con motivo nulo) se marca `notified_at` y se envía a cada pasajero la notificación nueva `service_resumed`, una sola vez. (2) Cumplimiento público de cada empresa y de cada ruta: sobre los últimos 30 días ya pasados (hora de Venezuela), cuenta las salidas con reservas confirmadas (o canceladas por la empresa). Cumplida = `departed_at` registrado o algún pasajero abordó; canceladas y no cumplidas se cuentan aparte. Tasa = cumplidas / salidas, visible desde 5 salidas: ≥ 90 % "Muy cumplidor", ≥ 70 % "Cumple casi siempre", menos "Falla seguido". Va en `GET /catalog/companies`, el detalle de empresa y de ruta (`reliability`), y el aviso de servicio también en el catálogo de rutas. Web: etiqueta en empresas y ruta, aviso con botón "Avísame cuando vuelva" que lleva a `/portal/waitlist`.
+
+**Consecuencias.** Depende de que los choferes marquen salida y aborden (ADR-033/049): sin datos la etiqueta no sale en vez de salir en rojo. La tasa se calcula al vuelo con una consulta agrupada; si pesa, se guarda. La búsqueda, la app del pasajero y el portal de la empresa (Reportes) también lo muestran; falta la app del chofer.
 
 ## ADR-130 — Aviso a los pasajeros cuando se verifica un reporte de su ruta
 

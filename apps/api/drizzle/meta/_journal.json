@@ -680,6 +680,13 @@
       "when": 1797344684548,
       "tag": "0096_road_report_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797345598731,
+      "tag": "0097_waitlist",
+      "breakpoints": true
     }
   ]
 }

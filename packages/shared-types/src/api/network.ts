@@ -1,3 +1,4 @@
+import type { Reliability } from './reliability.js';
 import type { Rating } from './reviews.js';
 import { DEFAULT_LOCALE, INTL_LOCALES, type Locale } from '../i18n/locales.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
@@ -347,6 +348,8 @@ export interface Departure {
   operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'> & {
     /** The line's stars from its passengers (ADR-073); null with too few reviews. */
     rating: Rating | null;
+    /** How often the line's departures ran in the last 30 days (ADR-131). */
+    reliability: Reliability;
   };
   route: { id: string; name: string };
   from: StopSummary;

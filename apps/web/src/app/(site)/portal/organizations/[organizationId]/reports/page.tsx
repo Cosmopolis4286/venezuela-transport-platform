@@ -1,6 +1,11 @@
 import {
   formatPaymentAmount,
   type OccupancyReport,
+  type OrganizationReliability,
+  type Reliability,
+  RELIABILITY_LEVEL_LABELS,
+  RELIABILITY_MIN_TRIPS,
+  RELIABILITY_WINDOW_DAYS,
   type SalesReport,
   MAX_REPORT_DAYS,
 } from '@vtp/shared-types';
@@ -11,6 +16,7 @@ import { PageTitle } from '@/components/layout/page-header';
 import { periodFromQuery } from '@/lib/period';
 import { PortalStat } from '@/components/layout/portal-stat';
 import { WeekBars } from '@/components/portal/week-bars';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { DateRangeGuard } from '@/components/form/date-range-guard';
@@ -51,9 +57,10 @@ async function Reports({
     'reports.view',
   );
   const canSales = permissions.includes('finance.view');
-  const [sales, occupancy] = await Promise.all([
+  const [sales, occupancy, reliability] = await Promise.all([
     canSales ? apiFetch<SalesReport>(`${base}/reports/sales?${range}`) : null,
     apiFetch<OccupancyReport>(`${base}/reports/occupancy?${range}`),
+    apiFetch<OrganizationReliability>(`${base}/reports/reliability`),
   ]);
   // A daily chart of the first currency, only while the range is short enough to read.
   const chartCurrency = sales?.totals[0]?.currency;
@@ -109,6 +116,23 @@ async function Reports({
               Ver
             </Button>
           </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Cumplimiento que ve el público</CardTitle>
+            <CardDescription>
+              Últimos {RELIABILITY_WINDOW_DAYS} días: salidas con pasajeros que salieron o
+              abordaron. Se muestra desde {RELIABILITY_MIN_TRIPS} salidas. Marca la salida y el
+              abordaje de cada viaje para que cuente.
+            </CardDescription>
+          </div>
+          <ReliabilityLine name="Toda la empresa" reliability={reliability.overall} />
+          {reliability.routes.map((r) => (
+            <ReliabilityLine key={r.routeId} name={r.routeName} reliability={r.reliability} />
+          ))}
         </CardContent>
       </Card>
 
@@ -287,6 +311,33 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function ReliabilityLine({ name, reliability }: { name: string; reliability: Reliability }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <span>{name}</span>
+      {reliability.level && reliability.rate !== null ? (
+        <Badge
+          variant={
+            reliability.level === 'high'
+              ? 'success'
+              : reliability.level === 'medium'
+                ? 'warning'
+                : 'destructive'
+          }
+        >
+          {RELIABILITY_LEVEL_LABELS[reliability.level]} · {reliability.rate}% (
+          {reliability.completed} de {reliability.trips}
+          {reliability.missed > 0 ? `, ${reliability.missed} sin salir` : ''})
+        </Badge>
+      ) : (
+        <span className="text-muted-foreground">
+          {reliability.trips} salidas: aún sin suficientes datos
+        </span>
+      )}
     </div>
   );
 }

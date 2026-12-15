@@ -55,6 +55,18 @@ const es = {
       empty: 'Todavía no hay terminales publicadas.',
       routes: 'rutas',
     },
+    reliability: {
+      high: 'Muy cumplidor',
+      medium: 'Cumple casi siempre',
+      low: 'Falla seguido',
+      summary: '{completed} de {trips} salidas cumplidas en los últimos {days} días',
+      noData: 'Aún sin suficientes salidas para medir el cumplimiento',
+    },
+    serviceNotice: {
+      title: 'Sin servicio por ahora',
+      since: 'Desde',
+      notify: 'Avísame cuando vuelva',
+    },
     detail: {
       back: 'Volver',
       stops: 'Paradas',
@@ -486,6 +498,18 @@ const en: Messages = {
       empty: 'No terminals have been published yet.',
       routes: 'routes',
     },
+    reliability: {
+      high: 'Very reliable',
+      medium: 'Usually on time',
+      low: 'Often fails',
+      summary: '{completed} of {trips} departures ran in the last {days} days',
+      noData: 'Not enough departures yet to measure reliability',
+    },
+    serviceNotice: {
+      title: 'Not running for now',
+      since: 'Since',
+      notify: 'Tell me when it is back',
+    },
     detail: {
       back: 'Back',
       stops: 'Stops',
@@ -913,6 +937,18 @@ const ptBR: Messages = {
       intro: 'Terminais onde você embarca, por estado e cidade.',
       empty: 'Ainda não há terminais publicados.',
       routes: 'rotas',
+    },
+    reliability: {
+      high: 'Muito pontual',
+      medium: 'Cumpre quase sempre',
+      low: 'Falha com frequência',
+      summary: '{completed} de {trips} saídas cumpridas nos últimos {days} dias',
+      noData: 'Ainda sem saídas suficientes para medir o cumprimento',
+    },
+    serviceNotice: {
+      title: 'Sem serviço por enquanto',
+      since: 'Desde',
+      notify: 'Avise-me quando voltar',
     },
     detail: {
       back: 'Voltar',
