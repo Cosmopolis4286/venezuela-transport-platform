@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Viajes con una conexión** (ADR-140): `GET /search/journeys` sugiere viajes con un transbordo uniendo dos salidas (45 min a 8 h de espera); cada tramo se reserva por separado. Solo API por ahora.
 - **Foto del reporte de vía desde la app del pasajero** (ADR-139): elegir una foto de la galería (JPG o PNG, hasta 5 MB) en un reporte propio; requiere un nuevo build de EAS.
 - **Foto del reporte de vía desde la app del conductor** (ADR-138): «Adjuntar una foto» en los reportes propios; privada hasta que el equipo verifica el reporte.
 - **Editar el mínimo de «sale cuando se llena»** (ADR-132): cada horario del portal tiene un campo para cambiar o quitar el mínimo de pasajeros.
