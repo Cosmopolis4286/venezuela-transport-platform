@@ -210,7 +210,7 @@ export class AccountsService {
     return this.detail(userId);
   }
 
-  /** Real accounts (no guests, no company-code ones), filtered and paged (ADR-151). */
+  /** Real accounts (no guests, no company-code ones), filtered and paged (ADR-152). */
   async list(filter: {
     q: string;
     role: PlatformRole | 'any' | 'none' | '';

@@ -72,7 +72,7 @@ const FIELDS_MESSAGE =
 
 const optional = (form: FormData, name: string) => text(form, name) || null;
 
-/** Creates an account (ADR-151); without a password the person signs in with a code. */
+/** Creates an account (ADR-152); without a password the person signs in with a code. */
 export async function createAccount(_: FormState, form: FormData): Promise<FormState> {
   let userId: string;
   try {
@@ -93,7 +93,7 @@ export async function createAccount(_: FormState, form: FormData): Promise<FormS
   redirect(`/admin/accounts/${userId}`);
 }
 
-/** Edits name and contacts; a changed contact signs the person out (ADR-151). */
+/** Edits name and contacts; a changed contact signs the person out (ADR-152). */
 export async function updateAccount(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(`/admin/accounts/${encodeURIComponent(text(form, 'userId'))}`, {

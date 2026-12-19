@@ -2671,7 +2671,7 @@ un navegador real.
 
 **Consecuencias.** Una migración (`0102_vehicle_unavailable_notification`): agrega el tipo de aviso al enum `notification_kind`. Falta el costo por viaje y la rentabilidad por salida, que dependen de decidir qué ve la empresa de los gastos del conductor (hoy privados, ADR-076). El aviso no se probó en un teléfono; el e2e comprueba que se registra para el dueño y no para quien lo cambió.
 
-## ADR-151 — Usuarios: crear, editar, borrar y listar con filtros
+## ADR-152 — Usuarios: crear, editar, borrar y listar con filtros
 
 **Estado:** aceptada.
 
@@ -2682,3 +2682,11 @@ un navegador real.
 **Alternativas descartadas.** Borrado físico (rompe reservas y pagos que la ley obliga a conservar); que quien crea elija el rol al crear (el rol se da en su ficha, con su propia regla ADR-147); un permiso nuevo `users.manage` (hoy solo los administradores gestionan personas, no hace falta otro nivel).
 
 **Consecuencias.** Sin migración. Falta que los permisos de cada rol sean editables desde el admin (siguiente entrega).
+
+## ADR-151 — Resumen de actividad del conductor
+
+**Contexto.** El conductor solo veía sus viajes próximos y sus cobros; no tenía una vista de lo que hizo en los últimos días.
+
+**Decisión.** `GET /me/driving/summary?days=7|30` devuelve, por día de Venezuela (con los días sin movimiento), los viajes que terminó (`trips.arrived_at`, sin cancelados), los pasajeros de reservas pagadas en ellos y las carreras de taxi o moto completadas, más los totales y lo cobrado en carreras por moneda. La app de transportistas lo muestra en «Tu actividad», con barras por día. Los viajes de bus no suman dinero: lo cobra la empresa (ver «Mis cobros» para las rutas que pagan al conductor).
+
+**Consecuencias.** Sin migración. Pendiente: calificación y nivel en la misma tarjeta, y comparación con el periodo anterior.

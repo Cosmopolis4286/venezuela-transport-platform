@@ -50,7 +50,7 @@ export interface BlockAccountRequest {
   reason: string;
 }
 
-/** `GET /api/v1/admin/accounts/list` — the account list with filters and pages (ADR-151). */
+/** `GET /api/v1/admin/accounts/list` — the account list with filters and pages (ADR-152). */
 export const ACCOUNT_STATUS_FILTERS = ['active', 'suspended', 'deleted'] as const;
 export const ACCOUNT_LIST_PAGE_SIZE = 25;
 export interface AdminAccountPage {
@@ -61,7 +61,7 @@ export interface AdminAccountPage {
 }
 
 /**
- * `POST /api/v1/admin/accounts` — staff create an account (ADR-151). At least an e-mail or a
+ * `POST /api/v1/admin/accounts` — staff create an account (ADR-152). At least an e-mail or a
  * phone; without a password the person signs in with a code sent to that contact.
  */
 export interface CreateAccountRequest {

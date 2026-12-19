@@ -7,6 +7,7 @@ import {
   type DispatchBoard,
   type DispatchDeparture,
   type DriverManifest,
+  type DriverSummary,
   type DriverTrip,
   type FleetVehicle,
   type OrganizationMembershipSummary,
@@ -676,6 +677,21 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       // The arrival erases the car's position (ADR-062).
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toEqual([]);
       await mark('arrive').expect(409);
+      // The finished trip shows in the driver's summary (ADR-152): quiet days included, nothing for Ana.
+      const summary = (
+        await http()
+          .get('/api/v1/me/driving/summary')
+          .query({ days: 7 })
+          .set('Authorization', driver.auth)
+          .expect(200)
+      ).body as DriverSummary;
+      expect(summary.days).toHaveLength(7);
+      expect(summary.totals.trips).toBe(1);
+      expect(summary.days.reduce((n, d) => n + d.trips, 0)).toBe(1);
+      const quiet = (
+        await http().get('/api/v1/me/driving/summary').set('Authorization', ana.auth).expect(200)
+      ).body as DriverSummary;
+      expect(quiet.totals).toMatchObject({ trips: 0, passengers: 0, rides: 0 });
       const progress = (
         (
           await http()

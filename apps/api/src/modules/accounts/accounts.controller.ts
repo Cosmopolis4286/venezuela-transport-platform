@@ -69,7 +69,7 @@ export class AccountsController {
     return this.accounts.staff();
   }
 
-  /** Real accounts, filtered and paged: `?q=&role=any|none|<role>&status=&page=` (ADR-151). */
+  /** Real accounts, filtered and paged: `?q=&role=any|none|<role>&status=&page=` (ADR-152). */
   @Get('list')
   list(
     @Query('q') q = '',

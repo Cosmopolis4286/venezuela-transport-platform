@@ -40,6 +40,7 @@ import { Alert, RefreshControl } from 'react-native';
 import { AppLockToggle } from '@/components/app-lock-toggle';
 import { DriverLevelCard } from '@/components/driver-level-card';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
+import { DriverSummaryCard } from '@/components/driver-summary-card';
 import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
 import { unsentWork } from '@/lib/local-data';
 import { dismissFailed, useOutbox } from '@/lib/outbox-store';
@@ -193,6 +194,7 @@ export default function Home() {
 
       {drives ? (
         <>
+          <DriverSummaryCard />
           <Subheading>Mis viajes</Subheading>
           {driving.error && !driving.data ? (
             <Banner tone="error">{driving.error.userMessage}</Banner>
