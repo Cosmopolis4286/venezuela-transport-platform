@@ -4,6 +4,7 @@ import type {
   AssignTripRequest,
   CancelDepartureResult,
   MovePassengersResult,
+  SetDepartureDelayResult,
   SetServiceNoticeResult,
 } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
@@ -58,6 +59,31 @@ export async function cancelDeparture(_: FormState, form: FormData): Promise<For
   refresh();
   return {
     success: `Salida cancelada: ${result.cancelledBookings} reservas canceladas, ${result.refundsDue} por reembolsar.`,
+  };
+}
+
+/** "Sale con retraso" (ADR-142): minutes late (5 to 240), or 0 for back on time. */
+export async function setDelay(_: FormState, form: FormData): Promise<FormState> {
+  const minutes = Number(text(form, 'minutes'));
+  let result: SetDepartureDelayResult;
+  try {
+    result = await apiRequest<SetDepartureDelayResult>(
+      `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/dispatch/delay`,
+      {
+        method: 'POST',
+        body: { tripId: text(form, 'tripId'), minutes, reason: text(form, 'reason') || null },
+      },
+    );
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED: 'Indica 0 (a su hora) o entre 5 y 240 minutos de retraso.',
+    });
+  }
+  refresh();
+  return {
+    success: result.delay
+      ? `Retraso anunciado: ${result.notified} pasajeros avisados.`
+      : `Salida a su hora: ${result.notified} pasajeros avisados.`,
   };
 }
 

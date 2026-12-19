@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Botón «Avisar un retraso»** (ADR-142): en el tablero de despacho del portal y en Operaciones de la app de transportistas; muestra la etiqueta «Retraso N min» en la salida.
 - **Avisos de retraso** (ADR-142): `POST /organizations/:id/dispatch/delay` anuncia que una salida sale 5–240 min tarde (0 la devuelve a su hora); quienes tienen boleto reciben el aviso (es/en/pt-BR) y lo ven en su reserva. Migración `0100_trip_delay`.
 - **Viajes con una conexión en la web y la app del pasajero** (ADR-141): bajo las salidas directas aparece «Con una conexión» con los dos tramos, el cambio, la espera y el total, y el aviso de que cada tramo es una compra aparte y la conexión no está garantizada. Textos en es, en y pt-BR.
 - **«Quitar la foto» en las apps** (ADR-140): la autora de un reporte de vía quita su foto desde la app del pasajero y la del conductor.

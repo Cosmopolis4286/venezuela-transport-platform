@@ -25,7 +25,7 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
-import { assignTrip, cancelDeparture, movePassengers, setServiceNotice } from './actions';
+import { assignTrip, cancelDeparture, movePassengers, setDelay, setServiceNotice } from './actions';
 
 export default function DispatchPage({
   params,
@@ -260,6 +260,9 @@ async function Dispatch({
                         ) : (
                           <Badge variant="warning">Por asignar</Badge>
                         )}
+                        {departure.delay && !departure.departedAt ? (
+                          <Badge variant="warning">Retraso {departure.delay.minutes} min</Badge>
+                        ) : null}
                       </div>
                       <span className="text-sm text-muted-foreground">
                         {departure.soldSeats} vendidos · {departure.heldSeats} apartados de{' '}
@@ -375,6 +378,50 @@ async function Dispatch({
                             </div>
                           </details>
                         ) : null}
+                        {departure.departedAt || !departure.tripId ? null : (
+                          <details className="text-sm">
+                            <summary className="cursor-pointer text-muted-foreground">
+                              Avisar un retraso
+                            </summary>
+                            <div className="mt-2">
+                              <ActionForm
+                                action={setDelay}
+                                hidden={{
+                                  organizationId: organization.id,
+                                  tripId: departure.tripId,
+                                }}
+                              >
+                                <p className="text-sm text-muted-foreground">
+                                  Avisamos a quienes tienen boleto. Pon 0 para volver a la hora
+                                  normal.
+                                </p>
+                                <div className="flex flex-wrap items-end gap-2">
+                                  <Input
+                                    name="minutes"
+                                    type="number"
+                                    required
+                                    min={0}
+                                    max={240}
+                                    defaultValue={departure.delay?.minutes ?? 30}
+                                    className="w-28"
+                                    aria-label="Minutos de retraso"
+                                  />
+                                  <Input
+                                    name="reason"
+                                    maxLength={200}
+                                    className="max-w-md"
+                                    defaultValue={departure.delay?.reason ?? ''}
+                                    placeholder="Motivo (opcional)"
+                                    aria-label="Motivo del retraso"
+                                  />
+                                  <SubmitButton size="sm" variant="outline">
+                                    Avisar
+                                  </SubmitButton>
+                                </div>
+                              </ActionForm>
+                            </div>
+                          </details>
+                        )}
                         {departure.departedAt ? null : (
                           <details className="text-sm">
                             <summary className="cursor-pointer text-muted-foreground">
