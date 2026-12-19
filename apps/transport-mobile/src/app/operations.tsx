@@ -4,6 +4,7 @@ import {
   localTime,
   todayInVenezuela,
   type CancelDepartureResult,
+  type SetDepartureDelayResult,
   type DispatchBoard,
   type DispatchDeparture,
   type MovePassengersResult,
@@ -23,6 +24,7 @@ import {
   Segmented,
   Subheading,
   useApi,
+  useToast,
   useAuth,
   userMessage,
 } from '@vtp/mobile-core';
@@ -114,7 +116,68 @@ function AssignPanel({
   );
 }
 
-type Panel = 'assign' | 'move' | 'cancel' | 'notice' | null;
+type Panel = 'assign' | 'move' | 'cancel' | 'notice' | 'delay' | null;
+
+/** "Sale con retraso" (ADR-142): tells ticket holders the departure leaves late, or on time again. */
+function DelayPanel({
+  departure,
+  organizationId,
+  onDone,
+}: {
+  departure: DispatchDeparture;
+  organizationId: string;
+  onDone: () => void;
+}) {
+  const { api } = useAuth();
+  const toast = useToast();
+  const [minutes, setMinutes] = useState(String(departure.delay?.minutes ?? 30));
+  const [reason, setReason] = useState(departure.delay?.reason ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const value = Number(minutes);
+  const valid = Number.isInteger(value) && (value === 0 || (value >= 5 && value <= 240));
+
+  const send = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api.request<SetDepartureDelayResult>(
+        `/organizations/${organizationId}/dispatch/delay`,
+        {
+          method: 'POST',
+          body: { tripId: departure.tripId, minutes: value, reason: reason.trim() || null },
+        },
+      );
+      toast.show(`${result.notified} pasajeros avisados.`, 'success');
+      onDone();
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {error ? <Banner tone="error">{error}</Banner> : null}
+      <Field
+        label="Minutos de retraso"
+        value={minutes}
+        onChangeText={setMinutes}
+        keyboardType="number-pad"
+        maxLength={3}
+        hint="Entre 5 y 240. Pon 0 para volver a la hora normal."
+      />
+      <Field label="Motivo (opcional)" value={reason} onChangeText={setReason} maxLength={200} />
+      <Button
+        title="Avisar a los pasajeros"
+        loading={busy}
+        disabled={!valid}
+        onPress={() => void send()}
+      />
+    </>
+  );
+}
 
 /** Passengers to another departure of the same route and day (a backup car, ADR-055). */
 function MovePanel({
@@ -398,6 +461,13 @@ function DepartureCard({
             <Button variant="secondary" title="Cancelar salida" onPress={() => toggle('cancel')} />
             <Button variant="secondary" title="Sin servicio" onPress={() => toggle('notice')} />
           </Row>
+          {departure.tripId ? (
+            <Button
+              variant="secondary"
+              title={departure.delay ? `Retraso: ${departure.delay.minutes} min` : 'Avisar retraso'}
+              onPress={() => toggle('delay')}
+            />
+          ) : null}
           {panel === 'assign' ? (
             <AssignPanel
               board={board}
@@ -417,6 +487,9 @@ function DepartureCard({
           ) : null}
           {panel === 'cancel' ? (
             <CancelPanel departure={departure} organizationId={organizationId} onDone={done} />
+          ) : null}
+          {panel === 'delay' && departure.tripId ? (
+            <DelayPanel departure={departure} organizationId={organizationId} onDone={done} />
           ) : null}
           {panel === 'notice' ? (
             <NoticePanel departure={departure} organizationId={organizationId} onDone={done} />
