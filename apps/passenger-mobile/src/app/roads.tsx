@@ -17,6 +17,7 @@ import {
   ROAD_REPORT_CATEGORIES,
   ROAD_REPORT_NOTE_MAX,
   ROAD_REPORT_PLACE_MAX,
+  type CatalogRoute,
   type RoadReport,
   type RoadReportCategory,
   type RoadReportConfirmationKind,
@@ -108,6 +109,8 @@ function ReportForm({ onSent }: { onSent: () => void }) {
   const { api } = useAuth();
   const toast = useToast();
   const [category, setCategory] = useState<RoadReportCategory>('bad_road');
+  const routes = useApi<CatalogRoute[]>('/catalog/routes', { auth: false });
+  const [routeId, setRouteId] = useState('');
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
   const [withGps, setWithGps] = useState(true);
@@ -142,12 +145,14 @@ function ReportForm({ onSent }: { onSent: () => void }) {
           category,
           place: place.trim(),
           ...(note.trim() ? { note: note.trim() } : {}),
+          ...(routeId ? { routeId } : {}),
           ...(coords ?? {}),
         },
       });
       toast.show(t.roads.sent, 'success');
       setPlace('');
       setNote('');
+      setRouteId('');
       onSent();
     } catch (e) {
       setError(userMessage(e));
@@ -182,6 +187,17 @@ function ReportForm({ onSent }: { onSent: () => void }) {
         multiline
         maxLength={ROAD_REPORT_NOTE_MAX}
       />
+      {routes.data?.length ? (
+        <Segmented
+          label={t.roads.route}
+          options={[
+            { value: '', label: t.roads.routeNone },
+            ...routes.data.map((r) => ({ value: r.id, label: r.name })),
+          ]}
+          value={routeId}
+          onChange={setRouteId}
+        />
+      ) : null}
       <Segmented
         options={[
           { value: 'yes', label: t.roads.gps },
