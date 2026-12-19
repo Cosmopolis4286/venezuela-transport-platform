@@ -176,8 +176,11 @@ export class AcceptTermsDto implements AcceptTermsRequest {
 }
 
 export class GuestDto implements GuestRequest {
-  @ApiProperty({ enum: ['passenger'], description: 'Only the passenger app buys as a guest' })
-  @IsIn(['passenger'])
+  @ApiProperty({
+    enum: ['passenger', 'web'],
+    description: 'The passenger app and the public web buy as a guest (the transport app does not)',
+  })
+  @IsIn(['passenger', 'web'])
   client!: AuthClient;
 
   @ApiProperty({ enum: [true], description: 'Accepts the current Terms and Privacy Policy' })

@@ -439,10 +439,15 @@ async function DepartureCard({ departure }: { departure: Departure }) {
         )}
         {departure.serviceNotice ? null : (
           <Link
-            href={`/${localeSegment(locale)}/app`}
+            href={`/${localeSegment(locale)}/reservar?${new URLSearchParams({
+              scheduleId: departure.scheduleId,
+              date: departure.serviceDate,
+              from: departure.from.id,
+              to: departure.to.id,
+            })}`}
             className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            {t.results.reserveInApp}
+            {t.results.reserve}
             <ArrowRight className="h-4 w-4" />
           </Link>
         )}

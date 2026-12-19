@@ -64,13 +64,13 @@ function localize(request: NextRequest): NextResponse {
   return response;
 }
 
-export async function proxy(request: NextRequest): Promise<NextResponse> {
-  const { pathname } = request.nextUrl;
-  if (!pathname.startsWith('/portal') && !pathname.startsWith('/admin')) return localize(request);
-
+/**
+ * Keeps a session alive: when the access token is about to expire, renews it and passes the new
+ * cookies to this render and to the browser. Null when the refresh token no longer works.
+ */
+async function renewSession(request: NextRequest): Promise<NextResponse | null> {
   const refreshToken = request.cookies.get(names.refresh)?.value;
-  if (!refreshToken) return toLogin(request, false);
-
+  if (!refreshToken) return null;
   const access = request.cookies.get(names.access)?.value;
   if (!needsRefresh(access, request.cookies.get(names.accessExpiry)?.value))
     return NextResponse.next();
@@ -79,7 +79,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     refreshToken,
     clientHeaders(request.headers, webTrustedHops()),
   ).catch(() => null);
-  if (!renewed) return toLogin(request, true);
+  if (!renewed) return null;
 
   const cookies = sessionCookies(renewed.tokens, production);
   // Forward the new tokens to this render, and store them in the browser.
@@ -87,6 +87,23 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const response = NextResponse.next({ request: { headers: request.headers } });
   for (const cookie of cookies) response.cookies.set(cookie.name, cookie.value, cookie.options);
   return response;
+}
+
+/** `/es/reserva/<id>`: the booking and payment page of the web checkout (a guest's session too). */
+const BOOKING_PAGE = /^\/(es|en|pt-br)\/reserva\//;
+
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  if (BOOKING_PAGE.test(pathname)) {
+    // Someone paying must not be signed out because the 15-minute access token ran out: renew it.
+    // Without a working session the page itself says it cannot find the booking.
+    if (!request.cookies.get(names.refresh)?.value) return localize(request);
+    return (await renewSession(request)) ?? localize(request);
+  }
+  if (!pathname.startsWith('/portal') && !pathname.startsWith('/admin')) return localize(request);
+
+  if (!request.cookies.get(names.refresh)?.value) return toLogin(request, false);
+  return (await renewSession(request)) ?? toLogin(request, true);
 }
 
 export const config = {
