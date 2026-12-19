@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Estado operativo de los vehículos** (ADR-146): el despachador marca una unidad como disponible, averiada o en mantenimiento (con el motivo) desde «Vehículos»; las que no están disponibles no se pueden asignar a una salida y quedan en el historial con los días fuera de servicio.
 - **Módulo «Usuarios» del admin** (ADR-147): «Cuentas» pasa a «Usuarios»; lista de registrados recientes, personal de la plataforma con su rol, ficha de cada usuario (empresas, reservas, bloqueo) y asignación de roles de plataforma desde la web (solo admins, nunca sobre uno mismo; permiso nuevo `staff.manage`). API: `GET /admin/accounts/recent|staff|:id`, `PUT /admin/accounts/:id/platform-role`.
 - **Gráficas en los reportes del portal**: ventas y ocupación por día, semana o mes según el periodo (antes solo hasta 14 días), barras por ruta (vendido y ocupación) y atajos de periodo (7, 30, 90 días, este mes). Sin librerías nuevas.
 - **Cambio entre paradas cercanas en los viajes con conexión** (ADR-144): si la primera salida llega a una parada y la segunda sale de otra a 500 m o menos, el viaje se ofrece con «Camina unos N m hasta…» y un margen mayor para cambiar. `Journey` suma `transferTo` y `walkMeters`; textos en es, en y pt-BR. Las paradas necesitan ubicación.

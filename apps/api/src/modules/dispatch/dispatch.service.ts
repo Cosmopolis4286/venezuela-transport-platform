@@ -190,6 +190,7 @@ export class DispatchService {
           mode: v.mode,
           seatLayoutId: v.seatLayout?.id ?? null,
           documentAlert: v.documentAlert,
+          availability: v.availability,
         })),
       drivers,
     };
@@ -211,6 +212,10 @@ export class DispatchService {
       ? await this.vehicles.require(organizationId, input.vehicleId)
       : null;
     if (vehicle && !vehicle.active) throw conflict('This vehicle is inactive', 'VEHICLE_INACTIVE');
+    // A broken-down vehicle or one in maintenance stays in the fleet but does not run (ADR-146).
+    if (vehicle && vehicle.availability !== 'available') {
+      throw conflict('This vehicle is broken down or in maintenance', 'VEHICLE_UNAVAILABLE');
+    }
     if (vehicle) {
       // No bus leaves without valid liability insurance (RCV) on the day of the trip; other
       // documents only warn (decided by the product owner).

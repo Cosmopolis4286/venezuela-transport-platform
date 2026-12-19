@@ -1,6 +1,10 @@
 'use server';
 
-import type { VehicleInput } from '@vtp/shared-types';
+import type {
+  SetVehicleAvailabilityRequest,
+  VehicleAvailability,
+  VehicleInput,
+} from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
@@ -43,6 +47,26 @@ export async function updateVehicle(_: FormState, form: FormData): Promise<FormS
   }
   refresh();
   return { success: 'Vehículo guardado.' };
+}
+
+/** Dispatchers mark a vehicle broken down, in maintenance or available again (ADR-146). */
+export async function setVehicleAvailability(_: FormState, form: FormData): Promise<FormState> {
+  const body: SetVehicleAvailabilityRequest = {
+    availability: text(form, 'availability') as VehicleAvailability,
+    note: text(form, 'note') || null,
+  };
+  try {
+    await apiRequest(
+      `${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}/availability`,
+      { method: 'PUT', body },
+    );
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED: 'Escribe qué le pasó al vehículo (hasta 300 letras).',
+    });
+  }
+  refresh();
+  return { success: 'Estado del vehículo guardado.' };
 }
 
 const documentPath = (form: FormData) =>

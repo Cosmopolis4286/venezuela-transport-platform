@@ -14,6 +14,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   VEHICLE_DOCUMENT_KINDS,
   type FleetVehicle,
+  type VehicleAvailabilityEntry,
   type VehicleDocumentKind,
 } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
@@ -23,7 +24,12 @@ import {
   RequireOrganizationAccess,
   type OrganizationAccess,
 } from '../organizations/organization-access.js';
-import { UpdateVehicleDto, VehicleDocumentDto, VehicleDto } from './fleet.dto.js';
+import {
+  SetVehicleAvailabilityDto,
+  UpdateVehicleDto,
+  VehicleDocumentDto,
+  VehicleDto,
+} from './fleet.dto.js';
 import { VehiclesService } from './vehicles.service.js';
 
 /** Buses and cars of an operator. Any member can read them; `fleet.manage` edits them. */
@@ -60,6 +66,28 @@ export class VehiclesController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<FleetVehicle> {
     return this.vehicles.update(access, vehicleId, body, auth, meta);
+  }
+
+  /** The dispatcher marks a vehicle broken down, in maintenance or available again (ADR-146). */
+  @Put(':vehicleId/availability')
+  @RequireOrganizationAccess('operations.dispatch')
+  setAvailability(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+    @Body() body: SetVehicleAvailabilityDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<FleetVehicle> {
+    return this.vehicles.setAvailability(access, vehicleId, body, auth, meta);
+  }
+
+  @Get(':vehicleId/availability')
+  @RequireOrganizationAccess('operations.dispatch')
+  availability(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+  ): Promise<VehicleAvailabilityEntry[]> {
+    return this.vehicles.availabilityHistory(access.organization.id, vehicleId);
   }
 
   @Put(':vehicleId/documents/:kind')

@@ -708,6 +708,13 @@
       "when": 1797692924384,
       "tag": "0100_trip_delay",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797695797096,
+      "tag": "0101_vehicle_availability",
+      "breakpoints": true
     }
   ]
 }

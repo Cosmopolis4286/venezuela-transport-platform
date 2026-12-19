@@ -2609,14 +2609,6 @@ un navegador real.
 
 **Consecuencias.** La distancia es una estimación en línea recta y se muestra redondeada a 10 m con «unos»/«cerca de». Las paradas sin ubicación solo cambian en la misma parada: conviene que el equipo cargue la ubicación de las paradas de los terminales. Cada tramo sigue siendo una compra aparte y la conexión no está garantizada.
 
-## ADR-147 — Usuarios: ficha, personal y roles de plataforma desde el admin
-
-**Contexto.** «Cuentas» (ADR-078) solo buscaba y bloqueaba; los roles de plataforma solo se daban por línea de comandos (`pnpm platform:grant`) y no había forma de ver a los registrados ni a quién tiene acceso al admin.
-
-**Decisión.** «Cuentas» pasa a llamarse «Usuarios» y suma: los 30 registros más recientes (sin invitados), el personal de la plataforma con su rol y la ficha de cada usuario (`GET /admin/accounts/:id`: empresas y rol en cada una, reservas, verificación). El permiso nuevo `staff.manage` (solo `admin`) permite dar, cambiar o quitar el rol de plataforma (`PUT /admin/accounts/:id/platform-role`): nunca sobre uno mismo, ni sobre un invitado, una cuenta con código de empresa, bloqueada o borrada (`PLATFORM_ROLE_NOT_ASSIGNABLE`). Rige de inmediato porque el rol se lee en cada petición, y queda en la auditoría (`user.platform_role_changed`, de/a). Como quien cambia no es el cambiado y es admin, siempre queda al menos un admin. El CLI sigue siendo la forma de crear el primer admin.
-
-**Consecuencias.** Sin migración. El rol dentro de una empresa se sigue gestionando en el equipo de cada empresa. Pendiente: suspender o editar datos desde la ficha (hoy solo bloquear/desbloquear) y un listado paginado completo.
-
 ## ADR-145 — Correcciones de seguridad de las herramientas de Expo con `overrides`
 
 **Estado:** aceptada.
@@ -2626,3 +2618,23 @@ un navegador real.
 **Decisión.** `overrides` en `pnpm-workspace.yaml` con las versiones corregidas (`node-forge ^1.4.5`, `cross-spawn@7 ^7.1.1`, `ws@7 ^7.5.14`, `ws@8 ^8.23.0`), dentro de la misma versión mayor. Con eso quedan 8 alertas moderadas (`glob`, `minimatch`, `semver`, `terser`), que dejan de sumar al subir de versión mayor sin necesidad. Cada línea se quita cuando Expo dependa de la versión corregida.
 
 **Consecuencias.** Sin cambios de código. El CI de móviles (bundles de Android e iOS) comprueba que las herramientas siguen funcionando. Las compilaciones de EAS no se probaron en esta etapa. También se aclaró la numeración: el resumen de administración pasó de «ADR-126» a «ADR-126b», porque las referencias del código a «ADR-126» son las encomiendas.
+
+## ADR-146 — Estado operativo del vehículo: disponible, averiado o en mantenimiento (Prioridad 3, primera parte)
+
+**Estado:** aceptada.
+
+**Contexto.** La propuesta de producto pide saber «si un vehículo puede prestar servicio» y que el despachador consulte qué unidades están en condiciones antes de asignarlas. Hoy un vehículo solo está activo o inactivo (se conserva o se retira de la flota) y los avisos de mantenimiento y gastos de combustible son privados del conductor (ADR-076): la empresa no se entera de que una unidad está parada, y puede asignarla a una salida.
+
+**Decisión.** Un vehículo tiene un **estado operativo** aparte de `active`: `available`, `breakdown` o `maintenance`. Lo cambia quien tiene `operations.dispatch` (dueño, administrador, despachador y supervisor) con `PUT /organizations/:id/vehicles/:vehicleId/availability`; si el vehículo deja de estar disponible hay que escribir qué pasó (hasta 300 letras). Cada cambio queda en `vehicle_availability_log` (estado, motivo, quién y cuándo), con `GET …/availability` para el historial y los días en cada estado, y en la bitácora de auditoría. **Asignar** un vehículo que no está disponible responde 409 con `VEHICLE_UNAVAILABLE`; el tablero de despacho marca esas unidades y las desactiva en la lista. Las salidas que ya tenían la unidad no se tocan: el despachador las reasigna.
+
+**Alternativas descartadas por ahora.** Deducir averías del GPS o de los reportes de vía (ruido y falsas alarmas); un flujo de mantenimiento programado dentro de la empresa y el costo por viaje y la rentabilidad por salida (necesitan los gastos del conductor, hoy privados, y una decisión sobre qué ve la empresa); inventario o existencias de combustible de estaciones (la propuesta lo descarta sin fuentes oficiales).
+
+**Consecuencias.** Una migración (`0101_vehicle_availability`): enum, tres columnas en `vehicles` y la tabla de historial; los vehículos existentes quedan como `available`. Sin pantalla del conductor todavía: lo marca el despachador en el portal. Falta (próximas partes): aviso al dueño cuando una unidad queda parada, ver la lista de unidades paradas en el resumen y el costo de operación por viaje. Verificado con `pnpm check`; el e2e nuevo y la migración solo corren en el CI.
+
+## ADR-147 — Usuarios: ficha, personal y roles de plataforma desde el admin
+
+**Contexto.** «Cuentas» (ADR-078) solo buscaba y bloqueaba; los roles de plataforma solo se daban por línea de comandos (`pnpm platform:grant`) y no había forma de ver a los registrados ni a quién tiene acceso al admin.
+
+**Decisión.** «Cuentas» pasa a llamarse «Usuarios» y suma: los 30 registros más recientes (sin invitados), el personal de la plataforma con su rol y la ficha de cada usuario (`GET /admin/accounts/:id`: empresas y rol en cada una, reservas, verificación). El permiso nuevo `staff.manage` (solo `admin`) permite dar, cambiar o quitar el rol de plataforma (`PUT /admin/accounts/:id/platform-role`): nunca sobre uno mismo, ni sobre un invitado, una cuenta con código de empresa, bloqueada o borrada (`PLATFORM_ROLE_NOT_ASSIGNABLE`). Rige de inmediato porque el rol se lee en cada petición, y queda en la auditoría (`user.platform_role_changed`, de/a). Como quien cambia no es el cambiado y es admin, siempre queda al menos un admin. El CLI sigue siendo la forma de crear el primer admin.
+
+**Consecuencias.** Sin migración. El rol dentro de una empresa se sigue gestionando en el equipo de cada empresa. Pendiente: suspender o editar datos desde la ficha (hoy solo bloquear/desbloquear) y un listado paginado completo.
