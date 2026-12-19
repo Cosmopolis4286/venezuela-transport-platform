@@ -242,4 +242,70 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
       ),
     ).toBe('ROAD_REPORT_DAILY_LIMIT');
   });
+
+  it(
+    'keeps the photo private until a moderator verifies the report',
+    { timeout: 30_000 },
+    async () => {
+      const [reporter, neighbour, moderator] = [
+        await person('finance'),
+        await person(),
+        await person('reviewer'),
+      ];
+      const png = Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        Buffer.alloc(64),
+      ]);
+      const created = (
+        await http()
+          .post('/api/v1/me/road-reports')
+          .set('Authorization', reporter.auth)
+          .send({ category: 'bad_road', place: `Hueco ${randomUUID().slice(0, 6)}` })
+          .expect(201)
+      ).body as { id: string; hasEvidence: boolean };
+      expect(created.hasEvidence).toBe(false);
+      const evidence = `/api/v1/me/road-reports/${created.id}/evidence`;
+
+      // By content: a text file named .png is refused; only the reporter can attach.
+      await http()
+        .put(evidence)
+        .set('Authorization', reporter.auth)
+        .attach('file', Buffer.from('no es una imagen'), 'foto.png')
+        .expect(400);
+      await http()
+        .put(evidence)
+        .set('Authorization', neighbour.auth)
+        .attach('file', png, 'foto.png')
+        .expect(404);
+      const attached = await http()
+        .put(evidence)
+        .set('Authorization', reporter.auth)
+        .attach('file', png, 'foto.png')
+        .expect(200);
+      expect((attached.body as { hasEvidence: boolean }).hasEvidence).toBe(true);
+
+      // Private while unverified: the reporter and moderators see it, others do not.
+      await http().get(evidence).set('Authorization', reporter.auth).expect(200);
+      await http().get(evidence).set('Authorization', neighbour.auth).expect(404);
+      await http()
+        .get(`/api/v1/admin/road-reports/${created.id}/evidence`)
+        .set('Authorization', moderator.auth)
+        .expect(200);
+
+      await http()
+        .post(`/api/v1/admin/road-reports/${created.id}/verify`)
+        .set('Authorization', moderator.auth)
+        .send({})
+        .expect(204);
+      await http().get(evidence).set('Authorization', neighbour.auth).expect(200);
+
+      // A rejected report keeps no photo.
+      await http()
+        .post(`/api/v1/admin/road-reports/${created.id}/reject`)
+        .set('Authorization', moderator.auth)
+        .send({ note: 'No corresponde' })
+        .expect(204);
+      await http().get(evidence).set('Authorization', reporter.auth).expect(404);
+    },
+  );
 });
