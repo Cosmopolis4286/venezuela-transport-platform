@@ -2647,6 +2647,18 @@ un navegador real.
 
 **Consecuencias.** Sin migración ni dependencias. Son consultas agrupadas sobre el rango pedido (máximo un año). Pendiente: un panel con comparación contra el periodo anterior.
 
+## ADR-149 — Viajes con dos cambios (Prioridad 2, tercera parte)
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-141 y ADR-144 ofrecen viajes con **un** cambio. En el interior del país muchos destinos solo se alcanzan con dos: una línea hasta una ciudad grande, otra a un nudo regional y una tercera al destino. Sin esto, el buscador responde «sin salidas» aunque el viaje exista.
+
+**Decisión.** `GET /search/journeys` devuelve también viajes de **tres tramos**, pero solo cuando hay **menos de 3** viajes con un cambio (la búsqueda de tres tramos cuesta tres consultas de salidas por tramo intermedio y no aporta nada si ya hay opciones). Los tramos intermedios salen de las rutas activas: pares de paradas de una misma ruta, en orden de recorrido, desde una parada alcanzable desde el origen hasta una parada que sirve al destino; se prueban como máximo **4**, los de menos paradas entre sí primero. Las reglas de cada cambio son las de siempre (mínimo de 45 minutos, máximo de 8 horas, nunca la misma salida dos veces). Los cambios del segundo punto son **en la misma parada** (sin caminata). El orden pone primero la llegada más temprana, luego los viajes con **menos cambios** y luego el tiempo total. `Journey.legs` pasa de pareja a lista (2 o 3) y se agrega `Journey.changes` (parada, espera y caminata de cada cambio); `transfer`, `transferTo`, `walkMeters` y `waitMinutes` se mantienen como el primer cambio para versiones anteriores de las apps.
+
+**Alternativas descartadas.** Más de dos cambios (el viaje deja de ser razonable para el pasajero y la búsqueda se dispara); caminatas en el segundo cambio (se puede sumar después reutilizando `transferPairs`); buscar siempre tres tramos (costo sin beneficio cuando ya hay opciones); una **conexión protegida con un solo pago** (que la segunda salida espere o se reembolse si la primera se retrasa): implica cobrar, repartir lo cobrado entre empresas, reembolsos y responsabilidad legal, y requiere una decisión de producto y de la asesoría legal antes de escribir código; por ahora cada tramo sigue siendo una compra aparte y se avisa de que la conexión no está garantizada.
+
+**Consecuencias.** Sin migración. Las pantallas de resultados (web y app de pasajeros) muestran cada cambio con su espera y suman las tarifas de todos los tramos. Pruebas unitarias de `connectAgain` y `middleLegs`; el e2e de red agrega un viaje Caracas → Mérida con dos cambios, que solo corre en el CI.
+
 ## ADR-150 — Aviso y lista de unidades paradas (Prioridad 3, segunda parte)
 
 **Estado:** aceptada.
