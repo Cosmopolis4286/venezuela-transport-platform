@@ -2549,3 +2549,11 @@ un navegador real.
 **Decisión.** En «Estado de las vías» de la app de transportistas, cada reporte propio tiene «Adjuntar una foto» / «Cambiar la foto»: abre la cámara (calidad 0.6) y la envía como el resto de fotos de la app (`FormData` con `uri`). El tipo lo valida la API por contenido. Se avisa que el equipo la revisa antes de mostrarla. La app del pasajero queda para otro PR: necesita añadir `expo-image-picker` (módulo nativo, otro build de EAS).
 
 **Consecuencias.** Sin migración ni dependencias nuevas. Verificado con `pnpm check`; no se probó la cámara en un teléfono real.
+
+## ADR-139 — Privacidad y borrado de las fotos de reportes de vía
+
+**Contexto.** La foto de un reporte puede mostrar caras o placas (ADR-137). Ya era privada hasta verificarse y se purgaba a los 30 días, pero seguía existiendo tras resolver el reporte y al eliminar la cuenta, y la autora no podía quitarla.
+
+**Decisión.** La autora quita su foto con `DELETE /me/road-reports/:id/evidence` (el reporte queda; auditoría `road_report.evidence_removed`). Al resolver o rechazar un reporte se borra el archivo y luego la referencia. `DELETE /me` borra las fotos de todos sus reportes (los reportes quedan, anónimos). La respuesta de la foto añade `X-Content-Type-Options: nosniff`. Las apps re-codifican a JPEG al comprimir (ADR de compresión), lo que descarta casi todo el EXIF; la API no lo reescribe en subidas directas.
+
+**Consecuencias.** Sin migración. Pruebas e2e: foto quitada, borrada al resolver, cabecera. Pendiente: botón «Quitar la foto» en las apps.

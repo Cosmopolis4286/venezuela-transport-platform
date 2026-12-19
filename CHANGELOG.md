@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Privacidad de las fotos de reportes de vía** (ADR-139): la autora puede quitar su foto (`DELETE /me/road-reports/:id/evidence`); la foto se borra al resolver o rechazar el reporte y al eliminar la cuenta; la respuesta lleva `nosniff`.
 - **Foto del reporte de vía desde la app del conductor** (ADR-138): «Adjuntar una foto» en los reportes propios; privada hasta que el equipo verifica el reporte.
 - **Editar el mínimo de «sale cuando se llena»** (ADR-132): cada horario del portal tiene un campo para cambiar o quitar el mínimo de pasajeros.
 - **Foto como evidencia de un reporte de vía** (ADR-137): la API acepta una foto del reportante, privada hasta que un moderador verifica el reporte (el panel de moderación la muestra); se borra al rechazar y a los 30 días. Las apps aún no la ofrecen.

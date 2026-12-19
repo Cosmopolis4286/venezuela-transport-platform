@@ -295,22 +295,44 @@ export class RoadReportsService {
     meta: RequestMeta,
   ): Promise<void> {
     await this.moderate(auth, id, 'resolved', note, meta, ['pending', 'verified']);
+    // Once the problem is gone the photo has no use: it goes with the report closing.
+    await this.dropEvidence(id);
   }
 
   async reject(auth: Authenticated, id: string, note: string, meta: RequestMeta): Promise<void> {
     await this.moderate(auth, id, 'rejected', note, meta, ['pending', 'verified']);
-    // A rejected report keeps no photo: the file first, then the reference.
+    // A rejected report keeps no photo.
+    await this.dropEvidence(id);
+  }
+
+  /** The reporter removes their own photo; the report stays. */
+  async removeEvidence(auth: Authenticated, id: string, meta: RequestMeta): Promise<RoadReport> {
+    const [row] = await this.database.db.select().from(roadReports).where(eq(roadReports.id, id));
+    if (!row || row.reporterUserId !== auth.user.id) throw notFound();
+    await this.dropEvidence(id);
+    await this.audit.record({
+      action: 'road_report.evidence_removed',
+      actorUserId: auth.user.id,
+      targetType: 'road_report',
+      targetId: id,
+      ip: meta.ip,
+    });
+    const [shown] = await this.present([{ ...row, evidenceKey: null }], auth.user.id);
+    return shown!;
+  }
+
+  /** Deletes the photo file first, then the reference (a failed delete keeps it to retry). */
+  private async dropEvidence(id: string): Promise<void> {
     const [row] = await this.database.db
       .select({ key: roadReports.evidenceKey })
       .from(roadReports)
       .where(eq(roadReports.id, id));
-    if (row?.key) {
-      await this.storage.delete(row.key);
-      await this.database.db
-        .update(roadReports)
-        .set({ evidenceKey: null, evidenceContentType: null })
-        .where(eq(roadReports.id, id));
-    }
+    if (!row?.key) return;
+    await this.storage.delete(row.key);
+    await this.database.db
+      .update(roadReports)
+      .set({ evidenceKey: null, evidenceContentType: null })
+      .where(and(eq(roadReports.id, id), eq(roadReports.evidenceKey, row.key)));
   }
 
   private async moderate(
