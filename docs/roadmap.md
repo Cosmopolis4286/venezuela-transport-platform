@@ -103,7 +103,7 @@ En orden. La v1 no agrega funciones: lo que falta es contratar, configurar y pro
   documento de los vehículos.
 - Independientes: que los pagos semanales los envíe un proveedor y que el conductor adjunte el
   comprobante de su pago de deuda.
-- Notificaciones: cola persistente (BullMQ) para no perder avisos en un reinicio; preferencias
+- Notificaciones: preferencias
   para apagar tipos de aviso; SMS o WhatsApp para los códigos.
 
 ## Decisiones pendientes
@@ -206,9 +206,9 @@ Lo que hoy funciona pero conviene corregir antes de crecer:
   consultando. Con muchos usuarios conviene WebSockets.
 - **Avisos y barridos en memoria.** Las notificaciones se envían en segundo plano dentro del
   proceso de la API, y los recordatorios, los vencimientos, los pagos semanales y la apertura de
-  solicitudes de taxi son barridos con un temporizador: si el proceso se reinicia en ese momento, un
-  aviso se pierde (la acción no) y el barrido corre en el siguiente turno. Cada uno deja un
-  registro, así que no se repite. Una cola persistente lo resolvería cuando el volumen lo justifique.
+  solicitudes de taxi son barridos con un temporizador: si el proceso se reinicia en ese momento, los
+  barridos corren en el siguiente turno. Cada uno deja un registro, así que no se repite. Los
+  avisos ya no se pierden: se guardan en una bandeja de salida y se reintentan (ADR-155).
 - **Vencimientos al leer.** Los apartados y las solicitudes de taxi vencidos se marcan cuando
   alguien lee o escribe, no con una tarea programada. Es correcto, pero los reportes podrían ver
   estados viejos.

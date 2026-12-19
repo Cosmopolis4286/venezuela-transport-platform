@@ -1,4 +1,14 @@
-import { index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { LOCALES, NOTIFICATION_KINDS, PUSH_APPS, PUSH_PLATFORMS } from '@vtp/shared-types';
 import { sessions, users } from '../identity/identity.schema.js';
 
@@ -52,6 +62,30 @@ export const notifications = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('notifications_user_idx').on(t.userId, t.createdAt)],
+);
+
+/**
+ * Notices not yet delivered (ADR-155). A notice is saved here before it is sent and removed once
+ * every channel worked, so a restart or a provider outage does not lose it: a sweep retries what
+ * is left, later each time, and gives up (`dead`) after a few attempts.
+ */
+export const notificationOutbox = pgTable(
+  'notification_outbox',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** The notice with its text already written in every language. */
+    payload: jsonb().$type<Record<string, unknown>>().notNull(),
+    /** What is still to be done: push, the invitation address, and the people left to e-mail. */
+    todo: jsonb().$type<Record<string, unknown>>().notNull(),
+    status: text({ enum: ['pending', 'dead'] })
+      .notNull()
+      .default('pending'),
+    attempts: integer().notNull().default(0),
+    nextAttemptAt: timestamp({ withTimezone: true }).notNull(),
+    lastError: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('notification_outbox_due_idx').on(t.status, t.nextAttemptAt)],
 );
 
 export type PushDeviceRow = typeof pushDevices.$inferSelect;
