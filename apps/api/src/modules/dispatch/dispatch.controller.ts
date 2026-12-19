@@ -18,6 +18,7 @@ import type {
   DispatchDeparture,
   DriverManifest,
   DriverRouteOption,
+  DriverSummary,
   DriverTrip,
   MovePassengersResult,
   RouteLive,
@@ -44,6 +45,7 @@ import {
   SetServiceNoticeDto,
   MarkTripDto,
 } from './dispatch.dto.js';
+import { DriverSummaryService } from './driver-summary.service.js';
 import { DispatchService } from './dispatch.service.js';
 import { LiveMapService } from './live-map.service.js';
 
@@ -138,7 +140,17 @@ export class DriverController {
   constructor(
     private readonly dispatch: DispatchService,
     private readonly liveMap: LiveMapService,
+    private readonly summaries: DriverSummaryService,
   ) {}
+
+  /** What the driver did in the last 7 or 30 days (ADR-151). */
+  @Get('summary')
+  summary(
+    @CurrentAuth() auth: Authenticated,
+    @Query('days') days?: string,
+  ): Promise<DriverSummary> {
+    return this.summaries.summary(auth.user.id, Number(days) === 30 ? 30 : 7);
+  }
 
   @Get()
   trips(@CurrentAuth() auth: Authenticated): Promise<DriverTrip[]> {
