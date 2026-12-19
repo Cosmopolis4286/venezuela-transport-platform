@@ -1,0 +1,131 @@
+import 'server-only';
+import {
+  apiErrorText,
+  localeFromSegment,
+  DEFAULT_LOCALE,
+  type AuthResponse,
+  type Booking,
+  type Locale,
+  type PaymentOption,
+  type TripAvailability,
+} from '@vtp/shared-types';
+import { cookies } from 'next/headers';
+import type { FormState } from '../form-state';
+import { ApiError, apiRequest } from './api';
+import { cookieNames, needsRefresh } from './cookies';
+import { isProduction } from './env';
+import { endSession, startSession } from './session';
+
+/** The language of a form: the page puts its `[lang]` segment in a hidden field. */
+export function formLocale(form: FormData): Locale {
+  return localeFromSegment(String(form.get('lang') ?? '')) ?? DEFAULT_LOCALE;
+}
+
+/** Whether this browser already has a session (a guest's or an account's). */
+export async function hasSession(): Promise<boolean> {
+  return Boolean((await cookies()).get(cookieNames(isProduction).refresh)?.value);
+}
+
+/**
+ * A session to buy with (Server Actions only: they write cookies). Reuses the browser's own,
+ * renewing it when its access token is about to expire; without one, a guest is created (ADR-034)
+ * once the person accepted the Terms and the Privacy Policy. Returns false when they must still
+ * accept them.
+ */
+export async function ensureBuyerSession(acceptedTerms: boolean): Promise<boolean> {
+  const jar = await cookies();
+  const names = cookieNames(isProduction);
+  const refreshToken = jar.get(names.refresh)?.value;
+  if (refreshToken) {
+    if (!needsRefresh(jar.get(names.access)?.value, jar.get(names.accessExpiry)?.value)) {
+      return true;
+    }
+    try {
+      const renewed = await apiRequest<AuthResponse>('/auth/refresh', {
+        method: 'POST',
+        body: { refreshToken },
+        auth: false,
+      });
+      await startSession(renewed);
+      return true;
+    } catch (error) {
+      // A revoked or expired session: forget it and buy as a new guest below.
+      if (!(error instanceof ApiError) || error.status >= 500) throw error;
+      await endSession();
+    }
+  }
+  if (!acceptedTerms) return false;
+  await startSession(
+    await apiRequest<AuthResponse>('/auth/guest', {
+      method: 'POST',
+      body: { client: 'web', acceptTerms: true },
+      auth: false,
+    }),
+  );
+  return true;
+}
+
+/** An API error as form state, in the visitor's language (public pages are not only Spanish). */
+export async function checkoutFailure(
+  error: unknown,
+  locale: Locale,
+  texts: { failed: string; expired: string },
+): Promise<FormState> {
+  if (!(error instanceof ApiError)) return { error: texts.failed };
+  if (error.status === 401) {
+    // The session died while the form was open: the next attempt starts a fresh one.
+    await endSession();
+    return { error: texts.expired };
+  }
+  const text = apiErrorText(locale, {
+    code: error.code,
+    reason: error.reason,
+    message: error.message,
+  });
+  const details = error.details.map((detail) => detail.message);
+  return {
+    error: details.length ? `${text}\n${details.join('\n')}` : text,
+    fieldErrors: Object.fromEntries(error.details.map((d) => [d.field, d.message])),
+  };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (value: string) => UUID.test(value);
+
+/** What the operator sells on one departure (public). Null when it cannot be loaded. */
+export async function loadAvailability(query: URLSearchParams): Promise<TripAvailability | null> {
+  try {
+    return await apiRequest<TripAvailability>(`/trips/availability?${query}`, {
+      auth: false,
+      forwardClient: false,
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** The buyer's own booking; null when it is not theirs, not there or the session is gone. */
+export async function loadBooking(id: string): Promise<Booking | null> {
+  if (!isUuid(id)) return null;
+  try {
+    return await apiRequest<Booking>(`/me/bookings/${id}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status < 500) return null;
+    throw error;
+  }
+}
+
+/** How a held booking can be paid, with the amounts already converted. */
+export async function loadPaymentOptions(id: string): Promise<PaymentOption[]> {
+  try {
+    return await apiRequest<PaymentOption[]>(`/me/bookings/${id}/payment-options`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status < 500) return [];
+    throw error;
+  }
+}
+
+/** Seconds until `iso` by the server's clock (a visitor's phone clock may be wrong); never below 0. */
+export function secondsUntil(iso: string): number {
+  return Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 1000));
+}

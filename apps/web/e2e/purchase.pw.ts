@@ -37,3 +37,37 @@ test('the company sees the paid booking in its passenger list', async ({ page })
   await expect(row).toContainText('V-18765432');
   await expect(row).toContainText('Caracas → Valencia');
 });
+
+test('a visitor books, pays and gets the ticket on the web without registering', async ({
+  page,
+}, testInfo) => {
+  const s = seed();
+  // The day after the seeded booking's: the other tests count the seats of the seeded day.
+  const day = new Date(Date.parse(`${s.serviceDate}T12:00:00Z`) + 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  await page.goto(`/es/buscar?from=${s.originId}&to=${s.destinationId}&date=${day}`);
+  await page.getByRole('link', { name: 'Reservar', exact: true }).first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(s.originName);
+
+  // Both browser projects run at once on the same departure: each takes a different end of the bus.
+  const free = page.locator('button[aria-label^="Asiento"]:not([disabled])');
+  await expect(free.first()).toBeVisible();
+  await (testInfo.project.name === 'phone' ? free.last() : free.first()).click();
+
+  await page.getByLabel('Nombre').fill('Marta');
+  await page.getByLabel('Apellido').fill(`Visitante ${testInfo.project.name}`);
+  await page.getByLabel('Número').fill('12345678');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Reservar y ver cómo pagar' }).click();
+
+  // The seats are held; the simulated provider (CI) confirms the payment on request.
+  await expect(page.getByRole('heading', { name: 'Tu reserva' })).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Pagar con/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Simular pago (pruebas)' }).click();
+  await expect(page.getByRole('heading', { name: '¡Reserva confirmada!' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Boleto de/ })).toBeVisible();
+});

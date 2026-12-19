@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Compra de boletos desde la web, sin app** (ADR-152): cada salida de la búsqueda lleva a «Reservar»: se eligen los asientos, se escriben los datos de los pasajeros y se aparta la reserva; la página de la reserva muestra el tiempo para pagar, las instrucciones del pago (pago móvil, transferencia, etc.), el aviso «Ya pagué» y, al confirmarse, el boleto con QR y PIN. Funciona sin cuenta (invitado de la web, `POST /auth/guest` acepta `client: web`) y en español, inglés y portugués.
 - **Menos compras perdidas por un asiento ocupado** (app de pasajeros): el mapa de asientos se actualiza solo cada 20 s; si alguien toma un asiento que elegiste, se avisa en el mapa y se conservan los demás asientos y los datos ya escritos de los pasajeros. Si el servidor rechaza la reserva por asiento ocupado, la app vuelve al mapa en vez de mostrar un error suelto, y con 3 reservas pendientes ofrece «Ver mis reservas».
 - **Búsqueda y reserva más rápidas** (API): la búsqueda de salidas ya no lee todo el historial de viajes de cada horario (solo las fechas que pueden aparecer) y sus consultas independientes, las del mapa de asientos y las de crear una reserva se hacen a la vez en vez de una tras otra. Mismo resultado, menos espera.
 - **«Tu actividad» en la app del conductor** (ADR-151): viajes terminados, pasajeros, carreras de taxi o moto y lo cobrado en ellas, de los últimos 7 o 30 días, con barras por día (`GET /me/driving/summary`).

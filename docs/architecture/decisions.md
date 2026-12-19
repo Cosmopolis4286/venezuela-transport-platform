@@ -2678,3 +2678,18 @@ un navegador real.
 **Decisión.** `GET /me/driving/summary?days=7|30` devuelve, por día de Venezuela (con los días sin movimiento), los viajes que terminó (`trips.arrived_at`, sin cancelados), los pasajeros de reservas pagadas en ellos y las carreras de taxi o moto completadas, más los totales y lo cobrado en carreras por moneda. La app de transportistas lo muestra en «Tu actividad», con barras por día. Los viajes de bus no suman dinero: lo cobra la empresa (ver «Mis cobros» para las rutas que pagan al conductor).
 
 **Consecuencias.** Sin migración. Pendiente: calificación y nivel en la misma tarjeta, y comparación con el periodo anterior.
+
+## ADR-152 — Compra de boletos desde la web (sin app)
+
+**Contexto.** La auditoría de la compra de bus entre terminales mostró que solo se podía comprar en la app de Android: el botón de la búsqueda web llevaba a la descarga del APK, el bot de WhatsApp solo atiende taxis y motos, y en iPhone no hay app. Una persona con poca alfabetización digital, o con un teléfono que no admite el APK, no podía comprar.
+
+**Decisión.** La web vende la salida completa en dos pantallas públicas (es, en y pt-BR), sin app y sin cuenta:
+
+- `/[lang]/reservar?scheduleId&date&from&to`: mapa de asientos (o cantidad de pasajeros en un boleto abierto), datos de cada pasajero, teléfono opcional, resumen con comisión y total, y los Términos. Un solo formulario (`reserveSeats`, Server Action) llama a `POST /bookings`, que aparta los asientos como en la app y valida todo de nuevo.
+- `/[lang]/reserva/[id]`: cuenta regresiva (con la hora del servidor), cómo pagar (opciones con el monto ya convertido), instrucciones del pago, aviso «Ya pagué» con el número de operación (pagos manuales), recarga cada 5 s mientras se verifica y, confirmada la reserva, el boleto con QR y PIN. Mismos endpoints `/me/bookings/:id/payment-options`, `/payments`, `/me/payments/:id/report|simulate` que usa la app.
+
+Sesión: se usa la del navegador (cookies httpOnly de siempre); sin ella se crea un **invitado** (ADR-034) con `POST /auth/guest`, que ahora acepta `client: web` además de `passenger` (el invitado de la web no tiene rol de personal, así que el panel sigue cerrado). El invitado se crea solo si la persona marca los Términos y la Política de privacidad. El `proxy` renueva el acceso (15 min) también en `/[lang]/reserva/*`, para no sacar a nadie a mitad del pago.
+
+Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a WhatsApp). La búsqueda enlaza cada salida a «Reservar»; las conexiones con cambio siguen enlazando a la app.
+
+**Consecuencias.** Sin migración. Límites conocidos: la reserva de un invitado vive en ese navegador (si borra los datos o cambia de aparato, la pierde; se avisa y se muestra el código); sin paquetes de viajes, recogida en la puerta ni pago en efectivo al abordar (siguen en la app); los Términos 2.1.1 hablan de la app y conviene que el abogado los amplíe a la web. Verificado con `pnpm check`, `pnpm build` y prettier; la prueba de navegador nueva (`purchase.pw.ts`) y el e2e de invitados web solo corren en el CI.

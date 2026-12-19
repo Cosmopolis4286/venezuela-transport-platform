@@ -1,0 +1,343 @@
+import {
+  formatMoney,
+  formatPaymentAmount,
+  localTime,
+  localeSegment,
+  longDate,
+  type Booking,
+  type Locale,
+  type Payment,
+  type PaymentOption,
+} from '@vtp/shared-types';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { Countdown } from '@/components/checkout/countdown';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { AutoRefresh } from '@/components/portal/auto-refresh';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { getMessages } from '@/i18n/locale';
+import type { Messages } from '@/i18n/messages';
+import { fill } from '@/lib/checkout';
+import { loadBooking, loadPaymentOptions, secondsUntil } from '@/lib/server/checkout';
+import { qrSvg } from '@/lib/qr-svg';
+import { reportPayment, simulatePayment, startPayment } from './actions';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getMessages();
+  return { title: t.checkout.bookingTitle, robots: { index: false } };
+}
+
+/** How often a booking waiting for its payment is reloaded to pick up the confirmation. */
+const REFRESH_SECONDS = 5;
+
+/**
+ * `/es/reserva/<id>`: the held seats, how to pay and, once paid, the tickets. Only the browser
+ * that booked (its guest or account session) can open it; the API checks the owner.
+ */
+export default function BookingPage({ params, searchParams }: PageProps<'/[lang]/reserva/[id]'>) {
+  return (
+    <Suspense fallback={null}>
+      <BookingView params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function BookingView({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { id } = await params;
+  const change = (await searchParams).cambiar !== undefined;
+  const { locale, t, shared } = await getMessages();
+  const lang = localeSegment(locale);
+  const c = t.checkout;
+  const booking = await loadBooking(id);
+  if (!booking) {
+    return (
+      <section className="flex max-w-2xl flex-col gap-4">
+        <Alert variant="destructive">{c.notFound}</Alert>
+        <SearchLink lang={lang} label={c.searchAgain} />
+      </section>
+    );
+  }
+  const payment = booking.payment;
+  const held = booking.status === 'held';
+  const waiting = held && (payment?.status === 'pending' || payment?.status === 'reported');
+  const options =
+    held && (!waiting || change) && payment?.status !== 'reported'
+      ? await loadPaymentOptions(booking.id)
+      : [];
+  const secondsLeft = booking.expiresAt ? secondsUntil(booking.expiresAt) : 0;
+
+  return (
+    <section className="flex max-w-3xl flex-col gap-6">
+      {waiting ? <AutoRefresh seconds={REFRESH_SECONDS} /> : null}
+      <header className="flex flex-col gap-1">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {booking.status === 'confirmed'
+            ? c.confirmedTitle
+            : booking.status === 'expired'
+              ? c.expiredTitle
+              : booking.status === 'cancelled'
+                ? c.cancelledTitle
+                : c.bookingTitle}
+        </h1>
+        <p className="text-muted-foreground">
+          {booking.from.name} → {booking.to.name} · {longDate(booking.trip.departsAt, locale)},{' '}
+          {localTime(booking.trip.departsAt)}
+        </p>
+        <p className="text-sm">
+          {c.code}: <span className="font-mono font-semibold">{booking.code}</span> ·{' '}
+          {shared.bookingStatus[booking.status]}
+        </p>
+      </header>
+
+      {held && booking.expiresAt ? (
+        <Alert>
+          <Countdown key={secondsLeft} seconds={secondsLeft} label={c.holdLeft} over={c.holdOver} />
+        </Alert>
+      ) : null}
+
+      {booking.status === 'expired' || booking.status === 'cancelled' ? (
+        <>
+          <p className="text-muted-foreground">
+            {booking.status === 'expired' ? c.expiredHint : ''}
+          </p>
+          <SearchLink lang={lang} label={c.searchAgain} />
+        </>
+      ) : null}
+
+      {booking.status === 'confirmed' ? <Tickets booking={booking} t={c} /> : null}
+
+      {held ? (
+        <PaymentArea
+          booking={booking}
+          payment={payment}
+          options={options}
+          change={change}
+          locale={locale}
+          lang={lang}
+          t={c}
+          shared={shared}
+        />
+      ) : null}
+
+      <section className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4 text-sm">
+        {booking.passengers.map((person) => (
+          <p key={person.seatNumber}>
+            {person.firstName} {person.lastName} · {fill(c.seatOf, { seat: person.seatNumber })}
+          </p>
+        ))}
+        <p className="mt-2 text-base font-semibold">
+          {c.total2}: {formatMoney(booking.total.amount, booking.total.currency, locale)}
+        </p>
+      </section>
+      <p className="text-sm text-muted-foreground">{c.saved}</p>
+    </section>
+  );
+}
+
+function SearchLink({ lang, label }: { lang: string; label: string }) {
+  return (
+    <Button asChild className="w-fit">
+      <Link href={`/${lang}/buscar`}>{label}</Link>
+    </Button>
+  );
+}
+
+function Tickets({ booking, t }: { booking: Booking; t: Messages['checkout'] }) {
+  const { driver, vehicle } = booking.trip;
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-muted-foreground">{t.confirmedHint}</p>
+      {driver || vehicle ? (
+        <p className="text-sm">
+          {driver ? fill(t.driver, { name: driver.name }) : null}
+          {driver && vehicle ? ' · ' : null}
+          {vehicle ? fill(t.vehicle, { plate: vehicle.plate }) : null}
+        </p>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {booking.passengers.map((person) => {
+          if (!person.ticket) return null;
+          const qr = qrSvg(person.ticket.qr);
+          return (
+            <div
+              key={person.seatNumber}
+              className="flex flex-col items-center gap-2 rounded-lg border p-4"
+            >
+              <p className="font-medium">
+                {fill(t.ticketOf, { name: `${person.firstName} ${person.lastName}` })}
+              </p>
+              <svg
+                viewBox={`0 0 ${qr.size} ${qr.size}`}
+                className="h-48 w-48 bg-white"
+                role="img"
+                aria-label={t.ticketOf.replace('{name}', person.firstName)}
+                shapeRendering="crispEdges"
+              >
+                <path d={qr.path} fill="#000" />
+              </svg>
+              <p className="text-sm text-muted-foreground">
+                {fill(t.seatOf, { seat: person.seatNumber })}
+                {person.ticket.pin ? ` · ${fill(t.pin, { pin: person.ticket.pin })}` : ''}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function PaymentArea({
+  booking,
+  payment,
+  options,
+  change,
+  locale,
+  lang,
+  t,
+  shared,
+}: {
+  booking: Booking;
+  payment: Payment | null;
+  options: PaymentOption[];
+  change: boolean;
+  locale: Locale;
+  lang: string;
+  t: Messages['checkout'];
+  shared: Awaited<ReturnType<typeof getMessages>>['shared'];
+}) {
+  const hidden = { lang, bookingId: booking.id };
+  const pending = payment?.status === 'pending' ? payment : null;
+  const reported = payment?.status === 'reported' ? payment : null;
+  const active = pending ?? reported;
+  const choosing = !active || change;
+  return (
+    <div className="flex flex-col gap-4">
+      {payment?.status === 'refund_due' ? <Alert variant="destructive">{t.mismatch}</Alert> : null}
+      {payment?.status === 'rejected' && payment.rejectionReason ? (
+        <Alert variant="destructive">{fill(t.rejected, { reason: payment.rejectionReason })}</Alert>
+      ) : null}
+      {reported ? (
+        <Alert>{fill(t.reported, { reference: reported.payerReference ?? '' })}</Alert>
+      ) : null}
+
+      {active && !change ? (
+        <>
+          <Instructions
+            payment={active}
+            fareCurrency={booking.total.currency}
+            locale={locale}
+            t={t}
+            shared={shared}
+          />
+          {pending?.manual ? (
+            <ActionForm action={reportPayment} hidden={{ ...hidden, paymentId: pending.id }}>
+              <Field label={t.operation} htmlFor="operationNumber" hint={t.operationHint}>
+                <Input
+                  id="operationNumber"
+                  name="operationNumber"
+                  required
+                  minLength={4}
+                  autoComplete="off"
+                />
+              </Field>
+              <SubmitButton>{t.reportPaid}</SubmitButton>
+            </ActionForm>
+          ) : null}
+          {pending?.simulated ? (
+            <ActionForm action={simulatePayment} hidden={{ ...hidden, paymentId: pending.id }}>
+              <SubmitButton variant="outline">{t.simulate}</SubmitButton>
+            </ActionForm>
+          ) : null}
+          {pending ? (
+            <Link
+              href={`/${lang}/reserva/${booking.id}?cambiar=1`}
+              className="w-fit text-sm underline"
+            >
+              {t.otherMethod}
+            </Link>
+          ) : null}
+        </>
+      ) : null}
+
+      {choosing && !reported ? (
+        <div className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">{t.howToPay}</h2>
+          {options.length === 0 ? <Alert>{t.noOnline}</Alert> : null}
+          {options.map((option) => (
+            <ActionForm
+              key={option.method}
+              action={startPayment}
+              hidden={{ ...hidden, method: option.method }}
+            >
+              <SubmitButton variant="outline" size="lg" className="w-full justify-between">
+                <span>{fill(t.payWith, { method: shared.paymentMethod[option.method] })}</span>
+                <span>{formatPaymentAmount(option.amount, option.currency, locale)}</span>
+              </SubmitButton>
+            </ActionForm>
+          ))}
+          {active ? (
+            <Link href={`/${lang}/reserva/${booking.id}`} className="w-fit text-sm underline">
+              {t.keepMethod}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Instructions({
+  payment,
+  fareCurrency,
+  locale,
+  t,
+  shared,
+}: {
+  payment: Payment;
+  fareCurrency: Booking['total']['currency'];
+  locale: Locale;
+  t: Messages['checkout'];
+  shared: Awaited<ReturnType<typeof getMessages>>['shared'];
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border p-4">
+      <p className="text-sm text-muted-foreground">{shared.paymentMethod[payment.method]}</p>
+      <p className="text-2xl font-semibold">
+        {formatPaymentAmount(payment.amount, payment.currency, locale)}
+      </p>
+      {payment.rate ? (
+        <p className="text-sm text-muted-foreground">
+          {fill(t.rate, {
+            fare: fareCurrency === 'USD' ? 'US$' : 'Bs.',
+            rate: Number(payment.rate).toLocaleString(locale, { maximumFractionDigits: 6 }),
+            currency: payment.currency,
+          })}
+        </p>
+      ) : null}
+      <dl className="flex flex-col gap-1 text-sm">
+        {payment.instructions.map((line) => (
+          <div key={line.label} className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">{line.label}</dt>
+            <dd className="select-all font-medium">{line.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {payment.status === 'pending' ? (
+        <p className="text-sm">
+          {fill(payment.manual ? t.exactManual : t.exact, { reference: payment.reference })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
