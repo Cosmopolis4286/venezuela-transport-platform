@@ -84,6 +84,24 @@ describe('ApiClient', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('learns the server clock from the Date header, so a wrong phone clock does not matter', async () => {
+    const serverNow = NOW + 7 * 60_000; // the phone is 7 minutes behind
+    const fetch = vi.fn(
+      async () =>
+        new Response('{}', {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            Date: new Date(serverNow).toUTCString(),
+          },
+        }),
+    );
+    const { client } = makeClient(null, { fetch, calls: [], revoke: () => undefined });
+    expect(client.serverNow()).toBe(NOW); // nothing learned yet: the device's own time
+    await client.request('/road-reports', { auth: false });
+    expect(client.serverNow()).toBe(serverNow);
+  });
+
   it('sends the bearer token and parses JSON', async () => {
     const api = fakeApi(tokens(1));
     const { client } = makeClient(tokens(1), api);

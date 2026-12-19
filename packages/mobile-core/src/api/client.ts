@@ -39,6 +39,8 @@ export class ApiClient {
   private readonly sessionEndedListeners = new Set<() => void>();
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
+  /** Server clock minus this device's clock, learned from the `Date` header of each response. */
+  private clockOffsetMs = 0;
 
   constructor(private readonly options: ApiClientOptions) {
     this.fetchImpl = options.fetch ?? ((...args) => fetch(...args));
@@ -57,6 +59,15 @@ export class ApiClient {
 
   get hasSession(): boolean {
     return this.tokens !== null;
+  }
+
+  /**
+   * The current time by the server's clock (Unix ms). A phone's clock may be minutes off, which
+   * would make a payment countdown wrong; this is accurate to about a second once any response
+   * arrived, and the device's own time before that.
+   */
+  serverNow(): number {
+    return this.now() + this.clockOffsetMs;
   }
 
   /** The full URL of an API path, e.g. for an image the app shows with the session's token. */
@@ -131,7 +142,9 @@ export class ApiClient {
       const url = `${this.options.baseUrl}${path}`;
       const method = options.method ?? (body ? 'POST' : 'GET');
       if (this.options.debug) console.info('[VTP API] Request', { method, url });
-      return await this.fetchImpl(url, { method, headers, body });
+      const response = await this.fetchImpl(url, { method, headers, body });
+      this.learnClock(response);
+      return response;
     } catch (cause) {
       if (this.options.debug) {
         console.warn('[VTP API] Network failure', {
@@ -142,6 +155,11 @@ export class ApiClient {
       }
       throw ApiError.network(cause);
     }
+  }
+
+  private learnClock(response: Response): void {
+    const server = Date.parse(response.headers?.get('date') ?? '');
+    if (Number.isFinite(server)) this.clockOffsetMs = server - this.now();
   }
 
   private async validAccessToken(): Promise<string> {
