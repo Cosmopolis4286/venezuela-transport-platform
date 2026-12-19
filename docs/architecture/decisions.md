@@ -2609,6 +2609,16 @@ un navegador real.
 
 **Consecuencias.** La distancia es una estimación en línea recta y se muestra redondeada a 10 m con «unos»/«cerca de». Las paradas sin ubicación solo cambian en la misma parada: conviene que el equipo cargue la ubicación de las paradas de los terminales. Cada tramo sigue siendo una compra aparte y la conexión no está garantizada.
 
+## ADR-145 — Correcciones de seguridad de las herramientas de Expo con `overrides`
+
+**Estado:** aceptada.
+
+**Contexto.** `pnpm audit --prod` marcaba 35 alertas (1 crítica, 12 altas), todas en dependencias de las herramientas de Expo de la app del pasajero (`@expo/cli`): `node-forge`, `cross-spawn` y `ws`. No afectan a la API ni a la web, pero conviene no dejarlas abiertas y Expo todavía no sube esas versiones.
+
+**Decisión.** `overrides` en `pnpm-workspace.yaml` con las versiones corregidas (`node-forge ^1.4.5`, `cross-spawn@7 ^7.1.1`, `ws@7 ^7.5.14`, `ws@8 ^8.23.0`), dentro de la misma versión mayor. Con eso quedan 8 alertas moderadas (`glob`, `minimatch`, `semver`, `terser`), que dejan de sumar al subir de versión mayor sin necesidad. Cada línea se quita cuando Expo dependa de la versión corregida.
+
+**Consecuencias.** Sin cambios de código. El CI de móviles (bundles de Android e iOS) comprueba que las herramientas siguen funcionando. Las compilaciones de EAS no se probaron en esta etapa. También se aclaró la numeración: el resumen de administración pasó de «ADR-126» a «ADR-126b», porque las referencias del código a «ADR-126» son las encomiendas.
+
 ## ADR-146 — Estado operativo del vehículo: disponible, averiado o en mantenimiento (Prioridad 3, primera parte)
 
 **Estado:** aceptada.
@@ -2628,13 +2638,3 @@ un navegador real.
 **Decisión.** «Cuentas» pasa a llamarse «Usuarios» y suma: los 30 registros más recientes (sin invitados), el personal de la plataforma con su rol y la ficha de cada usuario (`GET /admin/accounts/:id`: empresas y rol en cada una, reservas, verificación). El permiso nuevo `staff.manage` (solo `admin`) permite dar, cambiar o quitar el rol de plataforma (`PUT /admin/accounts/:id/platform-role`): nunca sobre uno mismo, ni sobre un invitado, una cuenta con código de empresa, bloqueada o borrada (`PLATFORM_ROLE_NOT_ASSIGNABLE`). Rige de inmediato porque el rol se lee en cada petición, y queda en la auditoría (`user.platform_role_changed`, de/a). Como quien cambia no es el cambiado y es admin, siempre queda al menos un admin. El CLI sigue siendo la forma de crear el primer admin.
 
 **Consecuencias.** Sin migración. El rol dentro de una empresa se sigue gestionando en el equipo de cada empresa. Pendiente: suspender o editar datos desde la ficha (hoy solo bloquear/desbloquear) y un listado paginado completo.
-
-## ADR-145 — Correcciones de seguridad de las herramientas de Expo con `overrides`
-
-**Estado:** aceptada.
-
-**Contexto.** `pnpm audit --prod` marcaba 35 alertas (1 crítica, 12 altas), todas en dependencias de las herramientas de Expo de la app del pasajero (`@expo/cli`): `node-forge`, `cross-spawn` y `ws`. No afectan a la API ni a la web, pero conviene no dejarlas abiertas y Expo todavía no sube esas versiones.
-
-**Decisión.** `overrides` en `pnpm-workspace.yaml` con las versiones corregidas (`node-forge ^1.4.5`, `cross-spawn@7 ^7.1.1`, `ws@7 ^7.5.14`, `ws@8 ^8.23.0`), dentro de la misma versión mayor. Con eso quedan 8 alertas moderadas (`glob`, `minimatch`, `semver`, `terser`), que dejan de sumar al subir de versión mayor sin necesidad. Cada línea se quita cuando Expo dependa de la versión corregida.
-
-**Consecuencias.** Sin cambios de código. El CI de móviles (bundles de Android e iOS) comprueba que las herramientas siguen funcionando. Las compilaciones de EAS no se probaron en esta etapa. También se aclaró la numeración: el resumen de administración pasó de «ADR-126» a «ADR-126b», porque las referencias del código a «ADR-126» son las encomiendas.
