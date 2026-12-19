@@ -8,12 +8,21 @@ import {
   RELIABILITY_WINDOW_DAYS,
   type SalesReport,
   MAX_REPORT_DAYS,
+  todayInVenezuela,
 } from '@vtp/shared-types';
 import { Banknote, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { periodFromQuery } from '@/lib/period';
+import {
+  bucketFor,
+  daysInRange,
+  occupancyByBucket,
+  periodShortcuts,
+  sumByBucket,
+} from '@/lib/report-charts';
+import { HBars } from '@/components/portal/hbars';
 import { PortalStat } from '@/components/layout/portal-stat';
 import { WeekBars } from '@/components/portal/week-bars';
 import { Badge } from '@/components/ui/badge';
@@ -62,19 +71,30 @@ async function Reports({
     apiFetch<OccupancyReport>(`${base}/reports/occupancy?${range}`),
     apiFetch<OrganizationReliability>(`${base}/reports/reliability`),
   ]);
-  // A daily chart of the first currency, only while the range is short enough to read.
+  // Sales of the first currency as bars: per day for a month or less, then per week or month.
+  const bucket = bucketFor(daysInRange(from, to));
+  const bucketName = { day: 'día', week: 'semana', month: 'mes' }[bucket];
   const chartCurrency = sales?.totals[0]?.currency;
-  const chartDays = sales?.byDay.filter((d) => d.currency === chartCurrency) ?? [];
-  const chart =
-    chartCurrency && chartDays.length > 1 && chartDays.length <= 14
+  const salesChart =
+    chartCurrency && sales && sales.byDay.some((d) => d.currency === chartCurrency)
       ? {
-          days: chartDays.map((d) => ({
-            label: shortDate(d.date).replace(/\.$/, ''),
-            value: Number(d.gross),
-          })),
+          points: sumByBucket(
+            sales.byDay
+              .filter((d) => d.currency === chartCurrency)
+              .map((d) => ({ date: d.date, value: Number(d.gross) })),
+            from,
+            to,
+            bucket,
+          ),
           format: (value: number) => formatPaymentAmount(value.toFixed(2), chartCurrency),
         }
       : null;
+  const occupancyChart = occupancy.departures.length
+    ? occupancyByBucket(occupancy.departures, from, to, bucket)
+    : null;
+  const salesByRoute = chartCurrency
+    ? (sales?.byRoute ?? []).filter((r) => r.currency === chartCurrency)
+    : [];
   const exportHref = (kind: string) =>
     `/portal/organizations/${organization.id}/reports/export?kind=${kind}&${range}`;
 
@@ -116,6 +136,14 @@ async function Reports({
               Ver
             </Button>
           </form>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Atajos:</span>
+            {periodShortcuts(todayInVenezuela()).map((p) => (
+              <Button key={p.label} asChild size="sm" variant="outline">
+                <Link href={`?from=${p.from}&to=${p.to}`}>{p.label}</Link>
+              </Button>
+            ))}
+          </div>
         </CardContent>
       </Card>
 
@@ -172,7 +200,35 @@ async function Reports({
                     />
                   ))}
                 </div>
-                {chart ? <WeekBars days={chart.days} format={chart.format} /> : null}
+                {salesChart ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm text-muted-foreground">
+                      Vendido por {bucketName} ({chartCurrency})
+                    </p>
+                    <WeekBars
+                      days={salesChart.points}
+                      format={salesChart.format}
+                      label={`Vendido por ${bucketName}`}
+                    />
+                  </div>
+                ) : null}
+                {salesByRoute.length > 1 ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm text-muted-foreground">
+                      Vendido por ruta ({chartCurrency})
+                    </p>
+                    <HBars
+                      label="Vendido por ruta"
+                      rows={[...salesByRoute]
+                        .sort((x, y) => Number(y.gross) - Number(x.gross))
+                        .map((r) => ({
+                          name: r.route.name,
+                          value: Number(r.gross),
+                          text: formatPaymentAmount(r.gross, r.currency),
+                        }))}
+                    />
+                  </div>
+                ) : null}
                 <Table
                   head={['Ruta', 'Reservas', 'Puestos', 'Vendido', 'Para la empresa', 'Canceladas']}
                   rows={sales.byRoute.map((r) => [
@@ -255,6 +311,27 @@ async function Reports({
               </p>
             ) : (
               <>
+                {occupancyChart ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm text-muted-foreground">
+                      Ocupación por {bucketName} (puestos vendidos sobre ofrecidos)
+                    </p>
+                    <WeekBars
+                      days={occupancyChart}
+                      format={(value) => `${value} %`}
+                      label={`Ocupación por ${bucketName}`}
+                    />
+                  </div>
+                ) : null}
+                <HBars
+                  label="Ocupación por ruta"
+                  max={100}
+                  rows={occupancy.byRoute.map((r) => ({
+                    name: r.route.name,
+                    value: r.occupancy,
+                    text: `${r.occupancy} %`,
+                  }))}
+                />
                 <Table
                   head={['Ruta', 'Salidas', 'Capacidad', 'Vendidos', 'Abordaron', 'Ocupación']}
                   rows={occupancy.byRoute.map((r) => [
