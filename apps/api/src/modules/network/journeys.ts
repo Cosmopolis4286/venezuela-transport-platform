@@ -80,51 +80,145 @@ export function transferPairs(
     .slice(0, MAX_TRANSFER_PAIRS);
 }
 
-/**
- * Joins the departures `from → transfer` with the departures `transfer → to` (ADR-141). For each
- * first leg only the earliest second leg that leaves at least `JOURNEY_MIN_CONNECTION_MINUTES`
- * after arrival (plus the time to walk `walkMeters` when the second leg leaves from a nearby stop,
- * ADR-144), and no more than `JOURNEY_MAX_WAIT_MINUTES`, is kept: later ones add nothing.
- * Pure: no database, so the rules are tested on their own.
- */
-export function connect(first: Departure[], second: Departure[], walkMeters = 0): Journey[] {
-  const minimum =
-    JOURNEY_MIN_CONNECTION_MINUTES + Math.ceil(walkMeters / JOURNEY_WALK_METERS_PER_MINUTE);
-  const seconds = second.filter(bookable).sort((a, b) => a.departsAt.localeCompare(b.departsAt));
-  const journeys: Journey[] = [];
-  for (const leg1 of first.filter(bookable)) {
-    const arrival = Date.parse(leg1.arrivesAt);
-    const leg2 = seconds.find((candidate) => {
-      const wait = (Date.parse(candidate.departsAt) - arrival) / MINUTE_MS;
-      return wait >= minimum && wait <= JOURNEY_MAX_WAIT_MINUTES;
-    });
-    // Same schedule both ways would just be a direct departure.
-    if (!leg2 || leg2.scheduleId === leg1.scheduleId) continue;
-    journeys.push({
-      id: `${leg1.scheduleId}:${leg1.serviceDate}>${leg2.scheduleId}:${leg2.serviceDate}`,
-      legs: [leg1, leg2],
-      transfer: leg1.to,
-      transferTo: leg2.from,
-      walkMeters,
-      waitMinutes: Math.round((Date.parse(leg2.departsAt) - arrival) / MINUTE_MS),
-      departsAt: leg1.departsAt,
-      arrivesAt: leg2.arrivesAt,
-      totalMinutes: Math.round(
-        (Date.parse(leg2.arrivesAt) - Date.parse(leg1.departsAt)) / MINUTE_MS,
-      ),
-      sameOperator: leg1.operator.id === leg2.operator.id,
-    });
-  }
-  return journeys;
+const minutesBetween = (from: string, to: string) =>
+  Math.round((Date.parse(to) - Date.parse(from)) / MINUTE_MS);
+
+const journeyId = (legs: Departure[]) =>
+  legs.map((leg) => `${leg.scheduleId}:${leg.serviceDate}`).join('>');
+
+/** A journey of one leg: the starting point that `extend` adds changes to. */
+function begin(leg: Departure): Journey {
+  return {
+    id: journeyId([leg]),
+    legs: [leg],
+    changes: [],
+    transfer: leg.to,
+    transferTo: leg.to,
+    walkMeters: 0,
+    waitMinutes: 0,
+    departsAt: leg.departsAt,
+    arrivesAt: leg.arrivesAt,
+    totalMinutes: minutesBetween(leg.departsAt, leg.arrivesAt),
+    sameOperator: true,
+  };
 }
 
-/** Best first: earliest arrival, then fewer minutes in total; capped at `MAX_JOURNEYS`. */
+/**
+ * Adds one more leg to a journey (ADR-141, ADR-149): the earliest of `next` that leaves at least
+ * `JOURNEY_MIN_CONNECTION_MINUTES` after the last arrival (plus the time to walk `walkMeters` when
+ * it leaves from a nearby stop, ADR-144), and no more than `JOURNEY_MAX_WAIT_MINUTES`; later ones
+ * add nothing. The same schedule twice would just be a direct departure, and a vehicle is never
+ * boarded twice. Null when no leg fits.
+ */
+function extend(journey: Journey, next: Departure[], walkMeters: number): Journey | null {
+  const last = journey.legs[journey.legs.length - 1]!;
+  const minimum =
+    JOURNEY_MIN_CONNECTION_MINUTES + Math.ceil(walkMeters / JOURNEY_WALK_METERS_PER_MINUTE);
+  const leg = next
+    .filter(bookable)
+    .sort((a, b) => a.departsAt.localeCompare(b.departsAt))
+    .find((candidate) => {
+      const wait = minutesBetween(last.arrivesAt, candidate.departsAt);
+      return (
+        wait >= minimum &&
+        wait <= JOURNEY_MAX_WAIT_MINUTES &&
+        !journey.legs.some((used) => used.scheduleId === candidate.scheduleId)
+      );
+    });
+  if (!leg) return null;
+  const legs = [...journey.legs, leg];
+  const change = {
+    at: last.to,
+    to: leg.from,
+    walkMeters,
+    waitMinutes: minutesBetween(last.arrivesAt, leg.departsAt),
+  };
+  const changes = [...journey.changes, change];
+  const [firstChange] = changes;
+  return {
+    id: journeyId(legs),
+    legs,
+    changes,
+    transfer: firstChange!.at,
+    transferTo: firstChange!.to,
+    walkMeters: firstChange!.walkMeters,
+    waitMinutes: firstChange!.waitMinutes,
+    departsAt: journey.departsAt,
+    arrivesAt: leg.arrivesAt,
+    totalMinutes: minutesBetween(journey.departsAt, leg.arrivesAt),
+    sameOperator: journey.sameOperator && last.operator.id === leg.operator.id,
+  };
+}
+
+/**
+ * Joins the departures `from → transfer` with the departures `transfer → to` (ADR-141): for each
+ * first leg, the earliest second leg that fits. Pure: no database, so the rules are tested alone.
+ */
+export function connect(first: Departure[], second: Departure[], walkMeters = 0): Journey[] {
+  return first
+    .filter(bookable)
+    .map((leg) => extend(begin(leg), second, walkMeters))
+    .filter((journey): journey is Journey => journey !== null);
+}
+
+/** Adds a third leg to journeys of two (ADR-149): the same rules, at the second change. */
+export function connectAgain(journeys: Journey[], third: Departure[]): Journey[] {
+  return journeys
+    .map((journey) => extend(journey, third, 0))
+    .filter((journey): journey is Journey => journey !== null);
+}
+
+/** A leg in the middle of a trip with two changes: leave `fromId`, arrive `toId`. */
+export interface MiddleLeg {
+  fromId: string;
+  toId: string;
+}
+
+/** Middle legs tried per search: each one costs three departure searches. */
+export const MAX_MIDDLE_LEGS = 4;
+
+/**
+ * The middle legs of a trip with two changes (ADR-149): a stop reached from the origin (`reached`)
+ * to a stop that serves the destination (`serving`), on one route (`links`: `[from, to]` pairs of
+ * stops of the same route in travel order). The origin and the destination are never used, and
+ * the shortest hops (fewest stops) come first.
+ */
+export function middleLegs(
+  reached: Iterable<string>,
+  serving: Iterable<string>,
+  links: { fromId: string; toId: string; stopsBetween: number }[],
+  excluded: string[],
+): MiddleLeg[] {
+  const skip = new Set(excluded);
+  const start = new Set([...reached].filter((id) => !skip.has(id)));
+  const end = new Set([...serving].filter((id) => !skip.has(id)));
+  const seen = new Set<string>();
+  return links
+    .filter((l) => l.fromId !== l.toId && start.has(l.fromId) && end.has(l.toId))
+    .sort(
+      (a, b) =>
+        a.stopsBetween - b.stopsBetween ||
+        a.fromId.localeCompare(b.fromId) ||
+        a.toId.localeCompare(b.toId),
+    )
+    .filter((l) => {
+      const key = `${l.fromId}>${l.toId}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_MIDDLE_LEGS)
+    .map(({ fromId, toId }) => ({ fromId, toId }));
+}
+
+/** Best first: earliest arrival, then fewer changes, then fewer minutes in total; capped at `MAX_JOURNEYS`. */
 export function rankJourneys(journeys: Journey[]): Journey[] {
   const unique = new Map(journeys.map((j) => [j.id, j]));
   return [...unique.values()]
     .sort(
       (a, b) =>
         a.arrivesAt.localeCompare(b.arrivesAt) ||
+        a.legs.length - b.legs.length ||
         a.totalMinutes - b.totalMinutes ||
         a.departsAt.localeCompare(b.departsAt),
     )

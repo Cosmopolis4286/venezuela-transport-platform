@@ -24,7 +24,17 @@ import {
   todayInVenezuela,
 } from './departures.js';
 import { closedDatesBySchedule } from './closures.js';
-import { connect, rankJourneys, transferPairs, type Point } from './journeys.js';
+import {
+  connect,
+  connectAgain,
+  middleLegs,
+  rankJourneys,
+  transferPairs,
+  type Point,
+} from './journeys.js';
+
+/** Trips with two changes are looked for only when fewer one-change trips than this were found. */
+const MIN_ONE_CHANGE_JOURNEYS = 3;
 
 /** A departure can leave its origin up to this many days before it reaches a later stop. */
 const MAX_DAYS_BACK = 3;
@@ -46,42 +56,74 @@ export class SearchService {
   ) {}
 
   /**
-   * Trips with one change (ADR-141): for each stop where a line from `from` and a line to `to`
-   * meet, the departures of both legs are joined when there is time to change vehicles. Only
-   * suggestions: each leg is booked on its own. The second leg may leave the next day.
+   * Trips with one change (ADR-141), or two when there are few of those (ADR-149): for each stop
+   * where a line from `from` and a line to `to` meet, the departures of both legs are joined when
+   * there is time to change vehicles. Only suggestions: each leg is booked on its own. Later legs
+   * may leave the next day.
    */
   async journeys(from: string, to: string, date: string, mode?: TransportMode): Promise<Journey[]> {
     if (from === to) throw invalid('Choose different stops for origin and destination');
     if (!isCalendarDate(date)) throw invalid('date is not a valid date');
     const today = todayInVenezuela();
-    if (date < today || date > addDays(today, SEARCH_HORIZON_DAYS)) {
+    const last = addDays(today, SEARCH_HORIZON_DAYS);
+    if (date < today || date > last) {
       throw invalid(`Search between today and ${SEARCH_HORIZON_DAYS} days ahead`);
     }
-    const transfers = await this.transferPlaces(from, to);
-    const nextDay = addDays(date, 1);
+    const reached = await this.reachableFrom(from);
+    const serving = await this.servingTo(to);
     const found: Journey[] = [];
-    for (const { arriveId, departId, walkMeters } of transfers) {
+    for (const { arriveId, departId, walkMeters } of await this.transferPlaces(
+      from,
+      to,
+      reached,
+      serving,
+    )) {
       const first = await this.departures(from, arriveId, date, mode);
       if (!first.length) continue;
-      const second = [
-        ...(await this.departures(departId, to, date, mode)),
-        ...(nextDay <= addDays(today, SEARCH_HORIZON_DAYS)
-          ? await this.departures(departId, to, nextDay, mode)
-          : []),
-      ];
+      const second = await this.departuresOver(departId, to, [date, addDays(date, 1)], last, mode);
       found.push(...connect(first, second, walkMeters));
+    }
+    if (rankJourneys(found).length < MIN_ONE_CHANGE_JOURNEYS) {
+      const links = await this.middleLinks(reached, serving);
+      for (const { fromId, toId } of middleLegs(reached, serving, links, [from, to])) {
+        const first = await this.departures(from, fromId, date, mode);
+        if (!first.length) continue;
+        const middle = await this.departuresOver(
+          fromId,
+          toId,
+          [date, addDays(date, 1)],
+          last,
+          mode,
+        );
+        const two = connect(first, middle);
+        if (!two.length) continue;
+        const dates = [date, addDays(date, 1), addDays(date, 2)];
+        const third = await this.departuresOver(toId, to, dates, last, mode);
+        found.push(...connectAgain(two, third));
+      }
     }
     return rankJourneys(found);
   }
 
-  /**
-   * Places to change: stops that some active route reaches after `from` paired with stops that
-   * some active route serves before `to`, the same stop or two stops a short walk apart (ADR-144).
-   */
-  private async transferPlaces(from: string, to: string) {
+  /** Departures on each of `dates` that is not past `last`, joined. */
+  private async departuresOver(
+    from: string,
+    to: string,
+    dates: string[],
+    last: string,
+    mode?: TransportMode,
+  ): Promise<Departure[]> {
+    const lists = await Promise.all(
+      dates.filter((d) => d <= last).map((d) => this.departures(from, to, d, mode)),
+    );
+    return lists.flat();
+  }
+
+  /** Stops that some active route reaches after `from`. */
+  private async reachableFrom(from: string): Promise<string[]> {
     const reachable = alias(routeStops, 'reachable');
     const boarding = alias(routeStops, 'boarding');
-    const after = await this.database.db
+    const rows = await this.database.db
       .selectDistinct({ stopId: reachable.stopId })
       .from(boarding)
       .innerJoin(
@@ -90,10 +132,14 @@ export class SearchService {
       )
       .innerJoin(routes, and(eq(routes.id, boarding.routeId), eq(routes.status, 'active')))
       .where(eq(boarding.stopId, from));
-    if (!after.length) return [];
+    return rows.map((row) => row.stopId);
+  }
+
+  /** Stops that some active route serves before `to`. */
+  private async servingTo(to: string): Promise<string[]> {
     const reaching = alias(routeStops, 'reaching');
     const alighting = alias(routeStops, 'alighting');
-    const before = await this.database.db
+    const rows = await this.database.db
       .selectDistinct({ stopId: reaching.stopId })
       .from(alighting)
       .innerJoin(
@@ -102,8 +148,29 @@ export class SearchService {
       )
       .innerJoin(routes, and(eq(routes.id, alighting.routeId), eq(routes.status, 'active')))
       .where(eq(alighting.stopId, to));
-    const arrivals = after.map((row) => row.stopId);
-    const departures = before.map((row) => row.stopId);
+    return rows.map((row) => row.stopId);
+  }
+
+  /** Pairs of stops of one active route, in travel order, from `starts` to `ends` (ADR-149). */
+  private async middleLinks(starts: string[], ends: string[]) {
+    if (!starts.length || !ends.length) return [];
+    const a = alias(routeStops, 'link_from');
+    const b = alias(routeStops, 'link_to');
+    const rows = await this.database.db
+      .selectDistinct({ fromId: a.stopId, toId: b.stopId, fromSeq: a.sequence, toSeq: b.sequence })
+      .from(a)
+      .innerJoin(b, and(eq(b.routeId, a.routeId), gt(b.sequence, a.sequence)))
+      .innerJoin(routes, and(eq(routes.id, a.routeId), eq(routes.status, 'active')))
+      .where(and(inArray(a.stopId, starts), inArray(b.stopId, ends)));
+    return rows.map((r) => ({ fromId: r.fromId, toId: r.toId, stopsBetween: r.toSeq - r.fromSeq }));
+  }
+
+  /**
+   * Places to change: stops that some active route reaches after `from` paired with stops that
+   * some active route serves before `to`, the same stop or two stops a short walk apart (ADR-144).
+   */
+  private async transferPlaces(from: string, to: string, arrivals: string[], departures: string[]) {
+    if (!arrivals.length || !departures.length) return [];
     const located = await this.database.db
       .select({ id: stops.id, location: stops.location })
       .from(stops)

@@ -371,15 +371,15 @@ function DepartureCard({ departure }: { departure: Departure }) {
   );
 }
 
-/** Two ordinary departures joined at a stop; each leg is bought on its own (ADR-141). */
+/** Two or three ordinary departures joined at stops; each leg is bought on its own (ADR-141). */
 function JourneyCard({ journey }: { journey: Journey }) {
   const { t, shared, locale } = useT();
-  const [first, second] = journey.legs;
+  const currency = journey.legs[0]?.fare?.currency;
   const total =
-    first.fare && second.fare && first.fare.currency === second.fare.currency
+    currency && journey.legs.every((leg) => leg.fare?.currency === currency)
       ? formatMoney(
-          String(Number(first.fare.amount) + Number(second.fare.amount)),
-          first.fare.currency,
+          String(journey.legs.reduce((sum, leg) => sum + Number(leg.fare?.amount), 0)),
+          currency,
           locale,
         )
       : null;
@@ -399,16 +399,19 @@ function JourneyCard({ journey }: { journey: Journey }) {
           <Body>
             {localTime(leg.departsAt)} {leg.from.name} → {localTime(leg.arrivesAt)} {leg.to.name}
           </Body>
-          {index === 0 ? (
+          {journey.changes[index] ? (
             <Body muted>
-              {t.results.journeyChange(journey.transfer.name, formatDuration(journey.waitMinutes))}
+              {t.results.journeyChange(
+                journey.changes[index].at.name,
+                formatDuration(journey.changes[index].waitMinutes),
+              )}
             </Body>
           ) : null}
-          {index === 0 && journey.walkMeters > 0 ? (
+          {journey.changes[index] && journey.changes[index].walkMeters > 0 ? (
             <Body muted>
               {t.results.journeyWalk(
-                Math.max(10, Math.round(journey.walkMeters / 10) * 10),
-                journey.transferTo.name,
+                Math.max(10, Math.round(journey.changes[index].walkMeters / 10) * 10),
+                journey.changes[index].to.name,
               )}
             </Body>
           ) : null}

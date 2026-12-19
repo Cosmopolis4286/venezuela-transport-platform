@@ -451,14 +451,13 @@ async function DepartureCard({ departure }: { departure: Departure }) {
   );
 }
 
-/** Two ordinary departures joined at a stop; each leg is bought on its own (ADR-141). */
+/** Two or three ordinary departures joined at stops; each leg is bought on its own (ADR-141). */
 async function JourneyCard({ journey }: { journey: Journey }) {
   const { locale, t, shared } = await getMessages();
-  const [first, second] = journey.legs;
-  const currency = first.fare?.currency;
+  const currency = journey.legs[0]?.fare?.currency;
   const total =
-    first.fare && second.fare && second.fare.currency === currency
-      ? Number(first.fare.amount) + Number(second.fare.amount)
+    currency && journey.legs.every((leg) => leg.fare?.currency === currency)
+      ? journey.legs.reduce((sum, leg) => sum + Number(leg.fare?.amount), 0)
       : null;
   return (
     <li className="flex flex-col gap-3 rounded-xl border bg-card p-5">
@@ -493,17 +492,20 @@ async function JourneyCard({ journey }: { journey: Journey }) {
               </time>{' '}
               {leg.to.name}
             </p>
-            {index === 0 ? (
+            {journey.changes[index] ? (
               <p className="text-xs text-muted-foreground">
                 {t.results.journeyChange(
-                  journey.transfer.name,
-                  formatDuration(journey.waitMinutes),
+                  journey.changes[index].at.name,
+                  formatDuration(journey.changes[index].waitMinutes),
                 )}
               </p>
             ) : null}
-            {index === 0 && journey.walkMeters > 0 ? (
+            {journey.changes[index] && journey.changes[index].walkMeters > 0 ? (
               <p className="text-xs font-medium text-muted-foreground">
-                {t.results.journeyWalk(round10(journey.walkMeters), journey.transferTo.name)}
+                {t.results.journeyWalk(
+                  round10(journey.changes[index].walkMeters),
+                  journey.changes[index].to.name,
+                )}
               </p>
             ) : null}
           </li>
