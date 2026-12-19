@@ -2509,3 +2509,13 @@ un navegador real.
 **Decisión.** Una pantalla `roads` en la app del pasajero, abierta también sin cuenta: lista los reportes activos (los «Sin verificar» marcados como aviso, nunca como hecho), con los botones «Sigue así» y «Ya pasó» para quien tiene sesión. Quien tiene sesión puede reportar con categoría, lugar, nota y su ubicación GPS (opcional: si no hay permiso, el reporte se envía sin ella). Quién puede reportar lo decide la API (ADR-133), no la app; si no cumple, ve el mensaje del servidor. Los textos están en es, en y pt-BR. No se elige la ruta ni se adjunta foto todavía.
 
 **Consecuencias.** Sin migración ni cambios en la API. La app del conductor queda como siguiente paso de la Prioridad 1. Verificado con `pnpm check`; no se probó en un teléfono real.
+
+## ADR-135 — Estado de las vías en la app del conductor
+
+**Estado:** aceptada.
+
+**Contexto.** El conductor es quien más ve el camino, y ADR-133 ya lo deja reportar por ser miembro de una empresa activa (también en la línea de la plataforma para independientes). ADR-134 cubrió la app del pasajero.
+
+**Decisión.** Una pantalla `roads` en la app de transportistas, con la misma lista, «Sigue así» / «Ya pasó» y formulario (categoría, lugar, nota, GPS opcional) que la del pasajero, más la **ruta afectada** elegida entre las rutas que el conductor puede operar (`/me/driving/routes`): así, cuando se verifica el reporte, los pasajeros con reserva en esa ruta reciben el aviso (ADR-130). La app del conductor está solo en español, igual que el resto de sus pantallas.
+
+**Consecuencias.** Sin migración ni cambios en la API. Quien no cumpla las reglas de ADR-133 ve el mensaje del servidor. Falta aún adjuntar foto como evidencia (necesita almacenamiento de archivos). Verificado con `pnpm check`; no se probó en un teléfono real.

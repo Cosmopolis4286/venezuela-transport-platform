@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Estado de las vías en la app del conductor** (ADR-135): ver reportes, «Sigue así» / «Ya pasó» y reportar con la ruta afectada y GPS opcional, para que los pasajeros de esa ruta reciban el aviso al verificarse.
 - **Estado de las vías en la app del pasajero** (ADR-134): pantalla pública con los reportes activos, «Sigue así» / «Ya pasó» y reportar con ubicación GPS opcional, en es, en y pt-BR.
 - **«Sale cuando se llena»** (ADR-132): un horario puede salir solo con un mínimo de pasajeros pagados; la búsqueda (web y app) muestra cuántos faltan y cada pasajero recibe un aviso cuando se llena.
 - **Lista de espera e indicador de cumplimiento** (ADR-131): el pasajero pide "avísame cuando vuelva" en una ruta sin servicio y recibe la notificación al levantarse el aviso (`/portal/waitlist`); cada empresa y ruta muestra su cumplimiento de los últimos 30 días (Muy cumplidor / Cumple casi siempre / Falla seguido).

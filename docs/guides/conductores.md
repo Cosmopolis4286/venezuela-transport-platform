@@ -268,3 +268,7 @@ intervalo sugerido (por días y por kilómetros) que puedes cambiar. La tarjeta 
 casi** o **Vencido**; cuando lo hagas toca **Ya lo hice** y el reloj vuelve a empezar. Te llega un
 aviso al teléfono una vez cuando se acerca y otra cuando se vence. Sin kilometraje, el aviso cuenta
 solo los días.
+
+## Estado de las vías
+
+En la pantalla principal, «Estado de las vías» muestra lo que reportan otras personas en los caminos. Lo marcado **Sin verificar** todavía no lo confirma el equipo: tómalo como aviso. Toca «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió. Para reportar, elige qué pasa, escribe dónde es y, si quieres, la ruta afectada y tu ubicación. Máximo 5 reportes por día.
