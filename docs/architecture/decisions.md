@@ -2422,7 +2422,7 @@ un navegador real.
 
 **Consecuencias.** Los enlaces de las columnas son fijos (traducidos); solo cambian los textos de contacto. El correo y el teléfono de ejemplo son los de VenRuta hasta que el administrador ponga los reales.
 
-## ADR-126 — El resumen de administración es una bandeja de trabajo; el portal del transportista abre con accesos rápidos
+## ADR-126b — El resumen de administración es una bandeja de trabajo; el portal del transportista abre con accesos rápidos
 
 **Contexto.** El resumen (`/admin`) era una lista larga de colas, cada una con su tarjeta aunque estuviera vacía, y sin forma de saltar a una. El portal de un transportista abría con cifras y las acciones de cada día quedaban escondidas en el menú.
 
@@ -2608,3 +2608,13 @@ un navegador real.
 **Alternativas descartadas.** Distancia por calle o tiempo real de caminata (requiere un servicio de rutas externo, con costo); radios por ciudad o por parada configurables (más pantallas de admin sin evidencia de que se necesiten); taxi entre las dos paradas.
 
 **Consecuencias.** La distancia es una estimación en línea recta y se muestra redondeada a 10 m con «unos»/«cerca de». Las paradas sin ubicación solo cambian en la misma parada: conviene que el equipo cargue la ubicación de las paradas de los terminales. Cada tramo sigue siendo una compra aparte y la conexión no está garantizada.
+
+## ADR-145 — Correcciones de seguridad de las herramientas de Expo con `overrides`
+
+**Estado:** aceptada.
+
+**Contexto.** `pnpm audit --prod` marcaba 35 alertas (1 crítica, 12 altas), todas en dependencias de las herramientas de Expo de la app del pasajero (`@expo/cli`): `node-forge`, `cross-spawn` y `ws`. No afectan a la API ni a la web, pero conviene no dejarlas abiertas y Expo todavía no sube esas versiones.
+
+**Decisión.** `overrides` en `pnpm-workspace.yaml` con las versiones corregidas (`node-forge ^1.4.5`, `cross-spawn@7 ^7.1.1`, `ws@7 ^7.5.14`, `ws@8 ^8.23.0`), dentro de la misma versión mayor. Con eso quedan 8 alertas moderadas (`glob`, `minimatch`, `semver`, `terser`), que dejan de sumar al subir de versión mayor sin necesidad. Cada línea se quita cuando Expo dependa de la versión corregida.
+
+**Consecuencias.** Sin cambios de código. El CI de móviles (bundles de Android e iOS) comprueba que las herramientas siguen funcionando. Las compilaciones de EAS no se probaron en esta etapa. También se aclaró la numeración: el resumen de administración pasó de «ADR-126» a «ADR-126b», porque las referencias del código a «ADR-126» son las encomiendas.
