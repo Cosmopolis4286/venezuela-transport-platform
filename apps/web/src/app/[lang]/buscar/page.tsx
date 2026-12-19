@@ -21,7 +21,7 @@ import { Alert } from '@/components/ui/alert';
 import { ReliabilityBadge } from '@/components/site/reliability-badge';
 import { Badge } from '@/components/ui/badge';
 import { getMessages } from '@/i18n/locale';
-import { searchDepartures, searchJourneys } from '@/lib/server/network';
+import { searchDepartures, searchJourneys, searchNextDeparture } from '@/lib/server/network';
 import { cn } from '@/lib/utils';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -96,6 +96,11 @@ async function Results({
     ? await Promise.all([searchDepartures(from, to, date, locale), searchJourneys(from, to, date)])
     : [null, [] as Journey[]];
   const all = result?.departures ?? [];
+  // Nothing that day: say when the next departure is (ADR-155).
+  const nextDate =
+    complete && result?.departures && all.length === 0
+      ? await searchNextDeparture(from, to, date)
+      : null;
   const first = all[0];
   const shown = all
     .filter(
@@ -234,7 +239,20 @@ async function Results({
                   </nav>
                 </div>
                 {shown.length === 0 ? (
-                  <Alert>{all.length === 0 ? t.results.none : t.results.noMatch}</Alert>
+                  <Alert className="flex flex-col items-start gap-2">
+                    <span>{all.length === 0 ? t.results.none : t.results.noMatch}</span>
+                    {nextDate ? (
+                      <span className="flex flex-wrap items-center gap-3">
+                        {t.results.nextDay(longDate(nextDate, locale))}
+                        <Link
+                          href={`/${localeSegment(locale)}/buscar?${new URLSearchParams({ from, to, date: nextDate })}`}
+                          className="font-medium underline"
+                        >
+                          {t.results.seeNextDay}
+                        </Link>
+                      </span>
+                    ) : null}
+                  </Alert>
                 ) : (
                   <ul className="flex flex-col gap-4">
                     {shown.map((departure) => (

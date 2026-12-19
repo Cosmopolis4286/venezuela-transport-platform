@@ -340,6 +340,23 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         scope: 'interurban',
       }),
     ]);
+    // --- Empty search (ADR-155): the day after the last empty one with departures is suggested.
+    const today = todayInVenezuela();
+    const nextDay = async (from: Stop, to: Stop, date: string) =>
+      (
+        await http()
+          .get('/api/v1/search/next-departure')
+          .query({ from: from.id, to: to.id, date })
+          .expect(200)
+      ).body as { date: string | null };
+    // The line starts tomorrow: from today the next day with a departure is tomorrow.
+    expect(await nextDay(caracas, maracaibo, today)).toEqual({ date: tomorrow });
+    // Between stops nobody serves there is nothing to suggest.
+    expect(await nextDay(maracaibo, caracas, today)).toEqual({ date: null });
+    await http()
+      .get('/api/v1/search/next-departure')
+      .query({ from: caracas.id, to: caracas.id, date: today })
+      .expect(400);
     // --- One change (ADR-141): Caracas → Valencia on the first line, Valencia → Barquisimeto on a
     // second one, joined when there is time to change vehicles.
     const barquisimeto = await stop('stop', 'Parada Centro', 'Barquisimeto', 'Lara');
