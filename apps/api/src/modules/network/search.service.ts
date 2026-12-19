@@ -8,7 +8,7 @@ import {
   type LiveMapVisibility,
   type TransportMode,
 } from '@vtp/shared-types';
-import { and, eq, gt, inArray } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -254,47 +254,51 @@ export class SearchService {
       .where(and(eq(boarding.stopId, from), eq(alighting.stopId, to)));
     if (!rows.length) return [];
 
-    const stops = await this.stops.summaries([from, to]);
-    const taken = await takenSeatCounts(
-      this.database.db,
-      rows.map((row) => row.schedule.id),
-    );
-    // Departures the operator cancelled are not offered.
-    const cancelled = new Set(
-      (
-        await this.database.db
+    // Service dates that can show up on `date`: a long trip left up to MAX_DAYS_BACK days before.
+    // Reading only those keeps the search the same speed as the history grows.
+    const dates = { from: addDays(date, -MAX_DAYS_BACK), to: date };
+    const scheduleIds = rows.map((row) => row.schedule.id);
+    const operatorIds = [...new Set(rows.map((row) => row.operator.id))];
+    // Nothing below depends on anything else: one round trip of waiting instead of ten.
+    const [stops, taken, cancelledTrips, closed, official, feeList, lines, reliabilityAll] =
+      await Promise.all([
+        this.stops.summaries([from, to]),
+        takenSeatCounts(this.database.db, scheduleIds, dates),
+        // Departures the operator cancelled are not offered.
+        this.database.db
           .select({ scheduleId: trips.scheduleId, serviceDate: trips.serviceDate })
           .from(trips)
           .where(
             and(
-              inArray(
-                trips.scheduleId,
-                rows.map((row) => row.schedule.id),
-              ),
+              inArray(trips.scheduleId, scheduleIds),
               eq(trips.status, 'cancelled'),
+              gte(trips.serviceDate, dates.from),
+              lte(trips.serviceDate, dates.to),
             ),
-          )
-      ).map((t) => `${t.scheduleId}:${t.serviceDate}`),
-    );
-    // Days the line marked as no service (holidays, closed roads; ADR-085).
-    const closed = await closedDatesBySchedule(
-      this.database.db,
-      rows.map((row) => ({ id: row.schedule.id, routeId: row.route.id })),
-      addDays(date, -MAX_DAYS_BACK),
-    );
-    // The official fare of this stretch per vehicle type, and the BCV rate to compare (ADR-060).
-    const official = await this.officialFares.amountsFor(from, to);
+          ),
+        // Days the line marked as no service (holidays, closed roads; ADR-085).
+        closedDatesBySchedule(
+          this.database.db,
+          rows.map((row) => ({ id: row.schedule.id, routeId: row.route.id })),
+          dates.from,
+          dates.to,
+        ),
+        // The official fare of this stretch per vehicle type (ADR-060).
+        this.officialFares.amountsFor(from, to),
+        // The service fee each operator's passengers pay on top of the fare here (ADR-029).
+        Promise.all(
+          operatorIds.map(
+            async (id) => [id, await commissionFor(this.database.db, id, from)] as const,
+          ),
+        ),
+        lineRatings(this.database.db, operatorIds),
+        reliabilityStats(this.database),
+      ]);
+    const cancelled = new Set(cancelledTrips.map((t) => `${t.scheduleId}:${t.serviceDate}`));
+    // The BCV rate, to compare the fare with the official one.
     const rate = official.size ? await this.officialFares.vesPerUsd() : null;
-    // The service fee each operator's passengers pay on top of the fare here (ADR-029).
-    const feeRates = new Map<string, string>();
-    for (const operatorId of new Set(rows.map((row) => row.operator.id))) {
-      feeRates.set(operatorId, await commissionFor(this.database.db, operatorId, from));
-    }
-    const lines = await lineRatings(
-      this.database.db,
-      rows.map((row) => row.operator.id),
-    );
-    const { byOrganization: reliability } = await reliabilityStats(this.database);
+    const feeRates = new Map(feeList);
+    const { byOrganization: reliability } = reliabilityAll;
     const departures: Departure[] = rows.flatMap((row) =>
       occurrencesOn(date, row.schedule, row.fromOffset, row.toOffset)
         .filter((trip) => !cancelled.has(`${row.schedule.id}:${trip.serviceDate}`))

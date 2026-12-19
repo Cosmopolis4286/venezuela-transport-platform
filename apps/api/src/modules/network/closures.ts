@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte } from 'drizzle-orm';
 import type { Database, Transaction } from '../../database/database.service.js';
 import { routeClosures } from './network.schema.js';
 
@@ -10,6 +10,8 @@ export async function closedDatesBySchedule(
   db: Database | Transaction,
   schedules: { id: string; routeId: string }[],
   fromDate: string,
+  /** Last day to read (inclusive); without it, every closure from `fromDate` on. */
+  toDate?: string,
 ): Promise<Map<string, Set<string>>> {
   const closed = new Map<string, Set<string>>(schedules.map((s) => [s.id, new Set<string>()]));
   const routeIds = [...new Set(schedules.map((s) => s.routeId))];
@@ -21,7 +23,13 @@ export async function closedDatesBySchedule(
       serviceDate: routeClosures.serviceDate,
     })
     .from(routeClosures)
-    .where(and(inArray(routeClosures.routeId, routeIds), gte(routeClosures.serviceDate, fromDate)));
+    .where(
+      and(
+        inArray(routeClosures.routeId, routeIds),
+        gte(routeClosures.serviceDate, fromDate),
+        toDate ? lte(routeClosures.serviceDate, toDate) : undefined,
+      ),
+    );
   for (const schedule of schedules) {
     for (const row of rows) {
       if (row.routeId === schedule.routeId && (!row.scheduleId || row.scheduleId === schedule.id)) {
