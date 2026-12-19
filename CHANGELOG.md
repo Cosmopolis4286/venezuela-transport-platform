@@ -14,6 +14,11 @@ pull request.
 ### Agregado
 
 - **Fotos de reportes viales más livianas y con reintentos**: en las dos apps, cualquier foto (JPG, PNG, HEIC) se reduce a un JPEG liviano antes de enviarse (hasta 1600 px, bajando la calidad si hace falta) y el envío se repite hasta 3 veces si no hay señal.
+- **Viajes con una conexión** (ADR-141): `GET /search/journeys` sugiere viajes con un transbordo uniendo dos salidas (45 min a 8 h de espera); cada tramo se reserva por separado. Solo API por ahora.
+- **Fotos de reportes viales más livianas y con reintentos**: en las dos apps, cualquier foto (JPG, PNG, HEIC) se reduce a un JPEG liviano antes de enviarse (hasta 1600 px, bajando la calidad si hace falta) y el envío se repite hasta 3 veces si no hay señal.
+- **Privacidad de las fotos de reportes de vía** (ADR-140): la autora puede quitar su foto (`DELETE /me/road-reports/:id/evidence`); la foto se borra al resolver o rechazar el reporte y al eliminar la cuenta; la respuesta lleva `nosniff`.
+- **Foto del reporte de vía desde la app del pasajero** (ADR-139): elegir una foto de la galería (JPG o PNG, hasta 5 MB) en un reporte propio; requiere un nuevo build de EAS.
+- **Foto del reporte de vía desde la app del conductor** (ADR-138): «Adjuntar una foto» en los reportes propios; privada hasta que el equipo verifica el reporte.
 - **Editar el mínimo de «sale cuando se llena»** (ADR-132): cada horario del portal tiene un campo para cambiar o quitar el mínimo de pasajeros.
 - **Foto como evidencia de un reporte de vía** (ADR-137): la API acepta una foto del reportante, privada hasta que un moderador verifica el reporte (el panel de moderación la muestra); se borra al rechazar y a los 30 días. Las apps aún no la ofrecen.
 - **Ruta afectada al reportar una vía desde la app del pasajero** (ADR-136): opcional, para que los pasajeros de esa ruta reciban el aviso al verificarse.

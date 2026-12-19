@@ -4,7 +4,7 @@ import {
   maintenanceItems,
 } from '../driver-tools/driver-tools.schema.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, eq, gt, inArray, or } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, isNotNull, or } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
@@ -17,6 +17,7 @@ import { staffCredentials } from '../credentials/credentials.schema.js';
 import { telegramChats, telegramLinkCodes } from '../telegram/telegram.schema.js';
 import { driverPhotos } from '../onboarding/onboarding.schema.js';
 import { accessCodes, memberships } from '../organizations/organizations.schema.js';
+import { roadReports } from '../road-reports/road-reports.schema.js';
 import { payments } from '../payments/payments.schema.js';
 import { lineReviews } from '../reviews/reviews.schema.js';
 import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
@@ -242,6 +243,19 @@ export class AccountDeletionService {
       .returning({ storageKey: driverPhotos.storageKey });
     for (const { storageKey } of photos) {
       if (storageKey) await this.storage.delete(storageKey).catch(() => undefined);
+    }
+    // Road-report photos can show faces or plates: they go too; the reports stay anonymous.
+    const reported = await this.database.db
+      .select({ id: roadReports.id, key: roadReports.evidenceKey })
+      .from(roadReports)
+      .where(and(eq(roadReports.reporterUserId, userId), isNotNull(roadReports.evidenceKey)));
+    for (const { id, key } of reported) {
+      if (!key) continue;
+      await this.storage.delete(key).catch(() => undefined);
+      await this.database.db
+        .update(roadReports)
+        .set({ evidenceKey: null, evidenceContentType: null })
+        .where(eq(roadReports.id, id));
     }
     await this.audit.record({
       action: 'user.deleted',

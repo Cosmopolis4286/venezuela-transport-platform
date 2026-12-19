@@ -2539,3 +2539,43 @@ un navegador real.
 **Decisión.** El reportante adjunta **una** foto (`PUT /me/road-reports/:id/evidence`, JPG o PNG, validada por contenido con `FileStorage` como las demás). La foto es **privada hasta que un moderador verifica** el reporte: antes solo la ven el reportante (`GET /me/road-reports/:id/evidence`) y el personal con `roads.moderate` (`GET /admin/road-reports/:id/evidence`, visible en el panel de moderación); después, cualquier cuenta. Un reporte **rechazado** borra la foto de inmediato y la depuración diaria borra el resto a los **30 días** (`RETENTION.roadEvidenceDays`, tabla de conservación). El reporte lleva `hasEvidence`. Migración `0099` (dos columnas nulas).
 
 **Consecuencias.** Las apps todavía no ofrecen subir la foto (siguiente paso). La foto no se muestra en las pantallas públicas. Se añadió una fila a `docs/legal/conservacion-y-borrado.md` sin subir la versión del documento: **requiere revisión del abogado** antes del lanzamiento. Verificado con `pnpm check`; el e2e solo corre en el CI.
+
+## ADR-138 — Adjuntar la foto del reporte desde la app del conductor
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-137 dejó la API de la foto de evidencia; falta que las apps la envíen.
+
+**Decisión.** En «Estado de las vías» de la app de transportistas, cada reporte propio tiene «Adjuntar una foto» / «Cambiar la foto»: abre la cámara (calidad 0.6) y la envía como el resto de fotos de la app (`FormData` con `uri`). El tipo lo valida la API por contenido. Se avisa que el equipo la revisa antes de mostrarla. La app del pasajero queda para otro PR: necesita añadir `expo-image-picker` (módulo nativo, otro build de EAS).
+
+**Consecuencias.** Sin migración ni dependencias nuevas. Verificado con `pnpm check`; no se probó la cámara en un teléfono real.
+
+## ADR-140 — Privacidad y borrado de las fotos de reportes de vía
+
+**Contexto.** La foto de un reporte puede mostrar caras o placas (ADR-137). Ya era privada hasta verificarse y se purgaba a los 30 días, pero seguía existiendo tras resolver el reporte y al eliminar la cuenta, y la autora no podía quitarla.
+
+**Decisión.** La autora quita su foto con `DELETE /me/road-reports/:id/evidence` (el reporte queda; auditoría `road_report.evidence_removed`). Al resolver o rechazar un reporte se borra el archivo y luego la referencia. `DELETE /me` borra las fotos de todos sus reportes (los reportes quedan, anónimos). La respuesta de la foto añade `X-Content-Type-Options: nosniff`. Las apps re-codifican a JPEG al comprimir (ADR de compresión), lo que descarta casi todo el EXIF; la API no lo reescribe en subidas directas.
+
+**Consecuencias.** Sin migración. Pruebas e2e: foto quitada, borrada al resolver, cabecera. Pendiente: botón «Quitar la foto» en las apps.
+
+## ADR-139 — Adjuntar la foto del reporte desde la app del pasajero
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-137 (API) y ADR-138 (app del conductor) dejaron la foto de evidencia; falta la app del pasajero, que no tenía `expo-image-picker`.
+
+**Decisión.** Se añade `expo-image-picker` a la app del pasajero, con el plugin que declara solo el permiso de la **galería** (sin cámara ni micrófono) y un texto de uso. En «Estado de las vías», un reporte propio sin foto ofrece elegir una imagen de la galería (JPG o PNG, máximo 5 MB, comprobado en el teléfono; la API vuelve a validar por contenido) y enviarla; si falla la red, la selección se conserva para reintentar. La foto sigue privada hasta que el equipo verifica el reporte (ADR-137).
+
+**Consecuencias.** **Requiere un nuevo build de EAS** de la app del pasajero (módulo nativo y permiso nuevo). La app del conductor usa la cámara y la del pasajero la galería. Verificado con `pnpm check`; no se probó en un teléfono real.
+
+## ADR-141 — Viajes con una conexión (Prioridad 2, primera parte)
+
+**Estado:** aceptada.
+
+**Contexto.** Hoy la búsqueda solo encuentra salidas directas entre dos paradas. Muchos viajes del país exigen cambiar de vehículo (Caracas → Barquisimeto por Valencia) y la persona lo arma a mano. La propuesta pide un planificador con conexiones donde `Journey` sea un concepto aparte de `Trip`, `Booking` y `Ticket`.
+
+**Decisión.** Un endpoint público `GET /search/journeys` calcula, con las salidas ya publicadas, viajes con **un solo transbordo**: busca las paradas donde una ruta que sale de `from` y otra que llega a `to` se encuentran (hasta 5), y une salidas con al menos 45 minutos para cambiar y como máximo 8 horas de espera. La regla de unión es una función pura (`journeys.ts`) con pruebas. `Journey` **no se guarda**: es una sugerencia calculada; no existe en la base de datos ni cambia reservas, boletos ni liquidaciones. Cada tramo se reserva y se paga con el flujo normal.
+
+**Alternativas descartadas por ahora.** Dos o más transbordos (la explosión de combinaciones no se justifica con la red actual); proteger la conexión (que la segunda salida espere o se cambie sola si la primera se retrasa) y venderla en un solo pago: requieren un modelo de reserva compuesta y reglas de reembolso, y deben decidirse con las empresas. Transbordos entre paradas distintas pero cercanas (a pie o en taxi): hoy el transbordo es en la misma parada.
+
+**Consecuencias.** Sin migración. Falta mostrarlo en la web y las apps (siguiente paso) y avisar claramente que **cada tramo es una compra aparte y la conexión no está garantizada**. Verificado con `pnpm check`; el e2e nuevo solo corre en el CI.
