@@ -11,7 +11,27 @@ const MESSAGES = {
   NOT_FOUND: 'La cuenta ya no existe.',
   ACCOUNT_NOT_BLOCKABLE:
     'Esa cuenta no se puede bloquear: es del personal, es la tuya o fue borrada.',
+  PLATFORM_ROLE_NOT_ASSIGNABLE:
+    'No puedes cambiar ese rol: la cuenta es la tuya, es un invitado, está bloqueada o fue borrada.',
 };
+
+/** Gives, changes or takes away a platform role (ADR-147); only admins, never on yourself. */
+export async function setPlatformRole(_: FormState, form: FormData): Promise<FormState> {
+  const role = text(form, 'role');
+  try {
+    await apiRequest(`/admin/accounts/${encodeURIComponent(text(form, 'userId'))}/platform-role`, {
+      method: 'PUT',
+      body: { role: role || null },
+    });
+  } catch (error) {
+    return failure(error, {
+      ...MESSAGES,
+      VALIDATION_FAILED: 'Elige un rol de la lista.',
+    });
+  }
+  refresh();
+  return { success: role ? 'Rol guardado. Rige desde ya.' : 'Rol retirado. Rige desde ya.' };
+}
 
 /** Blocks an account that abuses the service, with the reason (ADR-078). */
 export async function blockAccount(_: FormState, form: FormData): Promise<FormState> {

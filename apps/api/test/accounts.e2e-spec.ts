@@ -181,6 +181,66 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
     expect(unblockEvent).toBeDefined();
   });
 
+  it('lists staff and recent accounts and lets only admins change platform roles', async () => {
+    const admin = await person('admin2', 'admin');
+    const support = await person('support2', 'support');
+    const member = await person('member2');
+    const role = (auth: string, userId: string, value: string | null) =>
+      http()
+        .put(`/api/v1/admin/accounts/${userId}/platform-role`)
+        .set('Authorization', auth)
+        .send({ role: value });
+
+    // Support can look (accounts.block) but not give roles (staff.manage, admins only).
+    await role(support.auth, member.user.id, 'reviewer').expect(403);
+    await http().get('/api/v1/admin/accounts/staff').set('Authorization', support.auth).expect(403);
+    const recent = (
+      await http()
+        .get('/api/v1/admin/accounts/recent')
+        .set('Authorization', support.auth)
+        .expect(200)
+    ).body as AdminAccount[];
+    expect(recent.some((a) => a.userId === member.user.id)).toBe(true);
+
+    // Not on yourself, not on nonsense; then a role is given, shows in staff and is audited.
+    expect(reasonOf(await role(admin.auth, admin.user.id, 'support').expect(409))).toBe(
+      'PLATFORM_ROLE_NOT_ASSIGNABLE',
+    );
+    await role(admin.auth, member.user.id, 'owner').expect(400);
+    const given = (await role(admin.auth, member.user.id, 'reviewer').expect(200)).body as {
+      platformRole: string;
+      memberships: unknown[];
+    };
+    expect(given.platformRole).toBe('reviewer');
+    expect(given.memberships).toEqual([]);
+    const staff = (
+      await http().get('/api/v1/admin/accounts/staff').set('Authorization', admin.auth).expect(200)
+    ).body as AdminAccount[];
+    expect(staff.find((a) => a.userId === member.user.id)?.platformRole).toBe('reviewer');
+    // The new role works at once (it is read on every request).
+    await http().get('/api/v1/admin/accounts/recent').set('Authorization', member.auth).expect(403);
+    await role(admin.auth, member.user.id, null).expect(200);
+    const detail = (
+      await http()
+        .get(`/api/v1/admin/accounts/${member.user.id}`)
+        .set('Authorization', support.auth)
+        .expect(200)
+    ).body as { platformRole: string | null; bookings: number };
+    expect(detail).toMatchObject({ platformRole: null, bookings: 0 });
+    expect(
+      await app
+        .get(DatabaseService)
+        .db.select({ metadata: auditEvents.metadata })
+        .from(auditEvents)
+        .where(
+          and(
+            eq(auditEvents.action, 'user.platform_role_changed'),
+            eq(auditEvents.targetId, member.user.id),
+          ),
+        ),
+    ).toHaveLength(2);
+  });
+
   it('blocks a guest of the app, found by id', async () => {
     const support = await person('guest-support', 'support');
     const guest = (

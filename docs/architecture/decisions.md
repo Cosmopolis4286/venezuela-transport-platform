@@ -2631,7 +2631,15 @@ un navegador real.
 
 **Consecuencias.** Una migración (`0101_vehicle_availability`): enum, tres columnas en `vehicles` y la tabla de historial; los vehículos existentes quedan como `available`. Sin pantalla del conductor todavía: lo marca el despachador en el portal. Falta (próximas partes): aviso al dueño cuando una unidad queda parada, ver la lista de unidades paradas en el resumen y el costo de operación por viaje. Verificado con `pnpm check`; el e2e nuevo y la migración solo corren en el CI.
 
-## ADR-147 — Aviso y lista de unidades paradas (Prioridad 3, segunda parte)
+## ADR-147 — Usuarios: ficha, personal y roles de plataforma desde el admin
+
+**Contexto.** «Cuentas» (ADR-078) solo buscaba y bloqueaba; los roles de plataforma solo se daban por línea de comandos (`pnpm platform:grant`) y no había forma de ver a los registrados ni a quién tiene acceso al admin.
+
+**Decisión.** «Cuentas» pasa a llamarse «Usuarios» y suma: los 30 registros más recientes (sin invitados), el personal de la plataforma con su rol y la ficha de cada usuario (`GET /admin/accounts/:id`: empresas y rol en cada una, reservas, verificación). El permiso nuevo `staff.manage` (solo `admin`) permite dar, cambiar o quitar el rol de plataforma (`PUT /admin/accounts/:id/platform-role`): nunca sobre uno mismo, ni sobre un invitado, una cuenta con código de empresa, bloqueada o borrada (`PLATFORM_ROLE_NOT_ASSIGNABLE`). Rige de inmediato porque el rol se lee en cada petición, y queda en la auditoría (`user.platform_role_changed`, de/a). Como quien cambia no es el cambiado y es admin, siempre queda al menos un admin. El CLI sigue siendo la forma de crear el primer admin.
+
+**Consecuencias.** Sin migración. El rol dentro de una empresa se sigue gestionando en el equipo de cada empresa. Pendiente: suspender o editar datos desde la ficha (hoy solo bloquear/desbloquear) y un listado paginado completo.
+
+## ADR-148 — Aviso y lista de unidades paradas (Prioridad 3, segunda parte)
 
 **Estado:** aceptada.
 

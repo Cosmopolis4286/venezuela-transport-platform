@@ -35,7 +35,7 @@ export interface NotificationMessages {
   ) => NotificationText;
   /** A driver's maintenance item is due `when` (a date or a kilometre reading) or already is (ADR-075). */
   maintenanceDue: (name: string, overdue: boolean, when: string) => NotificationText;
-  /** A vehicle of the company stopped running: broken down or in maintenance (ADR-147). */
+  /** A vehicle of the company stopped running: broken down or in maintenance (ADR-148). */
   vehicleUnavailable: (plate: string, breakdown: boolean, note: string) => NotificationText;
   /** The driver gave the ride back: it is open again for another one. */
   taxiDriverReleased: () => NotificationText;
