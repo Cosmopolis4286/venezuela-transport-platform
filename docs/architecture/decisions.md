@@ -2646,3 +2646,11 @@ un navegador real.
 **Decisión.** La respuesta suma `salesByDay` (ventas por día y moneda), `salesByOrganization` (las 10 empresas que más vendieron por moneda) y `activityByDay` (registros y pedidos de taxi o moto por día), con días de Venezuela. La web los agrupa por día, semana o mes según el periodo (`lib/report-charts.ts`) y los dibuja con barras CSS, como en los reportes del portal.
 
 **Consecuencias.** Sin migración ni dependencias. Son consultas agrupadas sobre el rango pedido (máximo un año). Pendiente: un panel con comparación contra el periodo anterior.
+
+## ADR-149 — Resumen de actividad del conductor
+
+**Contexto.** El conductor solo veía sus viajes próximos y sus cobros; no tenía una vista de lo que hizo en los últimos días.
+
+**Decisión.** `GET /me/driving/summary?days=7|30` devuelve, por día de Venezuela (con los días sin movimiento), los viajes que terminó (`trips.arrived_at`, sin cancelados), los pasajeros de reservas pagadas en ellos y las carreras de taxi o moto completadas, más los totales y lo cobrado en carreras por moneda. La app de transportistas lo muestra en «Tu actividad», con barras por día. Los viajes de bus no suman dinero: lo cobra la empresa (ver «Mis cobros» para las rutas que pagan al conductor).
+
+**Consecuencias.** Sin migración. Pendiente: calificación y nivel en la misma tarjeta, y comparación con el periodo anterior.

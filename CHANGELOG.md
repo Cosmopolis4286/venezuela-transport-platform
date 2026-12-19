@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **«Tu actividad» en la app del conductor** (ADR-149): viajes terminados, pasajeros, carreras de taxi o moto y lo cobrado en ellas, de los últimos 7 o 30 días, con barras por día (`GET /me/driving/summary`).
 - **Gráficas en las métricas del admin** (ADR-148): comisión por día/semana/mes, empresas que más vendieron, usuarios nuevos y taxis pedidos por periodo, con atajos de fechas (`PlatformMetrics.salesByDay`, `salesByOrganization`, `activityByDay`).
 - **Estado operativo de los vehículos** (ADR-146): el despachador marca una unidad como disponible, averiada o en mantenimiento (con el motivo) desde «Vehículos»; las que no están disponibles no se pueden asignar a una salida y quedan en el historial con los días fuera de servicio.
 - **Módulo «Usuarios» del admin** (ADR-147): «Cuentas» pasa a «Usuarios»; lista de registrados recientes, personal de la plataforma con su rol, ficha de cada usuario (empresas, reservas, bloqueo) y asignación de roles de plataforma desde la web (solo admins, nunca sobre uno mismo; permiso nuevo `staff.manage`). API: `GET /admin/accounts/recent|staff|:id`, `PUT /admin/accounts/:id/platform-role`.
