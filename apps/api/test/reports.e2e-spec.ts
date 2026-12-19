@@ -346,6 +346,15 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
         metrics.problemReports.byOrganization.reduce((n, o) => n + o.opened, 0),
       );
       expect(metrics.newUsers).toBeGreaterThanOrEqual(3);
+      // The series add up to the totals (ADR-148).
+      const usd = metrics.sales.find((s) => s.currency === 'USD')!;
+      expect(
+        metrics.salesByDay.filter((d) => d.currency === 'USD').reduce((n, d) => n + d.bookings, 0),
+      ).toBe(usd.bookings);
+      expect(metrics.activityByDay.reduce((n, d) => n + d.newUsers, 0)).toBe(metrics.newUsers);
+      expect(
+        metrics.salesByOrganization.filter((o) => o.currency === 'USD').length,
+      ).toBeGreaterThanOrEqual(1);
       expect(metrics.activeOrganizations.bus_company).toBeGreaterThanOrEqual(1);
       expect(metrics.taxiRides).toEqual({
         requested: expect.any(Number),

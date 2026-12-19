@@ -14,6 +14,7 @@ pull request.
 ### Agregado
 
 - **Viajes con dos cambios** (ADR-149): si hay pocos viajes con un cambio, el buscador ofrece también viajes de tres tramos (misma parada para cambiar, 45 min mínimos). `Journey.legs` es una lista y `Journey.changes` detalla cada cambio; las pantallas web y de la app suman las tarifas de todos los tramos.
+- **Gráficas en las métricas del admin** (ADR-148): comisión por día/semana/mes, empresas que más vendieron, usuarios nuevos y taxis pedidos por periodo, con atajos de fechas (`PlatformMetrics.salesByDay`, `salesByOrganization`, `activityByDay`).
 - **Estado operativo de los vehículos** (ADR-146): el despachador marca una unidad como disponible, averiada o en mantenimiento (con el motivo) desde «Vehículos»; las que no están disponibles no se pueden asignar a una salida y quedan en el historial con los días fuera de servicio.
 - **Módulo «Usuarios» del admin** (ADR-147): «Cuentas» pasa a «Usuarios»; lista de registrados recientes, personal de la plataforma con su rol, ficha de cada usuario (empresas, reservas, bloqueo) y asignación de roles de plataforma desde la web (solo admins, nunca sobre uno mismo; permiso nuevo `staff.manage`). API: `GET /admin/accounts/recent|staff|:id`, `PUT /admin/accounts/:id/platform-role`.
 - **Gráficas en los reportes del portal**: ventas y ocupación por día, semana o mes según el periodo (antes solo hasta 14 días), barras por ruta (vendido y ocupación) y atajos de periodo (7, 30, 90 días, este mes). Sin librerías nuevas.
