@@ -221,7 +221,6 @@ function ReportForm({ onSent }: { onSent: () => void }) {
   );
 }
 
-
 /** Adjunta una foto JPG/PNG. Si falla la red, conserva la selección para reintentar. */
 function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded: () => void }) {
   const { t } = useT();
