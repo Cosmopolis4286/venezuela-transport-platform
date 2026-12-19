@@ -7,7 +7,7 @@ import type { ContactKind } from './contact.js';
 import { users, type User } from './identity.schema.js';
 
 /** PostgreSQL unique_violation (23505), possibly wrapped by Drizzle in `cause`. */
-function isUniqueViolation(error: unknown): boolean {
+export function isUniqueViolation(error: unknown): boolean {
   const code = (e: unknown) => (e as { code?: string } | undefined)?.code;
   return code(error) === '23505' || code((error as { cause?: unknown })?.cause) === '23505';
 }

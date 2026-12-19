@@ -1,20 +1,27 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  ACCOUNT_LIST_PAGE_SIZE,
   GUEST_BURST_HOURS,
   PLATFORM_ROLES,
   type AdminAccount,
   type AdminAccountDetail,
+  type AdminAccountPage,
+  type CreateAccountRequest,
   type GuestBurst,
   type PlatformRole,
+  type UpdateAccountRequest,
 } from '@vtp/shared-types';
 import { and, count, desc, eq, gt, ilike, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { auditEvents } from '../audit/audit.schema.js';
 import { AuditService } from '../audit/audit.service.js';
+import { AccountDeletionService } from '../identity/account-deletion.service.js';
+import { hashPassword } from '../identity/crypto/password-hasher.js';
 import { guestBursts } from './guest-bursts.js';
 import { normalizeEmail, normalizePhone } from '../identity/contact.js';
 import { users, type User } from '../identity/identity.schema.js';
+import { isUniqueViolation } from '../identity/users.service.js';
 import {
   SessionsService,
   type Authenticated,
@@ -42,6 +49,7 @@ export class AccountsService {
     private readonly sessions: SessionsService,
     private readonly audit: AuditService,
     private readonly taxi: TaxiService,
+    private readonly deletion: AccountDeletionService,
   ) {}
 
   /**
@@ -200,6 +208,214 @@ export class AccountsService {
       });
     }
     return this.detail(userId);
+  }
+
+  /** Real accounts (no guests, no company-code ones), filtered and paged (ADR-151). */
+  async list(filter: {
+    q: string;
+    role: PlatformRole | 'any' | 'none' | '';
+    status: 'active' | 'suspended' | 'deleted' | '';
+    page: number;
+  }): Promise<AdminAccountPage> {
+    const term = filter.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
+    const where = and(
+      eq(users.guest, false),
+      eq(users.codeOnly, false),
+      filter.status ? eq(users.status, filter.status) : undefined,
+      filter.role === 'any'
+        ? isNotNull(users.platformRole)
+        : filter.role === 'none'
+          ? sql`${users.platformRole} is null`
+          : filter.role
+            ? eq(users.platformRole, filter.role)
+            : undefined,
+      term
+        ? or(
+            ilike(users.email, `%${term}%`),
+            ilike(users.phone, `%${term}%`),
+            ilike(sql`concat_ws(' ', ${users.firstName}, ${users.lastName})`, `%${term}%`),
+          )
+        : undefined,
+    );
+    const page = Math.max(1, Math.floor(filter.page) || 1);
+    const [rows, [total]] = await Promise.all([
+      this.database.db
+        .select({ id: users.id })
+        .from(users)
+        .where(where)
+        .orderBy(desc(users.createdAt), users.id)
+        .limit(ACCOUNT_LIST_PAGE_SIZE)
+        .offset((page - 1) * ACCOUNT_LIST_PAGE_SIZE),
+      this.database.db.select({ n: count() }).from(users).where(where),
+    ]);
+    return {
+      items: await this.inOrder(rows.map((r) => r.id)),
+      total: total?.n ?? 0,
+      page,
+      pageSize: ACCOUNT_LIST_PAGE_SIZE,
+    };
+  }
+
+  /** Creates an account. Contacts start unverified: the person confirms them on first sign-in. */
+  async create(
+    staff: Authenticated,
+    input: CreateAccountRequest,
+    meta: RequestMeta,
+  ): Promise<AdminAccountDetail> {
+    const email = this.contact('email', input.email);
+    const phone = this.contact('phone', input.phone);
+    if (!email && !phone) {
+      throw ApiException.conflict(
+        'An account needs an e-mail or a phone',
+        'ACCOUNT_CONTACT_REQUIRED',
+      );
+    }
+    await this.requireContactsFree(email, phone, null);
+    let created: User | undefined;
+    try {
+      [created] = await this.database.db
+        .insert(users)
+        .values({
+          email,
+          phone,
+          firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(),
+          passwordHash: input.password ? await hashPassword(input.password) : null,
+        })
+        .returning();
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw ApiException.conflict('That e-mail or phone is already in use', 'CONTACT_TAKEN');
+      }
+      throw error;
+    }
+    await this.audit.record({
+      action: 'user.created_by_staff',
+      actorUserId: staff.user.id,
+      targetType: 'user',
+      targetId: created!.id,
+      ip: meta.ip,
+      metadata: { withPassword: Boolean(input.password) },
+    });
+    return this.detail(created!.id);
+  }
+
+  /** Edits name and contacts; a changed contact stops being verified. Never staff or yourself. */
+  async update(
+    staff: Authenticated,
+    userId: string,
+    input: UpdateAccountRequest,
+    meta: RequestMeta,
+  ): Promise<AdminAccountDetail> {
+    const user = await this.requireEditable(staff, userId);
+    const changes: Partial<typeof users.$inferInsert> = {};
+    if (input.firstName !== undefined) changes.firstName = input.firstName.trim();
+    if (input.lastName !== undefined) changes.lastName = input.lastName.trim();
+    const email = input.email === undefined ? user.email : this.contact('email', input.email);
+    const phone = input.phone === undefined ? user.phone : this.contact('phone', input.phone);
+    if (!email && !phone) {
+      throw ApiException.conflict(
+        'An account needs an e-mail or a phone',
+        'ACCOUNT_CONTACT_REQUIRED',
+      );
+    }
+    if (email !== user.email) {
+      changes.email = email;
+      changes.emailVerifiedAt = null;
+    }
+    if (phone !== user.phone) {
+      changes.phone = phone;
+      changes.phoneVerifiedAt = null;
+    }
+    await this.requireContactsFree(
+      changes.email !== undefined ? email : null,
+      changes.phone !== undefined ? phone : null,
+      userId,
+    );
+    if (Object.keys(changes).length) {
+      try {
+        await this.database.db.update(users).set(changes).where(eq(users.id, userId));
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw ApiException.conflict('That e-mail or phone is already in use', 'CONTACT_TAKEN');
+        }
+        throw error;
+      }
+      // A changed contact is a changed sign-in: close the open sessions.
+      if (changes.email !== undefined || changes.phone !== undefined) {
+        await this.sessions.revokeAll(userId, 'contact_changed_by_staff');
+      }
+      await this.audit.record({
+        action: 'user.updated_by_staff',
+        actorUserId: staff.user.id,
+        targetType: 'user',
+        targetId: userId,
+        ip: meta.ip,
+        metadata: { fields: Object.keys(changes).filter((k) => !k.endsWith('VerifiedAt')) },
+      });
+    }
+    return this.detail(userId);
+  }
+
+  /** Signs the account out everywhere (a lost phone, a shared device). */
+  async closeSessions(staff: Authenticated, userId: string, meta: RequestMeta): Promise<void> {
+    await this.requireEditable(staff, userId);
+    await this.sessions.revokeAll(userId, 'closed_by_staff');
+    await this.audit.record({
+      action: 'user.sessions_closed_by_staff',
+      actorUserId: staff.user.id,
+      targetType: 'user',
+      targetId: userId,
+      ip: meta.ip,
+    });
+  }
+
+  /** Deletes (anonymizes) the account with the same rules as when its owner does it. */
+  async remove(staff: Authenticated, userId: string, meta: RequestMeta): Promise<void> {
+    await this.requireEditable(staff, userId);
+    await this.deletion.deleteUser(userId, staff.user.id, meta);
+  }
+
+  /** Not yourself, not staff (take the role away first), not a deleted account. */
+  private async requireEditable(staff: Authenticated, userId: string): Promise<User> {
+    const [user] = await this.database.db.select().from(users).where(eq(users.id, userId));
+    if (!user) throw new ApiException('NOT_FOUND', 'Account not found', HttpStatus.NOT_FOUND);
+    if (user.id === staff.user.id || user.platformRole !== null || user.status === 'deleted') {
+      throw ApiException.conflict('This account cannot be edited', 'ACCOUNT_NOT_EDITABLE');
+    }
+    return user;
+  }
+
+  private contact(kind: 'email' | 'phone', raw: string | null | undefined): string | null {
+    if (raw === null || raw === undefined || !raw.trim()) return null;
+    const value = kind === 'email' ? normalizeEmail(raw) : normalizePhone(raw);
+    if (!value) {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        kind === 'email' ? 'Invalid e-mail' : 'Invalid phone number',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return value;
+  }
+
+  private async requireContactsFree(
+    email: string | null,
+    phone: string | null,
+    exceptUserId: string | null,
+  ): Promise<void> {
+    const clauses = [
+      email ? eq(users.email, email) : undefined,
+      phone ? eq(users.phone, phone) : undefined,
+    ];
+    const taken = clauses.filter((c) => c !== undefined);
+    if (!taken.length) return;
+    const [row] = await this.database.db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(or(...taken), exceptUserId ? ne(users.id, exceptUserId) : undefined))
+      .limit(1);
+    if (row) throw ApiException.conflict('That e-mail or phone is already in use', 'CONTACT_TAKEN');
   }
 
   private async inOrder(ids: string[]): Promise<AdminAccount[]> {

@@ -42,7 +42,11 @@ export class AccountDeletionService {
   ) {}
 
   async delete(auth: Authenticated, meta: RequestMeta): Promise<void> {
-    const userId = auth.user.id;
+    return this.deleteUser(auth.user.id, auth.user.id, meta);
+  }
+
+  /** Staff delete another account (ADR-150): the same erasure and the same refusals. */
+  async deleteUser(userId: string, actorUserId: string, meta: RequestMeta): Promise<void> {
     await this.database.db.transaction(async (tx) => {
       // Lock the account so a booking or payment cannot start while it is being deleted.
       const [user] = await tx.select().from(users).where(eq(users.id, userId)).for('update');
@@ -259,7 +263,7 @@ export class AccountDeletionService {
     }
     await this.audit.record({
       action: 'user.deleted',
-      actorUserId: userId,
+      actorUserId,
       targetType: 'user',
       targetId: userId,
       ip: meta.ip,

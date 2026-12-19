@@ -44,6 +44,6 @@ import { UsersService } from './users.service.js';
     },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [UsersService, SessionsService, TokenService],
+  exports: [UsersService, SessionsService, TokenService, AccountDeletionService],
 })
 export class IdentityModule {}

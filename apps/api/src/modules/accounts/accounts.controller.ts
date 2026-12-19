@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  Patch,
   HttpCode,
   HttpStatus,
   Param,
@@ -11,11 +13,22 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { AdminAccount, AdminAccountDetail, GuestBurst } from '@vtp/shared-types';
+import type {
+  AdminAccount,
+  AdminAccountDetail,
+  AdminAccountPage,
+  GuestBurst,
+  PlatformRole,
+} from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
-import { BlockAccountDto, SetPlatformRoleDto } from './accounts.dto.js';
+import {
+  BlockAccountDto,
+  CreateAccountDto,
+  SetPlatformRoleDto,
+  UpdateAccountDto,
+} from './accounts.dto.js';
 import { AccountsService } from './accounts.service.js';
 
 /** Staff find an account and block it, with a reason (ADR-078). */
@@ -56,6 +69,35 @@ export class AccountsController {
     return this.accounts.staff();
   }
 
+  /** Real accounts, filtered and paged: `?q=&role=any|none|<role>&status=&page=` (ADR-151). */
+  @Get('list')
+  list(
+    @Query('q') q = '',
+    @Query('role') role = '',
+    @Query('status') status = '',
+    @Query('page') page = '1',
+  ): Promise<AdminAccountPage> {
+    return this.accounts.list({
+      q: String(q).slice(0, 100),
+      role: (['any', 'none', 'admin', 'reviewer', 'finance', 'support'].includes(String(role))
+        ? role
+        : '') as PlatformRole | 'any' | 'none' | '',
+      status: (['active', 'suspended', 'deleted'].includes(String(status)) ? status : '') as
+        'active' | 'suspended' | 'deleted' | '',
+      page: Number(page),
+    });
+  }
+
+  @Post()
+  @RequirePlatformPermission('staff.manage')
+  create(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: CreateAccountDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<AdminAccountDetail> {
+    return this.accounts.create(auth, body, meta);
+  }
+
   @Get(':userId')
   detail(@Param('userId', ParseUUIDPipe) userId: string): Promise<AdminAccountDetail> {
     return this.accounts.detail(userId);
@@ -71,6 +113,39 @@ export class AccountsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<AdminAccountDetail> {
     return this.accounts.setPlatformRole(auth, userId, body.role, meta);
+  }
+
+  @Patch(':userId')
+  @RequirePlatformPermission('staff.manage')
+  update(
+    @CurrentAuth() auth: Authenticated,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() body: UpdateAccountDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<AdminAccountDetail> {
+    return this.accounts.update(auth, userId, body, meta);
+  }
+
+  @Post(':userId/close-sessions')
+  @RequirePlatformPermission('staff.manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  closeSessions(
+    @CurrentAuth() auth: Authenticated,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.accounts.closeSessions(auth, userId, meta);
+  }
+
+  @Delete(':userId')
+  @RequirePlatformPermission('staff.manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @CurrentAuth() auth: Authenticated,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.accounts.remove(auth, userId, meta);
   }
 
   @Post(':userId/block')
