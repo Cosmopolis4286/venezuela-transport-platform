@@ -195,6 +195,8 @@ export const PLATFORM_PERMISSIONS = [
   'kyc.configure',
   /** Find an account and block or unblock it, with a reason (ADR-078). */
   'accounts.block',
+  /** Give or take away platform staff roles (ADR-147). Admins only. */
+  'staff.manage',
   /** Allow or block each payment method for the platform and for each organization (ADR-103). */
   'payment-methods.manage',
   /** Edit the public landing page, its modules and the header menu (ADR-116). */

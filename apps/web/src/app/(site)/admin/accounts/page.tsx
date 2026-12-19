@@ -1,16 +1,15 @@
 import {
-  BLOCK_REASON_MAX,
-  BLOCK_REASON_MIN,
   GUEST_BURST_HOURS,
   GUEST_BURST_THRESHOLD,
   type AdminAccount,
   type GuestBurst,
+  PLATFORM_ROLE_LABELS,
+  platformRoleHasPermission,
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
-import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -18,9 +17,9 @@ import { Input } from '@/components/ui/input';
 import { formatDate, formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { blockAccount, unblockAccount } from './actions';
+import { AccountCard } from './account-card';
 
-export const metadata: Metadata = { title: 'Cuentas' };
+export const metadata: Metadata = { title: 'Usuarios' };
 
 export default function AccountsPage({ searchParams }: PageProps<'/admin/accounts'>) {
   return (
@@ -35,15 +34,18 @@ async function Accounts({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requirePlatformPermission('accounts.block');
+  const viewer = await requirePlatformPermission('accounts.block');
+  const seesStaff = platformRoleHasPermission(viewer.platformRole, 'staff.manage');
   const query = await searchParams;
   const q = typeof query.q === 'string' ? query.q.trim() : '';
-  const [found, blocked, bursts] = await Promise.all([
+  const [found, blocked, bursts, recent, staff] = await Promise.all([
     q.length >= 3
       ? apiFetch<AdminAccount[]>(`/admin/accounts?q=${encodeURIComponent(q)}`)
       : Promise.resolve([] as AdminAccount[]),
     apiFetch<AdminAccount[]>('/admin/accounts/blocked'),
     apiFetch<GuestBurst[]>('/admin/accounts/bursts'),
+    apiFetch<AdminAccount[]>('/admin/accounts/recent'),
+    seesStaff ? apiFetch<AdminAccount[]>('/admin/accounts/staff') : Promise.resolve([]),
   ]);
 
   return (
@@ -52,7 +54,7 @@ async function Accounts({
         <Link href="/admin" className="text-sm text-muted-foreground hover:underline">
           ← Administración
         </Link>
-        <PageTitle>Cuentas</PageTitle>
+        <PageTitle>Usuarios</PageTitle>
         <p className="text-sm text-muted-foreground">
           Para apartar a quien abusa del servicio (pedidos falsos, insultos). Busca por correo,
           teléfono, nombre o id: un pasajero sin cuenta se encuentra por el teléfono que escribió en
@@ -111,6 +113,67 @@ async function Accounts({
       {found.map((account) => (
         <AccountCard key={account.userId} account={account} />
       ))}
+      {seesStaff ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-6">
+            <CardTitle>Personal de la plataforma</CardTitle>
+            <CardDescription>
+              Quién tiene acceso a la administración y con qué rol. Abre una cuenta para cambiar su
+              rol.
+            </CardDescription>
+            {staff.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nadie tiene rol todavía.</p>
+            ) : (
+              <ul className="flex flex-col gap-2 text-sm">
+                {staff.map((person) => (
+                  <li key={person.userId} className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/admin/accounts/${person.userId}`}
+                      className="font-medium hover:underline"
+                    >
+                      {person.name ?? person.email ?? person.userId}
+                    </Link>
+                    <Badge variant="secondary">
+                      {person.platformRole ? PLATFORM_ROLE_LABELS[person.platformRole] : '—'}
+                    </Badge>
+                    <span className="text-muted-foreground">{person.email ?? person.phone}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-6">
+          <CardTitle>Registrados recientemente</CardTitle>
+          <CardDescription>
+            Las últimas 30 cuentas con registro (sin invitados). Para otras, usa la búsqueda.
+          </CardDescription>
+          <ul className="flex flex-col gap-2 text-sm">
+            {recent.map((account) => (
+              <li key={account.userId} className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/admin/accounts/${account.userId}`}
+                  className="font-medium hover:underline"
+                >
+                  {account.name ?? account.email ?? account.userId}
+                </Link>
+                <span className="text-muted-foreground">
+                  {[account.email, account.phone].filter(Boolean).join(' · ')} ·{' '}
+                  {formatDate(account.createdAt)}
+                </span>
+                {account.platformRole ? (
+                  <Badge variant="secondary">{PLATFORM_ROLE_LABELS[account.platformRole]}</Badge>
+                ) : null}
+                {account.status === 'suspended' ? (
+                  <Badge variant="destructive">Bloqueada</Badge>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">Bloqueadas</h2>
         {blocked.length === 0 ? (
@@ -121,51 +184,5 @@ async function Accounts({
         <AccountCard key={account.userId} account={account} />
       ))}
     </>
-  );
-}
-
-function AccountCard({ account }: { account: AdminAccount }) {
-  const blocked = account.status === 'suspended';
-  return (
-    <Card>
-      <CardContent className="flex flex-col gap-4 p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>{account.name ?? 'Sin nombre'}</CardTitle>
-          {account.guest ? <Badge variant="secondary">Sin cuenta (invitado)</Badge> : null}
-          {account.staff ? <Badge variant="secondary">Personal</Badge> : null}
-          {blocked ? <Badge variant="destructive">Bloqueada</Badge> : null}
-          {account.status === 'deleted' ? <Badge variant="secondary">Borrada</Badge> : null}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {[account.email, account.phone].filter(Boolean).join(' · ') || 'Sin correo ni teléfono'} ·
-          creada el {formatDate(account.createdAt)} · {account.rides.total} pedidos de taxi o moto (
-          {account.rides.unanswered} sin respuesta)
-        </p>
-        {blocked ? (
-          <>
-            <p className="text-sm">
-              Bloqueada el {account.blockedAt ? formatDate(account.blockedAt) : '—'}:{' '}
-              {account.blockedReason}
-            </p>
-            <ActionForm action={unblockAccount} hidden={{ userId: account.userId }}>
-              <SubmitButton>Desbloquear</SubmitButton>
-            </ActionForm>
-          </>
-        ) : account.staff || account.status === 'deleted' ? null : (
-          <ActionForm action={blockAccount} hidden={{ userId: account.userId }}>
-            <label className="flex flex-col gap-1 text-sm">
-              Motivo (queda en la auditoría)
-              <Input
-                name="reason"
-                minLength={BLOCK_REASON_MIN}
-                maxLength={BLOCK_REASON_MAX}
-                required
-              />
-            </label>
-            <SubmitButton>Bloquear cuenta</SubmitButton>
-          </ActionForm>
-        )}
-      </CardContent>
-    </Card>
   );
 }
