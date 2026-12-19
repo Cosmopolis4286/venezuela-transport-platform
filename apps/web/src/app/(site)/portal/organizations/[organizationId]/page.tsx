@@ -381,7 +381,7 @@ async function ExchangeRates({
   );
 }
 
-/** Units that do not run today (broken down or in maintenance), so nobody assigns them (ADR-148). */
+/** Units that do not run today (broken down or in maintenance), so nobody assigns them (ADR-150). */
 async function StoppedVehicles({ organizationId }: { organizationId: string }) {
   const vehicles = await apiFetch<FleetVehicle[]>(`/organizations/${organizationId}/vehicles`);
   const stopped = vehicles.filter((v) => v.active && v.availability !== 'available');

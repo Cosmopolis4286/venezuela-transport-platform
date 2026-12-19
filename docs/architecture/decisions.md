@@ -2639,7 +2639,15 @@ un navegador real.
 
 **Consecuencias.** Sin migración. El rol dentro de una empresa se sigue gestionando en el equipo de cada empresa. Pendiente: suspender o editar datos desde la ficha (hoy solo bloquear/desbloquear) y un listado paginado completo.
 
-## ADR-148 — Aviso y lista de unidades paradas (Prioridad 3, segunda parte)
+## ADR-148 — Series de tiempo en las métricas de la plataforma
+
+**Contexto.** `GET /admin/metrics` devolvía solo totales del periodo; no se veía la tendencia ni quién vendía más.
+
+**Decisión.** La respuesta suma `salesByDay` (ventas por día y moneda), `salesByOrganization` (las 10 empresas que más vendieron por moneda) y `activityByDay` (registros y pedidos de taxi o moto por día), con días de Venezuela. La web los agrupa por día, semana o mes según el periodo (`lib/report-charts.ts`) y los dibuja con barras CSS, como en los reportes del portal.
+
+**Consecuencias.** Sin migración ni dependencias. Son consultas agrupadas sobre el rango pedido (máximo un año). Pendiente: un panel con comparación contra el periodo anterior.
+
+## ADR-150 — Aviso y lista de unidades paradas (Prioridad 3, segunda parte)
 
 **Estado:** aceptada.
 

@@ -241,7 +241,7 @@ export class VehiclesService {
 
   /**
    * A vehicle stopped running: the company's owners and administrators (and the independent
-   * driver it belongs to) hear about it, except whoever made the change (ADR-148). Sent after the
+   * driver it belongs to) hear about it, except whoever made the change (ADR-150). Sent after the
    * change, never inside its transaction.
    */
   private async warnOwners(

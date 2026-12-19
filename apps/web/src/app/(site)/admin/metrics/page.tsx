@@ -1,4 +1,10 @@
-import { formatPaymentAmount, type PlatformMetrics, MAX_REPORT_DAYS } from '@vtp/shared-types';
+import {
+  formatPaymentAmount,
+  todayInVenezuela,
+  type PlatformMetrics,
+  MAX_REPORT_DAYS,
+} from '@vtp/shared-types';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { periodFromQuery } from '@/lib/period';
@@ -8,6 +14,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { DateRangeGuard } from '@/components/form/date-range-guard';
 import { Input } from '@/components/ui/input';
+import { HBars } from '@/components/portal/hbars';
+import { WeekBars } from '@/components/portal/week-bars';
+import { bucketFor, daysInRange, periodShortcuts, sumByBucket } from '@/lib/report-charts';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 
@@ -39,6 +48,33 @@ async function Metrics({
   const query = await searchParams;
   const { from, to } = periodFromQuery(query);
   const m = await apiFetch<PlatformMetrics>(`/admin/metrics?from=${from}&to=${to}`);
+
+  const bucket = bucketFor(daysInRange(from, to));
+  const bucketName = { day: 'día', week: 'semana', month: 'mes' }[bucket];
+  const currency = m.sales[0]?.currency;
+  const commissionBars = currency
+    ? sumByBucket(
+        m.salesByDay
+          .filter((d) => d.currency === currency)
+          .map((d) => ({ date: d.date, value: Number(d.commission) })),
+        from,
+        to,
+        bucket,
+      )
+    : [];
+  const signupBars = sumByBucket(
+    m.activityByDay.map((d) => ({ date: d.date, value: d.newUsers })),
+    from,
+    to,
+    bucket,
+  );
+  const rideBars = sumByBucket(
+    m.activityByDay.map((d) => ({ date: d.date, value: d.taxiRides })),
+    from,
+    to,
+    bucket,
+  );
+  const operators = currency ? m.salesByOrganization.filter((o) => o.currency === currency) : [];
 
   const tile = (label: string, value: string | number, detail?: string) => {
     const { icon, tint } = tileLook(label);
@@ -75,6 +111,14 @@ async function Metrics({
               Ver
             </Button>
           </form>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Atajos:</span>
+            {periodShortcuts(todayInVenezuela()).map((p) => (
+              <Button key={p.label} asChild size="sm" variant="outline">
+                <Link href={`?from=${p.from}&to=${p.to}`}>{p.label}</Link>
+              </Button>
+            ))}
+          </div>
         </CardContent>
       </Card>
 
@@ -99,6 +143,33 @@ async function Metrics({
               )}
             </div>
           )}
+          {currency && commissionBars.some((b) => b.value > 0) ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">
+                Comisión de la plataforma por {bucketName} ({currency})
+              </p>
+              <WeekBars
+                days={commissionBars}
+                format={(value) => formatPaymentAmount(value.toFixed(2), currency)}
+                label={`Comisión por ${bucketName}`}
+              />
+            </div>
+          ) : null}
+          {operators.length > 1 ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">
+                Empresas que más vendieron ({currency})
+              </p>
+              <HBars
+                label="Ventas por empresa"
+                rows={operators.map((o) => ({
+                  name: o.organization.name,
+                  value: Number(o.gross),
+                  text: formatPaymentAmount(o.gross, o.currency),
+                }))}
+              />
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -199,6 +270,20 @@ async function Metrics({
               `${m.taxiRides.completed} terminados · ${m.taxiRides.cancelledOrExpired} cancelados o vencidos`,
             )}
           </div>
+          {signupBars.some((b) => b.value > 0) ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">Usuarios nuevos por {bucketName}</p>
+              <WeekBars days={signupBars} format={(v) => String(v)} label="Usuarios nuevos" />
+            </div>
+          ) : null}
+          {rideBars.some((b) => b.value > 0) ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">
+                Taxis y motos pedidos por {bucketName}
+              </p>
+              <WeekBars days={rideBars} format={(v) => String(v)} label="Taxis y motos pedidos" />
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </>
