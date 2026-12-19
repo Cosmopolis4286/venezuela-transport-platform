@@ -447,6 +447,8 @@ const es = {
     evidence: 'Adjuntar foto',
     evidenceRetry: 'Reintentar envío',
     evidenceSent: 'Foto adjuntada. El equipo la revisará.',
+    evidenceRemove: 'Quitar la foto',
+    evidenceRemoved: 'Foto eliminada.',
     evidenceTooLarge: 'No pudimos reducir la foto lo suficiente. Elige otra.',
     evidenceFormat: 'No pudimos leer esa foto. Elige otra.',
     evidenceHint:
@@ -1081,6 +1083,8 @@ const en: Messages = {
     evidence: 'Attach photo',
     evidenceRetry: 'Retry upload',
     evidenceSent: 'Photo attached. The team will review it.',
+    evidenceRemove: 'Remove the photo',
+    evidenceRemoved: 'Photo removed.',
     evidenceTooLarge: 'We could not shrink the photo enough. Choose another.',
     evidenceFormat: 'We could not read that photo. Choose another.',
     evidenceHint:
@@ -1715,6 +1719,8 @@ const ptBR: Messages = {
     evidence: 'Anexar foto',
     evidenceRetry: 'Tentar enviar novamente',
     evidenceSent: 'Foto anexada. A equipe vai revisá-la.',
+    evidenceRemove: 'Remover a foto',
+    evidenceRemoved: 'Foto removida.',
     evidenceTooLarge: 'Não conseguimos reduzir a foto o suficiente. Escolha outra.',
     evidenceFormat: 'Não conseguimos ler essa foto. Escolha outra.',
     evidenceHint:
