@@ -6,6 +6,7 @@ import {
   type AuthResponse,
   type Booking,
   type DriverDebt,
+  type DriverDebtReceipt,
   type DriverDebtReport,
   type DriverDebtReportForReview,
   type IndependentLine,
@@ -721,6 +722,17 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       ).body as DriverDebtReport;
       expect(confirmed.status).toBe('confirmed');
       expect(await debts()).toEqual([]);
+
+      // The confirmed payment is the driver's receipt; the rejected one is not (ADR-143).
+      const receipts = (
+        await http().get('/api/v1/me/debt-receipts').set('Authorization', driver.auth).expect(200)
+      ).body as DriverDebtReceipt[];
+      expect(receipts).toHaveLength(1);
+      expect(receipts[0]).toMatchObject({
+        id: again!.id,
+        code: `RC-${again!.id.slice(0, 8).toUpperCase()}`,
+        amount: '100.00',
+      });
       expect(
         reason(
           await asAdmin(
