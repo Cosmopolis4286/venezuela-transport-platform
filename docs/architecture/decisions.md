@@ -2539,3 +2539,13 @@ un navegador real.
 **Decisión.** El reportante adjunta **una** foto (`PUT /me/road-reports/:id/evidence`, JPG o PNG, validada por contenido con `FileStorage` como las demás). La foto es **privada hasta que un moderador verifica** el reporte: antes solo la ven el reportante (`GET /me/road-reports/:id/evidence`) y el personal con `roads.moderate` (`GET /admin/road-reports/:id/evidence`, visible en el panel de moderación); después, cualquier cuenta. Un reporte **rechazado** borra la foto de inmediato y la depuración diaria borra el resto a los **30 días** (`RETENTION.roadEvidenceDays`, tabla de conservación). El reporte lleva `hasEvidence`. Migración `0099` (dos columnas nulas).
 
 **Consecuencias.** Las apps todavía no ofrecen subir la foto (siguiente paso). La foto no se muestra en las pantallas públicas. Se añadió una fila a `docs/legal/conservacion-y-borrado.md` sin subir la versión del documento: **requiere revisión del abogado** antes del lanzamiento. Verificado con `pnpm check`; el e2e solo corre en el CI.
+
+## ADR-138 — Adjuntar la foto del reporte desde la app del conductor
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-137 dejó la API de la foto de evidencia; falta que las apps la envíen.
+
+**Decisión.** En «Estado de las vías» de la app de transportistas, cada reporte propio tiene «Adjuntar una foto» / «Cambiar la foto»: abre la cámara (calidad 0.6) y la envía como el resto de fotos de la app (`FormData` con `uri`). El tipo lo valida la API por contenido. Se avisa que el equipo la revisa antes de mostrarla. La app del pasajero queda para otro PR: necesita añadir `expo-image-picker` (módulo nativo, otro build de EAS).
+
+**Consecuencias.** Sin migración ni dependencias nuevas. Verificado con `pnpm check`; no se probó la cámara en un teléfono real.
