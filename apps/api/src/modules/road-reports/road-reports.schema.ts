@@ -29,6 +29,9 @@ export const roadReports = pgTable(
     routeId: uuid().references(() => routes.id, { onDelete: 'set null' }),
     latitude: doublePrecision(),
     longitude: doublePrecision(),
+    /** Photo of the problem (ADR-137), private until the report is verified. Null when none or purged. */
+    evidenceKey: text(),
+    evidenceContentType: text(),
     /** `pending`, `verified`, `resolved` or `rejected`. Expiry is derived from `expires_at`. */
     status: text().notNull().default('pending'),
     expiresAt: timestamp({ withTimezone: true }).notNull(),

@@ -46,6 +46,14 @@ async function RoadReports() {
         <Card key={report.id}>
           <CardContent className="flex flex-col gap-4 p-6">
             <RoadReportInfo report={report} />
+            {report.hasEvidence ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`/admin/road-reports/${report.id}/evidence`}
+                alt={`Foto del reporte: ${report.place}`}
+                className="max-h-64 w-fit rounded-md border"
+              />
+            ) : null}
             <p className="text-sm text-muted-foreground">
               Reportó {report.reporterName}.
               {report.moderationNote ? ` Nota: ${report.moderationNote}` : ''}

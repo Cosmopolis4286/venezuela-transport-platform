@@ -1,4 +1,4 @@
-import { LOCALES } from '@vtp/shared-types';
+import { LOCALES, ROAD_REPORT_CATEGORIES } from '@vtp/shared-types';
 import { upcomingDays } from '../lib/dates';
 import { MESSAGES } from './messages';
 
@@ -21,6 +21,14 @@ describe('passenger app dictionary', () => {
       expect(m.seats(1)).not.toBe(m.seats(2));
       expect(m.taxi.people(3)).toMatch(/^3 /);
       expect(m.seatMap.decks).toHaveLength(2);
+    }
+  });
+
+  it('names every road report category in each language', () => {
+    for (const locale of LOCALES) {
+      for (const category of ROAD_REPORT_CATEGORIES) {
+        expect(MESSAGES[locale].roads.categories[category]).toBeTruthy();
+      }
     }
   });
 

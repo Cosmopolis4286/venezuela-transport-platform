@@ -7,10 +7,17 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import type { AdminRoadReport, RoadReport } from '@vtp/shared-types';
+import type { Response } from 'express';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -20,7 +27,17 @@ import {
   ModerateRoadReportDto,
   RejectRoadReportDto,
 } from './road-reports.dto.js';
-import { RoadReportsService } from './road-reports.service.js';
+import {
+  RoadReportsService,
+  type EvidenceFile,
+  type EvidenceUpload,
+} from './road-reports.service.js';
+
+/** Sent to be shown, never cached by the phone or a proxy. */
+function sendEvidence(res: Response, file: EvidenceFile): StreamableFile {
+  res.set({ 'Content-Type': file.contentType, 'Cache-Control': 'private, no-store' });
+  return new StreamableFile(file.stream);
+}
 
 @ApiTags('road-reports')
 @Controller({ version: '1' })
@@ -57,6 +74,38 @@ export class RoadReportsController {
   ): Promise<RoadReport> {
     return this.reports.confirm(auth.user.id, reportId, body);
   }
+
+  /** One photo of the problem (multipart field `file`, JPG or PNG), only by the reporter. */
+  @ApiBearerAuth()
+  @Put('me/road-reports/:reportId/evidence')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  attachEvidence(
+    @CurrentAuth() auth: Authenticated,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @UploadedFile() file: EvidenceUpload | undefined,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<RoadReport> {
+    return this.reports.attachEvidence(auth, reportId, file, meta);
+  }
+
+  /** The photo: the reporter's own, or any once the report is verified. */
+  @ApiBearerAuth()
+  @Get('me/road-reports/:reportId/evidence')
+  async evidence(
+    @CurrentAuth() auth: Authenticated,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    return sendEvidence(res, await this.reports.evidenceFile(auth.user.id, reportId, false));
+  }
 }
 
 @ApiTags('admin')
@@ -69,6 +118,14 @@ export class AdminRoadReportsController {
   @Get()
   list(): Promise<AdminRoadReport[]> {
     return this.reports.adminList();
+  }
+
+  @Get(':reportId/evidence')
+  async evidence(
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    return sendEvidence(res, await this.reports.evidenceFile(null, reportId, true));
   }
 
   @Post(':reportId/verify')

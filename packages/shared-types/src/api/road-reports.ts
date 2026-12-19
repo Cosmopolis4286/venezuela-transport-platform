@@ -98,6 +98,8 @@ export interface RoadReport {
   routeName: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** The reporter attached a photo; it is shown to the reporter and moderators, and to all once verified. */
+  hasEvidence: boolean;
   createdAt: string;
   expiresAt: string;
   /** People who said it is still there (the reporter counts once). */

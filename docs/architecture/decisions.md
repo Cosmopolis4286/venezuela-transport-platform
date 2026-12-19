@@ -2492,10 +2492,50 @@ un navegador real.
 
 **Consecuencias.** No cancela ni mueve salidas que no se llenan: la empresa decide con su despacho (cancelar con motivo, ADR-055). La cuenta para mostrar usa puestos retenidos y pagados; la del aviso, solo pagados. Falta editar el mínimo desde el portal (solo al crear) y que el chofer vea cuántos faltan.
 
-## ADR-132 — Elegibilidad y visibilidad de reportes viales
+## ADR-133 — Elegibilidad y visibilidad de reportes viales
 
 **Contexto.** La publicación de reportes sin verificar puede facilitar spam y exponer acusaciones sobre empresas o personas.
 
 **Decisión.** Cualquier cuenta autenticada puede confirmar reportes. Para crear uno se requiere ser personal de VTP, miembro de una organización de transporte activa o pasajero con una reserva confirmada durante los últimos 30 días. Membresías en organizaciones pendientes, suspendidas o rechazadas no habilitan esta acción. El límite móvil de 24 horas es de 3 reportes para pasajeros y 5 para personal y miembros de empresas activas. Los reportes de tarifa irregular, recorrido incompleto y seguridad solo se muestran a su autor y a moderación hasta que sean verificados.
 
 **Consecuencias.** No requiere migración. La API responde `ROAD_REPORT_NOT_ELIGIBLE` cuando no se cumplen los requisitos. Los textos del error se traducen a español, inglés y portugués.
+
+## ADR-134 — Estado de las vías en la app del pasajero
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-128..133 dejaron el estado de las vías en la API, el admin, el portal y una página pública, pero el pasajero no podía usarlo desde la app, donde está cuando viaja.
+
+**Decisión.** Una pantalla `roads` en la app del pasajero, abierta también sin cuenta: lista los reportes activos (los «Sin verificar» marcados como aviso, nunca como hecho), con los botones «Sigue así» y «Ya pasó» para quien tiene sesión. Quien tiene sesión puede reportar con categoría, lugar, nota y su ubicación GPS (opcional: si no hay permiso, el reporte se envía sin ella). Quién puede reportar lo decide la API (ADR-133), no la app; si no cumple, ve el mensaje del servidor. Los textos están en es, en y pt-BR. No se elige la ruta ni se adjunta foto todavía.
+
+**Consecuencias.** Sin migración ni cambios en la API. La app del conductor queda como siguiente paso de la Prioridad 1. Verificado con `pnpm check`; no se probó en un teléfono real.
+
+## ADR-135 — Estado de las vías en la app del conductor
+
+**Estado:** aceptada.
+
+**Contexto.** El conductor es quien más ve el camino, y ADR-133 ya lo deja reportar por ser miembro de una empresa activa (también en la línea de la plataforma para independientes). ADR-134 cubrió la app del pasajero.
+
+**Decisión.** Una pantalla `roads` en la app de transportistas, con la misma lista, «Sigue así» / «Ya pasó» y formulario (categoría, lugar, nota, GPS opcional) que la del pasajero, más la **ruta afectada** elegida entre las rutas que el conductor puede operar (`/me/driving/routes`): así, cuando se verifica el reporte, los pasajeros con reserva en esa ruta reciben el aviso (ADR-130). La app del conductor está solo en español, igual que el resto de sus pantallas.
+
+**Consecuencias.** Sin migración ni cambios en la API. Quien no cumpla las reglas de ADR-133 ve el mensaje del servidor. Falta aún adjuntar foto como evidencia (necesita almacenamiento de archivos). Verificado con `pnpm check`; no se probó en un teléfono real.
+
+## ADR-136 — Ruta afectada al reportar desde la app del pasajero
+
+**Estado:** aceptada.
+
+**Contexto.** El aviso a pasajeros al verificar un reporte (ADR-130) solo funciona si el reporte lleva ruta. La app del conductor ya la pedía (ADR-135); la del pasajero no.
+
+**Decisión.** El formulario de la app del pasajero ofrece, como opcional, la ruta afectada tomada del catálogo público (`/catalog/routes`, sin cuenta). La foto como evidencia sigue pendiente: requiere un endpoint de subida con `FileStorage` y validación del tipo por contenido, y se hará aparte.
+
+**Consecuencias.** Sin migración ni cambios de API. Verificado con `pnpm check`; no se probó en un teléfono real.
+
+## ADR-137 — Foto como evidencia de un reporte de vía
+
+**Estado:** aceptada.
+
+**Contexto.** Prioridad 1 pedía evidencia en los reportes. Una foto puede mostrar rostros, placas o una situación de seguridad, así que no puede ser pública sin revisión.
+
+**Decisión.** El reportante adjunta **una** foto (`PUT /me/road-reports/:id/evidence`, JPG o PNG, validada por contenido con `FileStorage` como las demás). La foto es **privada hasta que un moderador verifica** el reporte: antes solo la ven el reportante (`GET /me/road-reports/:id/evidence`) y el personal con `roads.moderate` (`GET /admin/road-reports/:id/evidence`, visible en el panel de moderación); después, cualquier cuenta. Un reporte **rechazado** borra la foto de inmediato y la depuración diaria borra el resto a los **30 días** (`RETENTION.roadEvidenceDays`, tabla de conservación). El reporte lleva `hasEvidence`. Migración `0099` (dos columnas nulas).
+
+**Consecuencias.** Las apps todavía no ofrecen subir la foto (siguiente paso). La foto no se muestra en las pantallas públicas. Se añadió una fila a `docs/legal/conservacion-y-borrado.md` sin subir la versión del documento: **requiere revisión del abogado** antes del lanzamiento. Verificado con `pnpm check`; el e2e solo corre en el CI.

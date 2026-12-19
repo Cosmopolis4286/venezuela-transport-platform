@@ -276,3 +276,10 @@ el código de tu reserva ya escrito. También está al pie de la web.
 
 - En la página de una ruta sin servicio aparece el motivo y el botón **Avísame cuando vuelva** (pide iniciar sesión). Tu lista está en `/portal/waitlist`; cuando la empresa levanta el aviso te llega una notificación una sola vez.
 - Cada empresa y cada ruta muestra su cumplimiento de los últimos 30 días: **Muy cumplidor** (90 % o más), **Cumple casi siempre** (70 % o más) o **Falla seguido**. Solo sale con 5 salidas o más.
+
+## Estado de las vías (app del pasajero)
+
+En la pantalla principal de la app, «Estado de las vías» muestra lo que reporta la gente en los caminos (puente cerrado, falta de combustible, retrasos…). No hace falta cuenta para verlo. Lo marcado **Sin verificar** todavía no lo confirma el equipo: es un aviso, no un hecho, y no impide reservar.
+
+- **Confirmar:** con la sesión iniciada, «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió.
+- **Reportar:** elige el tipo, escribe dónde es y, si quieres, deja que la app use tu ubicación. Pueden reportar quienes tienen una reserva pagada de los últimos 30 días (3 reportes por día). Los reportes de tarifa, recorrido o seguridad solo se hacen públicos cuando el equipo los verifica.
