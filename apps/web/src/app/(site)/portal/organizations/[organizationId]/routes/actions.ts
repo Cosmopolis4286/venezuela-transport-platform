@@ -214,6 +214,20 @@ export async function setScheduleLayout(_: FormState, form: FormData): Promise<F
   return { success: 'Mapa asignado.' };
 }
 
+/** "Sale cuando se llena" (ADR-132): change or remove the minimum of a schedule. */
+export async function setScheduleMinimum(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(
+      `${routePath(form)}/schedules/${encodeURIComponent(text(form, 'scheduleId'))}`,
+      { method: 'PATCH', body: { minPassengers: Number(text(form, 'minPassengers')) || null } },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Mínimo guardado.' };
+}
+
 export async function setScheduleActive(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(

@@ -18,6 +18,7 @@ import {
 } from '../bookings/bookings.schema.js';
 import { otpChallenges, sessions, users } from '../identity/identity.schema.js';
 import { notifications } from '../notifications/notifications.schema.js';
+import { roadReports } from '../road-reports/road-reports.schema.js';
 import { vehicleInspectionPhotos } from '../credentials/credentials.schema.js';
 import { accessCodes } from '../organizations/organizations.schema.js';
 import {
@@ -60,6 +61,8 @@ export const RETENTION = {
   accessCodesDays: 90,
   /** Photos of a vehicle inspection (ADR-104); the inspection record itself stays. */
   inspectionPhotosDays: 365,
+  /** Photo attached to a road report (ADR-137): it can show faces or plates. */
+  roadEvidenceDays: 30,
 } as const;
 
 export interface RetentionResult {
@@ -79,6 +82,7 @@ export interface RetentionResult {
   accessCodes: number;
   positions: number;
   inspectionPhotos: number;
+  roadEvidence: number;
 }
 
 /**
@@ -277,6 +281,24 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       await db.delete(vehicleInspectionPhotos).where(eq(vehicleInspectionPhotos.id, photo.id));
     }
 
+    // Road report photos (ADR-137): the file first, then the reference; the report stays.
+    const oldEvidence = await db
+      .select({ id: roadReports.id, key: roadReports.evidenceKey })
+      .from(roadReports)
+      .where(
+        and(
+          isNotNull(roadReports.evidenceKey),
+          lt(roadReports.createdAt, daysAgo(RETENTION.roadEvidenceDays)),
+        ),
+      );
+    for (const item of oldEvidence) {
+      await this.storage.delete(item.key!);
+      await db
+        .update(roadReports)
+        .set({ evidenceKey: null, evidenceContentType: null })
+        .where(eq(roadReports.id, item.id));
+    }
+
     return {
       otpChallenges: otp.length,
       notifications: sent.length,
@@ -294,6 +316,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       accessCodes: spentCodes.length,
       positions: positions.length,
       inspectionPhotos: oldPhotos.length,
+      roadEvidence: oldEvidence.length,
     };
   }
 
