@@ -2691,7 +2691,7 @@ un navegador real.
 
 **Consecuencias.** Sin migración. Pendiente: calificación y nivel en la misma tarjeta, y comparación con el periodo anterior.
 
-## ADR-153 — Permisos de los roles editables desde el admin
+## ADR-154 — Permisos de los roles editables desde el admin
 
 **Estado:** aceptada.
 
@@ -2702,3 +2702,18 @@ un navegador real.
 **Alternativas descartadas.** Roles nuevos definidos por el administrador (el rol es un enum de base de datos y mucho código lo asume; es otra entrega); guardar la lista completa por rol (un permiso nuevo en una versión posterior no llegaría a los roles editados).
 
 **Consecuencias.** Migración `0103_platform_role_permissions`. Un cambio tarda hasta 15 s en otra instancia de la API y hasta lo que dure la caché del perfil en la web. Las apps móviles no usan estos permisos.
+
+## ADR-153 — Compra de boletos desde la web (sin app)
+
+**Contexto.** La auditoría de la compra de bus entre terminales mostró que solo se podía comprar en la app de Android: el botón de la búsqueda web llevaba a la descarga del APK, el bot de WhatsApp solo atiende taxis y motos, y en iPhone no hay app. Una persona con poca alfabetización digital, o con un teléfono que no admite el APK, no podía comprar.
+
+**Decisión.** La web vende la salida completa en dos pantallas públicas (es, en y pt-BR), sin app y sin cuenta:
+
+- `/[lang]/reservar?scheduleId&date&from&to`: mapa de asientos (o cantidad de pasajeros en un boleto abierto), datos de cada pasajero, teléfono opcional, resumen con comisión y total, y los Términos. Un solo formulario (`reserveSeats`, Server Action) llama a `POST /bookings`, que aparta los asientos como en la app y valida todo de nuevo.
+- `/[lang]/reserva/[id]`: cuenta regresiva (con la hora del servidor), cómo pagar (opciones con el monto ya convertido), instrucciones del pago, aviso «Ya pagué» con el número de operación (pagos manuales), recarga cada 5 s mientras se verifica y, confirmada la reserva, el boleto con QR y PIN. Mismos endpoints `/me/bookings/:id/payment-options`, `/payments`, `/me/payments/:id/report|simulate` que usa la app.
+
+Sesión: se usa la del navegador (cookies httpOnly de siempre); sin ella se crea un **invitado** (ADR-034) con `POST /auth/guest`, que ahora acepta `client: web` además de `passenger` (el invitado de la web no tiene rol de personal, así que el panel sigue cerrado). El invitado se crea solo si la persona marca los Términos y la Política de privacidad. El `proxy` renueva el acceso (15 min) también en `/[lang]/reserva/*`, para no sacar a nadie a mitad del pago.
+
+Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a WhatsApp). La búsqueda enlaza cada salida a «Reservar»; las conexiones con cambio siguen enlazando a la app.
+
+**Consecuencias.** Sin migración. Límites conocidos: la reserva de un invitado vive en ese navegador (si borra los datos o cambia de aparato, la pierde; se avisa y se muestra el código); sin paquetes de viajes, recogida en la puerta ni pago en efectivo al abordar (siguen en la app); los Términos 2.1.1 hablan de la app y conviene que el abogado los amplíe a la web. Verificado con `pnpm check`, `pnpm build` y prettier; la prueba de navegador nueva (`purchase.pw.ts`) y el e2e de invitados web solo corren en el CI.

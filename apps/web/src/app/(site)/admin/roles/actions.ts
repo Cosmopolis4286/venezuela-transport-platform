@@ -6,7 +6,7 @@ import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
 import { failure, text } from '@/lib/server/form-actions';
 
-/** Saves what a role may do (ADR-153); only admins, never the admin role itself. */
+/** Saves what a role may do (ADR-154); only admins, never the admin role itself. */
 export async function saveRolePermissions(_: FormState, form: FormData): Promise<FormState> {
   const chosen = new Set(form.getAll('permission').map(String));
   const permissions: PlatformPermission[] = PLATFORM_PERMISSIONS.filter((p) => chosen.has(p));

@@ -31,7 +31,7 @@ export interface UserProfile {
   identityVerified: boolean;
   /** Platform staff role (`admin`, `reviewer`), or null for regular users. */
   platformRole: PlatformRole | null;
-  /** What that role may do now, with the admins' edits (ADR-153); empty for regular users. */
+  /** What that role may do now, with the admins' edits (ADR-154); empty for regular users. */
   platformPermissions: PlatformPermission[];
   /** Version of the Terms and Privacy Policy the user accepted (`LEGAL_VERSION`), or null. */
   termsVersion: string | null;

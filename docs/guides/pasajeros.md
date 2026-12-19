@@ -61,6 +61,18 @@ Para no perderlos si cambias de teléfono, en **Mi cuenta** toca **Crear mi cuen
 correo y contraseña): tus viajes se quedan. Si ya tenías cuenta, toca **Ya tengo cuenta: iniciar
 sesión** y los viajes de este teléfono pasan a tu cuenta.
 
+### Comprar desde la web (sin app)
+
+También puedes comprar desde el navegador de cualquier teléfono o computadora, sin instalar nada:
+
+1. En la búsqueda de la web toca **Reservar** en la salida que quieras.
+2. Toca los asientos que quieres (los grises están ocupados). En rutas de boleto abierto solo eliges cuántos pasajeros.
+3. Escribe nombre, apellido y cédula de cada pasajero, y si quieres un teléfono o WhatsApp.
+4. Marca que aceptas los Términos y toca **Reservar y ver cómo pagar**. Tus asientos quedan apartados unos minutos.
+5. Elige cómo pagar, haz el pago con los datos que ves en pantalla y escribe el **número de operación** en **Ya pagué**. Cuando la línea lo verifica, la página muestra tu **boleto con código QR y PIN**.
+
+La reserva queda guardada **en ese navegador**: no borres sus datos hasta que viajes y anota el código de la reserva. Para tener tus viajes en otro aparato, usa la app con tu cuenta.
+
 ## 3. Pagar
 
 ### Reservar y pagar en efectivo al abordar

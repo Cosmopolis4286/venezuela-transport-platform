@@ -7,7 +7,7 @@ import type { Authenticated, RequestMeta } from '../identity/sessions.service.js
 import { SetRolePermissionsDto } from './platform-roles.dto.js';
 import { PlatformRolesService } from './platform-roles.service.js';
 
-/** Admins see and edit what each platform role may do (ADR-153). */
+/** Admins see and edit what each platform role may do (ADR-154). */
 @ApiTags('admin')
 @ApiBearerAuth()
 @RequirePlatformPermission('staff.manage')

@@ -17,7 +17,7 @@ import { users } from '../src/modules/identity/identity.schema.js';
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 const PASSWORD = 'una frase larga de prueba';
 
-/** Admins edit what each platform role may do (ADR-153). */
+/** Admins edit what each platform role may do (ADR-154). */
 describe.runIf(expectDatabase)('Editable role permissions (e2e)', () => {
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());

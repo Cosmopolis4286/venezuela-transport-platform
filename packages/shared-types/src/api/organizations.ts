@@ -244,7 +244,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
 /** Permissions only admins hold, whatever is configured (so nobody can lock everyone out). */
 export const ADMIN_ONLY_PERMISSIONS: readonly PlatformPermission[] = ['staff.manage'];
 
-/** A change from a role's default permissions, edited by admins (ADR-153). */
+/** A change from a role's default permissions, edited by admins (ADR-154). */
 export interface PlatformPermissionOverride {
   role: PlatformRole;
   permission: PlatformPermission;
@@ -301,7 +301,7 @@ export function userHasPermission(
     : platformRoleHasPermission(user.platformRole, permission);
 }
 
-/** `GET /api/v1/admin/platform-roles` and the answer of `PUT …/:role` (ADR-153). */
+/** `GET /api/v1/admin/platform-roles` and the answer of `PUT …/:role` (ADR-154). */
 export interface PlatformRoleSetting {
   role: PlatformRole;
   /** What the role may do now. */

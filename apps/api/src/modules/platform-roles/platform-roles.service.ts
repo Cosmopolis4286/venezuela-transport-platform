@@ -26,7 +26,7 @@ import { platformRolePermissions } from './platform-roles.schema.js';
 const REFRESH_MS = 15_000;
 
 /**
- * What each platform role may do (ADR-153): the defaults in shared-types plus the edits admins
+ * What each platform role may do (ADR-154): the defaults in shared-types plus the edits admins
  * save here. The edits are loaded into the shared-types helper that every guard asks, so a change
  * applies at once on this instance and within seconds on the others. Admins keep everything and
  * `staff.manage` stays theirs, so the staff can never be locked out.

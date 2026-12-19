@@ -3,7 +3,7 @@ import { platformRole, users } from '../identity/identity.schema.js';
 
 /**
  * Edits to what a platform role may do, as differences from the defaults in shared-types
- * (ADR-153): `granted` adds a permission the role lacks, `false` takes one away.
+ * (ADR-154): `granted` adds a permission the role lacks, `false` takes one away.
  */
 export const platformRolePermissions = pgTable(
   'platform_role_permissions',
