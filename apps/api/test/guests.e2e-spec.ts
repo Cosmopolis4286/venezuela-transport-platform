@@ -265,4 +265,27 @@ describe.runIf(expectDatabase)('Guest checkout (e2e)', () => {
       expect(await db.select().from(users).where(eq(users.id, first.user.id))).toHaveLength(1);
     },
   );
+
+  it('lets the public web buy as a guest too, but not the transport app', async () => {
+    const web = (
+      await http().post('/api/v1/auth/guest').send({ client: 'web', acceptTerms: true }).expect(201)
+    ).body as AuthResponse;
+    expect(web.user.guest).toBe(true);
+    const me = (
+      await http()
+        .get('/api/v1/me')
+        .set('Authorization', `Bearer ${web.tokens.accessToken}`)
+        .expect(200)
+    ).body as UserProfile;
+    expect(me.guest).toBe(true);
+    // A guest of the web has no staff role: the platform panel stays closed to it.
+    await http()
+      .get('/api/v1/admin/stops')
+      .set('Authorization', `Bearer ${web.tokens.accessToken}`)
+      .expect(403);
+    await http()
+      .post('/api/v1/auth/guest')
+      .send({ client: 'transport', acceptTerms: true })
+      .expect(400);
+  });
 });
