@@ -564,7 +564,7 @@ export interface NearbyStop extends Stop {
 export const JOURNEY_MIN_CONNECTION_MINUTES = 45;
 /** A connection that makes the passenger wait longer than this is not offered (ADR-141). */
 export const JOURNEY_MAX_WAIT_MINUTES = 8 * 60;
-/** Two different stops this close (in a straight line) count as one place to change (ADR-143). */
+/** Two different stops this close (in a straight line) count as one place to change (ADR-144). */
 export const JOURNEY_MAX_WALK_METERS = 500;
 /** A slow walk with luggage, in meters per minute: it adds to the minimum time to change. */
 export const JOURNEY_WALK_METERS_PER_MINUTE = 60;
@@ -580,7 +580,7 @@ export interface Journey {
   legs: [Departure, Departure];
   /** Where the first leg arrives. */
   transfer: StopSummary;
-  /** Where the second leg leaves: the same stop as `transfer`, or a nearby one (ADR-143). */
+  /** Where the second leg leaves: the same stop as `transfer`, or a nearby one (ADR-144). */
   transferTo: StopSummary;
   /** Straight-line meters to walk between `transfer` and `transferTo`; 0 when they are the same. */
   walkMeters: number;

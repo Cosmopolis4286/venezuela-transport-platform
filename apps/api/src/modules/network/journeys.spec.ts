@@ -117,7 +117,7 @@ describe('rankJourneys', () => {
   });
 });
 
-describe('walking between nearby stops (ADR-143)', () => {
+describe('walking between nearby stops (ADR-144)', () => {
   // About 0.0027 degrees of latitude is 300 m.
   const here = { x: -68.0, y: 10.16 };
   const near = { x: -68.0, y: 10.1627 };

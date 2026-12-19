@@ -22,19 +22,42 @@ import {
   PAYOUT_METHOD_LABELS,
   PAYOUT_METHODS,
   type DriverDebt,
+  type DriverDebtReceipt,
   type DriverEarnings,
   type PaymentMethod,
   type DriverPayoutAccount,
   type PayoutMethod,
 } from '@vtp/shared-types';
 import { useState } from 'react';
-import { RefreshControl } from 'react-native';
+import { RefreshControl, Share } from 'react-native';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 /**
  * Paying a commission debt (ADR-046): the platform's accounts for its currency, and the form to
  * report the transfer. Finance confirms it; until then it shows as being checked.
  */
+/** A confirmed commission payment: the proof the driver can share (ADR-143). */
+function Receipt({ receipt }: { receipt: DriverDebtReceipt }) {
+  const when = new Date(receipt.confirmedAt).toLocaleDateString('es-VE');
+  const amount = formatPaymentAmount(receipt.amount, receipt.currency);
+  const share = () =>
+    void Share.share({
+      message: `Recibo ${receipt.code}\nPago de comisiones a VTP · ${receipt.line}\nMonto: ${amount}\nOperación: ${receipt.reference}\nConfirmado: ${when}`,
+    });
+  return (
+    <Card>
+      <Subheading>{receipt.code}</Subheading>
+      <Body>
+        {amount} · {receipt.line}
+      </Body>
+      <Body muted>
+        Operación {receipt.reference} · confirmado el {when}
+      </Body>
+      <Button variant="link" title="Compartir recibo" onPress={share} />
+    </Card>
+  );
+}
+
 function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => void }) {
   const { api } = useAuth();
   const [method, setMethod] = useState<PaymentMethod | null>(debt.accounts[0]?.method ?? null);
@@ -185,6 +208,7 @@ export default function EarningsScreen() {
   };
 
   const debts = useApi<DriverDebt[]>('/me/debts');
+  const receipts = useApi<DriverDebtReceipt[]>('/me/debt-receipts');
   const balances = earnings.data?.balances ?? [];
   const commission = earnings.data?.commission ?? null;
   const pct = (rate: string) => `${Number(rate).toLocaleString('es-VE')} %`;
@@ -256,6 +280,15 @@ export default function EarningsScreen() {
           ) : null}
         </Card>
       ))}
+
+      {receipts.data?.length ? (
+        <>
+          <Subheading>Recibos de comisiones pagadas</Subheading>
+          {receipts.data.slice(0, 10).map((receipt) => (
+            <Receipt key={receipt.id} receipt={receipt} />
+          ))}
+        </>
+      ) : null}
 
       <Subheading>Dónde te pagamos</Subheading>
       <Segmented

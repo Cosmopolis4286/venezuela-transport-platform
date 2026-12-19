@@ -42,7 +42,7 @@ export function distanceMeters(a: Point, b: Point): number {
 }
 
 /**
- * Places to change vehicles (ADR-141, ADR-143): stops reached from the origin that are also stops
+ * Places to change vehicles (ADR-141, ADR-144): stops reached from the origin that are also stops
  * serving the destination (no walk), plus pairs of different stops no more than
  * `JOURNEY_MAX_WALK_METERS` apart (both need a location). Same-stop changes come first, then the
  * shortest walks; the origin and the destination themselves are never a transfer.
@@ -84,7 +84,7 @@ export function transferPairs(
  * Joins the departures `from → transfer` with the departures `transfer → to` (ADR-141). For each
  * first leg only the earliest second leg that leaves at least `JOURNEY_MIN_CONNECTION_MINUTES`
  * after arrival (plus the time to walk `walkMeters` when the second leg leaves from a nearby stop,
- * ADR-143), and no more than `JOURNEY_MAX_WAIT_MINUTES`, is kept: later ones add nothing.
+ * ADR-144), and no more than `JOURNEY_MAX_WAIT_MINUTES`, is kept: later ones add nothing.
  * Pure: no database, so the rules are tested on their own.
  */
 export function connect(first: Departure[], second: Departure[], walkMeters = 0): Journey[] {

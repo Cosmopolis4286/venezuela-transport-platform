@@ -18,6 +18,7 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'GET /me/bookings/:bookingId/live signed-in',
   'GET /me/bookings/:bookingId/payment-options signed-in',
   'GET /me/bookings/:bookingId/problem-report signed-in',
+  'GET /me/debt-receipts signed-in',
   'GET /me/debts signed-in',
   'GET /me/driver-level signed-in',
   'GET /me/driver-photo signed-in',

@@ -16,6 +16,7 @@ import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
   AdminSettlementSummary,
   DriverDebt,
+  DriverDebtReceipt,
   DriverDebtReport,
   DriverDebtReportForReview,
   DriverEarnings,
@@ -339,6 +340,12 @@ export class DriverDebtsController {
   @Get('debts')
   list(@CurrentAuth() auth: Authenticated): Promise<DriverDebt[]> {
     return this.debts.debts(auth.user.id);
+  }
+
+  /** Confirmed commission payments, as receipts (ADR-143). */
+  @Get('debt-receipts')
+  receipts(@CurrentAuth() auth: Authenticated): Promise<DriverDebtReceipt[]> {
+    return this.debts.receipts(auth.user.id);
   }
 
   @Post('debt-payments')

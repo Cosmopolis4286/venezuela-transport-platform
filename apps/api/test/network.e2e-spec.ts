@@ -405,7 +405,7 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
       .query({ from: caracas.id, to: caracas.id, date: tomorrow })
       .expect(400);
 
-    // --- Change between nearby stops (ADR-143): the first line arrives at one stop and the second
+    // --- Change between nearby stops (ADR-144): the first line arrives at one stop and the second
     // leaves from another, 300 m away, so the passenger walks.
     const vlcSur = await stop('stop', 'Parada Valencia Sur', 'Valencia', 'Carabobo', {
       latitude: 10.16,

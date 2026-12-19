@@ -76,7 +76,7 @@ export class SearchService {
 
   /**
    * Places to change: stops that some active route reaches after `from` paired with stops that
-   * some active route serves before `to`, the same stop or two stops a short walk apart (ADR-143).
+   * some active route serves before `to`, the same stop or two stops a short walk apart (ADR-144).
    */
   private async transferPlaces(from: string, to: string) {
     const reachable = alias(routeStops, 'reachable');
