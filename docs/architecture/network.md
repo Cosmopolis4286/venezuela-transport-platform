@@ -84,6 +84,13 @@ llegar (puede ser del día siguiente). Solo entran salidas con puestos libres, c
 de «sin servicio». Cada viaje (`Journey`) trae las dos salidas completas, la espera, el total y si
 las dos son de la misma empresa.
 
+**Cambio entre paradas cercanas (ADR-143).** El cambio puede ser en la misma parada o entre dos
+paradas distintas a **500 m o menos** en línea recta (las dos necesitan ubicación). En ese caso el
+pasajero camina: se exige el mínimo de 45 minutos **más** el tiempo de la caminata (60 m por minuto,
+redondeado hacia arriba). El viaje trae `transfer` (donde llega el primer tramo), `transferTo`
+(donde sale el segundo) y `walkMeters` (0 si es la misma parada). Los cambios en la misma parada
+van primero, luego las caminatas más cortas, hasta 5 lugares por búsqueda.
+
 Un viaje es **solo una sugerencia**: cada tramo se reserva, se paga y tiene su boleto por separado
 (`Trip`, `Booking` y `Ticket` no cambian), y si se pierde el primero el segundo no se mueve.
 

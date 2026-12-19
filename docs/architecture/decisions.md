@@ -2588,3 +2588,15 @@ un navegador real.
 
 **Consecuencias.** Pendiente: botón en el portal de despacho y en la app del conductor (hoy solo API y banner en la reserva del pasajero). Pruebas e2e en `cancellations.e2e-spec.ts`.
 **Consecuencias.** Sin migración. Se muestra en la búsqueda de la web y en los resultados de la app del pasajero, bajo las salidas directas, con el aviso fijo de que **cada tramo es una compra aparte y la conexión no está garantizada**; no hay botón de compra única: la app abre la reserva normal de cada tramo y la web invita a reservar en la app. Si falla la consulta de conexiones, la sección solo se oculta. Verificado con `pnpm check`; el e2e nuevo solo corre en el CI.
+
+## ADR-143 — Cambio entre paradas cercanas en los viajes con conexión
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-141 solo unía dos salidas en la **misma** parada. En la práctica muchas ciudades tienen la llegada de una empresa y la salida de otra en paradas distintas a pocas cuadras (terminal y parada de la avenida), y esos viajes no aparecían.
+
+**Decisión.** Una pareja «llega a A, sale de B» es válida si A y B son la misma parada o si ambas tienen ubicación y están a **500 m o menos en línea recta**. Con caminata, el tiempo mínimo para cambiar sube en lo que tarda caminar (60 m/min, hacia arriba); la espera máxima no cambia. `Journey` agrega `transferTo` y `walkMeters`; `transfer` sigue siendo la parada de llegada. La regla es pura (`transferPairs`, `distanceMeters`, `connect(…, walkMeters)`) y con pruebas; no hay migración ni tablas nuevas.
+
+**Alternativas descartadas.** Distancia por calle o tiempo real de caminata (requiere un servicio de rutas externo, con costo); radios por ciudad o por parada configurables (más pantallas de admin sin evidencia de que se necesiten); taxi entre las dos paradas.
+
+**Consecuencias.** La distancia es una estimación en línea recta y se muestra redondeada a 10 m con «unos»/«cerca de». Las paradas sin ubicación solo cambian en la misma parada: conviene que el equipo cargue la ubicación de las paradas de los terminales. Cada tramo sigue siendo una compra aparte y la conexión no está garantizada.

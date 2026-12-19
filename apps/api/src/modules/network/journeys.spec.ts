@@ -1,6 +1,13 @@
 import type { Departure } from '@vtp/shared-types';
 import { describe, expect, it } from 'vitest';
-import { connect, MAX_JOURNEYS, rankJourneys } from './journeys.js';
+import {
+  connect,
+  distanceMeters,
+  MAX_JOURNEYS,
+  MAX_TRANSFER_PAIRS,
+  rankJourneys,
+  transferPairs,
+} from './journeys.js';
 
 const stop = (id: string) => ({ id, name: id, city: id }) as Departure['from'];
 
@@ -107,5 +114,51 @@ describe('rankJourneys', () => {
     expect(ranked).toHaveLength(MAX_JOURNEYS);
     expect(ranked.map((j) => j.arrivesAt)).toEqual([...ranked.map((j) => j.arrivesAt)].sort());
     expect(new Set(ranked.map((j) => j.id)).size).toBe(MAX_JOURNEYS);
+  });
+});
+
+describe('walking between nearby stops (ADR-143)', () => {
+  // About 0.0027 degrees of latitude is 300 m.
+  const here = { x: -68.0, y: 10.16 };
+  const near = { x: -68.0, y: 10.1627 };
+  const far = { x: -68.0, y: 10.17 };
+
+  it('measures straight-line meters', () => {
+    expect(Math.round(distanceMeters(here, near))).toBeGreaterThan(290);
+    expect(Math.round(distanceMeters(here, near))).toBeLessThan(310);
+    expect(distanceMeters(here, here)).toBe(0);
+  });
+
+  it('pairs the same stop first, then a near one, never a far one or the ends', () => {
+    const locations = new Map([
+      ['m', here],
+      ['n', near],
+      ['f', far],
+    ]);
+    expect(transferPairs(['m', 'x'], ['m', 'n', 'f'], locations, ['x'])).toEqual([
+      { arriveId: 'm', departId: 'm', walkMeters: 0 },
+      { arriveId: 'm', departId: 'n', walkMeters: expect.any(Number) },
+    ]);
+    expect(transferPairs(['m'], ['n'], new Map([['m', here]]), [])).toEqual([]);
+    expect(transferPairs(['m'], ['f'], locations, [])).toEqual([]);
+  });
+
+  it('keeps at most a handful of places to change', () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    expect(transferPairs(ids, ids, new Map(), [])).toHaveLength(MAX_TRANSFER_PAIRS);
+  });
+
+  it('asks for more time to change when the second stop is a walk away', () => {
+    const second = leg('b', 'N', 'Y', '2026-10-19T10:50:00-04:00', '2026-10-19T13:00:00-04:00');
+    // Arrives 10:00: 50 minutes is enough at the same stop, but 300 m adds 5 minutes of walking.
+    expect(connect([first], [second], 0)).toHaveLength(1);
+    expect(connect([first], [second], 300)).toHaveLength(1);
+    const tight = leg('c', 'N', 'Y', '2026-10-19T10:47:00-04:00', '2026-10-19T13:00:00-04:00');
+    expect(connect([first], [tight], 0)).toHaveLength(1);
+    expect(connect([first], [tight], 300)).toEqual([]);
+    const [journey] = connect([first], [second], 300);
+    expect(journey).toMatchObject({ walkMeters: 300 });
+    expect(journey?.transfer.id).toBe('M');
+    expect(journey?.transferTo.id).toBe('N');
   });
 });

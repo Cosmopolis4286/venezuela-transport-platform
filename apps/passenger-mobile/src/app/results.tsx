@@ -404,6 +404,14 @@ function JourneyCard({ journey }: { journey: Journey }) {
               {t.results.journeyChange(journey.transfer.name, formatDuration(journey.waitMinutes))}
             </Body>
           ) : null}
+          {index === 0 && journey.walkMeters > 0 ? (
+            <Body muted>
+              {t.results.journeyWalk(
+                Math.max(10, Math.round(journey.walkMeters / 10) * 10),
+                journey.transferTo.name,
+              )}
+            </Body>
+          ) : null}
           <Button
             variant="secondary"
             title={t.results.journeyBuyLeg(index + 1)}

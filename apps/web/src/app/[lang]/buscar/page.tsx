@@ -501,6 +501,11 @@ async function JourneyCard({ journey }: { journey: Journey }) {
                 )}
               </p>
             ) : null}
+            {index === 0 && journey.walkMeters > 0 ? (
+              <p className="text-xs font-medium text-muted-foreground">
+                {t.results.journeyWalk(round10(journey.walkMeters), journey.transferTo.name)}
+              </p>
+            ) : null}
           </li>
         ))}
       </ol>
@@ -514,3 +519,6 @@ async function JourneyCard({ journey }: { journey: Journey }) {
     </li>
   );
 }
+
+/** Walks are straight-line estimates: show them to the nearest 10 m. */
+const round10 = (meters: number) => Math.max(10, Math.round(meters / 10) * 10);

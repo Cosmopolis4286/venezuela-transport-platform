@@ -405,6 +405,101 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
       .query({ from: caracas.id, to: caracas.id, date: tomorrow })
       .expect(400);
 
+    // --- Change between nearby stops (ADR-143): the first line arrives at one stop and the second
+    // leaves from another, 300 m away, so the passenger walks.
+    const vlcSur = await stop('stop', 'Parada Valencia Sur', 'Valencia', 'Carabobo', {
+      latitude: 10.16,
+      longitude: -68,
+    });
+    const vlcNorte = await stop('stop', 'Parada Valencia Norte', 'Valencia', 'Carabobo', {
+      latitude: 10.1627,
+      longitude: -68,
+    });
+    const vlcLejos = await stop('stop', 'Parada Valencia Lejana', 'Valencia', 'Carabobo', {
+      latitude: 10.18,
+      longitude: -68,
+    });
+    const cabudare = await stop('stop', 'Parada Cabudare', 'Cabudare', 'Lara');
+    const publish = async (
+      name: string,
+      list: [Stop, number][],
+      fare: [Stop, Stop],
+      time: string,
+    ) => {
+      const created = (await createRoute({ name, stops: stopsList(...list) }).expect(201))
+        .body as Route;
+      const url = `${routesUrl}/${created.id}`;
+      await http()
+        .put(`${url}/fares`)
+        .set('Authorization', owner.auth)
+        .send({
+          fares: [{ fromStopId: fare[0].id, toStopId: fare[1].id, amount: '5', currency: 'USD' }],
+        })
+        .expect(200);
+      await http()
+        .post(`${url}/schedules`)
+        .set('Authorization', owner.auth)
+        .send({
+          departureTime: time,
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          validFrom: tomorrow,
+          serviceClass: 'standard',
+          seats: 40,
+        })
+        .expect(201);
+      await http()
+        .post(`${url}/status`)
+        .set('Authorization', owner.auth)
+        .send({ status: 'active' })
+        .expect(200);
+      return created;
+    };
+    // Caracas 20:00 → Valencia Sur 21:30; Valencia Norte → Cabudare 23:00 (and a far stop at 23:30).
+    await publish(
+      'Caracas – Valencia Sur',
+      [
+        [caracas, 0],
+        [vlcSur, 90],
+      ],
+      [caracas, vlcSur],
+      '20:00',
+    );
+    await publish(
+      'Valencia Norte – Cabudare',
+      [
+        [vlcNorte, 0],
+        [cabudare, 60],
+      ],
+      [vlcNorte, cabudare],
+      '23:00',
+    );
+    await publish(
+      'Valencia Lejana – Cabudare',
+      [
+        [vlcLejos, 0],
+        [cabudare, 60],
+      ],
+      [vlcLejos, cabudare],
+      '23:30',
+    );
+    const walking = (
+      await http()
+        .get('/api/v1/search/journeys')
+        .query({ from: caracas.id, to: cabudare.id, date: tomorrow })
+        .expect(200)
+    ).body as Journey[];
+    expect(walking).toHaveLength(1);
+    expect(walking[0]).toMatchObject({
+      transfer: expect.objectContaining({ id: vlcSur.id }),
+      transferTo: expect.objectContaining({ id: vlcNorte.id }),
+      walkMeters: expect.any(Number),
+      waitMinutes: 90,
+    });
+    expect(walking[0]!.walkMeters).toBeGreaterThan(250);
+    expect(walking[0]!.walkMeters).toBeLessThan(350);
+    // The same-stop journey of before still has no walk.
+    expect(journeys[0]).toMatchObject({ walkMeters: 0 });
+
     // Filtering by kind of vehicle.
     const byMode = (mode: string) =>
       http()
