@@ -14,6 +14,8 @@ pull request.
 ### Agregado
 
 - **Estado operativo de los vehículos** (ADR-146): el despachador marca una unidad como disponible, averiada o en mantenimiento (con el motivo) desde «Vehículos»; las que no están disponibles no se pueden asignar a una salida y quedan en el historial con los días fuera de servicio.
+- **Módulo «Usuarios» del admin** (ADR-147): «Cuentas» pasa a «Usuarios»; lista de registrados recientes, personal de la plataforma con su rol, ficha de cada usuario (empresas, reservas, bloqueo) y asignación de roles de plataforma desde la web (solo admins, nunca sobre uno mismo; permiso nuevo `staff.manage`). API: `GET /admin/accounts/recent|staff|:id`, `PUT /admin/accounts/:id/platform-role`.
+- **Gráficas en los reportes del portal**: ventas y ocupación por día, semana o mes según el periodo (antes solo hasta 14 días), barras por ruta (vendido y ocupación) y atajos de periodo (7, 30, 90 días, este mes). Sin librerías nuevas.
 - **Cambio entre paradas cercanas en los viajes con conexión** (ADR-144): si la primera salida llega a una parada y la segunda sale de otra a 500 m o menos, el viaje se ofrece con «Camina unos N m hasta…» y un margen mayor para cambiar. `Journey` suma `transferTo` y `walkMeters`; textos en es, en y pt-BR. Las paradas necesitan ubicación.
 - **«Faltan N pasajeros» en la app del conductor** (ADR-132): en «Mis viajes» y en el viaje, una salida «sale cuando se llena» muestra cuántos pasajeros pagados faltan para el mínimo (`DriverTrip.fillToDepart`).
 - **Recibos de pagos de deuda** (ADR-143): `GET /me/debt-receipts` lista las comisiones que finanzas confirmó (número `RC-…`, monto, operación, fecha); «Mis cobros» los muestra con «Compartir recibo».
@@ -45,7 +47,7 @@ pull request.
 - **Pie de una línea en los paneles** (ADR-127): la administración, el portal y el acceso ya no llevan el pie grande de la web pública debajo; y el encabezado público ya no se sale del ancho a 1280 px.
 
 - **Encomiendas** (ADR-126): las empresas reciben paquetes y cargas en sus rutas desde el portal («Encomiendas»): remitente, destinatario, tamaño y monto en efectivo; cada una tiene un código de seguimiento (público en `/es/encomiendas`, sin cuenta ni datos personales) y un PIN que el destinatario dice al recibir. Estados: recibida, en camino, llegó, entregada o cancelada. Permiso nuevo `parcels.handle` (dueño, administrador, despachador, taquillero y conductor). Primer paso: sin comisión ni liquidación todavía.
-- **Resumen de administración como bandeja de trabajo** (ADR-126): «Por decidir» con una tarjeta por cola ordenada por pendientes, que lleva directo a cada una; las colas vacías no ocupan espacio y quien tiene finanzas ve los reembolsos. El portal de transporte abre con acciones frecuentes según el rol.
+- **Resumen de administración como bandeja de trabajo** (ADR-126b): «Por decidir» con una tarjeta por cola ordenada por pendientes, que lleva directo a cada una; las colas vacías no ocupan espacio y quien tiene finanzas ve los reembolsos. El portal de transporte abre con acciones frecuentes según el rol.
 
 - **Pie de página como el de VenRuta** (ADR-125): seis columnas (marca con contacto, Plataforma, Cuenta, Transportistas, Legal y soporte) y año actual; la descripción, el correo, el teléfono y la ubicación se editan en `/admin/site` («Pie de página»). La sección «Ayuda y contacto» usa los mismos iconos que VenRuta.
 - **Portada completa al estilo VenRuta** (ADR-124): destinos populares (con foto), rutas destacadas, turismo, taxi, preguntas frecuentes y «Ayuda y contacto», todo con datos reales de VTP. Cada sección se enciende, ordena y edita (textos, listas, imágenes) en `/admin/site`; las fotos de cada destino y de cada oferta de turismo se ponen en `/admin/destinations` y `/admin/tourism`. Sin migración.
@@ -367,6 +369,7 @@ pull request.
 
 ### Cambiado
 
+- **Seguridad de dependencias** (ADR-145): `overrides` para `node-forge`, `cross-spawn` y `ws` en las herramientas de Expo; las alertas de `pnpm audit --prod` bajan de 35 (1 crítica, 12 altas) a 8 moderadas.
 - **Resultados de búsqueda más fluidos en la app del pasajero**: la lista de salidas se dibuja a medida que se desplaza (`FlatList`, nuevo `ListScreen` en `@vtp/mobile-core`) en vez de armar todas las tarjetas de golpe.
 - **Acceso por app y por panel** (ADR-074): las rutas de personal de la plataforma solo aceptan
   sesiones del panel web y las de empresa, de la web y la app de transportistas, no de la app de
