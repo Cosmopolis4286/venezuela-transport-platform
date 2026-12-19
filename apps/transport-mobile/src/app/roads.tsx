@@ -6,13 +6,15 @@ import {
   Card,
   Field,
   Hero,
+  prepareEvidencePhoto,
   Screen,
   Segmented,
+  sendWithRetries,
   Subheading,
   useApi,
   useAuth,
-  useToast,
   userMessage,
+  useToast,
 } from '@vtp/mobile-core';
 import {
   ROAD_REPORT_CATEGORIES,
@@ -210,7 +212,7 @@ function ReportForm({ onSent }: { onSent: () => void }) {
 function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded: () => void }) {
   const { api } = useAuth();
   const toast = useToast();
-  const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -218,37 +220,46 @@ function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded
     setError(null);
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: 'images',
-      quality: 0.55,
+      quality: 1,
       allowsEditing: false,
     });
     if (result.canceled) return;
     const selected = result.assets[0];
     if (!selected) return;
-    if (selected.fileSize && selected.fileSize > 5 * 1024 * 1024) {
-      setError('La foto supera el límite de 5 MB. Elige otra.');
-      return;
+    // Any photo of the phone is shrunk to a light JPEG before it is sent (weak signal).
+    setBusy(true);
+    try {
+      const fitted = await prepareEvidencePhoto(selected.uri);
+      if (!fitted) {
+        setError('No pudimos reducir la foto lo suficiente. Elige otra.');
+        return;
+      }
+      setPhoto(fitted.uri);
+    } catch {
+      setError('No pudimos leer esa foto. Elige otra.');
+    } finally {
+      setBusy(false);
     }
-    if (selected.mimeType !== 'image/jpeg' && selected.mimeType !== 'image/png') {
-      setError('Elige una foto JPG o PNG.');
-      return;
-    }
-    setAsset(selected);
   };
 
   const upload = async () => {
-    if (!asset) return;
+    if (!photo) return;
     setBusy(true);
     setError(null);
     try {
-      const png = asset.mimeType === 'image/png';
-      const form = new FormData();
-      form.append('file', {
-        uri: asset.uri,
-        name: png ? 'evidencia.png' : 'evidencia.jpg',
-        type: png ? 'image/png' : 'image/jpeg',
-      } as unknown as Blob);
-      await api.request(`/me/road-reports/${reportId}/evidence`, { method: 'PUT', form });
-      setAsset(null);
+      await sendWithRetries(
+        () => {
+          const form = new FormData();
+          form.append('file', {
+            uri: photo,
+            name: 'evidencia.jpg',
+            type: 'image/jpeg',
+          } as unknown as Blob);
+          return api.request(`/me/road-reports/${reportId}/evidence`, { method: 'PUT', form });
+        },
+        { onRetry: (attempt) => toast.show(`Sin señal, reintentando (${attempt})…`, 'info') },
+      );
+      setPhoto(null);
       toast.show('Foto adjuntada. El equipo la revisará.', 'success');
       onUploaded();
     } catch (e) {
@@ -261,14 +272,16 @@ function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded
   return (
     <Card>
       <Subheading>Foto del problema</Subheading>
-      <Body muted>JPG o PNG · máximo 5 MB · se conserva privada hasta la verificación.</Body>
+      <Body muted>
+        La foto se reduce sola para enviarse con poca señal · privada hasta la verificación.
+      </Body>
       <Button
         variant="secondary"
-        title={asset ? 'Cambiar foto' : 'Elegir foto'}
+        title={photo ? 'Cambiar foto' : 'Elegir foto'}
         onPress={() => void choose()}
         disabled={busy}
       />
-      {asset ? <Button title="Enviar foto" loading={busy} onPress={() => void upload()} /> : null}
+      {photo ? <Button title="Enviar foto" loading={busy} onPress={() => void upload()} /> : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
     </Card>
   );

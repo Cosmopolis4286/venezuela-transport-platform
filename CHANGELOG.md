@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Fotos de reportes viales más livianas y con reintentos**: en las dos apps, cualquier foto (JPG, PNG, HEIC) se reduce a un JPEG liviano antes de enviarse (hasta 1600 px, bajando la calidad si hace falta) y el envío se repite hasta 3 veces si no hay señal.
 - **Ruta afectada al reportar una vía desde la app del pasajero** (ADR-136): opcional, para que los pasajeros de esa ruta reciban el aviso al verificarse.
 - **Estado de las vías en la app del conductor** (ADR-135): ver reportes, «Sigue así» / «Ya pasó» y reportar con la ruta afectada y GPS opcional, para que los pasajeros de esa ruta reciban el aviso al verificarse.
 - **Estado de las vías en la app del pasajero** (ADR-134): pantalla pública con los reportes activos, «Sigue así» / «Ya pasó» y reportar con ubicación GPS opcional, en es, en y pt-BR.
