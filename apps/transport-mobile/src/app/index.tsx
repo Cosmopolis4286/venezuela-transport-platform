@@ -40,7 +40,7 @@ import { Alert, RefreshControl } from 'react-native';
 import { AppLockToggle } from '@/components/app-lock-toggle';
 import { DriverLevelCard } from '@/components/driver-level-card';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
-import { tripDay, tripLoad } from '@/lib/driver-trip';
+import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
 import { unsentWork } from '@/lib/local-data';
 import { dismissFailed, useOutbox } from '@/lib/outbox-store';
 import { useKeepRoutesSaved } from '@/lib/keep-routes';
@@ -211,6 +211,7 @@ export default function Home() {
                   extraDays={daysBetween(trip.departsAt, trip.arrivesAt)}
                 />
                 <Body muted>{tripLoad(trip)}</Body>
+                {tripFill(trip) ? <Banner tone="info">{tripFill(trip)}</Banner> : null}
                 <Button
                   variant="secondary"
                   title="Ver pasajeros"

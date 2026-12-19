@@ -18,6 +18,21 @@ export function tripLoad(trip: DriverTrip): string {
   return `${vehicle} · ${trip.soldSeats + trip.heldSeats} de ${trip.capacity} puestos ocupados`;
 }
 
+/**
+ * "Sale cuando se llena" (ADR-132): what the departure still needs, or null for a fixed time.
+ * "Faltan 2 pasajeros pagados (mínimo 4)" / "Ya hay pasajeros suficientes (4 de 4): sale".
+ */
+export function tripFill(trip: Pick<DriverTrip, 'fillToDepart'>): string | null {
+  const fill = trip.fillToDepart;
+  if (!fill) return null;
+  if (fill.missing === 0) {
+    return `Ya hay pasajeros suficientes (${fill.booked} de ${fill.minPassengers}): sale.`;
+  }
+  const people =
+    fill.missing === 1 ? 'Falta 1 pasajero pagado' : `Faltan ${fill.missing} pasajeros pagados`;
+  return `${people} (mínimo ${fill.minPassengers}) para que salga.`;
+}
+
 /** "Jueves, 29 de octubre": the day of the trip (the hours go in the timeline). */
 export function tripDay(trip: Pick<DriverTrip, 'departsAt'>): string {
   const date = longDate(trip.departsAt);
