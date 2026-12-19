@@ -19,6 +19,14 @@ catalog:
   vitest: 5.0.5
   '@vitest/coverage-v8': 4.1.12
 
+# Security fixes for transitive dependencies of the Expo tooling that its own releases have not
+# picked up yet (pnpm audit, ADR-145). Remove each line once the tool depends on the fixed version.
+overrides:
+  node-forge: ^1.4.5
+  cross-spawn@7: ^7.1.1
+  ws@7: ^7.5.14
+  ws@8: ^8.23.0
+
 autoInstallPeers: true
 strictPeerDependencies: false
 
