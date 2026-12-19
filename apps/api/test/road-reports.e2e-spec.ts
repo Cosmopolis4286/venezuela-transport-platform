@@ -12,7 +12,6 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
-import { memberships, organizations } from '../src/modules/organizations/organizations.schema.js';
 import { roadReports } from '../src/modules/road-reports/road-reports.schema.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
