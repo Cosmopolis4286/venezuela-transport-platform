@@ -425,6 +425,32 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
       const paidOne = await bookOn(['1', '2']);
       await payWith(paidOne, 'usdt');
       const heldOne = await bookOn(['3']);
+
+      // A late departure is announced to ticket holders and shown in their booking (ADR-142).
+      const delay = (auth: string, minutes: number, reason?: string) =>
+        http()
+          .post(`${org}/dispatch/delay`)
+          .set('Authorization', auth)
+          .send({ tripId: paidOne.trip.id, minutes, reason });
+      await delay(passenger.auth, 30).expect(404);
+      await delay(owner.auth, 3).expect(400);
+      expect((await delay(owner.auth, 30, 'Esperando combustible').expect(200)).body).toMatchObject(
+        {
+          delay: { minutes: 30, reason: 'Esperando combustible' },
+          notified: 1,
+        },
+      );
+      expect(
+        (
+          (
+            await http()
+              .get(`/api/v1/me/bookings/${paidOne.id}`)
+              .set('Authorization', passenger.auth)
+              .expect(200)
+          ).body as Booking
+        ).trip.delay,
+      ).toMatchObject({ minutes: 30 });
+      expect((await delay(owner.auth, 0).expect(200)).body).toMatchObject({ delay: null });
       const cancelDeparture = (auth: string, reason = 'La unidad tuvo una falla mecánica.') =>
         http()
           .post(`${org}/dispatch/cancel`)

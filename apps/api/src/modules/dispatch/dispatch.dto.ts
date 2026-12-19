@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   DRIVER_DEPARTURE_MAX_SEATS,
   type AssignTripRequest,
@@ -8,6 +8,7 @@ import {
   type MarkTripRequest,
   type MovePassengersRequest,
   type PublishDepartureRequest,
+  type SetDepartureDelayRequest,
   type SetServiceNoticeRequest,
 } from '@vtp/shared-types';
 import {
@@ -116,6 +117,24 @@ export class PublishDepartureDto implements PublishDepartureRequest {
   @Min(1)
   @Max(DRIVER_DEPARTURE_MAX_SEATS)
   seats!: number;
+}
+
+export class SetDepartureDelayDto implements SetDepartureDelayRequest {
+  @ApiProperty()
+  @IsUUID()
+  tripId!: string;
+
+  @ApiProperty({ example: 30, description: '0 puts it back on time; otherwise 5 to 240' })
+  @IsInt()
+  @Min(0)
+  @Max(240)
+  minutes!: number;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Esperando combustible' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  reason?: string | null;
 }
 
 export class SetServiceNoticeDto implements SetServiceNoticeRequest {

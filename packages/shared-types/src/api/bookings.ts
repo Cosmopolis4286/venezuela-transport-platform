@@ -141,6 +141,8 @@ export interface Booking {
     serviceClass: ServiceClass;
     /** Set when the operator cancelled the whole departure (every passenger is refunded in full). */
     cancellation: { reason: string } | null;
+    /** The company says it leaves late (ADR-142); null when on time. */
+    delay: TripDelay | null;
     /**
      * Set on an open ticket (frequency service): valid on any unit of the route that day, from
      * the booking's `departsAt` (first unit) to its `arrivesAt` (arrival of the last one).
@@ -223,6 +225,13 @@ export interface SetBookingBillingRequest {
   billing: InvoiceBuyer | null;
 }
 
+/** A departure announced late: minutes after its scheduled time, why (optional) and when (UTC ISO). */
+export interface TripDelay {
+  minutes: number;
+  reason: string | null;
+  at: string;
+}
+
 /** A trip as the operator sees it (`GET /organizations/:id/trips?date=`). */
 export interface TripSummary {
   id: string;
@@ -244,6 +253,7 @@ export interface TripSummary {
   arrivedAt: string | null;
   /** The operator cancelled this departure: why and when (UTC ISO); null otherwise. */
   cancellation: { reason: string; at: string } | null;
+  delay: TripDelay | null;
 }
 
 /** `GET /organizations/:id/trips/:tripId/manifest` — passenger list for boarding. */

@@ -1,4 +1,4 @@
-import type { BookingStatus, Pickup, TripSummary } from './bookings.js';
+import type { BookingStatus, Pickup, TripDelay, TripSummary } from './bookings.js';
 import type { FleetVehicle, VehicleDocumentStatus } from './fleet.js';
 import type { ServiceClass, ServiceNotice, StopSummary, TransportMode } from './network.js';
 import type { Organization } from './organizations.js';
@@ -54,6 +54,8 @@ export interface DispatchDeparture {
   arrivedAt: string | null;
   /** The operator cancelled this departure: why and when; null otherwise. */
   cancellation: { reason: string; at: string } | null;
+  /** Announced late (ADR-142); null when on time. */
+  delay: TripDelay | null;
 }
 
 /**
@@ -101,6 +103,23 @@ export interface SetServiceNoticeRequest {
 export interface SetServiceNoticeResult {
   serviceNotice: ServiceNotice | null;
   /** Passengers told: ticket holders when a notice is set, the waitlist when the route resumes. */
+  notified: number;
+}
+
+/**
+ * `POST /organizations/:id/dispatch/delay` — announces that one departure leaves `minutes` late
+ * (5 to 240), or that it is back on time (`minutes: 0`). Ticket holders are told — ADR-142.
+ */
+export interface SetDepartureDelayRequest {
+  tripId: string;
+  minutes: number;
+  /** Optional, up to 200 characters. */
+  reason?: string | null;
+}
+
+export interface SetDepartureDelayResult {
+  delay: TripDelay | null;
+  /** Passengers told. */
   notified: number;
 }
 

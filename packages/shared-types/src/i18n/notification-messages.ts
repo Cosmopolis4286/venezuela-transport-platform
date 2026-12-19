@@ -26,6 +26,13 @@ export interface NotificationMessages {
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
   tripFilled: (route: string, departs: string) => NotificationText;
+  /** The company announces the departure leaves late, or on time again (ADR-142). */
+  tripDelayed: (
+    route: string,
+    departs: string,
+    minutes: number,
+    reason: string | null,
+  ) => NotificationText;
   /** A driver's maintenance item is due `when` (a date or a kilometre reading) or already is (ADR-075). */
   maintenanceDue: (name: string, overdue: boolean, when: string) => NotificationText;
   /** The driver gave the ride back: it is open again for another one. */
@@ -248,6 +255,13 @@ const es: NotificationMessages = {
   driverAtStop: (stop, minutes, plate) => ({
     title: 'Tu carro llegó',
     body: `Te espera en ${stop}${plate ? ` (placa ${plate})` : ''} por ${minutes} minutos. Ten listo tu QR o tu PIN.`,
+  }),
+  tripDelayed: (route, departs, minutes, reason) => ({
+    title: minutes > 0 ? 'Tu salida sale con retraso' : 'Tu salida vuelve a su hora',
+    body:
+      minutes > 0
+        ? `${route}: sale ${minutes} min más tarde (original ${departs})${reason ? ` (motivo: ${reason})` : ''}.`
+        : `${route}: sale a su hora, ${departs}.`,
   }),
   tripFilled: (route, departs) => ({
     title: 'Ya se llenó tu salida',
@@ -543,6 +557,13 @@ const en: NotificationMessages = {
     title: 'Your ride is here',
     body: `It is waiting at ${stop}${plate ? ` (plate ${plate})` : ''} for ${minutes} minutes. Have your QR or PIN ready.`,
   }),
+  tripDelayed: (route, departs, minutes, reason) => ({
+    title: minutes > 0 ? 'Your departure is late' : 'Your departure is back on time',
+    body:
+      minutes > 0
+        ? `${route}: leaves ${minutes} min late (scheduled ${departs})${reason ? ` (reason: ${reason})` : ''}.`
+        : `${route}: leaves on time, ${departs}.`,
+  }),
   tripFilled: (route, departs) => ({
     title: 'Your departure is full enough',
     body: `${route}: enough passengers have paid, it leaves ${departs}. Arrive early.`,
@@ -834,6 +855,13 @@ const ptBR: NotificationMessages = {
   driverAtStop: (stop, minutes, plate) => ({
     title: 'Seu carro chegou',
     body: `Ele espera em ${stop}${plate ? ` (placa ${plate})` : ''} por ${minutes} minutos. Tenha seu QR ou PIN em mãos.`,
+  }),
+  tripDelayed: (route, departs, minutes, reason) => ({
+    title: minutes > 0 ? 'Sua saída está atrasada' : 'Sua saída voltou ao horário',
+    body:
+      minutes > 0
+        ? `${route}: sai ${minutes} min mais tarde (original ${departs})${reason ? ` (motivo: ${reason})` : ''}.`
+        : `${route}: sai no horário, ${departs}.`,
   }),
   tripFilled: (route, departs) => ({
     title: 'Sua saída está confirmada',

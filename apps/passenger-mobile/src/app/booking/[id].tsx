@@ -146,6 +146,11 @@ export default function BookingScreen() {
       {status === 'expired' ? <Banner tone="error">{t.booking.expired}</Banner> : null}
       {refundDue ? <Banner tone="warning">{t.booking.refundDue}</Banner> : null}
       {refunded ? <Banner tone="info">{t.booking.refunded}</Banner> : null}
+      {data.trip.delay && !data.trip.cancellation && status === 'confirmed' ? (
+        <Banner tone="warning">
+          {t.booking.delayed(data.trip.delay.minutes, data.trip.delay.reason)}
+        </Banner>
+      ) : null}
       {data.trip.cancellation ? (
         <Banner tone="warning">
           {t.booking.operatorCancelled(data.trip.cancellation.reason)}

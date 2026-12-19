@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Avisos de retraso** (ADR-142): `POST /organizations/:id/dispatch/delay` anuncia que una salida sale 5–240 min tarde (0 la devuelve a su hora); quienes tienen boleto reciben el aviso (es/en/pt-BR) y lo ven en su reserva. Migración `0100_trip_delay`.
 - **«Quitar la foto» en las apps** (ADR-140): la autora de un reporte de vía quita su foto desde la app del pasajero y la del conductor.
 - **Viajes con una conexión** (ADR-141): `GET /search/journeys` sugiere viajes con un transbordo uniendo dos salidas (45 min a 8 h de espera); cada tramo se reserva por separado. Solo API por ahora.
 - **Fotos de reportes viales más livianas y con reintentos**: en las dos apps, cualquier foto (JPG, PNG, HEIC) se reduce a un JPEG liviano antes de enviarse (hasta 1600 px, bajando la calidad si hace falta) y el envío se repite hasta 3 veces si no hay señal.

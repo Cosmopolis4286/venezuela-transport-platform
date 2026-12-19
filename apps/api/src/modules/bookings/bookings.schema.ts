@@ -69,6 +69,10 @@ export const trips = pgTable(
     cancelledByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     /** The minimum of a "sale cuando se llena" schedule was reached and passengers were told (ADR-132). */
     filledNotifiedAt: timestamp({ withTimezone: true }),
+    /** The dispatcher announced the departure leaves late (ADR-142); null when on time. */
+    delayMinutes: integer(),
+    delayReason: text(),
+    delayedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [

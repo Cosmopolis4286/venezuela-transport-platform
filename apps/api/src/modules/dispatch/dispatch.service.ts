@@ -17,6 +17,8 @@ import {
   type LiveMapVisibility,
   type LiveSharing,
   type PublishDepartureRequest,
+  type SetDepartureDelayRequest,
+  type SetDepartureDelayResult,
   type SetServiceNoticeRequest,
   type SetServiceNoticeResult,
   type TripDriver,
@@ -133,6 +135,7 @@ export class DispatchService {
         departedAt: trip.departedAt,
         arrivedAt: trip.arrivedAt,
         cancellation: trip.cancellation,
+        delay: trip.delay,
       };
     });
     const withTrip = new Set(booked.map((t) => t.scheduleId));
@@ -168,6 +171,7 @@ export class DispatchService {
         departedAt: null,
         arrivedAt: null,
         cancellation: null,
+        delay: null,
       });
     }
     return {
@@ -391,6 +395,82 @@ export class DispatchService {
       null,
     );
     return trip!;
+  }
+
+  /**
+   * "Sale con retraso" (ADR-142): the dispatcher says a departure leaves `minutes` late (or on
+   * time again with 0). Each ticket holder is told by notification and sees it in the booking.
+   */
+  async setDelay(
+    access: OrganizationAccess,
+    input: SetDepartureDelayRequest,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<SetDepartureDelayResult> {
+    if (!Number.isInteger(input.minutes) || input.minutes < 0 || input.minutes > 240) {
+      throw invalid('Delay must be 0 or between 5 and 240 minutes');
+    }
+    if (input.minutes > 0 && input.minutes < 5)
+      throw invalid('Delay must be 0 or at least 5 minutes');
+    const reason = input.reason?.trim() || null;
+    if (reason && reason.length > 200) throw invalid('Explain in up to 200 characters');
+    const [trip] = await this.database.db
+      .select({
+        id: trips.id,
+        status: trips.status,
+        departsAt: trips.departsAt,
+        departedAt: trips.departedAt,
+        routeName: routes.name,
+      })
+      .from(trips)
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .where(and(eq(trips.id, input.tripId), eq(trips.organizationId, access.organization.id)));
+    if (!trip) throw tripNotFound();
+    if (trip.status !== 'scheduled' || trip.departedAt) {
+      throw conflict('The departure already left or was cancelled');
+    }
+    const now = new Date();
+    const late = input.minutes > 0;
+    await this.database.db
+      .update(trips)
+      .set({
+        delayMinutes: late ? input.minutes : null,
+        delayReason: late ? reason : null,
+        delayedAt: late ? now : null,
+      })
+      .where(eq(trips.id, trip.id));
+    await this.audit.record({
+      action: late ? 'trip.delayed' : 'trip.delay_cleared',
+      actorUserId: actor.user.id,
+      targetType: 'trip',
+      targetId: trip.id,
+      ip: meta.ip,
+      metadata: { organizationId: access.organization.id, minutes: input.minutes },
+    });
+    const holders = await this.database.db
+      .select({ userId: bookings.userId, bookingId: bookings.id })
+      .from(bookings)
+      .where(and(eq(bookings.tripId, trip.id), eq(bookings.status, 'confirmed')));
+    const byUser = new Map(holders.map((h) => [h.userId, h.bookingId]));
+    for (const [userId, bookingId] of byUser) {
+      this.notifications.send({
+        kind: 'trip_delayed',
+        userIds: [userId],
+        app: 'passenger',
+        reference: { key: 'bookingId', id: bookingId },
+        text: (m, locale) =>
+          m.tripDelayed(
+            trip.routeName,
+            departureText(trip.departsAt, locale),
+            input.minutes,
+            late ? reason : null,
+          ),
+      });
+    }
+    return {
+      delay: late ? { minutes: input.minutes, reason, at: now.toISOString() } : null,
+      notified: byUser.size,
+    };
   }
 
   /**
