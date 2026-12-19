@@ -2,7 +2,10 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   ROAD_REPORT_CLEARED_FLAG,
   ROAD_REPORT_DAILY_LIMIT,
+  ROAD_REPORT_BOOKING_WINDOW_DAYS,
   ROAD_REPORT_LIFETIME_HOURS,
+  ROAD_REPORT_PASSENGER_DAILY_LIMIT,
+  ROAD_REPORT_SENSITIVE_CATEGORIES,
   type AdminRoadReport,
   type ConfirmRoadReportRequest,
   type CreateRoadReportRequest,
@@ -19,6 +22,7 @@ import { bookings, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
+import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { roadReportConfirmations, roadReports } from './road-reports.schema.js';
 
@@ -45,12 +49,43 @@ export class RoadReportsService {
   // --- Passengers, drivers and operators -------------------------------------------------
 
   async create(auth: Authenticated, input: CreateRoadReportRequest): Promise<RoadReport> {
+    // Platform staff and members of active operators can report without a passenger booking.
+    const [activeMembership] = auth.user.platformRole
+      ? [true]
+      : await this.database.db
+          .select({ userId: memberships.userId })
+          .from(memberships)
+          .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
+          .where(and(eq(memberships.userId, auth.user.id), eq(organizations.status, 'active')))
+          .limit(1);
+    const staff = Boolean(activeMembership);
+    if (!staff) {
+      const window = new Date(Date.now() - ROAD_REPORT_BOOKING_WINDOW_DAYS * 24 * HOUR_MS);
+      const [booked] = await this.database.db
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.userId, auth.user.id),
+            eq(bookings.status, 'confirmed'),
+            gt(bookings.confirmedAt, window),
+          ),
+        )
+        .limit(1);
+      if (!booked) {
+        throw ApiException.conflict(
+          'Only recent travellers and active company members can report',
+          'ROAD_REPORT_NOT_ELIGIBLE',
+        );
+      }
+    }
+    const limit = staff ? ROAD_REPORT_DAILY_LIMIT : ROAD_REPORT_PASSENGER_DAILY_LIMIT;
     const since = new Date(Date.now() - 24 * HOUR_MS);
     const [counted] = await this.database.db
       .select({ today: sql<number>`count(*)::int` })
       .from(roadReports)
       .where(and(eq(roadReports.reporterUserId, auth.user.id), gt(roadReports.createdAt, since)));
-    if ((counted?.today ?? 0) >= ROAD_REPORT_DAILY_LIMIT) {
+    if ((counted?.today ?? 0) >= limit) {
       throw ApiException.conflict('Daily report limit reached', 'ROAD_REPORT_DAILY_LIMIT');
     }
     if (input.routeId) {
@@ -86,7 +121,12 @@ export class RoadReportsService {
 
   /** Active reports (pending and verified, not expired). Anyone can read; `userId` adds "mine". */
   async listActive(userId: string | null, routeId?: string): Promise<RoadReport[]> {
-    const rows = await this.activeRows(routeId);
+    const rows = (await this.activeRows(routeId)).filter(
+      (row) =>
+        row.status === 'verified' ||
+        row.reporterUserId === userId ||
+        !ROAD_REPORT_SENSITIVE_CATEGORIES.includes(row.category as RoadReportCategory),
+    );
     return this.present(rows, userId);
   }
 

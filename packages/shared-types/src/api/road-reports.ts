@@ -56,6 +56,16 @@ export const ROAD_REPORT_PLACE_MAX = 120;
 export const ROAD_REPORT_NOTE_MAX = 300;
 /** How many reports one person can send per day (anti-spam). */
 export const ROAD_REPORT_DAILY_LIMIT = 5;
+/** Passenger reports require a confirmed booking within this many days. */
+export const ROAD_REPORT_BOOKING_WINDOW_DAYS = 30;
+/** Passengers without staff or active-company membership have a lower daily limit. */
+export const ROAD_REPORT_PASSENGER_DAILY_LIMIT = 3;
+/** Allegations stay private until moderation verifies them. */
+export const ROAD_REPORT_SENSITIVE_CATEGORIES: readonly RoadReportCategory[] = [
+  'irregular_fare',
+  'incomplete_route',
+  'security',
+];
 /** A report stays visible this long; a moderator verifying it restarts the clock. */
 export const ROAD_REPORT_LIFETIME_HOURS = 48;
 /** This many «ya pasó» votes put a report at the top of the moderation queue. */
