@@ -146,6 +146,13 @@ describe.runIf(expectDatabase)('Fill to depart (e2e)', () => {
     );
     const created = (await schedule({ minPassengers: 3 }).expect(201)).body as Route;
     expect(created.schedules[0]?.minPassengers).toBe(3);
+    const scheduleUrl = `${org}/routes/${route.id}/schedules/${created.schedules[0]!.id}`;
+    const patch = (minPassengers: number | null) =>
+      http().patch(scheduleUrl).set('Authorization', owner.auth).send({ minPassengers });
+    await patch(9).expect(400);
+    expect(((await patch(4).expect(200)).body as Route).schedules[0]?.minPassengers).toBe(4);
+    expect(((await patch(null).expect(200)).body as Route).schedules[0]?.minPassengers).toBeNull();
+    await patch(3).expect(200);
     await http()
       .post(`${org}/routes/${route.id}/status`)
       .set('Authorization', owner.auth)

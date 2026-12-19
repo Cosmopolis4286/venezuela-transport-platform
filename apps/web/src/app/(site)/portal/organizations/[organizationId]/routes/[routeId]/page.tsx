@@ -45,6 +45,7 @@ import {
   removeClosure,
   saveFares,
   setScheduleActive,
+  setScheduleMinimum,
   setScheduleLayout,
   updateRoute,
   setDoorPickup,
@@ -559,6 +560,27 @@ function Schedules({
                         </SubmitButton>
                       </ActionForm>
                     ) : null}
+                    {schedule.headwayMinutes ? null : (
+                      <ActionForm
+                        action={setScheduleMinimum}
+                        hidden={{ ...hidden, scheduleId: schedule.id }}
+                        className="flex-row"
+                      >
+                        <Input
+                          name="minPassengers"
+                          type="number"
+                          min={2}
+                          max={schedule.seats}
+                          defaultValue={schedule.minPassengers ?? ''}
+                          placeholder="Mín."
+                          aria-label={`Pasajeros mínimos para que salga el horario de las ${schedule.departureTime} (vacío: sale a la hora)`}
+                          className="w-20"
+                        />
+                        <SubmitButton size="sm" variant="outline">
+                          Mínimo
+                        </SubmitButton>
+                      </ActionForm>
+                    )}
                     <ActionForm
                       action={setScheduleActive}
                       hidden={{
