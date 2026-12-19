@@ -12,11 +12,11 @@ import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
-import { Select } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { setPlatformRole } from '../actions';
+import { closeAccountSessions, deleteAccount, setPlatformRole, updateAccount } from '../actions';
 import { AccountCard } from '../account-card';
 
 export const metadata: Metadata = { title: 'Usuario' };
@@ -36,6 +36,14 @@ async function User({ params }: { params: Promise<{ userId: string }> }) {
     `/admin/accounts/${encodeURIComponent(userId)}`,
   );
   const canGiveRoles = platformRoleHasPermission(viewer.platformRole, 'staff.manage');
+  const editable =
+    canGiveRoles &&
+    account.userId !== viewer.id &&
+    !account.guest &&
+    !account.codeOnly &&
+    account.platformRole === null &&
+    account.status !== 'deleted';
+  const [firstName, ...rest] = (account.name ?? '').split(' ');
   const assignable =
     account.userId !== viewer.id &&
     !account.guest &&
@@ -76,6 +84,47 @@ async function User({ params }: { params: Promise<{ userId: string }> }) {
           </p>
         </CardContent>
       </Card>
+
+      {editable ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-6">
+            <CardTitle>Editar datos</CardTitle>
+            <CardDescription>
+              Si cambias el correo o el teléfono, el nuevo contacto queda sin verificar y se cierran
+              sus sesiones. Queda en la auditoría.
+            </CardDescription>
+            <ActionForm action={updateAccount} hidden={{ userId: account.userId }}>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  Nombre
+                  <Input name="firstName" maxLength={80} required defaultValue={firstName ?? ''} />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Apellido
+                  <Input name="lastName" maxLength={80} required defaultValue={rest.join(' ')} />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Correo
+                  <Input
+                    name="email"
+                    type="email"
+                    maxLength={254}
+                    defaultValue={account.email ?? ''}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Teléfono
+                  <Input name="phone" maxLength={40} defaultValue={account.phone ?? ''} />
+                </label>
+              </div>
+              <SubmitButton>Guardar datos</SubmitButton>
+            </ActionForm>
+            <ActionForm action={closeAccountSessions} hidden={{ userId: account.userId }}>
+              <SubmitButton variant="outline">Cerrar todas sus sesiones</SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardContent className="flex flex-col gap-3 p-6">
@@ -139,6 +188,27 @@ async function User({ params }: { params: Promise<{ userId: string }> }) {
       ) : null}
 
       <AccountCard account={account} />
+
+      {editable ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-6">
+            <CardTitle>Borrar cuenta</CardTitle>
+            <CardDescription>
+              Borra los datos personales y cierra el acceso (como cuando la persona lo pide). Se
+              conservan las reservas y pagos que la ley exige guardar. Se rechaza si tiene viajes
+              próximos, pagos por revisar o devolver, o es la única dueña de una empresa. No se
+              puede deshacer.
+            </CardDescription>
+            <ActionForm action={deleteAccount} hidden={{ userId: account.userId }}>
+              <label className="flex flex-col gap-1 text-sm">
+                Escribe BORRAR para confirmar
+                <Input name="confirm" autoComplete="off" required />
+              </label>
+              <SubmitButton variant="destructive">Borrar cuenta</SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
     </>
   );
 }

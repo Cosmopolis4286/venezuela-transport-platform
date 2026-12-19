@@ -50,6 +50,36 @@ export interface BlockAccountRequest {
   reason: string;
 }
 
+/** `GET /api/v1/admin/accounts/list` — the account list with filters and pages (ADR-152). */
+export const ACCOUNT_STATUS_FILTERS = ['active', 'suspended', 'deleted'] as const;
+export const ACCOUNT_LIST_PAGE_SIZE = 25;
+export interface AdminAccountPage {
+  items: AdminAccount[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/**
+ * `POST /api/v1/admin/accounts` — staff create an account (ADR-152). At least an e-mail or a
+ * phone; without a password the person signs in with a code sent to that contact.
+ */
+export interface CreateAccountRequest {
+  firstName: string;
+  lastName: string;
+  email?: string | null;
+  phone?: string | null;
+  password?: string | null;
+}
+
+/** `PATCH /api/v1/admin/accounts/:userId` — a changed contact is no longer verified. */
+export interface UpdateAccountRequest {
+  firstName?: string;
+  lastName?: string;
+  email?: string | null;
+  phone?: string | null;
+}
+
 /**
  * A taxi or moto of an active line that cannot take rides: no RCV policy on record, or it expired
  * (ADR-072). `GET /api/v1/admin/vehicles/rcv-gaps`.
