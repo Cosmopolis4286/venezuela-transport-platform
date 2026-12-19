@@ -354,6 +354,7 @@ pull request.
 
 ### Cambiado
 
+- **Resultados de búsqueda más fluidos en la app del pasajero**: la lista de salidas se dibuja a medida que se desplaza (`FlatList`, nuevo `ListScreen` en `@vtp/mobile-core`) en vez de armar todas las tarjetas de golpe.
 - **Acceso por app y por panel** (ADR-074): las rutas de personal de la plataforma solo aceptan
   sesiones del panel web y las de empresa, de la web y la app de transportistas, no de la app de
   pasajeros. Una prueba recorre todas las rutas y falla si alguna no declara su acceso.
