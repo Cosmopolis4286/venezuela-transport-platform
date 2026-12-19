@@ -76,7 +76,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
     label: 'Personas y empresas',
     icon: 'people',
     sections: [
-      ['/admin/accounts', 'Cuentas', 'accounts.block'],
+      ['/admin/accounts', 'Usuarios', 'accounts.block'],
       ['/admin/independents', 'Independientes', 'independents.manage'],
       ['/admin/driver-levels', 'Niveles de conductores', 'independents.manage'],
       ['/admin/independent-codes', 'Conductores sin correo', 'applications.review'],

@@ -283,6 +283,8 @@ const es: SharedMessages = {
       'Tu verificación de identidad aún no está aprobada, así que no puedes sacar la credencial.',
     ACCOUNT_NOT_BLOCKABLE:
       'Esta cuenta no se puede bloquear: es del personal, es la tuya o ya no existe.',
+    PLATFORM_ROLE_NOT_ASSIGNABLE:
+      'No puedes cambiar ese rol: la cuenta es la tuya, es un invitado, está bloqueada o fue borrada.',
     NOT_A_GUEST: 'Esta cuenta ya está registrada.',
   },
 };
@@ -540,6 +542,8 @@ const en: SharedMessages = {
       'Your identity check is not approved yet, so you cannot get the credential.',
     ACCOUNT_NOT_BLOCKABLE:
       'This account cannot be blocked: it belongs to staff, it is yours, or it no longer exists.',
+    PLATFORM_ROLE_NOT_ASSIGNABLE:
+      'You cannot change that role: the account is yours, a guest, blocked or deleted.',
     NOT_A_GUEST: 'This account is already registered.',
   },
 };
@@ -778,6 +782,8 @@ const ptBR: SharedMessages = {
       'Esta conta está bloqueada. Se você acha que é um engano, escreva para o suporte.',
     ACCOUNT_NOT_BLOCKABLE:
       'Esta conta não pode ser bloqueada: é da equipe, é a sua ou já não existe.',
+    PLATFORM_ROLE_NOT_ASSIGNABLE:
+      'Você não pode mudar esse papel: a conta é a sua, é um convidado, está bloqueada ou foi apagada.',
     NOT_A_GUEST: 'Esta conta já está registrada.',
     TELEGRAM_DISABLED: 'O Telegram ainda não está disponível.',
     TERMINAL_LINK_EXISTS: 'Esta linha já tem uma solicitação ou vínculo vigente com esse terminal.',

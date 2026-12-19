@@ -7,14 +7,15 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { AdminAccount, GuestBurst } from '@vtp/shared-types';
+import type { AdminAccount, AdminAccountDetail, GuestBurst } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
-import { BlockAccountDto } from './accounts.dto.js';
+import { BlockAccountDto, SetPlatformRoleDto } from './accounts.dto.js';
 import { AccountsService } from './accounts.service.js';
 
 /** Staff find an account and block it, with a reason (ADR-078). */
@@ -40,6 +41,36 @@ export class AccountsController {
   @Get('blocked')
   blocked(): Promise<AdminAccount[]> {
     return this.accounts.blocked();
+  }
+
+  /** The newest real accounts, to browse without searching (ADR-144). */
+  @Get('recent')
+  recent(): Promise<AdminAccount[]> {
+    return this.accounts.recent();
+  }
+
+  /** Everyone with a platform role (ADR-144). */
+  @Get('staff')
+  @RequirePlatformPermission('staff.manage')
+  staff(): Promise<AdminAccount[]> {
+    return this.accounts.staff();
+  }
+
+  @Get(':userId')
+  detail(@Param('userId', ParseUUIDPipe) userId: string): Promise<AdminAccountDetail> {
+    return this.accounts.detail(userId);
+  }
+
+  /** Gives or takes away a platform role; admins only, never on yourself (ADR-144). */
+  @Put(':userId/platform-role')
+  @RequirePlatformPermission('staff.manage')
+  setPlatformRole(
+    @CurrentAuth() auth: Authenticated,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() body: SetPlatformRoleDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<AdminAccountDetail> {
+    return this.accounts.setPlatformRole(auth, userId, body.role, meta);
   }
 
   @Post(':userId/block')

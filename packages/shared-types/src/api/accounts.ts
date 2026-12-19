@@ -1,3 +1,5 @@
+import type { OrganizationRole, PlatformRole } from './organizations.js';
+
 /**
  * Blocking accounts (ADR-078): staff find an account and block it with a reason when it abuses the
  * service (false ride requests, insults). A blocked account cannot sign in, ask for rides or buy.
@@ -16,6 +18,8 @@ export interface AdminAccount {
   guest: boolean;
   /** Platform staff are never blocked from here. */
   staff: boolean;
+  /** Platform staff role (ADR-144); null for everyone else. */
+  platformRole: PlatformRole | null;
   status: 'active' | 'suspended' | 'deleted';
   createdAt: string;
   blockedAt: string | null;
@@ -25,6 +29,23 @@ export interface AdminAccount {
 }
 
 /** `POST /api/v1/admin/accounts/:userId/block` */
+/**
+ * `GET /api/v1/admin/accounts/:userId` — one account with where it belongs (ADR-144): the
+ * organizations it is a member of and its role in each, plus how many bookings it made.
+ */
+export interface AdminAccountDetail extends AdminAccount {
+  /** Signed in with a company access code (no e-mail, phone or password). */
+  codeOnly: boolean;
+  identityVerified: boolean;
+  memberships: { organization: { id: string; name: string }; role: OrganizationRole }[];
+  bookings: number;
+}
+
+/** `PUT /api/v1/admin/accounts/:userId/platform-role` — null takes the role away. */
+export interface SetPlatformRoleRequest {
+  role: PlatformRole | null;
+}
+
 export interface BlockAccountRequest {
   reason: string;
 }

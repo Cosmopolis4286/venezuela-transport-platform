@@ -1,6 +1,13 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { GUEST_BURST_HOURS, type AdminAccount, type GuestBurst } from '@vtp/shared-types';
-import { and, count, desc, eq, gt, ilike, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import {
+  GUEST_BURST_HOURS,
+  PLATFORM_ROLES,
+  type AdminAccount,
+  type AdminAccountDetail,
+  type GuestBurst,
+  type PlatformRole,
+} from '@vtp/shared-types';
+import { and, count, desc, eq, gt, ilike, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { auditEvents } from '../audit/audit.schema.js';
@@ -13,6 +20,8 @@ import {
   type Authenticated,
   type RequestMeta,
 } from '../identity/sessions.service.js';
+import { bookings } from '../bookings/bookings.schema.js';
+import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
 import { TaxiService } from '../taxi/taxi.service.js';
 import { whatsappChats } from '../whatsapp/whatsapp.schema.js';
@@ -110,6 +119,94 @@ export class AccountsService {
     return this.accounts(rows.map((r) => r.id));
   }
 
+  /** The newest real accounts (no guests, no deleted ones), so staff can browse without a search. */
+  async recent(): Promise<AdminAccount[]> {
+    const rows = await this.database.db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.guest, false), eq(users.codeOnly, false), ne(users.status, 'deleted')))
+      .orderBy(desc(users.createdAt))
+      .limit(30);
+    return this.inOrder(rows.map((r) => r.id));
+  }
+
+  /** Everyone with a platform role. */
+  async staff(): Promise<AdminAccount[]> {
+    const rows = await this.database.db
+      .select({ id: users.id })
+      .from(users)
+      .where(isNotNull(users.platformRole))
+      .orderBy(users.platformRole, users.createdAt);
+    return this.inOrder(rows.map((r) => r.id));
+  }
+
+  /** One account with its organizations and bookings (ADR-144). */
+  async detail(userId: string): Promise<AdminAccountDetail> {
+    const [account] = await this.accounts([userId]);
+    if (!account) throw new ApiException('NOT_FOUND', 'Account not found', HttpStatus.NOT_FOUND);
+    const [user] = await this.database.db.select().from(users).where(eq(users.id, userId));
+    const [member, [booked]] = await Promise.all([
+      this.database.db
+        .select({
+          id: organizations.id,
+          name: sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`,
+          role: memberships.role,
+        })
+        .from(memberships)
+        .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
+        .where(eq(memberships.userId, userId)),
+      this.database.db.select({ n: count() }).from(bookings).where(eq(bookings.userId, userId)),
+    ]);
+    return {
+      ...account,
+      codeOnly: user!.codeOnly,
+      identityVerified: user!.identityVerifiedAt !== null,
+      memberships: member.map((m) => ({ organization: { id: m.id, name: m.name }, role: m.role })),
+      bookings: booked?.n ?? 0,
+    };
+  }
+
+  /**
+   * Gives, changes or takes away a platform role (ADR-144). Never on yourself (nobody locks
+   * themselves out or promotes themselves), nor on a guest, a blocked or a deleted account. The
+   * caller is an admin (`staff.manage`) and is not the target, so an admin always remains.
+   */
+  async setPlatformRole(
+    staff: Authenticated,
+    userId: string,
+    role: PlatformRole | null,
+    meta: RequestMeta,
+  ): Promise<AdminAccountDetail> {
+    if (role !== null && !PLATFORM_ROLES.includes(role)) {
+      throw new ApiException('VALIDATION_FAILED', 'Unknown role', HttpStatus.BAD_REQUEST);
+    }
+    const [user] = await this.database.db.select().from(users).where(eq(users.id, userId));
+    if (!user) throw new ApiException('NOT_FOUND', 'Account not found', HttpStatus.NOT_FOUND);
+    if (user.id === staff.user.id || user.guest || user.codeOnly || user.status !== 'active') {
+      throw ApiException.conflict(
+        'This platform role cannot be changed',
+        'PLATFORM_ROLE_NOT_ASSIGNABLE',
+      );
+    }
+    if (user.platformRole !== role) {
+      await this.database.db.update(users).set({ platformRole: role }).where(eq(users.id, userId));
+      await this.audit.record({
+        action: 'user.platform_role_changed',
+        actorUserId: staff.user.id,
+        targetType: 'user',
+        targetId: userId,
+        ip: meta.ip,
+        metadata: { from: user.platformRole, to: role },
+      });
+    }
+    return this.detail(userId);
+  }
+
+  private async inOrder(ids: string[]): Promise<AdminAccount[]> {
+    const byId = new Map((await this.accounts(ids)).map((a) => [a.userId, a]));
+    return ids.flatMap((id) => byId.get(id) ?? []);
+  }
+
   async block(
     staff: Authenticated,
     userId: string,
@@ -192,6 +289,7 @@ export class AccountsService {
       email: u.email,
       guest: u.guest,
       staff: u.platformRole !== null,
+      platformRole: u.platformRole,
       status: u.status,
       createdAt: u.createdAt.toISOString(),
       blockedAt: u.blockedAt?.toISOString() ?? null,

@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Módulo «Usuarios» del admin** (ADR-144): «Cuentas» pasa a «Usuarios»; lista de registrados recientes, personal de la plataforma con su rol, ficha de cada usuario (empresas, reservas, bloqueo) y asignación de roles de plataforma desde la web (solo admins, nunca sobre uno mismo; permiso nuevo `staff.manage`). API: `GET /admin/accounts/recent|staff|:id`, `PUT /admin/accounts/:id/platform-role`.
 - **Cambio entre paradas cercanas en los viajes con conexión** (ADR-144): si la primera salida llega a una parada y la segunda sale de otra a 500 m o menos, el viaje se ofrece con «Camina unos N m hasta…» y un margen mayor para cambiar. `Journey` suma `transferTo` y `walkMeters`; textos en es, en y pt-BR. Las paradas necesitan ubicación.
 - **«Faltan N pasajeros» en la app del conductor** (ADR-132): en «Mis viajes» y en el viaje, una salida «sale cuando se llena» muestra cuántos pasajeros pagados faltan para el mínimo (`DriverTrip.fillToDepart`).
 - **Recibos de pagos de deuda** (ADR-143): `GET /me/debt-receipts` lista las comisiones que finanzas confirmó (número `RC-…`, monto, operación, fecha); «Mis cobros» los muestra con «Compartir recibo».

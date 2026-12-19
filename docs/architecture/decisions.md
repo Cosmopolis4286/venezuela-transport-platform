@@ -2608,3 +2608,11 @@ un navegador real.
 **Alternativas descartadas.** Distancia por calle o tiempo real de caminata (requiere un servicio de rutas externo, con costo); radios por ciudad o por parada configurables (más pantallas de admin sin evidencia de que se necesiten); taxi entre las dos paradas.
 
 **Consecuencias.** La distancia es una estimación en línea recta y se muestra redondeada a 10 m con «unos»/«cerca de». Las paradas sin ubicación solo cambian en la misma parada: conviene que el equipo cargue la ubicación de las paradas de los terminales. Cada tramo sigue siendo una compra aparte y la conexión no está garantizada.
+
+## ADR-144 — Usuarios: ficha, personal y roles de plataforma desde el admin
+
+**Contexto.** «Cuentas» (ADR-078) solo buscaba y bloqueaba; los roles de plataforma solo se daban por línea de comandos (`pnpm platform:grant`) y no había forma de ver a los registrados ni a quién tiene acceso al admin.
+
+**Decisión.** «Cuentas» pasa a llamarse «Usuarios» y suma: los 30 registros más recientes (sin invitados), el personal de la plataforma con su rol y la ficha de cada usuario (`GET /admin/accounts/:id`: empresas y rol en cada una, reservas, verificación). El permiso nuevo `staff.manage` (solo `admin`) permite dar, cambiar o quitar el rol de plataforma (`PUT /admin/accounts/:id/platform-role`): nunca sobre uno mismo, ni sobre un invitado, una cuenta con código de empresa, bloqueada o borrada (`PLATFORM_ROLE_NOT_ASSIGNABLE`). Rige de inmediato porque el rol se lee en cada petición, y queda en la auditoría (`user.platform_role_changed`, de/a). Como quien cambia no es el cambiado y es admin, siempre queda al menos un admin. El CLI sigue siendo la forma de crear el primer admin.
+
+**Consecuencias.** Sin migración. El rol dentro de una empresa se sigue gestionando en el equipo de cada empresa. Pendiente: suspender o editar datos desde la ficha (hoy solo bloquear/desbloquear) y un listado paginado completo.
