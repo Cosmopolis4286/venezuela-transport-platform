@@ -2492,7 +2492,6 @@ un navegador real.
 
 **Consecuencias.** No cancela ni mueve salidas que no se llenan: la empresa decide con su despacho (cancelar con motivo, ADR-055). La cuenta para mostrar usa puestos retenidos y pagados; la del aviso, solo pagados. Falta editar el mínimo desde el portal (solo al crear) y que el chofer vea cuántos faltan.
 
-
 ## ADR-132 — Elegibilidad y visibilidad de reportes viales
 
 **Contexto.** La publicación de reportes sin verificar puede facilitar spam y exponer acusaciones sobre empresas o personas.

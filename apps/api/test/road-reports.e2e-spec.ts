@@ -97,11 +97,19 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
 
     // A passenger without a recent confirmed booking cannot report, but can confirm.
     const passenger = await person();
-    const ineligible = await http().post('/api/v1/me/road-reports').set('Authorization', passenger.auth)
-      .send({ category: 'delay', place: 'Peaje de prueba' }).expect(409);
-    expect((ineligible.body as { error: { reason?: string } }).error.reason).toBe('ROAD_REPORT_NOT_ELIGIBLE');
-    await http().post('/api/v1/me/road-reports/' + created.id + '/confirm')
-      .set('Authorization', passenger.auth).send({ kind: 'still_there' }).expect(200);
+    const ineligible = await http()
+      .post('/api/v1/me/road-reports')
+      .set('Authorization', passenger.auth)
+      .send({ category: 'delay', place: 'Peaje de prueba' })
+      .expect(409);
+    expect((ineligible.body as { error: { reason?: string } }).error.reason).toBe(
+      'ROAD_REPORT_NOT_ELIGIBLE',
+    );
+    await http()
+      .post('/api/v1/me/road-reports/' + created.id + '/confirm')
+      .set('Authorization', passenger.auth)
+      .send({ kind: 'still_there' })
+      .expect(200);
 
     // A neighbour confirms; changing the mind replaces the vote instead of adding another.
     const confirmed = (
@@ -176,14 +184,25 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
     ).toBe('ROAD_REPORT_CLOSED');
 
     // Sensitive allegations remain private until a moderator verifies them.
-    const sensitive = (await http().post('/api/v1/me/road-reports').set('Authorization', reporter.auth)
-      .send({ category: 'irregular_fare', place: 'Terminal de prueba' }).expect(201)).body as RoadReport;
-    const publicBefore = (await http().get('/api/v1/road-reports').expect(200)).body as RoadReport[];
+    const sensitive = (
+      await http()
+        .post('/api/v1/me/road-reports')
+        .set('Authorization', reporter.auth)
+        .send({ category: 'irregular_fare', place: 'Terminal de prueba' })
+        .expect(201)
+    ).body as RoadReport;
+    const publicBefore = (await http().get('/api/v1/road-reports').expect(200))
+      .body as RoadReport[];
     expect(publicBefore.some((r) => r.id === sensitive.id)).toBe(false);
-    const own = (await http().get('/api/v1/me/road-reports').set('Authorization', reporter.auth).expect(200)).body as RoadReport[];
+    const own = (
+      await http().get('/api/v1/me/road-reports').set('Authorization', reporter.auth).expect(200)
+    ).body as RoadReport[];
     expect(own.some((r) => r.id === sensitive.id)).toBe(true);
-    await http().post('/api/v1/admin/road-reports/' + sensitive.id + '/verify')
-      .set('Authorization', moderator.auth).send({}).expect(204);
+    await http()
+      .post('/api/v1/admin/road-reports/' + sensitive.id + '/verify')
+      .set('Authorization', moderator.auth)
+      .send({})
+      .expect(204);
     const publicAfter = (await http().get('/api/v1/road-reports').expect(200)).body as RoadReport[];
     expect(publicAfter.some((r) => r.id === sensitive.id)).toBe(true);
 
