@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Foto del reporte de vía desde la app del pasajero** (ADR-139): elegir una foto de la galería (JPG o PNG, hasta 5 MB) en un reporte propio; requiere un nuevo build de EAS.
 - **Foto del reporte de vía desde la app del conductor** (ADR-138): «Adjuntar una foto» en los reportes propios; privada hasta que el equipo verifica el reporte.
 - **Editar el mínimo de «sale cuando se llena»** (ADR-132): cada horario del portal tiene un campo para cambiar o quitar el mínimo de pasajeros.
 - **Foto como evidencia de un reporte de vía** (ADR-137): la API acepta una foto del reportante, privada hasta que un moderador verifica el reporte (el panel de moderación la muestra); se borra al rechazar y a los 30 días. Las apps aún no la ofrecen.

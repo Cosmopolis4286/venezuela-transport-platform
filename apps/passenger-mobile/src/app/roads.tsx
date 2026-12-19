@@ -23,6 +23,7 @@ import {
   type RoadReportConfirmationKind,
 } from '@vtp/shared-types';
 import * as Location from 'expo-location';
+import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { LoadError } from '@/components/load-error';
@@ -77,6 +78,9 @@ export default function RoadsScreen() {
           {report.routeName ? <Body muted>{report.routeName}</Body> : null}
           {report.note ? <Body muted>{report.note}</Body> : null}
           <Body muted>{t.roads.votes(report.stillThere, report.cleared)}</Body>
+          {report.mine && !report.hasEvidence ? (
+            <EvidenceUpload reportId={report.id} onUploaded={list.reload} />
+          ) : null}
           {signedIn ? (
             <>
               <Button
@@ -213,6 +217,77 @@ function ReportForm({ onSent }: { onSent: () => void }) {
         disabled={place.trim().length < 3}
         onPress={() => void send()}
       />
+    </Card>
+  );
+}
+
+/** Adjunta una foto JPG/PNG. Si falla la red, conserva la selección para reintentar. */
+function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded: () => void }) {
+  const { t } = useT();
+  const { api } = useAuth();
+  const toast = useToast();
+  const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const choose = async () => {
+    setError(null);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: 'images',
+      quality: 0.55,
+      allowsEditing: false,
+    });
+    if (result.canceled) return;
+    const selected = result.assets[0];
+    if (!selected) return;
+    if (selected.fileSize && selected.fileSize > 5 * 1024 * 1024) {
+      setError(t.roads.evidenceTooLarge);
+      return;
+    }
+    if (selected.mimeType !== 'image/jpeg' && selected.mimeType !== 'image/png') {
+      setError(t.roads.evidenceFormat);
+      return;
+    }
+    setAsset(selected);
+  };
+
+  const upload = async () => {
+    if (!asset) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const png = asset.mimeType === 'image/png';
+      const form = new FormData();
+      form.append('file', {
+        uri: asset.uri,
+        name: png ? 'evidencia.png' : 'evidencia.jpg',
+        type: png ? 'image/png' : 'image/jpeg',
+      } as unknown as Blob);
+      await api.request(`/me/road-reports/${reportId}/evidence`, { method: 'PUT', form });
+      setAsset(null);
+      toast.show(t.roads.evidenceSent, 'success');
+      onUploaded();
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <Subheading>{t.roads.evidenceTitle}</Subheading>
+      <Body muted>JPG o PNG · máximo 5 MB · se conserva privada hasta la verificación.</Body>
+      <Button
+        variant="secondary"
+        title={asset ? 'Cambiar foto' : t.roads.evidence}
+        onPress={() => void choose()}
+        disabled={busy}
+      />
+      {asset ? (
+        <Button title={t.roads.evidence} loading={busy} onPress={() => void upload()} />
+      ) : null}
+      {error ? <Banner tone="error">{error}</Banner> : null}
     </Card>
   );
 }
