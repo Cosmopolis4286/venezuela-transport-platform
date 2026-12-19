@@ -570,26 +570,43 @@ export const JOURNEY_MAX_WALK_METERS = 500;
 export const JOURNEY_WALK_METERS_PER_MINUTE = 60;
 
 /**
- * A trip with one change (ADR-141): two ordinary departures joined at a transfer stop. A journey
- * is only a suggestion: each leg is booked, paid and ticketed on its own (Trip, Booking, Ticket
- * stay per leg), and a missed first leg does not move the second one.
+ * A trip with one or two changes (ADR-141, ADR-149): ordinary departures joined at transfer stops.
+ * A journey is only a suggestion: each leg is booked, paid and ticketed on its own (Trip, Booking,
+ * Ticket stay per leg), and a missed leg does not move the next one.
  */
-export interface Journey {
-  /** Stable for the same two departures: `scheduleId:serviceDate` of each leg, joined by `>`. */
-  id: string;
-  legs: [Departure, Departure];
-  /** Where the first leg arrives. */
-  transfer: StopSummary;
-  /** Where the second leg leaves: the same stop as `transfer`, or a nearby one (ADR-144). */
-  transferTo: StopSummary;
-  /** Straight-line meters to walk between `transfer` and `transferTo`; 0 when they are the same. */
+export interface JourneyChange {
+  /** Where the leg before arrives. */
+  at: StopSummary;
+  /** Where the leg after leaves: the same stop, or a nearby one (ADR-144). */
+  to: StopSummary;
+  /** Straight-line meters to walk between `at` and `to`; 0 when they are the same. */
   walkMeters: number;
-  /** Minutes between arriving at the transfer stop and the second leg leaving, walk included. */
+  /** Minutes between arriving and the next leg leaving, walk included. */
+  waitMinutes: number;
+}
+
+/** At most this many legs (two changes) in one journey (ADR-149). */
+export const JOURNEY_MAX_LEGS = 3;
+
+export interface Journey {
+  /** Stable for the same departures: `scheduleId:serviceDate` of each leg, joined by `>`. */
+  id: string;
+  /** Two legs (one change) or three (two changes, ADR-149), in travel order. */
+  legs: Departure[];
+  /** The changes between consecutive legs: always one fewer than `legs`. */
+  changes: JourneyChange[];
+  /** First change, kept for app versions that predate `changes`: where the first leg arrives. */
+  transfer: StopSummary;
+  /** First change: where the second leg leaves (ADR-144). */
+  transferTo: StopSummary;
+  /** First change: meters to walk. */
+  walkMeters: number;
+  /** First change: minutes of waiting, walk included. */
   waitMinutes: number;
   departsAt: string;
   arrivesAt: string;
   /** From the first departure to the last arrival, waiting included. */
   totalMinutes: number;
-  /** Both legs are run by the same operator (it can help with a delay). */
+  /** Every leg is run by the same operator (it can help with a delay). */
   sameOperator: boolean;
 }

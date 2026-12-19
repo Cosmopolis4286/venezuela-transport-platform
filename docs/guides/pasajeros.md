@@ -14,8 +14,8 @@ En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ci
 
 También puedes buscar en la web: `/es/buscar` (o `/en`, `/pt-br`).
 
-Si no hay una salida directa, o para comparar, debajo de la lista aparece **Con una conexión**: dos
-tramos con un cambio de vehículo en una parada intermedia, la espera y el total. **Cada tramo es
+Si no hay una salida directa, o para comparar, debajo de la lista aparece **Con conexión**: dos
+(o, si hay pocas opciones, tres) tramos con cambios de vehículo en paradas intermedias, la espera de cada cambio y el total. **Cada tramo es
 una compra aparte** y la conexión **no está garantizada**: si el primer tramo se retrasa, el
 segundo puede salir sin ti. En la app, cada tramo tiene su propio botón para elegir asientos. A veces el cambio
 es entre dos paradas cercanas: el viaje dice cuántos metros caminar y deja más tiempo para hacerlo.
