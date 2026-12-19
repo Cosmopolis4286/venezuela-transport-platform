@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import {
   PLATFORM_ROLE_LABELS,
-  platformRoleHasPermission,
+  userHasPermission,
   type PlatformPermission,
 } from '@vtp/shared-types';
 import { BrandedDashboardShell } from '@/components/layout/branded-shell';
@@ -77,6 +77,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
     icon: 'people',
     sections: [
       ['/admin/accounts', 'Usuarios', 'accounts.block'],
+      ['/admin/roles', 'Roles y permisos', 'staff.manage'],
       ['/admin/independents', 'Independientes', 'independents.manage'],
       ['/admin/driver-levels', 'Niveles de conductores', 'independents.manage'],
       ['/admin/independent-codes', 'Conductores sin correo', 'applications.review'],
@@ -107,7 +108,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
   const groups = GROUPS.map((group) => ({
     ...group,
     sections: group.sections
-      .filter(([, , permission]) => platformRoleHasPermission(user.platformRole, permission))
+      .filter(([, , permission]) => userHasPermission(user, permission))
       .map(([href, label]) => ({ href, label })),
   })).filter((group) => group.sections.length > 0);
   // Each group of pages is a submenu; a group with a single page is a plain link.
@@ -140,9 +141,9 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
       }
       topBar={
         <>
-          <AdminSearch platformRole={user.platformRole} />
+          <AdminSearch user={user} />
           <Suspense fallback={<span className="h-8 w-8" />}>
-            <AdminAlerts platformRole={user.platformRole} />
+            <AdminAlerts user={user} />
           </Suspense>
           <Suspense fallback={<span className="h-8" />}>
             <UserMenu

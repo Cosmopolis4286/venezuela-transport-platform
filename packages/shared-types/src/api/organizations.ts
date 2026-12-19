@@ -241,12 +241,107 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
   ],
 };
 
+/** Permissions only admins hold, whatever is configured (so nobody can lock everyone out). */
+export const ADMIN_ONLY_PERMISSIONS: readonly PlatformPermission[] = ['staff.manage'];
+
+/** A change from a role's default permissions, edited by admins (ADR-153). */
+export interface PlatformPermissionOverride {
+  role: PlatformRole;
+  permission: PlatformPermission;
+  granted: boolean;
+}
+
+let effective: Record<PlatformRole, ReadonlySet<PlatformPermission>> = buildEffective([]);
+
+function buildEffective(
+  overrides: readonly PlatformPermissionOverride[],
+): Record<PlatformRole, ReadonlySet<PlatformPermission>> {
+  const result = {} as Record<PlatformRole, ReadonlySet<PlatformPermission>>;
+  for (const role of PLATFORM_ROLES) {
+    const set = new Set<PlatformPermission>(PLATFORM_ROLE_PERMISSIONS[role]);
+    if (role !== 'admin') {
+      for (const o of overrides) {
+        if (o.role !== role || ADMIN_ONLY_PERMISSIONS.includes(o.permission)) continue;
+        if (o.granted) set.add(o.permission);
+        else set.delete(o.permission);
+      }
+    }
+    result[role] = set;
+  }
+  return result;
+}
+
+/** Replaces the edited permissions in this process (the API loads them from the database). */
+export function setPlatformPermissionOverrides(
+  overrides: readonly PlatformPermissionOverride[],
+): void {
+  effective = buildEffective(overrides);
+}
+
+/** What a role may do now: its defaults plus the admins' edits. */
+export function effectivePlatformPermissions(role: PlatformRole): PlatformPermission[] {
+  return PLATFORM_PERMISSIONS.filter((p) => effective[role].has(p));
+}
+
 export function platformRoleHasPermission(
   role: PlatformRole | null | undefined,
   permission: PlatformPermission,
 ): boolean {
-  return !!role && PLATFORM_ROLE_PERMISSIONS[role].includes(permission);
+  return !!role && effective[role].has(permission);
 }
+
+/** For a signed-in profile: its own list (the web process does not hold the edits). */
+export function userHasPermission(
+  user: { platformRole: PlatformRole | null; platformPermissions?: readonly PlatformPermission[] },
+  permission: PlatformPermission,
+): boolean {
+  if (!user.platformRole) return false;
+  return user.platformPermissions
+    ? user.platformPermissions.includes(permission)
+    : platformRoleHasPermission(user.platformRole, permission);
+}
+
+/** `GET /api/v1/admin/platform-roles` and the answer of `PUT …/:role` (ADR-153). */
+export interface PlatformRoleSetting {
+  role: PlatformRole;
+  /** What the role may do now. */
+  permissions: PlatformPermission[];
+  /** What it may do out of the box. */
+  defaults: PlatformPermission[];
+  /** Admins keep everything and cannot be edited. */
+  locked: boolean;
+}
+
+/** `PUT /api/v1/admin/platform-roles/:role` */
+export interface SetRolePermissionsRequest {
+  permissions: PlatformPermission[];
+}
+
+export const PLATFORM_PERMISSION_LABELS: Record<PlatformPermission, string> = {
+  'organizations.view': 'Ver empresas',
+  'organizations.review': 'Aprobar, rechazar o suspender empresas',
+  'applications.view': 'Ver la lista de solicitudes KYC',
+  'applications.review': 'Abrir y decidir solicitudes KYC (cédulas y documentos)',
+  'network.view': 'Ver zonas y paradas',
+  'network.manage': 'Crear y editar paradas',
+  'zones.manage': 'Crear y editar zonas',
+  'bookings.search': 'Buscar reservas por código',
+  'taxi.assist': 'Pedir taxis y motos por WhatsApp',
+  'finance.manage': 'Dinero: pagos, tasas, liquidaciones, reembolsos y facturas',
+  'products.manage': 'Paquetes de viajes',
+  'safety.manage': 'Atender emergencias (SOS)',
+  'metrics.view': 'Ver métricas de la plataforma',
+  'tickets.offline-review': 'Revisar abordajes offline rechazados',
+  'credentials.read': 'Leer credenciales y calcomanías de cualquier empresa',
+  'independents.manage': 'Crear las líneas de conductores independientes',
+  'reviews.moderate': 'Ocultar o mostrar reseñas',
+  'kyc.configure': 'Elegir qué documentos se pueden exonerar',
+  'accounts.block': 'Buscar, ver y bloquear cuentas',
+  'staff.manage': 'Gestionar usuarios y roles (solo administradores)',
+  'payment-methods.manage': 'Permitir o bloquear métodos de pago',
+  'site.manage': 'Editar la página pública y su menú',
+  'roads.moderate': 'Verificar, resolver o descartar reportes de vías',
+};
 
 export interface Organization {
   id: string;

@@ -3,6 +3,7 @@
 // After changing a schema run `pnpm db:generate --name=<change>` and commit apps/api/drizzle/.
 export * from '../modules/identity/identity.schema.js';
 export * from '../modules/audit/audit.schema.js';
+export * from '../modules/platform-roles/platform-roles.schema.js';
 export * from '../modules/organizations/organizations.schema.js';
 export * from '../modules/onboarding/onboarding.schema.js';
 export * from '../modules/fleet/fleet.schema.js';

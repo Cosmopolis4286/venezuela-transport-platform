@@ -145,9 +145,8 @@ const RECENT_MS = 24 * 3600_000;
 const SHARED_AFTER_END_MS = 2 * 3600_000;
 const OPEN_RIDE = ['requested', 'accepted', 'in_progress'] as const;
 /** Platform roles that attend emergency alerts. */
-const SAFETY_ROLES = PLATFORM_ROLES.filter((role) =>
-  platformRoleHasPermission(role, 'safety.manage'),
-);
+const safetyRoles = () =>
+  PLATFORM_ROLES.filter((role) => platformRoleHasPermission(role, 'safety.manage'));
 
 const conflict = ApiException.conflict;
 const invalid = (message: string) =>
@@ -1210,7 +1209,7 @@ export class TaxiService {
         await this.database.db
           .select({ id: users.id })
           .from(users)
-          .where(inArray(users.platformRole, SAFETY_ROLES))
+          .where(inArray(users.platformRole, safetyRoles()))
       ).map((u) => u.id),
       app: 'transport',
       email: true,

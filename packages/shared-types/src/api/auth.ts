@@ -1,4 +1,4 @@
-import type { PlatformRole } from './organizations.js';
+import type { PlatformPermission, PlatformRole } from './organizations.js';
 
 /** Which application a session belongs to. Sessions are never shared between apps. */
 export const AUTH_CLIENTS = ['web', 'passenger', 'transport'] as const;
@@ -31,6 +31,8 @@ export interface UserProfile {
   identityVerified: boolean;
   /** Platform staff role (`admin`, `reviewer`), or null for regular users. */
   platformRole: PlatformRole | null;
+  /** What that role may do now, with the admins' edits (ADR-153); empty for regular users. */
+  platformPermissions: PlatformPermission[];
   /** Version of the Terms and Privacy Policy the user accepted (`LEGAL_VERSION`), or null. */
   termsVersion: string | null;
   /**

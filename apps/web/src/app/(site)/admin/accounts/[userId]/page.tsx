@@ -2,7 +2,7 @@ import {
   ORGANIZATION_ROLE_LABELS,
   PLATFORM_ROLE_LABELS,
   PLATFORM_ROLES,
-  platformRoleHasPermission,
+  userHasPermission,
   type AdminAccountDetail,
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
@@ -35,7 +35,7 @@ async function User({ params }: { params: Promise<{ userId: string }> }) {
   const account = await apiFetch<AdminAccountDetail>(
     `/admin/accounts/${encodeURIComponent(userId)}`,
   );
-  const canGiveRoles = platformRoleHasPermission(viewer.platformRole, 'staff.manage');
+  const canGiveRoles = userHasPermission(viewer, 'staff.manage');
   const editable =
     canGiveRoles &&
     account.userId !== viewer.id &&

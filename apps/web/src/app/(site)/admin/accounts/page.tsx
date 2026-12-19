@@ -7,7 +7,7 @@ import {
   type AdminAccountPage,
   type GuestBurst,
   PLATFORM_ROLE_LABELS,
-  platformRoleHasPermission,
+  userHasPermission,
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -38,7 +38,7 @@ async function Accounts({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const viewer = await requirePlatformPermission('accounts.block');
-  const seesStaff = platformRoleHasPermission(viewer.platformRole, 'staff.manage');
+  const seesStaff = userHasPermission(viewer, 'staff.manage');
   const query = await searchParams;
   const q = typeof query.q === 'string' ? query.q.trim() : '';
   const role = typeof query.role === 'string' ? query.role : '';
@@ -48,7 +48,7 @@ async function Accounts({
   if (q) listParams.set('q', q);
   if (role) listParams.set('role', role);
   if (status) listParams.set('status', status);
-  const canWrite = platformRoleHasPermission(viewer.platformRole, 'staff.manage');
+  const canWrite = userHasPermission(viewer, 'staff.manage');
   const [found, blocked, bursts, listing, staff] = await Promise.all([
     q.length >= 3
       ? apiFetch<AdminAccount[]>(`/admin/accounts?q=${encodeURIComponent(q)}`)

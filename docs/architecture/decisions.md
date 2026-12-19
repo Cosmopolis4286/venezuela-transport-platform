@@ -2690,3 +2690,15 @@ un navegador real.
 **Decisión.** `GET /me/driving/summary?days=7|30` devuelve, por día de Venezuela (con los días sin movimiento), los viajes que terminó (`trips.arrived_at`, sin cancelados), los pasajeros de reservas pagadas en ellos y las carreras de taxi o moto completadas, más los totales y lo cobrado en carreras por moneda. La app de transportistas lo muestra en «Tu actividad», con barras por día. Los viajes de bus no suman dinero: lo cobra la empresa (ver «Mis cobros» para las rutas que pagan al conductor).
 
 **Consecuencias.** Sin migración. Pendiente: calificación y nivel en la misma tarjeta, y comparación con el periodo anterior.
+
+## ADR-153 — Permisos de los roles editables desde el admin
+
+**Estado:** aceptada.
+
+**Contexto.** Los permisos de cada rol del personal eran una tabla fija en shared-types: para que soporte pudiera, por ejemplo, ver métricas había que cambiar código y desplegar.
+
+**Decisión.** La tabla de shared-types pasa a ser los valores de fábrica. La tabla `platform_role_permissions` guarda solo las **diferencias** (permiso agregado o quitado por rol). `platformRoleHasPermission` consulta el conjunto efectivo del proceso, que la API carga al arrancar, recarga cada 15 s (otras instancias) y recarga al instante al guardar; así los guards y los servicios no cambian. La web no comparte memoria con la API: `UserProfile.platformPermissions` trae los permisos efectivos de quien consulta y las pantallas usan `userHasPermission`. `PUT /admin/platform-roles/:role` (solo `staff.manage`) guarda la lista completa de un rol y la audita (`platform_role.permissions_changed`, con lo agregado y quitado). Administración no se puede editar y `staff.manage` es solo suyo, así el personal nunca se queda sin quien lo administre. Las listas de roles que reciben avisos (finanzas, emergencias) se calculan en cada uso, no al arrancar.
+
+**Alternativas descartadas.** Roles nuevos definidos por el administrador (el rol es un enum de base de datos y mucho código lo asume; es otra entrega); guardar la lista completa por rol (un permiso nuevo en una versión posterior no llegaría a los roles editados).
+
+**Consecuencias.** Migración `0103_platform_role_permissions`. Un cambio tarda hasta 15 s en otra instancia de la API y hasta lo que dure la caché del perfil en la web. Las apps móviles no usan estos permisos.

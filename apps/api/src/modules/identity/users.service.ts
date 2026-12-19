@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { LEGAL_VERSION, type UserProfile } from '@vtp/shared-types';
+import { LEGAL_VERSION, effectivePlatformPermissions, type UserProfile } from '@vtp/shared-types';
 import { and, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -176,6 +176,7 @@ export class UsersService {
       status: user.status,
       identityVerified: user.identityVerifiedAt !== null,
       platformRole: user.platformRole,
+      platformPermissions: user.platformRole ? effectivePlatformPermissions(user.platformRole) : [],
       termsVersion: user.termsVersion,
       guest: user.guest,
       createdAt: user.createdAt.toISOString(),

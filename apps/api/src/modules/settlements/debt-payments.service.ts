@@ -29,7 +29,8 @@ const invalid = (message: string) =>
 const notFound = () =>
   new ApiException('NOT_FOUND', 'Debt payment report not found', HttpStatus.NOT_FOUND);
 /** Platform roles that verify money: they hear about each report. */
-const FINANCE_ROLES = PLATFORM_ROLES.filter((r) => platformRoleHasPermission(r, 'finance.manage'));
+const financeRoles = () =>
+  PLATFORM_ROLES.filter((r) => platformRoleHasPermission(r, 'finance.manage'));
 
 /**
  * Independent drivers pay their commission debt (ADR-046): they transfer to the platform's
@@ -179,7 +180,7 @@ export class DebtPaymentsService {
         await this.database.db
           .select({ id: users.id })
           .from(users)
-          .where(inArray(users.platformRole, FINANCE_ROLES))
+          .where(inArray(users.platformRole, financeRoles()))
       ).map((u) => u.id),
       app: 'transport',
       email: true,

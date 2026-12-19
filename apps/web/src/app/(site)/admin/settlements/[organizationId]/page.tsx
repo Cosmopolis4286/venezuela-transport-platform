@@ -6,7 +6,7 @@ import {
   type AdminSettlementSummary,
   type Payout,
   type PaymentMethodRule,
-  platformRoleHasPermission,
+  userHasPermission,
   type ScheduledSetting,
   type SettlementEntry,
 } from '@vtp/shared-types';
@@ -53,7 +53,7 @@ async function OrganizationSettlementView({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requirePlatformPermission('finance.manage');
-  const canAllow = platformRoleHasPermission(user.platformRole, 'payment-methods.manage');
+  const canAllow = userHasPermission(user, 'payment-methods.manage');
   const { organizationId } = await params;
   const query = await searchParams;
   const month = monthParam(query.month);
