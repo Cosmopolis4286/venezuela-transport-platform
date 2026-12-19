@@ -403,6 +403,7 @@ const es = {
     journeyTotal: (duration: string) => `Total ${duration}`,
     journeySameOperator: 'Misma empresa en los dos tramos',
     journeyFaresTotal: 'Suma de los dos tramos',
+    journeyWalk: (meters: number, stop: string) => `Camina unos ${meters} m hasta ${stop}`,
   },
   lineReviews: {
     title: 'Reseñas de la línea',
@@ -858,6 +859,7 @@ const en: Messages = {
     journeyTotal: (duration: string) => `Total ${duration}`,
     journeySameOperator: 'Same company on both legs',
     journeyFaresTotal: 'Sum of both legs',
+    journeyWalk: (meters: number, stop: string) => `Walk about ${meters} m to ${stop}`,
   },
   lineReviews: {
     title: 'Line reviews',
@@ -1306,6 +1308,7 @@ const ptBR: Messages = {
     journeyTotal: (duration: string) => `Total ${duration}`,
     journeySameOperator: 'Mesma empresa nos dois trechos',
     journeyFaresTotal: 'Soma dos dois trechos',
+    journeyWalk: (meters: number, stop: string) => `Caminhe cerca de ${meters} m até ${stop}`,
   },
   lineReviews: {
     title: 'Avaliações da linha',
