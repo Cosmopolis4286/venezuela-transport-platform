@@ -44,6 +44,19 @@ export default function RoadsScreen() {
   });
   const [busy, setBusy] = useState<string | null>(null);
 
+  const removePhoto = async (report: RoadReport) => {
+    setBusy(report.id);
+    try {
+      await api.request(`/me/road-reports/${report.id}/evidence`, { method: 'DELETE' });
+      toast.show(t.roads.evidenceRemoved, 'success');
+      list.reload();
+    } catch (e) {
+      toast.show(userMessage(e), 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const confirm = async (report: RoadReport, kind: RoadReportConfirmationKind) => {
     setBusy(report.id);
     try {
@@ -80,6 +93,14 @@ export default function RoadsScreen() {
           <Body muted>{t.roads.votes(report.stillThere, report.cleared)}</Body>
           {report.mine && !report.hasEvidence ? (
             <EvidenceUpload reportId={report.id} onUploaded={list.reload} />
+          ) : null}
+          {report.mine && report.hasEvidence ? (
+            <Button
+              variant="link"
+              title={t.roads.evidenceRemove}
+              loading={busy === report.id}
+              onPress={() => void removePhoto(report)}
+            />
           ) : null}
           {signedIn ? (
             <>

@@ -68,6 +68,19 @@ export default function RoadsScreen() {
     }
   };
 
+  const removePhoto = async (report: RoadReport) => {
+    setBusy(report.id);
+    try {
+      await api.request(`/me/road-reports/${report.id}/evidence`, { method: 'DELETE' });
+      toast.show('Foto eliminada.', 'success');
+      list.reload();
+    } catch (e) {
+      toast.show(userMessage(e), 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const confirm = async (report: RoadReport, kind: RoadReportConfirmationKind) => {
     setBusy(report.id);
     try {
@@ -110,6 +123,14 @@ export default function RoadsScreen() {
               title={report.hasEvidence ? 'Cambiar la foto' : 'Adjuntar una foto'}
               loading={busy === report.id}
               onPress={() => void attachPhoto(report)}
+            />
+          ) : null}
+          {report.mine && report.hasEvidence ? (
+            <Button
+              variant="link"
+              title="Quitar la foto"
+              loading={busy === report.id}
+              onPress={() => void removePhoto(report)}
             />
           ) : null}
           <Button
