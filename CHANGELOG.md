@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Menos compras perdidas por un asiento ocupado** (app de pasajeros): el mapa de asientos se actualiza solo cada 20 s; si alguien toma un asiento que elegiste, se avisa en el mapa y se conservan los demás asientos y los datos ya escritos de los pasajeros. Si el servidor rechaza la reserva por asiento ocupado, la app vuelve al mapa en vez de mostrar un error suelto, y con 3 reservas pendientes ofrece «Ver mis reservas».
 - **Búsqueda y reserva más rápidas** (API): la búsqueda de salidas ya no lee todo el historial de viajes de cada horario (solo las fechas que pueden aparecer) y sus consultas independientes, las del mapa de asientos y las de crear una reserva se hacen a la vez en vez de una tras otra. Mismo resultado, menos espera.
 - **«Tu actividad» en la app del conductor** (ADR-151): viajes terminados, pasajeros, carreras de taxi o moto y lo cobrado en ellas, de los últimos 7 o 30 días, con barras por día (`GET /me/driving/summary`).
 - **Aviso y lista de unidades paradas** (ADR-150): al marcar una unidad como averiada o en mantenimiento, el dueño y los administradores reciben un aviso, y el portal de la empresa muestra la tarjeta «Unidades paradas».

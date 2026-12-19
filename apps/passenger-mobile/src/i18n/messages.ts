@@ -192,6 +192,8 @@ const es = {
       `Boleto abierto: sirve para cualquier unidad de esta ruta ese día, de ${first} a ${last}. No eliges puesto.`,
     howMany: '¿Cuántos pasajeros?',
     signInToBuy: 'Inicia sesión para comprar tus boletos.',
+    seatsTaken: (seats: string) =>
+      `Alguien tomó antes ${seats}. Elige otros puestos: los datos de los pasajeros se conservan.`,
   },
   seats: (n: number) => plural(n, 'puesto', 'puestos'),
   passengerCount: (n: number) => plural(n, 'pasajero', 'pasajeros'),
@@ -220,6 +222,8 @@ const es = {
     bookWithPack: 'Reservar con mi paquete',
     notBookable: 'Esta salida ya no se puede reservar.',
     checkNames: 'Revisa los nombres y números de documento.',
+    tooManyHolds: 'Ya tienes 3 reservas esperando pago. Paga o cancela alguna para apartar más.',
+    viewPending: 'Ver mis reservas',
     contactPhone: 'Teléfono o WhatsApp (opcional)',
     contactHint: 'Solo para avisarte si hay algún problema con tu viaje.',
     savedHeading: 'Viajaste con:',
@@ -845,6 +849,8 @@ const en: Messages = {
       `Open ticket: valid on any unit of this route that day, from ${first} to ${last}. No seat to choose.`,
     howMany: 'How many passengers?',
     signInToBuy: 'Sign in to buy your tickets.',
+    seatsTaken: (seats) =>
+      `Someone took ${seats} first. Choose other seats: the passengers' details are kept.`,
   },
   seats: (n) => plural(n, 'seat', 'seats'),
   passengerCount: (n) => plural(n, 'passenger', 'passengers'),
@@ -873,6 +879,9 @@ const en: Messages = {
     bookWithPack: 'Book with my trip pack',
     notBookable: 'This departure can no longer be booked.',
     checkNames: 'Check the names and ID numbers.',
+    tooManyHolds:
+      'You already have 3 bookings waiting for payment. Pay or cancel one to hold more.',
+    viewPending: 'See my bookings',
     contactPhone: 'Phone or WhatsApp (optional)',
     contactHint: 'Only to reach you if there is a problem with your trip.',
     savedHeading: 'You travelled with:',
@@ -1480,6 +1489,8 @@ const ptBR: Messages = {
       `Bilhete aberto: vale para qualquer veículo desta rota nesse dia, das ${first} às ${last}. Sem escolher assento.`,
     howMany: 'Quantos passageiros?',
     signInToBuy: 'Entre para comprar seus bilhetes.',
+    seatsTaken: (seats) =>
+      `Alguém pegou ${seats} antes. Escolha outros assentos: os dados dos passageiros foram mantidos.`,
   },
   seats: (n) => plural(n, 'assento', 'assentos'),
   passengerCount: (n) => plural(n, 'passageiro', 'passageiros'),
@@ -1508,6 +1519,9 @@ const ptBR: Messages = {
     bookWithPack: 'Reservar com meu pacote',
     notBookable: 'Esta partida não pode mais ser reservada.',
     checkNames: 'Confira os nomes e os números dos documentos.',
+    tooManyHolds:
+      'Você já tem 3 reservas aguardando pagamento. Pague ou cancele uma para reservar mais.',
+    viewPending: 'Ver minhas reservas',
     contactPhone: 'Telefone ou WhatsApp (opcional)',
     contactHint: 'Só para avisar você se houver algum problema com sua viagem.',
     savedHeading: 'Você viajou com:',

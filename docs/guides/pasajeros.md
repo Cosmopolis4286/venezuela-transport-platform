@@ -33,6 +33,9 @@ Se guardan solo en tu teléfono, no en nuestros servidores.
    correo o con correo y contraseña.
 3. Escribe el nombre y la cédula (o pasaporte) de cada pasajero y **aparta** los puestos.
 
+El mapa se actualiza solo cada pocos segundos. Si otra persona toma un puesto que elegiste, la app
+te avisa y conserva los demás puestos y los nombres que ya escribiste: solo eliges otro puesto.
+
 Los puestos quedan apartados **15 minutos** mientras pagas. Si no pagas a tiempo, se liberan.
 
 ### Rutas urbanas y suburbanas (boleto abierto)
