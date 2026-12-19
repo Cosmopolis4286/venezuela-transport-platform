@@ -1,24 +1,30 @@
-import type { TripAvailability } from '@vtp/shared-types';
+import type { PassengerInput, TripAvailability } from '@vtp/shared-types';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
 interface BookingDraft {
   /** The departure being booked, as last loaded on the seat screen. */
   trip: TripAvailability | null;
   seats: string[];
+  /** What was typed for each passenger, kept if the seats are lost and chosen again. */
+  details: PassengerInput[];
+  saveDetails: (details: PassengerInput[]) => void;
   start: (trip: TripAvailability, seats: string[]) => void;
   clear: () => void;
 }
 
 const BookingDraftContext = createContext<BookingDraft | null>(null);
 
-/** Seats chosen on the map, carried to the passenger details screen. */
+/** Seats chosen on the map and the people typed for them, carried between the two screens. */
 export function BookingDraftProvider({ children }: { children: ReactNode }) {
   const [trip, setTrip] = useState<TripAvailability | null>(null);
   const [seats, setSeats] = useState<string[]>([]);
+  const [details, setDetails] = useState<PassengerInput[]>([]);
   const value = useMemo<BookingDraft>(
     () => ({
       trip,
       seats,
+      details,
+      saveDetails: setDetails,
       start: (next, chosen) => {
         setTrip(next);
         setSeats(chosen);
@@ -26,9 +32,10 @@ export function BookingDraftProvider({ children }: { children: ReactNode }) {
       clear: () => {
         setTrip(null);
         setSeats([]);
+        setDetails([]);
       },
     }),
-    [trip, seats],
+    [trip, seats, details],
   );
   return <BookingDraftContext.Provider value={value}>{children}</BookingDraftContext.Provider>;
 }

@@ -21,15 +21,23 @@ import {
   type TripAvailability,
 } from '@vtp/shared-types';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { SeatMap } from '@/components/seat-map';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { useBookingDraft } from '@/lib/booking-draft';
+import { reconcileSeats } from '@/lib/booking-seats';
+import { usePolling } from '@/lib/use-polling';
 import { useSearch } from '@/lib/search-context';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
+
+/** No seats chosen (a stable value, so effects that depend on it do not re-run). */
+const NO_SEATS: string[] = [];
+
+/** How often the seat map is refreshed while the passenger looks at it. */
+const SEATS_POLL_MS = 20_000;
 
 /** Seat selection for one departure. Public; holding the seats needs an account. */
 export default function TripScreen() {
@@ -51,15 +59,28 @@ export default function TripScreen() {
       ? `/trips/availability?${new URLSearchParams({ scheduleId, serviceDate, from: from.id, to: to.id })}`
       : null;
   const trip = useApi<TripAvailability>(query, { auth: false });
-  // Coming back (e.g. after losing a seat to someone else): fresh availability, empty selection.
+  // Coming back (e.g. after losing a seat to someone else): fresh availability, and the seats of
+  // the same departure still chosen; the ones taken meanwhile are dropped and reported below.
   const { reload } = trip;
+  const sameDeparture =
+    draft.trip?.scheduleId === scheduleId && draft.trip?.serviceDate === serviceDate;
+  const draftSeats = useRef<string[]>([]);
+  const seatsToKeep = sameDeparture ? draft.seats : NO_SEATS;
+  useEffect(() => {
+    draftSeats.current = seatsToKeep;
+  }, [seatsToKeep]);
   useRefreshOnFocus(
     useCallback(async () => {
-      setSelected([]);
+      setSelected(draftSeats.current);
       await reload();
     }, [reload]),
     0,
   );
+  // The map is not static: others buy while this screen is open (every 20 s, in front only).
+  usePolling(reload, SEATS_POLL_MS, Boolean(query));
+  // Seats someone else took while this screen was open or the passenger was typing names: they
+  // are dropped from the choice and reported (until the next tap on the map).
+  const { kept: chosen, lost } = reconcileSeats(selected, trip.data?.takenSeats ?? []);
   if (!query) return <Redirect href="/" />;
   if (!trip.data) {
     return (
@@ -78,12 +99,12 @@ export default function TripScreen() {
   const data = trip.data;
   const free = data.capacity - data.takenSeats.length;
   const toggle = (seat: string) =>
-    setSelected((current) =>
-      current.includes(seat)
-        ? current.filter((s) => s !== seat)
-        : current.length >= MAX_SEATS_PER_BOOKING
-          ? current
-          : [...current, seat],
+    setSelected(
+      chosen.includes(seat)
+        ? chosen.filter((s) => s !== seat)
+        : chosen.length >= MAX_SEATS_PER_BOOKING
+          ? chosen
+          : [...chosen, seat],
     );
   const extraDays = daysBetween(data.departsAt, data.arrivesAt);
 
@@ -201,11 +222,14 @@ export default function TripScreen() {
         <>
           <Subheading>{t.trip.chooseSeats}</Subheading>
           <Body muted>{t.trip.seatsHelp(free, MAX_SEATS_PER_BOOKING)}</Body>
-          <SeatMap trip={data} selected={selected} onToggle={toggle} />
-          {selected.length ? (
+          {lost.length ? (
+            <Banner tone="warning">{t.trip.seatsTaken(lost.join(', '))}</Banner>
+          ) : null}
+          <SeatMap trip={data} selected={chosen} onToggle={toggle} />
+          {chosen.length ? (
             <PriceBreakdown
-              label={t.seats(selected.length)}
-              fares={(Number(data.fare!.amount) * selected.length).toFixed(2)}
+              label={t.seats(chosen.length)}
+              fares={(Number(data.fare!.amount) * chosen.length).toFixed(2)}
               rate={data.serviceFeeRate}
               currency={data.fare!.currency}
             />
@@ -213,15 +237,15 @@ export default function TripScreen() {
           {state.status === 'signedIn' ? (
             <Button
               title={t.trip.continue}
-              disabled={!selected.length}
+              disabled={!chosen.length}
               onPress={() => {
-                draft.start(data, selected);
+                draft.start(data, chosen);
                 router.push('/passengers');
               }}
             />
-          ) : selected.length ? (
+          ) : chosen.length ? (
             startWithout(() => {
-              draft.start(data, selected);
+              draft.start(data, chosen);
               router.push('/passengers');
             })
           ) : (
