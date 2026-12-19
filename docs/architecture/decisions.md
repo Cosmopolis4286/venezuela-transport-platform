@@ -2519,3 +2519,13 @@ un navegador real.
 **Decisión.** Una pantalla `roads` en la app de transportistas, con la misma lista, «Sigue así» / «Ya pasó» y formulario (categoría, lugar, nota, GPS opcional) que la del pasajero, más la **ruta afectada** elegida entre las rutas que el conductor puede operar (`/me/driving/routes`): así, cuando se verifica el reporte, los pasajeros con reserva en esa ruta reciben el aviso (ADR-130). La app del conductor está solo en español, igual que el resto de sus pantallas.
 
 **Consecuencias.** Sin migración ni cambios en la API. Quien no cumpla las reglas de ADR-133 ve el mensaje del servidor. Falta aún adjuntar foto como evidencia (necesita almacenamiento de archivos). Verificado con `pnpm check`; no se probó en un teléfono real.
+
+## ADR-136 — Ruta afectada al reportar desde la app del pasajero
+
+**Estado:** aceptada.
+
+**Contexto.** El aviso a pasajeros al verificar un reporte (ADR-130) solo funciona si el reporte lleva ruta. La app del conductor ya la pedía (ADR-135); la del pasajero no.
+
+**Decisión.** El formulario de la app del pasajero ofrece, como opcional, la ruta afectada tomada del catálogo público (`/catalog/routes`, sin cuenta). La foto como evidencia sigue pendiente: requiere un endpoint de subida con `FileStorage` y validación del tipo por contenido, y se hará aparte.
+
+**Consecuencias.** Sin migración ni cambios de API. Verificado con `pnpm check`; no se probó en un teléfono real.

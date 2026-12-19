@@ -14,6 +14,7 @@ pull request.
 ### Agregado
 
 - **Editar el mínimo de «sale cuando se llena»** (ADR-132): cada horario del portal tiene un campo para cambiar o quitar el mínimo de pasajeros.
+- **Ruta afectada al reportar una vía desde la app del pasajero** (ADR-136): opcional, para que los pasajeros de esa ruta reciban el aviso al verificarse.
 - **Estado de las vías en la app del conductor** (ADR-135): ver reportes, «Sigue así» / «Ya pasó» y reportar con la ruta afectada y GPS opcional, para que los pasajeros de esa ruta reciban el aviso al verificarse.
 - **Estado de las vías en la app del pasajero** (ADR-134): pantalla pública con los reportes activos, «Sigue así» / «Ya pasó» y reportar con ubicación GPS opcional, en es, en y pt-BR.
 - **«Sale cuando se llena»** (ADR-132): un horario puede salir solo con un mínimo de pasajeros pagados; la búsqueda (web y app) muestra cuántos faltan y cada pasajero recibe un aviso cuando se llena.
