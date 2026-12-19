@@ -4,6 +4,7 @@ import {
   aboveOfficial,
   fareInUsd,
   type Departure,
+  type Journey,
   type LiveMapVisibility,
   type TransportMode,
 } from '@vtp/shared-types';
@@ -23,6 +24,7 @@ import {
   todayInVenezuela,
 } from './departures.js';
 import { closedDatesBySchedule } from './closures.js';
+import { connect, rankJourneys } from './journeys.js';
 
 /** A departure can leave its origin up to this many days before it reaches a later stop. */
 const MAX_DAYS_BACK = 3;
@@ -31,6 +33,9 @@ import { routeFares, routes, routeSchedules, routeStops } from './network.schema
 import { OfficialFaresService } from './official-fares.service.js';
 import { serviceNoticeOf } from './routes.service.js';
 import { StopsService } from './stops.service.js';
+
+/** Transfer stops tried per search: each one costs two departure searches. */
+const MAX_TRANSFER_STOPS = 5;
 
 /** How far ahead passengers can search. */
 const SEARCH_HORIZON_DAYS = 180;
@@ -42,6 +47,71 @@ export class SearchService {
     private readonly stops: StopsService,
     private readonly officialFares: OfficialFaresService,
   ) {}
+
+  /**
+   * Trips with one change (ADR-141): for each stop where a line from `from` and a line to `to`
+   * meet, the departures of both legs are joined when there is time to change vehicles. Only
+   * suggestions: each leg is booked on its own. The second leg may leave the next day.
+   */
+  async journeys(from: string, to: string, date: string, mode?: TransportMode): Promise<Journey[]> {
+    if (from === to) throw invalid('Choose different stops for origin and destination');
+    if (!isCalendarDate(date)) throw invalid('date is not a valid date');
+    const today = todayInVenezuela();
+    if (date < today || date > addDays(today, SEARCH_HORIZON_DAYS)) {
+      throw invalid(`Search between today and ${SEARCH_HORIZON_DAYS} days ahead`);
+    }
+    const transfers = await this.transferStops(from, to);
+    const nextDay = addDays(date, 1);
+    const found: Journey[] = [];
+    for (const transfer of transfers) {
+      const first = await this.departures(from, transfer, date, mode);
+      if (!first.length) continue;
+      const second = [
+        ...(await this.departures(transfer, to, date, mode)),
+        ...(nextDay <= addDays(today, SEARCH_HORIZON_DAYS)
+          ? await this.departures(transfer, to, nextDay, mode)
+          : []),
+      ];
+      found.push(...connect(first, second));
+    }
+    return rankJourneys(found);
+  }
+
+  /**
+   * Stops (other than the two ends) that some active route reaches after `from` and some active
+   * route serves before `to`: the places where a change is possible.
+   */
+  private async transferStops(from: string, to: string): Promise<string[]> {
+    const reachable = alias(routeStops, 'reachable');
+    const boarding = alias(routeStops, 'boarding');
+    const after = await this.database.db
+      .selectDistinct({ stopId: reachable.stopId })
+      .from(boarding)
+      .innerJoin(
+        reachable,
+        and(eq(reachable.routeId, boarding.routeId), gt(reachable.sequence, boarding.sequence)),
+      )
+      .innerJoin(routes, and(eq(routes.id, boarding.routeId), eq(routes.status, 'active')))
+      .where(eq(boarding.stopId, from));
+    if (!after.length) return [];
+    const reaching = alias(routeStops, 'reaching');
+    const alighting = alias(routeStops, 'alighting');
+    const before = await this.database.db
+      .selectDistinct({ stopId: reaching.stopId })
+      .from(alighting)
+      .innerJoin(
+        reaching,
+        and(eq(reaching.routeId, alighting.routeId), gt(alighting.sequence, reaching.sequence)),
+      )
+      .innerJoin(routes, and(eq(routes.id, alighting.routeId), eq(routes.status, 'active')))
+      .where(eq(alighting.stopId, to));
+    const reachableFrom = new Set(after.map((row) => row.stopId));
+    return before
+      .map((row) => row.stopId)
+      .filter((id) => id !== from && id !== to && reachableFrom.has(id))
+      .sort()
+      .slice(0, MAX_TRANSFER_STOPS);
+  }
 
   /**
    * Departures from `from` to `to` on `date` (local), computed from the published schedules of

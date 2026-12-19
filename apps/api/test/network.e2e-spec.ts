@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import type {
   AuthResponse,
   Departure,
+  Journey,
   OrganizationMembershipSummary,
   OtpChallengeResponse,
   ReceivedInvitation,
@@ -339,6 +340,71 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         scope: 'interurban',
       }),
     ]);
+    // --- One change (ADR-141): Caracas → Valencia on the first line, Valencia → Barquisimeto on a
+    // second one, joined when there is time to change vehicles.
+    const barquisimeto = await stop('stop', 'Parada Centro', 'Barquisimeto', 'Lara');
+    const second = (
+      await createRoute({
+        name: 'Valencia – Barquisimeto',
+        stops: stopsList([valencia, 0], [barquisimeto, 150]),
+      }).expect(201)
+    ).body as Route;
+    const secondUrl = `${routesUrl}/${second.id}`;
+    await http()
+      .put(`${secondUrl}/fares`)
+      .set('Authorization', owner.auth)
+      .send({
+        fares: [
+          { fromStopId: valencia.id, toStopId: barquisimeto.id, amount: '8', currency: 'USD' },
+        ],
+      })
+      .expect(200);
+    await http()
+      .post(`${secondUrl}/schedules`)
+      .set('Authorization', owner.auth)
+      .send({
+        departureTime: '03:00',
+        daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+        validFrom: tomorrow,
+        serviceClass: 'standard',
+        seats: 40,
+      })
+      .expect(201);
+    await http()
+      .post(`${secondUrl}/status`)
+      .set('Authorization', owner.auth)
+      .send({ status: 'active' })
+      .expect(200);
+    const journeys = (
+      await http()
+        .get('/api/v1/search/journeys')
+        .query({ from: caracas.id, to: barquisimeto.id, date: tomorrow })
+        .expect(200)
+    ).body as Journey[];
+    expect(journeys).toHaveLength(1);
+    expect(journeys[0]).toMatchObject({
+      transfer: expect.objectContaining({ id: valencia.id }),
+      // Leaves Caracas 22:00, reaches Valencia 00:00 (next day), the second line leaves 03:00.
+      waitMinutes: 180,
+      departsAt: `${tomorrow}T22:00:00-04:00`,
+      arrivesAt: `${addDays(tomorrow, 1)}T05:30:00-04:00`,
+      sameOperator: true,
+    });
+    expect(journeys[0]!.legs.map((l) => l.route.id)).toEqual([route.id, second.id]);
+    // No change needed or possible: the direct pair has no journeys, equal stops are refused.
+    expect(
+      (
+        await http()
+          .get('/api/v1/search/journeys')
+          .query({ from: caracas.id, to: valencia.id, date: tomorrow })
+          .expect(200)
+      ).body,
+    ).toEqual([]);
+    await http()
+      .get('/api/v1/search/journeys')
+      .query({ from: caracas.id, to: caracas.id, date: tomorrow })
+      .expect(400);
+
     // Filtering by kind of vehicle.
     const byMode = (mode: string) =>
       http()
