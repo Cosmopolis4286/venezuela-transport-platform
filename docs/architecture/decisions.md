@@ -2658,3 +2658,15 @@ un navegador real.
 **Alternativas descartadas.** Más de dos cambios (el viaje deja de ser razonable para el pasajero y la búsqueda se dispara); caminatas en el segundo cambio (se puede sumar después reutilizando `transferPairs`); buscar siempre tres tramos (costo sin beneficio cuando ya hay opciones); una **conexión protegida con un solo pago** (que la segunda salida espere o se reembolse si la primera se retrasa): implica cobrar, repartir lo cobrado entre empresas, reembolsos y responsabilidad legal, y requiere una decisión de producto y de la asesoría legal antes de escribir código; por ahora cada tramo sigue siendo una compra aparte y se avisa de que la conexión no está garantizada.
 
 **Consecuencias.** Sin migración. Las pantallas de resultados (web y app de pasajeros) muestran cada cambio con su espera y suman las tarifas de todos los tramos. Pruebas unitarias de `connectAgain` y `middleLegs`; el e2e de red agrega un viaje Caracas → Mérida con dos cambios, que solo corre en el CI.
+
+## ADR-150 — Aviso y lista de unidades paradas (Prioridad 3, segunda parte)
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-146 permite marcar una unidad averiada o en mantenimiento, pero solo lo ve quien abre «Vehículos»: el dueño que no está en el patio no se entera, y el resumen de la empresa no lo muestra.
+
+**Decisión.** Cuando una unidad pasa de disponible a averiada o en mantenimiento, los **dueños y administradores** de la empresa (y el conductor independiente dueño de la unidad, ADR-039) reciben un aviso `vehicle_unavailable` (es, en y pt-BR) con la placa y el motivo, salvo quien hizo el cambio. Se envía después del cambio y fuera de su transacción (ADR-026); pasar de averiada a mantenimiento no avisa otra vez. El portal de la empresa muestra, para quien despacha, una tarjeta **«Unidades paradas»** con la lista y el motivo cuando hay alguna.
+
+**Alternativas descartadas.** Avisar también a los demás despachadores (ya lo saben, lo hacen ellos); aviso a los pasajeros de las salidas afectadas (la unidad se reasigna y el pasajero no cambia de salida; el aviso de retraso ADR-142 cubre el caso en que la salida sí se mueve).
+
+**Consecuencias.** Una migración (`0102_vehicle_unavailable_notification`): agrega el tipo de aviso al enum `notification_kind`. Falta el costo por viaje y la rentabilidad por salida, que dependen de decidir qué ve la empresa de los gastos del conductor (hoy privados, ADR-076). El aviso no se probó en un teléfono; el e2e comprueba que se registra para el dueño y no para quien lo cambió.

@@ -381,6 +381,19 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await availability(bus.id, dispatcher.auth, { availability: 'sleeping', note: 'x' }).expect(
         400,
       );
+      // Both transport apps are registered for push, so a notice would be logged for either.
+      for (const person of [owner, dispatcher]) {
+        await http()
+          .post('/api/v1/me/push-devices')
+          .set('Authorization', person.auth)
+          .send({
+            token: `ExponentPushToken[staff${randomUUID().slice(0, 8)}]`,
+            app: 'transport',
+            platform: 'android',
+            locale: 'es',
+          })
+          .expect(204);
+      }
       const broken = (
         await availability(bus.id, dispatcher.auth, {
           availability: 'breakdown',
@@ -395,6 +408,17 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(await reason(assign(afternoon, bus.id, driver.user.id).expect(409))).toBe(
         'VEHICLE_UNAVAILABLE',
       );
+      // The owner hears about it; the dispatcher who made the change does not.
+      await app.get(NotificationsService).settled();
+      const kindsOf = async (userId: string) =>
+        (
+          await db
+            .select({ kind: notifications.kind })
+            .from(notifications)
+            .where(eq(notifications.userId, userId))
+        ).map((n) => n.kind);
+      expect(await kindsOf(owner.user.id)).toContain('vehicle_unavailable');
+      expect(await kindsOf(dispatcher.user.id)).not.toContain('vehicle_unavailable');
       const stateBoard = (
         await http()
           .get(`${org}/dispatch`)
