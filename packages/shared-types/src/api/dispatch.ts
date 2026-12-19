@@ -1,5 +1,5 @@
 import type { BookingStatus, Pickup, TripDelay, TripSummary } from './bookings.js';
-import type { FleetVehicle, VehicleDocumentStatus } from './fleet.js';
+import type { FleetVehicle, VehicleAvailability, VehicleDocumentStatus } from './fleet.js';
 import type {
   Departure,
   ServiceClass,
@@ -31,6 +31,8 @@ export interface DispatchBoard {
     mode: TransportMode;
     seatLayoutId: string | null;
     documentAlert: VehicleDocumentStatus | null;
+    /** Only `available` ones can be assigned (ADR-146). */
+    availability: VehicleAvailability;
   })[];
   /** Members whose role drives (`trips.drive`). */
   drivers: TripDriver[];

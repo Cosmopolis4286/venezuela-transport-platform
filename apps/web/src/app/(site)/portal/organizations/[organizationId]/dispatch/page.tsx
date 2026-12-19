@@ -3,6 +3,7 @@ import {
   longDate,
   isCalendarDate,
   todayInVenezuela,
+  VEHICLE_AVAILABILITY_LABELS,
   vehicleName,
   type DispatchBoard,
   type DispatchDeparture,
@@ -231,7 +232,14 @@ async function Dispatch({
                 // Keep the current vehicle selectable even if it no longer fits or is inactive.
                 const vehicles =
                   departure.vehicle && !fitting.some((v) => v.id === departure.vehicle!.id)
-                    ? [{ ...departure.vehicle, documentAlert: null }, ...fitting]
+                    ? [
+                        {
+                          ...departure.vehicle,
+                          documentAlert: null,
+                          availability: 'available' as const,
+                        },
+                        ...fitting,
+                      ]
                     : fitting;
                 const drivers =
                   departure.driver &&
@@ -304,8 +312,15 @@ async function Dispatch({
                               >
                                 <option value="">Sin vehículo</option>
                                 {vehicles.map((vehicle) => (
-                                  <option key={vehicle.id} value={vehicle.id}>
+                                  <option
+                                    key={vehicle.id}
+                                    value={vehicle.id}
+                                    disabled={vehicle.availability !== 'available'}
+                                  >
                                     {vehicleName(vehicle)}
+                                    {vehicle.availability !== 'available'
+                                      ? ` · ${VEHICLE_AVAILABILITY_LABELS[vehicle.availability]}`
+                                      : ''}
                                     {vehicle.documentAlert
                                       ? ` · ${DOCUMENT_ALERT_TEXT[vehicle.documentAlert]}`
                                       : ''}

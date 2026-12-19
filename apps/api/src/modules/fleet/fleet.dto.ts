@@ -1,10 +1,13 @@
-import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import {
   SEAT_LAYOUT_LIMITS,
   TRANSPORT_MODES,
+  VEHICLE_AVAILABILITIES,
   type LayoutSeat,
   type SeatLayoutInput,
+  type SetVehicleAvailabilityRequest,
   type TransportMode,
+  type VehicleAvailability,
   type VehicleDocumentInput,
   type VehicleInput,
 } from '@vtp/shared-types';
@@ -21,6 +24,7 @@ import {
   IsUUID,
   Length,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -132,4 +136,16 @@ export class VehicleDocumentDto implements VehicleDocumentInput {
   @ApiProperty({ example: '2027-03-31', description: 'Last valid day' })
   @IsCalendarDate({ message: 'expiresOn must look like 2027-03-31' })
   expiresOn!: string;
+}
+
+export class SetVehicleAvailabilityDto implements SetVehicleAvailabilityRequest {
+  @ApiProperty({ enum: VEHICLE_AVAILABILITIES })
+  @IsIn(VEHICLE_AVAILABILITIES)
+  availability!: VehicleAvailability;
+
+  @ApiPropertyOptional({ example: 'Se partió la correa; el mecánico llega mañana' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  note?: string | null;
 }

@@ -9,11 +9,13 @@ import {
   vehicleDocumentStatus,
   worstDocumentStatus,
   type FleetVehicle,
+  type SetVehicleAvailabilityRequest,
+  type VehicleAvailabilityEntry,
   type VehicleDocumentInput,
   type VehicleDocumentKind,
   type VehicleInput,
 } from '@vtp/shared-types';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -22,6 +24,7 @@ import type { Authenticated, RequestMeta } from '../identity/sessions.service.js
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import {
   seatLayouts,
+  vehicleAvailabilityLog,
   vehicleDocuments,
   vehicles,
   type VehicleDocumentRow,
@@ -178,6 +181,95 @@ export class VehiclesService {
     return this.get(access.organization.id, row.id);
   }
 
+  /**
+   * Marks a vehicle available, broken down or in maintenance (ADR-146). A vehicle that stops
+   * running needs a reason; trips it already has are not touched: the dispatcher reassigns them.
+   * Every change is logged for the history and the days out of service.
+   */
+  async setAvailability(
+    access: OrganizationAccess,
+    vehicleId: string,
+    input: SetVehicleAvailabilityRequest,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<FleetVehicle> {
+    const current = await this.require(access.organization.id, vehicleId);
+    const note = input.note?.trim() || null;
+    if (input.availability !== 'available' && !note) {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        'Write what happened to the vehicle',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    if (current.availability === input.availability && current.availabilityNote === note) {
+      return this.get(access.organization.id, vehicleId);
+    }
+    const now = new Date();
+    const row = await this.database.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(vehicles)
+        .set({
+          availability: input.availability,
+          availabilitySince:
+            current.availability === input.availability ? current.availabilitySince : now,
+          availabilityNote: note,
+          updatedAt: now,
+        })
+        .where(eq(vehicles.id, vehicleId))
+        .returning();
+      await tx.insert(vehicleAvailabilityLog).values({
+        vehicleId,
+        availability: input.availability,
+        note,
+        actorUserId: actor.user.id,
+      });
+      return updated!;
+    });
+    await this.record('vehicle.availability_changed', row, actor, meta, {
+      from: current.availability,
+      to: input.availability,
+    });
+    return this.get(access.organization.id, row.id);
+  }
+
+  /** Changes of state of one vehicle, newest first, with the days spent in each. */
+  async availabilityHistory(
+    organizationId: string,
+    vehicleId: string,
+  ): Promise<VehicleAvailabilityEntry[]> {
+    await this.require(organizationId, vehicleId);
+    const rows = await this.database.db
+      .select({
+        id: vehicleAvailabilityLog.id,
+        availability: vehicleAvailabilityLog.availability,
+        note: vehicleAvailabilityLog.note,
+        at: vehicleAvailabilityLog.createdAt,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(vehicleAvailabilityLog)
+      .leftJoin(users, eq(users.id, vehicleAvailabilityLog.actorUserId))
+      .where(eq(vehicleAvailabilityLog.vehicleId, vehicleId))
+      .orderBy(desc(vehicleAvailabilityLog.createdAt))
+      .limit(100);
+    return rows.map((row, index) => {
+      // Newest first: the entry before this one in the list is the next change in time.
+      const until = index === 0 ? new Date() : rows[index - 1]!.at;
+      return {
+        id: row.id,
+        availability: row.availability,
+        note: row.note,
+        by:
+          row.firstName || row.lastName
+            ? { firstName: row.firstName, lastName: row.lastName }
+            : null,
+        at: row.at.toISOString(),
+        days: Math.max(0, Math.floor((until.getTime() - row.at.getTime()) / 86_400_000)),
+      };
+    });
+  }
+
   /** The organization's vehicle, or 404. Used by dispatch. */
   async require(organizationId: string, vehicleId: string): Promise<VehicleRow> {
     const [vehicle] = await this.database.db
@@ -282,6 +374,9 @@ function toVehicle(
     mode: row.mode,
     seatLayout: layout,
     active: row.active,
+    availability: row.availability,
+    availabilitySince: row.availabilitySince?.toISOString() ?? null,
+    availabilityNote: row.availabilityNote,
     owner,
     documents,
     documentAlert: worstDocumentStatus(documents.map((d) => d.status)),

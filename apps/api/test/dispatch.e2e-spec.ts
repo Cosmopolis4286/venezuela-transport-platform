@@ -17,6 +17,7 @@ import {
   type SeatLayout,
   type Stop,
   type TripSummary,
+  type VehicleAvailabilityEntry,
   type MovePassengersResult,
   type Booking,
 } from '@vtp/shared-types';
@@ -368,6 +369,60 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(await conflictMessage(assign(afternoon, spare.id, null).expect(409))).toMatch(
         /inactive/,
       );
+
+      // --- Operational state (ADR-146): a vehicle that broke down is not assigned until it is back.
+      const availability = (vehicleId: string, auth: string, body: object) =>
+        http()
+          .put(`${org}/vehicles/${vehicleId}/availability`)
+          .set('Authorization', auth)
+          .send(body);
+      await availability(bus.id, driver.auth, { availability: 'breakdown', note: 'x' }).expect(403);
+      await availability(bus.id, dispatcher.auth, { availability: 'breakdown' }).expect(400);
+      await availability(bus.id, dispatcher.auth, { availability: 'sleeping', note: 'x' }).expect(
+        400,
+      );
+      const broken = (
+        await availability(bus.id, dispatcher.auth, {
+          availability: 'breakdown',
+          note: 'Se partió la correa',
+        }).expect(200)
+      ).body as FleetVehicle;
+      expect(broken).toMatchObject({
+        availability: 'breakdown',
+        availabilityNote: 'Se partió la correa',
+        availabilitySince: expect.any(String),
+      });
+      expect(await reason(assign(afternoon, bus.id, driver.user.id).expect(409))).toBe(
+        'VEHICLE_UNAVAILABLE',
+      );
+      const stateBoard = (
+        await http()
+          .get(`${org}/dispatch`)
+          .query({ date: afternoon.serviceDate })
+          .set('Authorization', dispatcher.auth)
+          .expect(200)
+      ).body as DispatchBoard;
+      expect(stateBoard.vehicles.find((v) => v.id === bus.id)?.availability).toBe('breakdown');
+      await availability(bus.id, dispatcher.auth, {
+        availability: 'maintenance',
+        note: 'Cambio de cauchos',
+      }).expect(200);
+      const back = (
+        await availability(bus.id, dispatcher.auth, { availability: 'available' }).expect(200)
+      ).body as FleetVehicle;
+      expect(back).toMatchObject({ availability: 'available', availabilityNote: null });
+      const history = (
+        await http()
+          .get(`${org}/vehicles/${bus.id}/availability`)
+          .set('Authorization', dispatcher.auth)
+          .expect(200)
+      ).body as VehicleAvailabilityEntry[];
+      expect(history.map((h) => h.availability)).toEqual(['available', 'maintenance', 'breakdown']);
+      expect(history[2]).toMatchObject({ note: 'Se partió la correa', days: 0 });
+      await http()
+        .get(`${org}/vehicles/${bus.id}/availability`)
+        .set('Authorization', driver.auth)
+        .expect(403);
 
       // --- A passenger books the morning trip; the driver sees it and who rides, without documents.
       const ana = await signIn();

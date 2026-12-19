@@ -2608,3 +2608,15 @@ un navegador real.
 **Alternativas descartadas.** Distancia por calle o tiempo real de caminata (requiere un servicio de rutas externo, con costo); radios por ciudad o por parada configurables (más pantallas de admin sin evidencia de que se necesiten); taxi entre las dos paradas.
 
 **Consecuencias.** La distancia es una estimación en línea recta y se muestra redondeada a 10 m con «unos»/«cerca de». Las paradas sin ubicación solo cambian en la misma parada: conviene que el equipo cargue la ubicación de las paradas de los terminales. Cada tramo sigue siendo una compra aparte y la conexión no está garantizada.
+
+## ADR-146 — Estado operativo del vehículo: disponible, averiado o en mantenimiento (Prioridad 3, primera parte)
+
+**Estado:** aceptada.
+
+**Contexto.** La propuesta de producto pide saber «si un vehículo puede prestar servicio» y que el despachador consulte qué unidades están en condiciones antes de asignarlas. Hoy un vehículo solo está activo o inactivo (se conserva o se retira de la flota) y los avisos de mantenimiento y gastos de combustible son privados del conductor (ADR-076): la empresa no se entera de que una unidad está parada, y puede asignarla a una salida.
+
+**Decisión.** Un vehículo tiene un **estado operativo** aparte de `active`: `available`, `breakdown` o `maintenance`. Lo cambia quien tiene `operations.dispatch` (dueño, administrador, despachador y supervisor) con `PUT /organizations/:id/vehicles/:vehicleId/availability`; si el vehículo deja de estar disponible hay que escribir qué pasó (hasta 300 letras). Cada cambio queda en `vehicle_availability_log` (estado, motivo, quién y cuándo), con `GET …/availability` para el historial y los días en cada estado, y en la bitácora de auditoría. **Asignar** un vehículo que no está disponible responde 409 con `VEHICLE_UNAVAILABLE`; el tablero de despacho marca esas unidades y las desactiva en la lista. Las salidas que ya tenían la unidad no se tocan: el despachador las reasigna.
+
+**Alternativas descartadas por ahora.** Deducir averías del GPS o de los reportes de vía (ruido y falsas alarmas); un flujo de mantenimiento programado dentro de la empresa y el costo por viaje y la rentabilidad por salida (necesitan los gastos del conductor, hoy privados, y una decisión sobre qué ve la empresa); inventario o existencias de combustible de estaciones (la propuesta lo descarta sin fuentes oficiales).
+
+**Consecuencias.** Una migración (`0101_vehicle_availability`): enum, tres columnas en `vehicles` y la tabla de historial; los vehículos existentes quedan como `available`. Sin pantalla del conductor todavía: lo marca el despachador en el portal. Falta (próximas partes): aviso al dueño cuando una unidad queda parada, ver la lista de unidades paradas en el resumen y el costo de operación por viaje. Verificado con `pnpm check`; el e2e nuevo y la migración solo corren en el CI.

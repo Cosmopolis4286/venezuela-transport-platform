@@ -204,6 +204,8 @@ const es: SharedMessages = {
     PAYMENT_NOT_REPORTED: 'Este pago no está esperando verificación.',
     VEHICLE_PLATE_TAKEN: 'Ya tienes un vehículo con esa placa.',
     VEHICLE_INACTIVE: 'Ese vehículo está inactivo.',
+    VEHICLE_UNAVAILABLE:
+      'Ese vehículo está averiado o en mantenimiento. Márcalo disponible para asignarlo.',
     VEHICLE_LAYOUT_MISMATCH: 'Ese vehículo tiene otro mapa de puestos que esta salida.',
     VEHICLE_MODE_MISMATCH: 'Ese vehículo es de otro tipo (bus, taxi o moto) que esta ruta.',
     VEHICLE_BUSY: 'Ese vehículo ya está en otro viaje a esa hora.',
@@ -460,6 +462,8 @@ const en: SharedMessages = {
     PAYMENT_NOT_REPORTED: 'This payment is not waiting for verification.',
     VEHICLE_PLATE_TAKEN: 'You already have a vehicle with that plate.',
     VEHICLE_INACTIVE: 'That vehicle is inactive.',
+    VEHICLE_UNAVAILABLE:
+      'That vehicle is broken down or in maintenance. Mark it available to assign it.',
     VEHICLE_LAYOUT_MISMATCH: 'That vehicle has a different seat map than this departure.',
     VEHICLE_MODE_MISMATCH:
       'That vehicle is of a different kind (bus, taxi or motorcycle) than this route.',
@@ -714,6 +718,8 @@ const ptBR: SharedMessages = {
     PAYMENT_NOT_REPORTED: 'Este pagamento não está aguardando verificação.',
     VEHICLE_PLATE_TAKEN: 'Você já tem um veículo com essa placa.',
     VEHICLE_INACTIVE: 'Esse veículo está inativo.',
+    VEHICLE_UNAVAILABLE:
+      'Esse veículo está com defeito ou em manutenção. Marque-o como disponível para atribuí-lo.',
     VEHICLE_LAYOUT_MISMATCH: 'Esse veículo tem outro mapa de assentos que esta partida.',
     VEHICLE_MODE_MISMATCH: 'Esse veículo é de outro tipo (ônibus, táxi ou moto) que esta rota.',
     VEHICLE_BUSY: 'Esse veículo já está em outra viagem nesse horário.',

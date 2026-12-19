@@ -9,10 +9,16 @@ import {
   primaryKey,
   smallint,
   text,
+  timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { TRANSPORT_MODES, VEHICLE_DOCUMENT_KINDS, type LayoutSeat } from '@vtp/shared-types';
+import {
+  TRANSPORT_MODES,
+  VEHICLE_AVAILABILITIES,
+  VEHICLE_DOCUMENT_KINDS,
+  type LayoutSeat,
+} from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 
@@ -41,6 +47,9 @@ export const seatLayouts = pgTable(
 
 export type SeatLayoutRow = typeof seatLayouts.$inferSelect;
 
+/** Operational state of a vehicle (ADR-146). */
+export const vehicleAvailability = pgEnum('vehicle_availability', VEHICLE_AVAILABILITIES);
+
 /** A bus or car of an operator. Never deleted: deactivated vehicles keep their past trips. */
 export const vehicles = pgTable(
   'vehicles',
@@ -57,6 +66,10 @@ export const vehicles = pgTable(
     /** Set null if the layout is deleted (only possible while no schedule uses it). */
     seatLayoutId: uuid().references(() => seatLayouts.id, { onDelete: 'set null' }),
     active: boolean().notNull().default(true),
+    /** Only `available` vehicles are assigned to trips (ADR-146). */
+    availability: vehicleAvailability().notNull().default('available'),
+    availabilitySince: timestamp({ withTimezone: true }),
+    availabilityNote: text(),
     /**
      * The driver who owns it, for vehicles brought by independent drivers to a line the platform
      * runs (ADR-039): only they drive it. Null for the organization's own vehicles.
@@ -71,6 +84,23 @@ export const vehicles = pgTable(
 );
 
 export type VehicleRow = typeof vehicles.$inferSelect;
+
+/** Every change of operational state: breakdown history and days out of service (ADR-146). */
+export const vehicleAvailabilityLog = pgTable(
+  'vehicle_availability_log',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    vehicleId: uuid()
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    availability: vehicleAvailability().notNull(),
+    note: text(),
+    /** Null once that account was deleted. */
+    actorUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('vehicle_availability_log_vehicle_idx').on(t.vehicleId, t.createdAt)],
+);
 
 export const vehicleDocumentKind = pgEnum('vehicle_document_kind', VEHICLE_DOCUMENT_KINDS);
 

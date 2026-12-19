@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Estado operativo de los vehículos** (ADR-146): el despachador marca una unidad como disponible, averiada o en mantenimiento (con el motivo) desde «Vehículos»; las que no están disponibles no se pueden asignar a una salida y quedan en el historial con los días fuera de servicio.
 - **Cambio entre paradas cercanas en los viajes con conexión** (ADR-144): si la primera salida llega a una parada y la segunda sale de otra a 500 m o menos, el viaje se ofrece con «Camina unos N m hasta…» y un margen mayor para cambiar. `Journey` suma `transferTo` y `walkMeters`; textos en es, en y pt-BR. Las paradas necesitan ubicación.
 - **«Faltan N pasajeros» en la app del conductor** (ADR-132): en «Mis viajes» y en el viaje, una salida «sale cuando se llena» muestra cuántos pasajeros pagados faltan para el mínimo (`DriverTrip.fillToDepart`).
 - **Recibos de pagos de deuda** (ADR-143): `GET /me/debt-receipts` lista las comisiones que finanzas confirmó (número `RC-…`, monto, operación, fecha); «Mis cobros» los muestra con «Compartir recibo».

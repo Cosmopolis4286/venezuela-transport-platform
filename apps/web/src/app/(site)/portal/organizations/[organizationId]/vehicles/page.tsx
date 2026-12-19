@@ -1,5 +1,7 @@
 import {
   TRANSPORT_MODE_LABELS,
+  VEHICLE_AVAILABILITIES,
+  VEHICLE_AVAILABILITY_LABELS,
   VEHICLE_DOCUMENT_KINDS,
   VEHICLE_DOCUMENT_LABELS,
   type FleetVehicle,
@@ -22,6 +24,7 @@ import {
   createVehicle,
   removeVehicleDocument,
   saveVehicleDocument,
+  setVehicleAvailability,
   updateVehicle,
 } from './actions';
 
@@ -44,6 +47,7 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
     apiFetch<SeatLayout[]>(`${base}/seat-layouts`),
   ]);
   const canManage = permissions.includes('fleet.manage');
+  const canDispatch = permissions.includes('operations.dispatch');
   // A motorcycle carries one passenger and has no seat map.
   const motorcycles = organization.type === 'moto_line';
   const hidden = { organizationId: organization.id };
@@ -127,6 +131,14 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
                       <span className="text-sm text-muted-foreground">{vehicle.label}</span>
                     ) : null}
                     {vehicle.active ? null : <Badge variant="secondary">Inactivo</Badge>}
+                    {vehicle.availability === 'available' ? null : (
+                      <Badge variant="destructive">
+                        {VEHICLE_AVAILABILITY_LABELS[vehicle.availability]}
+                        {vehicle.availabilitySince
+                          ? ` desde el ${formatDate(vehicle.availabilitySince.slice(0, 10))}`
+                          : ''}
+                      </Badge>
+                    )}
                     {canManage ? (
                       <Link
                         href={`/portal/organizations/${organization.id}/vehicles/${vehicle.id}/sticker`}
@@ -168,6 +180,46 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
                         </label>
                         <SubmitButton size="sm" variant="outline">
                           Guardar
+                        </SubmitButton>
+                      </div>
+                    </ActionForm>
+                  ) : null}
+                  {vehicle.availabilityNote ? (
+                    <p className="text-sm text-muted-foreground">{vehicle.availabilityNote}</p>
+                  ) : null}
+                  {canDispatch && vehicle.active ? (
+                    <ActionForm
+                      action={setVehicleAvailability}
+                      hidden={{ ...hidden, vehicleId: vehicle.id }}
+                    >
+                      <div className="grid items-end gap-3 sm:grid-cols-[12rem_1fr_auto]">
+                        <Field label="Estado" htmlFor={`availability-${vehicle.id}`}>
+                          <Select
+                            id={`availability-${vehicle.id}`}
+                            name="availability"
+                            defaultValue={vehicle.availability}
+                          >
+                            {VEHICLE_AVAILABILITIES.map((value) => (
+                              <option key={value} value={value}>
+                                {VEHICLE_AVAILABILITY_LABELS[value]}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+                        <Field
+                          label="Qué le pasó (obligatorio si no está disponible)"
+                          htmlFor={`availability-note-${vehicle.id}`}
+                        >
+                          <Input
+                            id={`availability-note-${vehicle.id}`}
+                            name="note"
+                            maxLength={300}
+                            defaultValue={vehicle.availabilityNote ?? ''}
+                            placeholder="Se partió la correa; el mecánico llega mañana"
+                          />
+                        </Field>
+                        <SubmitButton size="sm" variant="outline">
+                          Cambiar estado
                         </SubmitButton>
                       </div>
                     </ActionForm>

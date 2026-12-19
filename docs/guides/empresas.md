@@ -121,6 +121,14 @@ diferencias: cada salida es **una moto con un pasajero** (no hay mapas de puesto
 puestos que elegir) y no hay taxis de terminal. En **Vehículos** registras las placas de las motos
 y sus documentos; en el despacho asignas moto y conductor a cada salida.
 
+### Cuando una unidad se daña
+
+En **Vehículos**, el dueño, el administrador, el despachador y el supervisor cambian el **estado** de
+cada unidad: _Disponible_, _Averiado_ o _En mantenimiento_. Si no está disponible hay que escribir
+qué pasó. Mientras tanto no se puede asignar a una salida (aparece en gris en el despacho). Las
+salidas que ya la tenían no cambian solas: reasigna otra unidad. Cuando vuelva, márcala
+_Disponible_. Cada cambio queda guardado con su motivo, quién lo hizo y los días que estuvo parada.
+
 ## 5. Taxis (líneas de taxis)
 
 1. **Taxis → Terminales**: elige en qué terminales opera tu línea.

@@ -183,6 +183,12 @@ export interface FleetVehicle {
   seatLayout: { id: string; name: string; capacity: number } | null;
   /** Inactive vehicles keep their past trips but cannot be assigned again. */
   active: boolean;
+  /** Can it run today? Only `available` vehicles are assigned to trips (ADR-146). */
+  availability: VehicleAvailability;
+  /** Since when it has been in that state (null while it was never changed). */
+  availabilitySince: string | null;
+  /** Why, in the words of the dispatcher (null when none was written). */
+  availabilityNote: string | null;
   /** The independent driver who brought it to a line the platform runs (ADR-039); only they drive it. */
   owner: { userId: string; firstName: string | null; lastName: string | null } | null;
   /** Registration, insurance and transport permit, each with its expiry. */
@@ -190,6 +196,39 @@ export interface FleetVehicle {
   /** The worst state among its documents (`expired` beats `expiring`); null when all are valid. */
   documentAlert: VehicleDocumentStatus | null;
   createdAt: string;
+}
+
+/**
+ * Operational state of a vehicle (ADR-146), apart from `active` (kept or retired from the fleet):
+ * a vehicle in `breakdown` or `maintenance` stays in the fleet but is not assigned to trips until a
+ * dispatcher marks it `available` again.
+ */
+export const VEHICLE_AVAILABILITIES = ['available', 'breakdown', 'maintenance'] as const;
+export type VehicleAvailability = (typeof VEHICLE_AVAILABILITIES)[number];
+
+export const VEHICLE_AVAILABILITY_LABELS: Record<VehicleAvailability, string> = {
+  available: 'Disponible',
+  breakdown: 'Averiado',
+  maintenance: 'En mantenimiento',
+};
+
+/** `PUT /organizations/:id/vehicles/:vehicleId/availability` (`operations.dispatch`). */
+export interface SetVehicleAvailabilityRequest {
+  availability: VehicleAvailability;
+  /** Up to 300 characters; asked for when the vehicle stops running, optional otherwise. */
+  note?: string | null;
+}
+
+/** One change of state of a vehicle, newest first in `GET .../vehicles/:vehicleId/availability`. */
+export interface VehicleAvailabilityEntry {
+  id: string;
+  availability: VehicleAvailability;
+  note: string | null;
+  /** Who changed it (null once that account was deleted). */
+  by: { firstName: string | null; lastName: string | null } | null;
+  at: string;
+  /** Days spent in this state (until the next change, or until today for the current one). */
+  days: number;
 }
 
 /** Papers a vehicle must carry. */
