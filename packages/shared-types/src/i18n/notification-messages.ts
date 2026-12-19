@@ -35,6 +35,8 @@ export interface NotificationMessages {
   ) => NotificationText;
   /** A driver's maintenance item is due `when` (a date or a kilometre reading) or already is (ADR-075). */
   maintenanceDue: (name: string, overdue: boolean, when: string) => NotificationText;
+  /** A vehicle of the company stopped running: broken down or in maintenance (ADR-150). */
+  vehicleUnavailable: (plate: string, breakdown: boolean, note: string) => NotificationText;
   /** The driver gave the ride back: it is open again for another one. */
   taxiDriverReleased: () => NotificationText;
   /** The driver waited and the passenger did not show up; `fee` is owed on the next ride, if any. */
@@ -229,6 +231,10 @@ const es: NotificationMessages = {
     body: fee
       ? `El conductor te esperó y no llegaste. Pagarás una tasa de ${fee} en tu próximo viaje de taxi o moto.`
       : 'El conductor te esperó y no llegaste, así que se canceló el viaje.',
+  }),
+  vehicleUnavailable: (plate, breakdown, note) => ({
+    title: breakdown ? `${plate}: unidad averiada` : `${plate}: en mantenimiento`,
+    body: `${note}. No se podrá asignar a salidas hasta que la marquen disponible.`,
   }),
   maintenanceDue: (name, overdue, when) =>
     overdue
@@ -531,6 +537,10 @@ const en: NotificationMessages = {
       ? `The driver waited for you and you did not show up. You will pay a ${fee} fee on your next taxi or motorcycle ride.`
       : 'The driver waited for you and you did not show up, so the ride was cancelled.',
   }),
+  vehicleUnavailable: (plate, breakdown, note) => ({
+    title: breakdown ? `${plate}: vehicle broken down` : `${plate}: in maintenance`,
+    body: `${note}. It cannot be assigned to departures until it is marked available.`,
+  }),
   maintenanceDue: (name, overdue, when) =>
     overdue
       ? {
@@ -829,6 +839,10 @@ const ptBR: NotificationMessages = {
     body: fee
       ? `O motorista esperou e você não apareceu. Você pagará uma taxa de ${fee} na sua próxima viagem de táxi ou moto.`
       : 'O motorista esperou e você não apareceu, então a viagem foi cancelada.',
+  }),
+  vehicleUnavailable: (plate, breakdown, note) => ({
+    title: breakdown ? `${plate}: veículo com defeito` : `${plate}: em manutenção`,
+    body: `${note}. Não poderá ser atribuído a saídas até ser marcado como disponível.`,
   }),
   maintenanceDue: (name, overdue, when) =>
     overdue
