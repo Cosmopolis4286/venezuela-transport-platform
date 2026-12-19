@@ -308,4 +308,56 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
       await http().get(evidence).set('Authorization', reporter.auth).expect(404);
     },
   );
+
+  it(
+    'lets the reporter remove their photo, and resolving a report drops it',
+    { timeout: 30_000 },
+    async () => {
+      const [reporter, neighbour, moderator] = [
+        await person('finance'),
+        await person(),
+        await person('reviewer'),
+      ];
+      const png = Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        Buffer.alloc(64),
+      ]);
+      const make = async () => {
+        const created = (
+          await http()
+            .post('/api/v1/me/road-reports')
+            .set('Authorization', reporter.auth)
+            .send({ category: 'bad_road', place: `Hueco ${randomUUID().slice(0, 6)}` })
+            .expect(201)
+        ).body as { id: string };
+        const url = `/api/v1/me/road-reports/${created.id}/evidence`;
+        await http()
+          .put(url)
+          .set('Authorization', reporter.auth)
+          .attach('file', png, 'f.png')
+          .expect(200);
+        return { id: created.id, url };
+      };
+
+      const first = await make();
+      const headers = (await http().get(first.url).set('Authorization', reporter.auth).expect(200))
+        .headers;
+      expect(headers['x-content-type-options']).toBe('nosniff');
+      await http().delete(first.url).set('Authorization', neighbour.auth).expect(404);
+      const removed = await http()
+        .delete(first.url)
+        .set('Authorization', reporter.auth)
+        .expect(200);
+      expect((removed.body as { hasEvidence: boolean }).hasEvidence).toBe(false);
+      await http().get(first.url).set('Authorization', reporter.auth).expect(404);
+
+      const second = await make();
+      await http()
+        .post(`/api/v1/admin/road-reports/${second.id}/resolve`)
+        .set('Authorization', moderator.auth)
+        .send({})
+        .expect(204);
+      await http().get(second.url).set('Authorization', reporter.auth).expect(404);
+    },
+  );
 });
