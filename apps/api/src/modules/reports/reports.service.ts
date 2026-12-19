@@ -35,6 +35,7 @@ import {
   ne,
   or,
   sql,
+  type AnyColumn,
   type SQL,
 } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -360,6 +361,66 @@ export class ReportsService {
         ),
       )
       .groupBy(settlementEntries.currency);
+    const zone = sql.raw(`'${NETWORK_TIME_ZONE}'`);
+    const dayOf = (column: AnyColumn) =>
+      sql<string>`to_char(${column} at time zone ${zone}, 'YYYY-MM-DD')`;
+    const salesDay = dayOf(settlementEntries.createdAt);
+    const salesByDay = await db
+      .select({ ...salesColumns, date: salesDay })
+      .from(settlementEntries)
+      .leftJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
+      .leftJoin(taxiRides, eq(taxiRides.id, settlementEntries.taxiRideId))
+      .where(
+        and(
+          notPassThrough,
+          gte(settlementEntries.createdAt, range.start),
+          lt(settlementEntries.createdAt, range.end),
+        ),
+      )
+      .groupBy(salesDay, settlementEntries.currency)
+      .orderBy(asc(salesDay));
+    const operatorName = sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`;
+    const salesByOrganization = await db
+      .select({ ...salesColumns, organization: { id: organizations.id, name: operatorName } })
+      .from(settlementEntries)
+      .leftJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
+      .leftJoin(taxiRides, eq(taxiRides.id, settlementEntries.taxiRideId))
+      .innerJoin(organizations, eq(organizations.id, settlementEntries.organizationId))
+      .where(
+        and(
+          notPassThrough,
+          gte(settlementEntries.createdAt, range.start),
+          lt(settlementEntries.createdAt, range.end),
+        ),
+      )
+      .groupBy(organizations.id, operatorName, settlementEntries.currency)
+      .orderBy(desc(sql`sum(${settlementEntries.gross})`));
+    const signupDay = dayOf(users.createdAt);
+    const signups = await db
+      .select({ date: signupDay, n: sql<number>`count(*)::int` })
+      .from(users)
+      .where(
+        and(
+          eq(users.guest, false),
+          gte(users.createdAt, range.start),
+          lt(users.createdAt, range.end),
+        ),
+      )
+      .groupBy(signupDay);
+    const rideDay = dayOf(taxiRides.createdAt);
+    const rideDays = await db
+      .select({ date: rideDay, n: sql<number>`count(*)::int` })
+      .from(taxiRides)
+      .where(and(gte(taxiRides.createdAt, range.start), lt(taxiRides.createdAt, range.end)))
+      .groupBy(rideDay);
+    const activity = new Map<string, { date: string; newUsers: number; taxiRides: number }>();
+    const entry = (date: string) => {
+      const found = activity.get(date) ?? { date, newUsers: 0, taxiRides: 0 };
+      activity.set(date, found);
+      return found;
+    };
+    for (const s of signups) entry(s.date).newUsers = s.n;
+    for (const r of rideDays) entry(r.date).taxiRides = r.n;
     const refundsSent = await db
       .select({
         currency: payments.currency,
@@ -411,6 +472,13 @@ export class ReportsService {
       from: range.from,
       to: range.to,
       sales: byCurrency(sales as SalesFigures[]),
+      salesByDay: salesByDay as PlatformMetrics['salesByDay'],
+      salesByOrganization: CURRENCIES.flatMap((currency) =>
+        (salesByOrganization as PlatformMetrics['salesByOrganization'])
+          .filter((s) => s.currency === currency)
+          .slice(0, 10),
+      ),
+      activityByDay: [...activity.values()].sort((a, b) => a.date.localeCompare(b.date)),
       refundsSent,
       refundsPending: pending?.n ?? 0,
       newUsers: newUsers?.n ?? 0,

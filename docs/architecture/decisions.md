@@ -2638,3 +2638,11 @@ un navegador real.
 **Decisión.** «Cuentas» pasa a llamarse «Usuarios» y suma: los 30 registros más recientes (sin invitados), el personal de la plataforma con su rol y la ficha de cada usuario (`GET /admin/accounts/:id`: empresas y rol en cada una, reservas, verificación). El permiso nuevo `staff.manage` (solo `admin`) permite dar, cambiar o quitar el rol de plataforma (`PUT /admin/accounts/:id/platform-role`): nunca sobre uno mismo, ni sobre un invitado, una cuenta con código de empresa, bloqueada o borrada (`PLATFORM_ROLE_NOT_ASSIGNABLE`). Rige de inmediato porque el rol se lee en cada petición, y queda en la auditoría (`user.platform_role_changed`, de/a). Como quien cambia no es el cambiado y es admin, siempre queda al menos un admin. El CLI sigue siendo la forma de crear el primer admin.
 
 **Consecuencias.** Sin migración. El rol dentro de una empresa se sigue gestionando en el equipo de cada empresa. Pendiente: suspender o editar datos desde la ficha (hoy solo bloquear/desbloquear) y un listado paginado completo.
+
+## ADR-148 — Series de tiempo en las métricas de la plataforma
+
+**Contexto.** `GET /admin/metrics` devolvía solo totales del periodo; no se veía la tendencia ni quién vendía más.
+
+**Decisión.** La respuesta suma `salesByDay` (ventas por día y moneda), `salesByOrganization` (las 10 empresas que más vendieron por moneda) y `activityByDay` (registros y pedidos de taxi o moto por día), con días de Venezuela. La web los agrupa por día, semana o mes según el periodo (`lib/report-charts.ts`) y los dibuja con barras CSS, como en los reportes del portal.
+
+**Consecuencias.** Sin migración ni dependencias. Son consultas agrupadas sobre el rango pedido (máximo un año). Pendiente: un panel con comparación contra el periodo anterior.

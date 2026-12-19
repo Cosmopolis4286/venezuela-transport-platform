@@ -86,6 +86,12 @@ export interface PlatformMetrics {
   from: string;
   to: string;
   sales: SalesFigures[];
+  /** Sales by Venezuelan day and currency, only days with movement, oldest first (ADR-148). */
+  salesByDay: (SalesFigures & { date: string })[];
+  /** The operators that sold most, by currency, up to 10 each (ADR-148). */
+  salesByOrganization: (SalesFigures & { organization: { id: string; name: string } })[];
+  /** People who signed up and taxi or moto rides asked for, by day; only days with movement. */
+  activityByDay: { date: string; newUsers: number; taxiRides: number }[];
   /** Refunds sent back by platform admins in the range, per payment currency. */
   refundsSent: { currency: string; count: number; amount: string }[];
   /** Waiting in the refund queue now. */
