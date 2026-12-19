@@ -5,8 +5,8 @@ import {
   Button,
   Card,
   Hero,
+  ListScreen,
   Row,
-  Screen,
   Segmented,
   spacing,
   useApi,
@@ -101,88 +101,93 @@ export default function Results() {
   }));
 
   return (
-    <Screen
+    <ListScreen
+      data={shown ?? []}
+      keyExtractor={(departure) => `${departure.scheduleId}:${departure.serviceDate}`}
+      renderItem={(departure) => <DepartureCard departure={departure} />}
       refreshControl={
         <RefreshControl
           refreshing={departures.loading}
           onRefresh={() => void departures.reload()}
         />
       }
-    >
-      <Hero
-        title={`${from.city} → ${to.city}`}
-        subtitle={`${longDate(date, locale)} · ${t.results.venezuelanTime}`}
-      />
-      {departures.error ? (
-        <LoadError loading={departures.loading} onRetry={departures.reload}>
-          {departures.error.code === 'VALIDATION_FAILED'
-            ? t.results.dateRange
-            : departures.error.userMessage}
-        </LoadError>
-      ) : null}
-      {departures.loading && !departures.data ? <ActivityIndicator color={colors.text} /> : null}
-      {departures.data && ofScope?.length === 0 && others > 0 ? (
-        <Banner tone="info">{t.results.otherScope(others)}</Banner>
-      ) : null}
-      {departures.data && ofScope?.length === 0 && others > 0 ? (
-        <Button
-          variant="secondary"
-          title={t.results.otherScopeButton}
-          onPress={() => setScope(otherScope)}
-        />
-      ) : null}
-      {present.length > 1 ? (
-        <Segmented
-          label={t.results.modes}
-          options={modeOptions}
-          value={selected}
-          onChange={setMode}
-        />
-      ) : null}
-      {ofScope && ofScope.length > 0 ? (
+      header={
         <>
-          <Segmented
-            label={t.results.timeOfDay}
-            options={[
-              { value: 'all' as const, label: t.results.slotAll },
-              ...DAY_SLOTS.map((value) => ({ value, label: slotLabels[value] })),
-            ]}
-            value={slot}
-            onChange={setSlot}
+          <Hero
+            title={`${from.city} → ${to.city}`}
+            subtitle={`${longDate(date, locale)} · ${t.results.venezuelanTime}`}
           />
-          {classesPresent.length > 1 ? (
-            <Segmented
-              label={t.results.serviceType}
-              options={[
-                { value: 'all' as const, label: t.results.slotAll },
-                ...classesPresent.map((value) => ({ value, label: shared.serviceClass[value] })),
-              ]}
-              value={classSelected}
-              onChange={setServiceClass}
+          {departures.error ? (
+            <LoadError loading={departures.loading} onRetry={departures.reload}>
+              {departures.error.code === 'VALIDATION_FAILED'
+                ? t.results.dateRange
+                : departures.error.userMessage}
+            </LoadError>
+          ) : null}
+          {departures.loading && !departures.data ? (
+            <ActivityIndicator color={colors.text} />
+          ) : null}
+          {departures.data && ofScope?.length === 0 && others > 0 ? (
+            <Banner tone="info">{t.results.otherScope(others)}</Banner>
+          ) : null}
+          {departures.data && ofScope?.length === 0 && others > 0 ? (
+            <Button
+              variant="secondary"
+              title={t.results.otherScopeButton}
+              onPress={() => setScope(otherScope)}
             />
           ) : null}
-          <Segmented
-            label={t.results.sortBy}
-            options={SORTS.map((value) => ({ value, label: sortLabels[value] }))}
-            value={sort}
-            onChange={setSort}
-          />
-          <Body muted>{t.results.found(shown?.length ?? 0)}</Body>
+          {present.length > 1 ? (
+            <Segmented
+              label={t.results.modes}
+              options={modeOptions}
+              value={selected}
+              onChange={setMode}
+            />
+          ) : null}
+          {ofScope && ofScope.length > 0 ? (
+            <>
+              <Segmented
+                label={t.results.timeOfDay}
+                options={[
+                  { value: 'all' as const, label: t.results.slotAll },
+                  ...DAY_SLOTS.map((value) => ({ value, label: slotLabels[value] })),
+                ]}
+                value={slot}
+                onChange={setSlot}
+              />
+              {classesPresent.length > 1 ? (
+                <Segmented
+                  label={t.results.serviceType}
+                  options={[
+                    { value: 'all' as const, label: t.results.slotAll },
+                    ...classesPresent.map((value) => ({
+                      value,
+                      label: shared.serviceClass[value],
+                    })),
+                  ]}
+                  value={classSelected}
+                  onChange={setServiceClass}
+                />
+              ) : null}
+              <Segmented
+                label={t.results.sortBy}
+                options={SORTS.map((value) => ({ value, label: sortLabels[value] }))}
+                value={sort}
+                onChange={setSort}
+              />
+              <Body muted>{t.results.found(shown?.length ?? 0)}</Body>
+            </>
+          ) : null}
+          {shown?.length === 0 && ofScope && ofScope.length > 0 ? (
+            <Banner tone="info">{t.results.noMatch}</Banner>
+          ) : null}
+          {shown?.length === 0 && others === 0 && ofScope?.length === 0 ? (
+            <Banner tone="info">{t.results.none}</Banner>
+          ) : null}
         </>
-      ) : null}
-      {shown?.length === 0 && ofScope && ofScope.length > 0 ? (
-        <Banner tone="info">{t.results.noMatch}</Banner>
-      ) : null}
-      {shown?.length === 0 && others === 0 && ofScope?.length === 0 ? (
-        <Banner tone="info">{t.results.none}</Banner>
-      ) : null}
-      {shown?.map((departure) => (
-        <DepartureCard
-          key={`${departure.scheduleId}:${departure.serviceDate}`}
-          departure={departure}
-        />
-      ))}
-    </Screen>
+      }
+    />
   );
 }
 

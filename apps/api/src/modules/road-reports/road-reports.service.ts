@@ -1,4 +1,6 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { Readable } from 'node:stream';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   ROAD_REPORT_CLEARED_FLAG,
   ROAD_REPORT_DAILY_LIMIT,
@@ -16,7 +18,10 @@ import {
 } from '@vtp/shared-types';
 import { and, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
+import { detectDocumentType, EXTENSION_FOR } from '../../storage/file-type.js';
 import { AuditService } from '../audit/audit.service.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
@@ -37,6 +42,16 @@ const trimmed = (value: string | undefined) => value?.trim() || null;
 
 type Row = typeof roadReports.$inferSelect;
 
+export interface EvidenceUpload {
+  buffer: Buffer;
+  size: number;
+}
+
+export interface EvidenceFile {
+  stream: Readable;
+  contentType: string;
+}
+
 /** Reports about the state of the road and the service, with moderation (ADR-128). */
 @Injectable()
 export class RoadReportsService {
@@ -44,6 +59,8 @@ export class RoadReportsService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly config: AppConfigService,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
 
   // --- Passengers, drivers and operators -------------------------------------------------
@@ -130,6 +147,90 @@ export class RoadReportsService {
     return this.present(rows, userId);
   }
 
+  /** The reporter attaches one photo (JPG or PNG, checked by content); a new one replaces it. */
+  async attachEvidence(
+    auth: Authenticated,
+    id: string,
+    file: EvidenceUpload | undefined,
+    meta: RequestMeta,
+  ): Promise<RoadReport> {
+    const [row] = await this.database.db.select().from(roadReports).where(eq(roadReports.id, id));
+    if (!row || row.reporterUserId !== auth.user.id) throw notFound();
+    if (shownStatus(row) !== 'pending' && shownStatus(row) !== 'verified') {
+      throw ApiException.conflict('The report is closed', 'ROAD_REPORT_CLOSED');
+    }
+    if (!file || file.size === 0) {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        'Attach a photo in the "file" field',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    if (file.size > this.config.get('FILE_UPLOAD_MAX_BYTES')) {
+      throw new ApiException(
+        'PAYLOAD_TOO_LARGE',
+        'The photo is too large',
+        HttpStatus.PAYLOAD_TOO_LARGE,
+      );
+    }
+    const contentType = detectDocumentType(file.buffer);
+    if (contentType !== 'image/jpeg' && contentType !== 'image/png') {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        'Send a JPG or PNG photo',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const key = `road-reports/${id}/${randomUUID()}.${EXTENSION_FOR[contentType]}`;
+    await this.storage.put(key, file.buffer, contentType);
+    // Re-check the report state in the write itself: moderation may reject it after
+    // the initial read above. Without this condition, a concurrent upload could restore
+    // an evidence reference after rejection had already removed the previous photo.
+    const [updated] = await this.database.db
+      .update(roadReports)
+      .set({ evidenceKey: key, evidenceContentType: contentType })
+      .where(
+        and(
+          eq(roadReports.id, id),
+          eq(roadReports.reporterUserId, auth.user.id),
+          inArray(roadReports.status, ['pending', 'verified']),
+        ),
+      )
+      .returning({ id: roadReports.id });
+    if (!updated) {
+      await this.storage.delete(key);
+      throw ApiException.conflict('The report is closed', 'ROAD_REPORT_CLOSED');
+    }
+    if (row.evidenceKey) await this.storage.delete(row.evidenceKey);
+    await this.audit.record({
+      action: 'road_report.evidence_attached',
+      actorUserId: auth.user.id,
+      targetType: 'road_report',
+      targetId: id,
+      ip: meta.ip,
+    });
+    const [shown] = await this.present([{ ...row, evidenceKey: key }], auth.user.id);
+    return shown!;
+  }
+
+  /**
+   * The photo: the reporter and moderators always; everyone else only once a moderator verified
+   * the report (a photo can show faces or plates, so it stays private until checked).
+   */
+  async evidenceFile(userId: string | null, id: string, moderator: boolean): Promise<EvidenceFile> {
+    const [row] = await this.database.db.select().from(roadReports).where(eq(roadReports.id, id));
+    if (!row?.evidenceKey || !row.evidenceContentType) throw notFound();
+    const visible =
+      moderator ||
+      (userId !== null && row.reporterUserId === userId) ||
+      (row.status === 'verified' && shownStatus(row) === 'verified');
+    if (!visible) throw notFound();
+    return {
+      stream: await this.storage.read(row.evidenceKey),
+      contentType: row.evidenceContentType,
+    };
+  }
+
   /** «Sigue ahí» or «ya pasó», once per person; changing your mind replaces it. */
   async confirm(
     userId: string,
@@ -198,6 +299,18 @@ export class RoadReportsService {
 
   async reject(auth: Authenticated, id: string, note: string, meta: RequestMeta): Promise<void> {
     await this.moderate(auth, id, 'rejected', note, meta, ['pending', 'verified']);
+    // A rejected report keeps no photo: the file first, then the reference.
+    const [row] = await this.database.db
+      .select({ key: roadReports.evidenceKey })
+      .from(roadReports)
+      .where(eq(roadReports.id, id));
+    if (row?.key) {
+      await this.storage.delete(row.key);
+      await this.database.db
+        .update(roadReports)
+        .set({ evidenceKey: null, evidenceContentType: null })
+        .where(eq(roadReports.id, id));
+    }
   }
 
   private async moderate(
@@ -349,6 +462,7 @@ export class RoadReportsService {
         routeName: row.routeId ? (routeNames.get(row.routeId) ?? null) : null,
         latitude: row.latitude,
         longitude: row.longitude,
+        hasEvidence: row.evidenceKey !== null,
         createdAt: row.createdAt.toISOString(),
         expiresAt: row.expiresAt.toISOString(),
         stillThere: count('still_there'),

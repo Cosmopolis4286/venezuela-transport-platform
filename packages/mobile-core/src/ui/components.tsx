@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -43,6 +44,49 @@ export function Screen({
         >
           {children}
         </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+/**
+ * Like `Screen`, but for long lists: rows are drawn as they scroll into view (FlatList). `header`
+ * and `footer` scroll with the list and keep the same spacing as a `Screen`.
+ */
+export function ListScreen<T>({
+  data,
+  renderItem,
+  keyExtractor,
+  header,
+  footer,
+  refreshControl,
+}: {
+  data: readonly T[];
+  renderItem: (item: T) => ReactNode;
+  keyExtractor: (item: T) => string;
+  header?: ReactNode;
+  footer?: ReactNode;
+  refreshControl?: ComponentProps<typeof FlatList>['refreshControl'];
+}) {
+  const colors = useColors();
+  return (
+    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <FlatList
+          data={data}
+          renderItem={({ item }) => <>{renderItem(item)}</>}
+          keyExtractor={keyExtractor}
+          ListHeaderComponent={header ? <View style={styles.listGap}>{header}</View> : undefined}
+          ListFooterComponent={footer ? <View style={styles.listGap}>{footer}</View> : undefined}
+          contentContainerStyle={styles.screen}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={refreshControl}
+          initialNumToRender={6}
+          windowSize={7}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -345,6 +389,7 @@ const styles = StyleSheet.create({
   heroTitle: { fontSize: 24, fontWeight: '700' },
   heroSubtitle: { fontSize: 15, color: '#99f6e4', lineHeight: 21 },
   screen: { padding: spacing.lg, gap: spacing.lg, flexGrow: 1 },
+  listGap: { gap: spacing.lg },
   heading: { fontSize: 24, fontWeight: '700' },
   subheading: { fontSize: 17, fontWeight: '600' },
   body: { fontSize: 15, lineHeight: 21 },
