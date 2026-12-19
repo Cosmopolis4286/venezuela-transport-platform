@@ -294,6 +294,24 @@ export interface DriverDebt {
   report: DriverDebtReport | null;
 }
 
+/**
+ * `GET /me/debt-receipts` (ADR-143): a commission payment finance confirmed, as the proof the
+ * driver keeps. `code` is the receipt number; `confirmedAt` is when finance verified it.
+ */
+export interface DriverDebtReceipt {
+  id: string;
+  code: string;
+  line: string;
+  currency: Currency;
+  amount: string;
+  method: PaymentMethod;
+  /** The transfer's operation number. */
+  reference: string;
+  /** When the driver reported it, and when finance confirmed it (UTC ISO). */
+  reportedAt: string;
+  confirmedAt: string;
+}
+
 /** `POST /me/debt-payments` */
 export interface ReportDebtPaymentRequest {
   organizationId: string;

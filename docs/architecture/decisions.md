@@ -2588,3 +2588,11 @@ un navegador real.
 
 **Consecuencias.** Pendiente: botón en el portal de despacho y en la app del conductor (hoy solo API y banner en la reserva del pasajero). Pruebas e2e en `cancellations.e2e-spec.ts`.
 **Consecuencias.** Sin migración. Se muestra en la búsqueda de la web y en los resultados de la app del pasajero, bajo las salidas directas, con el aviso fijo de que **cada tramo es una compra aparte y la conexión no está garantizada**; no hay botón de compra única: la app abre la reserva normal de cada tramo y la web invita a reservar en la app. Si falla la consulta de conexiones, la sección solo se oculta. Verificado con `pnpm check`; el e2e nuevo solo corre en el CI.
+
+## ADR-143 — Recibos de los pagos de deuda de comisiones
+
+**Contexto.** El conductor independiente reporta el pago de su deuda (ADR-046) y finanzas lo confirma, pero después solo veía que la deuda desaparecía: sin comprobante propio para cualquier reclamo.
+
+**Decisión.** `GET /me/debt-receipts` devuelve los reportes **confirmados** del conductor (hasta 100, el más reciente primero) como recibos: número `RC-` + los 8 primeros caracteres del id, línea, monto, medio, número de operación, fecha del reporte y de la confirmación. «Mis cobros» muestra los últimos 10 y permite compartirlos como texto. Sin migración: se derivan de `driver_debt_reports`.
+
+**Consecuencias.** No es una factura fiscal (esas son las de ADR-031); es un comprobante interno. Los rechazados no generan recibo. Un PDF o recibo con sello queda para cuando haya datos legales de la empresa.

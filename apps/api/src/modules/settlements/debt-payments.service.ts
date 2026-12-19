@@ -5,6 +5,7 @@ import {
   formatMoney,
   platformRoleHasPermission,
   type DriverDebt,
+  type DriverDebtReceipt,
   type DriverDebtReport,
   type DriverDebtReportForReview,
   type ReportDebtPaymentRequest,
@@ -84,6 +85,31 @@ export class DebtPaymentsService {
         ];
       }),
     );
+  }
+
+  /** The driver's confirmed commission payments, newest first, as receipts (ADR-143). */
+  async receipts(userId: string): Promise<DriverDebtReceipt[]> {
+    const rows = await this.database.db
+      .select({
+        report: driverDebtReports,
+        line: sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`,
+      })
+      .from(driverDebtReports)
+      .innerJoin(organizations, eq(organizations.id, driverDebtReports.organizationId))
+      .where(and(eq(driverDebtReports.userId, userId), eq(driverDebtReports.status, 'confirmed')))
+      .orderBy(desc(driverDebtReports.reviewedAt))
+      .limit(100);
+    return rows.map(({ report, line }) => ({
+      id: report.id,
+      code: `RC-${report.id.slice(0, 8).toUpperCase()}`,
+      line,
+      currency: report.currency,
+      amount: report.amount,
+      method: report.method,
+      reference: report.reference,
+      reportedAt: report.createdAt.toISOString(),
+      confirmedAt: (report.reviewedAt ?? report.createdAt).toISOString(),
+    }));
   }
 
   async report(
