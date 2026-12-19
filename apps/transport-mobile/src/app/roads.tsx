@@ -206,7 +206,6 @@ function ReportForm({ onSent }: { onSent: () => void }) {
   );
 }
 
-
 /** Adjunta evidencia privada; mantiene la foto seleccionada para reintentar si falla la red. */
 function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded: () => void }) {
   const { api } = useAuth();
