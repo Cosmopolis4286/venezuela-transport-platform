@@ -68,6 +68,22 @@ const makeClient = (initial: AuthTokens | null, api: ReturnType<typeof fakeApi>)
 };
 
 describe('ApiClient', () => {
+  it('allows public requests without a saved session when auth is false', async () => {
+    const fetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      expect(new Headers(init?.headers).has('Authorization')).toBe(false);
+      return json(200, { reports: [] });
+    });
+    const { client } = makeClient(null, {
+      fetch,
+      calls: [],
+      revoke: () => undefined,
+    });
+    await expect(client.request('/road-reports', { auth: false })).resolves.toEqual({
+      reports: [],
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('sends the bearer token and parses JSON', async () => {
     const api = fakeApi(tokens(1));
     const { client } = makeClient(tokens(1), api);
