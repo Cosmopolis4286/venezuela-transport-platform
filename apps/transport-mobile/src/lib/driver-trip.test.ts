@@ -1,5 +1,5 @@
 import type { DriverTrip } from '@vtp/shared-types';
-import { tripDay, tripHours, tripLoad, tripWhen } from './driver-trip';
+import { tripDay, tripFill, tripHours, tripLoad, tripWhen } from './driver-trip';
 
 const trip = {
   departsAt: '2026-10-29T20:00:00-04:00',
@@ -26,5 +26,14 @@ describe('driver trip labels', () => {
     expect(tripLoad({ ...trip, vehicle: null })).toBe(
       'Sin vehículo asignado · 12 de 30 puestos ocupados',
     );
+  });
+
+  it('says how many passengers a "sale cuando se llena" departure still needs', () => {
+    const fill = (booked: number, missing: number) =>
+      tripFill({ fillToDepart: { minPassengers: 4, booked, missing } });
+    expect(tripFill({ fillToDepart: null })).toBeNull();
+    expect(fill(1, 3)).toBe('Faltan 3 pasajeros pagados (mínimo 4) para que salga.');
+    expect(fill(3, 1)).toBe('Falta 1 pasajero pagado (mínimo 4) para que salga.');
+    expect(fill(4, 0)).toBe('Ya hay pasajeros suficientes (4 de 4): sale.');
   });
 });

@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **«Faltan N pasajeros» en la app del conductor** (ADR-132): en «Mis viajes» y en el viaje, una salida «sale cuando se llena» muestra cuántos pasajeros pagados faltan para el mínimo (`DriverTrip.fillToDepart`).
 - **Recibos de pagos de deuda** (ADR-143): `GET /me/debt-receipts` lista las comisiones que finanzas confirmó (número `RC-…`, monto, operación, fecha); «Mis cobros» los muestra con «Compartir recibo».
 - **Botón «Avisar un retraso»** (ADR-142): en el tablero de despacho del portal y en Operaciones de la app de transportistas; muestra la etiqueta «Retraso N min» en la salida.
 - **Avisos de retraso** (ADR-142): `POST /organizations/:id/dispatch/delay` anuncia que una salida sale 5–240 min tarde (0 la devuelve a su hora); quienes tienen boleto reciben el aviso (es/en/pt-BR) y lo ven en su reserva. Migración `0100_trip_delay`.

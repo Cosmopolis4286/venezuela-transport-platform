@@ -52,6 +52,7 @@ import {
   todayInVenezuela,
 } from '../network/departures.js';
 import { closedDatesBySchedule } from '../network/closures.js';
+import { fillToDepartOf } from '../network/search.service.js';
 import { routes, routeSchedules, routeStops } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
 import { LiveMapService, sharingNow } from './live-map.service.js';
@@ -939,6 +940,14 @@ export class DispatchService {
     const stops = await this.stops.summaries(
       [...ends.values()].flatMap((e) => [e.firstStopId, e.lastStopId]),
     );
+    const minimums = new Map(
+      (
+        await this.database.db
+          .select({ id: routeSchedules.id, min: routeSchedules.minPassengers })
+          .from(routeSchedules)
+          .where(inArray(routeSchedules.id, [...new Set(rows.map((r) => r.trip.scheduleId))]))
+      ).map((s) => [s.id, s.min]),
+    );
     return rows.flatMap((row) => {
       const end = ends.get(row.route.id);
       if (!end) return [];
@@ -958,6 +967,7 @@ export class DispatchService {
           from: stops.get(end.firstStopId)!,
           to: stops.get(end.lastStopId)!,
           vehicle: row.vehicle,
+          fillToDepart: fillToDepartOf(minimums.get(row.trip.scheduleId) ?? null, trip.soldSeats),
           live: {
             map: row.live.map as LiveMapVisibility,
             sharing:
