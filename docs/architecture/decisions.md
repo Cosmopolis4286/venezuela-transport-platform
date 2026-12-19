@@ -2557,6 +2557,7 @@ un navegador real.
 **Decisión.** La autora quita su foto con `DELETE /me/road-reports/:id/evidence` (el reporte queda; auditoría `road_report.evidence_removed`). Al resolver o rechazar un reporte se borra el archivo y luego la referencia. `DELETE /me` borra las fotos de todos sus reportes (los reportes quedan, anónimos). La respuesta de la foto añade `X-Content-Type-Options: nosniff`. Las apps re-codifican a JPEG al comprimir (ADR de compresión), lo que descarta casi todo el EXIF; la API no lo reescribe en subidas directas.
 
 **Consecuencias.** Sin migración. Pruebas e2e: foto quitada, borrada al resolver, cabecera. Pendiente: botón «Quitar la foto» en las apps.
+
 ## ADR-139 — Adjuntar la foto del reporte desde la app del pasajero
 
 **Estado:** aceptada.
