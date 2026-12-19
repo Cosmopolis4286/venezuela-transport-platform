@@ -8,6 +8,7 @@ import { WaitlistModule } from '../waitlist/waitlist.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { DispatchController, DriverController, LiveMapController } from './dispatch.controller.js';
 import { DispatchService } from './dispatch.service.js';
+import { DriverSummaryService } from './driver-summary.service.js';
 import { LiveMapService } from './live-map.service.js';
 
 /** Vehicle and driver assignment of trips, and the drivers' view of them. */
@@ -22,7 +23,7 @@ import { LiveMapService } from './live-map.service.js';
     WaitlistModule,
   ],
   controllers: [DispatchController, DriverController, LiveMapController],
-  providers: [DispatchService, LiveMapService],
+  providers: [DispatchService, LiveMapService, DriverSummaryService],
   exports: [LiveMapService],
 })
 export class DispatchModule {}

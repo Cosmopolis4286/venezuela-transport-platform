@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **«Tu actividad» en la app del conductor** (ADR-151): viajes terminados, pasajeros, carreras de taxi o moto y lo cobrado en ellas, de los últimos 7 o 30 días, con barras por día (`GET /me/driving/summary`).
 - **Aviso y lista de unidades paradas** (ADR-150): al marcar una unidad como averiada o en mantenimiento, el dueño y los administradores reciben un aviso, y el portal de la empresa muestra la tarjeta «Unidades paradas».
 - **Viajes con dos cambios** (ADR-149): si hay pocos viajes con un cambio, el buscador ofrece también viajes de tres tramos (misma parada para cambiar, 45 min mínimos). `Journey.legs` es una lista y `Journey.changes` detalla cada cambio; las pantallas web y de la app suman las tarifas de todos los tramos.
 - **Gráficas en las métricas del admin** (ADR-148): comisión por día/semana/mes, empresas que más vendieron, usuarios nuevos y taxis pedidos por periodo, con atajos de fechas (`PlatformMetrics.salesByDay`, `salesByOrganization`, `activityByDay`).

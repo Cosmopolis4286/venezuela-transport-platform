@@ -229,3 +229,30 @@ export interface PublishDepartureRequest {
 export interface MarkTripRequest {
   at?: string;
 }
+
+/** `GET /me/driving/summary?days=7|30` (ADR-151): what the driver did in the last days. */
+export const DRIVER_SUMMARY_DAYS = [7, 30] as const;
+
+export interface DriverSummaryDay {
+  /** Venezuelan day, `YYYY-MM-DD`. */
+  date: string;
+  /** Bus or car trips finished that day, and the passengers they carried. */
+  trips: number;
+  passengers: number;
+  /** Taxi or moto rides completed that day. */
+  rides: number;
+}
+
+export interface DriverSummary {
+  from: string;
+  to: string;
+  /** Every day of the range, oldest first (quiet days too). */
+  days: DriverSummaryDay[];
+  totals: {
+    trips: number;
+    passengers: number;
+    rides: number;
+    /** Fares of the completed rides, per currency (what the passenger paid the driver). */
+    ridesFares: { currency: string; amount: string }[];
+  };
+}
