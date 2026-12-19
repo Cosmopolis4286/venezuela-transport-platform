@@ -130,6 +130,7 @@ export default function SearchScreen() {
       ) : null}
       <TermsPrompt />
       <AccountHeader />
+      <Button variant="link" title={t.roads.button} onPress={() => router.push('/roads')} />
       {/* Signed out (e.g. the session expired without signal): the paid tickets are still here. */}
       {state.status !== 'signedIn' && saved.bookings.length ? (
         <Button
