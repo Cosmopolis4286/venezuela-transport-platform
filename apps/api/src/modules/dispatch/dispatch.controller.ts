@@ -143,7 +143,7 @@ export class DriverController {
     private readonly summaries: DriverSummaryService,
   ) {}
 
-  /** What the driver did in the last 7 or 30 days (ADR-149). */
+  /** What the driver did in the last 7 or 30 days (ADR-151). */
   @Get('summary')
   summary(
     @CurrentAuth() auth: Authenticated,

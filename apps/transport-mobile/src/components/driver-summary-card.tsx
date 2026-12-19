@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { barHeights, summaryLine } from '@/lib/driver-summary';
 
-/** What the driver did in the last 7 or 30 days: trips and rides per day (ADR-149). */
+/** What the driver did in the last 7 or 30 days: trips and rides per day (ADR-151). */
 export function DriverSummaryCard() {
   const colors = useColors();
   const [days, setDays] = useState<'7' | '30'>('7');

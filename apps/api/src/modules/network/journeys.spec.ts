@@ -2,9 +2,12 @@ import type { Departure } from '@vtp/shared-types';
 import { describe, expect, it } from 'vitest';
 import {
   connect,
+  connectAgain,
   distanceMeters,
   MAX_JOURNEYS,
+  MAX_MIDDLE_LEGS,
   MAX_TRANSFER_PAIRS,
+  middleLegs,
   rankJourneys,
   transferPairs,
 } from './journeys.js';
@@ -60,7 +63,7 @@ describe('connect', () => {
   it('keeps only the earliest valid second leg', () => {
     const early = leg('b', 'M', 'Y', '2026-10-19T11:00:00-04:00', '2026-10-19T13:00:00-04:00');
     const later = leg('c', 'M', 'Y', '2026-10-19T12:00:00-04:00', '2026-10-19T14:00:00-04:00');
-    expect(connect([first], [later, early]).map((j) => j.legs[1].scheduleId)).toEqual(['b']);
+    expect(connect([first], [later, early]).map((j) => j.legs[1]?.scheduleId)).toEqual(['b']);
   });
 
   it('skips legs that cannot be sold', () => {
@@ -160,5 +163,78 @@ describe('walking between nearby stops (ADR-144)', () => {
     expect(journey).toMatchObject({ walkMeters: 300 });
     expect(journey?.transfer.id).toBe('M');
     expect(journey?.transferTo.id).toBe('N');
+  });
+});
+
+describe('trips with two changes (ADR-149)', () => {
+  const second = leg('b', 'M', 'N', '2026-10-19T11:00:00-04:00', '2026-10-19T13:00:00-04:00');
+
+  it('adds a third leg after the second change', () => {
+    const third = leg('c', 'N', 'Y', '2026-10-19T14:00:00-04:00', '2026-10-19T16:00:00-04:00');
+    const [journey] = connectAgain(connect([first], [second]), [third]);
+    expect(journey).toMatchObject({
+      id: 'a:2026-10-19>b:2026-10-19>c:2026-10-19',
+      totalMinutes: 480,
+      arrivesAt: third.arrivesAt,
+      waitMinutes: 60,
+    });
+    expect(journey?.changes.map((c) => [c.at.id, c.to.id, c.waitMinutes])).toEqual([
+      ['M', 'M', 60],
+      ['N', 'N', 60],
+    ]);
+  });
+
+  it('needs time to change again, and not too much', () => {
+    const base = connect([first], [second]);
+    const tight = leg('c', 'N', 'Y', '2026-10-19T13:30:00-04:00', '2026-10-19T15:00:00-04:00');
+    const far = leg('d', 'N', 'Y', '2026-10-19T22:00:00-04:00', '2026-10-19T23:00:00-04:00');
+    expect(connectAgain(base, [tight, far])).toEqual([]);
+  });
+
+  it('never boards the same schedule twice and combines the operators', () => {
+    const same = leg('a', 'N', 'Y', '2026-10-19T14:00:00-04:00', '2026-10-19T16:00:00-04:00');
+    expect(connectAgain(connect([first], [second]), [same])).toEqual([]);
+    const sameOp = leg('c', 'M', 'N', '2026-10-19T11:00:00-04:00', '2026-10-19T13:00:00-04:00', {
+      operator: first.operator,
+    });
+    const third = leg('d', 'N', 'Y', '2026-10-19T14:00:00-04:00', '2026-10-19T16:00:00-04:00', {
+      operator: first.operator,
+    });
+    expect(connectAgain(connect([first], [sameOp]), [third])[0]?.sameOperator).toBe(true);
+    expect(connectAgain(connect([first], [second]), [third])[0]?.sameOperator).toBe(false);
+  });
+
+  it('prefers fewer changes when two trips arrive together', () => {
+    const direct = connect(
+      [first],
+      [leg('z', 'M', 'Y', '2026-10-19T11:00:00-04:00', '2026-10-19T16:00:00-04:00')],
+    );
+    const third = leg('c', 'N', 'Y', '2026-10-19T14:00:00-04:00', '2026-10-19T16:00:00-04:00');
+    const twice = connectAgain(connect([first], [second]), [third]);
+    expect(rankJourneys([...twice, ...direct])[0]?.legs).toHaveLength(2);
+  });
+
+  it('picks the shortest middle hops, never the ends, and caps them', () => {
+    const links = [
+      { fromId: 'A', toId: 'D', stopsBetween: 3 },
+      { fromId: 'A', toId: 'B', stopsBetween: 1 },
+      { fromId: 'A', toId: 'B', stopsBetween: 1 },
+      { fromId: 'X', toId: 'B', stopsBetween: 1 },
+      { fromId: 'A', toId: 'Y', stopsBetween: 1 },
+      { fromId: 'C', toId: 'D', stopsBetween: 2 },
+      { fromId: 'Q', toId: 'D', stopsBetween: 1 },
+    ];
+    expect(middleLegs(['A', 'C', 'X', 'Y'], ['B', 'D', 'Y'], links, ['X', 'Y'])).toEqual([
+      { fromId: 'A', toId: 'B' },
+      { fromId: 'C', toId: 'D' },
+      { fromId: 'A', toId: 'D' },
+    ]);
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      fromId: 'A',
+      toId: `E${String(i).padStart(2, '0')}`,
+      stopsBetween: 1,
+    }));
+    const ends = many.map((l) => l.toId);
+    expect(middleLegs(['A'], ends, many, [])).toHaveLength(MAX_MIDDLE_LEGS);
   });
 });

@@ -653,7 +653,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       // The arrival erases the car's position (ADR-062).
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toEqual([]);
       await mark('arrive').expect(409);
-      // The finished trip shows in the driver's summary (ADR-149): quiet days included, nothing for Ana.
+      // The finished trip shows in the driver's summary (ADR-151): quiet days included, nothing for Ana.
       const summary = (
         await http()
           .get('/api/v1/me/driving/summary')

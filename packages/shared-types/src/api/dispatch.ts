@@ -230,7 +230,7 @@ export interface MarkTripRequest {
   at?: string;
 }
 
-/** `GET /me/driving/summary?days=7|30` (ADR-149): what the driver did in the last days. */
+/** `GET /me/driving/summary?days=7|30` (ADR-151): what the driver did in the last days. */
 export const DRIVER_SUMMARY_DAYS = [7, 30] as const;
 
 export interface DriverSummaryDay {

@@ -391,6 +391,62 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
       sameOperator: true,
     });
     expect(journeys[0]!.legs.map((l) => l.route.id)).toEqual([route.id, second.id]);
+    expect(journeys[0]!.changes).toEqual([
+      expect.objectContaining({
+        at: expect.objectContaining({ id: valencia.id }),
+        to: expect.objectContaining({ id: valencia.id }),
+        walkMeters: 0,
+        waitMinutes: 180,
+      }),
+    ]);
+    // --- Two changes (ADR-149): a third line leaves Barquisimeto for Mérida; no single change
+    // reaches Mérida from Caracas, so the middle leg Valencia → Barquisimeto is tried.
+    const merida = await stop('stop', 'Terminal Mérida', 'Mérida', 'Mérida');
+    const third = (
+      await createRoute({
+        name: 'Barquisimeto – Mérida',
+        stops: stopsList([barquisimeto, 0], [merida, 240]),
+      }).expect(201)
+    ).body as Route;
+    const thirdUrl = `${routesUrl}/${third.id}`;
+    await http()
+      .put(`${thirdUrl}/fares`)
+      .set('Authorization', owner.auth)
+      .send({
+        fares: [
+          { fromStopId: barquisimeto.id, toStopId: merida.id, amount: '12', currency: 'USD' },
+        ],
+      })
+      .expect(200);
+    await http()
+      .post(`${thirdUrl}/schedules`)
+      .set('Authorization', owner.auth)
+      .send({
+        departureTime: '08:00',
+        daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+        validFrom: tomorrow,
+        serviceClass: 'standard',
+        seats: 40,
+      })
+      .expect(201);
+    await http()
+      .post(`${thirdUrl}/status`)
+      .set('Authorization', owner.auth)
+      .send({ status: 'active' })
+      .expect(200);
+    const twoChanges = (
+      await http()
+        .get('/api/v1/search/journeys')
+        .query({ from: caracas.id, to: merida.id, date: tomorrow })
+        .expect(200)
+    ).body as Journey[];
+    expect(twoChanges).toHaveLength(1);
+    expect(twoChanges[0]!.legs.map((l) => l.route.id)).toEqual([route.id, second.id, third.id]);
+    expect(twoChanges[0]!.changes.map((c) => c.at.id)).toEqual([valencia.id, barquisimeto.id]);
+    expect(twoChanges[0]).toMatchObject({
+      departsAt: `${tomorrow}T22:00:00-04:00`,
+      sameOperator: true,
+    });
     // No change needed or possible: the direct pair has no journeys, equal stops are refused.
     expect(
       (
