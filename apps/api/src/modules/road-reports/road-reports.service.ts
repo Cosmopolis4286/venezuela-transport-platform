@@ -183,10 +183,24 @@ export class RoadReportsService {
     }
     const key = `road-reports/${id}/${randomUUID()}.${EXTENSION_FOR[contentType]}`;
     await this.storage.put(key, file.buffer, contentType);
-    await this.database.db
+    // Re-check the report state in the write itself: moderation may reject it after
+    // the initial read above. Without this condition, a concurrent upload could restore
+    // an evidence reference after rejection had already removed the previous photo.
+    const [updated] = await this.database.db
       .update(roadReports)
       .set({ evidenceKey: key, evidenceContentType: contentType })
-      .where(eq(roadReports.id, id));
+      .where(
+        and(
+          eq(roadReports.id, id),
+          eq(roadReports.reporterUserId, auth.user.id),
+          inArray(roadReports.status, ['pending', 'verified']),
+        ),
+      )
+      .returning({ id: roadReports.id });
+    if (!updated) {
+      await this.storage.delete(key);
+      throw ApiException.conflict('The report is closed', 'ROAD_REPORT_CLOSED');
+    }
     if (row.evidenceKey) await this.storage.delete(row.evidenceKey);
     await this.audit.record({
       action: 'road_report.evidence_attached',
