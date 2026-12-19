@@ -381,6 +381,19 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await availability(bus.id, dispatcher.auth, { availability: 'sleeping', note: 'x' }).expect(
         400,
       );
+      // Both transport apps are registered for push, so a notice would be logged for either.
+      for (const person of [owner, dispatcher]) {
+        await http()
+          .post('/api/v1/me/push-devices')
+          .set('Authorization', person.auth)
+          .send({
+            token: `ExponentPushToken[staff${randomUUID().slice(0, 8)}]`,
+            app: 'transport',
+            platform: 'android',
+            locale: 'es',
+          })
+          .expect(204);
+      }
       const broken = (
         await availability(bus.id, dispatcher.auth, {
           availability: 'breakdown',
