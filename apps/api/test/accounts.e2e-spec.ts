@@ -241,6 +241,142 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
     ).toHaveLength(2);
   });
 
+  it('creates, edits, lists, closes sessions of and deletes accounts (admins only)', async () => {
+    const admin = await person('admin3', 'admin');
+    const support = await person('support3', 'support');
+    const target = await person('target3');
+    const post = (auth: string, body: object) =>
+      http().post('/api/v1/admin/accounts').set('Authorization', auth).send(body);
+    const email = `creada-${run}@example.com`;
+
+    // Support can look but not write.
+    await post(support.auth, { firstName: 'A', lastName: 'B', email }).expect(403);
+    await http()
+      .patch(`/api/v1/admin/accounts/${target.user.id}`)
+      .set('Authorization', support.auth)
+      .send({ firstName: 'X' })
+      .expect(403);
+    await http()
+      .delete(`/api/v1/admin/accounts/${target.user.id}`)
+      .set('Authorization', support.auth)
+      .expect(403);
+
+    // Create: needs a contact, refuses duplicates, signs in with the password given.
+    expect(reasonOf(await post(admin.auth, { firstName: 'A', lastName: 'B' }).expect(409))).toBe(
+      'ACCOUNT_CONTACT_REQUIRED',
+    );
+    expect(
+      reasonOf(
+        await post(admin.auth, { firstName: 'A', lastName: 'B', email: target.email }).expect(409),
+      ),
+    ).toBe('CONTACT_TAKEN');
+    await post(admin.auth, { firstName: 'A', lastName: 'B', email: 'no-es-correo' }).expect(400);
+    const created = (
+      await post(admin.auth, {
+        firstName: 'Ana',
+        lastName: 'Creada',
+        email,
+        phone: '0412-5550123',
+        password: PASSWORD,
+      }).expect(201)
+    ).body as { userId: string; email: string; phone: string };
+    expect(created.email).toBe(email);
+    expect(created.phone).toBe('+584125550123');
+    await http()
+      .post('/api/v1/auth/login')
+      .send({ email, password: PASSWORD, client: 'web' })
+      .expect(200);
+
+    // Edit: names and contacts; taking a contact someone has is refused; staff and self too.
+    const edit = (auth: string, id: string, body: object) =>
+      http().patch(`/api/v1/admin/accounts/${id}`).set('Authorization', auth).send(body);
+    const edited = (await edit(admin.auth, created.userId, { firstName: 'Ana María' }).expect(200))
+      .body as { name: string };
+    expect(edited.name).toBe('Ana María Creada');
+    expect(
+      reasonOf(await edit(admin.auth, created.userId, { email: target.email }).expect(409)),
+    ).toBe('CONTACT_TAKEN');
+    expect(
+      reasonOf(await edit(admin.auth, created.userId, { email: null, phone: null }).expect(409)),
+    ).toBe('ACCOUNT_CONTACT_REQUIRED');
+    expect(reasonOf(await edit(admin.auth, admin.user.id, { firstName: 'Yo' }).expect(409))).toBe(
+      'ACCOUNT_NOT_EDITABLE',
+    );
+    expect(reasonOf(await edit(admin.auth, support.user.id, { firstName: 'Yo' }).expect(409))).toBe(
+      'ACCOUNT_NOT_EDITABLE',
+    );
+    const newEmail = `cambiada-${run}@example.com`;
+    await edit(admin.auth, created.userId, { email: newEmail }).expect(200);
+    const [row] = await app
+      .get(DatabaseService)
+      .db.select()
+      .from(users)
+      .where(eq(users.id, created.userId));
+    expect(row?.email).toBe(newEmail);
+    expect(row?.emailVerifiedAt).toBeNull();
+
+    // List: filters and pages.
+    const listed = (
+      await http()
+        .get('/api/v1/admin/accounts/list')
+        .query({ q: newEmail, status: 'active', role: 'none' })
+        .set('Authorization', support.auth)
+        .expect(200)
+    ).body as { items: AdminAccount[]; total: number; page: number };
+    expect(listed.total).toBe(1);
+    expect(listed.items[0]?.userId).toBe(created.userId);
+    const staffOnly = (
+      await http()
+        .get('/api/v1/admin/accounts/list')
+        .query({ role: 'any', q: `-${run}` })
+        .set('Authorization', support.auth)
+        .expect(200)
+    ).body as { items: AdminAccount[] };
+    expect(staffOnly.items.every((a) => a.staff)).toBe(true);
+
+    // Close sessions: the target's token stops working.
+    await http().get('/api/v1/me').set('Authorization', target.auth).expect(200);
+    await http()
+      .post(`/api/v1/admin/accounts/${target.user.id}/close-sessions`)
+      .set('Authorization', admin.auth)
+      .expect(204);
+    await http().get('/api/v1/me').set('Authorization', target.auth).expect(401);
+
+    // Delete: anonymized, gone from the default list, audited; never yourself or staff.
+    await http()
+      .delete(`/api/v1/admin/accounts/${admin.user.id}`)
+      .set('Authorization', admin.auth)
+      .expect(409);
+    await http()
+      .delete(`/api/v1/admin/accounts/${support.user.id}`)
+      .set('Authorization', admin.auth)
+      .expect(409);
+    await http()
+      .delete(`/api/v1/admin/accounts/${created.userId}`)
+      .set('Authorization', admin.auth)
+      .expect(204);
+    const [gone] = await app
+      .get(DatabaseService)
+      .db.select()
+      .from(users)
+      .where(eq(users.id, created.userId));
+    expect(gone).toMatchObject({ status: 'deleted', email: null });
+    await http()
+      .delete(`/api/v1/admin/accounts/${created.userId}`)
+      .set('Authorization', admin.auth)
+      .expect(409);
+    const actions = (
+      await app
+        .get(DatabaseService)
+        .db.select({ action: auditEvents.action, actor: auditEvents.actorUserId })
+        .from(auditEvents)
+        .where(eq(auditEvents.targetId, created.userId))
+    ).map((e) => e.action);
+    expect(actions).toEqual(
+      expect.arrayContaining(['user.created_by_staff', 'user.updated_by_staff', 'user.deleted']),
+    );
+  });
+
   it('blocks a guest of the app, found by id', async () => {
     const support = await person('guest-support', 'support');
     const guest = (

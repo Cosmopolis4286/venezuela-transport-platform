@@ -19,7 +19,7 @@ una organización por sí solo.
 
 ### Invitados (ADR-034)
 
-La app de pasajeros y la web pública (ADR-152) pueden comprar sin cuenta: `POST /api/v1/auth/guest` (`client: passenger` o `web`,
+La app de pasajeros y la web pública (ADR-153) pueden comprar sin cuenta: `POST /api/v1/auth/guest` (`client: passenger` o `web`,
 `acceptTerms: true`, con el mismo límite por IP que el resto del acceso) crea un usuario con
 `guest = true`, sin correo, teléfono ni contraseña, y devuelve sus tokens, que la app guarda en
 `secureTokenStore` y la web en las cookies httpOnly de la sesión. `UserProfile.guest` lo indica.

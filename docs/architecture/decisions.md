@@ -2671,6 +2671,18 @@ un navegador real.
 
 **Consecuencias.** Una migración (`0102_vehicle_unavailable_notification`): agrega el tipo de aviso al enum `notification_kind`. Falta el costo por viaje y la rentabilidad por salida, que dependen de decidir qué ve la empresa de los gastos del conductor (hoy privados, ADR-076). El aviso no se probó en un teléfono; el e2e comprueba que se registra para el dueño y no para quien lo cambió.
 
+## ADR-152 — Usuarios: crear, editar, borrar y listar con filtros
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-147 dio la ficha y los roles, pero el módulo solo leía y bloqueaba: no se podía crear un usuario (por ejemplo, un empleado sin autoregistro), corregir un correo mal escrito ni borrar una cuenta a pedido de la persona; y la lista mostraba solo las últimas 30.
+
+**Decisión.** Con el permiso `staff.manage` (solo administradores): `POST /admin/accounts` crea una cuenta con correo y/o teléfono (al menos uno) y contraseña opcional (sin ella entra con código); `PATCH /admin/accounts/:id` edita nombre y contactos, y un contacto cambiado queda sin verificar y cierra sus sesiones; `POST …/close-sessions` cierra todas las sesiones; `DELETE …/:id` reutiliza `AccountDeletionService.deleteUser` (la misma anonimización y las mismas negativas que cuando la persona se borra: viajes próximos, pagos por revisar o devolver, única dueña de una empresa). Nunca sobre uno mismo ni sobre el personal (se le quita el rol antes), ni sobre cuentas ya borradas (`ACCOUNT_NOT_EDITABLE`). Todo queda en la auditoría (`user.created_by_staff`, `user.updated_by_staff`, `user.sessions_closed_by_staff`, `user.deleted` con el administrador como actor). `GET /admin/accounts/list` (cualquiera con `accounts.block`) filtra por texto, rol y estado y pagina de 25 en 25.
+
+**Alternativas descartadas.** Borrado físico (rompe reservas y pagos que la ley obliga a conservar); que quien crea elija el rol al crear (el rol se da en su ficha, con su propia regla ADR-147); un permiso nuevo `users.manage` (hoy solo los administradores gestionan personas, no hace falta otro nivel).
+
+**Consecuencias.** Sin migración. Falta que los permisos de cada rol sean editables desde el admin (siguiente entrega).
+
 ## ADR-151 — Resumen de actividad del conductor
 
 **Contexto.** El conductor solo veía sus viajes próximos y sus cobros; no tenía una vista de lo que hizo en los últimos días.
@@ -2679,7 +2691,7 @@ un navegador real.
 
 **Consecuencias.** Sin migración. Pendiente: calificación y nivel en la misma tarjeta, y comparación con el periodo anterior.
 
-## ADR-152 — Compra de boletos desde la web (sin app)
+## ADR-153 — Compra de boletos desde la web (sin app)
 
 **Contexto.** La auditoría de la compra de bus entre terminales mostró que solo se podía comprar en la app de Android: el botón de la búsqueda web llevaba a la descarga del APK, el bot de WhatsApp solo atiende taxis y motos, y en iPhone no hay app. Una persona con poca alfabetización digital, o con un teléfono que no admite el APK, no podía comprar.
 
