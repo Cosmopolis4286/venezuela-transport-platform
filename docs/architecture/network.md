@@ -74,6 +74,10 @@ base de datos; la zona solo decide:
 dentro del radio (25 km por defecto, máximo 200), de la más cercana a la más lejana, con
 `distanceKm`. La posición del pasajero no se guarda.
 
+## Búsqueda vacía (ADR-155)
+
+`GET /api/v1/search/next-departure?from=&to=&date=` (ADR-155, público) devuelve `{ date }`, el próximo día con salidas (hasta 7 días adelante) o `null`; lo usan la web y la app cuando una búsqueda sale vacía.
+
 ## Viajes con una conexión (ADR-141)
 
 `GET /api/v1/search/journeys?from=&to=&date=[&mode=]` es **público** y devuelve hasta 10 viajes con

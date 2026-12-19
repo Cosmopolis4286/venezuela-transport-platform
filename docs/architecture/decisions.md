@@ -2717,3 +2717,11 @@ Sesión: se usa la del navegador (cookies httpOnly de siempre); sin ella se crea
 Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a WhatsApp). La búsqueda enlaza cada salida a «Reservar»; las conexiones con cambio siguen enlazando a la app.
 
 **Consecuencias.** Sin migración. Límites conocidos: la reserva de un invitado vive en ese navegador (si borra los datos o cambia de aparato, la pierde; se avisa y se muestra el código); sin paquetes de viajes, recogida en la puerta ni pago en efectivo al abordar (siguen en la app); los Términos 2.1.1 hablan de la app y conviene que el abogado los amplíe a la web. Verificado con `pnpm check`, `pnpm build` y prettier; la prueba de navegador nueva (`purchase.pw.ts`) y el e2e de invitados web solo corren en el CI.
+
+## ADR-155 — Una búsqueda vacía sugiere el próximo día con salidas
+
+**Contexto.** La auditoría de la compra mostró que cuando no hay salidas en el día buscado, la web y la app solo decían «prueba con otra fecha»: la persona tenía que adivinar y probar día por día.
+
+**Decisión.** `GET /search/next-departure?from&to&date[&mode]` (público) devuelve `{ date }`: el primer día **después** del buscado, dentro de `NEXT_DEPARTURE_DAYS` (7) y del horizonte de búsqueda, con al menos una salida entre esas paradas, o `{ date: null }`. Valida igual que la búsqueda (paradas distintas, fecha válida) y nunca mira días pasados. Mira los días juntos con `departures()` (ya acotada por fechas) y solo se llama cuando la búsqueda salió vacía. La web (`/buscar`) y la app (resultados) muestran «La próxima salida es el …» con el botón «Ver ese día». De paso, la nota al pie de la búsqueda web ya no dice que solo se reserva en la app.
+
+**Consecuencias.** Sin migración. Pendiente: sugerir también el día anterior y paradas cercanas.
