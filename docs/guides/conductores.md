@@ -271,4 +271,4 @@ solo los días.
 
 ## Estado de las vías
 
-En la pantalla principal, «Estado de las vías» muestra lo que reportan otras personas en los caminos. Lo marcado **Sin verificar** todavía no lo confirma el equipo: tómalo como aviso. Toca «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió. Para reportar, elige qué pasa, escribe dónde es y, si quieres, la ruta afectada y tu ubicación. Máximo 5 reportes por día.
+En la pantalla principal, «Estado de las vías» muestra lo que reportan otras personas en los caminos. Lo marcado **Sin verificar** todavía no lo confirma el equipo: tómalo como aviso. Toca «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió. Para reportar, elige qué pasa, escribe dónde es y, si quieres, la ruta afectada y tu ubicación. Máximo 5 reportes por día. En un reporte tuyo puedes «Adjuntar una foto»: solo la ven tú y el equipo hasta que lo verifican, y se borra a los 30 días.
