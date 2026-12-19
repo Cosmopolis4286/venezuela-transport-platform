@@ -2567,3 +2567,15 @@ un navegador real.
 **Decisión.** Se añade `expo-image-picker` a la app del pasajero, con el plugin que declara solo el permiso de la **galería** (sin cámara ni micrófono) y un texto de uso. En «Estado de las vías», un reporte propio sin foto ofrece elegir una imagen de la galería (JPG o PNG, máximo 5 MB, comprobado en el teléfono; la API vuelve a validar por contenido) y enviarla; si falla la red, la selección se conserva para reintentar. La foto sigue privada hasta que el equipo verifica el reporte (ADR-137).
 
 **Consecuencias.** **Requiere un nuevo build de EAS** de la app del pasajero (módulo nativo y permiso nuevo). La app del conductor usa la cámara y la del pasajero la galería. Verificado con `pnpm check`; no se probó en un teléfono real.
+
+## ADR-141 — Viajes con una conexión (Prioridad 2, primera parte)
+
+**Estado:** aceptada.
+
+**Contexto.** Hoy la búsqueda solo encuentra salidas directas entre dos paradas. Muchos viajes del país exigen cambiar de vehículo (Caracas → Barquisimeto por Valencia) y la persona lo arma a mano. La propuesta pide un planificador con conexiones donde `Journey` sea un concepto aparte de `Trip`, `Booking` y `Ticket`.
+
+**Decisión.** Un endpoint público `GET /search/journeys` calcula, con las salidas ya publicadas, viajes con **un solo transbordo**: busca las paradas donde una ruta que sale de `from` y otra que llega a `to` se encuentran (hasta 5), y une salidas con al menos 45 minutos para cambiar y como máximo 8 horas de espera. La regla de unión es una función pura (`journeys.ts`) con pruebas. `Journey` **no se guarda**: es una sugerencia calculada; no existe en la base de datos ni cambia reservas, boletos ni liquidaciones. Cada tramo se reserva y se paga con el flujo normal.
+
+**Alternativas descartadas por ahora.** Dos o más transbordos (la explosión de combinaciones no se justifica con la red actual); proteger la conexión (que la segunda salida espere o se cambie sola si la primera se retrasa) y venderla en un solo pago: requieren un modelo de reserva compuesta y reglas de reembolso, y deben decidirse con las empresas. Transbordos entre paradas distintas pero cercanas (a pie o en taxi): hoy el transbordo es en la misma parada.
+
+**Consecuencias.** Sin migración. Falta mostrarlo en la web y las apps (siguiente paso) y avisar claramente que **cada tramo es una compra aparte y la conexión no está garantizada**. Verificado con `pnpm check`; el e2e nuevo solo corre en el CI.

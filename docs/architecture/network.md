@@ -74,6 +74,19 @@ base de datos; la zona solo decide:
 dentro del radio (25 km por defecto, máximo 200), de la más cercana a la más lejana, con
 `distanceKm`. La posición del pasajero no se guarda.
 
+## Viajes con una conexión (ADR-141)
+
+`GET /api/v1/search/journeys?from=&to=&date=[&mode=]` es **público** y devuelve hasta 10 viajes con
+**un transbordo**, los que llegan antes primero. Para cada parada donde una ruta activa que sale de
+`from` y otra que llega a `to` se encuentran (máximo 5 paradas), une una salida `from → transbordo`
+con la primera salida `transbordo → to` que sale entre **45 minutos** y **8 horas** después de
+llegar (puede ser del día siguiente). Solo entran salidas con puestos libres, con tarifa y sin aviso
+de «sin servicio». Cada viaje (`Journey`) trae las dos salidas completas, la espera, el total y si
+las dos son de la misma empresa.
+
+Un viaje es **solo una sugerencia**: cada tramo se reserva, se paga y tiene su boleto por separado
+(`Trip`, `Booking` y `Ticket` no cambian), y si se pierde el primero el segundo no se mueve.
+
 ## Búsqueda de salidas
 
 `GET /api/v1/search/departures?from=<stopId>&to=<stopId>&date=YYYY-MM-DD[&mode=bus]` es
@@ -120,6 +133,7 @@ primera reserva, a partir del mismo cálculo ([bookings.md](bookings.md)).
 | `PUT …/routes/:routeId/fares`                                        | `routes.manage`                          |
 | `POST …/routes/:routeId/schedules`, `PATCH`/`DELETE …/schedules/:id` | `routes.manage`                          |
 | `GET /search/departures?from=&to=&date=`                             | Público                                  |
+| `GET /search/journeys?from=&to=&date=`                               | Público (ADR-141)                        |
 | `GET /admin/official-fares`, `GET …/above`                           | Revisor o administrador de la plataforma |
 | `PUT /admin/official-fares`, `DELETE /admin/official-fares/:fareId`  | Administrador de la plataforma (ADR-060) |
 
