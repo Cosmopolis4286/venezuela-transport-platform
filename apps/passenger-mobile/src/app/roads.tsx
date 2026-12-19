@@ -22,6 +22,7 @@ import {
   type RoadReportCategory,
   type RoadReportConfirmationKind,
 } from '@vtp/shared-types';
+import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
@@ -42,6 +43,33 @@ export default function RoadsScreen() {
     auth: signedIn,
   });
   const [busy, setBusy] = useState<string | null>(null);
+
+  /** The reporter's photo of the problem (ADR-137): private until a moderator verifies it. */
+  const attachPhoto = async (report: RoadReport) => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      toast.show(t.roads.cameraDenied, 'error');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 0.6 });
+    const asset = result.canceled ? null : result.assets[0];
+    if (!asset) return;
+    setBusy(report.id);
+    try {
+      const form = new FormData();
+      // React Native's FormData uploads a local file from { uri, name, type }; the API checks the
+      // real type from the content.
+      const file = { uri: asset.uri, name: 'foto.jpg', type: asset.mimeType ?? 'image/jpeg' };
+      form.append('file', file as unknown as Blob);
+      await api.request(`/me/road-reports/${report.id}/evidence`, { method: 'PUT', form });
+      toast.show(t.roads.photoSent, 'success');
+      list.reload();
+    } catch (e) {
+      toast.show(userMessage(e), 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const confirm = async (report: RoadReport, kind: RoadReportConfirmationKind) => {
     setBusy(report.id);
@@ -79,6 +107,14 @@ export default function RoadsScreen() {
           <Body muted>{t.roads.votes(report.stillThere, report.cleared)}</Body>
           {signedIn ? (
             <>
+              {report.mine ? (
+                <Button
+                  variant="link"
+                  title={report.hasEvidence ? t.roads.changePhoto : t.roads.addPhoto}
+                  loading={busy === report.id}
+                  onPress={() => void attachPhoto(report)}
+                />
+              ) : null}
               <Button
                 variant={report.myConfirmation === 'still_there' ? 'primary' : 'secondary'}
                 title={t.roads.stillThere}

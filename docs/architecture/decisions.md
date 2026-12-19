@@ -2549,3 +2549,13 @@ un navegador real.
 **Decisión.** En «Estado de las vías» de la app de transportistas, cada reporte propio tiene «Adjuntar una foto» / «Cambiar la foto»: abre la cámara (calidad 0.6) y la envía como el resto de fotos de la app (`FormData` con `uri`). El tipo lo valida la API por contenido. Se avisa que el equipo la revisa antes de mostrarla. La app del pasajero queda para otro PR: necesita añadir `expo-image-picker` (módulo nativo, otro build de EAS).
 
 **Consecuencias.** Sin migración ni dependencias nuevas. Verificado con `pnpm check`; no se probó la cámara en un teléfono real.
+
+## ADR-139 — Adjuntar la foto del reporte desde la app del pasajero
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-137 (API) y ADR-138 (app del conductor) dejaron la foto de evidencia; falta la app del pasajero, que no tenía `expo-image-picker`.
+
+**Decisión.** Se añade `expo-image-picker` (versión del SDK, con `expo install`) a la app del pasajero, con el plugin que declara solo el permiso de la **cámara** (sin galería ni micrófono) y un texto que explica el uso. En «Estado de las vías», cada reporte propio tiene «Adjuntar una foto» / «Cambiar la foto», con los textos en es, en y pt-BR. La foto sigue privada hasta que el equipo verifica el reporte (ADR-137).
+
+**Consecuencias.** **Requiere un nuevo build de EAS** de la app del pasajero (módulo nativo y permiso nuevo); hasta entonces la versión instalada no tiene el botón. El lockfile también reordena entradas de resolución de ESLint al instalar (sin cambios de versión de esos paquetes). Verificado con `pnpm check`; no se probó la cámara en un teléfono real.

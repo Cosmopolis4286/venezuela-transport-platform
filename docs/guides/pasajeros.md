@@ -283,3 +283,4 @@ En la pantalla principal de la app, «Estado de las vías» muestra lo que repor
 
 - **Confirmar:** con la sesión iniciada, «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió.
 - **Reportar:** elige el tipo, escribe dónde es y, si quieres, deja que la app use tu ubicación. Pueden reportar quienes tienen una reserva pagada de los últimos 30 días (3 reportes por día). Los reportes de tarifa, recorrido o seguridad solo se hacen públicos cuando el equipo los verifica.
+- **Foto:** en un reporte tuyo puedes «Adjuntar una foto» con la cámara. Solo la ven tú y el equipo hasta que lo verifican, y se borra a los 30 días.

@@ -33,6 +33,14 @@
         }
       ],
       "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "La cámara se usa solo cuando tú tomas la foto de un problema del camino que vas a reportar.",
+          "photosPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "expo-notifications",
       [
         "expo-location",
