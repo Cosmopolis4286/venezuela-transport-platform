@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Editar el mínimo de «sale cuando se llena»** (ADR-132): cada horario del portal tiene un campo para cambiar o quitar el mínimo de pasajeros.
 - **Foto como evidencia de un reporte de vía** (ADR-137): la API acepta una foto del reportante, privada hasta que un moderador verifica el reporte (el panel de moderación la muestra); se borra al rechazar y a los 30 días. Las apps aún no la ofrecen.
 - **Ruta afectada al reportar una vía desde la app del pasajero** (ADR-136): opcional, para que los pasajeros de esa ruta reciban el aviso al verificarse.
 - **Estado de las vías en la app del conductor** (ADR-135): ver reportes, «Sigue así» / «Ya pasó» y reportar con la ruta afectada y GPS opcional, para que los pasajeros de esa ruta reciban el aviso al verificarse.

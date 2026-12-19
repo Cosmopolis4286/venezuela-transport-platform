@@ -2488,9 +2488,9 @@ un navegador real.
 
 **Contexto.** En las rutas rurales y suburbanas los carritos salen al llenarse, no a una hora fija (auditoría del Delta). Hoy el pasajero compra un puesto sin saber si el carro saldrá y la empresa no tiene cómo decirle que ya se llenó.
 
-**Decisión.** Un horario puede llevar `min_passengers` (2 hasta los puestos, no con frecuencia). La hora del horario es la más temprana; la salida solo sale con ese mínimo de pasajeros con pago confirmado. La búsqueda devuelve `fillToDepart` (`minPassengers`, `booked`, `missing`) y la web y la app muestran «faltan N de M». Un barrido cada 5 minutos (`TripRemindersService.sweepFilled`) marca `trips.filled_notified_at` con un solo UPDATE … RETURNING y envía a cada pasajero confirmado la notificación `trip_filled`, una sola vez aunque haya varias instancias de la API. El portal de la empresa fija el mínimo al crear el horario.
+**Decisión.** Un horario puede llevar `min_passengers` (2 hasta los puestos, no con frecuencia). La hora del horario es la más temprana; la salida solo sale con ese mínimo de pasajeros con pago confirmado. La búsqueda devuelve `fillToDepart` (`minPassengers`, `booked`, `missing`) y la web y la app muestran «faltan N de M». Un barrido cada 5 minutos (`TripRemindersService.sweepFilled`) marca `trips.filled_notified_at` con un solo UPDATE … RETURNING y envía a cada pasajero confirmado la notificación `trip_filled`, una sola vez aunque haya varias instancias de la API. El portal de la empresa fija el mínimo al crear el horario y lo puede cambiar o quitar después.
 
-**Consecuencias.** No cancela ni mueve salidas que no se llenan: la empresa decide con su despacho (cancelar con motivo, ADR-055). La cuenta para mostrar usa puestos retenidos y pagados; la del aviso, solo pagados. Falta editar el mínimo desde el portal (solo al crear) y que el chofer vea cuántos faltan.
+**Consecuencias.** No cancela ni mueve salidas que no se llenan: la empresa decide con su despacho (cancelar con motivo, ADR-055). La cuenta para mostrar usa puestos retenidos y pagados; la del aviso, solo pagados. El mínimo se cambia desde el horario en el portal; falta que el chofer vea cuántos faltan.
 
 ## ADR-133 — Elegibilidad y visibilidad de reportes viales
 
