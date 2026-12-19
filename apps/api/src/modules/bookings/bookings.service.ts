@@ -19,6 +19,7 @@ import {
   TRIP_PACK_LIMITS,
   TRIP_PACK_RETURN_MINUTES,
   type TripManifest,
+  type TripDelay,
   type TripSummary,
   type Pickup,
   type MovePassengersRequest,
@@ -1501,6 +1502,7 @@ export class BookingsService {
             trip.trip.status === 'cancelled'
               ? { reason: trip.trip.cancellationReason ?? '' }
               : null,
+          delay: delayOf(trip.trip),
         },
         operator: trip.operator,
         route: trip.route,
@@ -1619,5 +1621,17 @@ export function summary(
       trip.status === 'cancelled' && trip.cancelledAt
         ? { reason: trip.cancellationReason ?? '', at: trip.cancelledAt.toISOString() }
         : null,
+    delay: delayOf(trip),
   };
+}
+
+/** The announced delay of a trip (ADR-142), or null when it is on time. */
+export function delayOf(trip: {
+  delayMinutes: number | null;
+  delayReason: string | null;
+  delayedAt: Date | null;
+}): TripDelay | null {
+  return trip.delayMinutes && trip.delayedAt
+    ? { minutes: trip.delayMinutes, reason: trip.delayReason, at: trip.delayedAt.toISOString() }
+    : null;
 }

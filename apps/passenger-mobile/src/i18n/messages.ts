@@ -279,6 +279,8 @@ const es = {
     cancelledRefunded: (amount: string) => `Cancelaste esta reserva y te devolvimos ${amount}.`,
     cancelledNoRefund: 'Cancelaste esta reserva. No correspondía reembolso.',
     operatorCancelled: (reason: string) => `La empresa canceló esta salida: ${reason}`,
+    delayed: (minutes: number, reason: string | null) =>
+      `La salida sale ${minutes} min más tarde${reason ? ` (${reason})` : ''}.`,
     operatorRefund: (amount: string) => `Te devolveremos ${amount} completo.`,
     operatorRefunded: (amount: string) => `Te devolvimos ${amount}.`,
     tickets: 'Boletos',
@@ -928,6 +930,8 @@ const en: Messages = {
     cancelledRefunded: (amount) => `You cancelled this booking and we refunded ${amount}.`,
     cancelledNoRefund: 'You cancelled this booking. No refund was due.',
     operatorCancelled: (reason) => `The company cancelled this departure: ${reason}`,
+    delayed: (minutes, reason) =>
+      `The departure leaves ${minutes} min late${reason ? ` (${reason})` : ''}.`,
     operatorRefund: (amount) => `We will refund ${amount} in full.`,
     operatorRefunded: (amount) => `We refunded ${amount}.`,
     tickets: 'Tickets',
@@ -1561,6 +1565,8 @@ const ptBR: Messages = {
     cancelledRefunded: (amount) => `Você cancelou esta reserva e devolvemos ${amount}.`,
     cancelledNoRefund: 'Você cancelou esta reserva. Não havia reembolso.',
     operatorCancelled: (reason) => `A empresa cancelou esta saída: ${reason}`,
+    delayed: (minutes, reason) =>
+      `A saída sai ${minutes} min mais tarde${reason ? ` (${reason})` : ''}.`,
     operatorRefund: (amount) => `Vamos devolver ${amount} integralmente.`,
     operatorRefunded: (amount) => `Devolvemos ${amount}.`,
     tickets: 'Passagens',

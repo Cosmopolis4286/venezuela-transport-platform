@@ -35,6 +35,7 @@ export const NOTIFICATION_KINDS = [
   'refund_sent',
   'trip_reminder',
   'trip_filled',
+  'trip_delayed',
   'trip_assigned',
   'taxi_accepted',
   'taxi_requested',

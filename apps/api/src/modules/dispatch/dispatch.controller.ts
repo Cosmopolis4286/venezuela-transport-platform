@@ -21,6 +21,7 @@ import type {
   DriverTrip,
   MovePassengersResult,
   RouteLive,
+  SetDepartureDelayResult,
   SetServiceNoticeResult,
 } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
@@ -39,6 +40,7 @@ import {
   DriverSharingDto,
   MovePassengersDto,
   PublishDepartureDto,
+  SetDepartureDelayDto,
   SetServiceNoticeDto,
   MarkTripDto,
 } from './dispatch.dto.js';
@@ -73,6 +75,19 @@ export class DispatchController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<DispatchDeparture> {
     return this.dispatch.assign(access, body, auth, meta);
+  }
+
+  /** "Sale con retraso" (ADR-142): a departure leaves late, or on time again. */
+  @Post('delay')
+  @RequireOrganizationAccess('operations.dispatch')
+  @HttpCode(HttpStatus.OK)
+  delay(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Body() body: SetDepartureDelayDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<SetDepartureDelayResult> {
+    return this.dispatch.setDelay(access, body, auth, meta);
   }
 
   /** "Sin servicio" (ADR-058): a route is not running (or runs again). */

@@ -2578,4 +2578,13 @@ un navegador real.
 
 **Alternativas descartadas por ahora.** Dos o más transbordos (la explosión de combinaciones no se justifica con la red actual); proteger la conexión (que la segunda salida espere o se cambie sola si la primera se retrasa) y venderla en un solo pago: requieren un modelo de reserva compuesta y reglas de reembolso, y deben decidirse con las empresas. Transbordos entre paradas distintas pero cercanas (a pie o en taxi): hoy el transbordo es en la misma parada.
 
+**Consecuencias.** Sin migración. Falta mostrarlo en la web y las apps (siguiente paso) y avisar claramente que **cada tramo es una compra aparte y la conexión no está garantizada**. Verificado con `pnpm check`; el e2e nuevo solo corre en el CI.
+
+## ADR-142 — Avisos de retraso de una salida
+
+**Contexto.** Cuando una unidad sale tarde (falta de combustible, espera de pasajeros), quien tiene boleto solo se entera al llegar a la parada. Cancelar (ADR-096) o suspender la línea (ADR-058) son demasiado para un retraso.
+
+**Decisión.** Despacho (`operations.dispatch`) llama `POST /organizations/:id/dispatch/delay` con `tripId`, `minutes` (0, o 5 a 240) y un motivo opcional de hasta 200 caracteres. Se guarda en `trips.delay_minutes/delay_reason/delayed_at` (migración `0100_trip_delay`), solo mientras la salida no haya salido ni esté cancelada. Cada cuenta con reserva confirmada recibe la notificación `trip_delayed` (es/en/pt-BR) y la reserva trae `trip.delay`; el tablero de despacho trae `delay`. La hora de salida original no cambia: cobros, recordatorios y ventana de reseñas siguen usándola. Queda en auditoría (`trip.delayed`, `trip.delay_cleared`).
+
+**Consecuencias.** Pendiente: botón en el portal de despacho y en la app del conductor (hoy solo API y banner en la reserva del pasajero). Pruebas e2e en `cancellations.e2e-spec.ts`.
 **Consecuencias.** Sin migración. Se muestra en la búsqueda de la web y en los resultados de la app del pasajero, bajo las salidas directas, con el aviso fijo de que **cada tramo es una compra aparte y la conexión no está garantizada**; no hay botón de compra única: la app abre la reserva normal de cada tramo y la web invita a reservar en la app. Si falla la consulta de conexiones, la sección solo se oculta. Verificado con `pnpm check`; el e2e nuevo solo corre en el CI.
