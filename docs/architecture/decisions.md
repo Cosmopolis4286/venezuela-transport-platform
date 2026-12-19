@@ -2630,3 +2630,15 @@ un navegador real.
 **Alternativas descartadas por ahora.** Deducir averías del GPS o de los reportes de vía (ruido y falsas alarmas); un flujo de mantenimiento programado dentro de la empresa y el costo por viaje y la rentabilidad por salida (necesitan los gastos del conductor, hoy privados, y una decisión sobre qué ve la empresa); inventario o existencias de combustible de estaciones (la propuesta lo descarta sin fuentes oficiales).
 
 **Consecuencias.** Una migración (`0101_vehicle_availability`): enum, tres columnas en `vehicles` y la tabla de historial; los vehículos existentes quedan como `available`. Sin pantalla del conductor todavía: lo marca el despachador en el portal. Falta (próximas partes): aviso al dueño cuando una unidad queda parada, ver la lista de unidades paradas en el resumen y el costo de operación por viaje. Verificado con `pnpm check`; el e2e nuevo y la migración solo corren en el CI.
+
+## ADR-147 — Aviso y lista de unidades paradas (Prioridad 3, segunda parte)
+
+**Estado:** aceptada.
+
+**Contexto.** ADR-146 permite marcar una unidad averiada o en mantenimiento, pero solo lo ve quien abre «Vehículos»: el dueño que no está en el patio no se entera, y el resumen de la empresa no lo muestra.
+
+**Decisión.** Cuando una unidad pasa de disponible a averiada o en mantenimiento, los **dueños y administradores** de la empresa (y el conductor independiente dueño de la unidad, ADR-039) reciben un aviso `vehicle_unavailable` (es, en y pt-BR) con la placa y el motivo, salvo quien hizo el cambio. Se envía después del cambio y fuera de su transacción (ADR-026); pasar de averiada a mantenimiento no avisa otra vez. El portal de la empresa muestra, para quien despacha, una tarjeta **«Unidades paradas»** con la lista y el motivo cuando hay alguna.
+
+**Alternativas descartadas.** Avisar también a los demás despachadores (ya lo saben, lo hacen ellos); aviso a los pasajeros de las salidas afectadas (la unidad se reasigna y el pasajero no cambia de salida; el aviso de retraso ADR-142 cubre el caso en que la salida sí se mueve).
+
+**Consecuencias.** Sin migración. Falta el costo por viaje y la rentabilidad por salida, que dependen de decidir qué ve la empresa de los gastos del conductor (hoy privados, ADR-076). El aviso no se probó en un teléfono; el e2e comprueba que se registra para el dueño y no para quien lo cambió.

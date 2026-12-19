@@ -6,11 +6,13 @@ import {
   ROUTE_STATUS_LABELS,
   roleHasPermission,
   TRANSPORT_MODE_LABELS,
+  VEHICLE_AVAILABILITY_LABELS,
   MANUAL_RATE_CURRENCIES,
   runsRoutes,
   type AccessCode,
   type DriverPhotoForReview,
   type ExchangeRate,
+  type FleetVehicle,
   type OrganizationInvitation,
   type OrganizationMember,
   type OrganizationType,
@@ -130,6 +132,12 @@ async function Organization({
           ) : null}
         </PortalStats>
       )}
+
+      {runsRoutes(organization.type) && permissions.includes('operations.dispatch') ? (
+        <Suspense fallback={null}>
+          <StoppedVehicles organizationId={organization.id} />
+        </Suspense>
+      ) : null}
 
       {runsRoutes(organization.type) ? (
         <Routes
@@ -368,6 +376,35 @@ async function ExchangeRates({
             </div>
           ) : null}
         </ActionForm>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Units that do not run today (broken down or in maintenance), so nobody assigns them (ADR-147). */
+async function StoppedVehicles({ organizationId }: { organizationId: string }) {
+  const vehicles = await apiFetch<FleetVehicle[]>(`/organizations/${organizationId}/vehicles`);
+  const stopped = vehicles.filter((v) => v.active && v.availability !== 'available');
+  if (stopped.length === 0) return null;
+  return (
+    <Card className="border-destructive/40">
+      <CardContent className="flex flex-col gap-3 p-6">
+        <CardTitle>Unidades paradas ({stopped.length})</CardTitle>
+        <ul className="flex flex-col gap-1 text-sm">
+          {stopped.map((vehicle) => (
+            <li key={vehicle.id}>
+              <span className="font-medium">{vehicle.plate}</span> ·{' '}
+              {VEHICLE_AVAILABILITY_LABELS[vehicle.availability]}
+              {vehicle.availabilityNote ? `: ${vehicle.availabilityNote}` : ''}
+            </li>
+          ))}
+        </ul>
+        <Link
+          href={`/portal/organizations/${organizationId}/vehicles`}
+          className="text-sm text-primary hover:underline"
+        >
+          Cambiar el estado en «Vehículos»
+        </Link>
       </CardContent>
     </Card>
   );

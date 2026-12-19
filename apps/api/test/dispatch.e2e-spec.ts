@@ -395,6 +395,17 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(await reason(assign(afternoon, bus.id, driver.user.id).expect(409))).toBe(
         'VEHICLE_UNAVAILABLE',
       );
+      // The owner hears about it; the dispatcher who made the change does not.
+      await app.get(NotificationsService).settled();
+      const kindsOf = async (userId: string) =>
+        (
+          await db
+            .select({ kind: notifications.kind })
+            .from(notifications)
+            .where(eq(notifications.userId, userId))
+        ).map((n) => n.kind);
+      expect(await kindsOf(owner.user.id)).toContain('vehicle_unavailable');
+      expect(await kindsOf(dispatcher.user.id)).not.toContain('vehicle_unavailable');
       const stateBoard = (
         await http()
           .get(`${org}/dispatch`)

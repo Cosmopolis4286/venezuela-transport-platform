@@ -15,10 +15,12 @@ import {
   type VehicleDocumentKind,
   type VehicleInput,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { memberships } from '../organizations/organizations.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -47,6 +49,7 @@ export class VehiclesService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly layouts: FleetService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(organizationId: string): Promise<FleetVehicle[]> {
@@ -230,7 +233,45 @@ export class VehiclesService {
       from: current.availability,
       to: input.availability,
     });
+    if (input.availability !== 'available' && current.availability === 'available') {
+      await this.warnOwners(row, input.availability === 'breakdown', note ?? '', actor.user.id);
+    }
     return this.get(access.organization.id, row.id);
+  }
+
+  /**
+   * A vehicle stopped running: the company's owners and administrators (and the independent
+   * driver it belongs to) hear about it, except whoever made the change (ADR-147). Sent after the
+   * change, never inside its transaction.
+   */
+  private async warnOwners(
+    vehicle: VehicleRow,
+    breakdown: boolean,
+    note: string,
+    actorUserId: string,
+  ): Promise<void> {
+    const people = await this.database.db
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.organizationId, vehicle.organizationId),
+          inArray(memberships.role, ['owner', 'admin']),
+          ne(memberships.userId, actorUserId),
+        ),
+      );
+    const userIds = new Set(people.map((p) => p.userId));
+    if (vehicle.ownerUserId && vehicle.ownerUserId !== actorUserId)
+      userIds.add(vehicle.ownerUserId);
+    if (!userIds.size) return;
+    this.notifications.send({
+      kind: 'vehicle_unavailable',
+      userIds: [...userIds],
+      app: 'transport',
+      email: false,
+      reference: { key: 'organizationId', id: vehicle.organizationId },
+      text: (m) => m.vehicleUnavailable(vehicle.plate, breakdown, note),
+    });
   }
 
   /** Changes of state of one vehicle, newest first, with the days spent in each. */

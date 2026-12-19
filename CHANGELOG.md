@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Aviso y lista de unidades paradas** (ADR-147): al marcar una unidad como averiada o en mantenimiento, el dueño y los administradores reciben un aviso, y el portal de la empresa muestra la tarjeta «Unidades paradas».
 - **Estado operativo de los vehículos** (ADR-146): el despachador marca una unidad como disponible, averiada o en mantenimiento (con el motivo) desde «Vehículos»; las que no están disponibles no se pueden asignar a una salida y quedan en el historial con los días fuera de servicio.
 - **Gráficas en los reportes del portal**: ventas y ocupación por día, semana o mes según el periodo (antes solo hasta 14 días), barras por ruta (vendido y ocupación) y atajos de periodo (7, 30, 90 días, este mes). Sin librerías nuevas.
 - **Cambio entre paradas cercanas en los viajes con conexión** (ADR-144): si la primera salida llega a una parada y la segunda sale de otra a 500 m o menos, el viaje se ofrece con «Camina unos N m hasta…» y un margen mayor para cambiar. `Journey` suma `transferTo` y `walkMeters`; textos en es, en y pt-BR. Las paradas necesitan ubicación.

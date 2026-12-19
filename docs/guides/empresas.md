@@ -127,7 +127,8 @@ En **Vehículos**, el dueño, el administrador, el despachador y el supervisor c
 cada unidad: _Disponible_, _Averiado_ o _En mantenimiento_. Si no está disponible hay que escribir
 qué pasó. Mientras tanto no se puede asignar a una salida (aparece en gris en el despacho). Las
 salidas que ya la tenían no cambian solas: reasigna otra unidad. Cuando vuelva, márcala
-_Disponible_. Cada cambio queda guardado con su motivo, quién lo hizo y los días que estuvo parada.
+_Disponible_. Cada cambio queda guardado con su motivo, quién lo hizo y los días que estuvo parada. El dueño y los administradores reciben un aviso en la app cuando una unidad
+queda parada, y en la página de la empresa aparece la tarjeta «Unidades paradas».
 
 ## 5. Taxis (líneas de taxis)
 
