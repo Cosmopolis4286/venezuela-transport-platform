@@ -24,7 +24,7 @@ import { useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
-import { tripDay, tripLoad } from '@/lib/driver-trip';
+import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { tripWithPending } from '@/lib/outbox';
 import { enqueue, useOutbox } from '@/lib/outbox-store';
@@ -167,6 +167,7 @@ export default function TripScreen() {
               extraDays={daysBetween(trip.departsAt, trip.arrivesAt)}
             />
             <Body muted>{tripLoad(trip)}</Body>
+            {tripFill(trip) ? <Banner tone="info">{tripFill(trip)}</Banner> : null}
           </Card>
 
           <Card>

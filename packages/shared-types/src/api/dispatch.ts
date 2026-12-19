@@ -1,6 +1,12 @@
 import type { BookingStatus, Pickup, TripDelay, TripSummary } from './bookings.js';
 import type { FleetVehicle, VehicleDocumentStatus } from './fleet.js';
-import type { ServiceClass, ServiceNotice, StopSummary, TransportMode } from './network.js';
+import type {
+  Departure,
+  ServiceClass,
+  ServiceNotice,
+  StopSummary,
+  TransportMode,
+} from './network.js';
 import type { Organization } from './organizations.js';
 import type { DriverLive } from './live-map.js';
 
@@ -152,6 +158,8 @@ export interface DriverTrip extends Omit<TripSummary, 'vehicle' | 'driver'> {
   vehicle: TripVehicle | null;
   /** The route's live map and whether this trip is sharing its position now (ADR-062). */
   live: DriverLive;
+  /** "Sale cuando se llena" (ADR-132): paid passengers vs the minimum; null for fixed times. */
+  fillToDepart: Departure['fillToDepart'];
 }
 
 /** `GET /me/driving/:tripId/passengers` — who boards and alights where, for the driver. */
