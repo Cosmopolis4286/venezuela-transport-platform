@@ -26,10 +26,11 @@ import {
 } from '@vtp/shared-types';
 import * as Location from 'expo-location';
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { useT } from '@/i18n/use-t';
 import { useBookingDraft } from '@/lib/booking-draft';
+import { detailsForSeats } from '@/lib/booking-seats';
 import { travelersToOffer } from '@/lib/saved-travelers';
 import { clearSavedTravelers, saveTravelers, useSavedTravelers } from '@/lib/saved-travelers-store';
 
@@ -37,22 +38,30 @@ import { clearSavedTravelers, saveTravelers, useSavedTravelers } from '@/lib/sav
 export default function PassengersScreen() {
   const user = useCurrentUser();
   const { api } = useAuth();
-  const { trip, seats, clear } = useBookingDraft();
+  const { trip, seats, details, saveDetails, clear } = useBookingDraft();
   const { t, locale } = useT();
   const documentLabels: Record<IdentityDocumentType, string> = {
     V: 'V',
     E: 'E',
     P: t.passengers.passport,
   };
+  // What was typed before survives losing a seat and choosing another (the draft keeps it).
   const [passengers, setPassengers] = useState<PassengerInput[]>(() =>
-    seats.map((seatNumber, index) => ({
-      seatNumber,
-      firstName: index === 0 ? (user.firstName ?? '') : '',
-      lastName: index === 0 ? (user.lastName ?? '') : '',
-      documentType: 'V',
-      documentNumber: '',
-    })),
+    detailsForSeats<PassengerInput>(
+      seats,
+      details,
+      (index) => ({
+        seatNumber: '',
+        firstName: index === 0 ? (user.firstName ?? '') : '',
+        lastName: index === 0 ? (user.lastName ?? '') : '',
+        documentType: 'V',
+        documentNumber: '',
+      }),
+      (person, seatNumber) => ({ ...person, seatNumber }),
+    ),
   );
+  useEffect(() => saveDetails(passengers), [passengers, saveDetails]);
+  const [tooManyHolds, setTooManyHolds] = useState(false);
   const saved = useSavedTravelers();
   const [contactPhone, setContactPhone] = useState(user.phone ?? '');
   const [busy, setBusy] = useState(false);
@@ -146,7 +155,14 @@ export default function PassengersScreen() {
       router.push({ pathname: '/booking/[id]', params: { id: booking.id } });
     } catch (e) {
       setBusy(false);
-      if (e instanceof ApiError && e.code === 'CONFLICT' && !e.reason) {
+      setTooManyHolds(false);
+      if (e instanceof ApiError && e.reason === 'SEAT_TAKEN') {
+        // Someone was faster: back to the map, which reloads and keeps the seats still free.
+        router.back();
+      } else if (e instanceof ApiError && e.reason === 'TOO_MANY_HOLDS') {
+        setTooManyHolds(true);
+        setError(t.passengers.tooManyHolds);
+      } else if (e instanceof ApiError && e.code === 'CONFLICT' && !e.reason) {
         setError(t.passengers.notBookable);
       } else if (e instanceof ApiError && e.code === 'VALIDATION_FAILED') {
         setError(t.passengers.checkNames);
@@ -283,6 +299,13 @@ export default function PassengersScreen() {
         />
       )}
       {error ? <Banner tone="error">{error}</Banner> : null}
+      {tooManyHolds ? (
+        <Button
+          title={t.passengers.viewPending}
+          variant="secondary"
+          onPress={() => router.push('/bookings')}
+        />
+      ) : null}
       <Button
         title={pack ? t.passengers.bookWithPack : t.passengers.hold}
         loading={busy}

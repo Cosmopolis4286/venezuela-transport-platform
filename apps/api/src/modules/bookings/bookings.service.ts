@@ -203,16 +203,25 @@ export class BookingsService {
     const packId = input.tripPackId ?? null;
     if (packId) await this.assertPackFits(auth.user.id, packId, context, options.week ?? false);
 
-    const [{ active }] = (await this.database.db
-      .select({ active: count() })
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.userId, auth.user.id),
-          eq(bookings.status, 'held'),
-          gt(bookings.expiresAt, sql`now()`),
+    // Three independent queries, asked together instead of one after the other.
+    const [[{ active }], holdMinutes, serviceFeeRate] = (await Promise.all([
+      this.database.db
+        .select({ active: count() })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.userId, auth.user.id),
+            eq(bookings.status, 'held'),
+            gt(bookings.expiresAt, sql`now()`),
+          ),
         ),
-      )) as [{ active: number }];
+      holdMinutesFor(this.database.db, input.fromStopId, this.config.get('BOOKING_HOLD_MINUTES')),
+      // The platform's service fee goes on top of the fares (ADR-029), frozen with the hold. A trip
+      // pack already paid the platform: no fee on top (ADR-035).
+      packId
+        ? Promise.resolve('0.00')
+        : commissionFor(this.database.db, context.operator.id, input.fromStopId),
+    ])) as [[{ active: number }], number, string];
     // Paying with a pack confirms at once: no hold is left waiting.
     if (!packId && active >= MAX_ACTIVE_HOLDS_PER_USER) {
       throw conflict(
@@ -221,11 +230,6 @@ export class BookingsService {
       );
     }
 
-    const holdMinutes = await holdMinutesFor(
-      this.database.db,
-      input.fromStopId,
-      this.config.get('BOOKING_HOLD_MINUTES'),
-    );
     // At the door (ADR-054): the route's surcharge per passenger, part of the fare it earns.
     const pickup = input.pickup ?? null;
     const surcharge = pickup ? context.route.doorPickupSurcharge : null;
@@ -235,11 +239,6 @@ export class BookingsService {
     if (pickup && packId) throw invalid('A door pickup is paid with money, not with a trip pack');
     const unitFare = surcharge ? fromCents(cents(fare.amount) + cents(surcharge)) : fare.amount;
     const fares = fromCents(cents(unitFare) * passengerCount);
-    // The platform's service fee goes on top of the fares (ADR-029), frozen with the hold. A trip
-    // pack already paid the platform: no fee on top (ADR-035).
-    const serviceFeeRate = packId
-      ? '0.00'
-      : await commissionFor(this.database.db, context.operator.id, input.fromStopId);
     const priced = withServiceFee(fares, serviceFeeRate);
     let booking: BookingRow | undefined;
     for (let attempt = 0; !booking && attempt < 5; attempt++) {
