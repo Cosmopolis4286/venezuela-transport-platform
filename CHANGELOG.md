@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Usuarios: CRUD completo** (ADR-151): los administradores crean usuarios (correo o teléfono, contraseña opcional), editan nombre y contactos (un contacto nuevo queda sin verificar y cierra sus sesiones), cierran todas sus sesiones y borran la cuenta (mismas reglas y anonimización que al borrarla su dueño). La lista pasa a tener filtros (texto, rol, estado) y páginas. API: `GET /admin/accounts/list`, `POST /admin/accounts`, `PATCH|DELETE /admin/accounts/:id`, `POST /admin/accounts/:id/close-sessions`; razones `ACCOUNT_NOT_EDITABLE` y `ACCOUNT_CONTACT_REQUIRED`.
 - **Aviso y lista de unidades paradas** (ADR-150): al marcar una unidad como averiada o en mantenimiento, el dueño y los administradores reciben un aviso, y el portal de la empresa muestra la tarjeta «Unidades paradas».
 - **Viajes con dos cambios** (ADR-149): si hay pocos viajes con un cambio, el buscador ofrece también viajes de tres tramos (misma parada para cambiar, 45 min mínimos). `Journey.legs` es una lista y `Journey.changes` detalla cada cambio; las pantallas web y de la app suman las tarifas de todos los tramos.
 - **Gráficas en las métricas del admin** (ADR-148): comisión por día/semana/mes, empresas que más vendieron, usuarios nuevos y taxis pedidos por periodo, con atajos de fechas (`PlatformMetrics.salesByDay`, `salesByOrganization`, `activityByDay`).
