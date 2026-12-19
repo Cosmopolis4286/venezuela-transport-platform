@@ -74,7 +74,7 @@ base de datos; la zona solo decide:
 dentro del radio (25 km por defecto, máximo 200), de la más cercana a la más lejana, con
 `distanceKm`. La posición del pasajero no se guarda.
 
-## Viajes con una conexión (ADR-140)
+## Viajes con una conexión (ADR-141)
 
 `GET /api/v1/search/journeys?from=&to=&date=[&mode=]` es **público** y devuelve hasta 10 viajes con
 **un transbordo**, los que llegan antes primero. Para cada parada donde una ruta activa que sale de
@@ -133,7 +133,7 @@ primera reserva, a partir del mismo cálculo ([bookings.md](bookings.md)).
 | `PUT …/routes/:routeId/fares`                                        | `routes.manage`                          |
 | `POST …/routes/:routeId/schedules`, `PATCH`/`DELETE …/schedules/:id` | `routes.manage`                          |
 | `GET /search/departures?from=&to=&date=`                             | Público                                  |
-| `GET /search/journeys?from=&to=&date=`                               | Público (ADR-140)                        |
+| `GET /search/journeys?from=&to=&date=`                               | Público (ADR-141)                        |
 | `GET /admin/official-fares`, `GET …/above`                           | Revisor o administrador de la plataforma |
 | `PUT /admin/official-fares`, `DELETE /admin/official-fares/:fareId`  | Administrador de la plataforma (ADR-060) |
 

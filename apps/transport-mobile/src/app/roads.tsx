@@ -6,13 +6,15 @@ import {
   Card,
   Field,
   Hero,
+  prepareEvidencePhoto,
   Screen,
   Segmented,
+  sendWithRetries,
   Subheading,
   useApi,
   useAuth,
-  useToast,
   userMessage,
+  useToast,
 } from '@vtp/mobile-core';
 import {
   ROAD_REPORT_CATEGORIES,
@@ -40,33 +42,6 @@ export default function RoadsScreen() {
   const toast = useToast();
   const list = useApi<RoadReport[]>('/me/road-reports');
   const [busy, setBusy] = useState<string | null>(null);
-
-  /** The reporter's photo of the problem (ADR-137): private until a moderator verifies it. */
-  const attachPhoto = async (report: RoadReport) => {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      toast.show('Sin permiso para usar la cámara. Actívalo en los ajustes del teléfono.', 'error');
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 0.6 });
-    const asset = result.canceled ? null : result.assets[0];
-    if (!asset) return;
-    setBusy(report.id);
-    try {
-      const form = new FormData();
-      // React Native's FormData uploads a local file from { uri, name, type }; the API checks the
-      // real type from the content.
-      const file = { uri: asset.uri, name: 'foto.jpg', type: asset.mimeType ?? 'image/jpeg' };
-      form.append('file', file as unknown as Blob);
-      await api.request(`/me/road-reports/${report.id}/evidence`, { method: 'PUT', form });
-      toast.show('Foto enviada. El equipo la revisa antes de mostrarla.', 'success');
-      list.reload();
-    } catch (e) {
-      toast.show(userMessage(e), 'error');
-    } finally {
-      setBusy(null);
-    }
-  };
 
   const confirm = async (report: RoadReport, kind: RoadReportConfirmationKind) => {
     setBusy(report.id);
@@ -104,14 +79,7 @@ export default function RoadsScreen() {
           <Body muted>
             {report.stillThere} dicen que sigue así · {report.cleared} dicen que ya pasó
           </Body>
-          {report.mine ? (
-            <Button
-              variant="link"
-              title={report.hasEvidence ? 'Cambiar la foto' : 'Adjuntar una foto'}
-              loading={busy === report.id}
-              onPress={() => void attachPhoto(report)}
-            />
-          ) : null}
+          {report.mine ? <EvidenceUpload reportId={report.id} onUploaded={list.reload} /> : null}
           <Button
             variant={report.myConfirmation === 'still_there' ? 'primary' : 'secondary'}
             title="Sigue así"
@@ -234,6 +202,85 @@ function ReportForm({ onSent }: { onSent: () => void }) {
         disabled={place.trim().length < 3}
         onPress={() => void send()}
       />
+    </Card>
+  );
+}
+
+/** Adjunta evidencia privada; mantiene la foto seleccionada para reintentar si falla la red. */
+function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded: () => void }) {
+  const { api } = useAuth();
+  const toast = useToast();
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const choose = async () => {
+    setError(null);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: 'images',
+      quality: 1,
+      allowsEditing: false,
+    });
+    if (result.canceled) return;
+    const selected = result.assets[0];
+    if (!selected) return;
+    // Any photo of the phone is shrunk to a light JPEG before it is sent (weak signal).
+    setBusy(true);
+    try {
+      const fitted = await prepareEvidencePhoto(selected.uri);
+      if (!fitted) {
+        setError('No pudimos reducir la foto lo suficiente. Elige otra.');
+        return;
+      }
+      setPhoto(fitted.uri);
+    } catch {
+      setError('No pudimos leer esa foto. Elige otra.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const upload = async () => {
+    if (!photo) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await sendWithRetries(
+        () => {
+          const form = new FormData();
+          form.append('file', {
+            uri: photo,
+            name: 'evidencia.jpg',
+            type: 'image/jpeg',
+          } as unknown as Blob);
+          return api.request(`/me/road-reports/${reportId}/evidence`, { method: 'PUT', form });
+        },
+        { onRetry: (attempt) => toast.show(`Sin señal, reintentando (${attempt})…`, 'info') },
+      );
+      setPhoto(null);
+      toast.show('Foto adjuntada. El equipo la revisará.', 'success');
+      onUploaded();
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <Subheading>Foto del problema</Subheading>
+      <Body muted>
+        La foto se reduce sola para enviarse con poca señal · privada hasta la verificación.
+      </Body>
+      <Button
+        variant="secondary"
+        title={photo ? 'Cambiar foto' : 'Elegir foto'}
+        onPress={() => void choose()}
+        disabled={busy}
+      />
+      {photo ? <Button title="Enviar foto" loading={busy} onPress={() => void upload()} /> : null}
+      {error ? <Banner tone="error">{error}</Banner> : null}
     </Card>
   );
 }

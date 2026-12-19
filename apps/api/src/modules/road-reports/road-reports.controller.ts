@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -35,7 +36,12 @@ import {
 
 /** Sent to be shown, never cached by the phone or a proxy. */
 function sendEvidence(res: Response, file: EvidenceFile): StreamableFile {
-  res.set({ 'Content-Type': file.contentType, 'Cache-Control': 'private, no-store' });
+  res.set({
+    'Content-Type': file.contentType,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Disposition': 'inline',
+  });
   return new StreamableFile(file.stream);
 }
 
@@ -94,6 +100,17 @@ export class RoadReportsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<RoadReport> {
     return this.reports.attachEvidence(auth, reportId, file, meta);
+  }
+
+  /** The reporter removes their photo (the file is deleted); the report stays. */
+  @ApiBearerAuth()
+  @Delete('me/road-reports/:reportId/evidence')
+  removeEvidence(
+    @CurrentAuth() auth: Authenticated,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<RoadReport> {
+    return this.reports.removeEvidence(auth, reportId, meta);
   }
 
   /** The photo: the reporter's own, or any once the report is verified. */

@@ -49,7 +49,7 @@ export class SearchService {
   ) {}
 
   /**
-   * Trips with one change (ADR-140): for each stop where a line from `from` and a line to `to`
+   * Trips with one change (ADR-141): for each stop where a line from `from` and a line to `to`
    * meet, the departures of both legs are joined when there is time to change vehicles. Only
    * suggestions: each leg is booked on its own. The second leg may leave the next day.
    */

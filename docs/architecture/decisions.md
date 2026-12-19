@@ -2550,6 +2550,14 @@ un navegador real.
 
 **Consecuencias.** Sin migración ni dependencias nuevas. Verificado con `pnpm check`; no se probó la cámara en un teléfono real.
 
+## ADR-140 — Privacidad y borrado de las fotos de reportes de vía
+
+**Contexto.** La foto de un reporte puede mostrar caras o placas (ADR-137). Ya era privada hasta verificarse y se purgaba a los 30 días, pero seguía existiendo tras resolver el reporte y al eliminar la cuenta, y la autora no podía quitarla.
+
+**Decisión.** La autora quita su foto con `DELETE /me/road-reports/:id/evidence` (el reporte queda; auditoría `road_report.evidence_removed`). Al resolver o rechazar un reporte se borra el archivo y luego la referencia. `DELETE /me` borra las fotos de todos sus reportes (los reportes quedan, anónimos). La respuesta de la foto añade `X-Content-Type-Options: nosniff`. Las apps re-codifican a JPEG al comprimir (ADR de compresión), lo que descarta casi todo el EXIF; la API no lo reescribe en subidas directas.
+
+**Consecuencias.** Sin migración. Pruebas e2e: foto quitada, borrada al resolver, cabecera. Pendiente: botón «Quitar la foto» en las apps.
+
 ## ADR-139 — Adjuntar la foto del reporte desde la app del pasajero
 
 **Estado:** aceptada.
@@ -2560,7 +2568,7 @@ un navegador real.
 
 **Consecuencias.** **Requiere un nuevo build de EAS** de la app del pasajero (módulo nativo y permiso nuevo). La app del conductor usa la cámara y la del pasajero la galería. Verificado con `pnpm check`; no se probó en un teléfono real.
 
-## ADR-140 — Viajes con una conexión (Prioridad 2, primera parte)
+## ADR-141 — Viajes con una conexión (Prioridad 2, primera parte)
 
 **Estado:** aceptada.
 

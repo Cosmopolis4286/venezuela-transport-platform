@@ -340,7 +340,7 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         scope: 'interurban',
       }),
     ]);
-    // --- One change (ADR-140): Caracas → Valencia on the first line, Valencia → Barquisimeto on a
+    // --- One change (ADR-141): Caracas → Valencia on the first line, Valencia → Barquisimeto on a
     // second one, joined when there is time to change vehicles.
     const barquisimeto = await stop('stop', 'Parada Centro', 'Barquisimeto', 'Lara');
     const second = (

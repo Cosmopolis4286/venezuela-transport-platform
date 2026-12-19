@@ -560,13 +560,13 @@ export interface NearbyStop extends Stop {
   distanceKm: number;
 }
 
-/** A passenger needs at least this long to change vehicles at the transfer stop (ADR-140). */
+/** A passenger needs at least this long to change vehicles at the transfer stop (ADR-141). */
 export const JOURNEY_MIN_CONNECTION_MINUTES = 45;
-/** A connection that makes the passenger wait longer than this is not offered (ADR-140). */
+/** A connection that makes the passenger wait longer than this is not offered (ADR-141). */
 export const JOURNEY_MAX_WAIT_MINUTES = 8 * 60;
 
 /**
- * A trip with one change (ADR-140): two ordinary departures joined at a transfer stop. A journey
+ * A trip with one change (ADR-141): two ordinary departures joined at a transfer stop. A journey
  * is only a suggestion: each leg is booked, paid and ticketed on its own (Trip, Booking, Ticket
  * stay per leg), and a missed first leg does not move the second one.
  */

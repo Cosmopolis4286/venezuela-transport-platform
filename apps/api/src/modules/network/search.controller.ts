@@ -18,7 +18,7 @@ export class SearchController {
   }
 
   /**
-   * Public: trips with one change between two stops (ADR-140), best first. Each leg is booked on
+   * Public: trips with one change between two stops (ADR-141), best first. Each leg is booked on
    * its own with the usual booking flow; a journey is only a suggestion.
    */
   @Public()

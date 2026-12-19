@@ -15,7 +15,7 @@ const bookable = (d: Departure) =>
   d.seatsAvailable > 0 && d.fare !== null && d.serviceNotice === null;
 
 /**
- * Joins the departures `from → transfer` with the departures `transfer → to` (ADR-140). For each
+ * Joins the departures `from → transfer` with the departures `transfer → to` (ADR-141). For each
  * first leg only the earliest second leg that leaves at least `JOURNEY_MIN_CONNECTION_MINUTES`
  * after arrival (and no more than `JOURNEY_MAX_WAIT_MINUTES`) is kept: later ones add nothing.
  * Pure: no database, so the rules are tested on their own.
