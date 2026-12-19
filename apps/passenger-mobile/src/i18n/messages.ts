@@ -146,6 +146,7 @@ const es = {
     journeyTotal: (duration: string) => `Total ${duration}`,
     journeySameOperator: 'Misma empresa en los dos tramos',
     journeyBuyLeg: (n: number) => `Elegir asientos del tramo ${n}`,
+    journeyWalk: (meters: number, stop: string) => `Camina unos ${meters} m hasta ${stop}`,
     found: (n: number) => `${n} ${n === 1 ? 'viaje encontrado' : 'viajes encontrados'}`,
     otherScope: (n: number) =>
       `No hay salidas de este tipo ese día, pero hay ${n} de otro tipo (otra clase de viaje).`,
@@ -799,6 +800,7 @@ const en: Messages = {
     journeyTotal: (duration: string) => `Total ${duration}`,
     journeySameOperator: 'Same company on both legs',
     journeyBuyLeg: (n: number) => `Choose seats for leg ${n}`,
+    journeyWalk: (meters: number, stop: string) => `Walk about ${meters} m to ${stop}`,
     found: (n) => `${n} ${n === 1 ? 'trip found' : 'trips found'}`,
     otherScope: (n) =>
       `No departures of this kind that day, but there are ${n} of the other kind of trip.`,
@@ -1435,6 +1437,7 @@ const ptBR: Messages = {
     journeyTotal: (duration: string) => `Total ${duration}`,
     journeySameOperator: 'Mesma empresa nos dois trechos',
     journeyBuyLeg: (n: number) => `Escolher assentos do trecho ${n}`,
+    journeyWalk: (meters: number, stop: string) => `Caminhe cerca de ${meters} m até ${stop}`,
     found: (n) => `${n} ${n === 1 ? 'viagem encontrada' : 'viagens encontradas'}`,
     otherScope: (n) => `Não há saídas deste tipo nesse dia, mas há ${n} do outro tipo de viagem.`,
     otherScopeButton: 'Ver essas saídas',

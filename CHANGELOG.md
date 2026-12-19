@@ -14,6 +14,7 @@ pull request.
 ### Agregado
 
 - **Gráficas en los reportes del portal**: ventas y ocupación por día, semana o mes según el periodo (antes solo hasta 14 días), barras por ruta (vendido y ocupación) y atajos de periodo (7, 30, 90 días, este mes). Sin librerías nuevas.
+- **Cambio entre paradas cercanas en los viajes con conexión** (ADR-144): si la primera salida llega a una parada y la segunda sale de otra a 500 m o menos, el viaje se ofrece con «Camina unos N m hasta…» y un margen mayor para cambiar. `Journey` suma `transferTo` y `walkMeters`; textos en es, en y pt-BR. Las paradas necesitan ubicación.
 - **«Faltan N pasajeros» en la app del conductor** (ADR-132): en «Mis viajes» y en el viaje, una salida «sale cuando se llena» muestra cuántos pasajeros pagados faltan para el mínimo (`DriverTrip.fillToDepart`).
 - **Recibos de pagos de deuda** (ADR-143): `GET /me/debt-receipts` lista las comisiones que finanzas confirmó (número `RC-…`, monto, operación, fecha); «Mis cobros» los muestra con «Compartir recibo».
 - **Botón «Avisar un retraso»** (ADR-142): en el tablero de despacho del portal y en Operaciones de la app de transportistas; muestra la etiqueta «Retraso N min» en la salida.

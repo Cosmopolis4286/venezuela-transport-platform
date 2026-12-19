@@ -24,18 +24,15 @@ import {
   todayInVenezuela,
 } from './departures.js';
 import { closedDatesBySchedule } from './closures.js';
-import { connect, rankJourneys } from './journeys.js';
+import { connect, rankJourneys, transferPairs, type Point } from './journeys.js';
 
 /** A departure can leave its origin up to this many days before it reaches a later stop. */
 const MAX_DAYS_BACK = 3;
 import { commissionFor } from '../settlements/ledger.js';
-import { routeFares, routes, routeSchedules, routeStops } from './network.schema.js';
+import { routeFares, routes, routeSchedules, routeStops, stops } from './network.schema.js';
 import { OfficialFaresService } from './official-fares.service.js';
 import { serviceNoticeOf } from './routes.service.js';
 import { StopsService } from './stops.service.js';
-
-/** Transfer stops tried per search: each one costs two departure searches. */
-const MAX_TRANSFER_STOPS = 5;
 
 /** How far ahead passengers can search. */
 const SEARCH_HORIZON_DAYS = 180;
@@ -60,28 +57,28 @@ export class SearchService {
     if (date < today || date > addDays(today, SEARCH_HORIZON_DAYS)) {
       throw invalid(`Search between today and ${SEARCH_HORIZON_DAYS} days ahead`);
     }
-    const transfers = await this.transferStops(from, to);
+    const transfers = await this.transferPlaces(from, to);
     const nextDay = addDays(date, 1);
     const found: Journey[] = [];
-    for (const transfer of transfers) {
-      const first = await this.departures(from, transfer, date, mode);
+    for (const { arriveId, departId, walkMeters } of transfers) {
+      const first = await this.departures(from, arriveId, date, mode);
       if (!first.length) continue;
       const second = [
-        ...(await this.departures(transfer, to, date, mode)),
+        ...(await this.departures(departId, to, date, mode)),
         ...(nextDay <= addDays(today, SEARCH_HORIZON_DAYS)
-          ? await this.departures(transfer, to, nextDay, mode)
+          ? await this.departures(departId, to, nextDay, mode)
           : []),
       ];
-      found.push(...connect(first, second));
+      found.push(...connect(first, second, walkMeters));
     }
     return rankJourneys(found);
   }
 
   /**
-   * Stops (other than the two ends) that some active route reaches after `from` and some active
-   * route serves before `to`: the places where a change is possible.
+   * Places to change: stops that some active route reaches after `from` paired with stops that
+   * some active route serves before `to`, the same stop or two stops a short walk apart (ADR-144).
    */
-  private async transferStops(from: string, to: string): Promise<string[]> {
+  private async transferPlaces(from: string, to: string) {
     const reachable = alias(routeStops, 'reachable');
     const boarding = alias(routeStops, 'boarding');
     const after = await this.database.db
@@ -105,12 +102,15 @@ export class SearchService {
       )
       .innerJoin(routes, and(eq(routes.id, alighting.routeId), eq(routes.status, 'active')))
       .where(eq(alighting.stopId, to));
-    const reachableFrom = new Set(after.map((row) => row.stopId));
-    return before
-      .map((row) => row.stopId)
-      .filter((id) => id !== from && id !== to && reachableFrom.has(id))
-      .sort()
-      .slice(0, MAX_TRANSFER_STOPS);
+    const arrivals = after.map((row) => row.stopId);
+    const departures = before.map((row) => row.stopId);
+    const located = await this.database.db
+      .select({ id: stops.id, location: stops.location })
+      .from(stops)
+      .where(inArray(stops.id, [...new Set([...arrivals, ...departures])]));
+    const locations = new Map<string, Point>();
+    for (const row of located) if (row.location) locations.set(row.id, row.location);
+    return transferPairs(arrivals, departures, locations, [from, to]);
   }
 
   /**
