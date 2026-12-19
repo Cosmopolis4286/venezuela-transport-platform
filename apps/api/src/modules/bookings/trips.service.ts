@@ -141,28 +141,31 @@ export class TripsService {
       throw unavailable();
     }
 
-    const [fare] = await this.database.db
-      .select({ amount: routeFares.amount, currency: routeFares.currency })
-      .from(routeFares)
-      .where(
-        and(
-          eq(routeFares.routeId, row.route.id),
-          eq(routeFares.fromStopId, fromStopId),
-          eq(routeFares.toStopId, toStopId),
+    // Independent of each other: asked together.
+    const [[fare], [layout], stops] = await Promise.all([
+      this.database.db
+        .select({ amount: routeFares.amount, currency: routeFares.currency })
+        .from(routeFares)
+        .where(
+          and(
+            eq(routeFares.routeId, row.route.id),
+            eq(routeFares.fromStopId, fromStopId),
+            eq(routeFares.toStopId, toStopId),
+          ),
         ),
-      );
-    const [layout] = row.schedule.seatLayoutId
-      ? await this.database.db
-          .select({
-            decks: seatLayouts.decks,
-            rows: seatLayouts.rows,
-            columns: seatLayouts.columns,
-            seats: seatLayouts.seats,
-          })
-          .from(seatLayouts)
-          .where(eq(seatLayouts.id, row.schedule.seatLayoutId))
-      : [];
-    const stops = await this.stops.summaries([fromStopId, toStopId]);
+      row.schedule.seatLayoutId
+        ? this.database.db
+            .select({
+              decks: seatLayouts.decks,
+              rows: seatLayouts.rows,
+              columns: seatLayouts.columns,
+              seats: seatLayouts.seats,
+            })
+            .from(seatLayouts)
+            .where(eq(seatLayouts.id, row.schedule.seatLayoutId))
+        : Promise.resolve([]),
+      this.stops.summaries([fromStopId, toStopId]),
+    ]);
     const {
       status: _routeStatus,
       serviceNoticeReason,
@@ -193,10 +196,14 @@ export class TripsService {
     toStopId: string,
   ): Promise<TripAvailability> {
     const context = await this.resolve(scheduleId, serviceDate, fromStopId, toStopId);
-    const [trip] = await this.database.db
-      .select()
-      .from(trips)
-      .where(and(eq(trips.scheduleId, scheduleId), eq(trips.serviceDate, serviceDate)));
+    const [[trip], serviceFeeRate, policy] = await Promise.all([
+      this.database.db
+        .select()
+        .from(trips)
+        .where(and(eq(trips.scheduleId, scheduleId), eq(trips.serviceDate, serviceDate))),
+      commissionFor(this.database.db, context.operator.id, fromStopId),
+      policyFor(this.database.db, context.operator.id),
+    ]);
     const taken = trip
       ? await this.database.db
           .select({ seatNumber: bookingPassengers.seatNumber })
@@ -219,7 +226,7 @@ export class TripsService {
       capacity: trip ? trip.capacity : scheduleCapacity(context.schedule),
       takenSeats: taken.map((t) => t.seatNumber).sort(compareSeats),
       fare: context.fare,
-      serviceFeeRate: await commissionFor(this.database.db, context.operator.id, fromStopId),
+      serviceFeeRate,
       bookable: isBookable(context) && trip?.status !== 'cancelled' && !context.route.serviceNotice,
       headwayMinutes: context.schedule.headwayMinutes,
       lastDepartsAt: context.occurrence.lastDepartsAt,
@@ -227,7 +234,7 @@ export class TripsService {
       scope: context.route.scope,
       doorPickupSurcharge: context.route.doorPickupSurcharge,
       serviceNotice: context.route.serviceNotice,
-      acceptsTripPacks: (await policyFor(this.database.db, context.operator.id)).acceptsTripPacks,
+      acceptsTripPacks: policy.acceptsTripPacks,
     };
   }
 

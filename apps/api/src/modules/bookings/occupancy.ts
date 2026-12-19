@@ -1,4 +1,4 @@
-import { and, count, eq, gt, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, gt, gte, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from '../../database/database.service.js';
 import { bookingPassengers, bookings, trips } from './bookings.schema.js';
 
@@ -9,10 +9,14 @@ export const occupiesSeat = (): SQL =>
     and(eq(bookings.status, 'held'), gt(bookings.expiresAt, sql`now()`)),
   )!;
 
-/** Taken seats per `scheduleId:serviceDate`, for the schedules given. */
+/**
+ * Taken seats per `scheduleId:serviceDate`, for the schedules given. With `dates`, only trips of
+ * those service dates (inclusive) are read: without it every past trip of the schedule is scanned.
+ */
 export async function takenSeatCounts(
   db: Database,
   scheduleIds: string[],
+  dates?: { from: string; to: string },
 ): Promise<Map<string, number>> {
   if (!scheduleIds.length) return new Map();
   const rows = await db
@@ -23,7 +27,13 @@ export async function takenSeatCounts(
       and(eq(bookingPassengers.tripId, trips.id), eq(bookingPassengers.active, true)),
     )
     .innerJoin(bookings, and(eq(bookings.id, bookingPassengers.bookingId), occupiesSeat()))
-    .where(inArray(trips.scheduleId, [...new Set(scheduleIds)]))
+    .where(
+      and(
+        inArray(trips.scheduleId, [...new Set(scheduleIds)]),
+        dates ? gte(trips.serviceDate, dates.from) : undefined,
+        dates ? lte(trips.serviceDate, dates.to) : undefined,
+      ),
+    )
     .groupBy(trips.scheduleId, trips.serviceDate);
   return new Map(rows.map((r) => [`${r.scheduleId}:${r.serviceDate}`, r.taken]));
 }
