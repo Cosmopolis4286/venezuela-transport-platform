@@ -468,6 +468,13 @@ export default function Home() {
         subtitle="Mantenimiento y gastos"
         onPress={() => router.push('/maintenance')}
       />
+      <OptionCard
+        glyph="V"
+        tone="brand"
+        title="Estado de las vías"
+        subtitle="Mira y reporta problemas del camino"
+        onPress={() => router.push('/roads')}
+      />
       <AppLockToggle />
       <Button
         variant="secondary"
