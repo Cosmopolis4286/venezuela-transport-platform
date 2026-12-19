@@ -26,8 +26,8 @@ import {
   type RoadReportCategory,
   type RoadReportConfirmationKind,
 } from '@vtp/shared-types';
-import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
@@ -79,9 +79,7 @@ export default function RoadsScreen() {
           <Body muted>
             {report.stillThere} dicen que sigue así · {report.cleared} dicen que ya pasó
           </Body>
-          {report.mine && !report.hasEvidence ? (
-            <EvidenceUpload reportId={report.id} onUploaded={list.reload} />
-          ) : null}
+          {report.mine ? <EvidenceUpload reportId={report.id} onUploaded={list.reload} /> : null}
           <Button
             variant={report.myConfirmation === 'still_there' ? 'primary' : 'secondary'}
             title="Sigue así"

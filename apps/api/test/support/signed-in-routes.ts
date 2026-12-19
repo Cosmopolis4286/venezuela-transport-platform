@@ -31,6 +31,7 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'DELETE /me/telegram/ signed-in',
   'GET /me/telegram/ signed-in',
   'GET /me/referrals/ signed-in',
+  'DELETE /me/road-reports/:reportId/evidence signed-in',
   'GET /me/road-reports signed-in',
   'GET /me/road-reports/:reportId/evidence signed-in',
   'POST /me/referrals/apply signed-in',
