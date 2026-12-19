@@ -3,7 +3,7 @@ import {
   ORGANIZATION_ROLE_LABELS,
   ORGANIZATION_TYPE_LABELS,
   PLATFORM_ROLE_LABELS,
-  platformRoleHasPermission,
+  userHasPermission,
   type PlatformPermission,
   type DocumentRenewalForReview,
   type DriverPhotoForReview,
@@ -36,8 +36,7 @@ import { reviewDriverPhoto, reviewOrganization, reviewRenewal } from './actions'
 
 export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
   const user = await requirePlatformStaff();
-  const can = (permission: PlatformPermission) =>
-    platformRoleHasPermission(user.platformRole, permission);
+  const can = (permission: PlatformPermission) => userHasPermission(user, permission);
   const denied = (await searchParams).denied === '1';
   const [organizations, applications, renewals, photos, refunds] = await Promise.all([
     can('organizations.view')

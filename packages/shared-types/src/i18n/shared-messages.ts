@@ -287,6 +287,8 @@ const es: SharedMessages = {
       'Esta cuenta no se puede bloquear: es del personal, es la tuya o ya no existe.',
     ACCOUNT_NOT_EDITABLE:
       'Esta cuenta no se puede editar ni eliminar: es la tuya, es del personal (quítale el rol primero) o ya no existe.',
+    PLATFORM_ROLE_LOCKED:
+      'El rol de administración no se puede editar: siempre tiene todos los permisos.',
     ACCOUNT_CONTACT_REQUIRED: 'Una cuenta necesita al menos un correo o un teléfono.',
     PLATFORM_ROLE_NOT_ASSIGNABLE:
       'No puedes cambiar ese rol: la cuenta es la tuya, es un invitado, está bloqueada o fue borrada.',
@@ -551,6 +553,7 @@ const en: SharedMessages = {
       'This account cannot be blocked: it belongs to staff, it is yours, or it no longer exists.',
     ACCOUNT_NOT_EDITABLE:
       'This account cannot be edited or deleted: it is yours, it belongs to staff (remove the role first) or it no longer exists.',
+    PLATFORM_ROLE_LOCKED: 'The admin role cannot be edited: it always has every permission.',
     ACCOUNT_CONTACT_REQUIRED: 'An account needs at least an e-mail or a phone.',
     PLATFORM_ROLE_NOT_ASSIGNABLE:
       'You cannot change that role: the account is yours, a guest, blocked or deleted.',
@@ -796,6 +799,8 @@ const ptBR: SharedMessages = {
       'Esta conta não pode ser bloqueada: é da equipe, é a sua ou já não existe.',
     ACCOUNT_NOT_EDITABLE:
       'Esta conta não pode ser editada nem excluída: é a sua, é da equipe (retire o papel primeiro) ou já não existe.',
+    PLATFORM_ROLE_LOCKED:
+      'O papel de administração não pode ser editado: sempre tem todas as permissões.',
     ACCOUNT_CONTACT_REQUIRED: 'Uma conta precisa de pelo menos um e-mail ou um telefone.',
     PLATFORM_ROLE_NOT_ASSIGNABLE:
       'Você não pode mudar esse papel: a conta é a sua, é um convidado, está bloqueada ou foi apagada.',

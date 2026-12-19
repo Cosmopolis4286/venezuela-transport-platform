@@ -424,3 +424,7 @@ En **Sitio web → Destinos** (`/admin/destinations`) escribes el resumen y la d
 ## Usuarios (`/admin/accounts`)
 
 Lista de todas las cuentas con registro, con filtros por texto (correo, teléfono o nombre), rol y estado, de 25 en 25. Los administradores pueden **crear** un usuario («Nuevo usuario»: nombre, apellido, correo y/o teléfono, contraseña opcional), y en la ficha de cada uno **editar** sus datos, **cerrar todas sus sesiones**, **borrar** la cuenta (hay que escribir BORRAR; se rechaza si tiene viajes próximos, pagos por revisar o devolver, o es la única dueña de una empresa) y dar o quitar su rol de plataforma. Nadie puede editar ni borrar su propia cuenta ni la de alguien del personal (primero se le quita el rol). Todo queda en el historial de cambios.
+
+## Roles y permisos (`/admin/roles`)
+
+Solo administradores. Una tarjeta por rol con la lista de permisos: marca o desmarca y guarda; rige desde ya. Los permisos que difieren de fábrica salen como «(cambiado)». Administración siempre tiene todo y «Gestionar usuarios y roles» es solo suyo. Para dar un rol a una persona, usa su ficha en Usuarios. Todo cambio queda en el historial.

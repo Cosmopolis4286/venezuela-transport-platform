@@ -10,6 +10,7 @@ import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { DispatchModule } from './modules/dispatch/dispatch.module.js';
 import { FleetModule } from './modules/fleet/fleet.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
+import { PlatformRolesModule } from './modules/platform-roles/platform-roles.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { SupportModule } from './modules/support/support.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
@@ -90,6 +91,7 @@ import { StorageModule } from './storage/storage.module.js';
     ReportsModule,
     DispatchModule,
     AccountsModule,
+    PlatformRolesModule,
     DriverLevelsModule,
     ReviewsModule,
     RoadReportsModule,

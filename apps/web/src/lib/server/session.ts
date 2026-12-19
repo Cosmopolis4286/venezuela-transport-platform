@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import {
-  platformRoleHasPermission,
+  userHasPermission,
   type AuthResponse,
   type PlatformPermission,
   type UserProfile,
@@ -59,6 +59,6 @@ export async function requirePlatformPermission(
   permission: PlatformPermission,
 ): Promise<UserProfile> {
   const user = await requirePlatformStaff();
-  if (!platformRoleHasPermission(user.platformRole, permission)) redirect('/admin?denied=1');
+  if (!userHasPermission(user, permission)) redirect('/admin?denied=1');
   return user;
 }

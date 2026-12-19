@@ -1,12 +1,14 @@
-import { platformRoleHasPermission, type PlatformRole } from '@vtp/shared-types';
+import { userHasPermission, type PlatformPermission, type UserProfile } from '@vtp/shared-types';
 import { Bell, Search } from 'lucide-react';
 import Link from 'next/link';
 import { TopMenu } from '@/components/layout/top-menu';
 import { apiFetch } from '@/lib/server/api';
 
 /** Look up a booking by its code from any admin page (the page behind it is `/admin/bookings`). */
-export function AdminSearch({ platformRole }: { platformRole: PlatformRole | null }) {
-  if (!platformRoleHasPermission(platformRole, 'bookings.search')) return null;
+type Staff = Pick<UserProfile, 'platformRole' | 'platformPermissions'>;
+
+export function AdminSearch({ user }: { user: Staff }) {
+  if (!userHasPermission(user, 'bookings.search')) return null;
   return (
     <form
       action="/admin/bookings"
@@ -34,9 +36,8 @@ interface Pending {
 }
 
 /** What waits for a decision of this person's role: the same lists the admin home shows. */
-async function pendingWork(platformRole: PlatformRole | null): Promise<Pending[]> {
-  const can = (permission: Parameters<typeof platformRoleHasPermission>[1]) =>
-    platformRoleHasPermission(platformRole, permission);
+async function pendingWork(user: Staff): Promise<Pending[]> {
+  const can = (permission: PlatformPermission) => userHasPermission(user, permission);
   const count = async (allowed: boolean, path: string) => {
     if (!allowed) return 0;
     try {
@@ -60,8 +61,8 @@ async function pendingWork(platformRole: PlatformRole | null): Promise<Pending[]
 }
 
 /** The bell: how many things wait for this person, and where. Reads the API: render inside <Suspense>. */
-export async function AdminAlerts({ platformRole }: { platformRole: PlatformRole | null }) {
-  const items = await pendingWork(platformRole);
+export async function AdminAlerts({ user }: { user: Staff }) {
+  const items = await pendingWork(user);
   const total = items.reduce((sum, item) => sum + item.count, 0);
   return (
     <TopMenu
