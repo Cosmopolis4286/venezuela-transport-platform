@@ -2649,4 +2649,4 @@ un navegador real.
 
 **Alternativas descartadas.** Avisar también a los demás despachadores (ya lo saben, lo hacen ellos); aviso a los pasajeros de las salidas afectadas (la unidad se reasigna y el pasajero no cambia de salida; el aviso de retraso ADR-142 cubre el caso en que la salida sí se mueve).
 
-**Consecuencias.** Sin migración. Falta el costo por viaje y la rentabilidad por salida, que dependen de decidir qué ve la empresa de los gastos del conductor (hoy privados, ADR-076). El aviso no se probó en un teléfono; el e2e comprueba que se registra para el dueño y no para quien lo cambió.
+**Consecuencias.** Una migración (`0102_vehicle_unavailable_notification`): agrega el tipo de aviso al enum `notification_kind`. Falta el costo por viaje y la rentabilidad por salida, que dependen de decidir qué ve la empresa de los gastos del conductor (hoy privados, ADR-076). El aviso no se probó en un teléfono; el e2e comprueba que se registra para el dueño y no para quien lo cambió.
