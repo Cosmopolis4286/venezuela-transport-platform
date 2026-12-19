@@ -14,6 +14,11 @@ En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ci
 
 También puedes buscar en la web: `/es/buscar` (o `/en`, `/pt-br`).
 
+Si no hay una salida directa, o para comparar, debajo de la lista aparece **Con una conexión**: dos
+tramos con un cambio de vehículo en una parada intermedia, la espera y el total. **Cada tramo es
+una compra aparte** y la conexión **no está garantizada**: si el primer tramo se retrasa, el
+segundo puede salir sin ti. En la app, cada tramo tiene su propio botón para elegir asientos.
+
 ### Mi ruta de siempre
 
 Cada vez que buscas, la app recuerda el tramo (hasta 4). En el inicio, debajo del buscador,

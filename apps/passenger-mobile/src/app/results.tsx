@@ -24,6 +24,7 @@ import {
   SERVICE_CLASSES,
   TRANSPORT_MODES,
   type Departure,
+  type Journey,
   type ServiceClass,
   type TransportMode,
 } from '@vtp/shared-types';
@@ -57,6 +58,11 @@ export default function Results() {
       ? `/search/departures?${new URLSearchParams({ from: from.id, to: to.id, date })}`
       : null;
   const departures = useApi<Departure[]>(query, { auth: false });
+  // Trips with one change (ADR-141): an extra, never an error; a failure just hides them.
+  const journeys = useApi<Journey[]>(
+    query?.replace('/search/departures', '/search/journeys') ?? null,
+    { auth: false },
+  );
   useRefreshOnFocus(departures.reload);
   if (!from || !to) return <Redirect href="/" />;
   // Filtered here: one request gives every scope and mode, and the count of each. The home asks
@@ -105,6 +111,17 @@ export default function Results() {
       data={shown ?? []}
       keyExtractor={(departure) => `${departure.scheduleId}:${departure.serviceDate}`}
       renderItem={(departure) => <DepartureCard departure={departure} />}
+      footer={
+        journeys.data && journeys.data.length > 0 ? (
+          <>
+            <Hero title={t.results.journeysTitle} />
+            <Banner tone="warning">{t.results.journeysNotice}</Banner>
+            {journeys.data.map((journey) => (
+              <JourneyCard key={journey.id} journey={journey} />
+            ))}
+          </>
+        ) : undefined
+      }
       refreshControl={
         <RefreshControl
           refreshing={departures.loading}
@@ -350,6 +367,55 @@ function DepartureCard({ departure }: { departure: Departure }) {
           }
         />
       ) : null}
+    </Card>
+  );
+}
+
+/** Two ordinary departures joined at a stop; each leg is bought on its own (ADR-141). */
+function JourneyCard({ journey }: { journey: Journey }) {
+  const { t, shared, locale } = useT();
+  const [first, second] = journey.legs;
+  const total =
+    first.fare && second.fare && first.fare.currency === second.fare.currency
+      ? formatMoney(
+          String(Number(first.fare.amount) + Number(second.fare.amount)),
+          first.fare.currency,
+          locale,
+        )
+      : null;
+  return (
+    <Card>
+      <Body muted>
+        {t.results.journeyTotal(formatDuration(journey.totalMinutes))}
+        {journey.sameOperator ? ` · ${t.results.journeySameOperator}` : ''}
+      </Body>
+      {total ? <Body>{total}</Body> : null}
+      {journey.legs.map((leg, index) => (
+        <View key={leg.scheduleId} style={{ gap: spacing.xs }}>
+          <Body muted>
+            {t.results.journeyLeg(index + 1)} · {leg.operator.tradeName ?? leg.operator.legalName} ·{' '}
+            {shared.transportMode[leg.mode]}
+          </Body>
+          <Body>
+            {localTime(leg.departsAt)} {leg.from.name} → {localTime(leg.arrivesAt)} {leg.to.name}
+          </Body>
+          {index === 0 ? (
+            <Body muted>
+              {t.results.journeyChange(journey.transfer.name, formatDuration(journey.waitMinutes))}
+            </Body>
+          ) : null}
+          <Button
+            variant="secondary"
+            title={t.results.journeyBuyLeg(index + 1)}
+            onPress={() =>
+              router.push({
+                pathname: '/trip',
+                params: { scheduleId: leg.scheduleId, serviceDate: leg.serviceDate },
+              })
+            }
+          />
+        </View>
+      ))}
     </Card>
   );
 }

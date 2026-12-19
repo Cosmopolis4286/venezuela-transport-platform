@@ -8,6 +8,7 @@ import {
   SERVICE_CLASSES,
   TRANSPORT_MODES,
   type Departure,
+  type Journey,
   type ServiceClass,
   type TransportMode,
 } from '@vtp/shared-types';
@@ -20,7 +21,7 @@ import { Alert } from '@/components/ui/alert';
 import { ReliabilityBadge } from '@/components/site/reliability-badge';
 import { Badge } from '@/components/ui/badge';
 import { getMessages } from '@/i18n/locale';
-import { searchDepartures } from '@/lib/server/network';
+import { searchDepartures, searchJourneys } from '@/lib/server/network';
 import { cn } from '@/lib/utils';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -91,7 +92,9 @@ async function Results({
   const serviceClass = classParam(param(params.class));
   const sort = sortParam(param(params.sort));
   const complete = from && to && date;
-  const result = complete ? await searchDepartures(from, to, date, locale) : null;
+  const [result, journeys] = complete
+    ? await Promise.all([searchDepartures(from, to, date, locale), searchJourneys(from, to, date)])
+    : [null, [] as Journey[]];
   const all = result?.departures ?? [];
   const first = all[0];
   const shown = all
@@ -242,6 +245,25 @@ async function Results({
                     ))}
                   </ul>
                 )}
+                {journeys.length > 0 ? (
+                  <section aria-labelledby="journeys-title" className="flex flex-col gap-3 pt-4">
+                    <div>
+                      <h2
+                        id="journeys-title"
+                        className="text-xl font-bold text-navy dark:text-foreground"
+                      >
+                        {t.results.journeysTitle}
+                      </h2>
+                      <p className="text-sm text-muted-foreground">{t.results.journeysIntro}</p>
+                    </div>
+                    <Alert>{t.results.journeysNotice}</Alert>
+                    <ul className="flex flex-col gap-4">
+                      {journeys.map((journey) => (
+                        <JourneyCard key={journey.id} journey={journey} />
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
                 <p className="text-xs text-muted-foreground">{t.results.footnote}</p>
               </div>
             </div>
@@ -425,6 +447,70 @@ async function DepartureCard({ departure }: { departure: Departure }) {
           </Link>
         )}
       </div>
+    </li>
+  );
+}
+
+/** Two ordinary departures joined at a stop; each leg is bought on its own (ADR-141). */
+async function JourneyCard({ journey }: { journey: Journey }) {
+  const { locale, t, shared } = await getMessages();
+  const [first, second] = journey.legs;
+  const currency = first.fare?.currency;
+  const total =
+    first.fare && second.fare && second.fare.currency === currency
+      ? Number(first.fare.amount) + Number(second.fare.amount)
+      : null;
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {t.results.journeyTotal(formatDuration(journey.totalMinutes))}
+          {journey.sameOperator ? ` · ${t.results.journeySameOperator}` : ''}
+        </p>
+        {total !== null && currency ? (
+          <p className="text-lg font-bold text-navy dark:text-foreground">
+            {formatMoney(String(total), currency, locale)}{' '}
+            <span className="text-xs font-normal text-muted-foreground">
+              {t.results.journeyFaresTotal}
+            </span>
+          </p>
+        ) : null}
+      </div>
+      <ol className="flex flex-col gap-2">
+        {journey.legs.map((leg, index) => (
+          <li key={leg.scheduleId} className="flex flex-col gap-1 rounded-lg bg-muted/40 p-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              {t.results.journeyLeg(index + 1)} · {leg.operator.tradeName ?? leg.operator.legalName}{' '}
+              · {shared.transportMode[leg.mode]}
+            </p>
+            <p className="text-sm">
+              <time dateTime={leg.departsAt} className="font-bold tabular-nums">
+                {localTime(leg.departsAt)}
+              </time>{' '}
+              {leg.from.name} →{' '}
+              <time dateTime={leg.arrivesAt} className="font-bold tabular-nums">
+                {localTime(leg.arrivesAt)}
+              </time>{' '}
+              {leg.to.name}
+            </p>
+            {index === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t.results.journeyChange(
+                  journey.transfer.name,
+                  formatDuration(journey.waitMinutes),
+                )}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <Link
+        href={`/${localeSegment(locale)}/app`}
+        className="inline-flex h-10 w-fit items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+      >
+        {t.results.reserveInApp}
+        <ArrowRight className="h-4 w-4" />
+      </Link>
     </li>
   );
 }

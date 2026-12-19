@@ -394,6 +394,15 @@ const es = {
     reserveInApp: 'Reservar en la app',
     openTicket: 'Boleto abierto',
     noMatch: 'Ningún viaje coincide con esos filtros.',
+    journeysTitle: 'Con una conexión',
+    journeysIntro: 'Viajes en dos tramos con un cambio de vehículo en una parada intermedia.',
+    journeysNotice:
+      'Cada tramo es una compra aparte y la conexión no está garantizada: si el primer tramo se retrasa, el segundo puede salir sin ti.',
+    journeyLeg: (n: number) => `Tramo ${n}`,
+    journeyChange: (stop: string, wait: string) => `Cambio en ${stop} · espera de ${wait}`,
+    journeyTotal: (duration: string) => `Total ${duration}`,
+    journeySameOperator: 'Misma empresa en los dos tramos',
+    journeyFaresTotal: 'Suma de los dos tramos',
   },
   lineReviews: {
     title: 'Reseñas de la línea',
@@ -840,6 +849,15 @@ const en: Messages = {
     reserveInApp: 'Book in the app',
     openTicket: 'Open ticket',
     noMatch: 'No trip matches those filters.',
+    journeysTitle: 'With one connection',
+    journeysIntro: 'Trips in two legs, changing vehicles at a stop in between.',
+    journeysNotice:
+      'Each leg is a separate purchase and the connection is not guaranteed: if the first leg runs late, the second may leave without you.',
+    journeyLeg: (n: number) => `Leg ${n}`,
+    journeyChange: (stop: string, wait: string) => `Change at ${stop} · ${wait} wait`,
+    journeyTotal: (duration: string) => `Total ${duration}`,
+    journeySameOperator: 'Same company on both legs',
+    journeyFaresTotal: 'Sum of both legs',
   },
   lineReviews: {
     title: 'Line reviews',
@@ -1279,6 +1297,15 @@ const ptBR: Messages = {
     reserveInApp: 'Reservar no app',
     openTicket: 'Bilhete aberto',
     noMatch: 'Nenhuma viagem corresponde a esses filtros.',
+    journeysTitle: 'Com uma conexão',
+    journeysIntro: 'Viagens em dois trechos, com troca de veículo em uma parada intermediária.',
+    journeysNotice:
+      'Cada trecho é uma compra separada e a conexão não é garantida: se o primeiro trecho atrasar, o segundo pode sair sem você.',
+    journeyLeg: (n: number) => `Trecho ${n}`,
+    journeyChange: (stop: string, wait: string) => `Troca em ${stop} · espera de ${wait}`,
+    journeyTotal: (duration: string) => `Total ${duration}`,
+    journeySameOperator: 'Mesma empresa nos dois trechos',
+    journeyFaresTotal: 'Soma dos dois trechos',
   },
   lineReviews: {
     title: 'Avaliações da linha',
