@@ -26,7 +26,8 @@ export default function RoadReportsPage() {
         <p className="text-sm text-muted-foreground">
           Avisa de una carretera mala, un puente cerrado, falta de combustible o salidas
           suspendidas. El equipo de la plataforma lo verifica; mientras tanto se ve como «sin
-          verificar» y no cambia ninguna ruta. Puedes enviar hasta 5 reportes al día (los pasajeros, 3).
+          verificar» y no cambia ninguna ruta. Puedes enviar hasta 5 reportes al día (los pasajeros,
+          3).
         </p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>

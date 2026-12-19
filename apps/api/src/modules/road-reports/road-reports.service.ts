@@ -64,11 +64,13 @@ export class RoadReportsService {
       const [booked] = await this.database.db
         .select({ id: bookings.id })
         .from(bookings)
-        .where(and(
-          eq(bookings.userId, auth.user.id),
-          eq(bookings.status, 'confirmed'),
-          gt(bookings.confirmedAt, window),
-        ))
+        .where(
+          and(
+            eq(bookings.userId, auth.user.id),
+            eq(bookings.status, 'confirmed'),
+            gt(bookings.confirmedAt, window),
+          ),
+        )
         .limit(1);
       if (!booked) {
         throw ApiException.conflict(
@@ -120,7 +122,9 @@ export class RoadReportsService {
   /** Active reports (pending and verified, not expired). Anyone can read; `userId` adds "mine". */
   async listActive(userId: string | null, routeId?: string): Promise<RoadReport[]> {
     const rows = (await this.activeRows(routeId)).filter(
-      (row) => row.status === 'verified' || row.reporterUserId === userId ||
+      (row) =>
+        row.status === 'verified' ||
+        row.reporterUserId === userId ||
         !ROAD_REPORT_SENSITIVE_CATEGORIES.includes(row.category as RoadReportCategory),
     );
     return this.present(rows, userId);
