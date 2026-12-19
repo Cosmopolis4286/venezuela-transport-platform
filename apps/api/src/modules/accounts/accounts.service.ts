@@ -140,7 +140,7 @@ export class AccountsService {
     return this.inOrder(rows.map((r) => r.id));
   }
 
-  /** One account with its organizations and bookings (ADR-144). */
+  /** One account with its organizations and bookings (ADR-147). */
   async detail(userId: string): Promise<AdminAccountDetail> {
     const [account] = await this.accounts([userId]);
     if (!account) throw new ApiException('NOT_FOUND', 'Account not found', HttpStatus.NOT_FOUND);
@@ -167,7 +167,7 @@ export class AccountsService {
   }
 
   /**
-   * Gives, changes or takes away a platform role (ADR-144). Never on yourself (nobody locks
+   * Gives, changes or takes away a platform role (ADR-147). Never on yourself (nobody locks
    * themselves out or promotes themselves), nor on a guest, a blocked or a deleted account. The
    * caller is an admin (`staff.manage`) and is not the target, so an admin always remains.
    */

@@ -43,13 +43,13 @@ export class AccountsController {
     return this.accounts.blocked();
   }
 
-  /** The newest real accounts, to browse without searching (ADR-144). */
+  /** The newest real accounts, to browse without searching (ADR-147). */
   @Get('recent')
   recent(): Promise<AdminAccount[]> {
     return this.accounts.recent();
   }
 
-  /** Everyone with a platform role (ADR-144). */
+  /** Everyone with a platform role (ADR-147). */
   @Get('staff')
   @RequirePlatformPermission('staff.manage')
   staff(): Promise<AdminAccount[]> {
@@ -61,7 +61,7 @@ export class AccountsController {
     return this.accounts.detail(userId);
   }
 
-  /** Gives or takes away a platform role; admins only, never on yourself (ADR-144). */
+  /** Gives or takes away a platform role; admins only, never on yourself (ADR-147). */
   @Put(':userId/platform-role')
   @RequirePlatformPermission('staff.manage')
   setPlatformRole(

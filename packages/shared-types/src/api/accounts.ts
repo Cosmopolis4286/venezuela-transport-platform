@@ -18,7 +18,7 @@ export interface AdminAccount {
   guest: boolean;
   /** Platform staff are never blocked from here. */
   staff: boolean;
-  /** Platform staff role (ADR-144); null for everyone else. */
+  /** Platform staff role (ADR-147); null for everyone else. */
   platformRole: PlatformRole | null;
   status: 'active' | 'suspended' | 'deleted';
   createdAt: string;
@@ -30,7 +30,7 @@ export interface AdminAccount {
 
 /** `POST /api/v1/admin/accounts/:userId/block` */
 /**
- * `GET /api/v1/admin/accounts/:userId` — one account with where it belongs (ADR-144): the
+ * `GET /api/v1/admin/accounts/:userId` — one account with where it belongs (ADR-147): the
  * organizations it is a member of and its role in each, plus how many bookings it made.
  */
 export interface AdminAccountDetail extends AdminAccount {

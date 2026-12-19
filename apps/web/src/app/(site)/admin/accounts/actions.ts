@@ -15,7 +15,7 @@ const MESSAGES = {
     'No puedes cambiar ese rol: la cuenta es la tuya, es un invitado, está bloqueada o fue borrada.',
 };
 
-/** Gives, changes or takes away a platform role (ADR-144); only admins, never on yourself. */
+/** Gives, changes or takes away a platform role (ADR-147); only admins, never on yourself. */
 export async function setPlatformRole(_: FormState, form: FormData): Promise<FormState> {
   const role = text(form, 'role');
   try {
