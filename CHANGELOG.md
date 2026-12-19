@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Viajes con una conexión en la web y la app del pasajero** (ADR-141): bajo las salidas directas aparece «Con una conexión» con los dos tramos, el cambio, la espera y el total, y el aviso de que cada tramo es una compra aparte y la conexión no está garantizada. Textos en es, en y pt-BR.
 - **«Quitar la foto» en las apps** (ADR-140): la autora de un reporte de vía quita su foto desde la app del pasajero y la del conductor.
 - **Viajes con una conexión** (ADR-141): `GET /search/journeys` sugiere viajes con un transbordo uniendo dos salidas (45 min a 8 h de espera); cada tramo se reserva por separado. Solo API por ahora.
 - **Fotos de reportes viales más livianas y con reintentos**: en las dos apps, cualquier foto (JPG, PNG, HEIC) se reduce a un JPEG liviano antes de enviarse (hasta 1600 px, bajando la calidad si hace falta) y el envío se repite hasta 3 veces si no hay señal.

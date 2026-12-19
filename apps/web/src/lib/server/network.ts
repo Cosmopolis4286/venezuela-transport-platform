@@ -2,6 +2,7 @@ import 'server-only';
 import {
   apiErrorText,
   type Departure,
+  type Journey,
   type Locale,
   type Stop,
   type SupportContact,
@@ -71,5 +72,18 @@ export async function searchDepartures(
       return { error: apiErrorText(locale, { code: error.code, message: error.message }) };
     }
     return { error: apiErrorText(locale, { code: 'NETWORK' }) };
+  }
+}
+
+/** Trips with one change (ADR-141). Best effort: a failure just hides the section. */
+export async function searchJourneys(from: string, to: string, date: string): Promise<Journey[]> {
+  const query = new URLSearchParams({ from, to, date });
+  try {
+    return await apiRequest<Journey[]>(`/search/journeys?${query}`, {
+      auth: false,
+      forwardClient: false,
+    });
+  } catch {
+    return [];
   }
 }
