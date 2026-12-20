@@ -13,7 +13,9 @@ pull request.
 
 ### Agregado
 
-- **Instrucciones de pago en tu idioma** (web y app de pasajeros, ADR-172): al pagar con transferencia o pago móvil, los nombres de cada dato (Banco, Teléfono, Concepto…) ahora salen en español, inglés o portugués según el idioma. Cierra un hallazgo de la auditoría de compra.
+- **Instrucciones de pago en tu idioma** (web y app de pasajeros, ADR-173): al pagar con transferencia o pago móvil, los nombres de cada dato (Banco, Teléfono, Concepto…) ahora salen en español, inglés o portugués según el idioma. Cierra un hallazgo de la auditoría de compra.
+- **Centro de ayuda editable y para pasajeros** (ADR-172): el panel de administración tiene «Centro de ayuda» (Sitio web) para crear, editar, publicar u ocultar preguntas, guías y novedades por público (empresas, conductores, pasajeros) y por idioma (es/en/pt-BR). La app de pasajeros estrena «Ayuda y soporte»; el portal y la app de transportistas leen el mismo contenido. Nueva tabla `help_entries` (migración 0111).
+
 - **Tabla común del portal y filtros de usuarios por empresa y rol**: nuevo componente `DataTable` (encabezado, vacío, columnas que se ocultan en pantallas chicas) con `Pagination` y `ActiveFilters`, usado en Usuarios, Personal de la plataforma, Niveles de conductores y Tarifas bajas. Usuarios filtra además por **rol en una empresa** y por **empresa o línea**, muestra a qué empresas pertenece cada cuenta y ofrece vistas rápidas. `GET /admin/accounts/list?orgRole=&organizationId=` (los ítems traen `memberships`) y `GET /admin/accounts/organizations`. Sin migración.
 - **Centro de ayuda para operadores y conductores** (ADR-171): sección «Ayuda y soporte» en el menú del portal (general y de cada organización) y en la app de transportistas, con preguntas frecuentes, guías paso a paso, novedades, soporte por WhatsApp y envío de sugerencias. El contenido es común (`@vtp/shared-types`, solo español).
 
