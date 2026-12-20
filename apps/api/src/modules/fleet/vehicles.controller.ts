@@ -9,8 +9,14 @@ import {
   Patch,
   Post,
   Put,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import {
   VEHICLE_DOCUMENT_KINDS,
   type FleetVehicle,
@@ -30,7 +36,7 @@ import {
   VehicleDocumentDto,
   VehicleDto,
 } from './fleet.dto.js';
-import { VehiclesService } from './vehicles.service.js';
+import { VehiclesService, type DocumentUpload } from './vehicles.service.js';
 
 /** Buses and cars of an operator. Any member can read them; `fleet.manage` edits them. */
 @ApiTags('fleet')
@@ -102,6 +108,50 @@ export class VehiclesController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<FleetVehicle> {
     return this.vehicles.setDocument(access, vehicleId, kind, body, auth, meta);
+  }
+
+  /** The scan or photo of the paper (multipart field `file`: JPG, PNG or PDF), ADR-161. */
+  @Put(':vehicleId/documents/:kind/file')
+  @RequireOrganizationAccess('fleet.manage')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  attachDocumentFile(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+    @Param('kind', new ParseEnumPipe(Object.fromEntries(VEHICLE_DOCUMENT_KINDS.map((k) => [k, k]))))
+    kind: VehicleDocumentKind,
+    @UploadedFile() file: DocumentUpload | undefined,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<FleetVehicle> {
+    return this.vehicles.attachDocumentFile(access, vehicleId, kind, file, auth, meta);
+  }
+
+  /** Any member can open it (they already read the paper's number and date). */
+  @Get(':vehicleId/documents/:kind/file')
+  @RequireOrganizationAccess()
+  async documentFile(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+    @Param('kind', new ParseEnumPipe(Object.fromEntries(VEHICLE_DOCUMENT_KINDS.map((k) => [k, k]))))
+    kind: VehicleDocumentKind,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.vehicles.documentFile(access.organization.id, vehicleId, kind);
+    res.set({
+      'Content-Type': file.contentType,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': 'inline',
+    });
+    return new StreamableFile(file.stream);
   }
 
   @Delete(':vehicleId/documents/:kind')

@@ -78,7 +78,7 @@ En la página de la organización:
 - **Vehículos**: registra placas y el mapa de puestos de cada unidad, y en **Documentos** el
   certificado de circulación, la póliza RCV y el permiso de transporte con su vencimiento. Se
   marcan **por vencer** (30 días o menos) y **vencidos**, y el despacho los avisa al elegir el
-  vehículo. Quienes manejan la flota reciben además un aviso (push y correo) 30 días antes de que
+  vehículo. En cada documento registrado puedes **subir la foto o el PDF** y verlo con «Ver archivo». Quienes manejan la flota reciben además un aviso (push y correo) 30 días antes de que
   venza cada documento y otra vez el día que vence.
   En una línea de **taxis o motos**, un vehículo sin póliza RCV vigente muestra «Sin póliza RCV: no
   toma viajes» y sus conductores no pueden aceptar viajes con él hasta que se registre.

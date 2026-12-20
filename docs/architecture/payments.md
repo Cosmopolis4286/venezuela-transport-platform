@@ -126,7 +126,7 @@ Con `PAYMENT_PROVIDER=manual` (ADR-027):
 2. El pasajero elige el método y ve esos datos, el monto y el **concepto** (`VTP-7K3QXA-4M`).
 3. Paga en su banco y toca **Ya pagué** con el número de operación
    (`POST /me/payments/:id/report`): el pago pasa a `reported` y los puestos quedan apartados
-   hasta `PAYMENT_REVIEW_HOLD_HOURS` (6) horas, nunca después de la salida (solo para las primeras `MAX_REVIEW_HOLDS_PER_USER` = 2 reservas en revisión de la misma persona: desde la tercera el pago se registra pero el apartado conserva su tiempo normal, ADR-161). Mientras tanto no se
+   hasta `PAYMENT_REVIEW_HOLD_HOURS` (6) horas, nunca después de la salida (solo para las primeras `MAX_REVIEW_HOLDS_PER_USER` = 2 reservas en revisión de la misma persona: desde la tercera el pago se registra pero el apartado conserva su tiempo normal, ADR-162). Mientras tanto no se
    puede empezar otro pago (`409 PAYMENT_UNDER_REVIEW`). Un pago anulado porque el apartado venció
    también se puede informar: si el dinero llegó, se reembolsa.
 4. El administrador ve la cola en **Pagos** (`GET /admin/payments/review`, los más antiguos

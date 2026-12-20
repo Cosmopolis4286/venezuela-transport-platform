@@ -2778,7 +2778,15 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Los reportes cuentan los problemas que el pasajero declara, no los verifica nadie: sirven para ver patrones, no como prueba. Siguen pendientes de la prioridad los desvíos del recorrido (necesitan GPS, opcional).
 
-## ADR-161 — Tope de reservas con apartado extendido en revisión de pago
+## ADR-161 — Archivo de los documentos de los vehículos
+
+**Contexto.** Los papeles del vehículo (certificado, póliza, permiso) solo guardaban el vencimiento; la empresa seguía teniendo el papel en una carpeta.
+
+**Decisión.** `vehicle_documents` gana `file_key` y `file_content_type` (migración 0106). `PUT /organizations/:id/vehicles/:vehicleId/documents/:kind/file` (`fleet.manage`, multipart `file`) guarda JPG, PNG o PDF por `FileStorage` validando el contenido; el documento debe estar registrado antes (404 si no) y subir otro reemplaza y borra el anterior. `GET` del mismo camino lo entrega a cualquier miembro (no-store, nosniff). `Quitar` el documento borra su archivo. El portal lo sirve con el proxy de archivos.
+
+**Consecuencias.** Un solo archivo por documento; sin vista previa de PDF en el celular de la app de transporte (pendiente).
+
+## ADR-162 — Tope de reservas con apartado extendido en revisión de pago
 
 **Contexto.** Al informar un pago manual («Ya pagué»), los puestos quedan apartados hasta 6 horas (ADR-027). Cualquiera, incluso un invitado, podía informar un número de operación inventado y mantener puestos fuera de venta durante horas (hallazgo de la auditoría de compra de boletos).
 
