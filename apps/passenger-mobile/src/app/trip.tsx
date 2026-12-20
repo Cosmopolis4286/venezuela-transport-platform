@@ -1,4 +1,5 @@
 import {
+  ApiError,
   Banner,
   Body,
   Button,
@@ -20,6 +21,8 @@ import {
   MAX_SEATS_PER_BOOKING,
   seatGrid,
   suggestSeats,
+  SEAT_PICK_MINUTES,
+  type SeatPickResult,
   type TripAvailability,
 } from '@vtp/shared-types';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -30,7 +33,7 @@ import { SeatMap } from '@/components/seat-map';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { useBookingDraft } from '@/lib/booking-draft';
-import { reconcileSeats } from '@/lib/booking-seats';
+import { reconcileSeats, seatsUnavailable } from '@/lib/booking-seats';
 import { usePolling } from '@/lib/use-polling';
 import { useSearch } from '@/lib/search-context';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -48,7 +51,7 @@ export default function TripScreen() {
     serviceDate: string;
   }>();
   const { from, to } = useSearch();
-  const { state, continueAsGuest } = useAuth();
+  const { state, continueAsGuest, api } = useAuth();
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const draft = useBookingDraft();
@@ -85,6 +88,61 @@ export default function TripScreen() {
   // Seats someone else took while this screen was open or the passenger was typing names: they
   // are dropped from the choice and reported (until the next tap on the map).
   const { kept: chosen, lost } = reconcileSeats(selected, trip.data?.takenSeats ?? []);
+  // Seats are kept for this phone a few minutes while the passenger types (ADR-175): the choice
+  // is sent after a short pause, and sent again before the time runs out.
+  const [pickNote, setPickNote] = useState<string | null>(null);
+  const [renew, setRenew] = useState(0);
+  const [heldUntil, setHeldUntil] = useState<number | null>(null);
+  const confirmed = useRef<string[]>([]);
+  const pickable = Boolean(
+    trip.data?.bookable && trip.data.headwayMinutes === null && !trip.data.serviceNotice,
+  );
+  const chosenKey = chosen.join(',');
+  const { reload: reloadSeats } = trip;
+  useEffect(() => {
+    if (!query || !pickable || (!chosen.length && !confirmed.current.length)) return;
+    const wait = setTimeout(() => {
+      api
+        .request<SeatPickResult>('/trips/seat-picks', {
+          method: 'PUT',
+          auth: false,
+          body: {
+            scheduleId,
+            serviceDate,
+            fromStopId: from?.id,
+            toStopId: to?.id,
+            holder: draft.pickToken,
+            seats: chosen,
+          },
+        })
+        .then((result) => {
+          confirmed.current = chosen;
+          setHeldUntil(result.expiresAt ? Date.parse(result.expiresAt) : null);
+        })
+        .catch((e: unknown) => {
+          if (!(e instanceof ApiError) || e.reason !== 'SEAT_TAKEN') return;
+          // Someone picked one of them first: keep what was already ours and show their seat taken.
+          const gone = chosen.filter((seat) => !confirmed.current.includes(seat));
+          setPickNote(t.trip.seatsTaken(gone.join(', ')));
+          setSelected(confirmed.current);
+          void reloadSeats();
+        });
+    }, 400);
+    return () => clearTimeout(wait);
+    // Only the choice and the renewal matter; the rest of the trip does not change here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chosenKey, renew, pickable]);
+  useEffect(() => {
+    if (heldUntil === null) return;
+    const timer = setTimeout(
+      () => {
+        setHeldUntil(null);
+        setRenew((n) => n + 1);
+      },
+      Math.max(heldUntil - Date.now(), 1_000),
+    );
+    return () => clearTimeout(timer);
+  }, [heldUntil]);
   if (!query) return <Redirect href="/" />;
   if (!trip.data) {
     return (
@@ -102,7 +160,8 @@ export default function TripScreen() {
 
   const data = trip.data;
   const free = data.capacity - data.takenSeats.length;
-  const toggle = (seat: string) =>
+  const toggle = (seat: string) => {
+    setPickNote(null);
     setSelected(
       chosen.includes(seat)
         ? chosen.filter((s) => s !== seat)
@@ -110,6 +169,7 @@ export default function TripScreen() {
           ? chosen
           : [...chosen, seat],
     );
+  };
   const extraDays = daysBetween(data.departsAt, data.arrivesAt);
 
   const open = data.headwayMinutes !== null && data.lastDepartsAt !== null;
@@ -228,6 +288,8 @@ export default function TripScreen() {
           <Body muted>{t.trip.seatsHelp(free, MAX_SEATS_PER_BOOKING)}</Body>
           {lost.length ? (
             <Banner tone="warning">{t.trip.seatsTaken(lost.join(', '))}</Banner>
+          ) : pickNote ? (
+            <Banner tone="warning">{pickNote}</Banner>
           ) : null}
           {free > 1 ? (
             <>
@@ -245,7 +307,7 @@ export default function TripScreen() {
                 onPress={() => {
                   const found = suggestSeats(
                     seatGrid(data),
-                    data.takenSeats,
+                    seatsUnavailable(data.takenSeats, data.pickedSeats, []),
                     Math.min(Number(party), free),
                   );
                   setSelected(found.seats);
@@ -259,7 +321,15 @@ export default function TripScreen() {
               ) : null}
             </>
           ) : null}
-          <SeatMap trip={data} selected={chosen} onToggle={toggle} />
+          <SeatMap
+            trip={{
+              ...data,
+              takenSeats: seatsUnavailable(data.takenSeats, data.pickedSeats, chosen),
+            }}
+            selected={chosen}
+            onToggle={toggle}
+          />
+          {chosen.length ? <Body muted>{t.trip.seatsHeld(SEAT_PICK_MINUTES)}</Body> : null}
           {chosen.length ? (
             <PriceBreakdown
               label={t.seats(chosen.length)}

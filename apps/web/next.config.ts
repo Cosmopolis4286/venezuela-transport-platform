@@ -21,6 +21,14 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      // The booking lookup: never cached, and nothing about it leaves in the Referer header.
+      {
+        source: '/:lang/buscar-reserva',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
     ];
   },
   // Docker builds set NEXT_OUTPUT=standalone; local `next start` keeps the default output.

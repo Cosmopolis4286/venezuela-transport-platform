@@ -369,7 +369,7 @@ export class LookupBookingDto implements LookupBookingRequest {
 
   @ApiProperty({ example: '12345678', description: 'ID number of any passenger of the booking' })
   @IsString()
-  @Length(3, 30)
+  @Length(5, 30)
   documentNumber!: string;
 }
 

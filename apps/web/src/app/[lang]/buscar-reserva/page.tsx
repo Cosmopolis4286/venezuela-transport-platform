@@ -1,21 +1,29 @@
 import { localTime, localeSegment, longDate, type Booking, type Locale } from '@vtp/shared-types';
+import { ArrowRight, CircleHelp, ShieldCheck, Ticket } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ShareTickets } from '@/components/checkout/share-tickets';
 import { Tickets } from '@/components/checkout/tickets';
+import { SupportLink } from '@/components/site/support-link';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Alert } from '@/components/ui/alert';
-import { Input } from '@/components/ui/input';
-import { Field } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import type { Messages } from '@/i18n/messages';
 import { loadLookedUpBooking } from '@/lib/server/lookup';
-import { forgetLookup, lookupBooking } from './actions';
+import { forgetLookup } from './actions';
+import { LookupForm } from './lookup-form';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
-  return { title: t.lookup.title, robots: { index: false } };
+  // The address can carry a booking code: keep the page out of search results and out of Referer.
+  return {
+    title: t.lookup.title,
+    robots: { index: false, follow: false },
+    referrer: 'no-referrer',
+  };
 }
 
 /**
@@ -31,6 +39,13 @@ export default function LookupPage({ searchParams }: PageProps<'/[lang]/buscar-r
   );
 }
 
+const STATUS_VARIANT = {
+  confirmed: 'success',
+  held: 'warning',
+  cancelled: 'secondary',
+  expired: 'destructive',
+} as const;
+
 async function Lookup({
   searchParams,
 }: {
@@ -39,46 +54,52 @@ async function Lookup({
   const query = await searchParams;
   const { locale, t, shared } = await getMessages();
   const lang = localeSegment(locale);
-  const code = typeof query.codigo === 'string' ? query.codigo.slice(0, 20) : '';
+  const code =
+    typeof query.codigo === 'string'
+      ? query.codigo
+          .toUpperCase()
+          .replace(/[^A-Z0-9 -]/g, '')
+          .slice(0, 14)
+      : '';
   const booking = await loadLookedUpBooking();
   return (
-    <section className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
+    <section className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-6 sm:px-0">
+      <header className="flex flex-col gap-3">
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal/10 text-teal">
+          <Ticket className="h-6 w-6" aria-hidden />
+        </span>
         <h1 className="text-3xl font-semibold tracking-tight">{t.lookup.title}</h1>
-        {booking ? null : <p className="text-muted-foreground">{t.lookup.intro}</p>}
+        {booking ? null : <p className="max-w-2xl text-muted-foreground">{t.lookup.intro}</p>}
       </header>
       {booking ? (
         <Found booking={booking} lang={lang} locale={locale} t={t} shared={shared} />
       ) : (
-        <ActionForm
-          action={lookupBooking}
-          hidden={{ lang }}
-          className="flex max-w-md flex-col gap-4"
-        >
-          <Field label={t.lookup.code} htmlFor="code" hint={t.lookup.codeHint}>
-            <Input
-              id="code"
-              name="code"
-              required
-              maxLength={20}
-              autoComplete="off"
-              autoCapitalize="characters"
-              defaultValue={code}
-            />
-          </Field>
-          <Field label={t.lookup.document} htmlFor="documentNumber" hint={t.lookup.documentHint}>
-            <Input
-              id="documentNumber"
-              name="documentNumber"
-              required
-              maxLength={30}
-              inputMode="numeric"
-              autoComplete="off"
-            />
-          </Field>
-          <SubmitButton>{t.lookup.submit}</SubmitButton>
-          <p className="text-sm text-muted-foreground">{t.lookup.privacy}</p>
-        </ActionForm>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <Card>
+            <CardContent className="p-6">
+              <LookupForm lang={lang} initialCode={code} t={t.lookup} />
+            </CardContent>
+          </Card>
+          <aside className="flex flex-col gap-4 rounded-xl border bg-muted/40 p-5 text-sm">
+            <p className="flex items-center gap-2 font-semibold">
+              <CircleHelp className="h-4 w-4 text-teal" aria-hidden />
+              {t.lookup.whereTitle}
+            </p>
+            <ul className="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+              <li>{t.lookup.where1}</li>
+              <li>{t.lookup.where2}</li>
+              <li>{t.lookup.where3}</li>
+            </ul>
+            <p className="text-muted-foreground">{t.lookup.help}</p>
+            <Suspense fallback={null}>
+              <SupportLink t={t.support} className="font-medium text-teal underline" />
+            </Suspense>
+            <p className="flex items-start gap-2 border-t pt-4 text-xs text-muted-foreground">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              {t.lookup.privacyShared}
+            </p>
+          </aside>
+        </div>
       )}
     </section>
   );
@@ -100,18 +121,26 @@ function Found({
   const c = t.checkout;
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <p className="text-lg">
-          {booking.from.name} → {booking.to.name}
-        </p>
-        <p className="text-muted-foreground">
-          {longDate(booking.trip.departsAt, locale)}, {localTime(booking.trip.departsAt)}
-        </p>
-        <p className="text-sm">
-          {c.code}: <span className="font-mono font-semibold">{booking.code}</span> ·{' '}
-          {shared.bookingStatus[booking.status]}
-        </p>
-      </div>
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex flex-wrap items-center gap-2 text-xl font-semibold">
+              {booking.from.name}
+              <ArrowRight className="h-5 w-5 text-muted-foreground" aria-label="→" />
+              {booking.to.name}
+            </p>
+            <Badge variant={STATUS_VARIANT[booking.status]}>
+              {shared.bookingStatus[booking.status]}
+            </Badge>
+          </div>
+          <p className="text-muted-foreground">
+            {longDate(booking.trip.departsAt, locale)}, {localTime(booking.trip.departsAt)}
+          </p>
+          <p className="text-sm">
+            {c.code}: <span className="font-mono font-semibold">{booking.code}</span>
+          </p>
+        </CardContent>
+      </Card>
       {booking.status === 'confirmed' ? (
         <>
           <Tickets booking={booking} t={c} />
@@ -127,14 +156,17 @@ function Found({
           />
         </>
       ) : booking.status === 'held' ? (
-        <Alert>{c.holdLeft}</Alert>
+        <Alert>{t.lookup.notPaid}</Alert>
       ) : null}
-      <ActionForm action={forgetLookup} hidden={{ lang }}>
-        <SubmitButton variant="outline">{t.lookup.another}</SubmitButton>
-      </ActionForm>
-      <Link href={`/${lang}`} className="text-sm underline">
-        {t.nav.search}
-      </Link>
+      <div className="flex flex-col gap-3 border-t pt-5 print:hidden">
+        <ActionForm action={forgetLookup} hidden={{ lang }} className="flex-row flex-wrap">
+          <SubmitButton variant="outline">{t.lookup.close}</SubmitButton>
+        </ActionForm>
+        <p className="text-xs text-muted-foreground">{t.lookup.privacyShared}</p>
+        <Link href={`/${lang}`} className="text-sm underline">
+          {t.nav.search}
+        </Link>
+      </div>
     </div>
   );
 }

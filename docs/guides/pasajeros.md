@@ -29,6 +29,7 @@ Se guardan solo en tu teléfono, no en nuestros servidores.
 ## 2. Elegir los puestos y apartarlos
 
 1. Abre una salida: verás el mapa del bus con los puestos libres y ocupados. Si viajan varios, indica cuántos y toca **Sugerir puestos juntos**: la app elige puestos uno al lado del otro (los más cercanos si no hay tantos) y puedes cambiarlos.
+   Los puestos que eliges se te guardan 5 minutos mientras llenas los datos; si alguien más elige uno antes que tú, te avisamos al momento.
 2. Elige hasta 6 puestos y continúa. Aquí te pide iniciar sesión, con un código que te llega por
    correo o con correo y contraseña.
 3. Revisa el resumen del viaje, escribe el nombre y la cédula (o pasaporte) de cada pasajero y **aparta** los puestos. La app marca en rojo lo que no cuadra (nombre con números, cédula de largo incorrecto, el mismo documento dos veces, celular inválido). En el pago, cada dato tiene un botón **Copiar**.
@@ -319,7 +320,7 @@ el código y un enlace) o **Enviar por correo** el enlace a tus boletos (hasta 5
 reserva). Esto sirve sobre todo si reservaste como invitado: no necesitas cuenta para recuperar el
 boleto.
 
-Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (al pie de la página,
+Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (en el menú de arriba y al pie de la página,
 `/es/buscar-reserva`) y escribe el **código de la reserva** y el **documento de cualquiera de los
 pasajeros**. Verás el estado y los boletos con su QR; no se muestran datos de pago.
 

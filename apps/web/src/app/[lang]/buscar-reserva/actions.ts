@@ -1,26 +1,39 @@
 'use server';
 
-import { localeSegment, type Booking } from '@vtp/shared-types';
+import {
+  localeSegment,
+  parseLookupCode,
+  parseLookupDocument,
+  type Booking,
+} from '@vtp/shared-types';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { MESSAGES } from '@/i18n/messages';
 import type { FormState } from '@/lib/form-state';
 import { ApiError, apiRequest } from '@/lib/server/api';
 import { formLocale } from '@/lib/server/checkout';
-import { isProduction } from '@/lib/server/env';
 import { text } from '@/lib/server/form-actions';
-import { LOOKUP_COOKIE, LOOKUP_MINUTES } from '@/lib/server/lookup';
+import { LOOKUP_COOKIE, LOOKUP_COOKIE_OPTIONS } from '@/lib/server/lookup';
 
 /**
  * Checks the code and the ID number and, if they match a booking, keeps them in a short-lived
- * httpOnly cookie (never in the address bar) for the page to show it.
+ * httpOnly cookie (never in the address bar) for the page to show it. Malformed input is rejected
+ * here, without asking the API (which also limits attempts per address).
  */
 export async function lookupBooking(_state: FormState, form: FormData): Promise<FormState> {
   const locale = formLocale(form);
   const t = MESSAGES[locale].lookup;
-  const code = text(form, 'code');
-  const documentNumber = text(form, 'documentNumber');
-  if (!code || !documentNumber) return { error: t.invalid };
+  const code = parseLookupCode(text(form, 'code'));
+  const documentNumber = parseLookupDocument(text(form, 'documentNumber'));
+  if (!code || !documentNumber) {
+    return {
+      error: t.invalid,
+      fieldErrors: {
+        ...(code ? {} : { code: t.codeInvalid }),
+        ...(documentNumber ? {} : { documentNumber: t.documentInvalid }),
+      },
+    };
+  }
   try {
     await apiRequest<Booking>('/bookings/lookup', {
       method: 'POST',
@@ -28,17 +41,14 @@ export async function lookupBooking(_state: FormState, form: FormData): Promise<
       auth: false,
     });
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
-      return { error: t.notFound };
+    if (error instanceof ApiError) {
+      if (error.status === 404 || error.status === 400) return { error: t.notFound };
+      if (error.status === 429) return { error: t.tooMany };
     }
-    return { error: MESSAGES[locale].checkout.failed };
+    return { error: t.unavailable };
   }
   (await cookies()).set(LOOKUP_COOKIE, JSON.stringify({ code, documentNumber }), {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: LOOKUP_MINUTES * 60,
+    ...LOOKUP_COOKIE_OPTIONS,
   });
   redirect(`/${localeSegment(locale)}/buscar-reserva`);
 }
