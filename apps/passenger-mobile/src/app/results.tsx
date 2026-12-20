@@ -25,6 +25,7 @@ import {
   TRANSPORT_MODES,
   type Departure,
   type Journey,
+  type NextDeparture,
   type ServiceClass,
   type TransportMode,
 } from '@vtp/shared-types';
@@ -46,7 +47,7 @@ import { useSearch } from '@/lib/search-context';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 export default function Results() {
-  const { from, to, date, scope, setScope } = useSearch();
+  const { from, to, date, setDate, scope, setScope } = useSearch();
   const colors = useColors();
   const { t, shared, locale } = useT();
   const [mode, setMode] = useState<TransportMode | 'all'>('all');
@@ -58,6 +59,12 @@ export default function Results() {
       ? `/search/departures?${new URLSearchParams({ from: from.id, to: to.id, date })}`
       : null;
   const departures = useApi<Departure[]>(query, { auth: false });
+  // Nothing that day: ask for the next day with departures (ADR-156).
+  const empty = departures.data?.length === 0;
+  const next = useApi<NextDeparture>(
+    empty && query ? query.replace('/search/departures', '/search/next-departure') : null,
+    { auth: false },
+  );
   // Trips with one change (ADR-141): an extra, never an error; a failure just hides them.
   const journeys = useApi<Journey[]>(
     query?.replace('/search/departures', '/search/journeys') ?? null,
@@ -201,6 +208,16 @@ export default function Results() {
           ) : null}
           {shown?.length === 0 && others === 0 && ofScope?.length === 0 ? (
             <Banner tone="info">{t.results.none}</Banner>
+          ) : null}
+          {empty && next.data?.date ? (
+            <>
+              <Body muted>{t.results.nextDay(longDate(next.data.date, locale))}</Body>
+              <Button
+                title={t.results.seeNextDay}
+                variant="secondary"
+                onPress={() => setDate(next.data!.date!)}
+              />
+            </>
           ) : null}
         </>
       }

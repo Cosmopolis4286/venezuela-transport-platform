@@ -4,6 +4,7 @@ import {
   type Departure,
   type Journey,
   type Locale,
+  type NextDeparture,
   type Stop,
   type SupportContact,
 } from '@vtp/shared-types';
@@ -72,6 +73,24 @@ export async function searchDepartures(
       return { error: apiErrorText(locale, { code: error.code, message: error.message }) };
     }
     return { error: apiErrorText(locale, { code: 'NETWORK' }) };
+  }
+}
+
+/** The next day with departures after `date` (ADR-156), for an empty search. Null on any failure. */
+export async function searchNextDeparture(
+  from: string,
+  to: string,
+  date: string,
+): Promise<string | null> {
+  const query = new URLSearchParams({ from, to, date });
+  try {
+    const next = await apiRequest<NextDeparture>(`/search/next-departure?${query}`, {
+      auth: false,
+      forwardClient: false,
+    });
+    return next.date;
+  } catch {
+    return null;
   }
 }
 

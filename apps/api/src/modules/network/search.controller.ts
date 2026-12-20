@@ -1,6 +1,6 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { Departure, Journey } from '@vtp/shared-types';
+import type { Departure, Journey, NextDeparture } from '@vtp/shared-types';
 import { Public } from '../identity/auth.decorators.js';
 import { DepartureSearchQueryDto } from './network.dto.js';
 import { SearchService } from './search.service.js';
@@ -15,6 +15,13 @@ export class SearchController {
   @Get('departures')
   departures(@Query() query: DepartureSearchQueryDto): Promise<Departure[]> {
     return this.search.departures(query.from, query.to, query.date, query.mode);
+  }
+
+  /** Public: the next day with departures after `date`, for an empty search to suggest (ADR-156). */
+  @Public()
+  @Get('next-departure')
+  nextDeparture(@Query() query: DepartureSearchQueryDto): Promise<NextDeparture> {
+    return this.search.nextDepartureDate(query.from, query.to, query.date, query.mode);
   }
 
   /**
