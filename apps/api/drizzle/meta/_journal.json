@@ -771,6 +771,13 @@
       "when": 1797731332402,
       "tag": "0109_taxi_expired_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797731901462,
+      "tag": "0110_taxi_passenger_location",
+      "breakpoints": true
     }
   ]
 }

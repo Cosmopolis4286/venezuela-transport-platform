@@ -24,6 +24,7 @@ import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { PendingFeesBanner } from '@/components/pending-fees';
 import { TerminalAvailabilityNote } from '@/components/terminal-availability';
+import { ShareLocation, type Coordinates } from '@/components/share-location';
 import { useT } from '@/i18n/use-t';
 import { upcomingDays } from '@/lib/dates';
 import { readLastStretch, saveLastStretch } from '@/lib/last-stretch-store';
@@ -56,6 +57,7 @@ export function StretchRideForm() {
   const [day, setDay] = useState(days[0]!.value);
   const [time, setTime] = useState('');
   const [address, setAddress] = useState('');
+  const [where, setWhere] = useState<Coordinates | null>(null);
   const [notes, setNotes] = useState('');
   const [seats, setSeats] = useState<(typeof SEATS)[number]['value']>(last?.seats ?? '1');
   const [busy, setBusy] = useState(false);
@@ -111,6 +113,7 @@ export function StretchRideForm() {
               ? new Date(`${day}T${time}:00${NETWORK_UTC_OFFSET}`).toISOString()
               : undefined,
           address: address.trim() || undefined,
+          location: where ?? undefined,
           notes: notes.trim() || undefined,
           passengers: passengerCount,
           ...(payChoice !== 'driver' ? { tripPackId: payChoice } : {}),
@@ -207,6 +210,7 @@ export function StretchRideForm() {
         onChangeText={setAddress}
         maxLength={200}
       />
+      <ShareLocation value={where} onChange={setWhere} />
       {chosen?.mode === 'car' ? (
         <Segmented label={t.taxi.passengers} options={SEATS} value={seats} onChange={setSeats} />
       ) : null}

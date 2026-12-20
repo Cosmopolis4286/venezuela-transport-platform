@@ -2813,3 +2813,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** Tres avisos nuevos (migración 0109): `taxi_expired` (al pasajero, «Nadie tomó tu solicitud»), `taxi_picked_up` (al pasajero) y `taxi_cancelled` (al conductor que había tomado el viaje, no cuando él mismo lo suelta o reporta el no-show). `TaxiService.sweepExpired()` corre cada minuto junto al ensanchado de solicitudes: marca las vencidas y avisa una vez (`taxi_rides.expired_notice_at`, actualizado con `UPDATE … RETURNING` para que varias instancias no repitan); solo avisa las que vencieron en la última hora, así que los viajes anteriores no generan avisos tardíos.
 
 **Consecuencias.** Faltan de la lista original las tarifas fijas por zona y la ubicación del pasajero en el mapa.
+
+## ADR-165 — Ubicación del pasajero para el conductor
+
+**Contexto.** El conductor solo tenía la dirección escrita del pasajero; el pasajero veía al conductor en el mapa, pero no al revés.
+
+**Decisión.** `POST /me/taxi-rides` acepta `location` opcional (`latitude`, `longitude`), que se guarda en `taxi_rides.passenger_latitude/longitude` (migración 0110). `OperatorTaxiRide.passengerLocation` la entrega solo a la línea del viaje y solo mientras está aceptado o en curso; no la ven otros conductores antes de tomarlo ni el enlace compartido. Se borra al completarse, cancelarse o vencer el viaje. La app de pasajeros ofrece «Compartir mi ubicación» (permiso del teléfono, sin seguimiento continuo) y la de transportistas abre la posición en el mapa del teléfono.
+
+**Consecuencias.** Es un dato personal nuevo: la política de privacidad y los términos lo mencionan (borrador para revisión legal; no se subió la versión de los documentos). Es una sola posición del momento de pedir, no se actualiza si el pasajero se mueve.

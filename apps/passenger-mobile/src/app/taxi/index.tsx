@@ -22,6 +22,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { ShareLocation, type Coordinates } from '@/components/share-location';
 import { StretchRideForm } from '@/components/stretch-ride-form';
 import { PendingFeesBanner } from '@/components/pending-fees';
 import { TerminalAvailabilityNote } from '@/components/terminal-availability';
@@ -60,6 +61,7 @@ export default function RequestTaxiScreen() {
   const [notes, setNotes] = useState('');
   const [passengers, setPassengers] = useState<(typeof PASSENGERS)[number]['value']>('1');
   const [phone, setPhone] = useState('');
+  const [where, setWhere] = useState<Coordinates | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,6 +81,7 @@ export default function RequestTaxiScreen() {
           notes: notes.trim() || undefined,
           passengers: Number(passengers),
           contactPhone: phone.trim() || undefined,
+          location: where ?? undefined,
         },
       });
       router.replace({ pathname: '/taxi/[id]', params: { id: ride.id } });
@@ -170,6 +173,7 @@ export default function RequestTaxiScreen() {
               onChangeText={setAddress}
               maxLength={200}
             />
+            <ShareLocation value={where} onChange={setWhere} />
             <Segmented
               label={t.taxi.passengers}
               options={PASSENGERS}

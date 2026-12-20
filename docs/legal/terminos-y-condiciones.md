@@ -175,7 +175,7 @@ acepta presta el servicio y fija la tarifa, que el pasajero ve antes de que salg
 una moto entre dos paradas de una zona, para ese momento o para una hora determinada. Antes de
 pedir ve las tarifas fijas que publican las líneas para ese tramo; la primera línea que acepta
 presta el servicio con su tarifa. El pasajero indica dónde recogerlo cerca de la parada de origen;
-la Plataforma no usa la ubicación del pasajero. Mientras el conductor va a buscarlo, el pasajero ve
+el pasajero puede, si quiere, compartir la ubicación de su teléfono al pedir el viaje: solo la ve el conductor que lo toma, en un mapa, y se borra al terminar el viaje. Mientras el conductor va a buscarlo, el pasajero ve
 dónde está y una hora estimada de llegada, que es solo orientativa. Una moto lleva a un solo pasajero, que debe usar casco y
 seguir las normas de tránsito.
 

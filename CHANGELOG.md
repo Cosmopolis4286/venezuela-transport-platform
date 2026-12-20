@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Ubicación del pasajero en el mapa del conductor** (ADR-165): al pedir un taxi o moto, el pasajero puede tocar «Compartir mi ubicación»; el conductor que toma el viaje ve «Ver al pasajero en el mapa» mientras va a recogerlo. Es opcional, solo la ve ese conductor y se borra cuando el viaje termina, se cancela o vence.
 - **Avisos de taxi y barrido de solicitudes vencidas** (ADR-164): un barrido cada minuto marca las solicitudes que nadie tomó y avisa al pasajero («Nadie tomó tu solicitud»), una sola vez; el pasajero también recibe aviso cuando el conductor lo recoge, y el conductor cuando el pasajero cancela el viaje que había tomado.
 - **Reventa de puestos por tramo** (ADR-163): un puesto ya no se ocupa todo el viaje, solo entre la parada donde sube el pasajero y donde baja. Si alguien viaja de Alfa a Beta, ese puesto se vende de Beta a Gamma; el mapa de puestos muestra como ocupados solo los del tramo que se busca. Los boletos abiertos (servicio por frecuencia) siguen cubriendo el día.
 - **Huella y Face ID para abrir la app** (pasajeros y transportistas): el bloqueo pasa a `@vtp/mobile-core`, nombra lo que lee el teléfono (Face ID, huella, iris), ofrece «Cerrar sesión» si no se puede desbloquear y se enciende o apaga siempre tras confirmar. La app de pasajeros lo gana como opción en «Mi cuenta» (apagado por defecto); transportistas lo mantiene encendido. Sin migración; la app de pasajeros necesita compilación nueva si no traía el módulo.
