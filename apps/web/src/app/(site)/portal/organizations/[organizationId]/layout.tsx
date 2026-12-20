@@ -74,6 +74,10 @@ function sections(membership: OrganizationMembershipSummary): NavGroup[] {
         ? [{ href: `${base}/terminal-links`, label: 'Terminales', icon: 'settings' }]
         : [],
     },
+    {
+      label: 'Ayuda',
+      items: [{ href: `${base}/help`, label: 'Ayuda y soporte', icon: 'help' }],
+    },
   ];
   return groups.filter((group) => group.items.length > 0);
 }
