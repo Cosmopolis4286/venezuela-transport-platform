@@ -390,6 +390,22 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       ).toHaveLength(1);
       expect((await queue()).some((r) => r.payment.id === second.id)).toBe(false);
 
+      // --- Only a few bookings of one person keep their seats for review (ADR-166): from the third
+      // on, reporting records the payment but the hold keeps its normal time.
+      const cesar = await signIn();
+      const reviewed: Booking[] = [];
+      for (const [index, seat] of ['6', '7', '8'].entries()) {
+        const booking = await book(cesar.auth, [seat]);
+        const payment = (await pay(cesar.auth, booking.id, 'pago_movil').expect(201))
+          .body as Payment;
+        reviewed.push(
+          (await report(cesar.auth, payment.id, operation(`c${index}`)).expect(200))
+            .body as Booking,
+        );
+      }
+      expect(Date.parse(reviewed[1]!.expiresAt!) - Date.now()).toBeGreaterThan(60 * 60_000);
+      expect(Date.parse(reviewed[2]!.expiresAt!) - Date.now()).toBeLessThan(16 * 60_000);
+
       // --- Short money goes to refunds instead of confirming.
       const luis = await signIn();
       const short = await book(luis.auth, ['2']);

@@ -5,6 +5,7 @@ import {
   PAYMENT_METHODS,
   PLATFORM_RATE_MAX_HOURS,
   REFERRAL_CREDIT_DAYS,
+  MAX_REVIEW_HOLDS_PER_USER,
   PAYMENT_REVIEW_HOLD_HOURS,
   longDate,
   paymentAccountProblem,
@@ -23,7 +24,7 @@ import {
   type TripPack,
   type Currency,
 } from '@vtp/shared-types';
-import { and, asc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -635,7 +636,25 @@ export class PaymentsService {
         )
         .limit(1);
       if (used) throw conflict('That operation number was already used', 'OPERATION_NUMBER_USED');
-      if (row.booking?.status === 'held') {
+      // The seats stay held for the review only while the person has few bookings under review
+      // (ADR-166): a made-up operation number cannot keep many seats off sale for hours.
+      const [reviewing] = row.booking
+        ? await tx
+            .select({ underReview: count() })
+            .from(bookings)
+            .innerJoin(payments, eq(payments.bookingId, bookings.id))
+            .where(
+              and(
+                eq(bookings.userId, auth.user.id),
+                eq(bookings.status, 'held'),
+                gt(bookings.expiresAt, sql`now()`),
+                eq(payments.status, 'reported'),
+                ne(bookings.id, row.booking.id),
+              ),
+            )
+        : [];
+      const underReview = reviewing?.underReview ?? 0;
+      if (row.booking?.status === 'held' && underReview < MAX_REVIEW_HOLDS_PER_USER) {
         const review = new Date(
           Math.min(
             Date.now() + PAYMENT_REVIEW_HOLD_HOURS * 3_600_000,
