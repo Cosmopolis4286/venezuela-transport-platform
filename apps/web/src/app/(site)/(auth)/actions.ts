@@ -64,7 +64,8 @@ export interface CodeState extends FormState {
 
 /** Step 1 of code sign-in: sends the code; step 2 posts the code with the challenge id. */
 export async function signInWithCode(state: CodeState, form: FormData): Promise<CodeState> {
-  const challengeId = text(form, 'challengeId');
+  // "Resend" posts the same form with `resend`: ask for a new code to the same destination.
+  const challengeId = form.get('resend') ? '' : text(form, 'challengeId');
   if (!challengeId) {
     try {
       const challenge = await apiRequest<OtpChallengeResponse>('/auth/otp/request', {

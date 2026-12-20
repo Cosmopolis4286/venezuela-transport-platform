@@ -133,23 +133,33 @@ function CodeSignIn() {
     );
   }
 
-  const verify = () => run(() => verifyCode(challenge.challengeId, code));
+  const verify = (typed = code) => run(() => verifyCode(challenge.challengeId, typed));
   return (
     <>
       <Body>{t.codeSentTo(challenge.destinationHint)}</Body>
       <Field
         label={t.code}
         value={code}
-        onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, 6))}
+        onChangeText={(text) => {
+          const digits = text.replace(/\D/g, '').slice(0, 6);
+          setCode(digits);
+          // The sixth digit signs in by itself (also what an SMS autofill delivers).
+          if (digits.length === 6 && !busy) void verify(digits);
+        }}
         keyboardType="number-pad"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
         maxLength={6}
         autoFocus
-        onSubmitEditing={verify}
+        onSubmitEditing={() => void verify()}
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
-      <Button title={t.enter} onPress={verify} loading={busy} disabled={code.length !== 6} />
+      <Button
+        title={t.enter}
+        onPress={() => void verify()}
+        loading={busy}
+        disabled={code.length !== 6}
+      />
       <LegalLinks prefix="continue" />
       <Button
         variant="secondary"

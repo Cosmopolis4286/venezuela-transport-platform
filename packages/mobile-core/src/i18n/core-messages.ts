@@ -32,6 +32,10 @@ const es = {
     accessCode: 'Código de acceso',
     accessCodeHint: 'Te lo da tu empresa. Sirve una sola vez y vence en 7 días.',
     backToSignIn: 'Volver a iniciar sesión',
+    showPassword: 'Mostrar la contraseña',
+    show: 'Mostrar',
+    hide: 'Ocultar',
+    hidePassword: 'Ocultar la contraseña',
   },
   register: {
     title: 'Crear cuenta',
@@ -44,6 +48,13 @@ const es = {
     submit: 'Crear cuenta',
     haveAccount: 'Ya tengo cuenta',
     emailTaken: 'Ya existe una cuenta con ese correo. Inicia sesión.',
+    strength: {
+      tooShort: (min: number) => `Faltan caracteres: mínimo ${min}.`,
+      weak: 'Débil: evita palabras comunes y repeticiones.',
+      fair: 'Aceptable. Añade más caracteres para reforzarla.',
+      good: 'Buena.',
+      strong: 'Muy segura.',
+    },
   },
   telegram: {
     title: 'Telegram',
@@ -127,6 +138,10 @@ const en: CoreMessages = {
     accessCode: 'Access code',
     accessCodeHint: 'Your company gives it to you. It works once and expires in 7 days.',
     backToSignIn: 'Back to sign in',
+    showPassword: 'Show the password',
+    show: 'Show',
+    hide: 'Hide',
+    hidePassword: 'Hide the password',
   },
   register: {
     title: 'Create account',
@@ -139,6 +154,13 @@ const en: CoreMessages = {
     submit: 'Create account',
     haveAccount: 'I already have an account',
     emailTaken: 'There is already an account with that e-mail. Sign in.',
+    strength: {
+      tooShort: (min) => `Too short: at least ${min} characters.`,
+      weak: 'Weak: avoid common words and repeats.',
+      fair: 'Fair. Add more characters to strengthen it.',
+      good: 'Good.',
+      strong: 'Very strong.',
+    },
   },
   telegram: {
     title: 'Telegram',
@@ -220,6 +242,10 @@ const ptBR: CoreMessages = {
     accessCode: 'Código de acesso',
     accessCodeHint: 'Sua empresa fornece. Vale uma vez e expira em 7 dias.',
     backToSignIn: 'Voltar para entrar',
+    showPassword: 'Mostrar a senha',
+    show: 'Mostrar',
+    hide: 'Ocultar',
+    hidePassword: 'Ocultar a senha',
   },
   register: {
     title: 'Criar conta',
@@ -232,6 +258,13 @@ const ptBR: CoreMessages = {
     submit: 'Criar conta',
     haveAccount: 'Já tenho conta',
     emailTaken: 'Já existe uma conta com esse e-mail. Entre.',
+    strength: {
+      tooShort: (min) => `Muito curta: mínimo ${min} caracteres.`,
+      weak: 'Fraca: evite palavras comuns e repetições.',
+      fair: 'Razoável. Acrescente mais caracteres para reforçá-la.',
+      good: 'Boa.',
+      strong: 'Muito segura.',
+    },
   },
   telegram: {
     title: 'Telegram',

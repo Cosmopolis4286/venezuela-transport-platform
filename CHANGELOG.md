@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Inicio de sesión más seguro y cómodo** (web y las dos apps): botón Mostrar/Ocultar en las contraseñas, aviso de mayúsculas activadas en la web, medidor de fortaleza al crear o cambiar la contraseña (`passwordStrength` en shared-types, solo una guía: la API sigue exigiendo 10 caracteres), el código de 6 dígitos entra solo al teclear el sexto dígito, y la web gana «Reenviar código» con cuenta regresiva y «Usar otro número o correo». Sin migración.
 - **Control de cumplimiento: reportes de los pasajeros y CSV** (portal de la empresa, Reportes, ADR-160): bajo la puntualidad se ve, por ruta, cuántos pasajeros reportaron un problema y de qué tipo, y todo se descarga en CSV. Sin migración.
 - **Limpieza periódica de apartados vencidos** (ADR-159): cada minuto la API libera los apartados cuyo tiempo se acabó (`expired`), anula sus pagos pendientes y vence los paquetes de viajes sin pagar, aunque nadie abra la reserva; así los reportes no ven apartados viejos. Sin migración.
 - **Preferencias de avisos** (ADR-158): en «Cuenta → Avisos» (pasajeros) y en la pantalla principal (transportistas) se apagan grupos de avisos, por teléfono o por correo. Los de seguridad, estado de la cuenta y cambios de condiciones siempre llegan. Tabla `notification_mutes` (migración 0105), `GET|PUT /me/notification-preferences`.
@@ -947,6 +948,8 @@ pull request.
 
 ### Corregido
 
+- **El código por SMS/WhatsApp/correo no se podía enviar en la web** (formularios de inicio de sesión y de recuperar contraseña): la casilla pedía mínimo 8 caracteres para un código de 6, y el navegador bloqueaba el envío.
+- **Los invitados ya no abren el portal ni el panel**: el checkout web deja una sesión de invitado en las mismas cookies del inicio de sesión; ahora `/portal` y `/admin` mandan a `/login` a quien no tiene una cuenta.
 - La imagen de la API ya no falla al arrancar con `NODE_ENV=development`: el formateador bonito de
   logs solo se usa si está instalado.
 
