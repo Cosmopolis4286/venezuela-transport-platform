@@ -248,6 +248,27 @@ export class BookingsService {
     for (let attempt = 0; !booking && attempt < 5; attempt++) {
       try {
         booking = await this.database.db.transaction(async (tx) => {
+          // The cap again, now that nothing else can book for this person at the same time (the
+          // check above only rejects early): two requests sent together cannot both slip under it.
+          if (!packId) {
+            await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${auth.user.id}))`);
+            const [counted] = await tx
+              .select({ holding: count() })
+              .from(bookings)
+              .where(
+                and(
+                  eq(bookings.userId, auth.user.id),
+                  eq(bookings.status, 'held'),
+                  gt(bookings.expiresAt, sql`now()`),
+                ),
+              );
+            if ((counted?.holding ?? 0) >= MAX_ACTIVE_HOLDS_PER_USER) {
+              throw conflict(
+                'Pay or cancel your pending bookings before holding more seats',
+                'TOO_MANY_HOLDS',
+              );
+            }
+          }
           const trip = await this.trips.getOrCreate(tx, context);
           if (trip.status !== 'scheduled')
             throw conflict('This departure was cancelled', 'DEPARTURE_NOT_BOOKABLE');

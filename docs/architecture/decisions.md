@@ -2851,3 +2851,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Contexto.** ADR-168 dio a la web compartir los boletos, enviarlos por correo y consultar una reserva con código y documento. La app de pasajeros no tenía nada de eso.
 
 **Decisión.** Sin cambios en la API. En la reserva pagada, `ShareTickets` ofrece «Compartir boletos» (`Share.share` con el código y un enlace a `/{idioma}/buscar-reserva?codigo=…`, que sigue exigiendo el documento de un pasajero) y «Enviar por correo» (`POST /me/bookings/:id/email`, con el límite diario del servidor). La pantalla pública `lookup-booking` llama a `POST /bookings/lookup` sin sesión y muestra estado y boletos con QR; no guarda el resultado en el teléfono. Textos en es/en/pt-BR.
+
+## ADR-170 — El tope de apartados sin pagar se vuelve a revisar dentro de la transacción
+
+**Contexto.** Una persona no puede tener más de 3 apartados sin pagar a la vez (`TOO_MANY_HOLDS`). La cuenta se hacía antes de abrir la transacción de la reserva, así que varias peticiones simultáneas de la misma persona (un script, o la app y la web a la vez) podían pasar todas por debajo del tope (hallazgo de la auditoría de compra de boletos).
+
+**Decisión.** La revisión de antes se mantiene como rechazo rápido y se repite dentro de la transacción, después de tomar un candado de PostgreSQL por persona (`pg_advisory_xact_lock`, como ya hace la asignación de vehículos): las reservas simultáneas de la misma persona se hacen una por una y solo entran las que caben. Pagar con paquete de viajes no cuenta (se confirma al instante). Sin migración.
+
+**Consecuencias.** Las reservas de una misma persona se serializan durante la transacción (milisegundos); las de personas distintas no se afectan. Sigue pendiente de la auditoría: apartar el puesto al elegirlo.

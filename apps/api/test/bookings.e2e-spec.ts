@@ -349,6 +349,19 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       const hoarding = await book(luis.auth, ['13']).expect(409);
       expect(hoarding.body.error.message).toMatch(/pending bookings/);
 
+      // Requests sent together cannot slip under the cap (ADR-170): exactly three of five hold.
+      const nora = await signIn();
+      const together = await Promise.all(
+        ['14', '15', '16', '17', '18'].map((seat) => book(nora.auth, [seat])),
+      );
+      expect(together.map((r) => r.status).sort()).toEqual([201, 201, 201, 409, 409]);
+      for (const won of together.filter((r) => r.status === 201)) {
+        await http()
+          .post(`/api/v1/me/bookings/${(won.body as Booking).id}/cancel`)
+          .set('Authorization', nora.auth)
+          .expect(200);
+      }
+
       // --- Operator views: trips of the day and the passenger list.
       const trips = (
         await http()
