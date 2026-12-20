@@ -119,6 +119,21 @@ export default async function AdminSettlementsPage() {
                       {PAYMENT_METHOD_LABELS[report.method]} · operación {report.reference} · debe{' '}
                       {formatPaymentAmount(report.owed, report.currency)} ·{' '}
                       {formatDate(report.createdAt)}
+                      {report.hasReceipt ? (
+                        <>
+                          {' · '}
+                          <a
+                            href={`/admin/settlements/receipts/${report.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline"
+                          >
+                            Ver comprobante
+                          </a>
+                        </>
+                      ) : (
+                        ' · sin comprobante'
+                      )}
                     </p>
                     <ActionForm action={reviewDebtReport} hidden={{ reportId: report.id }}>
                       <div className="flex flex-wrap gap-2">

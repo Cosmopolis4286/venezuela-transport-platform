@@ -1,4 +1,6 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { Readable } from 'node:stream';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   DEBT_PAYMENT_METHODS,
   PLATFORM_ROLES,
@@ -12,7 +14,10 @@ import {
 } from '@vtp/shared-types';
 import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
+import { detectDocumentType, EXTENSION_FOR } from '../../storage/file-type.js';
 import { AuditService } from '../audit/audit.service.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -36,6 +41,16 @@ const financeRoles = () =>
  * Independent drivers pay their commission debt (ADR-046): they transfer to the platform's
  * accounts and report it; finance confirms it (recorded as a collection) or rejects it.
  */
+export interface ReceiptUpload {
+  buffer: Buffer;
+  size: number;
+}
+
+export interface ReceiptFile {
+  stream: Readable;
+  contentType: string;
+}
+
 @Injectable()
 export class DebtPaymentsService {
   constructor(
@@ -43,6 +58,8 @@ export class DebtPaymentsService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly settlements: SettlementsService,
+    private readonly config: AppConfigService,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
 
   /** What the driver owes each line of the platform, where to pay it, and their last report. */
@@ -188,6 +205,74 @@ export class DebtPaymentsService {
         m.debtPaymentReported(name, formatMoney(row.amount, row.currency, locale)),
     }));
     return this.debts(auth.user.id);
+  }
+
+  /**
+   * The driver attaches the proof of the transfer (JPG, PNG or PDF, checked by content) to the
+   * report waiting for review; a new file replaces the previous one (ADR-162).
+   */
+  async attachReceipt(
+    auth: Authenticated,
+    reportId: string,
+    file: ReceiptUpload | undefined,
+    meta: RequestMeta,
+  ): Promise<DriverDebtReport> {
+    const [row] = await this.database.db
+      .select()
+      .from(driverDebtReports)
+      .where(and(eq(driverDebtReports.id, reportId), eq(driverDebtReports.userId, auth.user.id)));
+    if (!row) throw new ApiException('NOT_FOUND', 'Report not found', HttpStatus.NOT_FOUND);
+    if (row.status !== 'reported') {
+      throw conflict('That payment was already reviewed', 'DEBT_REPORT_NOT_WAITING');
+    }
+    if (!file || file.size === 0) throw invalid('Attach the proof in the "file" field');
+    if (file.size > this.config.get('FILE_UPLOAD_MAX_BYTES')) {
+      throw new ApiException(
+        'PAYLOAD_TOO_LARGE',
+        'The file is too large',
+        HttpStatus.PAYLOAD_TOO_LARGE,
+      );
+    }
+    const contentType = detectDocumentType(file.buffer);
+    if (!contentType) throw invalid('Send a JPG, PNG or PDF file');
+    const key = `debt-receipts/${reportId}/${randomUUID()}.${EXTENSION_FOR[contentType]}`;
+    await this.storage.put(key, file.buffer, contentType);
+    // Still waiting when written: finance may have decided meanwhile.
+    const [updated] = await this.database.db
+      .update(driverDebtReports)
+      .set({ receiptKey: key, receiptContentType: contentType })
+      .where(and(eq(driverDebtReports.id, reportId), eq(driverDebtReports.status, 'reported')))
+      .returning();
+    if (!updated) {
+      await this.storage.delete(key).catch(() => undefined);
+      throw conflict('That payment was already reviewed', 'DEBT_REPORT_NOT_WAITING');
+    }
+    if (row.receiptKey) await this.storage.delete(row.receiptKey).catch(() => undefined);
+    await this.audit.record({
+      action: 'settlement.debt_receipt_attached',
+      actorUserId: auth.user.id,
+      targetType: 'driver_debt_report',
+      targetId: reportId,
+      ip: meta.ip,
+    });
+    return toReport(updated);
+  }
+
+  /** The proof: the driver's own, or any one for finance (`userId` null). */
+  async receiptFile(userId: string | null, reportId: string): Promise<ReceiptFile> {
+    const [row] = await this.database.db
+      .select()
+      .from(driverDebtReports)
+      .where(
+        and(
+          eq(driverDebtReports.id, reportId),
+          userId ? eq(driverDebtReports.userId, userId) : undefined,
+        ),
+      );
+    if (!row?.receiptKey || !row.receiptContentType) {
+      throw new ApiException('NOT_FOUND', 'Proof not found', HttpStatus.NOT_FOUND);
+    }
+    return { stream: await this.storage.read(row.receiptKey), contentType: row.receiptContentType };
   }
 
   /** Reports waiting for finance, oldest first, with what each driver owes now. */
@@ -342,6 +427,7 @@ function toReport(row: DriverDebtReportRow): DriverDebtReport {
     reference: row.reference,
     status: row.status,
     rejectionReason: row.rejectionReason,
+    hasReceipt: row.receiptKey !== null,
     createdAt: row.createdAt.toISOString(),
     reviewedAt: row.reviewedAt?.toISOString() ?? null,
   };
