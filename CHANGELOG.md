@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Instrucciones de pago en tu idioma** (web y app de pasajeros, ADR-173): al pagar con transferencia o pago móvil, los nombres de cada dato (Banco, Teléfono, Concepto…) ahora salen en español, inglés o portugués según el idioma. Cierra un hallazgo de la auditoría de compra.
 - **Todas las tablas del portal usan `DataTable`**: tasas del BCV, libros de ventas y compras, reportes de la empresa, pasajeros del viaje, precios de la ruta, saldo y reservas pagadas de liquidaciones; en pantallas pequeñas ocultan columnas secundarias. Sin cambios de datos ni migración.
 - **Centro de ayuda editable y para pasajeros** (ADR-172): el panel de administración tiene «Centro de ayuda» (Sitio web) para crear, editar, publicar u ocultar preguntas, guías y novedades por público (empresas, conductores, pasajeros) y por idioma (es/en/pt-BR). La app de pasajeros estrena «Ayuda y soporte»; el portal y la app de transportistas leen el mismo contenido. Nueva tabla `help_entries` (migración 0111).
 
