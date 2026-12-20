@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { AuthClient, AuthTokens } from '@vtp/shared-types';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import type { AccountSession, AuthClient, AuthTokens } from '@vtp/shared-types';
+import { and, desc, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -144,6 +144,68 @@ export class SessionsService {
         .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
       // Their phones stop getting notices: a device registered in a session is tied to it.
       await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
+    });
+  }
+
+  /** The open sessions of an account, most recently used first. */
+  async listActive(userId: string, currentSessionId: string): Promise<AccountSession[]> {
+    const rows = await this.database.db
+      .select()
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.userId, userId),
+          isNull(sessions.revokedAt),
+          gt(sessions.refreshExpiresAt, new Date()),
+        ),
+      )
+      .orderBy(desc(sessions.lastUsedAt))
+      .limit(50);
+    return rows.map((row) => ({
+      id: row.id,
+      client: row.client,
+      userAgent: row.userAgent,
+      ip: row.ip,
+      createdAt: row.createdAt.toISOString(),
+      lastUsedAt: row.lastUsedAt.toISOString(),
+      current: row.id === currentSessionId,
+    }));
+  }
+
+  /** Signs out every session of the account except one (a password change, "close the others"). */
+  async revokeOthers(userId: string, keepSessionId: string, reason: string): Promise<number> {
+    return this.database.db.transaction(async (tx) => {
+      const closed = await tx
+        .update(sessions)
+        .set({ revokedAt: new Date(), revokedReason: reason })
+        .where(
+          and(
+            eq(sessions.userId, userId),
+            ne(sessions.id, keepSessionId),
+            isNull(sessions.revokedAt),
+          ),
+        )
+        .returning({ id: sessions.id });
+      const ids = closed.map((row) => row.id);
+      if (ids.length > 0) {
+        await tx.delete(pushDevices).where(inArray(pushDevices.sessionId, ids));
+      }
+      return ids.length;
+    });
+  }
+
+  /** Closes one session of that account; `false` when it is not theirs or already closed. */
+  async revokeOwn(userId: string, sessionId: string, reason: string): Promise<boolean> {
+    return this.database.db.transaction(async (tx) => {
+      const [closed] = await tx
+        .update(sessions)
+        .set({ revokedAt: new Date(), revokedReason: reason })
+        .where(
+          and(eq(sessions.id, sessionId), eq(sessions.userId, userId), isNull(sessions.revokedAt)),
+        )
+        .returning({ id: sessions.id });
+      if (closed) await tx.delete(pushDevices).where(eq(pushDevices.sessionId, sessionId));
+      return closed !== undefined;
     });
   }
 

@@ -39,3 +39,50 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/portal/);
 });
+
+test('my account: change the name and the password, then sign in with the new one', async ({
+  page,
+}) => {
+  const email = `pw-${randomUUID().slice(0, 8)}@example.test`;
+  const password = 'una frase larga de prueba';
+  const next = 'otra frase larga y distinta';
+
+  await page.goto('/register');
+  await page.getByLabel('Nombre').fill('Rosa');
+  await page.getByLabel('Apellido').fill('Prueba');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page).toHaveURL(/\/portal$/);
+
+  // Profile: the name is editable and the contact starts unverified.
+  await page.goto('/portal/account');
+  await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible();
+  await expect(page.getByText('Sin verificar')).toBeVisible();
+  await page.getByLabel('Nombre', { exact: true }).fill('Rosana');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Guardamos tu nombre.')).toBeVisible();
+
+  // Security: a wrong current password is refused; the right one changes it.
+  await page.getByRole('link', { name: 'Seguridad' }).click();
+  await expect(page).toHaveURL(/\/portal\/account\/security/);
+  await expect(page.getByText('Este dispositivo')).toBeVisible();
+  await page.getByLabel('Contraseña actual', { exact: true }).fill('no es la contraseña');
+  await page.getByLabel('Contraseña nueva', { exact: true }).fill(next);
+  await page.getByLabel('Repite la contraseña nueva', { exact: true }).fill(next);
+  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await expect(page.getByText('La contraseña actual no es correcta.')).toBeVisible();
+  await page.getByLabel('Contraseña actual', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await expect(page.getByText('Contraseña actualizada.').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Menú de la cuenta' }).click();
+  await page.getByRole('button', { name: 'Salir' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.getByRole('tab', { name: 'Con contraseña' }).click();
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña').fill(next);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/portal/);
+});

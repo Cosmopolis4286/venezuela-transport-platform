@@ -423,6 +423,102 @@ describe.runIf(expectDatabase)('Authentication (e2e)', () => {
       expect(res.body.error.code).toBe('OTP_INVALID');
     });
   });
+  describe('security of the account', () => {
+    const NEW_PASSWORD = 'clave-nueva-bien-larga';
+
+    it('changes the password, closes the other sessions and lists them', async () => {
+      const { email, body } = await register();
+      const here = `Bearer ${body.tokens.accessToken}`;
+      const other = (
+        await http()
+          .post('/api/v1/auth/login')
+          .send({ email, password: PASSWORD, client: 'web' })
+          .expect(200)
+      ).body as AuthResponse;
+      const there = `Bearer ${other.tokens.accessToken}`;
+
+      const listed = await http().get('/api/v1/me/sessions').set('Authorization', here).expect(200);
+      expect(listed.body.hasPassword).toBe(true);
+      expect(listed.body.sessions).toHaveLength(2);
+      expect(listed.body.sessions.filter((s: { current: boolean }) => s.current)).toHaveLength(1);
+
+      // Wrong or missing current password, and a short new one, change nothing.
+      const wrong = await http()
+        .put('/api/v1/me/password')
+        .set('Authorization', here)
+        .send({ currentPassword: 'no-es-la-clave', newPassword: NEW_PASSWORD })
+        .expect(409);
+      expect(wrong.body.error.reason).toBe('WRONG_PASSWORD');
+      await http()
+        .put('/api/v1/me/password')
+        .set('Authorization', here)
+        .send({ newPassword: NEW_PASSWORD })
+        .expect(409);
+      await http()
+        .put('/api/v1/me/password')
+        .set('Authorization', here)
+        .send({ currentPassword: PASSWORD, newPassword: 'corta' })
+        .expect(400);
+
+      const changed = await http()
+        .put('/api/v1/me/password')
+        .set('Authorization', here)
+        .send({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD })
+        .expect(200);
+      expect(changed.body.closedSessions).toBe(1);
+      await http().get('/api/v1/me').set('Authorization', here).expect(200);
+      await http().get('/api/v1/me').set('Authorization', there).expect(401);
+      await http()
+        .post('/api/v1/auth/login')
+        .send({ email, password: PASSWORD, client: 'web' })
+        .expect(401);
+      await http()
+        .post('/api/v1/auth/login')
+        .send({ email, password: NEW_PASSWORD, client: 'web' })
+        .expect(200);
+    });
+
+    it('closes one session or all the others, never someone else’s', async () => {
+      const { email, body } = await register();
+      const here = `Bearer ${body.tokens.accessToken}`;
+      const login = async () =>
+        (
+          await http()
+            .post('/api/v1/auth/login')
+            .send({ email, password: PASSWORD, client: 'web' })
+            .expect(200)
+        ).body as AuthResponse;
+      const second = await login();
+      await login();
+
+      const listed = (await http().get('/api/v1/me/sessions').set('Authorization', here)).body;
+      const secondId = listed.sessions.find((s: { current: boolean; id: string }) => !s.current)
+        .id as string;
+      const current = listed.sessions.find((s: { current: boolean }) => s.current).id as string;
+      await http().delete(`/api/v1/me/sessions/${current}`).set('Authorization', here).expect(409);
+      await http().delete(`/api/v1/me/sessions/${secondId}`).set('Authorization', here).expect(204);
+      await http().delete(`/api/v1/me/sessions/${secondId}`).set('Authorization', here).expect(404);
+
+      // Another account cannot close these.
+      const stranger = (await register()).body as AuthResponse;
+      await http()
+        .delete(`/api/v1/me/sessions/${current}`)
+        .set('Authorization', `Bearer ${stranger.tokens.accessToken}`)
+        .expect(404);
+
+      const closed = await http()
+        .post('/api/v1/me/sessions/close-others')
+        .set('Authorization', here)
+        .expect(200);
+      expect(closed.body.closedSessions).toBeGreaterThanOrEqual(1);
+      await http()
+        .get('/api/v1/me')
+        .set('Authorization', `Bearer ${second.tokens.accessToken}`)
+        .expect(401);
+      await http().get('/api/v1/me').set('Authorization', here).expect(200);
+    });
+  });
+
   describe('forgotten password', () => {
     const forgot = (email: string) => http().post('/api/v1/auth/password/forgot').send({ email });
     const reset = (body: object) => http().post('/api/v1/auth/password/reset').send(body);
