@@ -3,7 +3,7 @@
 import { localeSegment, type Booking, type CreateBookingRequest } from '@vtp/shared-types';
 import { redirect } from 'next/navigation';
 import { MESSAGES } from '@/i18n/messages';
-import { parsePassengers } from '@/lib/checkout';
+import { allValid, parsePassengers, phoneError, validatePassengers } from '@/lib/checkout';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
 import { checkoutFailure, ensureBuyerSession, formLocale } from '@/lib/server/checkout';
@@ -18,6 +18,10 @@ export async function reserveSeats(_state: FormState, form: FormData): Promise<F
   const t = MESSAGES[locale].checkout;
   const passengers = parsePassengers(form);
   if (passengers.length === 0) return { error: t.noSeats };
+  // The form checks as people type; this is the same check for anything that skips the form.
+  if (!allValid(validatePassengers(passengers)) || phoneError(text(form, 'contactPhone'))) {
+    return { error: t.fixErrors };
+  }
   const request: CreateBookingRequest = {
     scheduleId: text(form, 'scheduleId'),
     serviceDate: text(form, 'serviceDate'),
