@@ -2821,3 +2821,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** `POST /me/taxi-rides` acepta `location` opcional (`latitude`, `longitude`), que se guarda en `taxi_rides.passenger_latitude/longitude` (migración 0110). `OperatorTaxiRide.passengerLocation` la entrega solo a la línea del viaje y solo mientras está aceptado o en curso; no la ven otros conductores antes de tomarlo ni el enlace compartido. Se borra al completarse, cancelarse o vencer el viaje. La app de pasajeros ofrece «Compartir mi ubicación» (permiso del teléfono, sin seguimiento continuo) y la de transportistas abre la posición en el mapa del teléfono.
 
 **Consecuencias.** Es un dato personal nuevo: la política de privacidad y los términos lo mencionan (borrador para revisión legal; no se subió la versión de los documentos). Es una sola posición del momento de pedir, no se actualiza si el pasajero se mueve.
+
+## ADR-166 — Tope de reservas con apartado extendido en revisión de pago
+
+**Contexto.** Al informar un pago manual («Ya pagué»), los puestos quedan apartados hasta 6 horas (ADR-027). Cualquiera, incluso un invitado, podía informar un número de operación inventado y mantener puestos fuera de venta durante horas (hallazgo de la auditoría de compra de boletos).
+
+**Decisión.** Solo las primeras `MAX_REVIEW_HOLDS_PER_USER` (2) reservas de una misma persona que estén apartadas y con un pago informado reciben el apartado extendido. Desde la tercera, el pago igual se registra y entra en la cola de revisión (si el dinero llegó, se confirma o se reembolsa como siempre), pero el apartado conserva su tiempo normal de `BOOKING_HOLD_MINUTES`. Sin migración ni cambios en las apps.
+
+**Consecuencias.** Quien pague tres reservas a la vez y tarde en verificarse puede perder los puestos de la tercera: se reembolsa. Es un caso raro frente al abuso que evita. Sigue pendiente de la auditoría: apartar el puesto al elegirlo, y sacar `voidStale()` de cada petición.
