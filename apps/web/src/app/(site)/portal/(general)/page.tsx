@@ -14,7 +14,8 @@ import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/c
 import { ORGANIZATION_STATUS_LABELS, formatDate, statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { PassengerHome } from '@/components/portal/passenger-home';
-import { isOperator } from '@/lib/server/portal-access';
+import { DriverHome } from '@/components/portal/driver-home';
+import { portalKind } from '@/lib/server/portal-access';
 import { getCurrentUser } from '@/lib/server/session';
 import { respondToInvitation } from '../actions';
 
@@ -29,7 +30,9 @@ export default function PortalHomePage() {
 /** Operators see their organizations; everyone else gets the passenger's own panel. */
 async function OperatorHome() {
   const user = await getCurrentUser();
-  if (!(await isOperator())) return <PassengerHome user={user} />;
+  const kind = await portalKind();
+  if (kind === 'driver') return <DriverHome user={user} />;
+  if (kind === 'passenger') return <PassengerHome user={user} />;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">

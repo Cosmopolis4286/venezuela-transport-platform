@@ -328,4 +328,4 @@ En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **En
 
 ## Tu panel en la web
 
-No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado, las reservas que esperan pago, y accesos a **Buscar viajes**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal.
+No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado, las reservas que esperan pago, y contadores (próximos, por pagar, hechos y lista de espera), tus otras reservas y viajes recientes, y accesos a **Buscar viajes**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal.
