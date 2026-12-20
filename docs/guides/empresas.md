@@ -78,7 +78,7 @@ En la página de la organización:
 - **Vehículos**: registra placas y el mapa de puestos de cada unidad, y en **Documentos** el
   certificado de circulación, la póliza RCV y el permiso de transporte con su vencimiento. Se
   marcan **por vencer** (30 días o menos) y **vencidos**, y el despacho los avisa al elegir el
-  vehículo. Quienes manejan la flota reciben además un aviso (push y correo) 30 días antes de que
+  vehículo. En cada documento registrado puedes **subir la foto o el PDF** y verlo con «Ver archivo». Quienes manejan la flota reciben además un aviso (push y correo) 30 días antes de que
   venza cada documento y otra vez el día que vence.
   En una línea de **taxis o motos**, un vehículo sin póliza RCV vigente muestra «Sin póliza RCV: no
   toma viajes» y sus conductores no pueden aceptar viajes con él hasta que se registre.
@@ -187,6 +187,9 @@ En **Reportes** (empresas de autobuses) eliges un rango de días y ves:
 - **Puntualidad**: por ruta, cuántas salidas fueron puntuales (hasta 10 minutos de retraso), el
   retraso promedio y el peor; al abrir «Paradas de la ruta» ves lo mismo en cada parada. Sale de lo
   que marcan tus conductores («Salí» y «Llegué»): una parada sin marcas no cuenta como retraso.
+  Debajo, **Reportes de los pasajeros**: por ruta, cuántos reportaron un problema (la salida no
+  ocurrió, manejo peligroso…). Son lo que declara el pasajero, sin verificar: sirven para ver
+  patrones.
 
 **Descargar CSV** baja cada reporte para abrirlo en Excel, Google Sheets o LibreOffice.
 

@@ -69,7 +69,7 @@ function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => voi
   const account = debt.accounts.find((a) => a.method === method);
   const waiting = debt.report?.status === 'reported';
 
-  /** The proof of the transfer: a photo or PDF, so finance can verify it faster (ADR-160). */
+  /** The proof of the transfer: a photo or PDF, so finance can verify it faster (ADR-162). */
   const attach = async () => {
     setError(null);
     const asset = await pickDocument();

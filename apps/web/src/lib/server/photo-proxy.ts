@@ -13,8 +13,7 @@ export async function proxyPhoto(path: string): Promise<Response> {
   }
   const headers = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
   const type = upstream.headers.get('content-type');
-  if (type === 'image/jpeg' || type === 'image/png' || type === 'application/pdf') {
+  if (type === 'image/jpeg' || type === 'image/png' || type === 'application/pdf')
     headers.set('content-type', type);
-  }
   return new Response(upstream.body, { status: 200, headers });
 }

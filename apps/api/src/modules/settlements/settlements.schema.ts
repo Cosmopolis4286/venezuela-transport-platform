@@ -217,7 +217,7 @@ export const driverDebtReports = pgTable(
       .notNull()
       .default('reported'),
     rejectionReason: text(),
-    /** The photo or PDF of the transfer the driver attached (ADR-160), kept as a fiscal record. */
+    /** The photo or PDF of the transfer the driver attached (ADR-162), kept as a fiscal record. */
     receiptKey: text(),
     receiptContentType: text(),
     payoutId: uuid().references(() => payouts.id, { onDelete: 'set null' }),

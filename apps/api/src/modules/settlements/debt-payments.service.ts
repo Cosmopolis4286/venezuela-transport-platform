@@ -209,7 +209,7 @@ export class DebtPaymentsService {
 
   /**
    * The driver attaches the proof of the transfer (JPG, PNG or PDF, checked by content) to the
-   * report waiting for review; a new file replaces the previous one (ADR-160).
+   * report waiting for review; a new file replaces the previous one (ADR-162).
    */
   async attachReceipt(
     auth: Authenticated,

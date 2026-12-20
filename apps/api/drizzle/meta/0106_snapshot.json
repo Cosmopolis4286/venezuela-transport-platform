@@ -1,5 +1,5 @@
 {
-  "id": "e55b6f4c-f87b-408f-9ff8-d462eee78e10",
+  "id": "e2bdcaaa-b5b6-4153-89d7-867d6a88aa76",
   "prevId": "394202b5-54fa-4ea8-a8c8-95ffae052595",
   "version": "7",
   "dialect": "postgresql",
@@ -2487,6 +2487,18 @@
           "type": "date",
           "primaryKey": false,
           "notNull": true
+        },
+        "file_key": {
+          "name": "file_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_content_type": {
+          "name": "file_content_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_by_user_id": {
           "name": "updated_by_user_id",
@@ -8156,18 +8168,6 @@
         },
         "rejection_reason": {
           "name": "rejection_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "receipt_key": {
-          "name": "receipt_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "receipt_content_type": {
-          "name": "receipt_content_type",
           "type": "text",
           "primaryKey": false,
           "notNull": false

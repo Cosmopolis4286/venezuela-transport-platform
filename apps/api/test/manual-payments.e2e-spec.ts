@@ -701,7 +701,7 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
         .get('/api/v1/admin/driver-debt-reports')
         .set('Authorization', driver.auth)
         .expect(403);
-      // The driver attaches the proof of the transfer (ADR-160): checked by content, theirs only,
+      // The driver attaches the proof of the transfer (ADR-162): checked by content, theirs only,
       // seen by finance, and no longer once the payment was decided.
       const receiptUrl = `/api/v1/me/debt-payments/${waiting!.id}/receipt`;
       const proof = Buffer.concat([

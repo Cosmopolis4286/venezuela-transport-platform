@@ -369,7 +369,7 @@ export class DriverDebtsController {
     return this.debts.receipts(auth.user.id);
   }
 
-  /** The proof of a reported transfer (multipart field `file`: JPG, PNG or PDF), ADR-160. */
+  /** The proof of a reported transfer (multipart field `file`: JPG, PNG or PDF), ADR-162. */
   @Put('debt-payments/:reportId/receipt')
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')

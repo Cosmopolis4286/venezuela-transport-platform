@@ -1,4 +1,6 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { Readable } from 'node:stream';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   modesFor,
   normalizePlate,
@@ -17,7 +19,10 @@ import {
 } from '@vtp/shared-types';
 import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
+import { detectDocumentType, EXTENSION_FOR } from '../../storage/file-type.js';
 import { AuditService } from '../audit/audit.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { memberships } from '../organizations/organizations.schema.js';
@@ -50,6 +55,8 @@ export class VehiclesService {
     private readonly audit: AuditService,
     private readonly layouts: FleetService,
     private readonly notifications: NotificationsService,
+    private readonly config: AppConfigService,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
 
   async list(organizationId: string): Promise<FleetVehicle[]> {
@@ -116,6 +123,75 @@ export class VehiclesService {
     return this.get(access.organization.id, vehicleId);
   }
 
+  /** The scan or photo of a paper already registered (JPG, PNG or PDF, checked by content). */
+  async attachDocumentFile(
+    access: OrganizationAccess,
+    vehicleId: string,
+    kind: VehicleDocumentKind,
+    file: DocumentUpload | undefined,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<FleetVehicle> {
+    const vehicle = await this.require(access.organization.id, vehicleId);
+    const [row] = await this.database.db
+      .select()
+      .from(vehicleDocuments)
+      .where(and(eq(vehicleDocuments.vehicleId, vehicleId), eq(vehicleDocuments.kind, kind)));
+    if (!row) {
+      throw new ApiException(
+        'NOT_FOUND',
+        'Register the document first (number and expiry)',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    if (!file || file.size === 0) {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        'Attach the file in the "file" field',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    if (file.size > this.config.get('FILE_UPLOAD_MAX_BYTES')) {
+      throw new ApiException(
+        'PAYLOAD_TOO_LARGE',
+        'The file is too large',
+        HttpStatus.PAYLOAD_TOO_LARGE,
+      );
+    }
+    const contentType = detectDocumentType(file.buffer);
+    if (!contentType) {
+      throw new ApiException(
+        'VALIDATION_FAILED',
+        'Send a JPG, PNG or PDF file',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const key = `vehicle-documents/${vehicleId}/${kind}/${randomUUID()}.${EXTENSION_FOR[contentType]}`;
+    await this.storage.put(key, file.buffer, contentType);
+    await this.database.db
+      .update(vehicleDocuments)
+      .set({ fileKey: key, fileContentType: contentType, updatedByUserId: actor.user.id })
+      .where(and(eq(vehicleDocuments.vehicleId, vehicleId), eq(vehicleDocuments.kind, kind)));
+    if (row.fileKey) await this.storage.delete(row.fileKey).catch(() => undefined);
+    await this.record('vehicle.document_file_attached', vehicle, actor, meta, { kind });
+    return this.get(access.organization.id, vehicleId);
+  }
+
+  /** The file of a paper, for any member of the operator or platform staff with credential access. */
+  async documentFile(
+    organizationId: string,
+    vehicleId: string,
+    kind: VehicleDocumentKind,
+  ): Promise<{ stream: Readable; contentType: string }> {
+    await this.require(organizationId, vehicleId);
+    const [row] = await this.database.db
+      .select()
+      .from(vehicleDocuments)
+      .where(and(eq(vehicleDocuments.vehicleId, vehicleId), eq(vehicleDocuments.kind, kind)));
+    if (!row?.fileKey || !row.fileContentType) throw notFound();
+    return { stream: await this.storage.read(row.fileKey), contentType: row.fileContentType };
+  }
+
   async removeDocument(
     access: OrganizationAccess,
     vehicleId: string,
@@ -124,6 +200,11 @@ export class VehiclesService {
     meta: RequestMeta,
   ): Promise<FleetVehicle> {
     const vehicle = await this.require(access.organization.id, vehicleId);
+    const [existing] = await this.database.db
+      .select({ fileKey: vehicleDocuments.fileKey })
+      .from(vehicleDocuments)
+      .where(and(eq(vehicleDocuments.vehicleId, vehicleId), eq(vehicleDocuments.kind, kind)));
+    if (existing?.fileKey) await this.storage.delete(existing.fileKey).catch(() => undefined);
     await this.database.db
       .delete(vehicleDocuments)
       .where(and(eq(vehicleDocuments.vehicleId, vehicleId), eq(vehicleDocuments.kind, kind)));
@@ -390,6 +471,11 @@ const ownerColumns = {
   lastName: users.lastName,
 };
 
+export interface DocumentUpload {
+  buffer: Buffer;
+  size: number;
+}
+
 function toVehicle(
   row: VehicleRow,
   layout: FleetVehicle['seatLayout'],
@@ -403,6 +489,7 @@ function toVehicle(
       number: d.number,
       expiresOn: d.expiresOn,
       status: vehicleDocumentStatus(d.expiresOn, today),
+      hasFile: d.fileKey !== null,
     }))
     .sort(
       (a, b) => VEHICLE_DOCUMENT_KINDS.indexOf(a.kind) - VEHICLE_DOCUMENT_KINDS.indexOf(b.kind),

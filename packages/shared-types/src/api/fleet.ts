@@ -251,6 +251,8 @@ export interface VehicleDocument {
   /** Last valid day, `YYYY-MM-DD`. */
   expiresOn: string;
   status: VehicleDocumentStatus;
+  /** The operator uploaded the scan or photo of the paper (ADR-161). */
+  hasFile: boolean;
 }
 
 /** `PUT /organizations/:id/vehicles/:vehicleId/documents/:kind` */

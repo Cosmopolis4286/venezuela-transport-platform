@@ -20,7 +20,12 @@ import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { setOfficialRate } from './support/official-rate.js';
-import { bookings, tripStopArrivals, trips } from '../src/modules/bookings/bookings.schema.js';
+import {
+  bookings,
+  problemReports,
+  tripStopArrivals,
+  trips,
+} from '../src/modules/bookings/bookings.schema.js';
 import { routeStops } from '../src/modules/network/network.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -327,6 +332,23 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
           onTime: 0,
           avgDelayMinutes: 25,
           stops: [],
+        }),
+      ]);
+      // Passenger reports on the route's trips are counted next to punctuality (ADR-160).
+      expect((await punctuality()).complaints).toEqual([]);
+      const [reported] = await db.select().from(bookings).where(eq(bookings.tripId, tripId));
+      await db.insert(problemReports).values({
+        bookingId: reported!.id,
+        tripId,
+        organizationId: plannedTrip!.organizationId,
+        userId: reported!.userId,
+        kind: 'did_not_leave',
+      });
+      expect((await punctuality()).complaints).toEqual([
+        expect.objectContaining({
+          route: { id: route.id, name: 'Valencia – Mérida' },
+          total: 1,
+          byKind: expect.objectContaining({ did_not_leave: 1, unsafe_driving: 0 }),
         }),
       ]);
       // The driver marks the last stop 4 minutes after the schedule: on time there.
