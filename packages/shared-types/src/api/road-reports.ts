@@ -58,7 +58,7 @@ export const ROAD_REPORT_NOTE_MAX = 300;
 export const ROAD_REPORT_DAILY_LIMIT = 5;
 /**
  * A passenger can report only on a route of a confirmed booking whose trip already left and left
- * at most this many hours ago (so: travelling now, or travelled recently). Anti-spam (ADR-186).
+ * at most this many hours ago (so: travelling now, or travelled recently). Anti-spam (ADR-187).
  */
 export const ROAD_REPORT_TRIP_WINDOW_HOURS = 48;
 /** Passengers without staff or active-company membership have a lower daily limit. */
@@ -126,7 +126,7 @@ export interface ModerateRoadReportRequest {
   note?: string;
 }
 
-/** `GET /me/road-reports/routes`: where this person may report (ADR-186). */
+/** `GET /me/road-reports/routes`: where this person may report (ADR-187). */
 export interface RoadReportRoutes {
   /** Platform staff and active-company members can report on any route (or none). */
   anyRoute: boolean;

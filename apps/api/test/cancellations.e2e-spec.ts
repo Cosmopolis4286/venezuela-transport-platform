@@ -254,7 +254,7 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
       await quote(early).expect(409); // held: no refund quote, it is simply cancelled
       const earlyPayment = await payWith(early, 'pago_movil');
 
-      // --- Road reports (ADR-186): a passenger reports only on a route they are travelling or
+      // --- Road reports (ADR-187): a passenger reports only on a route they are travelling or
       // travelled in the last 48 hours, so a trip three days ahead does not qualify yet.
       const reportable = async () =>
         (

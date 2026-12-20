@@ -138,7 +138,7 @@ function ReportForm({ onSent }: { onSent: () => void }) {
   const toast = useToast();
   const [category, setCategory] = useState<RoadReportCategory>('bad_road');
   // A passenger reports only on a route they are travelling or travelled in the last 48 hours;
-  // staff can report on any route, or none (ADR-186).
+  // staff can report on any route, or none (ADR-187).
   const reportable = useApi<RoadReportRoutes>('/me/road-reports/routes');
   const catalog = useApi<CatalogRoute[]>('/catalog/routes', { auth: false });
   const anyRoute = reportable.data?.anyRoute ?? false;
