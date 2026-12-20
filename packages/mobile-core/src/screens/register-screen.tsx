@@ -1,3 +1,4 @@
+import { PASSWORD_MIN_LENGTH } from '@vtp/shared-types';
 import { useState } from 'react';
 import { ApiError, userMessage } from '../api/errors';
 import { useAuth } from '../auth/auth-context';
@@ -5,9 +6,10 @@ import { useI18n } from '../i18n/i18n-context';
 import { LegalLinks } from '../legal/legal-links';
 import { Banner, Button, Field, Hero, Screen } from '../ui/components';
 import { Pressable, View } from 'react-native';
+import { StrengthMeter } from '../ui/strength-meter';
 import { useColors } from '../ui/theme';
 
-const PASSWORD_MIN = 10;
+const PASSWORD_MIN = PASSWORD_MIN_LENGTH;
 
 export function RegisterScreen({ onSignIn }: { onSignIn: () => void }) {
   const { register } = useAuth();
@@ -74,9 +76,10 @@ export function RegisterScreen({ onSignIn }: { onSignIn: () => void }) {
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
-        hint={t.atLeast(PASSWORD_MIN)}
+        hint={form.password ? undefined : t.atLeast(PASSWORD_MIN)}
         error={tooShort ? t.atLeast(PASSWORD_MIN) : undefined}
       />
+      <StrengthMeter password={form.password} />
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
         <Pressable
           accessibilityRole="checkbox"

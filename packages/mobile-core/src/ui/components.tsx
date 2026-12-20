@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -13,6 +13,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useI18n } from '../i18n/i18n-context';
 import { defaultMaxLength, sanitizerFor, type FieldMask } from './input-rules';
 import { radius, spacing, useColors } from './theme';
 
@@ -151,29 +152,64 @@ export function Field({
   // Typing rules by keyboard (decimal, digits, phone) or mask (date), and a length cap.
   const sanitize = sanitizerFor(input, mask);
   const keyboardType = input.keyboardType ?? (mask ? 'number-pad' : undefined);
+  // Password fields can be revealed on purpose (typing a long password blind is how typos happen).
+  const [revealed, setRevealed] = useState(false);
+  const t = useI18n().core.signIn;
+  const secret = Boolean(input.secureTextEntry);
+  const control = (
+    <TextInput
+      accessibilityLabel={label}
+      placeholderTextColor={colors.muted}
+      style={[
+        styles.input,
+        secret && { paddingRight: 84 },
+        {
+          color: colors.text,
+          borderColor: error ? colors.danger : colors.border,
+          backgroundColor: input.editable === false ? colors.surface : colors.card,
+        },
+      ]}
+      maxLength={defaultMaxLength({ ...input, keyboardType }, mask)}
+      {...input}
+      secureTextEntry={secret && !revealed}
+      autoCorrect={secret ? false : input.autoCorrect}
+      keyboardType={keyboardType}
+      onChangeText={
+        sanitize && input.onChangeText
+          ? (text) => input.onChangeText?.(sanitize(text))
+          : input.onChangeText
+      }
+    />
+  );
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.muted}
-        style={[
-          styles.input,
-          {
-            color: colors.text,
-            borderColor: error ? colors.danger : colors.border,
-            backgroundColor: input.editable === false ? colors.surface : colors.card,
-          },
-        ]}
-        maxLength={defaultMaxLength({ ...input, keyboardType }, mask)}
-        {...input}
-        keyboardType={keyboardType}
-        onChangeText={
-          sanitize && input.onChangeText
-            ? (text) => input.onChangeText?.(sanitize(text))
-            : input.onChangeText
-        }
-      />
+      {secret ? (
+        <View>
+          {control}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={revealed ? t.hidePassword : t.showPassword}
+            accessibilityState={{ selected: revealed }}
+            hitSlop={8}
+            onPress={() => setRevealed((value) => !value)}
+            style={{
+              position: 'absolute',
+              right: 0,
+              top: 0,
+              bottom: 0,
+              justifyContent: 'center',
+              paddingHorizontal: 12,
+            }}
+          >
+            <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 13 }}>
+              {revealed ? t.hide : t.show}
+            </Text>
+          </Pressable>
+        </View>
+      ) : (
+        control
+      )}
       {error ? (
         <Text style={[styles.small, { color: colors.danger }]}>{error}</Text>
       ) : hint ? (

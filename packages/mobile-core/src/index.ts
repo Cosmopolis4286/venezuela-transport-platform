@@ -42,3 +42,13 @@ export { SupportButton } from './support/support-button';
 export { NotificationPreferences } from './notices/notification-preferences';
 export { TelegramConnect } from './telegram/telegram-connect';
 export { sendSosWithRetry, type SosRetry, type SosRetryOptions } from './safety/sos-retry';
+export { AppLockGate, AppLockToggle } from './lock/app-lock';
+export { LOCK_GRACE_MS, biometricKindOf, shouldLock, type BiometricKind } from './lock/lock-rules';
+export {
+  askUnlock,
+  hasBiometrics,
+  phoneIsSecured,
+  readLockEnabled,
+  writeLockEnabled,
+  type LockSetting,
+} from './lock/lock-store';
