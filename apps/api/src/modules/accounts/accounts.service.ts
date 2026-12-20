@@ -3,11 +3,14 @@ import {
   ACCOUNT_LIST_PAGE_SIZE,
   GUEST_BURST_HOURS,
   PLATFORM_ROLES,
+  type AccountOrganizationOption,
   type AdminAccount,
+  type AdminAccountListItem,
   type AdminAccountDetail,
   type AdminAccountPage,
   type CreateAccountRequest,
   type GuestBurst,
+  type OrganizationRole,
   type PlatformRole,
   type UpdateAccountRequest,
 } from '@vtp/shared-types';
@@ -216,6 +219,9 @@ export class AccountsService {
     role: PlatformRole | 'any' | 'none' | '';
     status: 'active' | 'suspended' | 'deleted' | '';
     page: number;
+    /** Has this role in some organization (`any`: in any), optionally in `organizationId`. */
+    orgRole?: OrganizationRole | 'any' | '';
+    organizationId?: string;
   }): Promise<AdminAccountPage> {
     const term = filter.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
     const where = and(
@@ -229,6 +235,24 @@ export class AccountsService {
           : filter.role
             ? eq(users.platformRole, filter.role)
             : undefined,
+      filter.orgRole || filter.organizationId
+        ? inArray(
+            users.id,
+            this.database.db
+              .select({ id: memberships.userId })
+              .from(memberships)
+              .where(
+                and(
+                  filter.orgRole && filter.orgRole !== 'any'
+                    ? eq(memberships.role, filter.orgRole)
+                    : undefined,
+                  filter.organizationId
+                    ? eq(memberships.organizationId, filter.organizationId)
+                    : undefined,
+                ),
+              ),
+          )
+        : undefined,
       term
         ? or(
             ilike(users.email, `%${term}%`),
@@ -248,12 +272,49 @@ export class AccountsService {
         .offset((page - 1) * ACCOUNT_LIST_PAGE_SIZE),
       this.database.db.select({ n: count() }).from(users).where(where),
     ]);
+    const ids = rows.map((r) => r.id);
+    const [accounts, member] = await Promise.all([
+      this.inOrder(ids),
+      ids.length
+        ? this.database.db
+            .select({
+              userId: memberships.userId,
+              id: organizations.id,
+              name: sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`,
+              role: memberships.role,
+            })
+            .from(memberships)
+            .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
+            .where(inArray(memberships.userId, ids))
+            .orderBy(organizations.legalName)
+        : Promise.resolve([]),
+    ]);
+    const items: AdminAccountListItem[] = accounts.map((account) => ({
+      ...account,
+      memberships: member
+        .filter((m) => m.userId === account.userId)
+        .map((m) => ({ organization: { id: m.id, name: m.name }, role: m.role })),
+    }));
     return {
-      items: await this.inOrder(rows.map((r) => r.id)),
+      items,
       total: total?.n ?? 0,
       page,
       pageSize: ACCOUNT_LIST_PAGE_SIZE,
     };
+  }
+
+  /** Organizations to filter the account list by (active ones, by name). */
+  async organizationOptions(): Promise<AccountOrganizationOption[]> {
+    return this.database.db
+      .select({
+        id: organizations.id,
+        name: sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`,
+        type: organizations.type,
+      })
+      .from(organizations)
+      .where(eq(organizations.status, 'active'))
+      .orderBy(sql`coalesce(${organizations.tradeName}, ${organizations.legalName})`)
+      .limit(500);
   }
 
   /** Creates an account. Contacts start unverified: the person confirms them on first sign-in. */
