@@ -67,8 +67,25 @@ function window(
 export function hasLeft(
   occurrence: Pick<Occurrence, 'departsAt' | 'lastDepartsAt'>,
   now = Date.now(),
+  /** How much later (or earlier) than scheduled the vehicle really runs, in ms (ADR-184). */
+  shiftMs = 0,
 ): boolean {
-  return Date.parse(occurrence.lastDepartsAt ?? occurrence.departsAt) <= now;
+  return Date.parse(occurrence.lastDepartsAt ?? occurrence.departsAt) + shiftMs <= now;
+}
+
+/**
+ * How far the real run is from the schedule, in milliseconds: once the driver marked the
+ * departure, the difference between the real and the scheduled origin time (negative if it left
+ * early); before that, the delay the dispatcher announced. Every stop of the trip moves by it.
+ */
+export function runShiftMs(
+  trip: { departsAt: Date; departedAt: Date | null; delayMinutes: number | null },
+  /** A frequency day has many units under one trip: only an announced delay moves it. */
+  frequency = false,
+): number {
+  return trip.departedAt && !frequency
+    ? trip.departedAt.getTime() - trip.departsAt.getTime()
+    : (trip.delayMinutes ?? 0) * 60_000;
 }
 
 /** `YYYY-MM-DD` plus `days`, on the calendar (no time zone involved). */

@@ -3,6 +3,7 @@ import {
   addDays,
   dayOfWeek,
   hasLeft,
+  runShiftMs,
   isCalendarDate,
   occurrenceOnServiceDate,
   occurrencesOn,
@@ -122,5 +123,40 @@ describe('hasLeft', () => {
     expect(
       hasLeft({ departsAt: at('05:00'), lastDepartsAt: at('20:00') }, Date.parse(at('21:30'))),
     ).toBe(true);
+  });
+});
+
+describe('real run of a departure (ADR-184)', () => {
+  const at = (time: string) => `2026-12-19T${time}:00-04:00`;
+  const date = (time: string) => new Date(at(time));
+  it('keeps a delayed departure on sale until its real time', () => {
+    const shift = runShiftMs({ departsAt: date('10:00'), departedAt: null, delayMinutes: 150 });
+    expect(shift).toBe(150 * 60_000);
+    const noon = Date.parse(at('12:00'));
+    expect(hasLeft({ departsAt: at('10:00'), lastDepartsAt: null }, noon)).toBe(true);
+    expect(hasLeft({ departsAt: at('10:00'), lastDepartsAt: null }, noon, shift)).toBe(false);
+    expect(
+      hasLeft({ departsAt: at('10:00'), lastDepartsAt: null }, Date.parse(at('12:31')), shift),
+    ).toBe(true);
+  });
+  it('moves every stop by how early or late the vehicle really left', () => {
+    const early = runShiftMs({
+      departsAt: date('10:00'),
+      departedAt: date('09:30'),
+      delayMinutes: null,
+    });
+    expect(early).toBe(-30 * 60_000);
+    // A stop one hour after the origin (scheduled 11:00) is passed at 10:30 if it left 30 min early.
+    expect(
+      hasLeft({ departsAt: at('11:00'), lastDepartsAt: null }, Date.parse(at('10:29')), early),
+    ).toBe(false);
+    expect(
+      hasLeft({ departsAt: at('11:00'), lastDepartsAt: null }, Date.parse(at('10:30')), early),
+    ).toBe(true);
+  });
+  it('ignores the real departure of a frequency day, but not an announced delay', () => {
+    const trip = { departsAt: date('10:00'), departedAt: date('09:00'), delayMinutes: null };
+    expect(runShiftMs(trip, true)).toBe(0);
+    expect(runShiftMs({ ...trip, delayMinutes: 30 }, true)).toBe(30 * 60_000);
   });
 });

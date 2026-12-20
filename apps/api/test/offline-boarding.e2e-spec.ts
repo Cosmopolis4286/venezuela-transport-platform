@@ -165,11 +165,11 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
             serviceDate: today,
             fromStopId: triunfo.id,
             toStopId: sanFelix.id,
-            passengers: names.map((firstName) => ({
+            passengers: names.map((firstName, index) => ({
               firstName,
               lastName: 'Prueba',
               documentType: 'V',
-              documentNumber: '18765432',
+              documentNumber: String(18765432 + index),
             })),
           })
           .expect(201)
