@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Las apps móviles usan las versiones de React y React Native que pide Expo** (ADR-173): catálogo `expo` en `pnpm-workspace.yaml` (react 19.3.0, react-native 0.88.1, safe-area-context 5.11) para las dos apps y `mobile-core`; la web sigue con react 19.3.1. El menú detecta y ofrece desactivar las reglas del firewall de Windows que bloquean a `node.exe` (ganan a cualquier permiso) y muestra los dos enlaces de «Todo junto».
+
 - **Todas las tablas del portal usan `DataTable`**: tasas del BCV, libros de ventas y compras, reportes de la empresa, pasajeros del viaje, precios de la ruta, saldo y reservas pagadas de liquidaciones; en pantallas pequeñas ocultan columnas secundarias. Sin cambios de datos ni migración.
 - **Centro de ayuda editable y para pasajeros** (ADR-172): el panel de administración tiene «Centro de ayuda» (Sitio web) para crear, editar, publicar u ocultar preguntas, guías y novedades por público (empresas, conductores, pasajeros) y por idioma (es/en/pt-BR). La app de pasajeros estrena «Ayuda y soporte»; el portal y la app de transportistas leen el mismo contenido. Nueva tabla `help_entries` (migración 0111).
 

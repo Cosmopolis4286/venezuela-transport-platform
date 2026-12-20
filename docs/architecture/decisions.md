@@ -2871,3 +2871,9 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Contexto.** ADR-171 dejó el contenido de ayuda fijo en el código y solo para empresas y conductores.
 
 **Decisión.** Tabla `help_entries` (migración 0111): tipo (`faq`, `guide`, `news`), públicos (`organization`, `driver`, `passenger`), orden, publicada, fecha (novedades) y texto por idioma (`es` obligatorio; si falta otro idioma se muestra el español). `GET /help?audience=&locale=` es público; `/admin/help` (CRUD y `POST /admin/help/defaults`) exige `site.manage`. Mientras la tabla esté vacía se sirve el contenido base de `HELP_DEFAULTS` (incluye el de pasajeros en es/en/pt-BR); al guardar la primera entrada manda solo la tabla, y «Cargar contenido base» copia el base para editarlo. Una guía escribe un paso por línea. El portal, la app de transportistas y la de pasajeros leen la misma API. Pendiente: reordenar con arrastrar y soltar (hoy el orden es el de creación).
+
+## ADR-173 — Las apps móviles fijan las versiones de React que pide Expo
+
+**Contexto.** `expo install --check` marcaba react 19.3.1 (catálogo compartido con la web), react-native 0.88.0 y safe-area-context 5.10 frente a lo que espera el SDK instalado (19.3.0, 0.88.1, 5.11): el bundle de Expo Go llevaba un `react` distinto del reconciliador de React Native, y además el firewall de Windows puede tener reglas de bloqueo para `node.exe` que ganan a las de permiso.
+
+**Decisión.** Catálogo con nombre `expo` en `pnpm-workspace.yaml` que usan las dos apps y `@vtp/mobile-core` (así hay una sola copia de React en el bundle); la web conserva el catálogo general. Se actualiza junto con `expo` a partir de `expo/bundledNativeModules.json`. El menú detecta las reglas de entrada con acción Bloquear sobre Node y ofrece desactivarlas (no borrarlas), e imprime los enlaces `exp://` de cada app en «Todo junto».
