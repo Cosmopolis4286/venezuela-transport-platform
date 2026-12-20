@@ -209,6 +209,7 @@ export default function Results() {
           {shown?.length === 0 && others === 0 && ofScope?.length === 0 ? (
             <Banner tone="info">{t.results.none}</Banner>
           ) : null}
+          {empty ? <FollowSearch fromId={from.id} toId={to.id} date={date} /> : null}
           {empty && next.data?.date ? (
             <>
               <Body muted>{t.results.nextDay(longDate(next.data.date, locale))}</Body>
@@ -222,6 +223,36 @@ export default function Results() {
         </>
       }
     />
+  );
+}
+
+/** "Avísame cuando haya salidas" on an empty search: registered passengers only (ADR-177). */
+function FollowSearch({ fromId, toId, date }: { fromId: string; toId: string; date: string }) {
+  const { api, state } = useAuth();
+  const { t } = useT();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  if (state.status !== 'signedIn' || state.user.guest) return null;
+  const follow = async () => {
+    setBusy(true);
+    try {
+      await api.request('/me/search-alerts', {
+        method: 'POST',
+        body: { fromStopId: fromId, toStopId: toId, date },
+      });
+      setDone(true);
+      toast.show(t.results.followDone, 'success');
+    } catch (e) {
+      toast.show(userMessage(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return done ? (
+    <Banner tone="info">{t.results.followDone}</Banner>
+  ) : (
+    <Button title={t.results.follow} variant="secondary" loading={busy} onPress={follow} />
   );
 }
 

@@ -116,6 +116,15 @@ export async function loadIsGuest(): Promise<boolean> {
   }
 }
 
+/** Whether this browser is signed in to an account (not a guest, not anonymous). */
+export async function loadIsRegistered(): Promise<boolean> {
+  try {
+    return !(await apiRequest<UserProfile>('/me')).guest;
+  } catch {
+    return false;
+  }
+}
+
 /** The BCV rate in force (public), to show bolívares next to dollars; null when there is none. */
 export async function loadOfficialRate(): Promise<VesRate | null> {
   try {
