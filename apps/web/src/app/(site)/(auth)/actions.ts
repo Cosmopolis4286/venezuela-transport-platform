@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import type { FormState } from '@/lib/form-state';
 import { safeNextPath } from '@/lib/form-state';
 import { ApiError, apiRequest } from '@/lib/server/api';
-import { startSession } from '@/lib/server/session';
+import { claimGuest, guestAccessToken, startSession } from '@/lib/server/session';
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
 
@@ -19,6 +19,8 @@ function failure(error: unknown): FormState {
 
 export async function loginWithPassword(_: FormState, form: FormData): Promise<FormState> {
   let response: AuthResponse;
+  // A guest who bought on this browser keeps those bookings when they sign in to their account.
+  const guest = await guestAccessToken();
   try {
     response = await apiRequest<AuthResponse>('/auth/login', {
       method: 'POST',
@@ -32,12 +34,14 @@ export async function loginWithPassword(_: FormState, form: FormData): Promise<F
   } catch (error) {
     return failure(error);
   }
+  await claimGuest(guest, response);
   await startSession(response);
   redirect(safeNextPath(form.get('next')));
 }
 
 export async function register(_: FormState, form: FormData): Promise<FormState> {
   let response: AuthResponse;
+  const guest = await guestAccessToken();
   try {
     response = await apiRequest<AuthResponse>('/auth/register', {
       method: 'POST',
@@ -54,6 +58,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   } catch (error) {
     return failure(error);
   }
+  await claimGuest(guest, response);
   await startSession(response);
   redirect('/portal');
 }
@@ -80,6 +85,7 @@ export async function signInWithCode(state: CodeState, form: FormData): Promise<
   }
 
   let response: AuthResponse;
+  const guest = await guestAccessToken();
   try {
     response = await apiRequest<AuthResponse>('/auth/otp/verify', {
       method: 'POST',
@@ -90,6 +96,7 @@ export async function signInWithCode(state: CodeState, form: FormData): Promise<
     // Stay on the code step so the user can retry or ask for a new code.
     return { ...failure(error), challenge: state.challenge };
   }
+  await claimGuest(guest, response);
   await startSession(response);
   redirect(safeNextPath(form.get('next')));
 }

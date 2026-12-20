@@ -156,3 +156,60 @@ describe('phoneError', () => {
     expect(phoneError('12345')).toBe(true);
   });
 });
+
+import { mergeSaved, parseSaved, suggestSeats, type SeatGrid } from './checkout';
+
+describe('suggestSeats', () => {
+  // Two rows of four seats, with an aisle where column 2 would be. Numbers are `row.column`.
+  const seats = [0, 1].flatMap((row) =>
+    [0, 1, 3, 4].map((column) => ({ number: `${row}.${column}`, deck: 0, row, column })),
+  );
+  const grid: SeatGrid = { decks: 1, rows: 2, columns: 5, seats };
+  it('finds side-by-side free seats, not across the aisle', () => {
+    expect(suggestSeats(grid, [], 2)).toEqual({ seats: ['0.0', '0.1'], together: true });
+    expect(suggestSeats(grid, ['0.0'], 2)).toEqual({ seats: ['0.3', '0.4'], together: true });
+  });
+  it('moves to the next row when the first has no room', () => {
+    expect(suggestSeats(grid, ['0.0', '0.1', '0.3', '0.4'], 2).seats).toEqual(['1.0', '1.1']);
+  });
+  it('falls back to the nearest free seats when nobody can sit together', () => {
+    const result = suggestSeats(grid, ['0.1', '0.4', '1.0', '1.3'], 3);
+    expect(result.together).toBe(false);
+    expect(result.seats).toEqual(['0.0', '0.3', '1.1']);
+  });
+  it('handles one passenger and a full bus', () => {
+    expect(suggestSeats(grid, [], 1)).toEqual({ seats: ['0.0'], together: true });
+    expect(
+      suggestSeats(
+        grid,
+        seats.map((s) => s.number),
+        2,
+      ).seats,
+    ).toEqual([]);
+  });
+});
+
+describe('saved travelers', () => {
+  const ana = {
+    firstName: 'Ana',
+    lastName: 'Pérez',
+    documentType: 'V' as const,
+    documentNumber: '1234567',
+  };
+  it('puts the newest first, one per document, at most six', () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({
+      ...ana,
+      documentNumber: String(1000000 + i),
+    }));
+    expect(mergeSaved(many, [ana])).toHaveLength(6);
+    expect(mergeSaved([ana], [{ ...ana, firstName: 'Anita' }])).toEqual([
+      { ...ana, firstName: 'Anita' },
+    ]);
+  });
+  it('ignores damaged storage', () => {
+    expect(parseSaved(null)).toEqual([]);
+    expect(parseSaved('{oops')).toEqual([]);
+    expect(parseSaved('[{"firstName":1}]')).toEqual([]);
+    expect(parseSaved(JSON.stringify([ana]))).toEqual([ana]);
+  });
+});

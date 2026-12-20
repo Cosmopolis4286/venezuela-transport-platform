@@ -9,6 +9,7 @@ import {
   type Locale,
   type PaymentOption,
   type TripAvailability,
+  type UserProfile,
   type VesRate,
 } from '@vtp/shared-types';
 import { cookies } from 'next/headers';
@@ -103,6 +104,15 @@ export async function loadAvailability(query: URLSearchParams): Promise<TripAvai
     });
   } catch {
     return null;
+  }
+}
+
+/** Whether this browser buys as a guest (no account yet); false when unknown. */
+export async function loadIsGuest(): Promise<boolean> {
+  try {
+    return (await apiRequest<UserProfile>('/me')).guest;
+  } catch {
+    return false;
   }
 }
 
