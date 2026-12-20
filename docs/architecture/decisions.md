@@ -2852,6 +2852,12 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Decisión.** Sin cambios en la API. En la reserva pagada, `ShareTickets` ofrece «Compartir boletos» (`Share.share` con el código y un enlace a `/{idioma}/buscar-reserva?codigo=…`, que sigue exigiendo el documento de un pasajero) y «Enviar por correo» (`POST /me/bookings/:id/email`, con el límite diario del servidor). La pantalla pública `lookup-booking` llama a `POST /bookings/lookup` sin sesión y muestra estado y boletos con QR; no guarda el resultado en el teléfono. Textos en es/en/pt-BR.
 
+## ADR-171 — Centro de ayuda de operadores y conductores
+
+**Contexto.** Operadores y conductores solo tenían un botón de WhatsApp; no había preguntas frecuentes, guías ni forma de proponer mejoras dentro de los productos.
+
+**Decisión.** El contenido (`HELP_FAQ`, `HELP_GUIDES`, `HELP_NEWS`, filtrado con `forHelpAudience`) vive en `@vtp/shared-types/api/help.ts`, solo en español, y lo usan el portal web (`/portal/help` y `/portal/organizations/:id/help`, grupo «Ayuda» del menú) y la app de transportistas (pantalla `help`). Soporte y sugerencias abren WhatsApp con el número del servidor (`SUPPORT_WHATSAPP`); sin número, no se muestran. Sin tablas ni API nuevas. Queda pendiente poder editar el contenido desde el panel de administración y llevarlo a la app de pasajeros (traducido).
+
 ## ADR-170 — El tope de apartados sin pagar se vuelve a revisar dentro de la transacción
 
 **Contexto.** Una persona no puede tener más de 3 apartados sin pagar a la vez (`TOO_MANY_HOLDS`). La cuenta se hacía antes de abrir la transacción de la reserva, así que varias peticiones simultáneas de la misma persona (un script, o la app y la web a la vez) podían pasar todas por debajo del tope (hallazgo de la auditoría de compra de boletos).
@@ -2860,7 +2866,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Las reservas de una misma persona se serializan durante la transacción (milisegundos); las de personas distintas no se afectan. Sigue pendiente de la auditoría: apartar el puesto al elegirlo.
 
-## ADR-171 — Las etiquetas de las instrucciones de pago se traducen en las apps
+## ADR-172 — Las etiquetas de las instrucciones de pago se traducen en las apps
 
 **Contexto.** Al pagar con transferencia o pago móvil, la API guarda con cada pago las líneas de instrucciones (`Banco`, `Teléfono`, `Concepto o referencia`…) con la etiqueta en español. Quien usa la web o la app en inglés o portugués veía esas etiquetas en español (hallazgo D5 de la auditoría de compra de boletos).
 

@@ -69,6 +69,7 @@ function RootNavigator() {
         <Stack.Screen name="photo" options={{ title: 'Mi foto' }} />
         <Stack.Screen name="depart-now" options={{ title: 'Voy saliendo' }} />
         <Stack.Screen name="roads" options={{ title: 'Estado de las vías' }} />
+        <Stack.Screen name="help" options={{ title: 'Ayuda y soporte' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

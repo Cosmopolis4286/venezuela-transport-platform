@@ -144,7 +144,7 @@ export interface Payment {
   reference: string;
   /**
    * Where to send the money, as label/value pairs to display in order. `label` is in Spanish;
-   * `key` names it so an app can show it in the passenger's language (ADR-171), `null` when the
+   * `key` names it so an app can show it in the passenger's language (ADR-172), `null` when the
    * label is not one we know (show `label` as is).
    */
   instructions: { key: PaymentInstructionKey | null; label: string; value: string }[];
@@ -184,7 +184,7 @@ export const MAX_REVIEW_HOLDS_PER_USER = 2;
 
 // --- Receiving accounts (manual provider) -------------------------------------------------------
 
-/** The lines of the payment instructions, so the apps can translate their labels (ADR-171). */
+/** The lines of the payment instructions, so the apps can translate their labels (ADR-172). */
 export const PAYMENT_INSTRUCTION_KEYS = [
   'bank',
   'phone',
