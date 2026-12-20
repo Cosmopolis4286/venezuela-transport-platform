@@ -22,6 +22,24 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await expect(page.getByText('Mis organizaciones')).toHaveCount(0);
   await expect(page.getByText(/Registrar (mi )?(empresa|organización)/)).toHaveCount(0);
 
+  // The public header shows the person's name instead of "Iniciar sesión" and opens the panel.
+  await page.goto('/es');
+  // On a phone the header's links live behind the menu button.
+  const menuButton = page.getByRole('button', { name: 'Abrir menú' });
+  const header = page.getByRole('banner');
+  // The click can land before the page hydrates, so retry until the menu is open.
+  await expect(async () => {
+    if (await menuButton.isVisible()) await menuButton.click();
+    await expect(header.getByRole('link', { name: 'Rosa' })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await expect(header.getByRole('link', { name: 'Iniciar sesión' })).toHaveCount(0);
+
+  // A booking opens inside the portal (the URL stays under /portal), not on the public site.
+  await page.goto(`/portal/bookings/${randomUUID()}`);
+  await expect(page).toHaveURL(/\/portal\/bookings\//);
+  await expect(page.getByText('No encontramos esta reserva en este navegador.')).toBeVisible();
+  await page.goto('/portal');
+
   // Sign-out lives in the account menu of the top bar (ADR-122).
   await page.getByRole('button', { name: 'Menú de la cuenta' }).click();
   await page.getByRole('button', { name: 'Salir' }).click();

@@ -60,7 +60,7 @@ export async function PassengerHome({ user }: { user: UserProfile }) {
                 : `Tienes ${toPay.length} reservas esperando pago.`}
             </p>
             <Button asChild size="sm">
-              <Link href={`/es/reserva/${toPay[0]!.id}`}>Pagar ahora</Link>
+              <Link href={`/portal/bookings/${toPay[0]!.id}`}>Pagar ahora</Link>
             </Button>
           </CardContent>
         </Card>
@@ -87,7 +87,7 @@ export async function PassengerHome({ user }: { user: UserProfile }) {
               </p>
               <div>
                 <Button asChild>
-                  <Link href={`/es/reserva/${next.id}`}>Ver mis boletos</Link>
+                  <Link href={`/portal/bookings/${next.id}`}>Ver mis boletos</Link>
                 </Button>
               </div>
             </>
@@ -161,7 +161,7 @@ function TripList({ title, bookings }: { title: string; bookings: Booking[] }) {
     <section className="flex flex-col gap-2" aria-label={title}>
       <h2 className="text-lg font-semibold">{title}</h2>
       {bookings.map((b) => (
-        <Link key={b.id} href={`/es/reserva/${b.id}`}>
+        <Link key={b.id} href={`/portal/bookings/${b.id}`}>
           <Card className="transition-colors hover:bg-accent">
             <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
               <span className="font-medium">

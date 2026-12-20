@@ -293,6 +293,7 @@ export class TicketsService {
           passenger: bookingPassengers,
           booking: bookings,
           headway: routeSchedules.headwayMinutes,
+          tripStatus: trips.status,
         })
         .from(bookingPassengers)
         .innerJoin(bookings, eq(bookings.id, bookingPassengers.bookingId))
@@ -348,7 +349,7 @@ export class TicketsService {
       const { passenger, booking } = row;
       const at = new Date(offlineTime(boarding.boardedAt, now));
       const issue = (
-        kind: 'double_use' | 'not_paid',
+        kind: 'double_use' | 'not_paid' | 'outside_window',
         first: Date | null,
         firstUserId: string | null,
       ) =>
@@ -364,9 +365,17 @@ export class TicketsService {
             secondUserId: auth.user.id,
           })
           .onConflictDoNothing();
-      if (booking.status !== 'confirmed' || !passenger.active) {
+      if (booking.status !== 'confirmed' || !passenger.active || row.tripStatus === 'cancelled') {
         await issue('not_paid', null, null);
         outcomes.push({ ticketId: passenger.id, result: 'not_paid' });
+        continue;
+      }
+      // The phone's clock is not trusted (ADR-185): the time it reports must fall in the ticket's
+      // boarding window, the same rule the online scan applies with the server's clock. A boarding
+      // outside it is not accepted: it becomes an issue the line reviews, never silent money.
+      if (!inBoardingWindow(booking, row.headway !== null, at.getTime())) {
+        await issue('outside_window', null, null);
+        outcomes.push({ ticketId: passenger.id, result: 'outside_window' });
         continue;
       }
       // Same as the online scan: the boarding and its cash commit together, so a failure makes

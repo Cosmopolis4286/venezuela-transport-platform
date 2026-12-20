@@ -199,6 +199,14 @@ export class BookingsService {
         throw invalid('Each seat can be chosen only once');
       }
     }
+    // Two seats cannot go to the same person: the same document twice is a typing mistake or a
+    // way to stack seats under one identity (also checked by the forms, ADR-184).
+    const documents = input.passengers.map(
+      (p) => `${p.documentType}:${p.documentNumber.replace(/[\s.-]/g, '').toUpperCase()}`,
+    );
+    if (new Set(documents).size !== documents.length) {
+      throw invalid('Each passenger needs their own document number');
+    }
     // The line said the route is not running (ADR-058).
     if (context.route.serviceNotice) {
       throw conflict('This route is not running right now', 'SERVICE_SUSPENDED');
