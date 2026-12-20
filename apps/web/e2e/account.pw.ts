@@ -26,9 +26,12 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await page.goto('/es');
   // On a phone the header's links live behind the menu button.
   const menuButton = page.getByRole('button', { name: 'Abrir menú' });
-  if (await menuButton.isVisible()) await menuButton.click();
   const header = page.getByRole('banner');
-  await expect(header.getByRole('link', { name: 'Rosa' })).toBeVisible();
+  // The click can land before the page hydrates, so retry until the menu is open.
+  await expect(async () => {
+    if (await menuButton.isVisible()) await menuButton.click();
+    await expect(header.getByRole('link', { name: 'Rosa' })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   await expect(header.getByRole('link', { name: 'Iniciar sesión' })).toHaveCount(0);
 
   // A booking opens inside the portal (the URL stays under /portal), not on the public site.
