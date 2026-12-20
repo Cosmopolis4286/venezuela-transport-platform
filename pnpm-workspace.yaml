@@ -19,6 +19,17 @@ catalog:
   vitest: 5.0.5
   '@vitest/coverage-v8': 4.1.12
 
+# What the installed Expo SDK expects for the mobile apps (`expo install --check`, the menu's «Versiones
+# de Expo»): Expo Go runs these exact React / React Native versions, and a different react in the JS
+# bundle than in its renderer is a reason for apps that never finish loading. The web keeps the
+# catalog above. Bump these together with `expo`, from `expo/bundledNativeModules.json`.
+catalogs:
+  expo:
+    react: 19.3.0
+    react-dom: 19.3.0
+    react-native: 0.88.1
+    react-native-safe-area-context: ~5.11.1
+
 # Security fixes for transitive dependencies of the Expo tooling that its own releases have not
 # picked up yet (pnpm audit, ADR-145). Remove each line once the tool depends on the fixed version.
 overrides:

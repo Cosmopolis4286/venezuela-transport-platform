@@ -882,10 +882,36 @@ function phoneNetworkState() {
     powershell(
       "Get-NetConnectionProfile | Where-Object { $_.IPv4Connectivity -ne 'Disconnected' } | ForEach-Object { $_.NetworkCategory }",
     ) ?? '';
+  // Windows creates a Block rule for node.exe when its first firewall prompt is closed or refused,
+  // and a Block rule beats every Allow rule: the phone never reaches Metro whatever else is open.
+  const blocking = (
+    powershell(
+      "Get-NetFirewallRule -Direction Inbound -Action Block -Enabled True -ErrorAction SilentlyContinue | Where-Object { ((($_ | Get-NetFirewallApplicationFilter).Program) -join ',') -match 'node' } | ForEach-Object { $_.Name }",
+    ) ?? ''
+  )
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
   return {
     missing: PHONE_PORTS.filter(([port]) => !have.has(firewallRuleName(port))),
     publicNetwork: /public/i.test(profiles),
+    blocking,
   };
+}
+
+/** Turns the given firewall rules off (reversible: they stay listed, disabled) through one admin prompt. */
+function disableFirewallRules(names) {
+  const script = names
+    .map((name) => `Disable-NetFirewallRule -Name '${name.replace(/'/g, "''")}'`)
+    .join('\r\n');
+  const file = join(tmpdir(), 'vtp-phone-unblock.ps1');
+  writeFileSync(file, script + '\r\n');
+  const quoted = file.replace(/'/g, "''");
+  return run('powershell', [
+    '-NoProfile',
+    '-Command',
+    `Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','${quoted}'`,
+  ]);
 }
 
 /** Creates the allow rules (private networks, local subnet only) through one administrator prompt. */
@@ -932,8 +958,27 @@ async function phoneNetworkCheck(address) {
       if (created && after && !after.missing.length) ok('Reglas del firewall creadas.');
       else warn('No pude confirmar las reglas. Hazlo a mano con `pnpm menu network`.');
     }
-  } else if (state) {
+  } else if (state && !state.blocking.length) {
     ok('Firewall: Metro y la API permitidos para el teléfono.');
+  }
+  if (state?.blocking.length) {
+    warn(
+      `Windows tiene ${state.blocking.length} regla(s) que BLOQUEAN a Node.js (se crean solas cuando se cierra o rechaza el aviso del firewall la primera vez). Un bloqueo gana a cualquier permiso: el teléfono no llega a Metro ni a la API.`,
+    );
+    const answer = (
+      await ask('¿Desactivarlas ahora? (se pueden reactivar; Windows pedirá permiso) [s/N] ')
+    )
+      .trim()
+      .toLowerCase();
+    if (answer === 's' || answer === 'si' || answer === 'sí') {
+      if (disableFirewallRules(state.blocking) && !phoneNetworkState()?.blocking.length) {
+        ok('Reglas de bloqueo desactivadas.');
+      } else {
+        warn(
+          'No pude desactivarlas. Abre «Firewall de Windows Defender con seguridad avanzada» → Reglas de entrada, busca «node.exe» con acción Bloquear y desactívalas.',
+        );
+      }
+    }
   }
   if (state?.publicNetwork) {
     warn(
@@ -1118,6 +1163,18 @@ async function serveAll() {
     await phoneNetworkCheck(address);
   } else {
     warn('Sin red privada: las apps móviles solo funcionarán en un emulador de esta PC.');
+  }
+  if (address) {
+    console.log('');
+    console.log(
+      '  Cada app móvil tiene su propio QR (el panel de la izquierda cambia de tarea con ↑↓):',
+    );
+    console.log(`    Pasajeros:      exp://${address}:8081   (tarea passenger-mobile#dev)`);
+    console.log(`    Transportistas: exp://${address}:8082   (tarea transport-mobile#dev)`);
+    console.log(
+      dim('  Escanea solo UNO, con Expo Go. Los demás enlaces que ves son de la misma app.'),
+    );
+    console.log('');
   }
   await serve(
     'Todo',

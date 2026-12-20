@@ -49,13 +49,24 @@ Expo Go se queda cargando sin mostrar error. En orden de probabilidad:
    Corre `pnpm menu network`: detecta las reglas que faltan y las crea (solo redes privadas y
    subred local) con un único permiso de administrador. Las opciones de teléfono y **Todo junto**
    hacen esta revisión solas antes de arrancar.
+   Revisa también si Windows tiene una regla que **bloquea** `node.exe` (se crea sola al cerrar o
+   rechazar el aviso del firewall la primera vez): un bloqueo gana a cualquier permiso. El menú la
+   detecta y ofrece desactivarla (reversible).
 2. **La red está marcada como «Pública»** en Windows: aunque haya reglas, las bloquea. Cámbiala a
    «Privada» en Configuración → Red e Internet → tu Wi-Fi.
 3. **PC y teléfono en redes distintas** (datos móviles activos, Wi-Fi de invitados, aislamiento de
    clientes del router). Apaga los datos móviles o usa el túnel de Expo.
 4. **IP equivocada en el QR** por una VPN, WSL o un adaptador virtual: el menú fija la IP privada
    de la PC (`REACT_NATIVE_PACKAGER_HOSTNAME`); `VTP_LAN_IP` elige otra.
-5. **Primera carga lenta**: Metro empaqueta todo el monorepo la primera vez (uno o dos minutos).
+5. **Versiones de React / React Native distintas de las que trae Expo Go.** Las apps móviles usan
+   el catálogo `expo` de `pnpm-workspace.yaml` (react 19.3.0, react-native 0.88.1…, lo que pide el
+   SDK instalado); la web usa el catálogo normal. Al subir `expo`, sube ese catálogo con
+   `expo/bundledNativeModules.json` y comprueba con `pnpm menu expo`.
+6. **Primera carga lenta**: Metro empaqueta todo el monorepo la primera vez (uno o dos minutos).
+
+**Todo junto** levanta las dos apps: cada una tiene su propio QR (pasajeros en `:8081`,
+transportistas en `:8082`; el panel izquierdo cambia de tarea con ↑↓). Escanea solo uno; el menú
+imprime los dos enlaces antes de abrir el panel.
 
 Prueba rápida desde el navegador del teléfono: `http://<IP-de-la-PC>:8082` debe responder
 `packager-status:running`, y `http://<IP-de-la-PC>:4000/api/v1/health` debe devolver el estado de
