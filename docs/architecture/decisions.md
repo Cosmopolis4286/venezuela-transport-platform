@@ -2738,7 +2738,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Migración `0104_notification_outbox`. Un aviso puede llegar hasta unos minutos tarde si un proveedor cayó, o repetirse una vez si la API muere justo después de que el proveedor aceptó el envío y antes de borrar la fila. La bandeja guarda el texto del aviso hasta que se entrega; las filas `dead` se borran a los 30 días. Los barridos de recordatorios, vencimientos y pagos siguen con su propio temporizador.
 
-## ADR-158 — Limpieza periódica de apartados vencidos
+## ADR-159 — Limpieza periódica de apartados vencidos
 
 **Estado:** aceptada.
 
@@ -2749,3 +2749,23 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Alternativas descartadas.** Quitar la limpieza al leer (sigue siendo la que da la respuesta correcta al instante); un trabajo con cola (para un `UPDATE` idempotente no hace falta).
 
 **Consecuencias.** Sin migración. Una consulta por minuto sobre `bookings` con índice por estado. Las solicitudes de taxi vencidas siguen marcándose al leer.
+
+## ADR-158 — Preferencias de avisos por grupo y canal
+
+**Estado:** aceptada.
+
+**Contexto.** Todos los avisos llegaban siempre por todos los canales; quien se cansaba de los recordatorios o de los premios solo podía desinstalar la app o quitar los permisos del teléfono, y perdía también los avisos importantes.
+
+**Decisión.** Los 38 tipos de aviso se reúnen en 8 grupos (`NOTIFICATION_KIND_CATEGORY`, 4 por app: reservas y pagos, recordatorios, taxis y motos, premios; trabajo, pagos y deudas, documentos, calidad). La persona apaga un grupo por canal, teléfono o correo (Telegram sigue al teléfono). Se guardan solo los apagados (`notification_mutes`: usuario, grupo, canal), así «encendido» es el valor por omisión y un grupo nuevo llega a todos. Al entregar, `NotificationsService.deliver` consulta los apagados de los destinatarios y los salta (también en los reintentos de la bandeja, ADR-155). Los tipos de seguridad (SOS), estado de la cuenta o la empresa, invitaciones y cambios de comisión o de ajustes quedan con grupo `null` y no se pueden apagar; el compilador obliga a que un tipo nuevo elija. `GET|PUT /me/notification-preferences` y un componente compartido en `@vtp/mobile-core` (es, en, pt-BR) en ambas apps. El borrado de cuenta elimina las preferencias.
+
+**Alternativas descartadas.** Preferencia por cada uno de los 38 tipos (una lista inmanejable en un teléfono); un interruptor general (apaga también lo importante); horario de silencio (otra entrega).
+
+**Consecuencias.** Migración `0105_notification_mutes`. Apagar «Mis reservas y pagos» también apaga cambios de salida y cancelaciones por ese canal; el texto de la pantalla lo dice y el correo queda como respaldo. La web no tiene esta pantalla todavía (los avisos web no existen; el correo sí se puede apagar desde las apps). No probado en un teléfono.
+
+## ADR-157 — Control de cumplimiento: puntualidad por ruta y parada (Prioridad 4, primera parte)
+
+**Contexto.** La empresa sabe qué porcentaje de sus salidas se cumplen (ADR-131), pero no si salen y llegan a su hora: no hay forma de ver dónde se atrasan sus rutas.
+
+**Decisión.** `GET /organizations/:id/reports/punctuality?from&to` (`reports.view`) compara el horario con lo que marcan los conductores, sin migración: la salida (`trips.departed_at` contra `departs_at`) y la llegada a cada parada siguiente (`trip_stop_arrivals.arrived_at` contra `departs_at + minutes_from_origin`; en la última parada también cuenta `trips.arrived_at`). Por ruta: salidas, puntuales (hasta `PUNCTUAL_TOLERANCE_MINUTES` = 10 de retraso; salir antes también es puntual), retraso promedio y peor; y lo mismo por parada, solo con las paradas marcadas. Solo cuenta lo marcado: una parada o un viaje sin marcas no se juzga como retraso. El cálculo es una función pura (`punctuality.ts`) con pruebas. El portal lo muestra en Reportes, con las paradas de cada ruta en un desplegable.
+
+**Consecuencias.** Depende de que los conductores marquen «Salí» y «Llegué» (ADR-033/052). Pendiente de la prioridad: desvíos del recorrido y reportes de los pasajeros (GPS opcional), y exportar a CSV.

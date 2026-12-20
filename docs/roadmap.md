@@ -209,7 +209,7 @@ Lo que hoy funciona pero conviene corregir antes de crecer:
   barridos corren en el siguiente turno. Cada uno deja un registro, así que no se repite. Los
   avisos ya no se pierden: se guardan en una bandeja de salida y se reintentan (ADR-155).
 - **Vencimientos al leer.** Las solicitudes de taxi vencidas se marcan cuando alguien lee o
-  escribe, no con una tarea programada (los apartados de reserva sí tienen su barrido, ADR-158).
+  escribe, no con una tarea programada (los apartados de reserva sí tienen su barrido, ADR-159).
   Es correcto, pero los reportes podrían ver estados viejos.
 - **El selector de terminales del portal** muestra todos los terminales en una lista; con cientos
   de terminales hará falta una búsqueda.

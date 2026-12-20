@@ -974,7 +974,7 @@ export class PaymentsService {
    */
   /**
    * Releases every hold that ran out, cancels the unpaid payments of what is no longer waiting,
-   * and expires unpaid trip packs, for everyone at once (ADR-158). The same cleanup already runs
+   * and expires unpaid trip packs, for everyone at once (ADR-159). The same cleanup already runs
    * for one person when they look at or pay something; this one does not wait for anybody.
    */
   async sweepExpired(): Promise<{ holds: number }> {

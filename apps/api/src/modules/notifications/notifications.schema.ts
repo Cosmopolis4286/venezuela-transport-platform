@@ -4,6 +4,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -86,6 +87,20 @@ export const notificationOutbox = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('notification_outbox_due_idx').on(t.status, t.nextAttemptAt)],
+);
+
+/** Groups of notices a person turned off, per channel (ADR-158). Absent means on. */
+export const notificationMutes = pgTable(
+  'notification_mutes',
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    category: text().notNull(),
+    channel: text({ enum: ['push', 'email'] }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.category, t.channel] })],
 );
 
 export type PushDeviceRow = typeof pushDevices.$inferSelect;

@@ -11,7 +11,7 @@ import { PaymentsService } from './payments.service.js';
 const SWEEP_EVERY_MS = 60_000;
 
 /**
- * Periodic cleanup of holds that ran out (ADR-158). Seat counts already ignore them, so nothing
+ * Periodic cleanup of holds that ran out (ADR-159). Seat counts already ignore them, so nothing
  * waits for this; it keeps the data honest (status `expired`, payments cancelled, pack and
  * booking lists and reports) when nobody happens to open the booking. Idempotent, so several API
  * instances can run it at once.
