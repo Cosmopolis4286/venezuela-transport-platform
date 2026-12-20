@@ -189,6 +189,8 @@ const es: SharedMessages = {
     ACCOUNT_OWNS_ORGANIZATION:
       'Eres el único dueño de una empresa: pasa la titularidad a otra persona antes de borrar la cuenta.',
     SEAT_TAKEN: 'Alguien acaba de apartar uno de esos puestos. Vuelve atrás y elige otro.',
+    TRIP_ALREADY_CLOSED: 'Este viaje ya tiene su cierre de caja.',
+    TRIP_NOT_DEPARTED: 'El viaje todavía no salió: marca la salida antes de cerrarlo.',
     TOO_MANY_HOLDS: 'Tienes reservas sin pagar. Págalas o cancélalas antes de apartar más puestos.',
     DEPARTURES_EXIST: 'Ese día ya hay salidas: búscalas y reserva.',
     TOO_MANY_ALERTS: 'Ya esperas demasiadas búsquedas. Quita alguna para agregar otra.',
@@ -463,6 +465,8 @@ const en: SharedMessages = {
     ACCOUNT_OWNS_ORGANIZATION:
       'You are the only owner of a company: hand ownership to someone else before deleting the account.',
     SEAT_TAKEN: 'Someone just held one of those seats. Go back and choose another.',
+    TRIP_ALREADY_CLOSED: 'This trip already has its cash closing.',
+    TRIP_NOT_DEPARTED: 'The trip has not left yet: mark the departure before closing it.',
     TOO_MANY_HOLDS: 'You have unpaid bookings. Pay or cancel them before holding more seats.',
     DEPARTURES_EXIST: 'There are departures that day: search them and book.',
     TOO_MANY_ALERTS: 'You are already waiting for too many searches. Remove one to add another.',
@@ -733,6 +737,8 @@ const ptBR: SharedMessages = {
     ACCOUNT_OWNS_ORGANIZATION:
       'Você é o único dono de uma empresa: passe a titularidade para outra pessoa antes de excluir a conta.',
     SEAT_TAKEN: 'Alguém acabou de reservar um desses assentos. Volte e escolha outro.',
+    TRIP_ALREADY_CLOSED: 'Esta viagem já tem o fechamento de caixa.',
+    TRIP_NOT_DEPARTED: 'A viagem ainda não saiu: marque a saída antes de encerrá-la.',
     TOO_MANY_HOLDS:
       'Você tem reservas sem pagar. Pague ou cancele antes de reservar mais assentos.',
     DEPARTURES_EXIST: 'Nesse dia já há saídas: procure e reserve.',

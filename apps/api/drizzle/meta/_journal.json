@@ -834,6 +834,13 @@
       "when": 1797803400587,
       "tag": "0118_boarding_issue_outside_window",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797803924422,
+      "tag": "0119_trip_closures",
+      "breakpoints": true
     }
   ]
 }
