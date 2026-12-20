@@ -40,12 +40,34 @@ Los avisos de rutas sin exportación por defecto que aparecen después del error
 mobile-core deben volver a evaluarse una vez que el módulo nativo esté disponible: el fallo
 inicial de importación puede impedir que Expo Router evalúe correctamente los módulos de ruta.
 
+## Expo Go se queda «cargando» al escanear el QR
+
+El QR solo dice «conéctate a `exp://<IP>:8081` (o `:8082`)». Si el teléfono no llega a ese puerto,
+Expo Go se queda cargando sin mostrar error. En orden de probabilidad:
+
+1. **Windows Firewall** bloquea Metro (8081 pasajeros, 8082 transportistas) o la API (4000).
+   Corre `pnpm menu network`: detecta las reglas que faltan y las crea (solo redes privadas y
+   subred local) con un único permiso de administrador. Las opciones de teléfono y **Todo junto**
+   hacen esta revisión solas antes de arrancar.
+2. **La red está marcada como «Pública»** en Windows: aunque haya reglas, las bloquea. Cámbiala a
+   «Privada» en Configuración → Red e Internet → tu Wi-Fi.
+3. **PC y teléfono en redes distintas** (datos móviles activos, Wi-Fi de invitados, aislamiento de
+   clientes del router). Apaga los datos móviles o usa el túnel de Expo.
+4. **IP equivocada en el QR** por una VPN, WSL o un adaptador virtual: el menú fija la IP privada
+   de la PC (`REACT_NATIVE_PACKAGER_HOSTNAME`); `VTP_LAN_IP` elige otra.
+5. **Primera carga lenta**: Metro empaqueta todo el monorepo la primera vez (uno o dos minutos).
+
+Prueba rápida desde el navegador del teléfono: `http://<IP-de-la-PC>:8082` debe responder
+`packager-status:running`, y `http://<IP-de-la-PC>:4000/api/v1/health` debe devolver el estado de
+la API. Si el navegador no abre, el problema es la red o el firewall, no la app.
+
 ## Conectar un teléfono físico
 
 Para iniciar solo la API escuchando en la red local, ejecuta `pnpm dev:api:lan`. El comando
 establece `API_HOST=0.0.0.0` y `API_PORT=4000` solo para ese proceso; no modifica los archivos
 `.env` ni deja el servidor expuesto después de detenerlo. Para iniciar Metro y la API juntos,
-usa las opciones de pasajeros/transportistas del menú.
+usa las opciones de pasajeros/transportistas del menú. **Todo junto** también deja la API y las
+dos apps listas para el teléfono (IP de la red local en el QR y en la URL de la API).
 
 Las opciones **App de pasajeros en el teléfono** y **App de transportistas en el teléfono** (Expo Go
 en la misma red Wi-Fi, sin túnel ni cuenta de Expo) hacen lo mismo con Metro: arrancan la API en

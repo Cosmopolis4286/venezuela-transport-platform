@@ -5,6 +5,9 @@ import { ApiError } from './errors';
 /** Refresh this long before the access token expires, so slow requests do not race the expiry. */
 export const REFRESH_MARGIN_MS = 30_000;
 
+/** How long a request may take before it counts as a network failure. */
+export const REQUEST_TIMEOUT_MS = 20_000;
+
 export interface ApiClientOptions {
   /** Including the version prefix, e.g. `http://10.0.2.2:4000/api/v1`. */
   baseUrl: string;
@@ -14,6 +17,12 @@ export interface ApiClientOptions {
   now?: () => number;
   /** Emit request URL and network failure details in development builds. */
   debug?: boolean;
+  /**
+   * Give up on a request after this long (default `REQUEST_TIMEOUT_MS`; file uploads get four
+   * times as much). A phone that cannot reach the API (firewall, other network) would otherwise
+   * wait forever: it fails as a network error the screens already show, with a retry.
+   */
+  timeoutMs?: number;
 }
 
 export interface RequestOptions {
@@ -142,9 +151,21 @@ export class ApiClient {
       const url = `${this.options.baseUrl}${path}`;
       const method = options.method ?? (body ? 'POST' : 'GET');
       if (this.options.debug) console.info('[VTP API] Request', { method, url });
-      const response = await this.fetchImpl(url, { method, headers, body });
-      this.learnClock(response);
-      return response;
+      const timeout = (this.options.timeoutMs ?? REQUEST_TIMEOUT_MS) * (options.form ? 4 : 1);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeout);
+      try {
+        const response = await this.fetchImpl(url, {
+          method,
+          headers,
+          body,
+          signal: controller.signal,
+        });
+        this.learnClock(response);
+        return response;
+      } finally {
+        clearTimeout(timer);
+      }
     } catch (cause) {
       if (this.options.debug) {
         console.warn('[VTP API] Network failure', {

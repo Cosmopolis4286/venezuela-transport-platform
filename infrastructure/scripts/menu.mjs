@@ -24,7 +24,7 @@ import {
 import { createServer } from 'node:net';
 import { delimiter, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { freemem, networkInterfaces, totalmem } from 'node:os';
+import { freemem, networkInterfaces, tmpdir, totalmem } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -838,6 +838,138 @@ function localNetworkAddress() {
   return addresses[0] ?? null;
 }
 
+/** The PC's private IPv4 the phone reaches: `VTP_LAN_IP` when set, else the first one found. */
+function lanAddress() {
+  const override = process.env.VTP_LAN_IP?.trim();
+  if (override && !isPrivateIPv4(override)) {
+    throw new StepError(
+      'VTP_LAN_IP no contiene una dirección IPv4 privada válida.',
+      'Usa una dirección RFC 1918, por ejemplo 192.168.1.25, o elimina la variable para autodetectarla.',
+    );
+  }
+  return override || localNetworkAddress();
+}
+
+// --- Windows Firewall: what a phone needs to reach Metro and the API --------------------------------
+
+/** What a phone must reach on this PC: the API and each app's Metro (QR code and bundle). */
+const PHONE_PORTS = [
+  [4000, 'la API'],
+  [8081, 'Metro de la app de pasajeros'],
+  [8082, 'Metro de la app de transportistas'],
+];
+const firewallRuleName = (port) => `VTP phone ${port}`;
+
+/** PowerShell output, or null (not Windows, or PowerShell failed). */
+function powershell(command) {
+  if (!WINDOWS) return null;
+  return output('powershell', ['-NoProfile', '-NonInteractive', '-Command', command]);
+}
+
+/**
+ * The most common reason Expo Go "stays loading" on Windows: the firewall drops the phone's
+ * connection to Metro (8081/8082) or the API (4000). Returns the ports with no allow rule and the
+ * connected networks marked Public (where a rule for private networks does not apply).
+ */
+function phoneNetworkState() {
+  if (!WINDOWS) return null;
+  const existing = powershell(
+    "Get-NetFirewallRule -DisplayName 'VTP phone *' -ErrorAction SilentlyContinue | Where-Object { $_.Enabled -eq 'True' } | ForEach-Object { $_.DisplayName }",
+  );
+  if (existing === null) return null; // PowerShell not usable: do not guess
+  const have = new Set(existing.split(/\r?\n/).map((line) => line.trim()));
+  const profiles =
+    powershell(
+      "Get-NetConnectionProfile | Where-Object { $_.IPv4Connectivity -ne 'Disconnected' } | ForEach-Object { $_.NetworkCategory }",
+    ) ?? '';
+  return {
+    missing: PHONE_PORTS.filter(([port]) => !have.has(firewallRuleName(port))),
+    publicNetwork: /public/i.test(profiles),
+  };
+}
+
+/** Creates the allow rules (private networks, local subnet only) through one administrator prompt. */
+function createFirewallRules(ports) {
+  const script = ports
+    .map(
+      (port) =>
+        `if (-not (Get-NetFirewallRule -DisplayName '${firewallRuleName(port)}' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName '${firewallRuleName(port)}' -Direction Inbound -Protocol TCP -LocalPort ${port} -Action Allow -Profile Private -RemoteAddress LocalSubnet | Out-Null }`,
+    )
+    .join('\r\n');
+  const file = join(tmpdir(), 'vtp-phone-firewall.ps1');
+  writeFileSync(file, script + '\r\n');
+  const quoted = file.replace(/'/g, "''");
+  return run('powershell', [
+    '-NoProfile',
+    '-Command',
+    `Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','${quoted}'`,
+  ]);
+}
+
+/**
+ * Before a phone connects: on Windows, checks the firewall for Metro and the API and offers to
+ * allow them on private networks only. Never blocks: a phone that still cannot load gets the
+ * checks to do by hand. `address` is the PC's LAN IP, for the test the phone can do in its browser.
+ */
+async function phoneNetworkCheck(address) {
+  const state = phoneNetworkState();
+  if (state?.missing.length) {
+    warn(
+      'Windows Firewall puede impedir que el teléfono llegue a: ' +
+        state.missing.map(([port, what]) => `${what} (${port})`).join(', ') +
+        '. Es la causa más común de que Expo Go se quede «cargando».',
+    );
+    const answer = (
+      await ask(
+        '¿Crear las reglas ahora, solo para redes privadas? Windows pedirá permiso de administrador. [s/N] ',
+      )
+    )
+      .trim()
+      .toLowerCase();
+    if (answer === 's' || answer === 'si' || answer === 'sí') {
+      const created = createFirewallRules(state.missing.map(([port]) => port));
+      const after = phoneNetworkState();
+      if (created && after && !after.missing.length) ok('Reglas del firewall creadas.');
+      else warn('No pude confirmar las reglas. Hazlo a mano con `pnpm menu network`.');
+    }
+  } else if (state) {
+    ok('Firewall: Metro y la API permitidos para el teléfono.');
+  }
+  if (state?.publicNetwork) {
+    warn(
+      'Tu conexión está marcada como red «Pública»: Windows bloquea al teléfono aunque haya reglas. En Configuración → Red e Internet → tu Wi-Fi, cámbiala a «Privada».',
+    );
+  }
+  if (address) {
+    console.log(
+      dim(
+        `  Prueba desde el navegador del teléfono: http://${address}:8081 (pasajeros) o :8082 (transportistas) debe decir «packager-status:running»; http://${address}:4000/api/v1/health debe responder.`,
+      ),
+    );
+    console.log(
+      dim(
+        '  Si no abre: el teléfono y la PC están en redes distintas (¿datos móviles activos, Wi-Fi de invitados?) o una VPN cambió la IP; usa VTP_LAN_IP.',
+      ),
+    );
+  }
+}
+
+/** Menu option: only the network check and fix, for when the phone cannot connect. */
+async function phoneNetwork() {
+  step('Red para el teléfono');
+  const address = lanAddress();
+  if (address) console.log(`  IP de esta PC en la red: ${address}`);
+  else warn('No encontré una IPv4 privada: conecta la PC a la Wi-Fi.');
+  if (!WINDOWS) {
+    console.log(
+      dim(
+        '  En Linux/macOS revisa que ufw/pf permita los puertos 4000, 8081 y 8082 de tu red local.',
+      ),
+    );
+  }
+  await phoneNetworkCheck(address);
+}
+
 /**
  * An Expo app for a physical phone. The phone cannot use `localhost`, so the API is started on the
  * LAN interface (unless it already listens there) and its LAN URL is injected into Metro. Expo's
@@ -846,14 +978,7 @@ function localNetworkAddress() {
  */
 async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
   const app = MOBILE_APPS[key];
-  const overrideAddress = process.env.VTP_LAN_IP?.trim();
-  if (overrideAddress && !isPrivateIPv4(overrideAddress)) {
-    throw new StepError(
-      'VTP_LAN_IP no contiene una dirección IPv4 privada válida.',
-      'Usa una dirección RFC 1918, por ejemplo 192.168.1.25, o elimina la variable para autodetectarla.',
-    );
-  }
-  const address = overrideAddress || localNetworkAddress();
+  const address = lanAddress();
   if (!address) {
     throw new StepError(
       'No encontré una dirección IPv4 privada para el teléfono.',
@@ -864,6 +989,8 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
   await preflight();
   if (needsInstall()) await install();
   await database();
+
+  await phoneNetworkCheck(address);
 
   const apiUrl = `http://${address}:4000/api/v1`;
   let api;
@@ -968,6 +1095,37 @@ function tunnel(key) {
     if (!(await expoLogin(app))) return;
     await serveMobileTunnel(key);
   };
+}
+
+/**
+ * Everything at once. Phones scan the QR of either app, so Metro advertises the PC's LAN address
+ * (not whatever adapter Expo picks first: VPN, WSL, Hyper-V) and the apps get the API's LAN URL;
+ * the API listens on the LAN, as in "red local". Without a private network it runs local only.
+ */
+async function serveAll() {
+  const address = lanAddress();
+  const env = address
+    ? {
+        API_HOST: '0.0.0.0',
+        API_PORT: '4000',
+        EXPO_PUBLIC_API_BASE_URL: `http://${address}:4000/api/v1`,
+        REACT_NATIVE_PACKAGER_HOSTNAME: address,
+      }
+    : {};
+  if (address) {
+    step('Teléfonos en la misma Wi-Fi: ' + address);
+    console.log(dim('  No expongas esta API en redes Wi-Fi públicas ni directamente a Internet.'));
+    await phoneNetworkCheck(address);
+  } else {
+    warn('Sin red privada: las apps móviles solo funcionarán en un emulador de esta PC.');
+  }
+  await serve(
+    'Todo',
+    'dev:all',
+    [...WEB_PORTS, [8081, 'Metro'], [8082, 'Metro']],
+    'http://localhost:3000/es',
+    env,
+  );
 }
 
 /** Expo Go on the same Wi-Fi: Metro and the API both by the computer's LAN address, no account. */
@@ -1411,17 +1569,7 @@ const OPTIONS = [
     'Una app en el teléfono (pasajeros o transportistas; por Wi-Fi o por túnel)',
     () => phoneApp(),
   ],
-  [
-    'all',
-    'Todo junto (API, web y las dos apps)',
-    () =>
-      serve(
-        'Todo',
-        'dev:all',
-        [...WEB_PORTS, [8081, 'Metro'], [8082, 'Metro']],
-        'http://localhost:3000/es',
-      ),
-  ],
+  ['all', 'Todo junto (API, web y las dos apps)', () => serveAll()],
   'Datos',
   ['data', 'Datos de ejemplo (cargar, empezar de cero o ver las cuentas)', () => sampleData()],
   ['admin', 'Hacer administradora una cuenta', () => admin()],
@@ -1432,6 +1580,11 @@ const OPTIONS = [
   'Apps y revisión',
   ['build', 'Compilar una app para Android (nube de Expo o este PC)', () => buildApp()],
   ['expo', 'Versiones de Expo de las apps (revisar o alinear)', () => expoVersions()],
+  [
+    'network',
+    'Red del teléfono (firewall de Windows, IP) si Expo Go se queda cargando',
+    phoneNetwork,
+  ],
   ['verify', 'Verificar el código (pnpm check y/o pruebas e2e)', () => verify()],
   [
     'status',
