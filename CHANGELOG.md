@@ -13,7 +13,8 @@ pull request.
 
 ### Agregado
 
-- **Tope de reservas con apartado extendido en revisión de pago** (ADR-162): informar un pago ya no mantiene más de 2 reservas de la misma persona apartadas hasta 6 horas; desde la tercera el apartado conserva su tiempo normal. Cierra un hallazgo de la auditoría de compra.
+- **Tope de reservas con apartado extendido en revisión de pago** (ADR-163): informar un pago ya no mantiene más de 2 reservas de la misma persona apartadas hasta 6 horas; desde la tercera el apartado conserva su tiempo normal. Cierra un hallazgo de la auditoría de compra.
+- **Comprobante del pago de la deuda** (ADR-162): el conductor independiente adjunta la foto o el PDF de su transferencia al pago que reportó (app de transportistas, «Adjuntar comprobante»), y finanzas lo abre desde «Liquidaciones» con «Ver comprobante». `PUT|GET /me/debt-payments/:id/receipt`, `GET /admin/driver-debt-reports/:id/receipt`, `DriverDebtReport.hasReceipt`. Migración 0106.
 - **Archivo de cada documento del vehículo** (portal de la empresa, Vehículos → Documentos, ADR-161): con el documento registrado se sube la foto o el PDF (JPG, PNG o PDF, validado por contenido) y se ve con «Ver archivo»; «Quitar» borra también el archivo. Cualquier miembro lo ve; solo quien maneja la flota lo sube.
 - **Control de cumplimiento: reportes de los pasajeros y CSV** (portal de la empresa, Reportes, ADR-160): bajo la puntualidad se ve, por ruta, cuántos pasajeros reportaron un problema y de qué tipo, y todo se descarga en CSV. Sin migración.
 - **Limpieza periódica de apartados vencidos** (ADR-159): cada minuto la API libera los apartados cuyo tiempo se acabó (`expired`), anula sus pagos pendientes y vence los paquetes de viajes sin pagar, aunque nadie abra la reserva; así los reportes no ven apartados viejos. Sin migración.

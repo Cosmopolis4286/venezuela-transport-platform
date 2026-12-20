@@ -278,6 +278,8 @@ export interface DriverDebtReport {
   reference: string;
   status: DriverDebtReportStatus;
   rejectionReason: string | null;
+  /** The driver attached the transfer's proof (ADR-160). */
+  hasReceipt: boolean;
   createdAt: string;
   reviewedAt: string | null;
 }

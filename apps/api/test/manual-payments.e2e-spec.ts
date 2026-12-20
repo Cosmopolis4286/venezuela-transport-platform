@@ -390,7 +390,7 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       ).toHaveLength(1);
       expect((await queue()).some((r) => r.payment.id === second.id)).toBe(false);
 
-      // --- Only a few bookings of one person keep their seats for review (ADR-162): from the third
+      // --- Only a few bookings of one person keep their seats for review (ADR-163): from the third
       // on, reporting records the payment but the hold keeps its normal time.
       const cesar = await signIn();
       const reviewed: Booking[] = [];
@@ -717,12 +717,57 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
         .get('/api/v1/admin/driver-debt-reports')
         .set('Authorization', driver.auth)
         .expect(403);
+      // The driver attaches the proof of the transfer (ADR-163): checked by content, theirs only,
+      // seen by finance, and no longer once the payment was decided.
+      const receiptUrl = `/api/v1/me/debt-payments/${waiting!.id}/receipt`;
+      const proof = Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        Buffer.from('comprobante'),
+      ]);
+      await http().get(receiptUrl).set('Authorization', driver.auth).expect(404);
+      await http()
+        .put(receiptUrl)
+        .set('Authorization', driver.auth)
+        .attach('file', Buffer.from('no es un comprobante'), 'x.png')
+        .expect(400);
+      await http()
+        .put(receiptUrl)
+        .set('Authorization', admin.auth)
+        .attach('file', proof, 'x.png')
+        .expect(404);
+      const attached = (
+        await http()
+          .put(receiptUrl)
+          .set('Authorization', driver.auth)
+          .attach('file', proof, 'comprobante.png')
+          .expect(200)
+      ).body as DriverDebtReport;
+      expect(attached.hasReceipt).toBe(true);
+      expect((await queue())[0]!.hasReceipt).toBe(true);
+      const shown = await http().get(receiptUrl).set('Authorization', driver.auth).expect(200);
+      expect(shown.headers['content-type']).toContain('image/png');
+      await asAdmin(http().get(`/api/v1/admin/driver-debt-reports/${waiting!.id}/receipt`)).expect(
+        200,
+      );
+      await http()
+        .get(`/api/v1/admin/driver-debt-reports/${waiting!.id}/receipt`)
+        .set('Authorization', driver.auth)
+        .expect(403);
       await asAdmin(http().post(`/api/v1/admin/driver-debt-reports/${waiting!.id}/reject`))
         .send({})
         .expect(400);
       await asAdmin(http().post(`/api/v1/admin/driver-debt-reports/${waiting!.id}/reject`))
         .send({ reason: 'No llegó ese pago móvil' })
         .expect(200);
+      expect(
+        reason(
+          await http()
+            .put(receiptUrl)
+            .set('Authorization', driver.auth)
+            .attach('file', proof, 'otra.png')
+            .expect(409),
+        ),
+      ).toBe('DEBT_REPORT_NOT_WAITING');
       expect((await debts())[0]!.report).toMatchObject({
         status: 'rejected',
         rejectionReason: 'No llegó ese pago móvil',

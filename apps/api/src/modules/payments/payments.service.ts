@@ -637,7 +637,7 @@ export class PaymentsService {
         .limit(1);
       if (used) throw conflict('That operation number was already used', 'OPERATION_NUMBER_USED');
       // The seats stay held for the review only while the person has few bookings under review
-      // (ADR-162): a made-up operation number cannot keep many seats off sale for hours.
+      // (ADR-163): a made-up operation number cannot keep many seats off sale for hours.
       const [reviewing] = row.booking
         ? await tx
             .select({ underReview: count() })

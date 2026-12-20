@@ -2770,6 +2770,18 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Depende de que los conductores marquen «Salí» y «Llegué» (ADR-033/052). Pendiente de la prioridad: desvíos del recorrido y reportes de los pasajeros (GPS opcional), y exportar a CSV.
 
+## ADR-162 — Comprobante adjunto al pago de deuda de un independiente
+
+**Estado:** aceptada.
+
+**Contexto.** El conductor reporta el pago de su deuda de comisión con el número de operación (ADR-046) y finanzas lo busca en el banco. Un comprobante (captura o PDF) acelera la revisión y deja respaldo cuando el número está mal escrito.
+
+**Decisión.** Mientras el reporte espera revisión, el conductor puede adjuntar o cambiar un archivo (JPG, PNG o PDF, validado por su contenido y por el tamaño máximo de subida) con `PUT /me/debt-payments/:reportId/receipt`; se guarda por `FileStorage` y queda en `driver_debt_reports.receipt_key`. Lo ve su dueño y finanzas (`GET …/receipt`, con `no-store` y `nosniff`); en la web, por una ruta que reenvía el archivo con la sesión. Una vez confirmado o rechazado ya no se cambia (`DEBT_REPORT_NOT_WAITING`). Es opcional: el reporte funciona sin comprobante. Queda en la auditoría (`settlement.debt_receipt_attached`).
+
+**Alternativas descartadas.** Exigir el comprobante (con poca señal bloquearía el pago); borrarlo al confirmar (es respaldo contable del cobro y se conserva con el registro fiscal).
+
+**Consecuencias.** Migración `0106_debt_report_receipt`. El borrado de cuenta conserva el comprobante junto con el registro del cobro, como el resto de los registros que la ley exige guardar. No probado en un teléfono.
+
 ## ADR-160 — Control de cumplimiento: reportes de los pasajeros y CSV (Prioridad 4, segunda parte)
 
 **Contexto.** La puntualidad (ADR-157) solo muestra lo que marcan los conductores. Los pasajeros ya pueden reportar un problema en su reserva (ADR-059: «la salida no ocurrió», «no completaron la ruta», «manejo peligroso»…), pero la empresa solo los veía uno por uno, sin saber en qué ruta se repiten.
@@ -2786,7 +2798,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Un solo archivo por documento; sin vista previa de PDF en el celular de la app de transporte (pendiente).
 
-## ADR-162 — Tope de reservas con apartado extendido en revisión de pago
+## ADR-163 — Tope de reservas con apartado extendido en revisión de pago
 
 **Contexto.** Al informar un pago manual («Ya pagué»), los puestos quedan apartados hasta 6 horas (ADR-027). Cualquiera, incluso un invitado, podía informar un número de operación inventado y mantener puestos fuera de venta durante horas (hallazgo de la auditoría de compra de boletos).
 

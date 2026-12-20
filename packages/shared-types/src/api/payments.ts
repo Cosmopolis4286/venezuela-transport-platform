@@ -172,7 +172,7 @@ export interface ReportPaymentRequest {
 export const PAYMENT_REVIEW_HOLD_HOURS = 6;
 
 /**
- * How many bookings of one person can have their seats kept for review at once (ADR-162). From
+ * How many bookings of one person can have their seats kept for review at once (ADR-163). From
  * the next one on, reporting still records the payment but the hold keeps its normal time, so a
  * made-up operation number cannot keep many seats off sale for hours.
  */
