@@ -59,6 +59,18 @@ function window(
   };
 }
 
+/**
+ * Whether the departure is gone from the boarding stop: its time has passed or, on a frequency
+ * service (open ticket), the last unit of the day already left. Gone departures are neither listed
+ * in a search nor bookable.
+ */
+export function hasLeft(
+  occurrence: Pick<Occurrence, 'departsAt' | 'lastDepartsAt'>,
+  now = Date.now(),
+): boolean {
+  return Date.parse(occurrence.lastDepartsAt ?? occurrence.departsAt) <= now;
+}
+
 /** `YYYY-MM-DD` plus `days`, on the calendar (no time zone involved). */
 export function addDays(isoDate: string, days: number): string {
   const date = new Date(`${isoDate}T00:00:00Z`);

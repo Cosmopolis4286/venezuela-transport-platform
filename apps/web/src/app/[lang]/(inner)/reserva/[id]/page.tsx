@@ -14,11 +14,13 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { BoardingPass } from '@/components/checkout/boarding-pass';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
 import { Money, RateNote } from '@/components/checkout/money';
 import { SaveAccount } from '@/components/checkout/save-account';
 import { CheckoutSteps } from '@/components/checkout/steps';
+import { TicketDetails, TicketInfo } from '@/components/checkout/ticket-info';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Alert } from '@/components/ui/alert';
@@ -36,7 +38,6 @@ import {
   secondsUntil,
 } from '@/lib/server/checkout';
 import { ShareTickets } from '@/components/checkout/share-tickets';
-import { Tickets } from '@/components/checkout/tickets';
 import { emailTickets, reportPayment, simulatePayment, startPayment } from './actions';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -147,7 +148,9 @@ async function BookingView({
         </>
       ) : null}
 
-      {booking.status === 'confirmed' ? <Tickets booking={booking} t={c} /> : null}
+      {booking.status === 'confirmed' ? (
+        <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
+      ) : null}
       {booking.status === 'confirmed' ? (
         <div className="flex flex-col gap-6 border-t pt-6">
           <ShareTickets
@@ -184,6 +187,20 @@ async function BookingView({
       ) : null}
 
       {held ? (
+        <section className="flex flex-col gap-1 rounded-lg border p-4 text-sm">
+          <h2 className="font-semibold">{c.tripTitle}</h2>
+          <p>
+            {booking.from.name} → {booking.to.name}
+          </p>
+          <p className="text-muted-foreground">
+            {longDate(booking.trip.departsAt, locale)} · {localTime(booking.trip.departsAt)} ·{' '}
+            {booking.operator.tradeName ?? booking.operator.legalName} ·{' '}
+            {fill(c.passengersCount, { n: booking.passengers.length })}
+          </p>
+        </section>
+      ) : null}
+
+      {held ? (
         <PaymentArea
           booking={booking}
           payment={payment}
@@ -197,7 +214,7 @@ async function BookingView({
         />
       ) : null}
 
-      <section className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4 text-sm">
+      <section className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4 text-sm print:hidden">
         {booking.passengers.map((person) => (
           <p key={person.seatNumber}>
             {person.firstName} {person.lastName} · {fill(c.seatOf, { seat: person.seatNumber })}
@@ -251,6 +268,40 @@ function SearchLink({ lang, label }: { lang: string; label: string }) {
   );
 }
 
+function Tickets({
+  booking,
+  rate,
+  locale,
+  t,
+  shared,
+}: {
+  booking: Booking;
+  rate: VesRate | null;
+  locale: Locale;
+  t: Messages['checkout'];
+  shared: Awaited<ReturnType<typeof getMessages>>['shared'];
+}) {
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="text-muted-foreground">{t.confirmedHint}</p>
+      <TicketInfo booking={booking} t={t} />
+      <div className="flex flex-col gap-4">
+        {booking.passengers.map((person) => (
+          <BoardingPass
+            key={person.seatNumber}
+            booking={booking}
+            person={person}
+            locale={locale}
+            t={t}
+            classLabel={shared.serviceClass[booking.trip.serviceClass]}
+          />
+        ))}
+      </div>
+      <TicketDetails booking={booking} rate={rate} locale={locale} t={t} shared={shared} />
+    </div>
+  );
+}
+
 function PaymentArea({
   booking,
   payment,
@@ -284,7 +335,16 @@ function PaymentArea({
         <Alert variant="destructive">{fill(t.rejected, { reason: payment.rejectionReason })}</Alert>
       ) : null}
       {reported ? (
-        <Alert>{fill(t.reported, { reference: reported.payerReference ?? '' })}</Alert>
+        <div className="flex flex-col gap-3 rounded-lg border p-4">
+          <Alert>{fill(t.reported, { reference: reported.payerReference ?? '' })}</Alert>
+          <h2 className="font-semibold">{t.verifyTitle}</h2>
+          <ol className="flex flex-col gap-1 text-sm">
+            <li>✓ {t.verifyReported}</li>
+            <li>• {t.verifyReview}</li>
+            <li className="text-muted-foreground">○ {t.verifyTicket}</li>
+          </ol>
+          <p className="text-sm text-muted-foreground">{t.verifyWait}</p>
+        </div>
       ) : null}
 
       {active && !change ? (
@@ -309,6 +369,7 @@ function PaymentArea({
                   pattern="\S(.*\S)?"
                   title={t.operationInvalid}
                   autoComplete="off"
+                  placeholder={t.operationExample}
                 />
               </Field>
               <SubmitButton>{t.reportPaid}</SubmitButton>
