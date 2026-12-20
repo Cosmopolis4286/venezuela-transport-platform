@@ -80,12 +80,13 @@ import { TripPacksService } from '../trip-packs/trip-packs.service.js';
 import {
   bookingPassengers,
   bookings,
+  seatPicks,
   trips,
   type BookingPassengerRow,
   type BookingRow,
   type TripRow,
 } from './bookings.schema.js';
-import { expireHolds, occupiesSeat, WHOLE_TRIP } from './occupancy.js';
+import { expireHolds, occupiesSeat, picksOfOthers, WHOLE_TRIP } from './occupancy.js';
 import { compareSeats, isBookable, seatNumbersOf, TripsService } from './trips.service.js';
 
 /** A person may keep a few unpaid holds at once, so seats cannot be hoarded. */
@@ -273,6 +274,13 @@ export class BookingsService {
           if (trip.status !== 'scheduled')
             throw conflict('This departure was cancelled', 'DEPARTURE_NOT_BOOKABLE');
           await expireHolds(tx, { tripId: trip.id });
+          // Seats other people are filling in the form for (ADR-175); the caller's own picks pass.
+          if (!open) {
+            const others = new Set(await picksOfOthers(tx, trip.id, input.pickToken ?? null));
+            if (chosen.some((seat) => others.has(seat))) {
+              throw conflict('One of the seats was just taken, choose another', 'SEAT_TAKEN');
+            }
+          }
           const valid = seatNumbersOf(trip);
           const seats = open
             ? await this.freeTicketNumbers(tx, trip.id, valid, passengerCount)
@@ -363,6 +371,12 @@ export class BookingsService {
           );
           // The operator earns its normal fare for each trip used; the platform collected (ADR-028).
           if (packId) await recordEarning(tx, row!.id, 'platform');
+          // The seats are now held by the booking: the picks are no longer needed.
+          if (input.pickToken) {
+            await tx
+              .delete(seatPicks)
+              .where(and(eq(seatPicks.tripId, trip.id), eq(seatPicks.holder, input.pickToken)));
+          }
           return row!;
         });
       } catch (error) {

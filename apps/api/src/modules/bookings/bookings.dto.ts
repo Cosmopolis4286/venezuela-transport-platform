@@ -11,6 +11,7 @@ import {
   type InvoiceBuyer,
   type OfflineBoarding,
   type OfflineBoardingsRequest,
+  type SeatPickRequest,
   type SetBookingBillingRequest,
   type IdentityDocumentType,
   type PassengerInput,
@@ -143,6 +144,12 @@ export class CreateBookingDto implements CreateBookingRequest {
   @IsOptional()
   @Matches(/^[+\d\s().-]{7,20}$/, { message: 'contactPhone is not a valid phone number' })
   contactPhone?: string;
+  @ApiPropertyOptional({ description: 'Token of the seat picks to take over (ADR-175)' })
+  @IsOptional()
+  @IsString()
+  @Length(16, 64)
+  pickToken?: string;
+
   @ApiPropertyOptional({ description: 'Pay with this trip pack of yours (ADR-028)' })
   @IsOptional()
   @IsUUID()
@@ -153,6 +160,37 @@ export class CreateBookingDto implements CreateBookingRequest {
   @ValidateNested()
   @Type(() => PickupDto)
   pickup?: PickupDto;
+}
+
+export class SeatPickDto implements SeatPickRequest {
+  @ApiProperty()
+  @IsUUID()
+  scheduleId!: string;
+
+  @ApiProperty({ example: '2026-11-20' })
+  @IsCalendarDate({ message: 'serviceDate must be YYYY-MM-DD' })
+  serviceDate!: string;
+
+  @ApiProperty()
+  @IsUUID()
+  fromStopId!: string;
+
+  @ApiProperty()
+  @IsUUID()
+  @DiffersFrom('fromStopId')
+  toStopId!: string;
+
+  @ApiProperty({ description: 'Random token of this browser or phone' })
+  @IsString()
+  @Length(16, 64)
+  holder!: string;
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(MAX_SEATS_PER_BOOKING)
+  @IsString({ each: true })
+  @Length(1, 4, { each: true })
+  seats!: string[];
 }
 
 export class TripsDateQueryDto {

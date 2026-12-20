@@ -24,6 +24,7 @@ import type {
   TicketValidation,
   ValidateTicketRequest,
   TripAvailability,
+  SeatPickResult,
   TripManifest,
   TripSummary,
   BookWeekResult,
@@ -47,6 +48,7 @@ import {
   ReviewOfflineBoardingIncidentDto,
   CreateBookingDto,
   OfflineBoardingsDto,
+  SeatPickDto,
   SetBookingBillingDto,
   TripQueryDto,
   TripsDateQueryDto,
@@ -57,6 +59,7 @@ import {
 import { BookingSharingService } from './booking-sharing.service.js';
 import { BookingsService } from './bookings.service.js';
 import { ProblemReportsService } from './problem-reports.service.js';
+import { SeatPicksService } from './seat-picks.service.js';
 import { TicketsService } from './tickets.service.js';
 import { TripsService } from './trips.service.js';
 
@@ -68,6 +71,7 @@ export class BookingsController {
     private readonly trips: TripsService,
     private readonly problems: ProblemReportsService,
     private readonly sharing: BookingSharingService,
+    private readonly picks: SeatPicksService,
   ) {}
 
   /**
@@ -94,6 +98,18 @@ export class BookingsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
     await this.sharing.emailTickets(auth.user.id, bookingId, body, meta);
+  }
+
+  /**
+   * Public (ADR-175): reserves the seats the person picked for a few minutes while they fill in
+   * the form. Guests have no account yet, so the client sends a random `holder` token.
+   */
+  @Public()
+  @AuthThrottle()
+  @HttpCode(200)
+  @Put('trips/seat-picks')
+  pickSeats(@Body() body: SeatPickDto, @ReqMeta() meta: RequestMeta): Promise<SeatPickResult> {
+    return this.picks.pick(body, meta);
   }
 
   /** Public: seat map, taken seats and price of one departure between two stops. */

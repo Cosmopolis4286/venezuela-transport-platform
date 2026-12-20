@@ -35,7 +35,7 @@ import {
   type TripRow,
 } from './bookings.schema.js';
 import { commissionFor, policyFor } from '../settlements/ledger.js';
-import { occupiesSeat, overlapsSegment } from './occupancy.js';
+import { occupiesSeat, overlapsSegment, picksOfOthers } from './occupancy.js';
 
 /** Everything needed to show or book one departure between two stops. */
 export interface DepartureContext {
@@ -239,6 +239,9 @@ export class TripsService {
       layout,
       capacity: trip ? trip.capacity : scheduleCapacity(context.schedule),
       takenSeats: taken.map((t) => t.seatNumber).sort(compareSeats),
+      pickedSeats: trip
+        ? (await picksOfOthers(this.database.db, trip.id, null)).sort(compareSeats)
+        : [],
       fare: context.fare,
       serviceFeeRate,
       bookable: isBookable(context) && trip?.status !== 'cancelled' && !context.route.serviceNotice,

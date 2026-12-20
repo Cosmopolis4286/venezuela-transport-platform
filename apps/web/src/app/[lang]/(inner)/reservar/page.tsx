@@ -115,6 +115,7 @@ async function Book({
             toStopId: trip.to.id,
             grid: trip.headwayMinutes === null ? seatGrid(trip) : null,
             taken: trip.takenSeats,
+            picked: trip.pickedSeats,
             fare: trip.fare,
             serviceFeeRate: trip.serviceFeeRate,
             headwayMinutes: trip.headwayMinutes,

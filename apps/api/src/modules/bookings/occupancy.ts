@@ -1,6 +1,6 @@
-import { and, count, eq, gt, gte, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, gt, gte, inArray, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from '../../database/database.service.js';
-import { bookingPassengers, bookings, trips } from './bookings.schema.js';
+import { bookingPassengers, bookings, seatPicks, trips } from './bookings.schema.js';
 
 /** A seat counts as taken while its booking is confirmed or its hold has not run out. */
 export const occupiesSeat = (): SQL =>
@@ -81,4 +81,23 @@ export async function expireHolds(
       );
   }
   return expired.length;
+}
+
+/** Seats of the trip picked by someone other than `holder` and not yet expired. */
+export async function picksOfOthers(
+  db: Pick<Transaction, 'select'>,
+  tripId: string,
+  holder: string | null,
+): Promise<string[]> {
+  const rows = await db
+    .select({ seatNumber: seatPicks.seatNumber })
+    .from(seatPicks)
+    .where(
+      and(
+        eq(seatPicks.tripId, tripId),
+        gt(seatPicks.expiresAt, sql`now()`),
+        holder ? ne(seatPicks.holder, holder) : undefined,
+      ),
+    );
+  return rows.map((r) => r.seatNumber);
 }

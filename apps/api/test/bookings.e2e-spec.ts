@@ -12,6 +12,7 @@ import {
   type ReceivedInvitation,
   type Route,
   type SeatLayout,
+  type SeatPickResult,
   type Stop,
   type TripAvailability,
   type TripManifest,
@@ -20,7 +21,7 @@ import {
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
-import { bookings } from '../src/modules/bookings/bookings.schema.js';
+import { bookings, seatPicks } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { addDays, todayInVenezuela } from '../src/modules/network/departures.js';
@@ -361,6 +362,54 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
           .set('Authorization', nora.auth)
           .expect(200);
       }
+
+      // --- Seats kept while the form is filled (ADR-175).
+      const pick = (holder: string, seats: string[]) =>
+        http().put('/api/v1/trips/seat-picks').send({
+          scheduleId,
+          serviceDate: date,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          holder,
+          seats,
+        });
+      const holderA = randomUUID();
+      const holderB = randomUUID();
+      const picked = (await pick(holderA, ['20', '21']).expect(200)).body as SeatPickResult;
+      expect(picked.seats).toEqual(['20', '21']);
+      expect(Date.parse(picked.expiresAt!)).toBeGreaterThan(Date.now());
+      // The same picks again keep their time; the seats show as picked for everyone.
+      expect((await pick(holderA, ['20', '21']).expect(200)).body).toEqual(picked);
+      expect(((await availability(trip).expect(200)).body as TripAvailability).pickedSeats).toEqual(
+        ['20', '21'],
+      );
+      // Someone else cannot take them, nor book them; a seat already booked cannot be picked.
+      expect((await pick(holderB, ['21', '22']).expect(409)).body.error.reason).toBe('SEAT_TAKEN');
+      expect((await pick(holderB, ['5']).expect(409)).body.error.reason).toBe('SEAT_TAKEN');
+      const bia = await signIn();
+      expect((await book(bia.auth, ['21']).expect(409)).body.error.reason).toBe('SEAT_TAKEN');
+      await book(bia.auth, ['21'], { pickToken: holderB }).expect(409);
+      // Changing the picks frees the dropped seat at once.
+      await pick(holderA, ['20']).expect(200);
+      await pick(holderB, ['21']).expect(200);
+      // Picks that ran out stop blocking and are replaced by the next person.
+      await db.update(seatPicks).set({ expiresAt: sql`now() - interval '1 minute'` });
+      expect(((await availability(trip).expect(200)).body as TripAvailability).pickedSeats).toEqual(
+        [],
+      );
+      await pick(holderB, ['20']).expect(200);
+      // Booking with the token takes the picks over; the others' stay.
+      const booked = await book(bia.auth, ['20'], { pickToken: holderB }).expect(201);
+      expect((booked.body as Booking).passengers.map((p) => p.seatNumber)).toEqual(['20']);
+      expect(await db.select().from(seatPicks)).toEqual([]);
+      await http()
+        .post(`/api/v1/me/bookings/${(booked.body as Booking).id}/cancel`)
+        .set('Authorization', bia.auth)
+        .expect(200);
+      // A seat that does not exist, or more seats than a booking allows, are rejected.
+      await pick(holderA, ['99']).expect(400);
+      await pick(holderA, ['1', '2', '3', '4', '6', '7', '8']).expect(400);
+      await db.delete(seatPicks);
 
       // --- Operator views: trips of the day and the passenger list.
       const trips = (

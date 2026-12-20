@@ -15,6 +15,7 @@ import {
 } from './bookings.controller.js';
 import { BookingSharingService } from './booking-sharing.service.js';
 import { BookingsService } from './bookings.service.js';
+import { SeatPicksService } from './seat-picks.service.js';
 import { TicketsService } from './tickets.service.js';
 import { ProblemReportsService } from './problem-reports.service.js';
 import { OfflineIncidentsService } from './offline-incidents.service.js';
@@ -43,6 +44,7 @@ import { TripsService } from './trips.service.js';
     TripsService,
     BookingsService,
     BookingSharingService,
+    SeatPicksService,
     TicketsService,
     ProblemReportsService,
   ],

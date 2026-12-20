@@ -15,7 +15,7 @@ import { Money, RateNote } from '@/components/checkout/money';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Field } from '@/components/ui/label';
 import { Input, Select } from '@/components/ui/input';
-import { reserveSeats } from '@/app/[lang]/(inner)/reservar/actions';
+import { pickSeats, reserveSeats } from '@/app/[lang]/(inner)/reservar/actions';
 import {
   cleanDocument,
   cleanName,
@@ -51,6 +51,8 @@ export interface CheckoutTrip {
   /** Null on an open ticket (frequency service): no seats, only a number of passengers. */
   grid: SeatGrid | null;
   taken: string[];
+  /** Seats other people are filling in the form for (ADR-175). */
+  picked: string[];
   fare: { amount: string; currency: Currency };
   serviceFeeRate: string;
   headwayMinutes: number | null;
@@ -81,13 +83,24 @@ export function CheckoutForm({
   const open = trip.grid === null;
   const [seats, setSeats] = useState<string[]>([]);
   const [count, setCount] = useState(1);
+  // Seats are kept for this browser a few minutes while the form is filled (ADR-175).
+  const [holder, setHolder] = useState('');
+  const [heldUntil, setHeldUntil] = useState<number | null>(null);
+  const [lost, setLost] = useState<string[]>([]);
+  const [lostNote, setLostNote] = useState('');
+  const [renew, setRenew] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const confirmed = useRef<string[]>([]);
+  // Made on the first click, never while rendering, so server and browser agree.
+  const startHolder = () => setHolder((token) => token || crypto.randomUUID());
   // What was typed stays with its seat, so choosing another seat never erases a person.
   const [people, setPeople] = useState<Record<string, Person>>({});
   const keys = open ? Array.from({ length: count }, (_, i) => `#${i}`) : seats;
   const personOf = (key: string) => people[key] ?? BLANK;
   const change = (key: string, patch: Partial<Person>) =>
     setPeople((all) => ({ ...all, [key]: { ...(all[key] ?? BLANK), ...patch } }));
-  const toggle = (seat: string) =>
+  const toggle = (seat: string) => {
+    startHolder();
     setSeats((chosen) =>
       chosen.includes(seat)
         ? chosen.filter((s) => s !== seat)
@@ -95,6 +108,46 @@ export function CheckoutForm({
           ? [...chosen, seat]
           : chosen,
     );
+  };
+  useEffect(() => {
+    if (open || !holder || (seats.length === 0 && confirmed.current.length === 0)) return;
+    const wait = setTimeout(async () => {
+      const answer = await pickSeats({
+        scheduleId: trip.scheduleId,
+        serviceDate: trip.serviceDate,
+        fromStopId: trip.fromStopId,
+        toStopId: trip.toStopId,
+        holder,
+        seats,
+      });
+      if (answer.ok) {
+        confirmed.current = seats;
+        setHeldUntil(answer.result.expiresAt ? Date.parse(answer.result.expiresAt) : null);
+        return;
+      }
+      if (!answer.taken) return;
+      // Someone else has one of them: keep what was already ours and tell which was lost.
+      const gone = seats.filter((seat) => !confirmed.current.includes(seat));
+      setLost((all) => [...all, ...gone]);
+      setLostNote(fill(t.seatLost, { n: gone.join(', ') }));
+      setSeats(confirmed.current);
+    }, 400);
+    return () => clearTimeout(wait);
+    // The trip never changes while the form is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seats, holder, renew]);
+  useEffect(() => {
+    if (heldUntil === null) return;
+    const tick = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= heldUntil) {
+        setHeldUntil(null);
+        setRenew((n) => n + 1);
+      }
+    }, 15_000);
+    return () => clearInterval(tick);
+  }, [heldUntil]);
+  const heldMinutes = heldUntil === null ? 0 : Math.max(1, Math.ceil((heldUntil - now) / 60_000));
   const fares = (Number(trip.fare.amount) * keys.length).toFixed(2);
   const { fee, total } = withServiceFee(fares, trip.serviceFeeRate);
 
@@ -159,6 +212,7 @@ export function CheckoutForm({
         serviceDate: trip.serviceDate,
         fromStopId: trip.fromStopId,
         toStopId: trip.toStopId,
+        ...(holder && !open ? { pickToken: holder } : {}),
       }}
       className="gap-8"
     >
@@ -211,7 +265,12 @@ export function CheckoutForm({
               onClick={() => {
                 const grid = trip.grid;
                 if (!grid) return;
-                const result = suggestSeats(grid, trip.taken, together);
+                const result = suggestSeats(
+                  grid,
+                  [...trip.taken, ...trip.picked, ...lost],
+                  together,
+                );
+                startHolder();
                 setSeats(result.seats);
                 setTogetherNote(
                   result.seats.length === 0
@@ -228,7 +287,13 @@ export function CheckoutForm({
               {togetherNote}
             </p>
           </div>
-          <SeatMap grid={trip.grid} taken={trip.taken} selected={seats} onToggle={toggle} t={t} />
+          <SeatMap
+            grid={trip.grid}
+            taken={[...trip.taken, ...trip.picked.filter((s) => !seats.includes(s)), ...lost]}
+            selected={seats}
+            onToggle={toggle}
+            t={t}
+          />
           <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm">
             {seats.length === 0 ? (
               <span className="text-muted-foreground">{t.seatsNone}</span>
@@ -250,6 +315,12 @@ export function CheckoutForm({
               </>
             )}
           </div>
+          <p role="status" className="text-xs text-muted-foreground">
+            {lostNote}
+            {heldUntil !== null && seats.length
+              ? ` ${fill(t.seatHeld, { minutes: heldMinutes })}`
+              : ''}
+          </p>
         </section>
       )}
 
