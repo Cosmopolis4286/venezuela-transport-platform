@@ -2845,3 +2845,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** `voidStale(userId)` limita el cambio a los pagos de esa persona. La limpieza de todos queda en el barrido periódico (ADR-159, `sweepExpired`), que ya la llama sin usuario cada minuto. Un pago pendiente ajeno puede tardar hasta un minuto más en pasar a «cancelado», pero la pantalla ya lo ignora (`currentPayment` solo muestra pagos pendientes de reservas que esperan) y la persona dueña lo limpia al instante cuando mira o paga. Sin migración.
 
 **Consecuencias.** Menos escrituras por petición y menos bloqueos entre usuarios. Sigue pendiente: `packs.sweep()` en «Ya pagué» también es global, pero solo escribe cuando hay paquetes vencidos.
+
+## ADR-169 — El tope de apartados sin pagar se vuelve a revisar dentro de la transacción
+
+**Contexto.** Una persona no puede tener más de 3 apartados sin pagar a la vez (`TOO_MANY_HOLDS`). La cuenta se hacía antes de abrir la transacción de la reserva, así que varias peticiones simultáneas de la misma persona (un script, o la app y la web a la vez) podían pasar todas por debajo del tope (hallazgo de la auditoría de compra de boletos).
+
+**Decisión.** La revisión de antes se mantiene como rechazo rápido y se repite dentro de la transacción, después de tomar un candado de PostgreSQL por persona (`pg_advisory_xact_lock`, como ya hace la asignación de vehículos): las reservas simultáneas de la misma persona se hacen una por una y solo entran las que caben. Pagar con paquete de viajes no cuenta (se confirma al instante). Sin migración.
+
+**Consecuencias.** Las reservas de una misma persona se serializan durante la transacción (milisegundos); las de personas distintas no se afectan. Sigue pendiente de la auditoría: apartar el puesto al elegirlo.
