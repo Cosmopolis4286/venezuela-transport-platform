@@ -56,8 +56,11 @@ export const ROAD_REPORT_PLACE_MAX = 120;
 export const ROAD_REPORT_NOTE_MAX = 300;
 /** How many reports one person can send per day (anti-spam). */
 export const ROAD_REPORT_DAILY_LIMIT = 5;
-/** Passenger reports require a confirmed booking within this many days. */
-export const ROAD_REPORT_BOOKING_WINDOW_DAYS = 30;
+/**
+ * A passenger can report only on a route of a confirmed booking whose trip already left and left
+ * at most this many hours ago (so: travelling now, or travelled recently). Anti-spam (ADR-185).
+ */
+export const ROAD_REPORT_TRIP_WINDOW_HOURS = 48;
 /** Passengers without staff or active-company membership have a lower daily limit. */
 export const ROAD_REPORT_PASSENGER_DAILY_LIMIT = 3;
 /** Allegations stay private until moderation verifies them. */
@@ -121,4 +124,12 @@ export interface AdminRoadReport extends RoadReport {
 
 export interface ModerateRoadReportRequest {
   note?: string;
+}
+
+/** `GET /me/road-reports/routes`: where this person may report (ADR-185). */
+export interface RoadReportRoutes {
+  /** Platform staff and active-company members can report on any route (or none). */
+  anyRoute: boolean;
+  /** Passengers: the routes of their trips under way or finished within the window. */
+  routes: { id: string; name: string }[];
 }

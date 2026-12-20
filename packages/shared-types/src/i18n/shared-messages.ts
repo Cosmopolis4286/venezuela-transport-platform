@@ -154,7 +154,9 @@ const es: SharedMessages = {
     REVIEW_ALREADY_SENT: 'Ya enviaste tu reseña de este viaje.',
     REVIEW_WINDOW_CLOSED: 'Ya pasó el plazo para reseñar este viaje.',
     ROAD_REPORT_NOT_ELIGIBLE:
-      'Puedes reportar si tienes una reserva confirmada de los últimos 30 días o trabajas en una empresa de transporte activa. Sí puedes confirmar reportes de otras personas.',
+      'Puedes reportar si estás viajando o viajaste en las últimas 48 horas con una reserva confirmada, o si trabajas en una empresa de transporte activa. Sí puedes confirmar reportes de otras personas.',
+    ROAD_REPORT_ROUTE_NOT_TRAVELLED:
+      'Elige una de las rutas en las que estás viajando o viajaste en las últimas 48 horas.',
     ROAD_REPORT_DAILY_LIMIT: 'Llegaste al máximo de reportes de hoy. Inténtalo mañana.',
     ROAD_REPORT_CLOSED: 'Este reporte ya no admite cambios.',
     STOP_NAME_TAKEN: 'Ya existe una parada con ese nombre en esa ciudad.',
@@ -428,7 +430,9 @@ const en: SharedMessages = {
     REVIEW_ALREADY_SENT: 'You already sent your review of this trip.',
     REVIEW_WINDOW_CLOSED: 'The time to review this trip has passed.',
     ROAD_REPORT_NOT_ELIGIBLE:
-      'You can report if you have a confirmed booking from the last 30 days or work for an active transport company. You can still confirm other reports.',
+      'You can report if you are travelling or travelled in the last 48 hours with a confirmed booking, or if you work for an active transport company. You can still confirm other reports.',
+    ROAD_REPORT_ROUTE_NOT_TRAVELLED:
+      'Choose one of the routes you are travelling on or travelled in the last 48 hours.',
     ROAD_REPORT_DAILY_LIMIT: "You reached today's report limit. Try again tomorrow.",
     ROAD_REPORT_CLOSED: 'This report can no longer be changed.',
     STOP_NAME_TAKEN: 'A stop with that name already exists in that city.',
@@ -697,7 +701,9 @@ const ptBR: SharedMessages = {
     REVIEW_ALREADY_SENT: 'Você já enviou sua avaliação desta viagem.',
     REVIEW_WINDOW_CLOSED: 'O prazo para avaliar esta viagem acabou.',
     ROAD_REPORT_NOT_ELIGIBLE:
-      'Você pode relatar se tiver uma reserva confirmada nos últimos 30 dias ou trabalhar em uma empresa de transporte ativa. Você ainda pode confirmar outros relatos.',
+      'Você pode relatar se estiver viajando ou tiver viajado nas últimas 48 horas com uma reserva confirmada, ou se trabalhar em uma empresa de transporte ativa. Você ainda pode confirmar outros relatos.',
+    ROAD_REPORT_ROUTE_NOT_TRAVELLED:
+      'Escolha uma das rotas em que você está viajando ou viajou nas últimas 48 horas.',
     ROAD_REPORT_DAILY_LIMIT: 'Você atingiu o limite de relatos de hoje. Tente amanhã.',
     ROAD_REPORT_CLOSED: 'Este relato não aceita mais alterações.',
     STOP_NAME_TAKEN: 'Já existe uma parada com esse nome nessa cidade.',

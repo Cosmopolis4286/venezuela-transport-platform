@@ -8,6 +8,8 @@ import { failure, text } from '@/lib/server/form-actions';
 const MESSAGES = {
   VALIDATION_FAILED: 'Revisa el lugar (mínimo 3 letras) y la categoría.',
   NOT_FOUND: 'El reporte ya no existe.',
+  ROAD_REPORT_NOT_ELIGIBLE:
+    'Solo puedes reportar si estás viajando o viajaste en las últimas 48 horas con una reserva confirmada.',
 };
 
 export async function createRoadReport(_: FormState, form: FormData): Promise<FormState> {
