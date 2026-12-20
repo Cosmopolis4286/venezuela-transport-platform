@@ -26,7 +26,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     <BrandedDashboardShell
       homeHref="/portal"
       homeLabel="Sitio público"
-      title={operator ? 'Portal de operadores' : 'Mi cuenta'}
+      title={operator ? 'Portal de operadores' : 'Mi panel'}
       items={
         operator
           ? [
@@ -43,6 +43,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
               { href: '/portal/help', label: 'Ayuda y soporte', icon: 'help' },
             ]
           : [
+              { href: '/portal', label: 'Inicio', icon: 'dashboard', exact: true },
               { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' },
               { href: '/portal/account', label: 'Mi cuenta', icon: 'account', exact: true },
               { href: '/portal/waitlist', label: 'Mi lista de espera', icon: 'trips' },
