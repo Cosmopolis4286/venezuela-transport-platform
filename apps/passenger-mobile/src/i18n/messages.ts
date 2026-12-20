@@ -372,6 +372,19 @@ const es = {
     another: 'Buscar otra reserva',
   },
   payment: {
+    instructionLabels: {
+      bank: 'Banco',
+      phone: 'Teléfono',
+      document: 'RIF o cédula',
+      account: 'Cuenta',
+      holder: 'Titular',
+      pixKey: 'Chave PIX',
+      pixHolder: 'Favorecido',
+      network: 'Red',
+      address: 'Dirección',
+      memo: 'Memo',
+      reference: 'Concepto o referencia',
+    },
     mismatch:
       'Recibimos un pago que no coincide con el monto o la moneda indicados. Te lo devolveremos; puedes pagar de nuevo.',
     check: 'Ya pagué, comprobar',
@@ -1055,6 +1068,19 @@ const en: Messages = {
     another: 'Look up another booking',
   },
   payment: {
+    instructionLabels: {
+      bank: 'Bank',
+      phone: 'Phone',
+      document: 'Tax ID or ID number',
+      account: 'Account number',
+      holder: 'Account holder',
+      pixKey: 'PIX key',
+      pixHolder: 'PIX recipient',
+      network: 'Network',
+      address: 'Address',
+      memo: 'Memo',
+      reference: 'Concept or reference',
+    },
     mismatch:
       'We received a payment that does not match the amount or currency. We will refund it; you can pay again.',
     check: 'I have paid, check',
@@ -1734,6 +1760,19 @@ const ptBR: Messages = {
     another: 'Consultar outra reserva',
   },
   payment: {
+    instructionLabels: {
+      bank: 'Banco',
+      phone: 'Telefone',
+      document: 'RIF ou documento',
+      account: 'Conta',
+      holder: 'Titular',
+      pixKey: 'Chave PIX',
+      pixHolder: 'Favorecido',
+      network: 'Rede',
+      address: 'Endereço',
+      memo: 'Memo',
+      reference: 'Conceito ou referência',
+    },
     mismatch:
       'Recebemos um pagamento que não corresponde ao valor ou à moeda indicados. Vamos devolvê-lo; você pode pagar de novo.',
     check: 'Já paguei, verificar',

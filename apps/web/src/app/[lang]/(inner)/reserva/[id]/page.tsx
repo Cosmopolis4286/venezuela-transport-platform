@@ -466,20 +466,23 @@ function Instructions({
         </p>
       ) : null}
       <dl className="flex flex-col gap-1 text-sm">
-        {payment.instructions.map((line) => (
-          <div key={line.label} className="flex items-center justify-between gap-4">
-            <dt className="text-muted-foreground">{line.label}</dt>
-            <dd className="flex items-center gap-1 font-medium">
-              <span className="select-all break-all">{line.value}</span>
-              <CopyButton
-                value={line.value}
-                label={t.copy}
-                copied={t.copied}
-                aria={fill(t.copyLabel, { label: line.label })}
-              />
-            </dd>
-          </div>
-        ))}
+        {payment.instructions.map((line) => {
+          const label = line.key ? t.instructionLabels[line.key] : line.label;
+          return (
+            <div key={line.label} className="flex items-center justify-between gap-4">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="flex items-center gap-1 font-medium">
+                <span className="select-all break-all">{line.value}</span>
+                <CopyButton
+                  value={line.value}
+                  label={t.copy}
+                  copied={t.copied}
+                  aria={fill(t.copyLabel, { label })}
+                />
+              </dd>
+            </div>
+          );
+        })}
       </dl>
       {payment.status === 'pending' ? (
         <p className="flex flex-wrap items-center gap-1 text-sm">

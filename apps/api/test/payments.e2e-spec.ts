@@ -287,6 +287,7 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
       });
       expect(pix.reference).toMatch(new RegExp(`^${held.code}-[A-Z2-9]{2}$`));
       expect(pix.instructions).toContainEqual({
+        key: 'reference',
         label: 'Concepto o referencia',
         value: pix.reference,
       });

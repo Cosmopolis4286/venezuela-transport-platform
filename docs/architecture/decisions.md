@@ -2872,8 +2872,16 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Decisión.** Tabla `help_entries` (migración 0111): tipo (`faq`, `guide`, `news`), públicos (`organization`, `driver`, `passenger`), orden, publicada, fecha (novedades) y texto por idioma (`es` obligatorio; si falta otro idioma se muestra el español). `GET /help?audience=&locale=` es público; `/admin/help` (CRUD y `POST /admin/help/defaults`) exige `site.manage`. Mientras la tabla esté vacía se sirve el contenido base de `HELP_DEFAULTS` (incluye el de pasajeros en es/en/pt-BR); al guardar la primera entrada manda solo la tabla, y «Cargar contenido base» copia el base para editarlo. Una guía escribe un paso por línea. El portal, la app de transportistas y la de pasajeros leen la misma API. Pendiente: reordenar con arrastrar y soltar (hoy el orden es el de creación).
 
-## ADR-173 — Las apps móviles fijan las versiones de React que pide Expo
+## ADR-174 — Las apps móviles fijan las versiones de React que pide Expo
 
 **Contexto.** `expo install --check` marcaba react 19.3.1 (catálogo compartido con la web), react-native 0.88.0 y safe-area-context 5.10 frente a lo que espera el SDK instalado (19.3.0, 0.88.1, 5.11): el bundle de Expo Go llevaba un `react` distinto del reconciliador de React Native, y además el firewall de Windows puede tener reglas de bloqueo para `node.exe` que ganan a las de permiso.
 
 **Decisión.** Catálogo con nombre `expo` en `pnpm-workspace.yaml` que usan las dos apps y `@vtp/mobile-core` (así hay una sola copia de React en el bundle); la web conserva el catálogo general. Se actualiza junto con `expo` a partir de `expo/bundledNativeModules.json`. El menú detecta las reglas de entrada con acción Bloquear sobre Node y ofrece desactivarlas (no borrarlas), e imprime los enlaces `exp://` de cada app en «Todo junto».
+
+## ADR-173 — Las etiquetas de las instrucciones de pago se traducen en las apps
+
+**Contexto.** Al pagar con transferencia o pago móvil, la API guarda con cada pago las líneas de instrucciones (`Banco`, `Teléfono`, `Concepto o referencia`…) con la etiqueta en español. Quien usa la web o la app en inglés o portugués veía esas etiquetas en español (hallazgo D5 de la auditoría de compra de boletos).
+
+**Decisión.** Cada línea de `Payment.instructions` trae además una `key` (`bank`, `phone`, `document`, `account`, `holder`, `pixKey`, `pixHolder`, `network`, `address`, `memo`, `reference`) calculada al leer el pago con `instructionKeyOf(label)`, así que también sirve para los pagos ya guardados. La web y la app de pasajeros muestran la etiqueta del diccionario (`instructionLabels`, es/en/pt-BR) y, si la `key` es `null`, la etiqueta tal como viene. Los valores (cuenta, teléfono, referencia) no se traducen. Sin migración ni cambio en lo que se guarda.
+
+**Consecuencias.** Si se agrega un campo nuevo a las cuentas de cobro hay que darle una `key`, su etiqueta en los 3 idiomas y una entrada en `INSTRUCTION_LABEL_KEYS`; la prueba de `payments.test.ts` avisa si falta. Las pantallas de administración y empresa siguen en español.
