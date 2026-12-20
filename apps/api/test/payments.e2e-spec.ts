@@ -22,6 +22,7 @@ import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { OFFICIAL_RATE, setOfficialRate } from './support/official-rate.js';
 import { bookings } from '../src/modules/bookings/bookings.schema.js';
+import { HoldsSweepService } from '../src/modules/payments/holds-sweep.service.js';
 import { payments } from '../src/modules/payments/payments.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -383,6 +384,21 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
       expect(['pending', 'cancelled']).toContain(await paymentStatus(droppedPayment.id));
       await options(luis.auth, (await book(luis.auth, ['8'])).id).expect(200);
       expect(await paymentStatus(droppedPayment.id)).toBe('cancelled');
+
+      // The periodic sweep releases an expired hold and voids its payment with nobody looking.
+      const forgotten = await book(luis.auth, ['9']);
+      const forgottenPayment = (await pay(luis.auth, forgotten.id, 'usdt').expect(201))
+        .body as Payment;
+      await db
+        .update(bookings)
+        .set({ expiresAt: sql`now() - interval '1 minute'` })
+        .where(eq(bookings.id, forgotten.id));
+      expect(await app.get(HoldsSweepService).sweep()).toBeGreaterThanOrEqual(1);
+      const [swept] = await db.select().from(bookings).where(eq(bookings.id, forgotten.id));
+      expect(swept?.status).toBe('expired');
+      expect(await paymentStatus(forgottenPayment.id)).toBe('cancelled');
+      // Running it again is harmless (other test files may have holds of their own to release).
+      await app.get(HoldsSweepService).sweep();
 
       // --- Operators: sold seats, then boarding by scanning the tickets.
       const [tripSummary] = (

@@ -24,6 +24,7 @@ import {
   MyPaymentsController,
   OrganizationPaymentsController,
 } from './payments.controller.js';
+import { HoldsSweepService } from './holds-sweep.service.js';
 import { PaymentsService } from './payments.service.js';
 
 /**
@@ -50,6 +51,7 @@ import { PaymentsService } from './payments.service.js';
   ],
   providers: [
     PaymentsService,
+    HoldsSweepService,
     PaymentMethodRulesService,
     {
       provide: PAYMENT_PROVIDER,
@@ -67,6 +69,6 @@ import { PaymentsService } from './payments.service.js';
       },
     },
   ],
-  exports: [PaymentsService],
+  exports: [PaymentsService, HoldsSweepService],
 })
 export class PaymentsModule {}

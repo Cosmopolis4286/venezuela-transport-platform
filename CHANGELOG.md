@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Limpieza periódica de apartados vencidos** (ADR-158): cada minuto la API libera los apartados cuyo tiempo se acabó (`expired`), anula sus pagos pendientes y vence los paquetes de viajes sin pagar, aunque nadie abra la reserva; así los reportes no ven apartados viejos. Sin migración.
 - **Búsqueda vacía: te decimos cuándo es la próxima salida** (web y app de pasajeros, ADR-156): si no hay salidas el día buscado, aparece «La próxima salida es el …» con un botón para verlo (hasta 7 días adelante). Nuevo `GET /search/next-departure`.
 - **Cola persistente de avisos** (ADR-155): cada aviso se guarda en la tabla `notification_outbox` antes de enviarse y se borra al entregarse; si el push o el correo fallan (Expo o SMTP caídos) o la API se reinicia a mitad del envío, un barrido cada 30 s reintenta solo el canal pendiente (1 min, 5 min, 30 min y 3 h) y luego lo marca `dead` y lo conserva un mes para soporte. Sin Redis nuevo. Migración 0104.
 - **Temporizador de pago con la hora del servidor** (app de pasajeros): el tiempo para pagar una reserva (y los conteos del taxi) ya no depende del reloj del teléfono; el cliente de la API aprende la hora del servidor del encabezado `Date` de sus respuestas. Con el reloj del teléfono adelantado o atrasado, el contador deja de mostrar minutos de más o de menos.

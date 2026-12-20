@@ -94,7 +94,6 @@ En orden. La v1 no agrega funciones: lo que falta es contratar, configurar y pro
 - Red: andenes dentro de los terminales, estado en tiempo real.
 - Móvil: selector de fecha nativo; texto en español para todos los mensajes de validación de la
   API.
-- Pagos: limpieza periódica de los apartados vencidos (hoy se liberan al vuelo).
 - Idiomas: traducir el portal y la app de transportistas si llegan empresas o conductores que no
   hablen español; mensajes de validación de la API en el idioma del usuario.
 - Taxis: cobro dentro de la plataforma, tarifas fijas por zona para los taxis de terminal, la
@@ -209,9 +208,9 @@ Lo que hoy funciona pero conviene corregir antes de crecer:
   solicitudes de taxi son barridos con un temporizador: si el proceso se reinicia en ese momento, los
   barridos corren en el siguiente turno. Cada uno deja un registro, así que no se repite. Los
   avisos ya no se pierden: se guardan en una bandeja de salida y se reintentan (ADR-155).
-- **Vencimientos al leer.** Los apartados y las solicitudes de taxi vencidos se marcan cuando
-  alguien lee o escribe, no con una tarea programada. Es correcto, pero los reportes podrían ver
-  estados viejos.
+- **Vencimientos al leer.** Las solicitudes de taxi vencidas se marcan cuando alguien lee o
+  escribe, no con una tarea programada (los apartados de reserva sí tienen su barrido, ADR-158).
+  Es correcto, pero los reportes podrían ver estados viejos.
 - **El selector de terminales del portal** muestra todos los terminales en una lista; con cientos
   de terminales hará falta una búsqueda.
 
