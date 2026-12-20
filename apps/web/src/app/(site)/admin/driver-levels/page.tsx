@@ -10,6 +10,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { Badge } from '@/components/ui/badge';
+import { DataTable } from '@/components/ui/data-table';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
@@ -168,37 +170,41 @@ export default async function DriverLevelsPage() {
           {drivers.length === 0 ? (
             <CardDescription>Aún no hay conductores independientes.</CardDescription>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="data-table w-full text-left text-sm">
-                <thead>
-                  <tr className="text-muted-foreground">
-                    <th className="py-2 pr-4">Conductor</th>
-                    <th className="pr-4">Nivel</th>
-                    <th className="pr-4">Viajes</th>
-                    <th className="pr-4">Meses</th>
-                    <th className="pr-4">Calificación</th>
-                    <th className="pr-4">Pagos</th>
-                    {financing && <th>Financiamiento</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {drivers.map((d) => (
-                    <tr key={d.userId}>
-                      <td className="py-2 pr-4">{d.name}</td>
-                      <td className="pr-4">{d.level ?? '—'}</td>
-                      <td className="pr-4">{d.metrics.trips}</td>
-                      <td className="pr-4">{d.metrics.months}</td>
-                      <td className="pr-4">
-                        {d.metrics.rating.average?.toLocaleString('es-VE') ?? '—'} (
-                        {d.metrics.rating.count})
-                      </td>
-                      <td className="pr-4">{d.metrics.lateOnPayments ? 'Atrasado' : 'Al día'}</td>
-                      {financing && <td>{d.financingEligible ? 'Sí' : 'No'}</td>}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption="Conductores independientes y su nivel"
+              rows={drivers}
+              rowKey={(d) => d.userId}
+              columns={[
+                { key: 'name', header: 'Conductor', primary: true, cell: (d) => d.name },
+                { key: 'level', header: 'Nivel', cell: (d) => d.level ?? '—' },
+                { key: 'trips', header: 'Viajes', align: 'right', cell: (d) => d.metrics.trips },
+                { key: 'months', header: 'Meses', align: 'right', cell: (d) => d.metrics.months },
+                {
+                  key: 'rating',
+                  header: 'Calificación',
+                  cell: (d) =>
+                    `${d.metrics.rating.average?.toLocaleString('es-VE') ?? '—'} (${d.metrics.rating.count})`,
+                },
+                {
+                  key: 'payments',
+                  header: 'Pagos',
+                  cell: (d) => (
+                    <Badge variant={d.metrics.lateOnPayments ? 'warning' : 'success'}>
+                      {d.metrics.lateOnPayments ? 'Atrasado' : 'Al día'}
+                    </Badge>
+                  ),
+                },
+                ...(financing
+                  ? [
+                      {
+                        key: 'financing',
+                        header: 'Financiamiento',
+                        cell: (d: (typeof drivers)[number]) => (d.financingEligible ? 'Sí' : 'No'),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           )}
         </CardContent>
       </Card>

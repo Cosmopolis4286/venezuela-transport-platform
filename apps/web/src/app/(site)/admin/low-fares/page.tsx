@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { DataTable } from '@/components/ui/data-table';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
@@ -84,38 +85,51 @@ export default async function LowFaresPage() {
       ) : (
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">
-            <div className="overflow-x-auto">
-              <table className="data-table w-full text-left text-sm">
-                <thead>
-                  <tr className="text-muted-foreground">
-                    <th className="py-2 pr-4">Conductor</th>
-                    <th className="pr-4">Línea</th>
-                    <th className="pr-4">Terminal</th>
-                    <th className="pr-4">Cobró</th>
-                    <th className="pr-4">Lo usual</th>
-                    <th className="pr-4">Cuándo</th>
-                    <th>Veces</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {rides.map((ride) => (
-                    <tr key={ride.rideId}>
-                      <td className="py-2 pr-4">{ride.driver.name ?? 'Sin nombre'}</td>
-                      <td className="pr-4">{ride.line ?? '—'}</td>
-                      <td className="pr-4">{ride.terminal ?? '—'}</td>
-                      <td className="pr-4">
-                        {ride.fare.amount} {ride.fare.currency}
-                      </td>
-                      <td className="pr-4">
-                        {ride.median.amount} {ride.fare.currency} ({ride.median.rides} viajes)
-                      </td>
-                      <td className="pr-4">{formatDateTime(ride.completedAt)}</td>
-                      <td>{ride.driverFlagged}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption="Tarifas sospechosamente bajas"
+              rows={rides}
+              rowKey={(ride) => ride.rideId}
+              columns={[
+                {
+                  key: 'driver',
+                  header: 'Conductor',
+                  primary: true,
+                  cell: (ride) => ride.driver.name ?? 'Sin nombre',
+                },
+                { key: 'line', header: 'Línea', hideBelow: 'md', cell: (ride) => ride.line ?? '—' },
+                {
+                  key: 'terminal',
+                  header: 'Terminal',
+                  hideBelow: 'md',
+                  cell: (ride) => ride.terminal ?? '—',
+                },
+                {
+                  key: 'fare',
+                  header: 'Cobró',
+                  align: 'right',
+                  cell: (ride) => `${ride.fare.amount} ${ride.fare.currency}`,
+                },
+                {
+                  key: 'median',
+                  header: 'Lo usual',
+                  align: 'right',
+                  cell: (ride) =>
+                    `${ride.median.amount} ${ride.fare.currency} (${ride.median.rides} viajes)`,
+                },
+                {
+                  key: 'when',
+                  header: 'Cuándo',
+                  hideBelow: 'sm',
+                  cell: (ride) => formatDateTime(ride.completedAt),
+                },
+                {
+                  key: 'flagged',
+                  header: 'Veces',
+                  align: 'right',
+                  cell: (ride) => ride.driverFlagged,
+                },
+              ]}
+            />
           </CardContent>
         </Card>
       )}

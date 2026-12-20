@@ -1,4 +1,4 @@
-import type { OrganizationRole, PlatformRole } from './organizations.js';
+import type { OrganizationRole, OrganizationType, PlatformRole } from './organizations.js';
 
 /**
  * Blocking accounts (ADR-078): staff find an account and block it with a reason when it abuses the
@@ -53,8 +53,20 @@ export interface BlockAccountRequest {
 /** `GET /api/v1/admin/accounts/list` — the account list with filters and pages (ADR-152). */
 export const ACCOUNT_STATUS_FILTERS = ['active', 'suspended', 'deleted'] as const;
 export const ACCOUNT_LIST_PAGE_SIZE = 25;
+/** A row of the account list: the account and the organizations it belongs to. */
+export interface AdminAccountListItem extends AdminAccount {
+  memberships: { organization: { id: string; name: string }; role: OrganizationRole }[];
+}
+
+/** `GET /api/v1/admin/accounts/organizations`: organizations to filter the account list by. */
+export interface AccountOrganizationOption {
+  id: string;
+  name: string;
+  type: OrganizationType;
+}
+
 export interface AdminAccountPage {
-  items: AdminAccount[];
+  items: AdminAccountListItem[];
   total: number;
   page: number;
   pageSize: number;
