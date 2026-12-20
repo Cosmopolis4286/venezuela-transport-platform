@@ -28,7 +28,7 @@ export async function endSession(): Promise<void> {
 }
 
 /**
- * The signed-in user (Data Access Layer). Reads the session cookie, so callers must render inside
+ * The signed-in user (Data Access Layer); guests are sent to /login. Reads the session cookie, so callers must render inside
  * a <Suspense> boundary. Cached per browser for a short while to keep navigations instant, keyed
  * by the session: another account signed in on the same browser never gets this one's profile
  * (and with it, its platform role).
@@ -37,7 +37,11 @@ export async function getCurrentUser(): Promise<UserProfile> {
   const jar = await cookies();
   const refreshToken = jar.get(cookieNames(isProduction).refresh)?.value;
   if (!refreshToken) redirect('/login');
-  return userOfSession(createHash('sha256').update(refreshToken).digest('hex'));
+  const user = await userOfSession(createHash('sha256').update(refreshToken).digest('hex'));
+  // The web checkout buys with a guest session (ADR-034) in these same cookies. A guest has no
+  // account, so the portal and admin areas are for signing in, never for opening.
+  if (user.guest) redirect('/login');
+  return user;
 }
 
 async function userOfSession(_session: string): Promise<UserProfile> {
