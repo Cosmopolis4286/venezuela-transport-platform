@@ -230,7 +230,13 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
     await http()
       .post(`${routesUrl}/${boat.id}/schedules`)
       .set('Authorization', owner.auth)
-      .send({ departureTime: '06:30', daysOfWeek: [1, 2, 3, 4, 5], seats: 12 })
+      .send({
+        departureTime: '06:30',
+        daysOfWeek: [1, 2, 3, 4, 5],
+        validFrom: addDays(todayInVenezuela(), 1),
+        serviceClass: 'executive',
+        seats: 12,
+      })
       .expect(201);
     expect((await boatVehicle(`LN${randomInt(100, 999)}AB`).expect(201)).body.mode).toBe('boat');
     // Back to the default for the other tests.
