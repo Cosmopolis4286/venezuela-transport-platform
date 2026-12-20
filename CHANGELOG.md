@@ -14,6 +14,8 @@ pull request.
 ### Agregado
 
 - **Tope de reservas con apartado extendido en revisión de pago** (ADR-163): informar un pago ya no mantiene más de 2 reservas de la misma persona apartadas hasta 6 horas; desde la tercera el apartado conserva su tiempo normal. Cierra un hallazgo de la auditoría de compra.
+- **Huella y Face ID para abrir la app** (pasajeros y transportistas): el bloqueo pasa a `@vtp/mobile-core`, nombra lo que lee el teléfono (Face ID, huella, iris), ofrece «Cerrar sesión» si no se puede desbloquear y se enciende o apaga siempre tras confirmar. La app de pasajeros lo gana como opción en «Mi cuenta» (apagado por defecto); transportistas lo mantiene encendido. Sin migración; la app de pasajeros necesita compilación nueva si no traía el módulo.
+- **Inicio de sesión más seguro y cómodo** (web y las dos apps): botón Mostrar/Ocultar en las contraseñas, aviso de mayúsculas activadas en la web, medidor de fortaleza al crear o cambiar la contraseña (`passwordStrength` en shared-types, solo una guía: la API sigue exigiendo 10 caracteres), el código de 6 dígitos entra solo al teclear el sexto dígito, y la web gana «Reenviar código» con cuenta regresiva y «Usar otro número o correo». Sin migración.
 - **Comprobante del pago de la deuda** (ADR-162): el conductor independiente adjunta la foto o el PDF de su transferencia al pago que reportó (app de transportistas, «Adjuntar comprobante»), y finanzas lo abre desde «Liquidaciones» con «Ver comprobante». `PUT|GET /me/debt-payments/:id/receipt`, `GET /admin/driver-debt-reports/:id/receipt`, `DriverDebtReport.hasReceipt`. Migración 0106.
 - **Archivo de cada documento del vehículo** (portal de la empresa, Vehículos → Documentos, ADR-161): con el documento registrado se sube la foto o el PDF (JPG, PNG o PDF, validado por contenido) y se ve con «Ver archivo»; «Quitar» borra también el archivo. Cualquier miembro lo ve; solo quien maneja la flota lo sube.
 - **Control de cumplimiento: reportes de los pasajeros y CSV** (portal de la empresa, Reportes, ADR-160): bajo la puntualidad se ve, por ruta, cuántos pasajeros reportaron un problema y de qué tipo, y todo se descarga en CSV. Sin migración.
@@ -950,6 +952,8 @@ pull request.
 
 ### Corregido
 
+- **El código por SMS/WhatsApp/correo no se podía enviar en la web** (formularios de inicio de sesión y de recuperar contraseña): la casilla pedía mínimo 8 caracteres para un código de 6, y el navegador bloqueaba el envío.
+- **Los invitados ya no abren el portal ni el panel**: el checkout web deja una sesión de invitado en las mismas cookies del inicio de sesión; ahora `/portal` y `/admin` mandan a `/login` a quien no tiene una cuenta.
 - La imagen de la API ya no falla al arrancar con `NODE_ENV=development`: el formateador bonito de
   logs solo se usa si está instalado.
 
