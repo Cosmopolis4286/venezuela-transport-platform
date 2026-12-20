@@ -53,6 +53,8 @@ export interface NotificationMessages {
   serviceSuspended: (route: string, reason: string) => NotificationText;
   /** A route the passenger was waiting for runs again (waitlist, ADR-131). */
   serviceResumed: (route: string) => NotificationText;
+  /** A departure appeared on a day that had none, for a search the passenger asked to follow (ADR-177). */
+  departureAvailable: (from: string, to: string, date: string) => NotificationText;
   /** The company moved the booking to another departure, e.g. a backup car (ADR-055). */
   bookingMoved: (
     code: string,
@@ -277,6 +279,10 @@ const es: NotificationMessages = {
   serviceResumed: (route) => ({
     title: 'Volvió el servicio',
     body: `${route} ya está operando otra vez. Busca tu salida y reserva.`,
+  }),
+  departureAvailable: (from, to, date) => ({
+    title: 'Ya hay salidas',
+    body: `Hay salidas de ${from} a ${to} el ${date}. Entra a buscarlas y reserva tu puesto.`,
   }),
   bookingMoved: (code, route, departs, plate) => ({
     title: 'Cambio de carro',
@@ -599,6 +605,10 @@ const en: NotificationMessages = {
     title: 'Service is back',
     body: `${route} is running again. Find your departure and book.`,
   }),
+  departureAvailable: (from, to, date) => ({
+    title: 'Departures are available',
+    body: `There are departures from ${from} to ${to} on ${date}. Search them and book your seat.`,
+  }),
   bookingMoved: (code, route, departs, plate) => ({
     title: 'Change of car',
     body: `Your booking ${code} (${route}) moved to the ${departs} departure${plate ? `, plate ${plate}` : ''}. Your ticket is still valid; nothing more to pay.`,
@@ -917,6 +927,10 @@ const ptBR: NotificationMessages = {
   serviceResumed: (route) => ({
     title: 'O serviço voltou',
     body: `${route} está funcionando de novo. Procure sua saída e reserve.`,
+  }),
+  departureAvailable: (from, to, date) => ({
+    title: 'Já há saídas',
+    body: `Há saídas de ${from} para ${to} em ${date}. Procure e reserve seu assento.`,
   }),
   bookingMoved: (code, route, departs, plate) => ({
     title: 'Troca de carro',

@@ -6,13 +6,11 @@ tiene versiones publicadas, así que los cambios se agrupan por la fecha en que 
 con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 [docs/roadmap.md](docs/roadmap.md).
 
-Cuando un pull request cambia el comportamiento, agrega una línea en **Sin publicar** en el mismo
-pull request.
-
 ## Sin publicar
 
 ### Agregado
 
+- **Reserva en la app de pasajeros más cuidada**: resumen del viaje (ruta, fecha, hora, empresa, puestos) sobre los datos de los pasajeros; validación al escribir con los mismos mensajes que la web (nombres solo con letras, cédula de 5 a 9 dígitos, pasaporte de 5 a 15, documento repetido, celular válido) y errores bajo cada campo; «Sugerir puestos juntos» en el mapa; y botones **Copiar** en los datos de pago y la referencia. Las reglas viven ahora en `@vtp/shared-types` (`validatePassengers`, `suggestSeats`, `seatGrid`, `cleanPhone`…), compartidas con la web. Agrega `expo-clipboard`: la app necesita compilación nueva. Sin migración.
 - **Consulta de reserva más fácil y segura** (ADR-176): «Mi reserva» está en el menú de la web (editable en el panel como las demás entradas); el formulario valida el código y el documento (cédula con o sin V/E, o pasaporte) antes de enviar y también en el servidor, muestra dónde encontrar el código, el estado con color y un aviso claro si hay demasiados intentos; la consulta se guarda en una cookie `__Host-` `SameSite=Strict` de 30 minutos que un enlace externo ya no lee, y la página no se cachea ni envía `Referer`.
 
 - **La app de pasajeros también guarda el asiento elegido 5 minutos** (ADR-175): la pantalla del viaje llama a `PUT /trips/seat-picks`, muestra ocupados los asientos que otros están llenando y envía `pickToken` al reservar. Sin cambios en la API.

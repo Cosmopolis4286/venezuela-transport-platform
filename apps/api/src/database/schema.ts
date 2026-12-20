@@ -32,3 +32,4 @@ export * from '../modules/referrals/referrals.schema.js';
 export * from '../modules/help/help.schema.js';
 export * from '../modules/site/site.schema.js';
 export * from '../modules/tourism/tourism.schema.js';
+export * from '../modules/waitlist/search-alerts.schema.js';

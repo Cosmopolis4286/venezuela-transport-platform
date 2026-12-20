@@ -59,6 +59,7 @@ export const NOTIFICATION_KINDS = [
   'booking_moved',
   'service_suspended',
   'service_resumed',
+  'departure_available',
   'maintenance_due',
   'taxi_driver_released',
   'taxi_no_show',
@@ -146,6 +147,7 @@ export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCa
   setting_scheduled: null,
   service_suspended: null,
   service_resumed: null,
+  departure_available: 'bookings',
 };
 
 export const NOTIFICATION_CHANNELS = ['push', 'email'] as const;

@@ -361,6 +361,8 @@ const es = {
     none: 'No hay salidas publicadas para ese día. Prueba con otra fecha o con una terminal cercana.',
     nextDay: (date: string) => `La próxima salida es el ${date}.`,
     seeNextDay: 'Ver ese día',
+    follow: 'Avísame cuando haya salidas',
+    followDone: 'Listo, te avisamos cuando haya salidas ese día.',
     footnote:
       'Horas de Venezuela. Reserva y paga tus puestos aquí en la web, en la app VTP Pasajeros o en la taquilla de la empresa.',
     seatsFree: (free: number, total: number) => `${free} de ${total} puestos libres`,
@@ -1088,6 +1090,8 @@ const en: Messages = {
     none: 'No departures are published for that day. Try another date or a nearby terminal.',
     nextDay: (date) => `The next departure is on ${date}.`,
     seeNextDay: 'See that day',
+    follow: 'Tell me when there are departures',
+    followDone: 'Done, we will tell you when there are departures that day.',
     footnote:
       'Venezuelan time. Book and pay for your seats here on the web, in the VTP Passengers app or at the company’s ticket office.',
     seatsFree: (free, total) => `${free} of ${total} seats available`,
@@ -1810,6 +1814,8 @@ const ptBR: Messages = {
     none: 'Não há partidas publicadas para esse dia. Tente outra data ou um terminal próximo.',
     nextDay: (date) => `A próxima partida é em ${date}.`,
     seeNextDay: 'Ver esse dia',
+    follow: 'Avise-me quando houver saídas',
+    followDone: 'Pronto, avisaremos quando houver saídas nesse dia.',
     footnote:
       'Horário da Venezuela. Reserve e pague seus assentos aqui na web, no app VTP Passageiros ou no guichê da empresa.',
     seatsFree: (free, total) => `${free} de ${total} assentos livres`,
