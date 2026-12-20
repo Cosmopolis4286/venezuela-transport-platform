@@ -114,6 +114,9 @@ export const vehicleDocuments = pgTable(
     kind: vehicleDocumentKind().notNull(),
     number: text().notNull(),
     expiresOn: date({ mode: 'string' }).notNull(),
+    /** The scan or photo of the paper (ADR-161), when the operator uploaded it. */
+    fileKey: text(),
+    fileContentType: text(),
     updatedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },

@@ -749,6 +749,41 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
             .body as FleetVehicle[]
         ).find((v) => v.id === bus.id)?.documentAlert,
       ).toBe('expiring');
+      // The scan of a paper (ADR-161): only for a registered document, checked by content, by
+      // fleet managers; any member reads it, and removing the paper removes its file.
+      const fileUrl = `${org}/vehicles/${bus.id}/documents/registration/file`;
+      const scan = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from('copia')]);
+      await http().get(fileUrl).set('Authorization', owner.auth).expect(404);
+      await http()
+        .put(`${org}/vehicles/${bus.id}/documents/transport_permit/file`)
+        .set('Authorization', owner.auth)
+        .attach('file', scan, 'permiso.pdf')
+        .expect(404);
+      await http()
+        .put(fileUrl)
+        .set('Authorization', owner.auth)
+        .attach('file', Buffer.from('no es un documento'), 'x.pdf')
+        .expect(400);
+      await http()
+        .put(fileUrl)
+        .set('Authorization', dispatcher.auth)
+        .attach('file', scan, 'registro.pdf')
+        .expect(403);
+      const withFile = (
+        await http()
+          .put(fileUrl)
+          .set('Authorization', owner.auth)
+          .attach('file', scan, 'registro.pdf')
+          .expect(200)
+      ).body as FleetVehicle;
+      expect(withFile.documents.find((d) => d.kind === 'registration')?.hasFile).toBe(true);
+      const opened = await http().get(fileUrl).set('Authorization', dispatcher.auth).expect(200);
+      expect(opened.headers['content-type']).toContain('application/pdf');
+      await http()
+        .delete(`${org}/vehicles/${bus.id}/documents/registration`)
+        .set('Authorization', owner.auth)
+        .expect(200);
+      await http().get(fileUrl).set('Authorization', owner.auth).expect(404);
       expect(
         (
           (

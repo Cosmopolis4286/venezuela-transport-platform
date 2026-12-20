@@ -26,6 +26,7 @@ import {
   saveVehicleDocument,
   setVehicleAvailability,
   updateVehicle,
+  uploadVehicleDocumentFile,
 } from './actions';
 
 export default function VehiclesPage({
@@ -296,6 +297,16 @@ function VehicleDocuments({
                     <Badge variant={DOCUMENT_BADGE[doc.status].variant}>
                       {DOCUMENT_BADGE[doc.status].text}
                     </Badge>
+                    {doc.hasFile ? (
+                      <a
+                        href={`/portal/organizations/${hidden.organizationId}/vehicles/${vehicle.id}/documents/${kind}/file`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        Ver archivo
+                      </a>
+                    ) : null}
                   </>
                 ) : (
                   <span className="text-muted-foreground">Sin registrar</span>
@@ -328,6 +339,23 @@ function VehicleDocuments({
                       </SubmitButton>
                     </div>
                   </ActionForm>
+                  {doc ? (
+                    <ActionForm action={uploadVehicleDocumentFile} hidden={ids} resetOnSuccess>
+                      <div className="flex flex-wrap items-end gap-2">
+                        <Input
+                          type="file"
+                          name="file"
+                          accept="image/jpeg,image/png,application/pdf"
+                          required
+                          className="w-56"
+                          aria-label={`Archivo de ${VEHICLE_DOCUMENT_LABELS[kind]}`}
+                        />
+                        <SubmitButton size="sm" variant="outline">
+                          {doc.hasFile ? 'Cambiar archivo' : 'Subir archivo'}
+                        </SubmitButton>
+                      </div>
+                    </ActionForm>
+                  ) : null}
                   {doc ? (
                     <ActionForm action={removeVehicleDocument} hidden={ids}>
                       <SubmitButton size="sm" variant="ghost">

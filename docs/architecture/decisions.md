@@ -2777,3 +2777,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** El mismo reporte `GET /organizations/:id/reports/punctuality` trae `complaints`: por ruta, cuántos reportes de pasajeros hubo en las salidas del rango (por la fecha de servicio del viaje) y de qué tipo, de más a menos reportada. Sin migración: se cuenta `problem_reports` por ruta del viaje y tipo. El portal los muestra bajo la puntualidad y se puede descargar todo en CSV (`kind=punctuality`: una fila «Salida» por ruta, una por parada con marcas y los reportes de la ruta). Una ruta con reportes pero sin salidas marcadas también aparece.
 
 **Consecuencias.** Los reportes cuentan los problemas que el pasajero declara, no los verifica nadie: sirven para ver patrones, no como prueba. Siguen pendientes de la prioridad los desvíos del recorrido (necesitan GPS, opcional).
+
+## ADR-161 — Archivo de los documentos de los vehículos
+
+**Contexto.** Los papeles del vehículo (certificado, póliza, permiso) solo guardaban el vencimiento; la empresa seguía teniendo el papel en una carpeta.
+
+**Decisión.** `vehicle_documents` gana `file_key` y `file_content_type` (migración 0106). `PUT /organizations/:id/vehicles/:vehicleId/documents/:kind/file` (`fleet.manage`, multipart `file`) guarda JPG, PNG o PDF por `FileStorage` validando el contenido; el documento debe estar registrado antes (404 si no) y subir otro reemplaza y borra el anterior. `GET` del mismo camino lo entrega a cualquier miembro (no-store, nosniff). `Quitar` el documento borra su archivo. El portal lo sirve con el proxy de archivos.
+
+**Consecuencias.** Un solo archivo por documento; sin vista previa de PDF en el celular de la app de transporte (pendiente).
