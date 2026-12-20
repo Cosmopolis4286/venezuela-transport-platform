@@ -1,6 +1,6 @@
 import type { CashTotal } from './cash-sales.js';
 import type { OrganizationType } from './organizations.js';
-import type { ProblemReportMetrics } from './problem-reports.js';
+import type { ProblemKind, ProblemReportMetrics } from './problem-reports.js';
 import type { Currency } from './network.js';
 
 /**
@@ -107,12 +107,21 @@ export interface RoutePunctuality {
   stops: StopPunctuality[];
 }
 
+/** What passengers reported about the trips of one route in the range (ADR-158). */
+export interface RouteComplaints {
+  route: { id: string; name: string };
+  total: number;
+  byKind: Record<ProblemKind, number>;
+}
+
 /** `GET /organizations/:id/reports/punctuality` — schedule against what the drivers marked. */
 export interface PunctualityReport {
   from: string;
   to: string;
   toleranceMinutes: number;
   routes: RoutePunctuality[];
+  /** Passenger problem reports per route, by the trip's service date; most reported first. */
+  complaints: RouteComplaints[];
 }
 
 /** `GET /admin/metrics` — the whole platform in a range. */

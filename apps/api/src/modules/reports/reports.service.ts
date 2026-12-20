@@ -14,8 +14,10 @@ import {
   type OrganizationType,
   type PlatformMetrics,
   type ProblemReportMetrics,
+  PROBLEM_KINDS,
   PUNCTUAL_TOLERANCE_MINUTES,
   type PunctualityReport,
+  type RouteComplaints,
   type SalesFigures,
   type SalesReport,
   TRANSPORT_MODE_LABELS,
@@ -294,6 +296,7 @@ export class ReportsService {
    * `trip_stop_arrivals` and the route's minutes from the origin.
    */
   async punctuality(organizationId: string, range: ReportRange): Promise<PunctualityReport> {
+    const complaints = await this.complaints(organizationId, range);
     const tripRows = await this.database.db
       .select({
         tripId: trips.id,
@@ -323,6 +326,7 @@ export class ReportsService {
         to: range.to,
         toleranceMinutes: PUNCTUAL_TOLERANCE_MINUTES,
         routes: [],
+        complaints,
       };
     }
     const [stopRows, arrivals] = await Promise.all([
@@ -356,7 +360,46 @@ export class ReportsService {
       to: range.to,
       toleranceMinutes: PUNCTUAL_TOLERANCE_MINUTES,
       routes: summarizePunctuality(left, stopRows, arrivals),
+      complaints,
     };
+  }
+
+  /** Passenger problem reports on the trips of the range, counted per route and kind (ADR-158). */
+  private async complaints(organizationId: string, range: ReportRange): Promise<RouteComplaints[]> {
+    const rows = await this.database.db
+      .select({
+        routeId: routes.id,
+        routeName: routes.name,
+        kind: problemReports.kind,
+        total: sql<number>`count(*)::int`,
+      })
+      .from(problemReports)
+      .innerJoin(trips, eq(trips.id, problemReports.tripId))
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .where(
+        and(
+          eq(problemReports.organizationId, organizationId),
+          gte(trips.serviceDate, range.from),
+          lte(trips.serviceDate, range.to),
+        ),
+      )
+      .groupBy(routes.id, routes.name, problemReports.kind);
+    const byRoute = new Map<string, RouteComplaints>();
+    for (const row of rows) {
+      const entry = byRoute.get(row.routeId) ?? {
+        route: { id: row.routeId, name: row.routeName },
+        total: 0,
+        byKind: Object.fromEntries(
+          PROBLEM_KINDS.map((kind) => [kind, 0]),
+        ) as RouteComplaints['byKind'],
+      };
+      entry.byKind[row.kind] += row.total;
+      entry.total += row.total;
+      byRoute.set(row.routeId, entry);
+    }
+    return [...byRoute.values()].sort(
+      (a, b) => b.total - a.total || a.route.name.localeCompare(b.route.name, 'es'),
+    );
   }
 
   /** Trip packs: sold and used in the range, owed and lost (ADR-028). */
