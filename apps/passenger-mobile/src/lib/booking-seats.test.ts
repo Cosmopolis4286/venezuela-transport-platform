@@ -1,4 +1,4 @@
-import { detailsForSeats, reconcileSeats } from './booking-seats';
+import { detailsForSeats, reconcileSeats, seatsUnavailable } from './booking-seats';
 
 describe('reconcileSeats', () => {
   it('keeps the free seats and reports the ones someone else took', () => {
@@ -38,5 +38,11 @@ describe('detailsForSeats', () => {
       seat: '3C',
     });
     expect(detailsForSeats(['3A'], typed, blank, withSeat)).toHaveLength(1);
+  });
+});
+
+describe('seatsUnavailable', () => {
+  it("adds the seats others are picking but never the passenger's own", () => {
+    expect(seatsUnavailable(['1A'], ['2A', '3A'], ['3A'])).toEqual(['1A', '2A']);
   });
 });

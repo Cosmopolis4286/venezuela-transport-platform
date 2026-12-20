@@ -29,6 +29,7 @@ Se guardan solo en tu teléfono, no en nuestros servidores.
 ## 2. Elegir los puestos y apartarlos
 
 1. Abre una salida: verás el mapa del bus con los puestos libres y ocupados.
+   Los puestos que eliges se te guardan 5 minutos mientras llenas los datos; si alguien más elige uno antes que tú, te avisamos al momento.
 2. Elige hasta 6 puestos y continúa. Aquí te pide iniciar sesión, con un código que te llega por
    correo o con correo y contraseña.
 3. Escribe el nombre y la cédula (o pasaporte) de cada pasajero y **aparta** los puestos.

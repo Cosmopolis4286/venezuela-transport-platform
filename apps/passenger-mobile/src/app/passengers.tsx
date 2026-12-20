@@ -38,7 +38,7 @@ import { clearSavedTravelers, saveTravelers, useSavedTravelers } from '@/lib/sav
 export default function PassengersScreen() {
   const user = useCurrentUser();
   const { api } = useAuth();
-  const { trip, seats, details, saveDetails, clear } = useBookingDraft();
+  const { trip, seats, details, saveDetails, clear, pickToken } = useBookingDraft();
   const { t, locale } = useT();
   const documentLabels: Record<IdentityDocumentType, string> = {
     V: 'V',
@@ -143,6 +143,7 @@ export default function PassengersScreen() {
           passengers: passengers.map(({ seatNumber, ...rest }) =>
             seatNumber ? { seatNumber, ...rest } : rest,
           ),
+          pickToken,
           ...(contactPhone.trim() ? { contactPhone: contactPhone.trim() } : {}),
           ...(pack ? { tripPackId: pack.id } : {}),
           ...(door ? { pickup: { reference: landmark.trim(), ...(coords ?? {}) } } : {}),
