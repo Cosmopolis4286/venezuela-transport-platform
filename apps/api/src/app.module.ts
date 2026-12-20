@@ -29,6 +29,7 @@ import { ReportsModule } from './modules/reports/reports.module.js';
 import { SettlementsModule } from './modules/settlements/settlements.module.js';
 import { FiscalModule } from './modules/fiscal/fiscal.module.js';
 import { CashSalesModule } from './modules/cash-sales/cash-sales.module.js';
+import { TripClosuresModule } from './modules/trip-closures/trip-closures.module.js';
 import { WaitlistModule } from './modules/waitlist/waitlist.module.js';
 import { ParcelsModule } from './modules/parcels/parcels.module.js';
 import { DriverToolsModule } from './modules/driver-tools/driver-tools.module.js';
@@ -87,6 +88,7 @@ import { StorageModule } from './storage/storage.module.js';
     SettlementsModule,
     FiscalModule,
     CashSalesModule,
+    TripClosuresModule,
     ParcelsModule,
     WaitlistModule,
     DriverToolsModule,

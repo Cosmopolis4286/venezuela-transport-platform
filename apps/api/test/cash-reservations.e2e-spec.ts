@@ -10,12 +10,17 @@ import {
   type Route,
   type Stop,
   type TicketValidation,
+  type TripClosure,
 } from '@vtp/shared-types';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { setOfficialRate } from './support/official-rate.js';
-import { bookingPassengers, bookings } from '../src/modules/bookings/bookings.schema.js';
+import {
+  bookingPassengers,
+  bookings,
+  trips as tripRows,
+} from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -260,6 +265,56 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
       ).body as TicketValidation;
       expect(again).toMatchObject({ result: 'already_boarded', cashDue: null });
       expect(await earningsOf(first.id)).toHaveLength(1);
+
+      // --- Closing the trip (ADR-186): the driver declares the cash; the API compares it.
+      const tripId = (await mine(first)).trip.id;
+      const closeTrip = (body: object) =>
+        http().post(`${org}/trips/${tripId}/close`).set('Authorization', owner.auth).send(body);
+      await closeTrip({ declaredCash: [] })
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('TRIP_NOT_DEPARTED'));
+      await db
+        .update(tripRows)
+        .set({ departedAt: sql`now()` })
+        .where(eq(tripRows.id, tripId));
+      await closeTrip({ declaredCash: [{ currency: 'USD', amount: 'x' }] }).expect(400);
+      const shortBy = (Number(first.total.amount) - 5).toFixed(2);
+      const closure = (
+        await closeTrip({
+          declaredCash: [{ currency: first.total.currency, amount: shortBy }],
+        }).expect(200)
+      ).body as TripClosure;
+      expect(closure).toMatchObject({
+        status: 'review',
+        manifest: { passengers: 1, boarded: 1, noShow: 0 },
+        expectedCash: [{ currency: first.total.currency, amount: first.total.amount }],
+        declaredCash: [{ currency: first.total.currency, amount: shortBy }],
+      });
+      expect(closure.discrepancies).toContainEqual(
+        expect.objectContaining({ kind: 'cash_short', amount: '5.00' }),
+      );
+      // A retry after a lost answer cannot close it twice.
+      await closeTrip({ declaredCash: [] })
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('TRIP_ALREADY_CLOSED'));
+      const listed = (
+        await http().get(`${org}/trip-closures`).set('Authorization', owner.auth).expect(200)
+      ).body as TripClosure[];
+      expect(listed.map((c) => c.id)).toContain(closure.id);
+      const reviewed = (
+        await http()
+          .post(`${org}/trip-closures/${closure.id}/review`)
+          .set('Authorization', owner.auth)
+          .send({ notes: 'El conductor entregó la diferencia' })
+          .expect(200)
+      ).body as TripClosure;
+      expect(reviewed).toMatchObject({ status: 'reviewed', reviewNotes: expect.any(String) });
+      await http()
+        .post(`${org}/trip-closures/${closure.id}/review`)
+        .set('Authorization', owner.auth)
+        .send({ notes: 'otra vez' })
+        .expect(409);
+      await db.update(tripRows).set({ departedAt: null }).where(eq(tripRows.id, tripId));
 
       // --- If recording the cash fails, the passenger is not left boarded without it (ADR-182):
       // scanning again retries both and records the earning once.
