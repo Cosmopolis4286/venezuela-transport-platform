@@ -56,7 +56,7 @@ test('a visitor cancels a paid booking and sees the refund rule first', async ({
   await expect(page.getByRole('heading', { name: 'Reserva cancelada' })).toBeVisible();
 });
 
-test('a new passenger lands on "Mis viajes" in the web portal, no app needed', async ({ page }) => {
+test('a new passenger finds "Mis viajes" in the web portal, no app needed', async ({ page }) => {
   await page.goto('/register');
   await page.getByLabel('Nombre').fill('Pablo');
   await page.getByLabel('Apellido').fill('Pasajero');
@@ -64,7 +64,8 @@ test('a new passenger lands on "Mis viajes" in the web portal, no app needed', a
   await page.getByLabel('Contraseña').fill('una frase larga de prueba');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(page).toHaveURL(/\/portal\/bookings/);
+  await expect(page).toHaveURL(/\/portal\/account/);
+  await page.goto('/portal/bookings');
   await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
   await expect(page.getByText('Todavía no tienes viajes')).toBeVisible();
 });

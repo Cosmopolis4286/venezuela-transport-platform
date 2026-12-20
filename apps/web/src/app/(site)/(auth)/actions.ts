@@ -1,10 +1,6 @@
 'use server';
 
-import type {
-  AuthResponse,
-  OrganizationMembershipSummary,
-  OtpChallengeResponse,
-} from '@vtp/shared-types';
+import type { AuthResponse, OtpChallengeResponse } from '@vtp/shared-types';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/lib/form-state';
 import { safeNextPath } from '@/lib/form-state';
@@ -19,23 +15,6 @@ function failure(error: unknown): FormState {
     return { error: error.userMessage, fieldErrors };
   }
   return { error: 'No pudimos conectar con el servidor. Inténtalo de nuevo.' };
-}
-
-/**
- * Where a person lands after signing in when they did not come from a page: operators (members of
- * an organization) go to their portal, everyone else to their trips. They reach the rest from the menu.
- */
-async function landingPath(form: FormData, response: AuthResponse): Promise<string> {
-  const next = form.get('next');
-  if (typeof next === 'string' && next) return safeNextPath(next);
-  try {
-    const organizations = await apiRequest<OrganizationMembershipSummary[]>('/me/organizations', {
-      accessToken: response.tokens.accessToken,
-    });
-    return organizations.length > 0 ? '/portal' : '/portal/bookings';
-  } catch {
-    return '/portal';
-  }
 }
 
 export async function loginWithPassword(_: FormState, form: FormData): Promise<FormState> {
@@ -57,7 +36,7 @@ export async function loginWithPassword(_: FormState, form: FormData): Promise<F
   }
   await claimGuest(guest, response);
   await startSession(response);
-  redirect(await landingPath(form, response));
+  redirect(safeNextPath(form.get('next')));
 }
 
 export async function register(_: FormState, form: FormData): Promise<FormState> {
@@ -81,7 +60,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   }
   await claimGuest(guest, response);
   await startSession(response);
-  redirect('/portal/bookings');
+  redirect('/portal');
 }
 
 export interface CodeState extends FormState {
@@ -119,7 +98,7 @@ export async function signInWithCode(state: CodeState, form: FormData): Promise<
   }
   await claimGuest(guest, response);
   await startSession(response);
-  redirect(await landingPath(form, response));
+  redirect(safeNextPath(form.get('next')));
 }
 
 export interface ResetState extends FormState {
