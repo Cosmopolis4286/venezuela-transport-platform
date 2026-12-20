@@ -190,7 +190,10 @@ En **Reportes** (empresas de autobuses) eliges un rango de días y ves:
   que marcan tus conductores («Salí» y «Llegué»): una parada sin marcas no cuenta como retraso.
   Debajo, **Reportes de los pasajeros**: por ruta, cuántos reportaron un problema (la salida no
   ocurrió, manejo peligroso…). Son lo que declara el pasajero, sin verificar: sirven para ver
-  patrones.
+  patrones. Y **Posibles desvíos de ruta**: si tu conductor comparte su ubicación y el carro se
+  aleja más de 3 km de la línea entre las paradas durante al menos 3 minutos, se cuenta como
+  desvío. Es solo una pista (el camino real no es recto) y solo funciona en rutas con mapa en
+  vivo y todas sus paradas ubicadas; no se guarda por dónde pasó el carro.
 
 **Descargar CSV** baja cada reporte para abrirlo en Excel, Google Sheets o LibreOffice.
 

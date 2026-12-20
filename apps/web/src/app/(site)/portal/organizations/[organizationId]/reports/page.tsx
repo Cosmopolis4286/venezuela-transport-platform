@@ -9,6 +9,8 @@ import {
   RELIABILITY_LEVEL_LABELS,
   RELIABILITY_MIN_TRIPS,
   RELIABILITY_WINDOW_DAYS,
+  ROUTE_DEVIATION_METERS,
+  ROUTE_DEVIATION_MINUTES,
   type SalesReport,
   MAX_REPORT_DAYS,
   todayInVenezuela,
@@ -366,6 +368,31 @@ async function Reports({
                   c.route.name,
                   c.total,
                   ...PROBLEM_KINDS.map((kind) => c.byKind[kind]),
+                ])}
+              />
+            )}
+          </div>
+          <div className="flex flex-col gap-2 border-t pt-4">
+            <p className="text-sm font-medium">Posibles desvíos de ruta</p>
+            <p className="text-xs text-muted-foreground">
+              Carros que se alejaron más de {ROUTE_DEVIATION_METERS / 1000} km de la línea entre las
+              paradas durante {ROUTE_DEVIATION_MINUTES} minutos o más. Solo se mide en viajes donde
+              el conductor comparte su ubicación (mapa en vivo) y la ruta tiene la ubicación de
+              todas sus paradas. Es orientativo: el camino real puede ser más largo que la línea
+              recta entre paradas.
+            </p>
+            {punctuality.deviations.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No se detectaron desvíos en las salidas de estas fechas.
+              </p>
+            ) : (
+              <Table
+                head={['Ruta', 'Viajes con desvío', 'Veces', 'Mayor distancia']}
+                rows={punctuality.deviations.map((d) => [
+                  d.route.name,
+                  d.trips,
+                  d.episodes,
+                  `${(d.worstMeters / 1000).toFixed(1)} km`,
                 ])}
               />
             )}

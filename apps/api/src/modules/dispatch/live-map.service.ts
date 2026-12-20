@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   LIVE_POSITION_MAX_AGE_SECONDS,
+  ROUTE_DEVIATION_METERS,
   PUBLIC_MAP_LAG_SECONDS,
   type BookingLive,
   type DriverPositionRequest,
@@ -9,12 +10,13 @@ import {
   type LiveVehicle,
   type RouteLive,
 } from '@vtp/shared-types';
-import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { bookings, tripPositions, trips } from '../bookings/bookings.schema.js';
+import { bookings, tripDeviations, tripPositions, trips } from '../bookings/bookings.schema.js';
 import { BookingsService } from '../bookings/bookings.service.js';
-import { routes } from '../network/network.schema.js';
+import { routes, routeStops, stops } from '../network/network.schema.js';
+import { metersOffRoute, type PathPoint } from './off-route.js';
 import { organizations } from '../organizations/organizations.schema.js';
 
 const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
@@ -60,6 +62,57 @@ export class LiveMapService {
           locatedAt: new Date(),
         },
       });
+    await this.trackDeviation(tripId, trip.routeId, input);
+  }
+
+  /**
+   * Notes when the car leaves the route and when it is back (ADR-178). It needs every stop of the
+   * route to have a location; without them nothing is measured. A failure here never stops the
+   * position from being saved.
+   */
+  private async trackDeviation(
+    tripId: string,
+    routeId: string,
+    position: DriverPositionRequest,
+  ): Promise<void> {
+    try {
+      const db = this.database.db;
+      const rows = await db
+        .select({ location: stops.location })
+        .from(routeStops)
+        .innerJoin(stops, eq(stops.id, routeStops.stopId))
+        .where(eq(routeStops.routeId, routeId))
+        .orderBy(asc(routeStops.sequence));
+      const path: PathPoint[] = rows.flatMap((r) => (r.location ? [r.location] : []));
+      if (path.length !== rows.length) return;
+      const meters = metersOffRoute({ x: position.longitude, y: position.latitude }, path);
+      if (meters === null) return;
+      if (meters > ROUTE_DEVIATION_METERS) {
+        const rounded = Math.round(meters);
+        await db
+          .insert(tripDeviations)
+          .values({ tripId, maxMeters: rounded })
+          .onConflictDoUpdate({
+            target: tripDeviations.tripId,
+            targetWhere: isNull(tripDeviations.endedAt),
+            set: {
+              lastSeenAt: new Date(),
+              maxMeters: sql`greatest(${tripDeviations.maxMeters}, ${rounded})`,
+            },
+          });
+      } else {
+        await this.closeDeviation(tripId);
+      }
+    } catch {
+      // Measuring is a bonus; the map must keep working.
+    }
+  }
+
+  private async closeDeviation(tripId: string): Promise<void> {
+    await this.database.db
+      .update(tripDeviations)
+      .set({ endedAt: new Date() })
+      .where(and(eq(tripDeviations.tripId, tripId), isNull(tripDeviations.endedAt)));
   }
 
   /** The driver turns sharing on (routes where it is theirs to start) or pauses it. */
@@ -86,11 +139,13 @@ export class LiveMapService {
               prevLocatedAt: null,
             },
       });
+    if (!on) await this.closeDeviation(tripId);
   }
 
   /** Erases a trip's position (arrival). */
   async clear(tripId: string): Promise<void> {
     await this.database.db.delete(tripPositions).where(eq(tripPositions.tripId, tripId));
+    await this.closeDeviation(tripId);
   }
 
   /** Public: the cars of a route on the way, when the line shows its map to everyone. */
@@ -207,6 +262,7 @@ export class LiveMapService {
   private async drivenTrip(driverUserId: string, tripId: string) {
     const [row] = await this.database.db
       .select({
+        routeId: trips.routeId,
         departedAt: trips.departedAt,
         arrivedAt: trips.arrivedAt,
         liveMap: routes.liveMap,

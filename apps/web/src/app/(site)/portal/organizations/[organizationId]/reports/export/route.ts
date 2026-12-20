@@ -74,6 +74,7 @@ export async function GET(
     } else if (kind === 'punctuality') {
       const report = await apiRequest<PunctualityReport>(path);
       const complaints = new Map(report.complaints.map((c) => [c.route.id, c.total]));
+      const deviations = new Map(report.deviations.map((d) => [d.route.id, d.trips]));
       csv = toCsv([
         [
           'Ruta',
@@ -83,6 +84,7 @@ export async function GET(
           'Retraso promedio (min)',
           'Peor retraso (min)',
           'Reportes de pasajeros',
+          'Viajes con posible desvío',
         ],
         ...report.routes.flatMap((r) => [
           [
@@ -93,6 +95,7 @@ export async function GET(
             r.avgDelayMinutes,
             r.worstDelayMinutes,
             complaints.get(r.route.id) ?? 0,
+            deviations.get(r.route.id) ?? 0,
           ],
           ...r.stops.map((stop) => [
             r.route.name,
@@ -102,12 +105,30 @@ export async function GET(
             stop.avgDelayMinutes,
             stop.worstDelayMinutes,
             null,
+            null,
           ]),
         ]),
         // Routes with passenger reports but no marked departure still show up.
         ...report.complaints
           .filter((c) => !report.routes.some((r) => r.route.id === c.route.id))
-          .map((c) => [c.route.name, 'Salida', 0, 0, null, null, c.total]),
+          .map((c) => [
+            c.route.name,
+            'Salida',
+            0,
+            0,
+            null,
+            null,
+            c.total,
+            deviations.get(c.route.id) ?? 0,
+          ]),
+        // Routes with deviations but no marked departure and no passenger reports.
+        ...report.deviations
+          .filter(
+            (d) =>
+              !report.routes.some((r) => r.route.id === d.route.id) &&
+              !report.complaints.some((c) => c.route.id === d.route.id),
+          )
+          .map((d) => [d.route.name, 'Salida', 0, 0, null, null, 0, d.trips]),
       ]);
     } else {
       const report = await apiRequest<OccupancyReport>(path);

@@ -84,6 +84,14 @@ export interface OccupancyReport {
 /** A departure or arrival is on time when it is at most this many minutes after the schedule. */
 export const PUNCTUAL_TOLERANCE_MINUTES = 10;
 
+/**
+ * A car counts as off its route (ADR-178) when its shared position is farther than this from the
+ * line drawn between the route's stops, for at least `ROUTE_DEVIATION_MINUTES`. The line is
+ * straight between stops, so the limit is generous: it points out likely detours, it proves nothing.
+ */
+export const ROUTE_DEVIATION_METERS = 3000;
+export const ROUTE_DEVIATION_MINUTES = 3;
+
 /** How one stop of a route was reached, from the drivers' "Llegué" marks (ADR-157). */
 export interface StopPunctuality {
   stop: { id: string; name: string };
@@ -114,6 +122,17 @@ export interface RouteComplaints {
   byKind: Record<ProblemKind, number>;
 }
 
+/** Trips whose shared position left the route for a while in the range (ADR-178). */
+export interface RouteDeviations {
+  route: { id: string; name: string };
+  /** Trips with at least one deviation. */
+  trips: number;
+  /** Separate times a car left the route (one trip can leave it more than once). */
+  episodes: number;
+  /** The farthest any car got from the route, in meters. */
+  worstMeters: number;
+}
+
 /** `GET /organizations/:id/reports/punctuality` — schedule against what the drivers marked. */
 export interface PunctualityReport {
   from: string;
@@ -122,6 +141,11 @@ export interface PunctualityReport {
   routes: RoutePunctuality[];
   /** Passenger problem reports per route, by the trip's service date; most reported first. */
   complaints: RouteComplaints[];
+  /**
+   * Possible deviations per route, most trips first. Only trips whose driver shared the position
+   * (the route's live map is on) and whose stops all have a location can show up here.
+   */
+  deviations: RouteDeviations[];
 }
 
 /** `GET /admin/metrics` — the whole platform in a range. */
