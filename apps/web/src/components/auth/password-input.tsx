@@ -35,7 +35,9 @@ export function PasswordInput({ onKeyUp, onBlur, ...props }: Omit<InputProps, 't
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
-          aria-label={visible ? 'Ocultar la contraseña' : 'Mostrar la contraseña'}
+          // Not "contraseña" in the name: the field's own label must stay the only match for it.
+          aria-label={visible ? 'Ocultar' : 'Mostrar'}
+          aria-controls={props.id}
           aria-pressed={visible}
           className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
