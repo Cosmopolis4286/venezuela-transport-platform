@@ -50,7 +50,8 @@ export class BookingSharingService {
   async lookup(input: LookupBookingRequest): Promise<Booking> {
     const code = normalizeBookingCode(input.code);
     const document = normalizeDocumentNumber(input.documentNumber);
-    if (!code || !document) throw notFound();
+    // Anything that cannot be a code or an ID number is a miss without touching the database.
+    if (!code || !/^[A-Z0-9]{5,14}$/.test(document)) throw notFound();
     const [row] = await this.database.db
       .select({ booking: bookings })
       .from(bookings)

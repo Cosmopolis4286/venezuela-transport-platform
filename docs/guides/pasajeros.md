@@ -320,7 +320,7 @@ el código y un enlace) o **Enviar por correo** el enlace a tus boletos (hasta 5
 reserva). Esto sirve sobre todo si reservaste como invitado: no necesitas cuenta para recuperar el
 boleto.
 
-Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (al pie de la página,
+Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (en el menú de arriba y al pie de la página,
 `/es/buscar-reserva`) y escribe el **código de la reserva** y el **documento de cualquiera de los
 pasajeros**. Verás el estado y los boletos con su QR; no se muestran datos de pago.
 

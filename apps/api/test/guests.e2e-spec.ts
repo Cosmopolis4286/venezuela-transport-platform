@@ -224,6 +224,8 @@ describe.runIf(expectDatabase)('Guest checkout (e2e)', () => {
       expect(found.passengers[0]!.ticket?.qr).toBeTruthy();
       await lookup(bought.code, '1111111').expect(404);
       await lookup('VTP-AAAAAA', '9876543').expect(404);
+      await lookup(bought.code, '123').expect(400);
+      await lookup(bought.code, 'V-9.876.543; --').expect(404);
       // The daily limit of e-mails per booking.
       for (let sent = 1; sent < 5; sent++)
         await emailTickets(first.auth, 'amiga@example.test').expect(204);

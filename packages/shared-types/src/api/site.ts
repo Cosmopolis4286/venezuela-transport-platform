@@ -11,6 +11,7 @@ export const SITE_MENU_KEYS = [
   'terminals',
   'taxi',
   'tourism',
+  'booking',
   'app',
 ] as const;
 export type SiteMenuKey = (typeof SITE_MENU_KEYS)[number];
@@ -24,6 +25,7 @@ export const SITE_MENU_PATHS: Record<SiteMenuKey, string> = {
   terminals: '/terminales',
   taxi: '/taxi',
   tourism: '/turismo',
+  booking: '/buscar-reserva',
   app: '/app',
 };
 
