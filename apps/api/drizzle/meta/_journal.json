@@ -757,6 +757,13 @@
       "when": 1797730027971,
       "tag": "0107_debt_report_receipt",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797730552448,
+      "tag": "0108_seat_stretches",
+      "breakpoints": true
     }
   ]
 }

@@ -2797,3 +2797,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** `vehicle_documents` gana `file_key` y `file_content_type` (migración 0106). `PUT /organizations/:id/vehicles/:vehicleId/documents/:kind/file` (`fleet.manage`, multipart `file`) guarda JPG, PNG o PDF por `FileStorage` validando el contenido; el documento debe estar registrado antes (404 si no) y subir otro reemplaza y borra el anterior. `GET` del mismo camino lo entrega a cualquier miembro (no-store, nosniff). `Quitar` el documento borra su archivo. El portal lo sirve con el proxy de archivos.
 
 **Consecuencias.** Un solo archivo por documento; sin vista previa de PDF en el celular de la app de transporte (pendiente).
+
+## ADR-163 — Reventa de un puesto liberado en una parada intermedia
+
+**Contexto.** Un puesto quedaba ocupado durante todo el viaje, aunque el pasajero bajara en una parada intermedia: el puesto liberado iba vacío el resto de la ruta.
+
+**Decisión.** `booking_passengers` gana `from_sequence` y `to_sequence` (orden de las paradas de subida y bajada en la ruta; migración 0108). El índice único parcial por (viaje, puesto) se reemplaza por una restricción de exclusión `booking_passengers_active_seat_excl` (`btree_gist`: mismo viaje y puesto, rangos `[desde, hasta)` que se cruzan, solo filas activas), así dos reservas simultáneas no pueden vender el mismo puesto en tramos que se cruzan. La disponibilidad (`takenSeats`) y el mover pasajeros a otra salida cuentan como ocupados solo los puestos que se cruzan con el tramo. Los boletos abiertos y las filas anteriores cubren todo el viaje (rango 0–1.000.000). La violación de la restricción responde `SEAT_TAKEN` como antes.
+
+**Consecuencias.** Requiere la extensión `btree_gist` en PostgreSQL (incluida en el paquete estándar y en los servicios gestionados habituales). El conteo de puestos libres en la búsqueda de salidas sigue sumando los puestos ocupados en cualquier tramo, así que puede mostrar menos libres de los que hay para un tramo corto.

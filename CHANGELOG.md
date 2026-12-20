@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Reventa de puestos por tramo** (ADR-163): un puesto ya no se ocupa todo el viaje, solo entre la parada donde sube el pasajero y donde baja. Si alguien viaja de Alfa a Beta, ese puesto se vende de Beta a Gamma; el mapa de puestos muestra como ocupados solo los del tramo que se busca. Los boletos abiertos (servicio por frecuencia) siguen cubriendo el día.
 - **Comprobante del pago de la deuda** (ADR-162): el conductor independiente adjunta la foto o el PDF de su transferencia al pago que reportó (app de transportistas, «Adjuntar comprobante»), y finanzas lo abre desde «Liquidaciones» con «Ver comprobante». `PUT|GET /me/debt-payments/:id/receipt`, `GET /admin/driver-debt-reports/:id/receipt`, `DriverDebtReport.hasReceipt`. Migración 0106.
 - **Archivo de cada documento del vehículo** (portal de la empresa, Vehículos → Documentos, ADR-161): con el documento registrado se sube la foto o el PDF (JPG, PNG o PDF, validado por contenido) y se ve con «Ver archivo»; «Quitar» borra también el archivo. Cualquier miembro lo ve; solo quien maneja la flota lo sube.
 - **Control de cumplimiento: reportes de los pasajeros y CSV** (portal de la empresa, Reportes, ADR-160): bajo la puntualidad se ve, por ruta, cuántos pasajeros reportaron un problema y de qué tipo, y todo se descarga en CSV. Sin migración.

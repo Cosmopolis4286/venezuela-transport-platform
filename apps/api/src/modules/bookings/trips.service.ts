@@ -34,7 +34,7 @@ import {
   type TripRow,
 } from './bookings.schema.js';
 import { commissionFor, policyFor } from '../settlements/ledger.js';
-import { occupiesSeat } from './occupancy.js';
+import { occupiesSeat, overlapsSegment } from './occupancy.js';
 
 /** Everything needed to show or book one departure between two stops. */
 export interface DepartureContext {
@@ -56,6 +56,9 @@ export interface DepartureContext {
   fare: TripAvailability['fare'];
   /** Current seat map of the schedule (a trip keeps its own snapshot once created). */
   layout: TripLayout | null;
+  /** Order of the boarding and alighting stops on the route: the seat is taken only between them. */
+  fromSequence: number;
+  toSequence: number;
 }
 
 const unavailable = () =>
@@ -186,6 +189,8 @@ export class TripsService {
       occurrence,
       fare: fare ?? null,
       layout: layout ?? null,
+      fromSequence: boarding.sequence,
+      toSequence: alighting.sequence,
     };
   }
 
@@ -209,7 +214,15 @@ export class TripsService {
           .select({ seatNumber: bookingPassengers.seatNumber })
           .from(bookingPassengers)
           .innerJoin(bookings, and(eq(bookings.id, bookingPassengers.bookingId), occupiesSeat()))
-          .where(and(eq(bookingPassengers.tripId, trip.id), eq(bookingPassengers.active, true)))
+          .where(
+            and(
+              eq(bookingPassengers.tripId, trip.id),
+              eq(bookingPassengers.active, true),
+              // A seat freed before this passenger boards (or taken after they get off) is free
+              // for this segment (ADR-163).
+              overlapsSegment(context.fromSequence, context.toSequence),
+            ),
+          )
       : [];
     const layout = trip ? trip.layout : context.layout;
     return {

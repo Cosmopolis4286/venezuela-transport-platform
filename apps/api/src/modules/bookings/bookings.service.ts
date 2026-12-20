@@ -85,7 +85,7 @@ import {
   type BookingRow,
   type TripRow,
 } from './bookings.schema.js';
-import { expireHolds, occupiesSeat } from './occupancy.js';
+import { expireHolds, occupiesSeat, WHOLE_TRIP } from './occupancy.js';
 import { compareSeats, isBookable, seatNumbersOf, TripsService } from './trips.service.js';
 
 /** A person may keep a few unpaid holds at once, so seats cannot be hoarded. */
@@ -107,6 +107,10 @@ const notFound = (message = 'Booking not found') =>
 const uniqueViolation = (error: unknown): string | undefined => {
   const cause = (error as { cause?: { code?: string; constraint?: string } }).cause ?? error;
   const pg = cause as { code?: string; constraint?: string };
+  // 23P01: the exclusion constraint on overlapping stretches of one seat (ADR-163).
+  if (pg.code === '23P01' && pg.constraint === 'booking_passengers_active_seat_excl') {
+    return 'booking_passengers_active_seat_key';
+  }
   return pg.code === '23505' ? (pg.constraint ?? 'unique') : undefined;
 };
 
@@ -326,6 +330,10 @@ export class BookingsService {
               bookingId: row!.id,
               tripId: trip.id,
               seatNumber: seats[index]!,
+              // Only the stretch between the stops is taken; an open ticket covers the day.
+              ...(open
+                ? WHOLE_TRIP
+                : { fromSequence: context.fromSequence, toSequence: context.toSequence }),
               firstName: passenger.firstName.trim(),
               lastName: passenger.lastName.trim(),
               documentType: passenger.documentType,
@@ -639,12 +647,23 @@ export class BookingsService {
         }
         await expireHolds(tx, { tripId: targetTrip.id });
         const takenRows = await tx
-          .select({ seatNumber: bookingPassengers.seatNumber, pin: bookingPassengers.pin })
+          .select({
+            seatNumber: bookingPassengers.seatNumber,
+            pin: bookingPassengers.pin,
+            fromSequence: bookingPassengers.fromSequence,
+            toSequence: bookingPassengers.toSequence,
+          })
           .from(bookingPassengers)
           .where(
             and(eq(bookingPassengers.tripId, targetTrip.id), eq(bookingPassengers.active, true)),
           );
-        const takenSeats = new Set(takenRows.map((r) => r.seatNumber));
+        const takenSeats = new Set(
+          takenRows
+            .filter(
+              (r) => r.fromSequence < context.toSequence && r.toSequence > context.fromSequence,
+            )
+            .map((r) => r.seatNumber),
+        );
         const takenPins = new Set(takenRows.map((r) => r.pin));
         const free = [...seatNumbersOf(targetTrip)]
           .filter((seat) => !takenSeats.has(seat))
