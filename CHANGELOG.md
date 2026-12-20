@@ -6,9 +6,6 @@ tiene versiones publicadas, así que los cambios se agrupan por la fecha en que 
 con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 [docs/roadmap.md](docs/roadmap.md).
 
-Cuando un pull request cambia el comportamiento, agrega una línea en **Sin publicar** en el mismo
-pull request.
-
 ## Sin publicar
 
 ### Agregado
