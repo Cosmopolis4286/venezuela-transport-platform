@@ -199,6 +199,11 @@ const es = {
     openTicket: (first: string, last: string) =>
       `Boleto abierto: sirve para cualquier unidad de esta ruta ese día, de ${first} a ${last}. No eliges puesto.`,
     howMany: '¿Cuántos pasajeros?',
+    suggestTogether: 'Sugerir puestos juntos',
+    whoTravels: '¿Cuántos viajan?',
+    suggestedTogether: 'Te dejamos puestos juntos. Puedes cambiarlos en el mapa.',
+    suggestedApart:
+      'No hay tantos puestos juntos: elegimos los más cercanos al frente. Puedes cambiarlos.',
     signInToBuy: 'Inicia sesión para comprar tus boletos.',
     seatsTaken: (seats: string) =>
       `Alguien tomó antes ${seats}. Elige otros puestos: los datos de los pasajeros se conservan.`,
@@ -232,6 +237,16 @@ const es = {
     bookWithPack: 'Reservar con mi paquete',
     notBookable: 'Esta salida ya no se puede reservar.',
     checkNames: 'Revisa los nombres y números de documento.',
+    errNameShort: 'Escribe al menos 2 letras.',
+    errNameInvalid: 'Usa solo letras, espacios, guion o apóstrofo.',
+    errDocumentVe: 'La cédula tiene entre 5 y 9 dígitos, sin puntos.',
+    errDocumentPassport: 'El pasaporte tiene entre 5 y 15 letras o números.',
+    errDocumentDuplicate: 'Este documento ya está en otro pasajero.',
+    errPhone: 'Escribe un celular válido, por ejemplo 0412-1234567.',
+    summaryTitle: 'Tu viaje',
+    summarySeats: (seats: string) => `Puestos: ${seats}`,
+    summaryOpen: 'Boleto abierto: sin puesto fijo',
+    fixErrors: 'Revisa los datos marcados en rojo.',
     tooManyHolds: 'Ya tienes 3 reservas esperando pago. Paga o cancela alguna para apartar más.',
     viewPending: 'Ver mis reservas',
     contactPhone: 'Teléfono o WhatsApp (opcional)',
@@ -376,6 +391,9 @@ const es = {
     another: 'Buscar otra reserva',
   },
   payment: {
+    copy: 'Copiar',
+    copied: 'Copiado',
+    copyLabel: (label: string) => `Copiar ${label}`,
     instructionLabels: {
       bank: 'Banco',
       phone: 'Teléfono',
@@ -910,6 +928,11 @@ const en: Messages = {
     openTicket: (first, last) =>
       `Open ticket: valid on any unit of this route that day, from ${first} to ${last}. No seat to choose.`,
     howMany: 'How many passengers?',
+    suggestTogether: 'Suggest seats together',
+    whoTravels: 'How many are travelling?',
+    suggestedTogether: 'We picked seats together. You can change them on the map.',
+    suggestedApart:
+      'There are not that many seats together: we picked the closest to the front. You can change them.',
     signInToBuy: 'Sign in to buy your tickets.',
     seatsTaken: (seats) =>
       `Someone took ${seats} first. Choose other seats: the passengers' details are kept.`,
@@ -942,6 +965,16 @@ const en: Messages = {
     bookWithPack: 'Book with my trip pack',
     notBookable: 'This departure can no longer be booked.',
     checkNames: 'Check the names and ID numbers.',
+    errNameShort: 'Enter at least 2 letters.',
+    errNameInvalid: 'Use only letters, spaces, hyphens or apostrophes.',
+    errDocumentVe: 'An ID card number has 5 to 9 digits, no dots.',
+    errDocumentPassport: 'A passport number has 5 to 15 letters or digits.',
+    errDocumentDuplicate: 'This document is already used by another passenger.',
+    errPhone: 'Enter a valid mobile number, for example 0412-1234567 or +55 92 91234 5678.',
+    summaryTitle: 'Your trip',
+    summarySeats: (seats) => `Seats: ${seats}`,
+    summaryOpen: 'Open ticket: no fixed seat',
+    fixErrors: 'Check the details marked in red.',
     tooManyHolds:
       'You already have 3 bookings waiting for payment. Pay or cancel one to hold more.',
     viewPending: 'See my bookings',
@@ -1075,6 +1108,9 @@ const en: Messages = {
     another: 'Look up another booking',
   },
   payment: {
+    copy: 'Copy',
+    copied: 'Copied',
+    copyLabel: (label) => `Copy ${label}`,
     instructionLabels: {
       bank: 'Bank',
       phone: 'Phone',
@@ -1602,6 +1638,11 @@ const ptBR: Messages = {
     openTicket: (first, last) =>
       `Bilhete aberto: vale para qualquer veículo desta rota nesse dia, das ${first} às ${last}. Sem escolher assento.`,
     howMany: 'Quantos passageiros?',
+    suggestTogether: 'Sugerir assentos juntos',
+    whoTravels: 'Quantos viajam?',
+    suggestedTogether: 'Deixamos assentos juntos. Você pode trocá-los no mapa.',
+    suggestedApart:
+      'Não há tantos assentos juntos: escolhemos os mais perto da frente. Você pode trocá-los.',
     signInToBuy: 'Entre para comprar seus bilhetes.',
     seatsTaken: (seats) =>
       `Alguém pegou ${seats} antes. Escolha outros assentos: os dados dos passageiros foram mantidos.`,
@@ -1635,6 +1676,16 @@ const ptBR: Messages = {
     bookWithPack: 'Reservar com meu pacote',
     notBookable: 'Esta partida não pode mais ser reservada.',
     checkNames: 'Confira os nomes e os números dos documentos.',
+    errNameShort: 'Escreva pelo menos 2 letras.',
+    errNameInvalid: 'Use só letras, espaços, hífen ou apóstrofo.',
+    errDocumentVe: 'A cédula tem entre 5 e 9 dígitos, sem pontos.',
+    errDocumentPassport: 'O passaporte tem entre 5 e 15 letras ou números.',
+    errDocumentDuplicate: 'Este documento já está em outro passageiro.',
+    errPhone: 'Digite um celular válido, por exemplo 0412-1234567 ou +55 92 91234 5678.',
+    summaryTitle: 'Sua viagem',
+    summarySeats: (seats) => `Assentos: ${seats}`,
+    summaryOpen: 'Bilhete aberto: sem assento fixo',
+    fixErrors: 'Confira os dados marcados em vermelho.',
     tooManyHolds:
       'Você já tem 3 reservas aguardando pagamento. Pague ou cancele uma para reservar mais.',
     viewPending: 'Ver minhas reservas',
@@ -1771,6 +1822,9 @@ const ptBR: Messages = {
     another: 'Consultar outra reserva',
   },
   payment: {
+    copy: 'Copiar',
+    copied: 'Copiado',
+    copyLabel: (label) => `Copiar ${label}`,
     instructionLabels: {
       bank: 'Banco',
       phone: 'Telefone',

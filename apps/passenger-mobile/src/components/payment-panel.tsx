@@ -19,7 +19,8 @@ import {
   type PaymentMethod,
   type PaymentOption,
 } from '@vtp/shared-types';
-import { useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useState } from 'react';
 import { usePolling } from '@/lib/use-polling';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
@@ -273,21 +274,69 @@ function PaymentInstructions({
           <Text style={{ color: colors.muted, fontSize: 15 }}>
             {line.key ? t.payment.instructionLabels[line.key] : line.label}
           </Text>
-          <Text
-            selectable
-            style={{ color: colors.text, fontSize: 15, fontWeight: '600', flexShrink: 1 }}
-          >
-            {line.value}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Text
+              selectable
+              style={{ color: colors.text, fontSize: 15, fontWeight: '600', flexShrink: 1 }}
+            >
+              {line.value}
+            </Text>
+            <CopyButton
+              value={line.value}
+              label={t.payment.copyLabel(
+                line.key ? t.payment.instructionLabels[line.key] : line.label,
+              )}
+            />
+          </View>
         </View>
       ))}
       {payment.status === 'pending' ? (
-        <Body muted>
-          {payment.manual
-            ? t.payment.exactManual(payment.reference)
-            : t.payment.exact(payment.reference)}
-        </Body>
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ color: colors.muted, fontSize: 15 }}>
+              {t.payment.instructionLabels.reference}
+            </Text>
+            <Text selectable style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>
+              {payment.reference}
+            </Text>
+            <CopyButton
+              value={payment.reference}
+              label={t.payment.copyLabel(t.payment.instructionLabels.reference)}
+            />
+          </View>
+          <Body muted>
+            {payment.manual
+              ? t.payment.exactManual(payment.reference)
+              : t.payment.exact(payment.reference)}
+          </Body>
+        </>
       ) : null}
     </Card>
+  );
+}
+
+/** Copies a payment detail so it can be pasted in the banking app; says «Copiado» for 2 s. */
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const colors = useColors();
+  const { t } = useT();
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(false), 2000);
+    return () => clearTimeout(timer);
+  }, [done]);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={10}
+      onPress={() => {
+        void Clipboard.setStringAsync(value).then(() => setDone(true));
+      }}
+    >
+      <Text style={{ color: colors.primary, fontSize: 14, fontWeight: '600' }}>
+        {done ? t.payment.copied : t.payment.copy}
+      </Text>
+    </Pressable>
   );
 }
