@@ -2777,3 +2777,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** El mismo reporte `GET /organizations/:id/reports/punctuality` trae `complaints`: por ruta, cuántos reportes de pasajeros hubo en las salidas del rango (por la fecha de servicio del viaje) y de qué tipo, de más a menos reportada. Sin migración: se cuenta `problem_reports` por ruta del viaje y tipo. El portal los muestra bajo la puntualidad y se puede descargar todo en CSV (`kind=punctuality`: una fila «Salida» por ruta, una por parada con marcas y los reportes de la ruta). Una ruta con reportes pero sin salidas marcadas también aparece.
 
 **Consecuencias.** Los reportes cuentan los problemas que el pasajero declara, no los verifica nadie: sirven para ver patrones, no como prueba. Siguen pendientes de la prioridad los desvíos del recorrido (necesitan GPS, opcional).
+
+## ADR-161 — Tope de reservas con apartado extendido en revisión de pago
+
+**Contexto.** Al informar un pago manual («Ya pagué»), los puestos quedan apartados hasta 6 horas (ADR-027). Cualquiera, incluso un invitado, podía informar un número de operación inventado y mantener puestos fuera de venta durante horas (hallazgo de la auditoría de compra de boletos).
+
+**Decisión.** Solo las primeras `MAX_REVIEW_HOLDS_PER_USER` (2) reservas de una misma persona que estén apartadas y con un pago informado reciben el apartado extendido. Desde la tercera, el pago igual se registra y entra en la cola de revisión (si el dinero llegó, se confirma o se reembolsa como siempre), pero el apartado conserva su tiempo normal de `BOOKING_HOLD_MINUTES`. Sin migración ni cambios en las apps.
+
+**Consecuencias.** Quien pague tres reservas a la vez y tarde en verificarse puede perder los puestos de la tercera: se reembolsa. Es un caso raro frente al abuso que evita. Sigue pendiente de la auditoría: apartar el puesto al elegirlo, y sacar `voidStale()` de cada petición.
