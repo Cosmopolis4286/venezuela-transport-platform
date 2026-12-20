@@ -820,6 +820,13 @@
       "when": 1797801734602,
       "tag": "0116_payments_operation_number_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1797802191412,
+      "tag": "0117_bookings_idempotency_key",
+      "breakpoints": true
     }
   ]
 }

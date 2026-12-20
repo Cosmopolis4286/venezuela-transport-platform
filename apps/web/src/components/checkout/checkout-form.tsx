@@ -85,6 +85,13 @@ export function CheckoutForm({
   const [count, setCount] = useState(1);
   // Seats are kept for this browser a few minutes while the form is filled (ADR-175).
   const [holder, setHolder] = useState('');
+  // One key per purchase attempt: a double tap or a retry returns the same booking (ADR-183).
+  const [attemptKey, setAttemptKey] = useState('');
+  useEffect(() => {
+    // Made in the browser: a random value rendered on the server would not match on hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAttemptKey(crypto.randomUUID());
+  }, []);
   const [heldUntil, setHeldUntil] = useState<number | null>(null);
   const [lost, setLost] = useState<string[]>([]);
   const [lostNote, setLostNote] = useState('');
@@ -213,6 +220,7 @@ export function CheckoutForm({
         fromStopId: trip.fromStopId,
         toStopId: trip.toStopId,
         ...(holder && !open ? { pickToken: holder } : {}),
+        ...(attemptKey ? { idempotencyKey: attemptKey } : {}),
       }}
       className="gap-8"
     >

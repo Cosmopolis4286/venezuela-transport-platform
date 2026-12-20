@@ -34,6 +34,7 @@ export async function reserveSeats(_state: FormState, form: FormData): Promise<F
     fromStopId: text(form, 'fromStopId'),
     toStopId: text(form, 'toStopId'),
     passengers,
+    ...(text(form, 'idempotencyKey') ? { idempotencyKey: text(form, 'idempotencyKey') } : {}),
     ...(text(form, 'pickToken') ? { pickToken: text(form, 'pickToken') } : {}),
     ...(text(form, 'contactPhone') ? { contactPhone: text(form, 'contactPhone') } : {}),
   };

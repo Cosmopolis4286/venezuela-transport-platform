@@ -176,6 +176,9 @@ export class BookingsService {
     if (!passengerCount || passengerCount > MAX_SEATS_PER_BOOKING) {
       throw invalid(`Book between 1 and ${MAX_SEATS_PER_BOOKING} seats`);
     }
+    // The same purchase attempt again (a lost answer, a double tap): answer with what it made.
+    const replay = await this.replayOf(auth.user.id, input.idempotencyKey);
+    if (replay) return replay;
     await this.stops.assertServed([input.fromStopId, input.toStopId]);
 
     const context = await this.trips.resolve(
@@ -328,6 +331,7 @@ export class BookingsService {
             .insert(bookings)
             .values({
               code: bookingCode(),
+              idempotencyKey: input.idempotencyKey ?? null,
               tripId: trip.id,
               userId: auth.user.id,
               fromStopId: input.fromStopId,
@@ -387,6 +391,12 @@ export class BookingsService {
         if (constraint === 'booking_passengers_active_seat_key') {
           throw conflict('One of the seats was just taken, choose another', 'SEAT_TAKEN');
         }
+        if (constraint === 'bookings_idempotency_key') {
+          // Two copies of the same attempt raced: the other one made the booking.
+          const winner = await this.replayOf(auth.user.id, input.idempotencyKey);
+          if (winner) return winner;
+          continue;
+        }
         if (constraint !== 'bookings_code_key') throw error;
         // Code collision: retry with a new code.
       }
@@ -424,6 +434,28 @@ export class BookingsService {
       });
     }
     return (await this.toBookings([booking]))[0]!;
+  }
+
+  /**
+   * The booking a purchase attempt already made (ADR-183). One that no longer holds seats
+   * (expired or cancelled) frees its key, so going back and trying again buys normally.
+   */
+  private async replayOf(userId: string, key: string | undefined): Promise<Booking | null> {
+    if (!key) return null;
+    const [prior] = await this.database.db
+      .select()
+      .from(bookings)
+      .where(and(eq(bookings.userId, userId), eq(bookings.idempotencyKey, key)))
+      .limit(1);
+    if (!prior) return null;
+    if (prior.status === 'held' || prior.status === 'confirmed') {
+      return (await this.toBookings([prior]))[0]!;
+    }
+    await this.database.db
+      .update(bookings)
+      .set({ idempotencyKey: null })
+      .where(eq(bookings.id, prior.id));
+    return null;
   }
 
   async listMine(userId: string, page: HistoryPageQuery = {}): Promise<Booking[]> {

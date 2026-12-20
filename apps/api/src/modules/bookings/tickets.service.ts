@@ -123,7 +123,7 @@ export class TicketsService {
     } else if (!inBoardingWindow(booking, open, now)) {
       result = 'other_departure';
     } else {
-      // Boarding and the cash it triggers commit together (ADR-182): if collecting fails the
+      // Boarding and the cash it triggers commit together (ADR-183): if collecting fails the
       // passenger is not marked as boarded, so scanning again retries both instead of answering
       // `already_boarded` with the money never recorded.
       const boarded = await this.database.db.transaction(async (tx) => {
