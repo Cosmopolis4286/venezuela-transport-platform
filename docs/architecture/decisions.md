@@ -2846,7 +2846,13 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Menos escrituras por petición y menos bloqueos entre usuarios. Sigue pendiente: `packs.sweep()` en «Ya pagué» también es global, pero solo escribe cuando hay paquetes vencidos.
 
-## ADR-169 — El tope de apartados sin pagar se vuelve a revisar dentro de la transacción
+## ADR-169 — La app de pasajeros comparte boletos y consulta reservas sin sesión
+
+**Contexto.** ADR-168 dio a la web compartir los boletos, enviarlos por correo y consultar una reserva con código y documento. La app de pasajeros no tenía nada de eso.
+
+**Decisión.** Sin cambios en la API. En la reserva pagada, `ShareTickets` ofrece «Compartir boletos» (`Share.share` con el código y un enlace a `/{idioma}/buscar-reserva?codigo=…`, que sigue exigiendo el documento de un pasajero) y «Enviar por correo» (`POST /me/bookings/:id/email`, con el límite diario del servidor). La pantalla pública `lookup-booking` llama a `POST /bookings/lookup` sin sesión y muestra estado y boletos con QR; no guarda el resultado en el teléfono. Textos en es/en/pt-BR.
+
+## ADR-170 — El tope de apartados sin pagar se vuelve a revisar dentro de la transacción
 
 **Contexto.** Una persona no puede tener más de 3 apartados sin pagar a la vez (`TOO_MANY_HOLDS`). La cuenta se hacía antes de abrir la transacción de la reserva, así que varias peticiones simultáneas de la misma persona (un script, o la app y la web a la vez) podían pasar todas por debajo del tope (hallazgo de la auditoría de compra de boletos).
 

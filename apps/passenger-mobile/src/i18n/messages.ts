@@ -68,6 +68,7 @@ const es = {
     taxiRide: 'Tu taxi',
     tripPacks: 'Paquetes de viajes',
     tripPack: 'Tu paquete',
+    lookup: 'Consultar una reserva',
   },
   signIn: {
     title: 'VTP Pasajeros',
@@ -87,6 +88,7 @@ const es = {
     openRide: (status: string) => `Tienes un viaje de moto o taxi en curso (${status}).`,
     viewRide: 'Ver mi viaje',
     myBookings: 'Mis reservas',
+    lookupBooking: 'Consultar una reserva con mi código',
     heading: '¿A dónde viajas?',
     intro: 'Autobuses y por puesto entre terminales de todo el país.',
     origin: 'Origen',
@@ -338,6 +340,26 @@ const es = {
       `Pagado con ${method}: ${amount} · ref. ${reference}`,
     cancel: 'Cancelar reserva',
     qrA11y: 'Código QR del boleto',
+    shareTickets: 'Compartir boletos',
+    shareTicketsMessage: (route: string, when: string, code: string, link: string) =>
+      `Mi boleto: ${route}, ${when}. Reserva ${code}. Míralo aquí: ${link}`,
+    emailTitle: 'Enviar por correo',
+    emailLabel: 'Correo electrónico',
+    emailSend: 'Enviar enlace',
+    emailSent: (email: string) => `Enviamos el enlace de tus boletos a ${email}.`,
+  },
+  lookup: {
+    intro:
+      'Consulta tu reserva sin iniciar sesión con el código y el número de documento de un pasajero.',
+    code: 'Código de reserva',
+    document: 'Número de documento',
+    search: 'Buscar reserva',
+    invalid: 'Escribe el código y el documento.',
+    notFound: 'No encontramos una reserva con esos datos. Revisa el código y el documento.',
+    status: 'Estado',
+    tickets: 'Boletos',
+    notConfirmed: 'Esta reserva aún no está pagada: los boletos aparecen cuando se confirma.',
+    another: 'Buscar otra reserva',
   },
   payment: {
     mismatch:
@@ -732,6 +754,7 @@ const en: Messages = {
     taxiRide: 'Your taxi',
     tripPacks: 'Trip packs',
     tripPack: 'Your trip pack',
+    lookup: 'Look up a booking',
   },
   signIn: {
     title: 'VTP Passengers',
@@ -751,6 +774,7 @@ const en: Messages = {
     openRide: (status) => `You have a motorcycle or taxi ride in progress (${status}).`,
     viewRide: 'View my ride',
     myBookings: 'My bookings',
+    lookupBooking: 'Look up a booking with my code',
     heading: 'Where are you going?',
     intro: 'Buses and shared cars between terminals all over Venezuela.',
     origin: 'From',
@@ -990,6 +1014,25 @@ const en: Messages = {
     paidWith: (method, amount, reference) => `Paid with ${method}: ${amount} · ref. ${reference}`,
     cancel: 'Cancel booking',
     qrA11y: 'Ticket QR code',
+    shareTickets: 'Share tickets',
+    shareTicketsMessage: (route, when, code, link) =>
+      `My ticket: ${route}, ${when}. Booking ${code}. See it here: ${link}`,
+    emailTitle: 'Send by e-mail',
+    emailLabel: 'E-mail address',
+    emailSend: 'Send link',
+    emailSent: (email) => `We sent the link to your tickets to ${email}.`,
+  },
+  lookup: {
+    intro: 'Look up your booking without signing in, with the code and a passenger ID number.',
+    code: 'Booking code',
+    document: 'ID number',
+    search: 'Find booking',
+    invalid: 'Enter the code and the ID number.',
+    notFound: 'We could not find a booking with those details. Check the code and the ID number.',
+    status: 'Status',
+    tickets: 'Tickets',
+    notConfirmed: 'This booking is not paid yet: tickets appear once it is confirmed.',
+    another: 'Look up another booking',
   },
   payment: {
     mismatch:
@@ -1378,6 +1421,7 @@ const ptBR: Messages = {
     taxiRide: 'Seu táxi',
     tripPacks: 'Pacotes de viagens',
     tripPack: 'Seu pacote',
+    lookup: 'Consultar uma reserva',
   },
   signIn: {
     title: 'VTP Passageiros',
@@ -1397,6 +1441,7 @@ const ptBR: Messages = {
     openRide: (status) => `Você tem uma corrida de moto ou táxi em andamento (${status}).`,
     viewRide: 'Ver minha corrida',
     myBookings: 'Minhas reservas',
+    lookupBooking: 'Consultar uma reserva com meu código',
     heading: 'Para onde você vai?',
     intro: 'Ônibus e carros compartilhados entre terminais de toda a Venezuela.',
     origin: 'Origem',
@@ -1638,6 +1683,25 @@ const ptBR: Messages = {
     paidWith: (method, amount, reference) => `Pago com ${method}: ${amount} · ref. ${reference}`,
     cancel: 'Cancelar reserva',
     qrA11y: 'QR code da passagem',
+    shareTickets: 'Compartilhar passagens',
+    shareTicketsMessage: (route, when, code, link) =>
+      `Minha passagem: ${route}, ${when}. Reserva ${code}. Veja aqui: ${link}`,
+    emailTitle: 'Enviar por e-mail',
+    emailLabel: 'E-mail',
+    emailSend: 'Enviar link',
+    emailSent: (email) => `Enviamos o link das suas passagens para ${email}.`,
+  },
+  lookup: {
+    intro: 'Consulte sua reserva sem entrar na conta, com o código e o documento de um passageiro.',
+    code: 'Código da reserva',
+    document: 'Número do documento',
+    search: 'Buscar reserva',
+    invalid: 'Digite o código e o documento.',
+    notFound: 'Não encontramos uma reserva com esses dados. Confira o código e o documento.',
+    status: 'Situação',
+    tickets: 'Passagens',
+    notConfirmed: 'Esta reserva ainda não foi paga: as passagens aparecem quando for confirmada.',
+    another: 'Consultar outra reserva',
   },
   payment: {
     mismatch:

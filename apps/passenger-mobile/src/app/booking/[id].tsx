@@ -36,6 +36,7 @@ import { LineReviewCard } from '@/components/line-review-card';
 import { ProblemReport } from '@/components/problem-report';
 import { PaymentPanel } from '@/components/payment-panel';
 import { QrCode } from '@/components/qr-code';
+import { ShareTickets } from '@/components/share-tickets';
 import { TicketCard } from '@/components/ticket-card';
 import { TicketLockGate } from '@/components/ticket-lock-gate';
 import { TicketPin } from '@/components/ticket-pin';
@@ -242,6 +243,7 @@ export default function BookingScreen() {
       ) : null}
       {status === 'confirmed' && !operatorCancelled ? <DriverCard booking={data} /> : null}
       {status === 'confirmed' && !operatorCancelled ? <LiveCar booking={data} /> : null}
+      {status === 'confirmed' && !operatorCancelled ? <ShareTickets booking={data} /> : null}
       <ProblemReport booking={data} />
       <LineReviewCard
         path={`/me/bookings/${data.id}/review`}

@@ -349,7 +349,7 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       const hoarding = await book(luis.auth, ['13']).expect(409);
       expect(hoarding.body.error.message).toMatch(/pending bookings/);
 
-      // Requests sent together cannot slip under the cap (ADR-169): exactly three of five hold.
+      // Requests sent together cannot slip under the cap (ADR-170): exactly three of five hold.
       const nora = await signIn();
       const together = await Promise.all(
         ['14', '15', '16', '17', '18'].map((seat) => book(nora.auth, [seat])),
