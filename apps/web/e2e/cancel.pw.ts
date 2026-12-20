@@ -64,7 +64,8 @@ test('a new passenger finds "Mis viajes" in the web portal, no app needed', asyn
   await page.getByLabel('Contraseña').fill('una frase larga de prueba');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(page).toHaveURL(/\/portal\/account/);
+  // The passenger lands on their own panel, with "Mis viajes" in its menu.
+  await expect(page).toHaveURL(/\/portal$/);
   await page.goto('/portal/bookings');
   await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
   await expect(page.getByText('Todavía no tienes viajes')).toBeVisible();
