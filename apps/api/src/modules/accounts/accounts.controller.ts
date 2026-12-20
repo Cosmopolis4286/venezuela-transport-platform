@@ -13,12 +13,15 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type {
-  AdminAccount,
-  AdminAccountDetail,
-  AdminAccountPage,
-  GuestBurst,
-  PlatformRole,
+import {
+  ORGANIZATION_ROLES,
+  type AccountOrganizationOption,
+  type AdminAccount,
+  type AdminAccountDetail,
+  type AdminAccountPage,
+  type GuestBurst,
+  type OrganizationRole,
+  type PlatformRole,
 } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -69,6 +72,12 @@ export class AccountsController {
     return this.accounts.staff();
   }
 
+  /** Organizations to pick in the account list filter. */
+  @Get('organizations')
+  organizationOptions(): Promise<AccountOrganizationOption[]> {
+    return this.accounts.organizationOptions();
+  }
+
   /** Real accounts, filtered and paged: `?q=&role=any|none|<role>&status=&page=` (ADR-152). */
   @Get('list')
   list(
@@ -76,8 +85,16 @@ export class AccountsController {
     @Query('role') role = '',
     @Query('status') status = '',
     @Query('page') page = '1',
+    @Query('orgRole') orgRole = '',
+    @Query('organizationId') organizationId = '',
   ): Promise<AdminAccountPage> {
     return this.accounts.list({
+      orgRole: (ORGANIZATION_ROLES as readonly string[]).includes(String(orgRole))
+        ? (orgRole as OrganizationRole)
+        : String(orgRole) === 'any'
+          ? 'any'
+          : '',
+      organizationId: /^[0-9a-f-]{36}$/i.test(String(organizationId)) ? String(organizationId) : '',
       q: String(q).slice(0, 100),
       role: (['any', 'none', 'admin', 'reviewer', 'finance', 'support'].includes(String(role))
         ? role

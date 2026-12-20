@@ -333,6 +333,18 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
         .expect(200)
     ).body as { items: AdminAccount[] };
     expect(staffOnly.items.every((a) => a.staff)).toBe(true);
+    const owners = (
+      await http()
+        .get('/api/v1/admin/accounts/list')
+        .query({ orgRole: 'owner' })
+        .set('Authorization', support.auth)
+        .expect(200)
+    ).body as { items: { memberships: { role: string }[] }[] };
+    expect(owners.items.every((a) => a.memberships.some((m) => m.role === 'owner'))).toBe(true);
+    await http()
+      .get('/api/v1/admin/accounts/organizations')
+      .set('Authorization', support.auth)
+      .expect(200);
 
     // Close sessions: the target's token stops working.
     await http().get('/api/v1/me').set('Authorization', target.auth).expect(200);
