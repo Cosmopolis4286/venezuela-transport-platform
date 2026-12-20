@@ -18,6 +18,8 @@ import {
   PUNCTUAL_TOLERANCE_MINUTES,
   type PunctualityReport,
   type RouteComplaints,
+  type RouteDeviations,
+  ROUTE_DEVIATION_MINUTES,
   type SalesFigures,
   type SalesReport,
   TRANSPORT_MODE_LABELS,
@@ -48,6 +50,7 @@ import {
   bookingPassengers,
   bookings,
   problemReports,
+  tripDeviations,
   tripStopArrivals,
   trips,
 } from '../bookings/bookings.schema.js';
@@ -296,7 +299,10 @@ export class ReportsService {
    * `trip_stop_arrivals` and the route's minutes from the origin.
    */
   async punctuality(organizationId: string, range: ReportRange): Promise<PunctualityReport> {
-    const complaints = await this.complaints(organizationId, range);
+    const [complaints, deviations] = await Promise.all([
+      this.complaints(organizationId, range),
+      this.deviations(organizationId, range),
+    ]);
     const tripRows = await this.database.db
       .select({
         tripId: trips.id,
@@ -327,6 +333,7 @@ export class ReportsService {
         toleranceMinutes: PUNCTUAL_TOLERANCE_MINUTES,
         routes: [],
         complaints,
+        deviations,
       };
     }
     const [stopRows, arrivals] = await Promise.all([
@@ -361,7 +368,43 @@ export class ReportsService {
       toleranceMinutes: PUNCTUAL_TOLERANCE_MINUTES,
       routes: summarizePunctuality(left, stopRows, arrivals),
       complaints,
+      deviations,
     };
+  }
+
+  /**
+   * Cars that left their route for at least `ROUTE_DEVIATION_MINUTES` while sharing their position,
+   * per route, by the trip's service date (ADR-178). Shorter blips are not counted.
+   */
+  private async deviations(organizationId: string, range: ReportRange): Promise<RouteDeviations[]> {
+    const rows = await this.database.db
+      .select({
+        routeId: routes.id,
+        routeName: routes.name,
+        trips: sql<number>`count(distinct ${trips.id})::int`,
+        episodes: sql<number>`count(*)::int`,
+        worstMeters: sql<number>`max(${tripDeviations.maxMeters})::int`,
+      })
+      .from(tripDeviations)
+      .innerJoin(trips, eq(trips.id, tripDeviations.tripId))
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .where(
+        and(
+          eq(trips.organizationId, organizationId),
+          gte(trips.serviceDate, range.from),
+          lte(trips.serviceDate, range.to),
+          sql`${tripDeviations.lastSeenAt} - ${tripDeviations.startedAt} >= make_interval(mins => ${ROUTE_DEVIATION_MINUTES})`,
+        ),
+      )
+      .groupBy(routes.id, routes.name);
+    return rows
+      .map((row) => ({
+        route: { id: row.routeId, name: row.routeName },
+        trips: row.trips,
+        episodes: row.episodes,
+        worstMeters: row.worstMeters,
+      }))
+      .sort((a, b) => b.trips - a.trips || a.route.name.localeCompare(b.route.name, 'es'));
   }
 
   /** Passenger problem reports on the trips of the range, counted per route and kind (ADR-160). */

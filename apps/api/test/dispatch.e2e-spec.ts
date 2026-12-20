@@ -12,6 +12,7 @@ import {
   type FleetVehicle,
   type OrganizationMembershipSummary,
   type OtpChallengeResponse,
+  type PunctualityReport,
   type ReceivedInvitation,
   type Route,
   type RouteLive,
@@ -25,7 +26,12 @@ import {
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
-import { bookings, trips as tripsTable } from '../src/modules/bookings/bookings.schema.js';
+import {
+  bookings,
+  tripDeviations,
+  trips as tripsTable,
+} from '../src/modules/bookings/bookings.schema.js';
+import { stops } from '../src/modules/network/network.schema.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
@@ -647,6 +653,57 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await send(8.39).expect(204);
       await send(8.4).expect(204);
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toHaveLength(1);
+      // --- Leaving the route (ADR-178): measured against the line between the stops' locations.
+      await db
+        .update(stops)
+        .set({ location: { x: -62.64, y: 8.3 } })
+        .where(eq(stops.id, caracas.id));
+      await db
+        .update(stops)
+        .set({ location: { x: -62.64, y: 8.5 } })
+        .where(eq(stops.id, maracaibo.id));
+      const wander = (longitude: number) =>
+        http()
+          .put(`/api/v1/me/driving/${afternoonTrip!.id}/position`)
+          .set('Authorization', driver.auth)
+          .send({ latitude: 8.4, longitude });
+      const deviations = async () =>
+        (
+          (
+            await http()
+              .get(`${org}/reports/punctuality`)
+              .query({ from: addDays(todayInVenezuela(), -3), to: addDays(todayInVenezuela(), 3) })
+              .set('Authorization', owner.auth)
+              .expect(200)
+          ).body as PunctualityReport
+        ).deviations;
+      await wander(-62.64).expect(204); // on the route
+      expect(await deviations()).toEqual([]);
+      await wander(-62.5).expect(204); // about 12 km to the side
+      // A blip is not counted: it has to last a few minutes.
+      expect(await deviations()).toEqual([]);
+      await db
+        .update(tripDeviations)
+        .set({ startedAt: sql`now() - interval '5 minutes'` })
+        .where(eq(tripDeviations.tripId, afternoonTrip!.id));
+      await wander(-62.5).expect(204);
+      expect(await deviations()).toEqual([
+        {
+          route: { id: route.id, name: expect.any(String) },
+          trips: 1,
+          episodes: 1,
+          worstMeters: expect.any(Number),
+        },
+      ]);
+      expect((await deviations())[0]!.worstMeters).toBeGreaterThan(10_000);
+      // Back on the route closes the episode.
+      await wander(-62.64).expect(204);
+      const episodes = await db
+        .select()
+        .from(tripDeviations)
+        .where(eq(tripDeviations.tripId, afternoonTrip!.id));
+      expect(episodes).toHaveLength(1);
+      expect(episodes[0]!.endedAt).not.toBeNull();
       // Only ticket holders: the public sees nothing.
       await http()
         .patch(routeUrl)

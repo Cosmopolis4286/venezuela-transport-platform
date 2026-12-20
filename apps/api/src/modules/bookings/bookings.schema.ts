@@ -301,6 +301,32 @@ export const tripPositions = pgTable('trip_positions', {
   prevLocatedAt: timestamp({ withTimezone: true }),
 });
 
+/**
+ * A time a car left its route while sharing its position (ADR-178): when it started, the last
+ * report still off the route, and the farthest it got. No coordinates are kept. Closed (`endedAt`)
+ * when the car is back on the route or the trip arrives.
+ */
+export const tripDeviations = pgTable(
+  'trip_deviations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tripId: uuid()
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp({ withTimezone: true }),
+    maxMeters: integer().notNull(),
+  },
+  (t) => [
+    // At most one open episode per trip.
+    uniqueIndex('trip_deviations_open_key')
+      .on(t.tripId)
+      .where(sql`${t.endedAt} is null`),
+    index('trip_deviations_trip_idx').on(t.tripId),
+  ],
+);
+
 export const problemKind = pgEnum('problem_kind', PROBLEM_KINDS);
 export const problemStatus = pgEnum('problem_status', PROBLEM_STATUSES);
 
