@@ -26,6 +26,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { DataTable } from '@/components/ui/data-table';
 import { PageTitle } from '@/components/layout/page-header';
 import { DateRangeGuard } from '@/components/form/date-range-guard';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
@@ -401,71 +402,64 @@ function Fares({
           ) : null}
         </div>
         <ActionForm action={saveFares} hidden={hidden}>
-          <table className="data-table w-full text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-2 font-normal">Desde</th>
-                <th className="py-2 font-normal">Hasta</th>
-                <th className="py-2 font-normal">Precio</th>
-                <th className="py-2 font-normal">Tarifa oficial</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {pairs.map(({ from, to }) => {
-                const key = `${from.id}:${to.id}`;
-                const fare = fareFor(from.id, to.id);
-                return (
-                  <tr key={key}>
-                    <td className="py-2 pr-2">{from.city}</td>
-                    <td className="py-2 pr-2">{to.city}</td>
-                    <td className="py-2">
-                      {canManage ? (
-                        <div className="flex max-w-56 gap-2">
-                          <input type="hidden" name="pair" value={key} />
-                          <Input
-                            name={`amount:${key}`}
-                            inputMode="decimal"
-                            defaultValue={fare?.amount}
-                            aria-label={`Precio de ${from.city} a ${to.city}`}
-                            placeholder="—"
-                          />
-                          <Select
-                            name={`currency:${key}`}
-                            defaultValue={fare?.currency ?? 'USD'}
-                            aria-label={`Moneda de ${from.city} a ${to.city}`}
-                            className="w-24"
-                          >
-                            {CURRENCIES.map((c) => (
-                              <option key={c}>{c}</option>
-                            ))}
-                          </Select>
-                        </div>
-                      ) : fare ? (
-                        `${fare.amount} ${fare.currency}`
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                    <td className="py-2 pl-2">
-                      {(() => {
-                        const official = officialFor(from.id, to.id);
-                        return official ? (
-                          <span
-                            className={official.above ? 'font-medium text-destructive' : undefined}
-                          >
-                            US$ {official.amount}
-                            {official.above ? ' · tu precio la supera' : ''}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        );
-                      })()}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <DataTable
+            caption="Precios entre paradas"
+            rows={pairs}
+            rowKey={({ from, to }) => `${from.id}:${to.id}`}
+            columns={[
+              { key: 'from', header: 'Desde', primary: true, cell: ({ from }) => from.city },
+              { key: 'to', header: 'Hasta', primary: true, cell: ({ to }) => to.city },
+              {
+                key: 'price',
+                header: 'Precio',
+                cell: ({ from, to }) => {
+                  const key = `${from.id}:${to.id}`;
+                  const fare = fareFor(from.id, to.id);
+                  return canManage ? (
+                    <div className="flex max-w-56 gap-2">
+                      <input type="hidden" name="pair" value={key} />
+                      <Input
+                        name={`amount:${key}`}
+                        inputMode="decimal"
+                        defaultValue={fare?.amount}
+                        aria-label={`Precio de ${from.city} a ${to.city}`}
+                        placeholder="—"
+                      />
+                      <Select
+                        name={`currency:${key}`}
+                        defaultValue={fare?.currency ?? 'USD'}
+                        aria-label={`Moneda de ${from.city} a ${to.city}`}
+                        className="w-24"
+                      >
+                        {CURRENCIES.map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </Select>
+                    </div>
+                  ) : fare ? (
+                    `${fare.amount} ${fare.currency}`
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  );
+                },
+              },
+              {
+                key: 'official',
+                header: 'Tarifa oficial',
+                cell: ({ from, to }) => {
+                  const official = officialFor(from.id, to.id);
+                  return official ? (
+                    <span className={official.above ? 'font-medium text-destructive' : undefined}>
+                      US$ {official.amount}
+                      {official.above ? ' · tu precio la supera' : ''}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  );
+                },
+              },
+            ]}
+          />
           {canManage ? (
             <div>
               <SubmitButton>Guardar precios</SubmitButton>

@@ -2,6 +2,7 @@ import { todayInVenezuela, type PurchasesBook, type SalesBook } from '@vtp/share
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { DataTable } from '@/components/ui/data-table';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Button } from '@/components/ui/button';
@@ -38,8 +39,6 @@ async function Books({
     apiFetch<SalesBook>(`/admin/fiscal/books/sales?month=${month}`),
     apiFetch<PurchasesBook>(`/admin/fiscal/books/purchases?month=${month}`),
   ]);
-  const num = 'py-1 pr-2 text-right tabular-nums';
-  const head = 'py-1 pr-2 font-medium';
 
   return (
     <>
@@ -85,41 +84,47 @@ async function Books({
           {sales.rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">No hay documentos emitidos este mes.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="data-table w-full text-sm">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th className={head}>Fecha</th>
-                    <th className={head}>Tipo</th>
-                    <th className={head}>N.º</th>
-                    <th className={head}>Control</th>
-                    <th className={head}>Comprador</th>
-                    <th className={`${head} text-right`}>Total</th>
-                    <th className={`${head} text-right`}>Base</th>
-                    <th className={`${head} text-right`}>IVA</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {sales.rows.map((row) => (
-                    <tr key={`${row.documentType}-${row.number}`}>
-                      <td className="py-1 pr-2">{row.date}</td>
-                      <td className="py-1 pr-2">
-                        {row.documentType}
-                        {row.affectedInvoice ? ` (fac. ${row.affectedInvoice})` : ''}
-                      </td>
-                      <td className="py-1 pr-2">{row.number}</td>
-                      <td className="py-1 pr-2">{row.controlNumber}</td>
-                      <td className="py-1 pr-2">
-                        {row.buyerName} · {row.buyerId}
-                      </td>
-                      <td className={num}>{row.total}</td>
-                      <td className={num}>{row.base}</td>
-                      <td className={num}>{row.vat}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption="Libro de ventas"
+              rows={sales.rows}
+              rowKey={(row) => `${row.documentType}-${row.number}`}
+              columns={[
+                { key: 'date', header: 'Fecha', cell: (row) => row.date },
+                {
+                  key: 'type',
+                  header: 'Tipo',
+                  cell: (row) =>
+                    `${row.documentType}${row.affectedInvoice ? ` (fac. ${row.affectedInvoice})` : ''}`,
+                },
+                { key: 'number', header: 'N.º', primary: true, cell: (row) => row.number },
+                {
+                  key: 'control',
+                  header: 'Control',
+                  hideBelow: 'md',
+                  cell: (row) => row.controlNumber,
+                },
+                {
+                  key: 'buyer',
+                  header: 'Comprador',
+                  cell: (row) => `${row.buyerName} · ${row.buyerId}`,
+                },
+                { key: 'total', header: 'Total', align: 'right', cell: (row) => row.total },
+                {
+                  key: 'base',
+                  header: 'Base',
+                  align: 'right',
+                  hideBelow: 'sm',
+                  cell: (row) => row.base,
+                },
+                {
+                  key: 'vat',
+                  header: 'IVA',
+                  align: 'right',
+                  hideBelow: 'sm',
+                  cell: (row) => row.vat,
+                },
+              ]}
+            />
           )}
         </CardContent>
       </Card>
@@ -141,44 +146,51 @@ async function Books({
           {purchases.rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">No hay compras registradas este mes.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="data-table w-full text-sm">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th className={head}>Fecha</th>
-                    <th className={head}>Proveedor</th>
-                    <th className={head}>N.º / Control</th>
-                    <th className={`${head} text-right`}>Total</th>
-                    <th className={`${head} text-right`}>Base</th>
-                    <th className={`${head} text-right`}>IVA</th>
-                    <th className={head} />
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {purchases.rows.map((row) => (
-                    <tr key={row.id}>
-                      <td className="py-1 pr-2">{row.date}</td>
-                      <td className="py-1 pr-2">
-                        {row.supplierName} · {row.supplierRif}
-                      </td>
-                      <td className="py-1 pr-2">
-                        {row.invoiceNumber} / {row.controlNumber}
-                      </td>
-                      <td className={num}>{row.total}</td>
-                      <td className={num}>{row.base}</td>
-                      <td className={num}>{row.vat}</td>
-                      <td className="py-1">
-                        <ActionForm action={deletePurchase} hidden={{ purchaseId: row.id }}>
-                          <SubmitButton size="sm" variant="ghost">
-                            Borrar
-                          </SubmitButton>
-                        </ActionForm>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption="Libro de compras"
+              rows={purchases.rows}
+              rowKey={(row) => row.id}
+              columns={[
+                { key: 'date', header: 'Fecha', cell: (row) => row.date },
+                {
+                  key: 'supplier',
+                  header: 'Proveedor',
+                  primary: true,
+                  cell: (row) => `${row.supplierName} · ${row.supplierRif}`,
+                },
+                {
+                  key: 'invoice',
+                  header: 'N.º / Control',
+                  cell: (row) => `${row.invoiceNumber} / ${row.controlNumber}`,
+                },
+                { key: 'total', header: 'Total', align: 'right', cell: (row) => row.total },
+                {
+                  key: 'base',
+                  header: 'Base',
+                  align: 'right',
+                  hideBelow: 'sm',
+                  cell: (row) => row.base,
+                },
+                {
+                  key: 'vat',
+                  header: 'IVA',
+                  align: 'right',
+                  hideBelow: 'sm',
+                  cell: (row) => row.vat,
+                },
+                {
+                  key: 'actions',
+                  header: <span className="sr-only">Acciones</span>,
+                  cell: (row) => (
+                    <ActionForm action={deletePurchase} hidden={{ purchaseId: row.id }}>
+                      <SubmitButton size="sm" variant="ghost">
+                        Borrar
+                      </SubmitButton>
+                    </ActionForm>
+                  ),
+                },
+              ]}
+            />
           )}
           <details className="text-sm">
             <summary className="cursor-pointer font-medium">
