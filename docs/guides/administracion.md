@@ -415,6 +415,10 @@ Abajo están las **secciones de la portada**: portada con título y texto, garan
 
 Las páginas Rutas, Destinos, Empresas y Terminales se arman solas con los datos de la plataforma: solo salen empresas aprobadas y rutas activas.
 
+### Centro de ayuda
+
+En **Sitio web → Centro de ayuda** (`/admin/help`) escribes las preguntas frecuentes, guías y novedades que ven las empresas (portal), los conductores y los pasajeros (apps). Cada entrada tiene tipo, quién la ve, si está publicada y su texto en español (obligatorio), inglés y portugués; si falta un idioma se muestra el español. En una guía, cada línea es un paso. Si aún no hay entradas se muestra un contenido base: pulsa **Cargar contenido base** para copiarlo y editarlo. Al crear la primera entrada, solo se muestra lo que hay en el panel.
+
 ## Turismo, destinos y textos de taxi
 
 En **Sitio web → Turismo** (`/admin/tourism`) creas las ofertas de la página de turismo: paquetes, experiencias y establecimientos. Cada una lleva una _dirección_ (por ejemplo `delta-del-orinoco`, que queda en `/turismo/delta-del-orinoco`), ciudad y estado, un precio «desde» en dólares (vacío: «consultar»), la duración y los textos en español (obligatorio), inglés y portugués. Solo se ven las **publicadas**; las **destacadas** salen primero. Quien la abre escribe por WhatsApp con un mensaje ya listo (hace falta el número de soporte configurado). Borrar quita la oferta; para esconderla sin perderla, desmarca «Publicada».

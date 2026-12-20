@@ -2865,3 +2865,9 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** La revisión de antes se mantiene como rechazo rápido y se repite dentro de la transacción, después de tomar un candado de PostgreSQL por persona (`pg_advisory_xact_lock`, como ya hace la asignación de vehículos): las reservas simultáneas de la misma persona se hacen una por una y solo entran las que caben. Pagar con paquete de viajes no cuenta (se confirma al instante). Sin migración.
 
 **Consecuencias.** Las reservas de una misma persona se serializan durante la transacción (milisegundos); las de personas distintas no se afectan. Sigue pendiente de la auditoría: apartar el puesto al elegirlo.
+
+## ADR-172 — El centro de ayuda se edita desde el panel y llega a la app de pasajeros
+
+**Contexto.** ADR-171 dejó el contenido de ayuda fijo en el código y solo para empresas y conductores.
+
+**Decisión.** Tabla `help_entries` (migración 0111): tipo (`faq`, `guide`, `news`), públicos (`organization`, `driver`, `passenger`), orden, publicada, fecha (novedades) y texto por idioma (`es` obligatorio; si falta otro idioma se muestra el español). `GET /help?audience=&locale=` es público; `/admin/help` (CRUD y `POST /admin/help/defaults`) exige `site.manage`. Mientras la tabla esté vacía se sirve el contenido base de `HELP_DEFAULTS` (incluye el de pasajeros en es/en/pt-BR); al guardar la primera entrada manda solo la tabla, y «Cargar contenido base» copia el base para editarlo. Una guía escribe un paso por línea. El portal, la app de transportistas y la de pasajeros leen la misma API. Pendiente: reordenar con arrastrar y soltar (hoy el orden es el de creación).
