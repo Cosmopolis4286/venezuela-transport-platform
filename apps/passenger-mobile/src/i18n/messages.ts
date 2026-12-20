@@ -200,6 +200,8 @@ const es = {
     signInToBuy: 'Inicia sesión para comprar tus boletos.',
     seatsTaken: (seats: string) =>
       `Alguien tomó antes ${seats}. Elige otros puestos: los datos de los pasajeros se conservan.`,
+    seatsHeld: (minutes: number) =>
+      `Te guardamos los puestos ${minutes} min mientras llenas los datos.`,
   },
   seats: (n: number) => plural(n, 'puesto', 'puestos'),
   passengerCount: (n: number) => plural(n, 'pasajero', 'pasajeros'),
@@ -907,6 +909,7 @@ const en: Messages = {
     signInToBuy: 'Sign in to buy your tickets.',
     seatsTaken: (seats) =>
       `Someone took ${seats} first. Choose other seats: the passengers' details are kept.`,
+    seatsHeld: (minutes) => `We keep your seats for ${minutes} min while you fill in the details.`,
   },
   seats: (n) => plural(n, 'seat', 'seats'),
   passengerCount: (n) => plural(n, 'passenger', 'passengers'),
@@ -1596,6 +1599,8 @@ const ptBR: Messages = {
     signInToBuy: 'Entre para comprar seus bilhetes.',
     seatsTaken: (seats) =>
       `Alguém pegou ${seats} antes. Escolha outros assentos: os dados dos passageiros foram mantidos.`,
+    seatsHeld: (minutes) =>
+      `Guardamos seus assentos por ${minutes} min enquanto você preenche os dados.`,
   },
   seats: (n) => plural(n, 'assento', 'assentos'),
   passengerCount: (n) => plural(n, 'passageiro', 'passageiros'),

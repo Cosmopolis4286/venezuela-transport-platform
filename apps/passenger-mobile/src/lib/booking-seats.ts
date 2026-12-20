@@ -22,3 +22,12 @@ export function detailsForSeats<T>(
 ): T[] {
   return seats.map((seat, index) => withSeat(details[index] ?? blank(index), seat));
 }
+
+/**
+ * Seats the map shows as unavailable: sold or held ones, plus the ones other people are filling in
+ * the form for (ADR-175). The passenger's own picks are in `picked` too, so they are left out.
+ */
+export function seatsUnavailable(taken: string[], picked: string[], mine: string[]): string[] {
+  const own = new Set(mine);
+  return [...taken, ...picked.filter((seat) => !own.has(seat))];
+}
