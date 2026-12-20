@@ -67,9 +67,11 @@ También puedes comprar desde el navegador de cualquier teléfono o computadora,
 
 1. En la búsqueda de la web toca **Reservar** en la salida que quieras.
 2. Toca los asientos que quieres (los grises están ocupados). En rutas de boleto abierto solo eliges cuántos pasajeros.
-3. Escribe nombre, apellido y cédula de cada pasajero, y si quieres un teléfono o WhatsApp.
+3. Escribe nombre, apellido y cédula (5 a 9 dígitos) o pasaporte de cada pasajero, y si quieres un celular o WhatsApp. Los campos avisan al instante si algo está mal (un nombre con números, una cédula corta, el mismo documento dos veces).
 4. Marca que aceptas los Términos y toca **Reservar y ver cómo pagar**. Tus asientos quedan apartados unos minutos.
-5. Elige cómo pagar, haz el pago con los datos que ves en pantalla y escribe el **número de operación** en **Ya pagué**. Cuando la línea lo verifica, la página muestra tu **boleto con código QR y PIN**.
+5. Elige cómo pagar, haz el pago con los datos que ves en pantalla (cada dato tiene un botón **Copiar**) y escribe el **número de operación** en **Ya pagué**. Cuando la línea lo verifica, la página muestra tu **boleto con código QR y PIN**.
+
+En todo el proceso ves el precio en dólares **y su equivalente en bolívares** a la tasa oficial del BCV (con su fecha). Los bolívares son referenciales hasta que eliges cómo pagar. Con el boleto listo puedes **imprimirlo o guardarlo en PDF**.
 
 La reserva queda guardada **en ese navegador**: no borres sus datos hasta que viajes y anota el código de la reserva. Para tener tus viajes en otro aparato, usa la app con tu cuenta.
 
