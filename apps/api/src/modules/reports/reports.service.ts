@@ -566,17 +566,6 @@ export class ReportsService {
       .select({ n: sql<number>`count(*)::int` })
       .from(payments)
       .where(eq(payments.status, 'refund_due'));
-    const [newUsers] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(users)
-      // Guests of the passenger app (ADR-034) are not people who signed up.
-      .where(
-        and(
-          eq(users.guest, false),
-          gte(users.createdAt, range.start),
-          lt(users.createdAt, range.end),
-        ),
-      );
     const active = await db
       .select({ type: organizations.type, n: sql<number>`count(*)::int` })
       .from(organizations)
@@ -604,7 +593,8 @@ export class ReportsService {
       activityByDay: [...activity.values()].sort((a, b) => a.date.localeCompare(b.date)),
       refundsSent,
       refundsPending: pending?.n ?? 0,
-      newUsers: newUsers?.n ?? 0,
+      // Same rows as the daily series, so the total always equals their sum (even while others sign up).
+      newUsers: signups.reduce((total, s) => total + s.n, 0),
       activeOrganizations: Object.fromEntries(
         ORGANIZATION_TYPES.map((type) => [type, activeOf(type)]),
       ) as Record<OrganizationType, number>,

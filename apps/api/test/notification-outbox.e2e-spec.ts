@@ -64,9 +64,10 @@ describe.runIf(expectDatabase)('Notification outbox (e2e)', () => {
     const service = app.get(NotificationsService);
     const email = `outbox-${randomUUID()}@example.com`;
     const [user] = await db.insert(users).values({ email, firstName: 'Ana' }).returning();
+    const token = `ExponentPushToken[${randomUUID()}]`;
     await db.insert(pushDevices).values({
       userId: user!.id,
-      token: `ExponentPushToken[${randomUUID()}]`,
+      token,
       app: 'passenger',
       platform: 'android',
       locale: 'en',
@@ -97,8 +98,10 @@ describe.runIf(expectDatabase)('Notification outbox (e2e)', () => {
     // Push comes back first: only push is retried, the e-mail stays pending.
     push.down = false;
     await service.sweep(new Date(Date.now() + 2 * 60_000));
-    expect(push.sent).toHaveLength(1);
-    expect(push.sent[0]?.title).toBe('Hola en');
+    // A sweep also delivers other test files' notices from the shared database: only look at ours.
+    const pushed = () => push.sent.filter((m) => m.to === token);
+    expect(pushed()).toHaveLength(1);
+    expect(pushed()[0]?.title).toBe('Hola en');
     const [partial] = await ofUser();
     expect(partial).toMatchObject({ attempts: 2 });
     expect(partial?.todo).toMatchObject({ push: false, email: [user!.id] });
@@ -109,7 +112,7 @@ describe.runIf(expectDatabase)('Notification outbox (e2e)', () => {
     expect(mail.sent.filter((m) => m.to === email)).toHaveLength(1);
     expect(await ofUser()).toHaveLength(0);
     await service.sweep(new Date(Date.now() + 3_600_000));
-    expect(push.sent).toHaveLength(1);
+    expect(pushed()).toHaveLength(1);
     const log = await db.select().from(notifications).where(eq(notifications.userId, user!.id));
     expect(
       log

@@ -48,7 +48,7 @@ import { serviceNoticeOf } from './routes.service.js';
 import { StopsService } from './stops.service.js';
 
 /** How far ahead passengers can search. */
-const SEARCH_HORIZON_DAYS = 180;
+export const SEARCH_HORIZON_DAYS = 180;
 
 @Injectable()
 export class SearchService {

@@ -15,9 +15,18 @@ import {
   userMessage,
 } from '@vtp/mobile-core';
 import {
+  allValid,
+  cleanDocument,
+  cleanName,
+  cleanPhone,
   formatMoney,
   IDENTITY_DOCUMENT_TYPES,
+  localTime,
+  longDate,
   packFits,
+  phoneError,
+  validatePassengers,
+  type PassengerErrorCode,
   type Booking,
   type TripPack,
   type IdentityDocumentType,
@@ -62,6 +71,9 @@ export default function PassengersScreen() {
   );
   useEffect(() => saveDetails(passengers), [passengers, saveDetails]);
   const [tooManyHolds, setTooManyHolds] = useState(false);
+  // Messages show once a field was left (or the person tried to continue), not while typing it.
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [attempted, setAttempted] = useState(false);
   const saved = useSavedTravelers();
   const [contactPhone, setContactPhone] = useState(user.phone ?? '');
   const [busy, setBusy] = useState(false);
@@ -123,13 +135,31 @@ export default function PassengersScreen() {
   const emptyCard = passengers.findIndex((p) => !p.documentNumber.trim());
   const fillWith = (person: (typeof saved)[number]) =>
     update(emptyCard === -1 ? passengers.length - 1 : emptyCard, person);
-  const complete =
-    passengers.every(
-      (p) => p.firstName.trim() && p.lastName.trim() && p.documentNumber.trim().length >= 4,
-    ) &&
-    (!door || landmark.trim().length >= 5);
+  const errors = validatePassengers(passengers);
+  const errorText: Record<PassengerErrorCode, string> = {
+    nameShort: t.passengers.errNameShort,
+    nameInvalid: t.passengers.errNameInvalid,
+    documentVe: t.passengers.errDocumentVe,
+    documentPassport: t.passengers.errDocumentPassport,
+    documentDuplicate: t.passengers.errDocumentDuplicate,
+  };
+  const checked = (index: number, field: 'firstName' | 'lastName' | 'documentNumber') => {
+    const code = errors[index]?.[field];
+    const name = `${index}.${field}`;
+    return {
+      error: code && (attempted || touched[name]) ? errorText[code] : undefined,
+      onBlur: () => setTouched((all) => ({ ...all, [name]: true })),
+    };
+  };
+  const phoneBad = phoneError(contactPhone);
+  const complete = allValid(errors) && !phoneBad && (!door || landmark.trim().length >= 5);
 
   const hold = async () => {
+    if (!complete) {
+      setAttempted(true);
+      setError(t.passengers.fixErrors);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -176,6 +206,22 @@ export default function PassengersScreen() {
   return (
     <Screen>
       <Heading>{t.passengers.heading}</Heading>
+      <Card>
+        <Subheading>{t.passengers.summaryTitle}</Subheading>
+        <Body>
+          {trip.from.name} → {trip.to.name}
+        </Body>
+        <Body muted>
+          {longDate(trip.departsAt, locale)}, {localTime(trip.departsAt)} ·{' '}
+          {trip.operator.tradeName ?? trip.operator.legalName}
+        </Body>
+        <Body muted>
+          {seats.some(Boolean)
+            ? t.passengers.summarySeats(seats.join(', '))
+            : t.passengers.summaryOpen}{' '}
+          · {t.passengerCount(passengers.length)}
+        </Body>
+      </Card>
       <Body muted>{t.passengers.intro}</Body>
       {offered.length ? (
         <Card>
@@ -202,7 +248,8 @@ export default function PassengersScreen() {
             autoComplete="given-name"
             textContentType="givenName"
             value={passenger.firstName}
-            onChangeText={(firstName) => update(index, { firstName })}
+            onChangeText={(firstName) => update(index, { firstName: cleanName(firstName) })}
+            {...checked(index, 'firstName')}
           />
           <Field
             label={t.passengers.lastNames}
@@ -210,7 +257,8 @@ export default function PassengersScreen() {
             autoComplete="family-name"
             textContentType="familyName"
             value={passenger.lastName}
-            onChangeText={(lastName) => update(index, { lastName })}
+            onChangeText={(lastName) => update(index, { lastName: cleanName(lastName) })}
+            {...checked(index, 'lastName')}
           />
           <Segmented
             label={t.passengers.document}
@@ -219,15 +267,24 @@ export default function PassengersScreen() {
               label: documentLabels[value],
             }))}
             value={passenger.documentType}
-            onChange={(documentType) => update(index, { documentType })}
+            onChange={(documentType) =>
+              update(index, {
+                documentType,
+                documentNumber: cleanDocument(documentType, passenger.documentNumber),
+              })
+            }
           />
           <Field
             label={t.passengers.documentNumberFor(passenger.seatNumber || String(index + 1))}
             value={passenger.documentNumber}
-            onChangeText={(documentNumber) => update(index, { documentNumber })}
+            onChangeText={(documentNumber) =>
+              update(index, {
+                documentNumber: cleanDocument(passenger.documentType, documentNumber),
+              })
+            }
+            {...checked(index, 'documentNumber')}
             keyboardType={passenger.documentType === 'P' ? 'default' : 'number-pad'}
             autoCapitalize="characters"
-            maxLength={20}
           />
         </Card>
       ))}
@@ -235,7 +292,10 @@ export default function PassengersScreen() {
         label={t.passengers.contactPhone}
         hint={t.passengers.contactHint}
         value={contactPhone}
-        onChangeText={setContactPhone}
+        onChangeText={(text) => setContactPhone(cleanPhone(text))}
+        error={
+          phoneBad && (attempted || contactPhone.length > 6) ? t.passengers.errPhone : undefined
+        }
         keyboardType="phone-pad"
         autoComplete="tel"
         textContentType="telephoneNumber"
@@ -310,7 +370,6 @@ export default function PassengersScreen() {
       <Button
         title={pack ? t.passengers.bookWithPack : t.passengers.hold}
         loading={busy}
-        disabled={!complete}
         onPress={() => void hold()}
       />
     </Screen>

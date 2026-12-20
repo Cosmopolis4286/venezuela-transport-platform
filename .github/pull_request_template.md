@@ -22,4 +22,4 @@
 - [ ] Las variables de entorno nuevas están en el `.env.example` correspondiente y en `docs/development/environment-variables.md`
 - [ ] Los cambios de base de datos vienen como migración (nunca editando el SQL inicial)
 - [ ] Los cambios de contratos en `packages/shared-types` son compatibles hacia atrás, o todos sus consumidores se actualizan en este PR
-- [ ] Documentación actualizada donde cambió el comportamiento o los comandos (`CHANGELOG.md` en Sin publicar, `docs/roadmap.md` si cambió el estado de una funcionalidad)
+- [ ] Documentación actualizada donde cambió el comportamiento o los comandos (`docs/roadmap.md` si cambió el estado de una funcionalidad)

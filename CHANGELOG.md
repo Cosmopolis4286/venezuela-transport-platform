@@ -6,14 +6,12 @@ tiene versiones publicadas, así que los cambios se agrupan por la fecha en que 
 con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 [docs/roadmap.md](docs/roadmap.md).
 
-Cuando un pull request cambia el comportamiento, agrega una línea en **Sin publicar** en el mismo
-pull request.
-
 ## Sin publicar
 
 ### Agregado
 
 - **El portal de operadores ya no se abre a pasajeros ni conductores**: quien no es miembro de una organización con rol de oficina (ni tiene una invitación) ve en la web solo «Mi cuenta» (con lista de espera, estado de las vías y ayuda) y la opción de registrar su empresa; `/portal` y las páginas de una organización lo devuelven a su cuenta. El rol «Conductor» trabaja desde la app (`roleUsesPortal` en shared-types). La API no cambia: ya comprobaba la pertenencia en cada llamada. Sin migración.
+- **Reserva en la app de pasajeros más cuidada**: resumen del viaje (ruta, fecha, hora, empresa, puestos) sobre los datos de los pasajeros; validación al escribir con los mismos mensajes que la web (nombres solo con letras, cédula de 5 a 9 dígitos, pasaporte de 5 a 15, documento repetido, celular válido) y errores bajo cada campo; «Sugerir puestos juntos» en el mapa; y botones **Copiar** en los datos de pago y la referencia. Las reglas viven ahora en `@vtp/shared-types` (`validatePassengers`, `suggestSeats`, `seatGrid`, `cleanPhone`…), compartidas con la web. Agrega `expo-clipboard`: la app necesita compilación nueva. Sin migración.
 - **Consulta de reserva más fácil y segura** (ADR-176): «Mi reserva» está en el menú de la web (editable en el panel como las demás entradas); el formulario valida el código y el documento (cédula con o sin V/E, o pasaporte) antes de enviar y también en el servidor, muestra dónde encontrar el código, el estado con color y un aviso claro si hay demasiados intentos; la consulta se guarda en una cookie `__Host-` `SameSite=Strict` de 30 minutos que un enlace externo ya no lee, y la página no se cachea ni envía `Referer`.
 
 - **La app de pasajeros también guarda el asiento elegido 5 minutos** (ADR-175): la pantalla del viaje llama a `PUT /trips/seat-picks`, muestra ocupados los asientos que otros están llenando y envía `pickToken` al reservar. Sin cambios en la API.
@@ -357,6 +355,10 @@ pull request.
   crean en un día desde la misma IP. No bloquea a nadie.
 - **Feed GTFS** (ADR-081, `GET /api/v1/public/gtfs.zip`): paradas, rutas y horarios de las líneas
   activas en formato estándar, listo para Google Maps y Moovit.
+
+### Corregido
+
+- **Dos pruebas e2e dejan de fallar al azar**: el total de usuarios nuevos del panel de la plataforma ahora sale de las mismas filas que la serie diaria (antes eran dos consultas y un registro entre ambas descuadraba la suma, 212 contra 213), y la prueba de la bandeja de avisos mira solo el dispositivo y el correo propios (el barrido entrega también los avisos de otras pruebas en la misma base).
 
 ### Seguridad
 

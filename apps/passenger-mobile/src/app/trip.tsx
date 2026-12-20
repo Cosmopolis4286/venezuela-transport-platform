@@ -19,6 +19,8 @@ import {
   localTime,
   longDate,
   MAX_SEATS_PER_BOOKING,
+  seatGrid,
+  suggestSeats,
   SEAT_PICK_MINUTES,
   type SeatPickResult,
   type TripAvailability,
@@ -57,6 +59,8 @@ export default function TripScreen() {
   const { t, shared, locale } = useT();
   const [selected, setSelected] = useState<string[]>([]);
   const [count, setCount] = useState('1');
+  const [party, setParty] = useState('2');
+  const [suggestion, setSuggestion] = useState<'together' | 'apart' | null>(null);
   const query =
     from && to && scheduleId && serviceDate
       ? `/trips/availability?${new URLSearchParams({ scheduleId, serviceDate, from: from.id, to: to.id })}`
@@ -286,6 +290,36 @@ export default function TripScreen() {
             <Banner tone="warning">{t.trip.seatsTaken(lost.join(', '))}</Banner>
           ) : pickNote ? (
             <Banner tone="warning">{pickNote}</Banner>
+          ) : null}
+          {free > 1 ? (
+            <>
+              <Segmented
+                label={t.trip.whoTravels}
+                options={Array.from({ length: Math.min(MAX_SEATS_PER_BOOKING, free) - 1 }, (_, i) =>
+                  String(i + 2),
+                ).map((value) => ({ value, label: value }))}
+                value={party}
+                onChange={setParty}
+              />
+              <Button
+                variant="secondary"
+                title={t.trip.suggestTogether}
+                onPress={() => {
+                  const found = suggestSeats(
+                    seatGrid(data),
+                    seatsUnavailable(data.takenSeats, data.pickedSeats, []),
+                    Math.min(Number(party), free),
+                  );
+                  setSelected(found.seats);
+                  setSuggestion(found.together ? 'together' : 'apart');
+                }}
+              />
+              {suggestion && chosen.length > 1 ? (
+                <Banner tone="info">
+                  {suggestion === 'together' ? t.trip.suggestedTogether : t.trip.suggestedApart}
+                </Banner>
+              ) : null}
+            </>
           ) : null}
           <SeatMap
             trip={{

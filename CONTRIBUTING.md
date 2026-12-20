@@ -9,9 +9,8 @@
 3. Haz cambios enfocados. Sigue las reglas de módulos y contratos de la
    [visión general de la arquitectura](docs/architecture/overview.md).
 4. Antes de subir: `pnpm format && pnpm check` (y `pnpm build` si tocas configuración de
-   compilación). Si cambia el comportamiento, agrega una línea en **Sin publicar** de
-   [CHANGELOG.md](CHANGELOG.md) y actualiza [docs/roadmap.md](docs/roadmap.md) si una funcionalidad
-   pasa de pendiente a lista.
+   compilación). Si una funcionalidad pasa de pendiente a lista, actualiza
+   [docs/roadmap.md](docs/roadmap.md). Los pull requests ya no agregan líneas a `CHANGELOG.md`.
 5. Haz commits con [Conventional Commits](https://www.conventionalcommits.org/es/):
    `feat(api): add terminals module`.
 6. Abre un pull request con la plantilla. La CI debe estar en verde antes de fusionar.

@@ -22,6 +22,9 @@ import { Alert } from '@/components/ui/alert';
 import { ReliabilityBadge } from '@/components/site/reliability-badge';
 import { Badge } from '@/components/ui/badge';
 import { getMessages } from '@/i18n/locale';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { loadIsRegistered } from '@/lib/server/checkout';
+import { followSearch } from './actions';
 import { searchDepartures, searchJourneys, searchNextDeparture } from '@/lib/server/network';
 import { cn } from '@/lib/utils';
 
@@ -102,6 +105,9 @@ async function Results({
     complete && result?.departures && all.length === 0
       ? await searchNextDeparture(from, to, date)
       : null;
+  // Registered accounts can ask to be told when a departure appears (ADR-177).
+  const canFollow =
+    complete && result?.departures && all.length === 0 ? await loadIsRegistered() : false;
   const first = all[0];
   const shown = all
     .filter(
@@ -252,6 +258,20 @@ async function Results({
                           {t.results.seeNextDay}
                         </Link>
                       </span>
+                    ) : null}
+                    {canFollow ? (
+                      <ActionForm
+                        action={followSearch}
+                        hidden={{
+                          lang: localeSegment(locale),
+                          fromStopId: from,
+                          toStopId: to,
+                          date,
+                        }}
+                        className="items-start"
+                      >
+                        <SubmitButton variant="outline">{t.results.follow}</SubmitButton>
+                      </ActionForm>
                     ) : null}
                   </Alert>
                 ) : (
