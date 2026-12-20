@@ -53,6 +53,16 @@ import { Type } from 'class-transformer';
 
 const AMOUNT = /^\d{1,8}(\.\d{1,2})?$/;
 
+export class PassengerLocationDto {
+  @ApiProperty({ example: 8.3725, minimum: -90, maximum: 90 })
+  @IsLatitude()
+  latitude!: number;
+
+  @ApiProperty({ example: -62.642, minimum: -180, maximum: 180 })
+  @IsLongitude()
+  longitude!: number;
+}
+
 export class RequestTaxiDto implements RequestTaxiRequest {
   @ApiPropertyOptional({ enum: TAXI_RIDE_KINDS, default: 'terminal' })
   @IsOptional()
@@ -121,6 +131,12 @@ export class RequestTaxiDto implements RequestTaxiRequest {
   @IsString()
   @Length(0, 20)
   contactPhone?: string;
+
+  @ApiPropertyOptional({ type: PassengerLocationDto, description: 'Where the passenger is' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PassengerLocationDto)
+  location?: PassengerLocationDto;
 }
 
 class FareDto {

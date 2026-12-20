@@ -168,7 +168,7 @@ const violated = (error: unknown): string | undefined => {
 export async function expireTaxiRequests(db: Database, now = new Date()) {
   const expired = await db
     .update(taxiRides)
-    .set({ status: 'expired' })
+    .set({ status: 'expired', passengerLatitude: null, passengerLongitude: null })
     .where(and(eq(taxiRides.status, 'requested'), lte(taxiRides.expiresAt, now)))
     .returning({ tripPackId: taxiRides.tripPackId, passengers: taxiRides.passengers });
   for (const ride of expired) {
@@ -188,7 +188,12 @@ async function closeAbandonedRides(db: Database, now: Date) {
   await db.transaction(async (tx) => {
     const notPickedUp = await tx
       .update(taxiRides)
-      .set({ status: 'cancelled', cancelledAt: now })
+      .set({
+        status: 'cancelled',
+        cancelledAt: now,
+        passengerLatitude: null,
+        passengerLongitude: null,
+      })
       .where(
         and(
           eq(taxiRides.status, 'accepted'),
@@ -206,7 +211,12 @@ async function closeAbandonedRides(db: Database, now: Date) {
   await db.transaction(async (tx) => {
     const forgotten = await tx
       .update(taxiRides)
-      .set({ status: 'completed', completedAt: now })
+      .set({
+        status: 'completed',
+        completedAt: now,
+        passengerLatitude: null,
+        passengerLongitude: null,
+      })
       .where(
         and(
           eq(taxiRides.status, 'in_progress'),
@@ -445,6 +455,8 @@ export class TaxiService {
           notes: input.notes?.trim() || null,
           passengers: input.passengers,
           contactPhone,
+          passengerLatitude: input.location?.latitude ?? null,
+          passengerLongitude: input.location?.longitude ?? null,
           expiresAt: new Date(Date.now() + TAXI_REQUEST_MINUTES * MINUTE_MS),
           ...origin,
         })
@@ -582,6 +594,8 @@ export class TaxiService {
             notes: input.notes?.trim() || null,
             passengers: input.passengers,
             contactPhone,
+            passengerLatitude: input.location?.latitude ?? null,
+            passengerLongitude: input.location?.longitude ?? null,
             expiresAt: new Date(waitFrom + TAXI_REQUEST_MINUTES * MINUTE_MS),
             ...origin,
           })
@@ -782,7 +796,12 @@ export class TaxiService {
     const row = await this.database.db.transaction(async (tx) => {
       const [cancelled] = await tx
         .update(taxiRides)
-        .set({ status: 'cancelled', cancelledAt: now })
+        .set({
+          status: 'cancelled',
+          cancelledAt: now,
+          passengerLatitude: null,
+          passengerLongitude: null,
+        })
         .where(
           and(
             eq(taxiRides.id, ride.id),
@@ -1552,7 +1571,12 @@ export class TaxiService {
         .set(
           step === 'pickup'
             ? { status: 'in_progress', pickedUpAt: now }
-            : { status: 'completed', completedAt: now },
+            : {
+                status: 'completed',
+                completedAt: now,
+                passengerLatitude: null,
+                passengerLongitude: null,
+              },
         )
         .where(
           and(
@@ -2642,6 +2666,13 @@ export class TaxiService {
             lastName: passenger.lastName,
             phone: ride.contactPhone,
           },
+          // Only while the driver needs it: coming to pick up, or on board.
+          passengerLocation:
+            ride.passengerLatitude !== null &&
+            ride.passengerLongitude !== null &&
+            (ride.status === 'accepted' || ride.status === 'in_progress')
+              ? { latitude: ride.passengerLatitude, longitude: ride.passengerLongitude }
+              : null,
           driver: { userId: driver.id, firstName: driver.firstName, lastName: driver.lastName },
           vehicle: vehicle.get(ride.vehicleId)!,
           fare: { amount: ride.fareAmount!, currency: ride.fareCurrency! },
