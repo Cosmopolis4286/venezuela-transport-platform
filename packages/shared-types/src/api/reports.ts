@@ -81,6 +81,40 @@ export interface OccupancyReport {
   }[];
 }
 
+/** A departure or arrival is on time when it is at most this many minutes after the schedule. */
+export const PUNCTUAL_TOLERANCE_MINUTES = 10;
+
+/** How one stop of a route was reached, from the drivers' "Llegué" marks (ADR-157). */
+export interface StopPunctuality {
+  stop: { id: string; name: string };
+  /** Trips whose arrival at this stop was marked. */
+  measured: number;
+  onTime: number;
+  /** Mean minutes after the schedule (negative: earlier), rounded. */
+  avgDelayMinutes: number;
+  worstDelayMinutes: number;
+}
+
+export interface RoutePunctuality {
+  route: { id: string; name: string };
+  /** Trips that left in the range (the driver marked the departure). */
+  departures: number;
+  /** Of those, the ones that left within the tolerance. */
+  onTime: number;
+  avgDelayMinutes: number;
+  worstDelayMinutes: number;
+  /** Stops after the origin, in route order; only those with marks. */
+  stops: StopPunctuality[];
+}
+
+/** `GET /organizations/:id/reports/punctuality` — schedule against what the drivers marked. */
+export interface PunctualityReport {
+  from: string;
+  to: string;
+  toleranceMinutes: number;
+  routes: RoutePunctuality[];
+}
+
 /** `GET /admin/metrics` — the whole platform in a range. */
 export interface PlatformMetrics {
   from: string;

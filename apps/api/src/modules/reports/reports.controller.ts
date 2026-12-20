@@ -4,6 +4,7 @@ import type {
   OccupancyReport,
   OrganizationReliability,
   PlatformMetrics,
+  PunctualityReport,
   SalesReport,
 } from '@vtp/shared-types';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -35,6 +36,16 @@ export class OrganizationReportsController {
   @RequireOrganizationAccess('reports.view')
   reliability(@CurrentOrganization() access: OrganizationAccess): Promise<OrganizationReliability> {
     return this.reports.reliability(access.organization.id);
+  }
+
+  /** Schedule against what the drivers marked, by route and stop (ADR-157). */
+  @Get('punctuality')
+  @RequireOrganizationAccess('reports.view')
+  punctuality(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() query: ReportRangeQueryDto,
+  ): Promise<PunctualityReport> {
+    return this.reports.punctuality(access.organization.id, reportRange(query.from, query.to));
   }
 
   @Get('occupancy')
