@@ -2738,6 +2738,18 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Migración `0104_notification_outbox`. Un aviso puede llegar hasta unos minutos tarde si un proveedor cayó, o repetirse una vez si la API muere justo después de que el proveedor aceptó el envío y antes de borrar la fila. La bandeja guarda el texto del aviso hasta que se entrega; las filas `dead` se borran a los 30 días. Los barridos de recordatorios, vencimientos y pagos siguen con su propio temporizador.
 
+## ADR-159 — Limpieza periódica de apartados vencidos
+
+**Estado:** aceptada.
+
+**Contexto.** Un apartado sin pagar deja de ocupar el puesto al vencer su tiempo (`occupiesSeat` lo ignora), pero su estado seguía `held` y su pago `pending` hasta que su dueño o alguien que reservara el mismo viaje lo tocara. Para la ocupación no importaba, pero los reportes, las listas y el conteo de apartados veían datos viejos.
+
+**Decisión.** `HoldsSweepService` corre cada minuto (no en pruebas, que llaman a `sweep()`): `PaymentsService.sweepExpired` marca `expired` todos los apartados vencidos y libera sus pasajeros (la misma `expireHolds`, ahora sin alcance y devolviendo cuántos), anula los pagos pendientes de lo que ya no espera dinero y vence los paquetes de viajes sin pagar. Es idempotente y no toca los pagos ya reportados: el dinero que llega tarde sigue confirmando si los puestos están libres, o se devuelve (ADR-018). Varias instancias pueden correrlo a la vez sin duplicar nada.
+
+**Alternativas descartadas.** Quitar la limpieza al leer (sigue siendo la que da la respuesta correcta al instante); un trabajo con cola (para un `UPDATE` idempotente no hace falta).
+
+**Consecuencias.** Sin migración. Una consulta por minuto sobre `bookings` con índice por estado. Las solicitudes de taxi vencidas siguen marcándose al leer.
+
 ## ADR-158 — Preferencias de avisos por grupo y canal
 
 **Estado:** aceptada.

@@ -972,6 +972,18 @@ export class PaymentsService {
    * Voids pending payments whose booking was cancelled or expired; money that still arrives for
    * them is refunded by `receive` either way. Lazy, like the release of expired holds.
    */
+  /**
+   * Releases every hold that ran out, cancels the unpaid payments of what is no longer waiting,
+   * and expires unpaid trip packs, for everyone at once (ADR-159). The same cleanup already runs
+   * for one person when they look at or pay something; this one does not wait for anybody.
+   */
+  async sweepExpired(): Promise<{ holds: number }> {
+    const holds = await expireHolds(this.database.db);
+    await this.packs.sweep();
+    await this.voidStale();
+    return { holds };
+  }
+
   private async voidStale(): Promise<void> {
     await this.database.db
       .update(payments)
