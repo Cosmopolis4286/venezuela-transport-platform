@@ -950,7 +950,7 @@ const en: Messages = {
       ],
       [
         'I run a transport company, how do I sign up?',
-        'Go to “I am a carrier” to reach the provider portal, where you manage routes, schedules, fleet and sales.',
+        'Use “Sign in” to reach the provider portal, where you manage routes, schedules, fleet and sales.',
       ],
     ],
   },
@@ -1671,7 +1671,7 @@ const ptBR: Messages = {
       ],
       [
         'Tenho uma empresa de transporte, como me cadastro?',
-        'Acesse “Sou transportador” para chegar ao portal de fornecedores, onde você gerencia rotas, horários, frota e vendas.',
+        'Use “Entrar” para chegar ao portal de fornecedores, onde você gerencia rotas, horários, frota e vendas.',
       ],
     ],
   },
