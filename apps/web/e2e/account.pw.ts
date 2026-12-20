@@ -62,10 +62,13 @@ test('my account: change the name and the password, then sign in with the new on
   await expect(page.getByText('Sin verificar')).toBeVisible();
   await page.getByLabel('Nombre', { exact: true }).fill('Rosana');
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByText('Guardamos tu nombre.')).toBeVisible();
+  await expect(page.getByText('Guardamos tu nombre.').first()).toBeVisible();
 
   // Security: a wrong current password is refused; the right one changes it.
-  await page.getByRole('link', { name: 'Seguridad' }).click();
+  await page
+    .getByRole('navigation', { name: 'Secciones de mi cuenta' })
+    .getByRole('link', { name: 'Seguridad' })
+    .click();
   await expect(page).toHaveURL(/\/portal\/account\/security/);
   await expect(page.getByText('Este dispositivo')).toBeVisible();
   await page.getByLabel('Contraseña actual', { exact: true }).fill('no es la contraseña');
