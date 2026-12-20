@@ -4,7 +4,7 @@ import {
   Building2,
   Car,
   ChevronRight,
-  LogIn,
+  User,
   MapPin,
   Menu,
   Route,
@@ -41,7 +41,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 export interface PublicHeaderLabels {
-  portal: string;
+  account: string;
   operator: string;
   menu: string;
   closeMenu: string;
@@ -104,10 +104,10 @@ export function PublicHeader({
         </nav>
         <div className="hidden items-center gap-3 lg:flex">
           {languageSwitcher}
-          <Button variant="ghost" size="sm" asChild className="hidden 2xl:inline-flex">
-            <Link href="/portal" hrefLang="es">
-              <LogIn className="h-4 w-4" />
-              {labels.portal}
+          <Button variant="ghost" size="sm" asChild>
+            <Link href="/portal/bookings" hrefLang="es" aria-label={labels.account}>
+              <User className="h-4 w-4" />
+              <span className="hidden 2xl:inline">{labels.account}</span>
             </Link>
           </Button>
           <Button variant="accent" size="sm" asChild>
@@ -142,9 +142,9 @@ export function PublicHeader({
             <div className="mt-2 flex flex-col gap-3 border-t pt-4">
               {languageSwitcher}
               <Button variant="outline" asChild>
-                <Link href="/portal" hrefLang="es">
-                  <LogIn className="h-4 w-4" />
-                  {labels.portal}
+                <Link href="/portal/bookings" hrefLang="es">
+                  <User className="h-4 w-4" />
+                  {labels.account}
                 </Link>
               </Button>
               <Button variant="accent" asChild>

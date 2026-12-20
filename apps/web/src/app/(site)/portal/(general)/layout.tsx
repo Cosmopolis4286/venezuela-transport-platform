@@ -30,6 +30,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
       items={
         operator
           ? [
+              { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' },
               {
                 href: '/portal',
                 label: 'Mis organizaciones',
@@ -42,6 +43,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
               { href: '/portal/help', label: 'Ayuda y soporte', icon: 'help' },
             ]
           : [
+              { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' },
               { href: '/portal/account', label: 'Mi cuenta', icon: 'account', exact: true },
               { href: '/portal/waitlist', label: 'Mi lista de espera', icon: 'trips' },
               { href: '/portal/road-reports', label: 'Estado de las vías', icon: 'problems' },

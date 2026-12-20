@@ -50,6 +50,16 @@ export async function reportPayment(_state: FormState, form: FormData): Promise<
   );
 }
 
+/**
+ * Cancels the booking: held seats are released; a paid one is refunded by the operator's policy
+ * (the API decides the amount and whether it is still allowed).
+ */
+export async function cancelBooking(_state: FormState, form: FormData): Promise<FormState> {
+  return run(form, ({ bookingId }) =>
+    apiRequest(`/me/bookings/${bookingId}/cancel`, { method: 'POST' }),
+  );
+}
+
 /** Only while the simulated provider is active (tests). */
 export async function simulatePayment(_state: FormState, form: FormData): Promise<FormState> {
   return run(form, ({ paymentId }) =>

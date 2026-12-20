@@ -7,7 +7,7 @@ const es = {
     description: 'Busca y reserva viajes en autobús en Venezuela.',
     search: 'Buscar viajes',
   },
-  header: { portal: 'Portal de operadores', language: 'Idioma' },
+  header: { portal: 'Portal de operadores', account: 'Mi cuenta', language: 'Idioma' },
   nav: {
     search: 'Buscar viajes',
     app: 'La app',
@@ -572,6 +572,24 @@ const es = {
     expiredTitle: 'La reserva venció',
     expiredHint: 'No recibimos el pago a tiempo y soltamos los asientos.',
     cancelledTitle: 'Reserva cancelada',
+    cancelButton: 'Cancelar reserva',
+    cancelPaid: 'Cancelar viaje',
+    cancelTitle: '¿Cancelar esta reserva?',
+    cancelQuote: 'Si cancelas ahora te devolvemos {amount} ({percent} % de lo que pagaste).',
+    cancelNoRefund:
+      'Si cancelas ahora no hay reembolso, pero tus puestos quedan libres para otros pasajeros.',
+    cancelFree: 'Aún no pagaste: cancelar no tiene costo y tus puestos quedan libres.',
+    cancelCash:
+      'Esta reserva se paga en efectivo al abordar: cancelar no tiene costo y tus puestos quedan libres.',
+    cancelPackBack: 'Si cancelas ahora, los viajes vuelven a tu paquete {code}.',
+    cancelPackLost:
+      'Si cancelas ahora, el viaje no vuelve a tu paquete (faltan menos de 30 minutos o el paquete venció), pero tus puestos quedan libres.',
+    cancelConfirm: 'Sí, cancelar',
+    cancelKeep: 'No, mantener mi reserva',
+    notCancellable: 'Este viaje ya no se puede cancelar: el autobús salió o ya abordaste.',
+    cancelledPaid:
+      'Cancelaste esta reserva. Si te corresponde un reembolso, la plataforma te lo devuelve según la política de cancelación.',
+    cancelFailed: 'No pudimos cancelar la reserva. Inténtalo de nuevo.',
     searchAgain: 'Buscar viajes',
     sessionExpired: 'Tu sesión venció. Inténtalo de nuevo.',
     stepSeats: 'Asientos',
@@ -719,7 +737,7 @@ const en: Messages = {
     description: 'Find and book bus trips in Venezuela.',
     search: 'Search trips',
   },
-  header: { portal: 'Operator portal', language: 'Language' },
+  header: { portal: 'Operator portal', account: 'My account', language: 'Language' },
   nav: {
     search: 'Find trips',
     app: 'The app',
@@ -1284,6 +1302,24 @@ const en: Messages = {
     expiredTitle: 'The booking expired',
     expiredHint: 'We did not receive the payment in time and released the seats.',
     cancelledTitle: 'Booking cancelled',
+    cancelButton: 'Cancel booking',
+    cancelPaid: 'Cancel trip',
+    cancelTitle: 'Cancel this booking?',
+    cancelQuote: 'If you cancel now we refund {amount} ({percent}% of what you paid).',
+    cancelNoRefund:
+      'If you cancel now there is no refund, but your seats are freed for other passengers.',
+    cancelFree: 'You have not paid yet: cancelling is free and your seats are released.',
+    cancelCash:
+      'This booking is paid in cash when boarding: cancelling is free and your seats are released.',
+    cancelPackBack: 'If you cancel now, the trips go back to your pack {code}.',
+    cancelPackLost:
+      'If you cancel now, the trip does not go back to your pack (less than 30 minutes left or the pack expired), but your seats are released.',
+    cancelConfirm: 'Yes, cancel',
+    cancelKeep: 'No, keep my booking',
+    notCancellable: 'This trip can no longer be cancelled: the bus left or you boarded.',
+    cancelledPaid:
+      'You cancelled this booking. If a refund applies, the platform sends it back according to the cancellation policy.',
+    cancelFailed: 'We could not cancel the booking. Please try again.',
     searchAgain: 'Search trips',
     sessionExpired: 'Your session expired. Please try again.',
     stepSeats: 'Seats',
@@ -1428,7 +1464,7 @@ const ptBR: Messages = {
     description: 'Encontre e reserve viagens de ônibus na Venezuela.',
     search: 'Buscar viagens',
   },
-  header: { portal: 'Portal de operadores', language: 'Idioma' },
+  header: { portal: 'Portal de operadores', account: 'Minha conta', language: 'Idioma' },
   nav: {
     search: 'Buscar viagens',
     app: 'O app',
@@ -1989,6 +2025,24 @@ const ptBR: Messages = {
     expiredTitle: 'A reserva venceu',
     expiredHint: 'Não recebemos o pagamento a tempo e liberamos os assentos.',
     cancelledTitle: 'Reserva cancelada',
+    cancelButton: 'Cancelar reserva',
+    cancelPaid: 'Cancelar viagem',
+    cancelTitle: 'Cancelar esta reserva?',
+    cancelQuote: 'Se cancelar agora, devolvemos {amount} ({percent}% do que você pagou).',
+    cancelNoRefund:
+      'Se cancelar agora não há reembolso, mas seus lugares ficam livres para outros passageiros.',
+    cancelFree: 'Você ainda não pagou: cancelar não tem custo e seus lugares são liberados.',
+    cancelCash:
+      'Esta reserva é paga em dinheiro ao embarcar: cancelar não tem custo e seus lugares são liberados.',
+    cancelPackBack: 'Se cancelar agora, as viagens voltam ao seu pacote {code}.',
+    cancelPackLost:
+      'Se cancelar agora, a viagem não volta ao seu pacote (faltam menos de 30 minutos ou o pacote venceu), mas seus lugares são liberados.',
+    cancelConfirm: 'Sim, cancelar',
+    cancelKeep: 'Não, manter minha reserva',
+    notCancellable: 'Esta viagem não pode mais ser cancelada: o ônibus partiu ou você embarcou.',
+    cancelledPaid:
+      'Você cancelou esta reserva. Se couber reembolso, a plataforma devolve conforme a política de cancelamento.',
+    cancelFailed: 'Não conseguimos cancelar a reserva. Tente novamente.',
     searchAgain: 'Buscar viagens',
     sessionExpired: 'Sua sessão venceu. Tente novamente.',
     stepSeats: 'Assentos',

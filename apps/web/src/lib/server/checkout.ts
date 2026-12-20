@@ -6,6 +6,7 @@ import {
   type AuthResponse,
   type BcvRate,
   type Booking,
+  type CancellationQuote,
   type Locale,
   type PaymentOption,
   type TripAvailability,
@@ -143,6 +144,17 @@ export async function loadBooking(id: string): Promise<Booking | null> {
   if (!isUuid(id)) return null;
   try {
     return await apiRequest<Booking>(`/me/bookings/${id}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status < 500) return null;
+    throw error;
+  }
+}
+
+/** What cancelling a booking would refund right now; null when it cannot be asked. */
+export async function loadCancellationQuote(id: string): Promise<CancellationQuote | null> {
+  if (!isUuid(id)) return null;
+  try {
+    return await apiRequest<CancellationQuote>(`/me/bookings/${id}/cancellation`);
   } catch (error) {
     if (error instanceof ApiError && error.status < 500) return null;
     throw error;

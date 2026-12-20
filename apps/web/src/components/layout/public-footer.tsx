@@ -46,7 +46,7 @@ export function PublicFooter({
   const account = [
     ['/login', t.footer.signIn],
     ['/register', t.footer.signUp],
-    ['/portal/account', t.footer.myAccount],
+    ['/portal/bookings', t.footer.myAccount],
   ] as const;
   const operators = [
     ['/portal', t.footer.portal],
