@@ -2,13 +2,14 @@ import {
   isValidDayRange,
   MAX_REPORT_DAYS,
   type OccupancyReport,
+  type PunctualityReport,
   type SalesReport,
 } from '@vtp/shared-types';
 import { toCsv } from '@/lib/csv';
 import { ApiError, apiRequest } from '@/lib/server/api';
 
 /**
- * CSV of a report (`?kind=sales|occupancy&from=&to=`). The API checks the caller's permission;
+ * CSV of a report (`?kind=sales|occupancy|punctuality&from=&to=`). The API checks the caller's permission;
  * this handler only turns its JSON into a spreadsheet.
  */
 export async function GET(
@@ -20,7 +21,10 @@ export async function GET(
   const kind = url.searchParams.get('kind');
   const from = url.searchParams.get('from') ?? '';
   const to = url.searchParams.get('to') ?? '';
-  if ((kind !== 'sales' && kind !== 'occupancy') || !isValidDayRange(from, to, MAX_REPORT_DAYS)) {
+  if (
+    (kind !== 'sales' && kind !== 'occupancy' && kind !== 'punctuality') ||
+    !isValidDayRange(from, to, MAX_REPORT_DAYS)
+  ) {
     return new Response('Solicitud inválida', { status: 400 });
   }
   const path = `/organizations/${encodeURIComponent(organizationId)}/reports/${kind}?from=${from}&to=${to}`;
@@ -67,6 +71,44 @@ export async function GET(
           0,
         ]),
       ]);
+    } else if (kind === 'punctuality') {
+      const report = await apiRequest<PunctualityReport>(path);
+      const complaints = new Map(report.complaints.map((c) => [c.route.id, c.total]));
+      csv = toCsv([
+        [
+          'Ruta',
+          'Parada',
+          'Salidas o marcas',
+          'Puntuales',
+          'Retraso promedio (min)',
+          'Peor retraso (min)',
+          'Reportes de pasajeros',
+        ],
+        ...report.routes.flatMap((r) => [
+          [
+            r.route.name,
+            'Salida',
+            r.departures,
+            r.onTime,
+            r.avgDelayMinutes,
+            r.worstDelayMinutes,
+            complaints.get(r.route.id) ?? 0,
+          ],
+          ...r.stops.map((stop) => [
+            r.route.name,
+            stop.stop.name,
+            stop.measured,
+            stop.onTime,
+            stop.avgDelayMinutes,
+            stop.worstDelayMinutes,
+            null,
+          ]),
+        ]),
+        // Routes with passenger reports but no marked departure still show up.
+        ...report.complaints
+          .filter((c) => !report.routes.some((r) => r.route.id === c.route.id))
+          .map((c) => [c.route.name, 'Salida', 0, 0, null, null, c.total]),
+      ]);
     } else {
       const report = await apiRequest<OccupancyReport>(path);
       csv = toCsv([
@@ -91,7 +133,7 @@ export async function GET(
   return new Response(csv, {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="vtp-${kind === 'sales' ? 'ventas' : 'ocupacion'}-${from}-a-${to}.csv"`,
+      'content-disposition': `attachment; filename="vtp-${kind === 'sales' ? 'ventas' : kind === 'punctuality' ? 'puntualidad' : 'ocupacion'}-${from}-a-${to}.csv"`,
       'cache-control': 'no-store',
     },
   });

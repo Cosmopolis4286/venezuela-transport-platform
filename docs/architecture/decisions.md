@@ -2769,3 +2769,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** `GET /organizations/:id/reports/punctuality?from&to` (`reports.view`) compara el horario con lo que marcan los conductores, sin migración: la salida (`trips.departed_at` contra `departs_at`) y la llegada a cada parada siguiente (`trip_stop_arrivals.arrived_at` contra `departs_at + minutes_from_origin`; en la última parada también cuenta `trips.arrived_at`). Por ruta: salidas, puntuales (hasta `PUNCTUAL_TOLERANCE_MINUTES` = 10 de retraso; salir antes también es puntual), retraso promedio y peor; y lo mismo por parada, solo con las paradas marcadas. Solo cuenta lo marcado: una parada o un viaje sin marcas no se juzga como retraso. El cálculo es una función pura (`punctuality.ts`) con pruebas. El portal lo muestra en Reportes, con las paradas de cada ruta en un desplegable.
 
 **Consecuencias.** Depende de que los conductores marquen «Salí» y «Llegué» (ADR-033/052). Pendiente de la prioridad: desvíos del recorrido y reportes de los pasajeros (GPS opcional), y exportar a CSV.
+
+## ADR-160 — Control de cumplimiento: reportes de los pasajeros y CSV (Prioridad 4, segunda parte)
+
+**Contexto.** La puntualidad (ADR-157) solo muestra lo que marcan los conductores. Los pasajeros ya pueden reportar un problema en su reserva (ADR-059: «la salida no ocurrió», «no completaron la ruta», «manejo peligroso»…), pero la empresa solo los veía uno por uno, sin saber en qué ruta se repiten.
+
+**Decisión.** El mismo reporte `GET /organizations/:id/reports/punctuality` trae `complaints`: por ruta, cuántos reportes de pasajeros hubo en las salidas del rango (por la fecha de servicio del viaje) y de qué tipo, de más a menos reportada. Sin migración: se cuenta `problem_reports` por ruta del viaje y tipo. El portal los muestra bajo la puntualidad y se puede descargar todo en CSV (`kind=punctuality`: una fila «Salida» por ruta, una por parada con marcas y los reportes de la ruta). Una ruta con reportes pero sin salidas marcadas también aparece.
+
+**Consecuencias.** Los reportes cuentan los problemas que el pasajero declara, no los verifica nadie: sirven para ver patrones, no como prueba. Siguen pendientes de la prioridad los desvíos del recorrido (necesitan GPS, opcional).

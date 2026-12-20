@@ -2,6 +2,8 @@ import {
   formatPaymentAmount,
   type OccupancyReport,
   type OrganizationReliability,
+  PROBLEM_KIND_LABELS,
+  PROBLEM_KINDS,
   type PunctualityReport,
   type Reliability,
   RELIABILITY_LEVEL_LABELS,
@@ -293,14 +295,19 @@ async function Reports({
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
-          <div className="flex flex-col gap-1">
-            <CardTitle>Puntualidad</CardTitle>
-            <CardDescription>
-              Hora de salida y de llegada a cada parada contra el horario, según lo que marcan los
-              conductores («Salí», «Llegué»). Es puntual con hasta {punctuality.toleranceMinutes}{' '}
-              minutos de retraso. Solo cuenta lo que se marcó: una parada sin marcas no cuenta como
-              retraso.
-            </CardDescription>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Puntualidad</CardTitle>
+              <CardDescription>
+                Hora de salida y de llegada a cada parada contra el horario, según lo que marcan los
+                conductores («Salí», «Llegué»). Es puntual con hasta {punctuality.toleranceMinutes}{' '}
+                minutos de retraso. Solo cuenta lo que se marcó: una parada sin marcas no cuenta
+                como retraso.
+              </CardDescription>
+            </div>
+            <Button asChild size="sm" variant="outline">
+              <a href={exportHref('punctuality')}>Descargar CSV</a>
+            </Button>
           </div>
           {punctuality.routes.length === 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -341,6 +348,27 @@ async function Reports({
                 ))}
             </>
           )}
+          <div className="flex flex-col gap-2 border-t pt-4">
+            <p className="text-sm font-medium">Reportes de los pasajeros</p>
+            {punctuality.complaints.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Ningún pasajero reportó problemas en las salidas de estas fechas.
+              </p>
+            ) : (
+              <Table
+                head={[
+                  'Ruta',
+                  'Reportes',
+                  ...PROBLEM_KINDS.map((kind) => PROBLEM_KIND_LABELS[kind]),
+                ]}
+                rows={punctuality.complaints.map((c) => [
+                  c.route.name,
+                  c.total,
+                  ...PROBLEM_KINDS.map((kind) => c.byKind[kind]),
+                ])}
+              />
+            )}
+          </div>
         </CardContent>
       </Card>
 

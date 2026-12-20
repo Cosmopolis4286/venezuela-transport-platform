@@ -187,6 +187,9 @@ En **Reportes** (empresas de autobuses) eliges un rango de días y ves:
 - **Puntualidad**: por ruta, cuántas salidas fueron puntuales (hasta 10 minutos de retraso), el
   retraso promedio y el peor; al abrir «Paradas de la ruta» ves lo mismo en cada parada. Sale de lo
   que marcan tus conductores («Salí» y «Llegué»): una parada sin marcas no cuenta como retraso.
+  Debajo, **Reportes de los pasajeros**: por ruta, cuántos reportaron un problema (la salida no
+  ocurrió, manejo peligroso…). Son lo que declara el pasajero, sin verificar: sirven para ver
+  patrones.
 
 **Descargar CSV** baja cada reporte para abrirlo en Excel, Google Sheets o LibreOffice.
 
