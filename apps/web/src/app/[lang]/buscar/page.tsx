@@ -1,4 +1,5 @@
 import {
+  nextFrequencyUnit,
   daysBetween,
   formatDuration,
   formatMoney,
@@ -332,6 +333,11 @@ async function DepartureCard({ departure }: { departure: Departure }) {
   const extraDays = daysBetween(departure.departsAt, departure.arrivesAt);
   const operator = departure.operator.tradeName ?? departure.operator.legalName;
   const frequency = departure.headwayMinutes !== null;
+  // On a frequency service the card shows the unit that leaves next, not the day's first one.
+  const nextUnit =
+    frequency && departure.lastDepartsAt
+      ? nextFrequencyUnit(departure.departsAt, departure.lastDepartsAt, departure.headwayMinutes!)
+      : null;
   return (
     <li className="grid overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md sm:grid-cols-[1fr_14rem]">
       <div className="flex flex-col gap-4 p-5">
@@ -361,10 +367,10 @@ async function DepartureCard({ departure }: { departure: Departure }) {
         </div>
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1">
           <time
-            dateTime={departure.departsAt}
+            dateTime={nextUnit ?? departure.departsAt}
             className="text-2xl font-bold tabular-nums text-navy dark:text-foreground"
           >
-            {localTime(departure.departsAt)}
+            {localTime(nextUnit ?? departure.departsAt)}
           </time>
           <div className="flex items-center gap-2" aria-hidden>
             <span className="h-2 w-2 rounded-full bg-primary" />
@@ -409,6 +415,7 @@ async function DepartureCard({ departure }: { departure: Departure }) {
           <span className="flex items-center gap-1.5">
             <CalendarDays className="h-4 w-4" />
             {longDate(departure.departsAt.slice(0, 10), locale)}
+            {nextUnit ? ` · ${t.results.nextUnit(localTime(nextUnit))}` : ''}
           </span>
           <span className="flex items-center gap-1.5">
             <Users className="h-4 w-4" />

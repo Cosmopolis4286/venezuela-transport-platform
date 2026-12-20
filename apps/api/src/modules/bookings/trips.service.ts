@@ -11,6 +11,7 @@ import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
 import { seatLayouts } from '../fleet/fleet.schema.js';
 import {
+  hasLeft,
   occurrenceOnServiceDate,
   scheduleCapacity,
   type Occurrence,
@@ -313,8 +314,7 @@ export class TripsService {
  * last unit of the day leaves it) and there is a price.
  */
 export function isBookable(context: DepartureContext, now = Date.now()): boolean {
-  const leaves = context.occurrence.lastDepartsAt ?? context.occurrence.departsAt;
-  return context.fare !== null && Date.parse(leaves) > now;
+  return context.fare !== null && !hasLeft(context.occurrence, now);
 }
 
 /** Seat numbers that exist on a trip: the map's, or `1`…`capacity`. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   dayOfWeek,
+  hasLeft,
   isCalendarDate,
   occurrenceOnServiceDate,
   occurrencesOn,
@@ -105,5 +106,21 @@ describe('calendar helpers', () => {
   it('uses Venezuelan time for today', () => {
     expect(todayInVenezuela(new Date('2026-10-20T03:59:00Z'))).toBe('2026-10-19');
     expect(todayInVenezuela(new Date('2026-10-20T04:00:00Z'))).toBe('2026-10-20');
+  });
+});
+
+describe('hasLeft', () => {
+  const at = (time: string) => `2026-12-19T${time}:00-04:00`;
+  const noon = Date.parse(at('12:00'));
+  it('is true once a single departure time has passed, false before', () => {
+    expect(hasLeft({ departsAt: at('05:00'), lastDepartsAt: null }, noon)).toBe(true);
+    expect(hasLeft({ departsAt: at('12:00'), lastDepartsAt: null }, noon)).toBe(true);
+    expect(hasLeft({ departsAt: at('12:01'), lastDepartsAt: null }, noon)).toBe(false);
+  });
+  it('waits for the last unit on a frequency service', () => {
+    expect(hasLeft({ departsAt: at('05:00'), lastDepartsAt: at('20:00') }, noon)).toBe(false);
+    expect(
+      hasLeft({ departsAt: at('05:00'), lastDepartsAt: at('20:00') }, Date.parse(at('21:30'))),
+    ).toBe(true);
   });
 });

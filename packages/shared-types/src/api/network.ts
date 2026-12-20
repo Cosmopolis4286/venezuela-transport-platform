@@ -221,6 +221,32 @@ export function frequencyRuns(
 }
 
 /**
+ * The next unit of a frequency service at the boarding stop: the first one on or after `now`, on
+ * the grid `departsAt + k × headwayMinutes` up to `lastDepartsAt`. Null when the last one left.
+ * Returned as an ISO timestamp with the same offset as `departsAt`.
+ */
+export function nextFrequencyUnit(
+  departsAt: string,
+  lastDepartsAt: string,
+  headwayMinutes: number,
+  now: number = Date.now(),
+): string | null {
+  const first = Date.parse(departsAt);
+  const last = Date.parse(lastDepartsAt);
+  const step = headwayMinutes * 60_000;
+  if (!Number.isFinite(first) || !Number.isFinite(last) || step <= 0 || now > last) return null;
+  const k = now <= first ? 0 : Math.ceil((now - first) / step);
+  const next = first + k * step;
+  if (next > last) return null;
+  const offset = departsAt.slice(-6);
+  // `localTimestamp`-style: shift to the offset's wall clock and print it.
+  const sign = offset.startsWith('-') ? -1 : 1;
+  const [oh = 0, om = 0] = offset.slice(1).split(':').map(Number);
+  const shifted = new Date(next + sign * (oh * 60 + om) * 60_000);
+  return `${shifted.toISOString().slice(0, 19)}${offset}`;
+}
+
+/**
  * `interurban`: between cities (bus terminals). `suburban`: urban and suburban service (buses,
  * por puesto). Decides who is paid by default (ADR-030).
  */
