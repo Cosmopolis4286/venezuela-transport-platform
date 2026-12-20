@@ -8,14 +8,19 @@ import {
 import {
   DEFAULT_LOCALE,
   LOCALES,
+  NOTIFICATION_CATEGORIES,
+  NOTIFICATION_CATEGORY_APPS,
+  NOTIFICATION_KIND_CATEGORY,
   notificationMessages,
   telegramMessages,
   type Locale,
   type NotificationKind,
+  type NotificationPreference,
   type NotificationMessages,
   type NotificationText,
   type PushApp,
   type RegisterPushDeviceRequest,
+  type SetNotificationPreferenceRequest,
 } from '@vtp/shared-types';
 import { and, desc, eq, inArray, lt, lte } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -23,7 +28,12 @@ import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { routes } from '../network/network.schema.js';
-import { notificationOutbox, notifications, pushDevices } from './notifications.schema.js';
+import {
+  notificationMutes,
+  notificationOutbox,
+  notifications,
+  pushDevices,
+} from './notifications.schema.js';
 import { PUSH_SENDER, type PushSender } from './push-sender.js';
 import { TelegramLinksService } from '../telegram/telegram-links.service.js';
 import {
@@ -105,6 +115,55 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
     await this.database.db
       .delete(pushDevices)
       .where(and(eq(pushDevices.userId, userId), eq(pushDevices.token, token)));
+  }
+
+  // --- Preferences (ADR-157) -------------------------------------------------------------------
+
+  /** Every group of notices of this app with the channels the person keeps on. */
+  async preferences(userId: string, app: PushApp): Promise<NotificationPreference[]> {
+    const muted = await this.database.db
+      .select()
+      .from(notificationMutes)
+      .where(eq(notificationMutes.userId, userId));
+    return NOTIFICATION_CATEGORIES.filter((c) => NOTIFICATION_CATEGORY_APPS[c] === app).map(
+      (category) => ({
+        category,
+        push: !muted.some((m) => m.category === category && m.channel === 'push'),
+        email: !muted.some((m) => m.category === category && m.channel === 'email'),
+      }),
+    );
+  }
+
+  async setPreference(userId: string, input: SetNotificationPreferenceRequest): Promise<void> {
+    const key = { userId, category: input.category, channel: input.channel };
+    if (input.enabled) {
+      await this.database.db
+        .delete(notificationMutes)
+        .where(
+          and(
+            eq(notificationMutes.userId, userId),
+            eq(notificationMutes.category, input.category),
+            eq(notificationMutes.channel, input.channel),
+          ),
+        );
+    } else {
+      await this.database.db.insert(notificationMutes).values(key).onConflictDoNothing();
+    }
+  }
+
+  /** The people who turned this notice's group off, per channel; none for the ones that cannot. */
+  private async mutedFor(notice: Notice, userIds: string[]) {
+    const muted = { push: new Set<string>(), email: new Set<string>() };
+    const category = NOTIFICATION_KIND_CATEGORY[notice.kind];
+    if (!category || !userIds.length) return muted;
+    const rows = await this.database.db
+      .select()
+      .from(notificationMutes)
+      .where(
+        and(inArray(notificationMutes.userId, userIds), eq(notificationMutes.category, category)),
+      );
+    for (const row of rows) muted[row.channel].add(row.userId);
+    return muted;
   }
 
   /** What notices about a booking need: who, its code, route and boarding time. */
@@ -281,15 +340,17 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
     }
     const userIds = [...new Set(notice.userIds)];
     if (!userIds.length) return left;
+    const muted = await this.mutedFor(notice, userIds);
+    const pushIds = userIds.filter((id) => !muted.push.has(id));
     const devices =
-      todo.push && this.push.enabled
+      todo.push && this.push.enabled && pushIds.length
         ? await this.database.db
             .select()
             .from(pushDevices)
-            .where(and(inArray(pushDevices.userId, userIds), eq(pushDevices.app, notice.app)))
+            .where(and(inArray(pushDevices.userId, pushIds), eq(pushDevices.app, notice.app)))
             .orderBy(desc(pushDevices.lastSeenAt))
         : [];
-    const emailIds = todo.email.filter((id) => userIds.includes(id));
+    const emailIds = todo.email.filter((id) => userIds.includes(id) && !muted.email.has(id));
     const people =
       emailIds.length && this.mailer.enabled
         ? await this.database.db
@@ -341,7 +402,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
 
     // Telegram is tried once (a retry would repeat it in the chats that already got it).
     if (todo.push && this.telegramLinks.enabled) {
-      await this.deliverTelegram(notice, userIds, reference, log);
+      await this.deliverTelegram(notice, pushIds, reference, log);
     }
 
     for (const person of people) {

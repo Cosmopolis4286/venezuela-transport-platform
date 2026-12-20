@@ -273,6 +273,8 @@ corto:
 
 ## Avisos y pedidos por Telegram
 
+En **Cuenta → Avisos** eliges qué grupos de avisos quieres (reservas y pagos, recordatorios, taxis y motos, premios) y por dónde: el teléfono o el correo. Los avisos de seguridad y del estado de tu cuenta llegan siempre.
+
 En **Cuenta → Conectar Telegram** (aparece cuando Administración lo activa) unes tu Telegram a tu cuenta: los avisos también te llegan allí y, con **Pedir taxi o moto**, pides el viaje desde el chat con el precio antes de confirmar. Ver [Telegram](telegram.md).
 
 ## Ayuda
