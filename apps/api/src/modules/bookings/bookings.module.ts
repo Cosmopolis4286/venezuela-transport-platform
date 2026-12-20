@@ -13,6 +13,7 @@ import {
   OrganizationProblemReportsController,
   OrganizationTripsController,
 } from './bookings.controller.js';
+import { BookingSharingService } from './booking-sharing.service.js';
 import { BookingsService } from './bookings.service.js';
 import { TicketsService } from './tickets.service.js';
 import { ProblemReportsService } from './problem-reports.service.js';
@@ -41,6 +42,7 @@ import { TripsService } from './trips.service.js';
     OfflineIncidentsService,
     TripsService,
     BookingsService,
+    BookingSharingService,
     TicketsService,
     ProblemReportsService,
   ],

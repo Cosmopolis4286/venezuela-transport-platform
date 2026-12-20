@@ -1,7 +1,6 @@
 import {
   formatMoney,
   formatPaymentAmount,
-  localTime,
   longDate,
   networkClock,
   toNetworkIso,
@@ -9,34 +8,21 @@ import {
   type Locale,
   type VesRate,
 } from '@vtp/shared-types';
-import { CalendarPlus, MessageCircle } from 'lucide-react';
+import { CalendarPlus } from 'lucide-react';
 import { Money } from '@/components/checkout/money';
 import { PrintButton } from '@/components/checkout/copy-button';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { fill } from '@/lib/checkout';
 import type { Messages } from '@/i18n/messages';
-import { calendarHref, hoursText, ticketCalendar, whatsappHref } from '@/lib/ticket';
+import { calendarHref, hoursText, ticketCalendar } from '@/lib/ticket';
 
 type Shared = { paymentMethod: Record<string, string> };
 
 /** Everything about a confirmed booking that is not a boarding pass. */
-export function TicketInfo({
-  booking,
-  locale,
-  t,
-}: {
-  booking: Booking;
-  locale: Locale;
-  t: Messages['checkout'];
-}) {
+export function TicketInfo({ booking, t }: { booking: Booking; t: Messages['checkout'] }) {
   const { trip } = booking;
   const operator = booking.operator.tradeName ?? booking.operator.legalName;
-  const route = `${booking.from.name} → ${booking.to.name}`;
-  const when = {
-    date: longDate(trip.departsAt, locale),
-    time: localTime(trip.departsAt),
-  };
   const ics = ticketCalendar({
     code: booking.code,
     from: booking.from.name,
@@ -48,7 +34,6 @@ export function TicketInfo({
       .map((p) => `${p.firstName} ${p.lastName} (${p.seatNumber})`)
       .join(', ')}`,
   });
-  const share = fill(t.shareText, { route, ...when, code: booking.code });
 
   return (
     <div className="flex flex-col gap-4">
@@ -70,12 +55,6 @@ export function TicketInfo({
           <a href={calendarHref(ics)} download={`vtp-${booking.code}.ics`}>
             <CalendarPlus className="h-4 w-4" aria-hidden />
             {t.addCalendar}
-          </a>
-        </Button>
-        <Button asChild variant="outline">
-          <a href={whatsappHref(share)} target="_blank" rel="noopener noreferrer">
-            <MessageCircle className="h-4 w-4" aria-hidden />
-            {t.shareWhatsapp}
           </a>
         </Button>
       </div>

@@ -37,7 +37,8 @@ import {
   loadPaymentOptions,
   secondsUntil,
 } from '@/lib/server/checkout';
-import { reportPayment, simulatePayment, startPayment } from './actions';
+import { ShareTickets } from '@/components/checkout/share-tickets';
+import { emailTickets, reportPayment, simulatePayment, startPayment } from './actions';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -150,6 +151,40 @@ async function BookingView({
       {booking.status === 'confirmed' ? (
         <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
       ) : null}
+      {booking.status === 'confirmed' ? (
+        <div className="flex flex-col gap-6 border-t pt-6">
+          <ShareTickets
+            segment={lang}
+            code={booking.code}
+            route={`${booking.from.name} → ${booking.to.name}`}
+            when={`${longDate(booking.trip.departsAt, locale)}, ${localTime(booking.trip.departsAt)}`}
+            label={c.shareWhatsapp}
+            message={c.shareMessage}
+            title={c.shareTitle}
+            hint={c.shareHint}
+          />
+          <div className="flex flex-col gap-2 print:hidden">
+            <h3 className="font-medium">{c.emailTitle}</h3>
+            <ActionForm
+              action={emailTickets}
+              hidden={{ bookingId: booking.id, lang }}
+              className="flex flex-wrap items-end gap-3"
+            >
+              <Field label={c.emailLabel} htmlFor="ticketEmail">
+                <Input
+                  id="ticketEmail"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  maxLength={254}
+                />
+              </Field>
+              <SubmitButton variant="outline">{c.emailSend}</SubmitButton>
+            </ActionForm>
+          </div>
+        </div>
+      ) : null}
 
       {held ? (
         <section className="flex flex-col gap-1 rounded-lg border p-4 text-sm">
@@ -249,7 +284,7 @@ function Tickets({
   return (
     <div className="flex flex-col gap-5">
       <p className="text-muted-foreground">{t.confirmedHint}</p>
-      <TicketInfo booking={booking} locale={locale} t={t} />
+      <TicketInfo booking={booking} t={t} />
       <div className="flex flex-col gap-4">
         {booking.passengers.map((person) => (
           <BoardingPass

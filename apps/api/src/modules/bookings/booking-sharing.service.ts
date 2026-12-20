@@ -1,0 +1,118 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import {
+  longDate,
+  localTime,
+  localeSegment,
+  notificationMessages,
+  type Booking,
+  type EmailTicketsRequest,
+  type LookupBookingRequest,
+} from '@vtp/shared-types';
+import { and, eq, gt, sql } from 'drizzle-orm';
+import { ApiException } from '../../common/errors/api.exception.js';
+import { AppConfigService } from '../../config/app-config.service.js';
+import { DatabaseService } from '../../database/database.service.js';
+import { MAILER, type Mailer } from '../../mail/mailer.js';
+import { AuditService } from '../audit/audit.service.js';
+import { auditEvents } from '../audit/audit.schema.js';
+import type { RequestMeta } from '../identity/sessions.service.js';
+import { bookingPassengers, bookings } from './bookings.schema.js';
+import { BookingsService, normalizeBookingCode } from './bookings.service.js';
+
+/** E-mails of one booking's tickets a day: enough to share, too few to be used to spam. */
+export const TICKET_EMAILS_PER_DAY = 5;
+
+const notFound = () => new ApiException('NOT_FOUND', 'Booking not found', HttpStatus.NOT_FOUND);
+
+/** The ID number as stored: no spaces, dots or dashes, upper case, without a leading V/E/J/G/P. */
+export function normalizeDocumentNumber(input: string): string {
+  return input
+    .replace(/[\s.-]/g, '')
+    .toUpperCase()
+    .replace(/^[VEJGP](?=\d)/, '');
+}
+
+/**
+ * Sharing a paid booking (ADR-168): a public lookup by code and ID number, for a guest on another
+ * browser or a companion who got the code by WhatsApp, and the e-mail with the link to it.
+ */
+@Injectable()
+export class BookingSharingService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly bookings: BookingsService,
+    private readonly audit: AuditService,
+    private readonly config: AppConfigService,
+    @Inject(MAILER) private readonly mailer: Mailer,
+  ) {}
+
+  /** The booking without its payment, or 404 for any wrong code or number (never says which). */
+  async lookup(input: LookupBookingRequest): Promise<Booking> {
+    const code = normalizeBookingCode(input.code);
+    const document = normalizeDocumentNumber(input.documentNumber);
+    if (!code || !document) throw notFound();
+    const [row] = await this.database.db
+      .select({ booking: bookings })
+      .from(bookings)
+      .innerJoin(bookingPassengers, eq(bookingPassengers.bookingId, bookings.id))
+      .where(
+        and(
+          eq(bookings.code, code),
+          eq(bookingPassengers.active, true),
+          sql`regexp_replace(${bookingPassengers.documentNumber}, '^[VEJGP](?=[0-9])', '') = ${document}`,
+        ),
+      )
+      .limit(1);
+    if (!row) throw notFound();
+    const [booking] = await this.bookings.toBookings([row.booking]);
+    // The payment (operation numbers, amounts paid) stays with whoever paid.
+    return { ...booking!, payment: null };
+  }
+
+  /** E-mails the link to the tickets of the caller's paid booking. */
+  async emailTickets(
+    userId: string,
+    bookingId: string,
+    input: EmailTicketsRequest,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const booking = await this.bookings.getMine(userId, bookingId);
+    if (booking.status !== 'confirmed') {
+      throw ApiException.conflict('Only a paid booking has tickets', 'BOOKING_NOT_CONFIRMED');
+    }
+    if (!this.mailer.enabled) {
+      throw ApiException.conflict('E-mail is not available', 'EMAIL_UNAVAILABLE');
+    }
+    const [counted] = await this.database.db
+      .select({ sent: sql<number>`count(*)::int` })
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.action, 'booking.tickets_emailed'),
+          eq(auditEvents.targetId, booking.id),
+          gt(auditEvents.createdAt, sql`now() - interval '1 day'`),
+        ),
+      );
+    if ((counted?.sent ?? 0) >= TICKET_EMAILS_PER_DAY) {
+      throw ApiException.conflict('Too many e-mails for this booking today', 'TICKET_EMAIL_LIMIT');
+    }
+    const locale = input.locale ?? 'es';
+    const web = this.config.get('PUBLIC_WEB_URL').replace(/\/+$/, '');
+    const link = `${web}/${localeSegment(locale)}/buscar-reserva?codigo=${encodeURIComponent(booking.code)}`;
+    const when = `${longDate(booking.trip.departsAt, locale)}, ${localTime(booking.trip.departsAt)}`;
+    const text = notificationMessages(locale).bookingTicketEmail(
+      `${booking.from.name} → ${booking.to.name}`,
+      when,
+      booking.code,
+      link,
+    );
+    await this.mailer.send({ to: input.email.trim(), subject: text.title, text: text.body });
+    await this.audit.record({
+      action: 'booking.tickets_emailed',
+      actorUserId: userId,
+      targetType: 'booking',
+      targetId: booking.id,
+      ip: meta.ip,
+    });
+  }
+}

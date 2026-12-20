@@ -43,6 +43,8 @@ export interface NotificationMessages {
   taxiNoShow: (fee: string | null) => NotificationText;
   /** Nobody took the request before it ran out (ADR-164). */
   taxiExpired: () => NotificationText;
+  /** E-mail with a paid booking's summary and the link to see its tickets (ADR-168). */
+  bookingTicketEmail: (route: string, when: string, code: string, link: string) => NotificationText;
   /** The driver picked the passenger up: the ride started (ADR-164). */
   taxiPickedUp: () => NotificationText;
   /** The passenger cancelled a ride this driver had taken (ADR-164). */
@@ -237,6 +239,10 @@ const es: NotificationMessages = {
     body: fee
       ? `El conductor te esperó y no llegaste. Pagarás una tasa de ${fee} en tu próximo viaje de taxi o moto.`
       : 'El conductor te esperó y no llegaste, así que se canceló el viaje.',
+  }),
+  bookingTicketEmail: (route, when, code, link) => ({
+    title: `Tus boletos VTP: ${route}`,
+    body: `Tu reserva ${code} está confirmada.\n\nViaje: ${route}\nSalida: ${when}\n\nVe tus boletos (código QR) aquí, con el número de documento de cualquier pasajero:\n${link}\n\nMuestra el QR al abordar y guarda este correo.`,
   }),
   taxiExpired: () => ({
     title: 'Nadie tomó tu solicitud',
@@ -555,6 +561,10 @@ const en: NotificationMessages = {
       ? `The driver waited for you and you did not show up. You will pay a ${fee} fee on your next taxi or motorcycle ride.`
       : 'The driver waited for you and you did not show up, so the ride was cancelled.',
   }),
+  bookingTicketEmail: (route, when, code, link) => ({
+    title: `Your VTP tickets: ${route}`,
+    body: `Your booking ${code} is confirmed.\n\nTrip: ${route}\nDeparture: ${when}\n\nSee your tickets (QR code) here, with the ID number of any passenger:\n${link}\n\nShow the QR when boarding and keep this e-mail.`,
+  }),
   taxiExpired: () => ({
     title: 'Nobody took your request',
     body: 'No driver took it in time. You can ask for another taxi or motorcycle whenever you like.',
@@ -869,6 +879,10 @@ const ptBR: NotificationMessages = {
     body: fee
       ? `O motorista esperou e você não apareceu. Você pagará uma taxa de ${fee} na sua próxima viagem de táxi ou moto.`
       : 'O motorista esperou e você não apareceu, então a viagem foi cancelada.',
+  }),
+  bookingTicketEmail: (route, when, code, link) => ({
+    title: `Seus bilhetes VTP: ${route}`,
+    body: `Sua reserva ${code} está confirmada.\n\nViagem: ${route}\nPartida: ${when}\n\nVeja seus bilhetes (QR code) aqui, com o número do documento de qualquer passageiro:\n${link}\n\nMostre o QR ao embarcar e guarde este e-mail.`,
   }),
   taxiExpired: () => ({
     title: 'Ninguém aceitou seu pedido',

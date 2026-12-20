@@ -13,12 +13,22 @@ import {
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
+import { bookings } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { RetentionService } from '../src/modules/retention/retention.service.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 
+class CapturingMailer {
+  readonly enabled = true;
+  readonly sent: { to: string; subject: string; text: string }[] = [];
+  async send(message: { to: string; subject: string; text: string }): Promise<void> {
+    this.sent.push(message);
+  }
+}
+
 describe.runIf(expectDatabase)('Guest checkout (e2e)', () => {
+  const mail = new CapturingMailer();
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());
   const run = randomUUID().slice(0, 8);
@@ -28,7 +38,11 @@ describe.runIf(expectDatabase)('Guest checkout (e2e)', () => {
     process.env.RATE_LIMIT_MAX = '10000';
     const { AppModule } = await import('../src/app.module.js');
     const { configureApp } = await import('../src/app.setup.js');
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const { MAILER } = await import('../src/mail/mailer.js');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(MAILER)
+      .useValue(mail)
+      .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureApp(app);
     await app.init();
@@ -186,6 +200,38 @@ describe.runIf(expectDatabase)('Guest checkout (e2e)', () => {
       const bought = await book(first.auth);
       expect(bought.contactPhone).toBe('+584147654321');
       expect((await myBookings(first.auth)).map((x) => x.id)).toEqual([bought.id]);
+      // --- Sharing the tickets (ADR-168): nothing to send or look up while it is not paid.
+      const emailTickets = (auth: string, email: string) =>
+        http()
+          .post(`/api/v1/me/bookings/${bought.id}/email`)
+          .set('Authorization', auth)
+          .send({ email });
+      await emailTickets(first.auth, 'amiga@example.test')
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('BOOKING_NOT_CONFIRMED'));
+      await db.update(bookings).set({ status: 'confirmed' }).where(eq(bookings.id, bought.id));
+      await emailTickets(first.auth, 'no es un correo').expect(400);
+      await emailTickets((await guest()).auth, 'amiga@example.test').expect(404);
+      await emailTickets(first.auth, 'amiga@example.test').expect(204);
+      expect(mail.sent.at(-1)).toMatchObject({ to: 'amiga@example.test' });
+      expect(mail.sent.at(-1)!.text).toContain(`/es/buscar-reserva?codigo=${bought.code}`);
+      // Public lookup by code and the passenger's ID number, from any browser, without payment data.
+      const lookup = (code: string, documentNumber: string) =>
+        http().post('/api/v1/bookings/lookup').send({ code, documentNumber });
+      const found = (await lookup(bought.code.toLowerCase(), 'V-9.876.543').expect(200))
+        .body as Booking;
+      expect(found).toMatchObject({ id: bought.id, status: 'confirmed', payment: null });
+      expect(found.passengers[0]!.ticket?.qr).toBeTruthy();
+      await lookup(bought.code, '1111111').expect(404);
+      await lookup('VTP-AAAAAA', '9876543').expect(404);
+      // The daily limit of e-mails per booking.
+      for (let sent = 1; sent < 5; sent++)
+        await emailTickets(first.auth, 'amiga@example.test').expect(204);
+      await emailTickets(first.auth, 'amiga@example.test')
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('TICKET_EMAIL_LIMIT'));
+      await db.update(bookings).set({ status: 'held' }).where(eq(bookings.id, bought.id));
+
       // Support sees the phone the guest left.
       expect(
         (

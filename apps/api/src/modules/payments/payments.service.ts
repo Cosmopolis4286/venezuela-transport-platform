@@ -602,7 +602,7 @@ export class PaymentsService {
   ): Promise<Booking | TripPack> {
     await expireHolds(this.database.db, { userId: auth.user.id });
     await this.packs.sweep();
-    await this.voidStale();
+    await this.voidStale(auth.user.id);
     const payment = await this.database.db.transaction(async (tx) => {
       const [row] = await tx
         .select({ payment: payments, booking: bookings, pack: tripPacks })
@@ -1003,13 +1003,19 @@ export class PaymentsService {
     return { holds };
   }
 
-  private async voidStale(): Promise<void> {
+  /**
+   * Cancels the unpaid payments of what is no longer waiting. A request passes `userId` and only
+   * touches that person's payments (ADR-167); the periodic sweep passes none and cleans for all.
+   */
+  private async voidStale(userId?: string): Promise<void> {
+    const ofUser = userId ? eq(payments.userId, userId) : undefined;
     await this.database.db
       .update(payments)
       .set({ status: 'cancelled' })
       .where(
         and(
           eq(payments.status, 'pending'),
+          ofUser,
           inArray(
             payments.tripPackId,
             this.database.db
@@ -1025,6 +1031,7 @@ export class PaymentsService {
       .where(
         and(
           eq(payments.status, 'pending'),
+          ofUser,
           inArray(
             payments.bookingId,
             this.database.db
@@ -1041,7 +1048,7 @@ export class PaymentsService {
     bookingId: string,
   ): Promise<{ booking: BookingRow; organizationId: string }> {
     await expireHolds(this.database.db, { userId });
-    await this.voidStale();
+    await this.voidStale(userId);
     const [row] = await this.database.db
       .select({ booking: bookings, organizationId: trips.organizationId })
       .from(bookings)
