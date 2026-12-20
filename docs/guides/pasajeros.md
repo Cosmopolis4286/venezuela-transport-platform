@@ -311,3 +311,14 @@ En la pantalla principal de la app, «Estado de las vías» muestra lo que repor
 - **Confirmar:** con la sesión iniciada, «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió.
 - **Reportar:** elige el tipo, escribe dónde es y, si quieres, deja que la app use tu ubicación. Pueden reportar quienes tienen una reserva pagada de los últimos 30 días (3 reportes por día). Los reportes de tarifa, recorrido o seguridad solo se hacen públicos cuando el equipo los verifica.
 - **Foto:** en un reporte tuyo puedes adjuntar una foto de tu galería (JPG o PNG, hasta 5 MB). Solo la ven tú y el equipo hasta que lo verifican, y se borra a los 30 días.
+
+## Compartir tus boletos y consultar una reserva
+
+Con la reserva pagada, debajo de los boletos puedes **Compartir por WhatsApp** (se abre WhatsApp con
+el código y un enlace) o **Enviar por correo** el enlace a tus boletos (hasta 5 veces al día por
+reserva). Esto sirve sobre todo si reservaste como invitado: no necesitas cuenta para recuperar el
+boleto.
+
+Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (al pie de la página,
+`/es/buscar-reserva`) y escribe el **código de la reserva** y el **documento de cualquiera de los
+pasajeros**. Verás el estado y los boletos con su QR; no se muestran datos de pago.

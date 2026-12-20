@@ -101,6 +101,23 @@ export interface CreateBookingRequest {
   pickup?: PickupRequest;
 }
 
+/**
+ * `POST /bookings/lookup` (public, ADR-168): the booking code and the ID number of any of its
+ * passengers, to see the tickets from another browser or phone. The answer is the booking without
+ * its payment.
+ */
+export interface LookupBookingRequest {
+  code: string;
+  documentNumber: string;
+}
+
+/** `POST /me/bookings/:id/email`: e-mail the tickets' link of a paid booking (ADR-168). */
+export interface EmailTicketsRequest {
+  email: string;
+  /** Language of the e-mail; defaults to Spanish. */
+  locale?: 'es' | 'en' | 'pt-BR';
+}
+
 /** Where to pick the passengers up: a written reference, and the phone's location if shared. */
 export interface PickupRequest {
   /** e.g. "Calle principal, frente a la bodega amarilla". */

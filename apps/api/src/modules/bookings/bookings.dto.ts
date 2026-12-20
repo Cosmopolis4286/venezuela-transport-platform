@@ -6,6 +6,8 @@ import {
   type OfflineBoardingReviewDecision,
   type BuyerIdType,
   type CreateBookingRequest,
+  type EmailTicketsRequest,
+  type LookupBookingRequest,
   type InvoiceBuyer,
   type OfflineBoarding,
   type OfflineBoardingsRequest,
@@ -28,6 +30,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsEmail,
   IsIn,
   IsISO8601,
   IsOptional,
@@ -318,4 +321,28 @@ export class ProblemReportsQueryDto {
   @IsOptional()
   @IsIn(PROBLEM_STATUSES)
   status?: ProblemStatus;
+}
+
+export class LookupBookingDto implements LookupBookingRequest {
+  @ApiProperty({ example: 'VTP-7K3QXA' })
+  @IsString()
+  @Length(4, 20)
+  code!: string;
+
+  @ApiProperty({ example: '12345678', description: 'ID number of any passenger of the booking' })
+  @IsString()
+  @Length(3, 30)
+  documentNumber!: string;
+}
+
+export class EmailTicketsDto implements EmailTicketsRequest {
+  @ApiProperty({ example: 'viajera@example.com' })
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @ApiPropertyOptional({ enum: ['es', 'en', 'pt-BR'] })
+  @IsOptional()
+  @IsIn(['es', 'en', 'pt-BR'])
+  locale?: 'es' | 'en' | 'pt-BR';
 }

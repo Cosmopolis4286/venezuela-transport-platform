@@ -39,6 +39,7 @@ export function PublicFooter({
     [`${home}/taxi`, t.nav.taxi],
     [`${home}/encomiendas`, t.nav.parcels],
     [`${home}/estado-vias`, t.nav.roads],
+    [`${home}/buscar-reserva`, t.nav.myBooking],
     [`${home}/app`, t.support.download],
   ] as const;
   // The sign-in and portal screens are in Spanish only (hrefLang es).

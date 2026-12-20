@@ -92,3 +92,23 @@ export async function saveAccount(_state: FormState, form: FormData): Promise<Fo
   }
   redirect(`/${localeSegment(locale)}/reserva/${bookingId}?cuenta=1`);
 }
+
+/** E-mails the link to the tickets of a paid booking (ADR-168). */
+export async function emailTickets(_state: FormState, form: FormData): Promise<FormState> {
+  const locale = formLocale(form);
+  const t = MESSAGES[locale].checkout;
+  const bookingId = text(form, 'bookingId');
+  const email = text(form, 'email');
+  if (!isUuid(bookingId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: t.emailInvalid };
+  }
+  try {
+    await apiRequest(`/me/bookings/${bookingId}/email`, {
+      method: 'POST',
+      body: { email, locale },
+    });
+  } catch (error) {
+    return checkoutFailure(error, locale, { failed: t.failed, expired: t.sessionExpired });
+  }
+  return { success: t.emailSent };
+}

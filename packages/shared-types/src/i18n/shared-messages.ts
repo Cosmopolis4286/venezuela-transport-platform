@@ -250,6 +250,10 @@ const es: SharedMessages = {
     PAYOUT_ALREADY_VOIDED: 'Este pago a la empresa ya fue anulado.',
     PAYMENT_NOT_REFUND_DUE: 'Este pago no está pendiente de reembolso.',
     BOOKING_NOT_CANCELLABLE: 'Esta reserva ya no se puede cancelar: el viaje salió o ya abordaste.',
+    BOOKING_NOT_CONFIRMED: 'Solo una reserva pagada tiene boletos para enviar.',
+    TICKET_EMAIL_LIMIT:
+      'Ya enviaste este boleto varias veces hoy. Inténtalo mañana o compártelo por WhatsApp.',
+    EMAIL_UNAVAILABLE: 'El envío de correos no está disponible ahora. Compártelo por WhatsApp.',
     TRIP_TOO_EARLY:
       'Todavía es temprano: la salida se marca desde 2 horas antes de la hora programada.',
     TRIP_WRONG_STEP:
@@ -518,6 +522,10 @@ const en: SharedMessages = {
     PAYMENT_NOT_REFUND_DUE: 'This payment is not awaiting a refund.',
     BOOKING_NOT_CANCELLABLE:
       'This booking can no longer be cancelled: the bus left or you boarded.',
+    BOOKING_NOT_CONFIRMED: 'Only a paid booking has tickets to send.',
+    TICKET_EMAIL_LIMIT:
+      'You already sent this ticket several times today. Try again tomorrow or share it on WhatsApp.',
+    EMAIL_UNAVAILABLE: 'E-mail sending is not available right now. Share it on WhatsApp.',
     TRIP_TOO_EARLY:
       'Too early: the departure can be marked from 2 hours before the scheduled time.',
     TRIP_WRONG_STEP:
@@ -783,6 +791,10 @@ const ptBR: SharedMessages = {
     PAYMENT_NOT_REFUND_DUE: 'Este pagamento não está aguardando reembolso.',
     BOOKING_NOT_CANCELLABLE:
       'Esta reserva não pode mais ser cancelada: o ônibus partiu ou você embarcou.',
+    BOOKING_NOT_CONFIRMED: 'Só uma reserva paga tem bilhetes para enviar.',
+    TICKET_EMAIL_LIMIT:
+      'Você já enviou este bilhete várias vezes hoje. Tente amanhã ou compartilhe pelo WhatsApp.',
+    EMAIL_UNAVAILABLE: 'O envio de e-mails não está disponível agora. Compartilhe pelo WhatsApp.',
     TRIP_TOO_EARLY:
       'Ainda é cedo: a partida pode ser marcada a partir de 2 horas antes do horário.',
     TRIP_WRONG_STEP:
