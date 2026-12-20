@@ -2770,6 +2770,18 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Depende de que los conductores marquen «Salí» y «Llegué» (ADR-033/052). Pendiente de la prioridad: desvíos del recorrido y reportes de los pasajeros (GPS opcional), y exportar a CSV.
 
+## ADR-162 — Comprobante adjunto al pago de deuda de un independiente
+
+**Estado:** aceptada.
+
+**Contexto.** El conductor reporta el pago de su deuda de comisión con el número de operación (ADR-046) y finanzas lo busca en el banco. Un comprobante (captura o PDF) acelera la revisión y deja respaldo cuando el número está mal escrito.
+
+**Decisión.** Mientras el reporte espera revisión, el conductor puede adjuntar o cambiar un archivo (JPG, PNG o PDF, validado por su contenido y por el tamaño máximo de subida) con `PUT /me/debt-payments/:reportId/receipt`; se guarda por `FileStorage` y queda en `driver_debt_reports.receipt_key`. Lo ve su dueño y finanzas (`GET …/receipt`, con `no-store` y `nosniff`); en la web, por una ruta que reenvía el archivo con la sesión. Una vez confirmado o rechazado ya no se cambia (`DEBT_REPORT_NOT_WAITING`). Es opcional: el reporte funciona sin comprobante. Queda en la auditoría (`settlement.debt_receipt_attached`).
+
+**Alternativas descartadas.** Exigir el comprobante (con poca señal bloquearía el pago); borrarlo al confirmar (es respaldo contable del cobro y se conserva con el registro fiscal).
+
+**Consecuencias.** Migración `0106_debt_report_receipt`. El borrado de cuenta conserva el comprobante junto con el registro del cobro, como el resto de los registros que la ley exige guardar. No probado en un teléfono.
+
 ## ADR-160 — Control de cumplimiento: reportes de los pasajeros y CSV (Prioridad 4, segunda parte)
 
 **Contexto.** La puntualidad (ADR-157) solo muestra lo que marcan los conductores. Los pasajeros ya pueden reportar un problema en su reserva (ADR-059: «la salida no ocurrió», «no completaron la ruta», «manejo peligroso»…), pero la empresa solo los veía uno por uno, sin saber en qué ruta se repiten.
@@ -2777,3 +2789,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** El mismo reporte `GET /organizations/:id/reports/punctuality` trae `complaints`: por ruta, cuántos reportes de pasajeros hubo en las salidas del rango (por la fecha de servicio del viaje) y de qué tipo, de más a menos reportada. Sin migración: se cuenta `problem_reports` por ruta del viaje y tipo. El portal los muestra bajo la puntualidad y se puede descargar todo en CSV (`kind=punctuality`: una fila «Salida» por ruta, una por parada con marcas y los reportes de la ruta). Una ruta con reportes pero sin salidas marcadas también aparece.
 
 **Consecuencias.** Los reportes cuentan los problemas que el pasajero declara, no los verifica nadie: sirven para ver patrones, no como prueba. Siguen pendientes de la prioridad los desvíos del recorrido (necesitan GPS, opcional).
+
+## ADR-161 — Archivo de los documentos de los vehículos
+
+**Contexto.** Los papeles del vehículo (certificado, póliza, permiso) solo guardaban el vencimiento; la empresa seguía teniendo el papel en una carpeta.
+
+**Decisión.** `vehicle_documents` gana `file_key` y `file_content_type` (migración 0106). `PUT /organizations/:id/vehicles/:vehicleId/documents/:kind/file` (`fleet.manage`, multipart `file`) guarda JPG, PNG o PDF por `FileStorage` validando el contenido; el documento debe estar registrado antes (404 si no) y subir otro reemplaza y borra el anterior. `GET` del mismo camino lo entrega a cualquier miembro (no-store, nosniff). `Quitar` el documento borra su archivo. El portal lo sirve con el proxy de archivos.
+
+**Consecuencias.** Un solo archivo por documento; sin vista previa de PDF en el celular de la app de transporte (pendiente).

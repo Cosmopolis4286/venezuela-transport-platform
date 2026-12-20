@@ -100,8 +100,7 @@ En orden. La v1 no agrega funciones: lo que falta es contratar, configurar y pro
   ubicación del pasajero en el mapa, avisos push de cada cambio de estado.
 - Despacho: avisar a los pasajeros cuando el autobús se atrasa (cuando sale ya se avisa); subir el archivo de cada
   documento de los vehículos.
-- Independientes: que los pagos semanales los envíe un proveedor y que el conductor adjunte el
-  comprobante de su pago de deuda.
+- Independientes: que los pagos semanales los envíe un proveedor.
 - Notificaciones: preferencias
   para apagar tipos de aviso; SMS o WhatsApp para los códigos.
 

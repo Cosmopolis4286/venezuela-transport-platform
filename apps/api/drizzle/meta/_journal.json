@@ -743,6 +743,20 @@
       "when": 1797728041988,
       "tag": "0105_notification_mutes",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797729630160,
+      "tag": "0106_vehicle_document_file",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797730027971,
+      "tag": "0107_debt_report_receipt",
+      "breakpoints": true
     }
   ]
 }
