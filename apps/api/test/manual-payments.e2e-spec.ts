@@ -35,6 +35,7 @@ import { addDays, todayInVenezuela } from '../src/modules/network/departures.js'
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
+import { payments } from '../src/modules/payments/payments.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
 import { recordRideCommission } from '../src/modules/settlements/ledger.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
@@ -405,6 +406,22 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       }
       expect(Date.parse(reviewed[1]!.expiresAt!) - Date.now()).toBeGreaterThan(60 * 60_000);
       expect(Date.parse(reviewed[2]!.expiresAt!) - Date.now()).toBeLessThan(16 * 60_000);
+
+      // --- A request cleans up only the caller's own stale payments (ADR-167): the periodic sweep
+      // does everyone's. Dora's hold ran out, so her pending payment is stale.
+      const dora = await signIn();
+      const eli = await signIn();
+      const doraBooking = await book(dora.auth, ['9']);
+      const doraPayment = (await pay(dora.auth, doraBooking.id, 'pago_movil').expect(201))
+        .body as Payment;
+      await db.update(bookings).set({ status: 'expired' }).where(eq(bookings.id, doraBooking.id));
+      const eliBooking = await book(eli.auth, ['10']);
+      await pay(eli.auth, eliBooking.id, 'pago_movil').expect(201);
+      const statusOf = async () =>
+        (await db.select().from(payments).where(eq(payments.id, doraPayment.id)))[0]!.status;
+      expect(await statusOf()).toBe('pending');
+      await options(dora.auth, doraBooking.id).expect(409);
+      expect(await statusOf()).toBe('cancelled');
 
       // --- Short money goes to refunds instead of confirming.
       const luis = await signIn();

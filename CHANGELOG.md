@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **La limpieza de pagos vencidos solo toca los pagos de quien hace la petición** (ADR-167): ver las opciones de pago, crear un pago o informarlo ya no anula en la misma sentencia los pagos pendientes de todos los usuarios; eso queda al barrido periódico. Cierra un hallazgo de la auditoría de compra.
 - **Tope de reservas con apartado extendido en revisión de pago** (ADR-166): informar un pago ya no mantiene más de 2 reservas de la misma persona apartadas hasta 6 horas; desde la tercera el apartado conserva su tiempo normal. Cierra un hallazgo de la auditoría de compra.
 - **Reserva web: asientos juntos, datos recordados y cuenta para el invitado**: «Sugerir asientos juntos» (`suggestSeats`: misma fila, sin pasillo en medio; si no hay, los más cercanos); casilla opcional «Recordar estos datos en este navegador» (localStorage, hasta 6 personas, con «Borrar los datos guardados»); en la página de la reserva, un invitado puede crear su cuenta con correo y contraseña (`POST /me/account`) y, al iniciar sesión en la web (contraseña, código o registro) con un invitado en el navegador, sus reservas pasan a la cuenta (`POST /me/claim-guest`). Sin migración.
 - **Ubicación del pasajero en el mapa del conductor** (ADR-165): al pedir un taxi o moto, el pasajero puede tocar «Compartir mi ubicación»; el conductor que toma el viaje ve «Ver al pasajero en el mapa» mientras va a recogerlo. Es opcional, solo la ve ese conductor y se borra cuando el viaje termina, se cancela o vence.

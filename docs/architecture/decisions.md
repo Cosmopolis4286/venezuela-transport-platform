@@ -2829,3 +2829,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** Solo las primeras `MAX_REVIEW_HOLDS_PER_USER` (2) reservas de una misma persona que estén apartadas y con un pago informado reciben el apartado extendido. Desde la tercera, el pago igual se registra y entra en la cola de revisión (si el dinero llegó, se confirma o se reembolsa como siempre), pero el apartado conserva su tiempo normal de `BOOKING_HOLD_MINUTES`. Sin migración ni cambios en las apps.
 
 **Consecuencias.** Quien pague tres reservas a la vez y tarde en verificarse puede perder los puestos de la tercera: se reembolsa. Es un caso raro frente al abuso que evita. Sigue pendiente de la auditoría: apartar el puesto al elegirlo, y sacar `voidStale()` de cada petición.
+
+## ADR-167 — La limpieza de pagos vencidos de cada petición solo toca los pagos de quien la hace
+
+**Contexto.** Cada vez que alguien veía las opciones de pago, creaba un pago o informaba uno, la API anulaba con una sola sentencia los pagos pendientes de **todos** los usuarios cuyo apartado o paquete ya no esperaba dinero (`voidStale`). Con pocos datos no se nota; con muchos pagos pendientes cada pantalla de pago habría escrito sobre filas ajenas (hallazgo de la auditoría de compra de boletos).
+
+**Decisión.** `voidStale(userId)` limita el cambio a los pagos de esa persona. La limpieza de todos queda en el barrido periódico (ADR-159, `sweepExpired`), que ya la llama sin usuario cada minuto. Un pago pendiente ajeno puede tardar hasta un minuto más en pasar a «cancelado», pero la pantalla ya lo ignora (`currentPayment` solo muestra pagos pendientes de reservas que esperan) y la persona dueña lo limpia al instante cuando mira o paga. Sin migración.
+
+**Consecuencias.** Menos escrituras por petición y menos bloqueos entre usuarios. Sigue pendiente: `packs.sweep()` en «Ya pagué» también es global, pero solo escribe cuando hay paquetes vencidos.
