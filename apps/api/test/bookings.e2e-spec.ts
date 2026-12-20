@@ -406,6 +406,36 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         .post(`/api/v1/me/bookings/${(booked.body as Booking).id}/cancel`)
         .set('Authorization', bia.auth)
         .expect(200);
+      // The same purchase attempt (a retry or a double tap, even together) makes one booking
+      // (ADR-182); once that booking no longer holds seats, the key can be used again.
+      const attempt = `attempt-${randomUUID()}`;
+      const sent = await Promise.all([
+        book(bia.auth, ['22'], { idempotencyKey: attempt }),
+        book(bia.auth, ['22'], { idempotencyKey: attempt }),
+        book(bia.auth, ['22'], { idempotencyKey: attempt }),
+      ]);
+      expect(sent.map((r) => r.status)).toEqual([201, 201, 201]);
+      const attemptIds = new Set(sent.map((r) => (r.body as Booking).id));
+      expect(attemptIds.size).toBe(1);
+      const [attemptId] = [...attemptIds];
+      expect(
+        await db.select().from(bookings).where(eq(bookings.idempotencyKey, attempt)),
+      ).toHaveLength(1);
+      expect(
+        ((await book(bia.auth, ['22'], { idempotencyKey: attempt }).expect(201)).body as Booking)
+          .id,
+      ).toBe(attemptId);
+      await http()
+        .post(`/api/v1/me/bookings/${attemptId}/cancel`)
+        .set('Authorization', bia.auth)
+        .expect(200);
+      const again = (await book(bia.auth, ['22'], { idempotencyKey: attempt }).expect(201))
+        .body as Booking;
+      expect(again.id).not.toBe(attemptId);
+      await http()
+        .post(`/api/v1/me/bookings/${again.id}/cancel`)
+        .set('Authorization', bia.auth)
+        .expect(200);
       // A seat that does not exist, or more seats than a booking allows, are rejected.
       await pick(holderA, ['99']).expect(400);
       await pick(holderA, ['1', '2', '3', '4', '6', '7', '8']).expect(400);

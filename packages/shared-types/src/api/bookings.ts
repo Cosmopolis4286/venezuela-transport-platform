@@ -117,6 +117,11 @@ export interface CreateBookingRequest {
    * at once instead of held (ADR-028).
    */
   tripPackId?: string;
+  /**
+   * One random value per purchase attempt (ADR-182): sending the same request again, after a
+   * lost answer or a double tap, returns the booking already made instead of creating another.
+   */
+  idempotencyKey?: string;
   /** The `holder` used in `PUT /trips/seat-picks`: the booking takes over those picks (ADR-175). */
   pickToken?: string;
   /**
