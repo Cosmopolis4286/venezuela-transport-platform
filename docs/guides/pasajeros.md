@@ -73,7 +73,7 @@ También puedes comprar desde el navegador de cualquier teléfono o computadora,
 
 Si marcas **Recordar estos datos en este navegador**, la próxima vez puedes llenar a cada pasajero con un toque (se guardan solo en ese aparato; no lo uses en uno compartido, y puedes borrarlos con **Borrar los datos guardados**).
 
-En todo el proceso ves el precio en dólares **y su equivalente en bolívares** a la tasa oficial del BCV (con su fecha). Los bolívares son referenciales hasta que eliges cómo pagar. Con el boleto listo puedes **imprimirlo o guardarlo en PDF**.
+En todo el proceso ves el precio en dólares **y su equivalente en bolívares** a la tasa oficial del BCV (con su fecha). Los bolívares son referenciales hasta que eliges cómo pagar. Con el boleto listo puedes **imprimirlo o guardarlo en PDF**, **agregarlo al calendario** o **compartir los datos del viaje por WhatsApp** (sin el QR). El boleto trae operador, clase, horas, paradas, tu documento parcialmente oculto, asiento, conductor y vehículo, y debajo el desglose del pago y la política de reembolso. Los viajes que ya salieron no aparecen en los resultados; en servicios por frecuencia ves la próxima salida.
 
 La reserva queda guardada **en ese navegador**: no borres sus datos hasta que viajes y anota el código de la reserva. Para no depender del navegador, en la página de tu reserva puedes **crear una cuenta** con tu correo y una contraseña: la misma reserva queda en tu cuenta y la ves también en la app. Si ya tenías cuenta, inicia sesión desde ahí y pasamos las reservas de este navegador a ella.
 

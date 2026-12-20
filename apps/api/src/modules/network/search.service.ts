@@ -24,6 +24,7 @@ import {
   occurrencesOn,
   scheduleCapacity,
   todayInVenezuela,
+  hasLeft,
 } from './departures.js';
 import { closedDatesBySchedule } from './closures.js';
 import {
@@ -325,8 +326,11 @@ export class SearchService {
     const rate = official.size ? await this.officialFares.vesPerUsd() : null;
     const feeRates = new Map(feeList);
     const { byOrganization: reliability } = reliabilityAll;
+    const now = Date.now();
     const departures: Departure[] = rows.flatMap((row) =>
       occurrencesOn(date, row.schedule, row.fromOffset, row.toOffset)
+        // Today's earlier departures are gone: listing them only leads to "cannot be booked".
+        .filter((trip) => !hasLeft(trip, now))
         .filter((trip) => !cancelled.has(`${row.schedule.id}:${trip.serviceDate}`))
         .filter((trip) => !closed.get(row.schedule.id)?.has(trip.serviceDate))
         .map((trip) => ({
