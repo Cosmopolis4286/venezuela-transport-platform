@@ -357,6 +357,10 @@ pull request.
 - **Feed GTFS** (ADR-081, `GET /api/v1/public/gtfs.zip`): paradas, rutas y horarios de las líneas
   activas en formato estándar, listo para Google Maps y Moovit.
 
+### Corregido
+
+- **Dos pruebas e2e dejan de fallar al azar**: el total de usuarios nuevos del panel de la plataforma ahora sale de las mismas filas que la serie diaria (antes eran dos consultas y un registro entre ambas descuadraba la suma, 212 contra 213), y la prueba de la bandeja de avisos mira solo el dispositivo y el correo propios (el barrido entrega también los avisos de otras pruebas en la misma base).
+
 ### Seguridad
 
 - **Auditoría del piloto de taxis y motos** (`docs/analisis/auditoria-piloto-taxis-motos-2026-12.md`):
