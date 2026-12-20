@@ -11,6 +11,7 @@ import {
   Search,
   Smartphone,
   Store,
+  Ticket,
   X,
 } from 'lucide-react';
 import type { SiteBrand } from '@vtp/shared-types';
@@ -35,6 +36,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   companies: Building2,
   terminals: Store,
   taxi: Car,
+  booking: Ticket,
   app: Smartphone,
 };
 
