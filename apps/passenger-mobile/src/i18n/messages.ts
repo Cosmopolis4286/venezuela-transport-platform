@@ -69,6 +69,7 @@ const es = {
     tripPacks: 'Paquetes de viajes',
     tripPack: 'Tu paquete',
     lookup: 'Consultar una reserva',
+    help: 'Ayuda y soporte',
   },
   signIn: {
     title: 'VTP Pasajeros',
@@ -89,6 +90,7 @@ const es = {
     viewRide: 'Ver mi viaje',
     myBookings: 'Mis reservas',
     lookupBooking: 'Consultar una reserva con mi código',
+    help: 'Ayuda y soporte',
     heading: '¿A dónde viajas?',
     intro: 'Autobuses y por puesto entre terminales de todo el país.',
     origin: 'Origen',
@@ -347,6 +349,14 @@ const es = {
     emailLabel: 'Correo electrónico',
     emailSend: 'Enviar enlace',
     emailSent: (email: string) => `Enviamos el enlace de tus boletos a ${email}.`,
+  },
+  help: {
+    faq: 'Preguntas frecuentes',
+    guides: 'Guías',
+    news: 'Novedades',
+    suggest: 'Enviar una sugerencia',
+    suggestMessage: 'Hola, tengo una sugerencia para mejorar la app VTP Pasajeros: ',
+    loading: 'Cargando…',
   },
   lookup: {
     intro:
@@ -755,6 +765,7 @@ const en: Messages = {
     tripPacks: 'Trip packs',
     tripPack: 'Your trip pack',
     lookup: 'Look up a booking',
+    help: 'Help and support',
   },
   signIn: {
     title: 'VTP Passengers',
@@ -775,6 +786,7 @@ const en: Messages = {
     viewRide: 'View my ride',
     myBookings: 'My bookings',
     lookupBooking: 'Look up a booking with my code',
+    help: 'Help and support',
     heading: 'Where are you going?',
     intro: 'Buses and shared cars between terminals all over Venezuela.',
     origin: 'From',
@@ -1021,6 +1033,14 @@ const en: Messages = {
     emailLabel: 'E-mail address',
     emailSend: 'Send link',
     emailSent: (email) => `We sent the link to your tickets to ${email}.`,
+  },
+  help: {
+    faq: 'Frequently asked questions',
+    guides: 'Guides',
+    news: 'News',
+    suggest: 'Send a suggestion',
+    suggestMessage: 'Hi, I have a suggestion to improve the VTP Passengers app: ',
+    loading: 'Loading…',
   },
   lookup: {
     intro: 'Look up your booking without signing in, with the code and a passenger ID number.',
@@ -1422,6 +1442,7 @@ const ptBR: Messages = {
     tripPacks: 'Pacotes de viagens',
     tripPack: 'Seu pacote',
     lookup: 'Consultar uma reserva',
+    help: 'Ajuda e suporte',
   },
   signIn: {
     title: 'VTP Passageiros',
@@ -1442,6 +1463,7 @@ const ptBR: Messages = {
     viewRide: 'Ver minha corrida',
     myBookings: 'Minhas reservas',
     lookupBooking: 'Consultar uma reserva com meu código',
+    help: 'Ajuda e suporte',
     heading: 'Para onde você vai?',
     intro: 'Ônibus e carros compartilhados entre terminais de toda a Venezuela.',
     origin: 'Origem',
@@ -1690,6 +1712,14 @@ const ptBR: Messages = {
     emailLabel: 'E-mail',
     emailSend: 'Enviar link',
     emailSent: (email) => `Enviamos o link das suas passagens para ${email}.`,
+  },
+  help: {
+    faq: 'Perguntas frequentes',
+    guides: 'Guias',
+    news: 'Novidades',
+    suggest: 'Enviar uma sugestão',
+    suggestMessage: 'Olá, tenho uma sugestão para melhorar o app VTP Passageiros: ',
+    loading: 'Carregando…',
   },
   lookup: {
     intro: 'Consulte sua reserva sem entrar na conta, com o código e o documento de um passageiro.',

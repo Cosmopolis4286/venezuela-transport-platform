@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Centro de ayuda editable y para pasajeros** (ADR-172): el panel de administración tiene «Centro de ayuda» (Sitio web) para crear, editar, publicar u ocultar preguntas, guías y novedades por público (empresas, conductores, pasajeros) y por idioma (es/en/pt-BR). La app de pasajeros estrena «Ayuda y soporte»; el portal y la app de transportistas leen el mismo contenido. Nueva tabla `help_entries` (migración 0111).
+
 - **Centro de ayuda para operadores y conductores** (ADR-171): sección «Ayuda y soporte» en el menú del portal (general y de cada organización) y en la app de transportistas, con preguntas frecuentes, guías paso a paso, novedades, soporte por WhatsApp y envío de sugerencias. El contenido es común (`@vtp/shared-types`, solo español).
 
 - **El tope de 3 apartados sin pagar ya no se salta con peticiones simultáneas** (ADR-170): la cuenta se repite dentro de la transacción de la reserva con un candado por persona. Cierra un hallazgo de la auditoría de compra.
