@@ -22,6 +22,7 @@ import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
+import type { Transaction } from '../../database/database.service.js';
 import { draftFeeInvoice } from '../fiscal/fiscal-ledger.js';
 import { recordEarning } from '../settlements/ledger.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -122,23 +123,32 @@ export class TicketsService {
     } else if (!inBoardingWindow(booking, open, now)) {
       result = 'other_departure';
     } else {
-      const [boarded] = await this.database.db
-        .update(bookingPassengers)
-        .set({ boardedAt: new Date(now), boardedByUserId: auth.user.id })
-        .where(and(eq(bookingPassengers.id, passenger.id), isNull(bookingPassengers.boardedAt)))
-        .returning({ boardedAt: bookingPassengers.boardedAt });
-      if (boarded) {
-        result = 'boarded';
-        boardedAt = boarded.boardedAt;
-        cashDue = await this.collectCash(booking, boardedAt ?? new Date(now));
+      // Boarding and the cash it triggers commit together (ADR-181): if collecting fails the
+      // passenger is not marked as boarded, so scanning again retries both instead of answering
+      // `already_boarded` with the money never recorded.
+      const boarded = await this.database.db.transaction(async (tx) => {
+        const [done] = await tx
+          .update(bookingPassengers)
+          .set({ boardedAt: new Date(now), boardedByUserId: auth.user.id })
+          .where(and(eq(bookingPassengers.id, passenger.id), isNull(bookingPassengers.boardedAt)))
+          .returning({ boardedAt: bookingPassengers.boardedAt });
+        if (!done) return null;
+        const at = done.boardedAt ?? new Date(now);
+        const due = await this.collectCash(tx, booking, at);
         // On a frequency day many units run the same trip: the first driver who validates the
         // ticket is the one a route paid to drivers pays (ADR-032).
         if (open) {
-          await this.database.db
+          await tx
             .update(bookings)
             .set({ boardingDriverUserId: auth.user.id })
             .where(and(eq(bookings.id, booking.id), isNull(bookings.boardingDriverUserId)));
         }
+        return { at, due };
+      });
+      if (boarded) {
+        result = 'boarded';
+        boardedAt = boarded.at;
+        cashDue = boarded.due;
         await this.audit.record({
           action: 'ticket.boarded',
           actorUserId: auth.user.id,
@@ -176,23 +186,20 @@ export class TicketsService {
    * here, once, and the commission is what the operator owes the platform. Returns what to collect.
    */
   private async collectCash(
+    tx: Transaction,
     booking: typeof bookings.$inferSelect,
     at: Date,
   ): Promise<TicketValidation['cashDue']> {
     if (!booking.payOnBoarding) return null;
-    let claimedNow = false;
-    await this.database.db.transaction(async (tx) => {
-      const [claimed] = await tx
-        .update(bookings)
-        .set({ cashCollectedAt: at })
-        .where(and(eq(bookings.id, booking.id), isNull(bookings.cashCollectedAt)))
-        .returning({ id: bookings.id });
-      if (!claimed) return;
-      claimedNow = true;
-      await recordEarning(tx, booking.id, 'operator');
-      await draftFeeInvoice(tx, booking.id);
-    });
-    return claimedNow ? { amount: booking.totalAmount, currency: booking.currency } : null;
+    const [claimed] = await tx
+      .update(bookings)
+      .set({ cashCollectedAt: at })
+      .where(and(eq(bookings.id, booking.id), isNull(bookings.cashCollectedAt)))
+      .returning({ id: bookings.id });
+    if (!claimed) return null;
+    await recordEarning(tx, booking.id, 'operator');
+    await draftFeeInvoice(tx, booking.id);
+    return { amount: booking.totalAmount, currency: booking.currency };
   }
 
   // --- Without signal (ADR-049) --------------------------------------------------------------
@@ -362,19 +369,25 @@ export class TicketsService {
         outcomes.push({ ticketId: passenger.id, result: 'not_paid' });
         continue;
       }
-      const [boarded] = await this.database.db
-        .update(bookingPassengers)
-        .set({ boardedAt: at, boardedByUserId: auth.user.id })
-        .where(and(eq(bookingPassengers.id, passenger.id), isNull(bookingPassengers.boardedAt)))
-        .returning({ boardedAt: bookingPassengers.boardedAt });
-      if (boarded) {
-        await this.collectCash(booking, at);
+      // Same as the online scan: the boarding and its cash commit together, so a failure makes
+      // the sync fail and the phone retries the whole ticket.
+      const boarded = await this.database.db.transaction(async (tx) => {
+        const [done] = await tx
+          .update(bookingPassengers)
+          .set({ boardedAt: at, boardedByUserId: auth.user.id })
+          .where(and(eq(bookingPassengers.id, passenger.id), isNull(bookingPassengers.boardedAt)))
+          .returning({ boardedAt: bookingPassengers.boardedAt });
+        if (!done) return false;
+        await this.collectCash(tx, booking, at);
         if (row.headway !== null) {
-          await this.database.db
+          await tx
             .update(bookings)
             .set({ boardingDriverUserId: auth.user.id })
             .where(and(eq(bookings.id, booking.id), isNull(bookings.boardingDriverUserId)));
         }
+        return true;
+      });
+      if (boarded) {
         await this.audit.record({
           action: 'ticket.boarded_offline',
           actorUserId: auth.user.id,

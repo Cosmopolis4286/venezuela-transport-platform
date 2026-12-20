@@ -15,7 +15,7 @@ import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { setOfficialRate } from './support/official-rate.js';
-import { bookings } from '../src/modules/bookings/bookings.schema.js';
+import { bookingPassengers, bookings } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -260,6 +260,44 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
       ).body as TicketValidation;
       expect(again).toMatchObject({ result: 'already_boarded', cashDue: null });
       expect(await earningsOf(first.id)).toHaveLength(1);
+
+      // --- If recording the cash fails, the passenger is not left boarded without it (ADR-181):
+      // scanning again retries both and records the earning once.
+      const flaky = await book(['4']);
+      const flakyTicket = ((await reserve(flaky).expect(200)).body as Booking).passengers[0]!
+        .ticket!;
+      await departsIn(flaky, '30 minutes');
+      await db.execute(sql`drop function if exists public.vtp_test_fail_entries() cascade`);
+      await db.execute(sql`
+        create function public.vtp_test_fail_entries() returns trigger language plpgsql as
+        $$ begin raise exception 'simulated ledger failure'; end $$`);
+      await db.execute(sql`
+        create trigger vtp_test_fail_entries before insert on settlement_entries
+        for each row execute function public.vtp_test_fail_entries()`);
+      try {
+        await http()
+          .post(`${org}/tickets/validate`)
+          .set('Authorization', owner.auth)
+          .send({ qr: flakyTicket.qr })
+          .expect(500);
+      } finally {
+        await db.execute(sql`drop function public.vtp_test_fail_entries() cascade`);
+      }
+      const [stillOut] = await db
+        .select({ boardedAt: bookingPassengers.boardedAt })
+        .from(bookingPassengers)
+        .where(eq(bookingPassengers.bookingId, flaky.id));
+      expect(stillOut!.boardedAt).toBeNull();
+      expect(await earningsOf(flaky.id)).toHaveLength(0);
+      const retried = (
+        await http()
+          .post(`${org}/tickets/validate`)
+          .set('Authorization', owner.auth)
+          .send({ qr: flakyTicket.qr })
+          .expect(200)
+      ).body as TicketValidation;
+      expect(retried).toMatchObject({ result: 'boarded', cashDue: { amount: flaky.total.amount } });
+      expect(await earningsOf(flaky.id)).toHaveLength(1);
 
       // --- Two reservations that departed unboarded block more of them.
       const missedA = await book(['6']);
