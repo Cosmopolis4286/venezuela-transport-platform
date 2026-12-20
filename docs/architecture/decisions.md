@@ -2729,6 +2729,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Alternativas descartadas.** BullMQ + Redis (más infraestructura sin necesidad al volumen actual; si algún día hace falta, la bandeja se puede vaciar hacia una cola); reintentar todos los canales (duplicaría avisos).
 
 **Consecuencias.** Migración `0104_notification_outbox`. Un aviso puede llegar hasta unos minutos tarde si un proveedor cayó, o repetirse una vez si la API muere justo después de que el proveedor aceptó el envío y antes de borrar la fila. La bandeja guarda el texto del aviso hasta que se entrega; las filas `dead` se borran a los 30 días. Los barridos de recordatorios, vencimientos y pagos siguen con su propio temporizador.
+
 ## ADR-157 — Control de cumplimiento: puntualidad por ruta y parada (Prioridad 4, primera parte)
 
 **Contexto.** La empresa sabe qué porcentaje de sus salidas se cumplen (ADR-131), pero no si salen y llegan a su hora: no hay forma de ver dónde se atrasan sus rutas.
