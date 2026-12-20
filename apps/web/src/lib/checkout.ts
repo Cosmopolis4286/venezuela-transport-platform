@@ -152,3 +152,82 @@ export function phoneError(value: string): boolean {
   if (/^(58)?0?4(12|14|16|24|26)\d{7}$/.test(digits)) return false;
   return !(value.trim().startsWith('+') && digits.length >= 8 && digits.length <= 15);
 }
+
+// --- Seats together ----------------------------------------------------------------------------
+
+/**
+ * Seats for `count` people who travel together: the first run of free seats side by side (same
+ * deck and row, no aisle between), scanning from the front. When no row has that many, the free
+ * seats closest to the front, so the person still gets a suggestion to adjust by hand.
+ * `together` tells which of the two it was.
+ */
+export function suggestSeats(
+  grid: SeatGrid,
+  taken: readonly string[],
+  count: number,
+): { seats: string[]; together: boolean } {
+  const takenSet = new Set(taken);
+  const free = grid.seats
+    .filter((seat) => !takenSet.has(seat.number))
+    .sort((a, b) => a.deck - b.deck || a.row - b.row || a.column - b.column);
+  if (count <= 0 || free.length === 0) return { seats: [], together: false };
+  if (count > 1) {
+    let run: LayoutSeat[] = [];
+    for (const seat of free) {
+      const last = run[run.length - 1];
+      const adjacent =
+        last && last.deck === seat.deck && last.row === seat.row && seat.column === last.column + 1;
+      run = adjacent ? [...run, seat] : [seat];
+      if (run.length === count) return { seats: run.map((s) => s.number), together: true };
+    }
+  }
+  const seats = free.slice(0, count).map((s) => s.number);
+  return { seats, together: count === 1 };
+}
+
+// --- Saved travelers ---------------------------------------------------------------------------
+
+/** A person remembered in this browser (only when the buyer asked for it). */
+export interface SavedTraveler {
+  firstName: string;
+  lastName: string;
+  documentType: IdentityDocumentType;
+  documentNumber: string;
+}
+
+const MAX_SAVED = 6;
+
+/** Adds `people` to the saved list: newest first, one per document, at most six. */
+export function mergeSaved(saved: SavedTraveler[], people: SavedTraveler[]): SavedTraveler[] {
+  const key = (p: SavedTraveler) => `${p.documentType === 'P' ? 'P' : 'C'}:${p.documentNumber}`;
+  const seen = new Set<string>();
+  return [...people, ...saved]
+    .filter((p) => {
+      if (seen.has(key(p))) return false;
+      seen.add(key(p));
+      return true;
+    })
+    .slice(0, MAX_SAVED);
+}
+
+/** Reads what the browser stored, ignoring anything that does not look like a traveler. */
+export function parseSaved(raw: string | null): SavedTraveler[] {
+  if (!raw) return [];
+  try {
+    const list: unknown = JSON.parse(raw);
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter(
+        (p): p is SavedTraveler =>
+          typeof p === 'object' &&
+          p !== null &&
+          typeof p.firstName === 'string' &&
+          typeof p.lastName === 'string' &&
+          typeof p.documentNumber === 'string' &&
+          (IDENTITY_DOCUMENT_TYPES as readonly string[]).includes(p.documentType),
+      )
+      .slice(0, MAX_SAVED);
+  } catch {
+    return [];
+  }
+}

@@ -8,7 +8,7 @@ import {
 } from '@vtp/shared-types';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { apiFetch, apiRequest } from './api';
+import { ApiError, apiFetch, apiRequest } from './api';
 import { cookieNames, sessionCookies } from './cookies';
 import { isProduction } from './env';
 
@@ -18,6 +18,48 @@ export async function startSession(response: AuthResponse): Promise<void> {
   for (const cookie of sessionCookies(response.tokens, isProduction)) {
     jar.set(cookie.name, cookie.value, cookie.options);
   }
+}
+
+/**
+ * The access token of this browser's guest session (the web checkout buys as a guest), or null
+ * when it is signed in as a person or has no session. Read it before signing in to an account, so
+ * that account can take over the guest's bookings (`claimGuest`). An expired token is renewed first.
+ */
+export async function guestAccessToken(): Promise<string | null> {
+  const jar = await cookies();
+  const names = cookieNames(isProduction);
+  let token = jar.get(names.access)?.value;
+  const refreshToken = jar.get(names.refresh)?.value;
+  if (!token && !refreshToken) return null;
+  try {
+    if (token) {
+      try {
+        return (await apiRequest<UserProfile>('/me', { accessToken: token })).guest ? token : null;
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 401 || !refreshToken) return null;
+      }
+    }
+    if (!refreshToken) return null;
+    const renewed = await apiRequest<AuthResponse>('/auth/refresh', {
+      method: 'POST',
+      auth: false,
+      body: { refreshToken },
+    });
+    token = renewed.tokens.accessToken;
+    return renewed.user.guest ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Moves the guest's bookings and payments to the account that just signed in; never blocks it. */
+export async function claimGuest(guestToken: string | null, response: AuthResponse): Promise<void> {
+  if (!guestToken || response.user.guest) return;
+  await apiRequest('/me/claim-guest', {
+    method: 'POST',
+    accessToken: response.tokens.accessToken,
+    body: { guestAccessToken: guestToken },
+  }).catch(() => undefined);
 }
 
 export async function endSession(): Promise<void> {
