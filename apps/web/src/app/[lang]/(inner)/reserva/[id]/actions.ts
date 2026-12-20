@@ -29,7 +29,12 @@ async function run(
   } catch (error) {
     return checkoutFailure(error, locale, { failed: t.failed, expired: t.sessionExpired });
   }
-  redirect(`/${localeSegment(locale)}/reserva/${bookingId}`);
+  // Opened from the portal, the booking is shown again inside the portal.
+  redirect(
+    form.get('portal') === '1'
+      ? `/portal/bookings/${bookingId}`
+      : `/${localeSegment(locale)}/reserva/${bookingId}`,
+  );
 }
 
 /** Starts a payment with one of the offered methods (the API converts the amount). */

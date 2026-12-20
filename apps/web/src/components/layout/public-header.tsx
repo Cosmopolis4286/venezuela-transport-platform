@@ -42,6 +42,8 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
 
 export interface PublicHeaderLabels {
   signIn: string;
+  /** Shown on the account button of a signed-in person with no name on file. */
+  account: string;
   menu: string;
   closeMenu: string;
   main: string;
@@ -58,18 +60,25 @@ export function PublicHeader({
   labels,
   languageSwitcher,
   brand,
+  account,
 }: {
   segment: string;
   links: PublicHeaderLink[];
   labels: PublicHeaderLabels;
   languageSwitcher: React.ReactNode;
   brand?: SiteBrand;
+  /** First name of the signed-in person (empty when unknown); null for a visitor. */
+  account?: string | null;
 }) {
   // The menu belongs to the page it was opened on: navigating closes it.
   const [openAt, setOpenAt] = React.useState<string | null>(null);
   const pathname = usePathname();
   const open = openAt === pathname;
   const home = `/${segment}`;
+  // Signed in: the button shows the person's name and opens their panel.
+  const signedIn = account !== undefined && account !== null;
+  const entryHref = signedIn ? '/portal' : '/login';
+  const entryLabel = signedIn ? account || labels.account : labels.signIn;
   const links = entries.map((entry) => ({
     ...entry,
     icon: ICONS[entry.key] ?? Search,
@@ -104,9 +113,9 @@ export function PublicHeader({
         <div className="hidden items-center gap-3 lg:flex">
           {languageSwitcher}
           <Button variant="accent" size="sm" asChild>
-            <Link href="/login" hrefLang="es">
-              <User className="h-4 w-4" />
-              {labels.signIn}
+            <Link href={entryHref} hrefLang="es">
+              <User className="h-4 w-4 shrink-0" />
+              <span className="max-w-[10rem] truncate">{entryLabel}</span>
             </Link>
           </Button>
         </div>
@@ -136,9 +145,9 @@ export function PublicHeader({
             <div className="mt-2 flex flex-col gap-3 border-t pt-4">
               {languageSwitcher}
               <Button variant="accent" asChild>
-                <Link href="/login" hrefLang="es">
-                  <User className="h-4 w-4" />
-                  {labels.signIn}
+                <Link href={entryHref} hrefLang="es">
+                  <User className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{entryLabel}</span>
                 </Link>
               </Button>
             </div>
