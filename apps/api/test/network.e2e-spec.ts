@@ -282,6 +282,8 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         origin: expect.objectContaining({ id: caracas.id }),
         destination: expect.objectContaining({ id: maracaibo.id }),
       }),
+      // The boat route created above (listed by name).
+      expect.objectContaining({ id: boat.id, mode: 'boat', stopCount: 2, scheduleCount: 1 }),
     ]);
     await http()
       .post(`${routeUrl}/schedules`)
