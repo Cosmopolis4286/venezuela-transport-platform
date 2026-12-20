@@ -394,7 +394,7 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       // on, reporting records the payment but the hold keeps its normal time.
       const cesar = await signIn();
       const reviewed: Booking[] = [];
-      for (const [index, seat] of ['3', '4', '5'].entries()) {
+      for (const [index, seat] of ['6', '7', '8'].entries()) {
         const booking = await book(cesar.auth, [seat]);
         const payment = (await pay(cesar.auth, booking.id, 'pago_movil').expect(201))
           .body as Payment;
