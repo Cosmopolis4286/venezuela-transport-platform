@@ -1,6 +1,8 @@
 import {
   formatMoney,
   formatPaymentAmount,
+  toVes,
+  type VesRate,
   localTime,
   localeSegment,
   longDate,
@@ -13,6 +15,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Countdown } from '@/components/checkout/countdown';
+import { CopyButton, PrintButton } from '@/components/checkout/copy-button';
+import { Money, RateNote } from '@/components/checkout/money';
+import { CheckoutSteps } from '@/components/checkout/steps';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Alert } from '@/components/ui/alert';
@@ -22,7 +27,12 @@ import { Input } from '@/components/ui/input';
 import { getMessages } from '@/i18n/locale';
 import type { Messages } from '@/i18n/messages';
 import { fill } from '@/lib/checkout';
-import { loadBooking, loadPaymentOptions, secondsUntil } from '@/lib/server/checkout';
+import {
+  loadBooking,
+  loadOfficialRate,
+  loadPaymentOptions,
+  secondsUntil,
+} from '@/lib/server/checkout';
 import { qrSvg } from '@/lib/qr-svg';
 import { reportPayment, simulatePayment, startPayment } from './actions';
 
@@ -58,7 +68,7 @@ async function BookingView({
   const { locale, t, shared } = await getMessages();
   const lang = localeSegment(locale);
   const c = t.checkout;
-  const booking = await loadBooking(id);
+  const [booking, rate] = await Promise.all([loadBooking(id), loadOfficialRate()]);
   if (!booking) {
     return (
       <section className="flex max-w-2xl flex-col gap-4">
@@ -79,6 +89,13 @@ async function BookingView({
   return (
     <section className="flex max-w-3xl flex-col gap-6">
       {waiting ? <AutoRefresh seconds={REFRESH_SECONDS} /> : null}
+      {held || booking.status === 'confirmed' ? (
+        <CheckoutSteps
+          current={booking.status === 'confirmed' ? 4 : 2}
+          ariaLabel={c.stepsLabel}
+          labels={[c.stepSeats, c.stepPassengers, c.stepPay, c.stepTicket]}
+        />
+      ) : null}
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight">
           {booking.status === 'confirmed'
@@ -94,14 +111,21 @@ async function BookingView({
           {localTime(booking.trip.departsAt)}
         </p>
         <p className="text-sm">
-          {c.code}: <span className="font-mono font-semibold">{booking.code}</span> ·{' '}
+          {c.code}: <span className="font-mono font-semibold">{booking.code}</span>{' '}
+          <CopyButton value={booking.code} label={c.copy} copied={c.copied} aria={c.copyCode} /> ·{' '}
           {shared.bookingStatus[booking.status]}
         </p>
       </header>
 
       {held && booking.expiresAt ? (
         <Alert>
-          <Countdown key={secondsLeft} seconds={secondsLeft} label={c.holdLeft} over={c.holdOver} />
+          <Countdown
+            key={secondsLeft}
+            seconds={secondsLeft}
+            label={c.holdLeft}
+            over={c.holdOver}
+            urgent={c.holdUrgent}
+          />
         </Alert>
       ) : null}
 
@@ -124,6 +148,7 @@ async function BookingView({
           change={change}
           locale={locale}
           lang={lang}
+          rate={rate}
           t={c}
           shared={shared}
         />
@@ -135,13 +160,34 @@ async function BookingView({
             {person.firstName} {person.lastName} · {fill(c.seatOf, { seat: person.seatNumber })}
           </p>
         ))}
-        <p className="mt-2 text-base font-semibold">
-          {c.total2}: {formatMoney(booking.total.amount, booking.total.currency, locale)}
-        </p>
+        <div className="mt-2 flex items-start justify-between gap-4 text-base font-semibold">
+          <span>{c.total2}</span>
+          <Money
+            amount={booking.total.amount}
+            currency={booking.total.currency}
+            rate={rate}
+            locale={locale}
+            usdHint={c.usdHint}
+          />
+        </div>
+        {booking.total.currency === 'USD' ? (
+          <RateNote
+            rate={rate}
+            locale={locale}
+            note={c.rateNote}
+            approx={c.rateApprox}
+            missing={c.rateMissing}
+          />
+        ) : null}
       </section>
       <p className="text-sm text-muted-foreground">{c.saved}</p>
     </section>
   );
+}
+
+/** Bolívares for a payment in dollars-like money (USDT ≈ US$ 1); null for bolívares, reais or no rate. */
+function vesEquivalent(amount: string, currency: Payment['currency'], rate: VesRate | null) {
+  return currency === 'USDT' ? toVes(amount, 'USD', rate) : null;
 }
 
 function SearchLink({ lang, label }: { lang: string; label: string }) {
@@ -157,6 +203,10 @@ function Tickets({ booking, t }: { booking: Booking; t: Messages['checkout'] }) 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground">{t.confirmedHint}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <PrintButton label={t.printTicket} />
+        <p className="text-sm text-muted-foreground print:hidden">{t.ticketTip}</p>
+      </div>
       {driver || vehicle ? (
         <p className="text-sm">
           {driver ? fill(t.driver, { name: driver.name }) : null}
@@ -204,6 +254,7 @@ function PaymentArea({
   change,
   locale,
   lang,
+  rate,
   t,
   shared,
 }: {
@@ -213,6 +264,7 @@ function PaymentArea({
   change: boolean;
   locale: Locale;
   lang: string;
+  rate: VesRate | null;
   t: Messages['checkout'];
   shared: Awaited<ReturnType<typeof getMessages>>['shared'];
 }) {
@@ -237,6 +289,7 @@ function PaymentArea({
             payment={active}
             fareCurrency={booking.total.currency}
             locale={locale}
+            rate={rate}
             t={t}
             shared={shared}
           />
@@ -248,6 +301,9 @@ function PaymentArea({
                   name="operationNumber"
                   required
                   minLength={4}
+                  maxLength={100}
+                  pattern="\S(.*\S)?"
+                  title={t.operationInvalid}
                   autoComplete="off"
                 />
               </Field>
@@ -282,7 +338,19 @@ function PaymentArea({
             >
               <SubmitButton variant="outline" size="lg" className="w-full justify-between">
                 <span>{fill(t.payWith, { method: shared.paymentMethod[option.method] })}</span>
-                <span>{formatPaymentAmount(option.amount, option.currency, locale)}</span>
+                <span className="flex flex-col items-end">
+                  <span>{formatPaymentAmount(option.amount, option.currency, locale)}</span>
+                  {vesEquivalent(option.amount, option.currency, rate) ? (
+                    <span className="text-xs font-normal opacity-70">
+                      ≈{' '}
+                      {formatMoney(
+                        vesEquivalent(option.amount, option.currency, rate)!,
+                        'VES',
+                        locale,
+                      )}
+                    </span>
+                  ) : null}
+                </span>
               </SubmitButton>
             </ActionForm>
           ))}
@@ -301,12 +369,14 @@ function Instructions({
   payment,
   fareCurrency,
   locale,
+  rate,
   t,
   shared,
 }: {
   payment: Payment;
   fareCurrency: Booking['total']['currency'];
   locale: Locale;
+  rate: VesRate | null;
   t: Messages['checkout'];
   shared: Awaited<ReturnType<typeof getMessages>>['shared'];
 }) {
@@ -316,6 +386,11 @@ function Instructions({
       <p className="text-2xl font-semibold">
         {formatPaymentAmount(payment.amount, payment.currency, locale)}
       </p>
+      {vesEquivalent(payment.amount, payment.currency, rate) ? (
+        <p className="text-sm text-muted-foreground">
+          ≈ {formatMoney(vesEquivalent(payment.amount, payment.currency, rate)!, 'VES', locale)}
+        </p>
+      ) : null}
       {payment.rate ? (
         <p className="text-sm text-muted-foreground">
           {fill(t.rate, {
@@ -327,15 +402,29 @@ function Instructions({
       ) : null}
       <dl className="flex flex-col gap-1 text-sm">
         {payment.instructions.map((line) => (
-          <div key={line.label} className="flex justify-between gap-4">
+          <div key={line.label} className="flex items-center justify-between gap-4">
             <dt className="text-muted-foreground">{line.label}</dt>
-            <dd className="select-all font-medium">{line.value}</dd>
+            <dd className="flex items-center gap-1 font-medium">
+              <span className="select-all break-all">{line.value}</span>
+              <CopyButton
+                value={line.value}
+                label={t.copy}
+                copied={t.copied}
+                aria={fill(t.copyLabel, { label: line.label })}
+              />
+            </dd>
           </div>
         ))}
       </dl>
       {payment.status === 'pending' ? (
-        <p className="text-sm">
+        <p className="flex flex-wrap items-center gap-1 text-sm">
           {fill(payment.manual ? t.exactManual : t.exact, { reference: payment.reference })}
+          <CopyButton
+            value={payment.reference}
+            label={t.copy}
+            copied={t.copied}
+            aria={fill(t.copyLabel, { label: payment.reference })}
+          />
         </p>
       ) : null}
     </div>

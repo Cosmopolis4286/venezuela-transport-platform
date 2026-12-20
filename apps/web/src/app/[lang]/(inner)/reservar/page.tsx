@@ -4,10 +4,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { CheckoutForm } from '@/components/checkout/checkout-form';
+import { Money } from '@/components/checkout/money';
+import { CheckoutSteps } from '@/components/checkout/steps';
 import { Alert } from '@/components/ui/alert';
 import { getMessages } from '@/i18n/locale';
 import { seatGrid } from '@/lib/checkout';
-import { hasSession, loadAvailability } from '@/lib/server/checkout';
+import { hasSession, loadAvailability, loadOfficialRate } from '@/lib/server/checkout';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -51,7 +53,7 @@ async function Book({
     from: param(params.from),
     to: param(params.to),
   });
-  const trip = await loadAvailability(query);
+  const [trip, rate] = await Promise.all([loadAvailability(query), loadOfficialRate()]);
   if (!trip) {
     return (
       <section className="flex max-w-2xl flex-col gap-4">
@@ -66,6 +68,16 @@ async function Book({
   return (
     <section className="flex max-w-3xl flex-col gap-6">
       {back}
+      <CheckoutSteps
+        current={0}
+        ariaLabel={t.checkout.stepsLabel}
+        labels={[
+          t.checkout.stepSeats,
+          t.checkout.stepPassengers,
+          t.checkout.stepPay,
+          t.checkout.stepTicket,
+        ]}
+      />
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight">
           {trip.from.name} → {trip.to.name}
@@ -77,6 +89,20 @@ async function Book({
           {t.checkout.departs} {longDate(trip.departsAt, locale)}, {localTime(trip.departsAt)} ·{' '}
           {t.checkout.arrives} {localTime(trip.arrivesAt)}
         </p>
+        {trip.fare ? (
+          <p className="flex items-baseline gap-2 pt-1 text-sm">
+            <Money
+              amount={trip.fare.amount}
+              currency={trip.fare.currency}
+              rate={rate}
+              locale={locale}
+              usdHint={t.checkout.usdHint}
+              align="left"
+              className="text-lg font-semibold"
+            />
+            <span className="text-muted-foreground">{t.checkout.perPassenger}</span>
+          </p>
+        ) : null}
       </header>
       {blocked || unpriced ? (
         <Alert variant="destructive">{blocked ?? unpriced}</Alert>
@@ -97,6 +123,7 @@ async function Book({
           locale={locale}
           maxSeats={MAX_SEATS_PER_BOOKING}
           needsTerms={!(await hasSession())}
+          rate={rate}
           t={t.checkout}
         />
       ) : null}

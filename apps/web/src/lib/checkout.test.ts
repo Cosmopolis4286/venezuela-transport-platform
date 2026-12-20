@@ -83,3 +83,76 @@ describe('fill', () => {
     expect(fill('{a} de {b} y {c}', { a: 1, b: 'dos' })).toBe('1 de dos y {c}');
   });
 });
+
+import {
+  allValid,
+  cleanDocument,
+  cleanName,
+  phoneError,
+  tidyName,
+  validatePassengers,
+} from './checkout';
+
+describe('validatePassengers', () => {
+  const ana = {
+    firstName: 'Ana',
+    lastName: 'Pérez',
+    documentType: 'V' as const,
+    documentNumber: '12345678',
+  };
+  it('accepts normal data, accents and compound names', () => {
+    expect(
+      allValid(
+        validatePassengers([
+          ana,
+          { ...ana, firstName: 'María José', lastName: "D'Ávila-Rojas", documentNumber: '9876543' },
+        ]),
+      ),
+    ).toBe(true);
+  });
+  it('flags short or odd names', () => {
+    const [errors] = validatePassengers([{ ...ana, firstName: 'A', lastName: 'R2D2' }]);
+    expect(errors).toEqual({ firstName: 'nameShort', lastName: 'nameInvalid' });
+  });
+  it('checks cédula and passport lengths', () => {
+    expect(validatePassengers([{ ...ana, documentNumber: '1234' }])[0]?.documentNumber).toBe(
+      'documentVe',
+    );
+    expect(
+      validatePassengers([{ ...ana, documentType: 'P', documentNumber: 'AB12' }])[0]
+        ?.documentNumber,
+    ).toBe('documentPassport');
+    expect(
+      allValid(validatePassengers([{ ...ana, documentType: 'P', documentNumber: 'ab123456' }])),
+    ).toBe(true);
+  });
+  it('flags the same document twice, on the later passenger', () => {
+    const result = validatePassengers([ana, { ...ana, firstName: 'Luis' }]);
+    expect(result[0]).toEqual({});
+    expect(result[1]?.documentNumber).toBe('documentDuplicate');
+  });
+});
+
+describe('cleaning', () => {
+  it('keeps letters in names and drops digits and symbols', () => {
+    expect(cleanName('Ana2 Pérez!')).toBe('Ana Pérez');
+    expect(tidyName('  José   Luis ')).toBe('José Luis');
+  });
+  it('keeps digits for cédulas and capitals for passports', () => {
+    expect(cleanDocument('V', '12.345.678-9')).toBe('123456789');
+    expect(cleanDocument('P', 'ab-123 456')).toBe('AB123456');
+  });
+});
+
+describe('phoneError', () => {
+  it('accepts empty, Venezuelan mobiles and international numbers', () => {
+    expect(phoneError('')).toBe(false);
+    expect(phoneError('0412-1234567')).toBe(false);
+    expect(phoneError('+58 424 1234567')).toBe(false);
+    expect(phoneError('+55 92 91234 5678')).toBe(false);
+  });
+  it('rejects landlines and short numbers', () => {
+    expect(phoneError('0285-1234567')).toBe(true);
+    expect(phoneError('12345')).toBe(true);
+  });
+});
