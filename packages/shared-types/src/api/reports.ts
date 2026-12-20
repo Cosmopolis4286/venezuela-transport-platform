@@ -84,7 +84,7 @@ export interface OccupancyReport {
 /** A departure or arrival is on time when it is at most this many minutes after the schedule. */
 export const PUNCTUAL_TOLERANCE_MINUTES = 10;
 
-/** How one stop of a route was reached, from the drivers' "Llegué" marks (ADR-156). */
+/** How one stop of a route was reached, from the drivers' "Llegué" marks (ADR-157). */
 export interface StopPunctuality {
   stop: { id: string; name: string };
   /** Trips whose arrival at this stop was marked. */

@@ -302,7 +302,7 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
       const routeSeats = sales.byRoute.reduce((n, r) => n + r.seats, 0);
       expect(routeSeats).toBe(sales.totals.reduce((n, t) => n + t.seats, 0));
 
-      // --- Punctuality (ADR-156): nothing is measured until the driver marks the departure.
+      // --- Punctuality (ADR-157): nothing is measured until the driver marks the departure.
       const punctuality = async () =>
         (
           await http()

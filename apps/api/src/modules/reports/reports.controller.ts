@@ -38,7 +38,7 @@ export class OrganizationReportsController {
     return this.reports.reliability(access.organization.id);
   }
 
-  /** Schedule against what the drivers marked, by route and stop (ADR-156). */
+  /** Schedule against what the drivers marked, by route and stop (ADR-157). */
   @Get('punctuality')
   @RequireOrganizationAccess('reports.view')
   punctuality(

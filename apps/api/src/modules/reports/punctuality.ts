@@ -1,6 +1,6 @@
 import { PUNCTUAL_TOLERANCE_MINUTES, type RoutePunctuality } from '@vtp/shared-types';
 
-/** A trip that left, with what its drivers marked along the way (ADR-156). */
+/** A trip that left, with what its drivers marked along the way (ADR-157). */
 export interface PunctualityTrip {
   tripId: string;
   routeId: string;

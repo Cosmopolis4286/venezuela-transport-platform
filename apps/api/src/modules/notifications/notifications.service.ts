@@ -1,6 +1,13 @@
-import { Inject, Injectable, Logger, type BeforeApplicationShutdown } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type BeforeApplicationShutdown,
+  type OnApplicationBootstrap,
+} from '@nestjs/common';
 import {
   DEFAULT_LOCALE,
+  LOCALES,
   notificationMessages,
   telegramMessages,
   type Locale,
@@ -10,13 +17,13 @@ import {
   type PushApp,
   type RegisterPushDeviceRequest,
 } from '@vtp/shared-types';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, lte } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { routes } from '../network/network.schema.js';
-import { notifications, pushDevices } from './notifications.schema.js';
+import { notificationOutbox, notifications, pushDevices } from './notifications.schema.js';
 import { PUSH_SENDER, type PushSender } from './push-sender.js';
 import { TelegramLinksService } from '../telegram/telegram-links.service.js';
 import {
@@ -59,7 +66,8 @@ export interface Notice {
  * a notice that fails is logged, and the action that caused it has already happened.
  */
 @Injectable()
-export class NotificationsService implements BeforeApplicationShutdown {
+export class NotificationsService implements BeforeApplicationShutdown, OnApplicationBootstrap {
+  private sweeper?: NodeJS.Timeout;
   private readonly logger = new Logger(NotificationsService.name);
   private readonly pending = new Set<Promise<void>>();
 
@@ -127,7 +135,7 @@ export class NotificationsService implements BeforeApplicationShutdown {
   later(build: () => Promise<Notice | null>): void {
     const task = build()
       .then((notice) =>
-        notice && (notice.userIds.length || notice.address) ? this.deliver(notice) : undefined,
+        notice && (notice.userIds.length || notice.address) ? this.enqueue(notice) : undefined,
       )
       .catch((error: unknown) =>
         this.logger.error(`Could not send a notification: ${(error as Error).message}`),
@@ -141,39 +149,153 @@ export class NotificationsService implements BeforeApplicationShutdown {
     while (this.pending.size) await Promise.all([...this.pending]);
   }
 
+  /** Retries what could not be delivered (the sweep runs every 30 s; tests call it themselves). */
+  onApplicationBootstrap(): void {
+    if (process.env.NODE_ENV === 'test') return;
+    this.sweeper = setInterval(() => {
+      this.sweep().catch((error: unknown) =>
+        this.logger.error(`Notification retry failed: ${(error as Error).message}`),
+      );
+    }, SWEEP_MS);
+    this.sweeper.unref();
+  }
+
   /** Lets queued notices finish before the database pool closes on shutdown. */
   async beforeApplicationShutdown(): Promise<void> {
+    clearInterval(this.sweeper);
     await Promise.race([
       this.settled(),
       new Promise((resolve) => setTimeout(resolve, 10_000).unref()),
     ]);
   }
 
-  private async deliver(notice: Notice): Promise<void> {
-    if (notice.address && this.mailer.enabled) {
+  // --- Outbox (ADR-155) ------------------------------------------------------------------------
+
+  /** Saves the notice, tries it now, and keeps only what failed for the sweep. */
+  private async enqueue(notice: Notice, now = new Date()): Promise<void> {
+    const todo: Todo = {
+      push: true,
+      address: Boolean(notice.address),
+      email: notice.email ? [...new Set(notice.userIds)] : [],
+    };
+    const [row] = await this.database.db
+      .insert(notificationOutbox)
+      .values({
+        payload: serialize(notice) as unknown as Record<string, unknown>,
+        todo: todo as unknown as Record<string, unknown>,
+        // If this process dies mid-delivery, the sweep takes it up after this long.
+        nextAttemptAt: new Date(now.getTime() + CLAIM_MS),
+      })
+      .returning({ id: notificationOutbox.id });
+    await this.attempt(row!.id, notice, todo, 0);
+  }
+
+  /** Delivers what is left of a notice and updates or removes its outbox row. */
+  private async attempt(id: string, notice: Notice, todo: Todo, attempts: number): Promise<void> {
+    let left: Todo;
+    let error: string | null = null;
+    try {
+      left = await this.deliver(notice, todo);
+    } catch (e) {
+      left = todo;
+      error = (e as Error).message.slice(0, 500);
+    }
+    if (isDone(left)) {
+      await this.database.db.delete(notificationOutbox).where(eq(notificationOutbox.id, id));
+      return;
+    }
+    const next = attempts + 1;
+    await this.database.db
+      .update(notificationOutbox)
+      .set({
+        todo: left as unknown as Record<string, unknown>,
+        attempts: next,
+        status: next >= RETRY_MS.length + 1 ? 'dead' : 'pending',
+        nextAttemptAt: new Date(Date.now() + (RETRY_MS[next - 1] ?? RETRY_MS.at(-1)!)),
+        lastError: error ?? 'A channel failed',
+      })
+      .where(eq(notificationOutbox.id, id));
+  }
+
+  /** Takes the due notices (one instance each, even with several) and delivers what is left. */
+  async sweep(now = new Date()): Promise<number> {
+    const due = await this.database.db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(notificationOutbox)
+        .where(
+          and(eq(notificationOutbox.status, 'pending'), lte(notificationOutbox.nextAttemptAt, now)),
+        )
+        .orderBy(notificationOutbox.nextAttemptAt)
+        .limit(50)
+        .for('update', { skipLocked: true });
+      if (rows.length) {
+        await tx
+          .update(notificationOutbox)
+          .set({ nextAttemptAt: new Date(now.getTime() + CLAIM_MS) })
+          .where(
+            inArray(
+              notificationOutbox.id,
+              rows.map((r) => r.id),
+            ),
+          );
+      }
+      return rows;
+    });
+    for (const row of due) {
+      await this.attempt(
+        row.id,
+        deserialize(row.payload as unknown as StoredNotice),
+        row.todo as unknown as Todo,
+        row.attempts,
+      );
+    }
+    // Notices that gave up are kept a month for support, then dropped.
+    await this.database.db
+      .delete(notificationOutbox)
+      .where(
+        and(
+          eq(notificationOutbox.status, 'dead'),
+          lt(notificationOutbox.createdAt, new Date(now.getTime() - 30 * 86_400_000)),
+        ),
+      );
+    return due.length;
+  }
+
+  /** Sends what `todo` lists and returns what is still undone (a failure worth retrying). */
+  private async deliver(notice: Notice, todo: Todo): Promise<Todo> {
+    const left: Todo = { push: false, address: false, email: [] };
+    if (todo.address && notice.address && this.mailer.enabled) {
       const messages = notificationMessages(DEFAULT_LOCALE);
       const { title, body } = notice.text(messages, DEFAULT_LOCALE);
-      await this.mailer
-        .send({ to: notice.address, subject: title, text: `${body}\n\n${messages.footer}` })
-        .catch((error: unknown) =>
-          this.logger.error(`Could not e-mail ${notice.kind}: ${(error as Error).message}`),
-        );
+      try {
+        await this.mailer.send({
+          to: notice.address,
+          subject: title,
+          text: `${body}\n\n${messages.footer}`,
+        });
+      } catch (error) {
+        this.logger.error(`Could not e-mail ${notice.kind}: ${(error as Error).message}`);
+        left.address = true;
+      }
     }
     const userIds = [...new Set(notice.userIds)];
-    if (!userIds.length) return;
-    const devices = this.push.enabled
-      ? await this.database.db
-          .select()
-          .from(pushDevices)
-          .where(and(inArray(pushDevices.userId, userIds), eq(pushDevices.app, notice.app)))
-          .orderBy(desc(pushDevices.lastSeenAt))
-      : [];
+    if (!userIds.length) return left;
+    const devices =
+      todo.push && this.push.enabled
+        ? await this.database.db
+            .select()
+            .from(pushDevices)
+            .where(and(inArray(pushDevices.userId, userIds), eq(pushDevices.app, notice.app)))
+            .orderBy(desc(pushDevices.lastSeenAt))
+        : [];
+    const emailIds = todo.email.filter((id) => userIds.includes(id));
     const people =
-      notice.email && this.mailer.enabled
+      emailIds.length && this.mailer.enabled
         ? await this.database.db
             .select({ id: users.id, email: users.email })
             .from(users)
-            .where(inArray(users.id, userIds))
+            .where(inArray(users.id, emailIds))
         : [];
     // The language of someone's most recently used device, Spanish otherwise.
     const localeOf = (userId: string): Locale =>
@@ -203,6 +325,7 @@ export class NotificationsService implements BeforeApplicationShutdown {
           log.push({ userId, kind: notice.kind, channel: 'push', status: 'sent', reference });
         }
       } catch (error) {
+        left.push = true;
         for (const userId of notified) {
           log.push({
             userId,
@@ -216,7 +339,10 @@ export class NotificationsService implements BeforeApplicationShutdown {
       }
     }
 
-    if (this.telegramLinks.enabled) await this.deliverTelegram(notice, userIds, reference, log);
+    // Telegram is tried once (a retry would repeat it in the chats that already got it).
+    if (todo.push && this.telegramLinks.enabled) {
+      await this.deliverTelegram(notice, userIds, reference, log);
+    }
 
     for (const person of people) {
       if (!person.email) continue;
@@ -237,6 +363,7 @@ export class NotificationsService implements BeforeApplicationShutdown {
           reference,
         });
       } catch (error) {
+        left.email.push(person.id);
         log.push({
           userId: person.id,
           kind: notice.kind,
@@ -248,6 +375,7 @@ export class NotificationsService implements BeforeApplicationShutdown {
       }
     }
     if (log.length) await this.database.db.insert(notifications).values(log);
+    return left;
   }
 
   /** The same notice in the Telegram chats connected to these accounts (ADR-086). */
@@ -286,6 +414,39 @@ export class NotificationsService implements BeforeApplicationShutdown {
       }
     }
   }
+}
+
+/** How often the sweep looks for notices to retry. */
+const SWEEP_MS = 30_000;
+/** A notice being delivered is not taken by the sweep for this long. */
+const CLAIM_MS = 2 * 60_000;
+/** Waits before each retry; a notice that still fails after the last one is given up. */
+const RETRY_MS = [60_000, 5 * 60_000, 30 * 60_000, 3 * 3_600_000];
+
+/** What is left to do for a notice. */
+interface Todo {
+  push: boolean;
+  address: boolean;
+  /** People still to e-mail. */
+  email: string[];
+}
+
+const isDone = (todo: Todo) => !todo.push && !todo.address && todo.email.length === 0;
+
+/** A notice as stored: its text already written in every language. */
+type StoredNotice = Omit<Notice, 'text'> & { texts: Record<Locale, NotificationText> };
+
+function serialize(notice: Notice): StoredNotice {
+  const { text, ...rest } = notice;
+  const texts = Object.fromEntries(
+    LOCALES.map((locale) => [locale, text(notificationMessages(locale), locale)]),
+  ) as Record<Locale, NotificationText>;
+  return { ...rest, texts };
+}
+
+function deserialize(stored: StoredNotice): Notice {
+  const { texts, ...rest } = stored;
+  return { ...rest, text: (_messages, locale) => texts[locale] ?? texts[DEFAULT_LOCALE] };
 }
 
 /** Buttons under a notice: a driver can take a new request, a passenger can rate a ride, right there. */

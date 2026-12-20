@@ -289,7 +289,7 @@ export class ReportsService {
   }
 
   /**
-   * Schedule against what the drivers marked (ADR-156): departures that left in the range and,
+   * Schedule against what the drivers marked (ADR-157): departures that left in the range and,
    * per route, how late each stop was reached. No migration: it reads `trips.departed_at`,
    * `trip_stop_arrivals` and the route's minutes from the origin.
    */
