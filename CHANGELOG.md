@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Huella y Face ID para abrir la app** (pasajeros y transportistas): el bloqueo pasa a `@vtp/mobile-core`, nombra lo que lee el teléfono (Face ID, huella, iris), ofrece «Cerrar sesión» si no se puede desbloquear y se enciende o apaga siempre tras confirmar. La app de pasajeros lo gana como opción en «Mi cuenta» (apagado por defecto); transportistas lo mantiene encendido. Sin migración; la app de pasajeros necesita compilación nueva si no traía el módulo.
 - **Inicio de sesión más seguro y cómodo** (web y las dos apps): botón Mostrar/Ocultar en las contraseñas, aviso de mayúsculas activadas en la web, medidor de fortaleza al crear o cambiar la contraseña (`passwordStrength` en shared-types, solo una guía: la API sigue exigiendo 10 caracteres), el código de 6 dígitos entra solo al teclear el sexto dígito, y la web gana «Reenviar código» con cuenta regresiva y «Usar otro número o correo». Sin migración.
 - **Control de cumplimiento: reportes de los pasajeros y CSV** (portal de la empresa, Reportes, ADR-160): bajo la puntualidad se ve, por ruta, cuántos pasajeros reportaron un problema y de qué tipo, y todo se descarga en CSV. Sin migración.
 - **Limpieza periódica de apartados vencidos** (ADR-159): cada minuto la API libera los apartados cuyo tiempo se acabó (`expired`), anula sus pagos pendientes y vence los paquetes de viajes sin pagar, aunque nadie abra la reserva; así los reportes no ven apartados viejos. Sin migración.

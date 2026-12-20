@@ -97,14 +97,24 @@ verde "puede abordar", ámbar "ya se usó" con la hora de abordaje, o rojo para 
 de otras salidas (ver [payments.md](payments.md#boletos)). El texto del permiso de cámara está en
 `app.json`; no se pide el micrófono.
 
-## Bloqueo de la app (app de transportistas)
+## Bloqueo de la app con huella o Face ID (las dos apps)
 
-Con la sesión abierta, `AppLockGate` cubre la app con una pantalla de bloqueo al abrirla y después de
-un minuto en segundo plano (`LOCK_GRACE_MS`). Pide la huella, la cara o el PIN del teléfono. Si el
-teléfono no tiene bloqueo de pantalla, no bloquea. La opción se guarda en `expo-secure-store` y se
-apaga desde «Seguridad» en el inicio (pide la huella para apagarla). No cierra la sesión ni toca los
-datos guardados; solo impide que otra persona use el teléfono desbloqueado. La app de pasajeros no
-la tiene.
+Vive en `@vtp/mobile-core` (`lock/`). Con la sesión abierta, `AppLockGate` cubre la app con una
+pantalla de bloqueo al abrirla y después de un minuto en segundo plano (`LOCK_GRACE_MS`). Pide la
+huella, la cara (Face ID en iPhone) o el PIN del teléfono; la pantalla nombra lo que el teléfono lee
+(`biometricKindOf`). Si falla, ofrece reintentar o **Cerrar sesión**, para quien no puede desbloquear
+(teléfono nuevo, sensor dañado). Si el teléfono no tiene bloqueo de pantalla, no bloquea.
+
+- **Transportistas**: encendido por defecto (`APP_LOCK_SETTING`, clave `vtp.appLock.enabled`); `onUnlocked`
+  recuerda el desbloqueo para las pantallas con dinero.
+- **Pasajeros**: opcional y apagado por defecto; se enciende en «Mi cuenta → Seguridad»
+  (`AppLockToggle`). Es independiente del bloqueo de boletos.
+- Encender y apagar piden la huella, la cara o el PIN: prueba que funciona antes de depender de él y
+  evita que otra persona lo apague. La opción se guarda en `expo-secure-store`.
+- No cierra la sesión ni toca los datos guardados; solo impide que otra persona use el teléfono
+  desbloqueado. No guarda contraseñas ni tokens nuevos: la sesión sigue en `secureTokenStore`.
+- Necesita una compilación nueva en la app de pasajeros si aún no incluía `expo-local-authentication`
+  (el plugin y el permiso de Face ID están en `app.json`).
 
 **Acciones sensibles.** `confirmSensitive` (`sensitive-access.ts`) vuelve a pedir la huella, la cara o el
 PIN: siempre (`fresh`) antes de cancelar una salida con asientos pagados, y en «Cobros» al entrar si

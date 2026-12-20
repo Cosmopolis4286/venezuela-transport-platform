@@ -29,7 +29,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Se usa tu cara para mostrar tus boletos solo cuando tú lo pidas."
+          "faceIDPermission": "Se usa tu cara para abrir la app y mostrar tus boletos solo cuando tú lo pidas."
         }
       ],
       "expo-localization",
