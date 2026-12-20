@@ -322,3 +322,5 @@ boleto.
 Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (al pie de la página,
 `/es/buscar-reserva`) y escribe el **código de la reserva** y el **documento de cualquiera de los
 pasajeros**. Verás el estado y los boletos con su QR; no se muestran datos de pago.
+
+En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **Enviar por correo**, y en el inicio **Consultar una reserva con mi código** sirve sin iniciar sesión.

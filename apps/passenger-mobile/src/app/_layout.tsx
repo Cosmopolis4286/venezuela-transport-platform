@@ -90,6 +90,7 @@ function RootNavigator() {
       <Stack.Screen name="saved-tickets" options={{ title: t.nav.savedTickets }} />
       <Stack.Screen name="route-live" options={{ title: t.liveMap.routeTitle }} />
       <Stack.Screen name="roads" options={{ title: t.nav.roads }} />
+      <Stack.Screen name="lookup-booking" options={{ title: t.nav.lookup }} />
       <Stack.Screen
         name="stop-picker"
         options={{ title: t.nav.stopPicker, presentation: 'modal' }}

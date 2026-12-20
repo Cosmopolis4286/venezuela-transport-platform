@@ -2845,3 +2845,9 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** `voidStale(userId)` limita el cambio a los pagos de esa persona. La limpieza de todos queda en el barrido periódico (ADR-159, `sweepExpired`), que ya la llama sin usuario cada minuto. Un pago pendiente ajeno puede tardar hasta un minuto más en pasar a «cancelado», pero la pantalla ya lo ignora (`currentPayment` solo muestra pagos pendientes de reservas que esperan) y la persona dueña lo limpia al instante cuando mira o paga. Sin migración.
 
 **Consecuencias.** Menos escrituras por petición y menos bloqueos entre usuarios. Sigue pendiente: `packs.sweep()` en «Ya pagué» también es global, pero solo escribe cuando hay paquetes vencidos.
+
+## ADR-169 — La app de pasajeros comparte boletos y consulta reservas sin sesión
+
+**Contexto.** ADR-168 dio a la web compartir los boletos, enviarlos por correo y consultar una reserva con código y documento. La app de pasajeros no tenía nada de eso.
+
+**Decisión.** Sin cambios en la API. En la reserva pagada, `ShareTickets` ofrece «Compartir boletos» (`Share.share` con el código y un enlace a `/{idioma}/buscar-reserva?codigo=…`, que sigue exigiendo el documento de un pasajero) y «Enviar por correo» (`POST /me/bookings/:id/email`, con el límite diario del servidor). La pantalla pública `lookup-booking` llama a `POST /bookings/lookup` sin sesión y muestra estado y boletos con QR; no guarda el resultado en el teléfono. Textos en es/en/pt-BR.
