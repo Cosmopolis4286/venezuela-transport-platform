@@ -66,6 +66,8 @@ no podrás recibir viajes (ni tu vehículo, si era la póliza). Mientras trabaje
 
 ## Telegram
 
+En la pantalla principal, en **Avisos**, eliges qué grupos quieres recibir (trabajo y viajes asignados, pagos y deudas, documentos, calidad) y si por el teléfono o por el correo. Los de seguridad y del estado de tu cuenta llegan siempre.
+
 En la pantalla principal toca **Conectar Telegram** (si Administración lo activó). Recibes los avisos allí y, cuando entra un pedido de taxi o moto, un botón **✅ Aceptar**; el menú del bot sirve para ponerte en línea, ver los pedidos y marcar «Recogí al pasajero» y «Llegamos». Ver [Telegram](telegram.md).
 
 ## Taxis y motos: en línea o desconectado

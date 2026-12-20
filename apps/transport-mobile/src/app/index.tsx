@@ -27,6 +27,7 @@ import {
   statusTone,
   Subheading,
   SupportButton,
+  NotificationPreferences,
   TelegramConnect,
   TermsPrompt,
   useApi,
@@ -500,6 +501,7 @@ export default function Home() {
           );
         }}
       />
+      <NotificationPreferences app="transport" />
       <TelegramConnect app="transport" />
       <DeleteAccount />
       <SupportButton />

@@ -334,7 +334,7 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
           stops: [],
         }),
       ]);
-      // Passenger reports on the route's trips are counted next to punctuality (ADR-158).
+      // Passenger reports on the route's trips are counted next to punctuality (ADR-159).
       expect((await punctuality()).complaints).toEqual([]);
       const [reported] = await db.select().from(bookings).where(eq(bookings.tripId, tripId));
       await db.insert(problemReports).values({

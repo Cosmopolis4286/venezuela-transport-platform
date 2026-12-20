@@ -13,7 +13,8 @@ pull request.
 
 ### Agregado
 
-- **Control de cumplimiento: reportes de los pasajeros y CSV** (portal de la empresa, Reportes, ADR-158): bajo la puntualidad se ve, por ruta, cuántos pasajeros reportaron un problema y de qué tipo, y todo se descarga en CSV. Sin migración.
+- **Control de cumplimiento: reportes de los pasajeros y CSV** (portal de la empresa, Reportes, ADR-159): bajo la puntualidad se ve, por ruta, cuántos pasajeros reportaron un problema y de qué tipo, y todo se descarga en CSV. Sin migración.
+- **Preferencias de avisos** (ADR-158): en «Cuenta → Avisos» (pasajeros) y en la pantalla principal (transportistas) se apagan grupos de avisos, por teléfono o por correo. Los de seguridad, estado de la cuenta y cambios de condiciones siempre llegan. Tabla `notification_mutes` (migración 0105), `GET|PUT /me/notification-preferences`.
 - **Puntualidad por ruta y por parada** (portal de la empresa, Reportes, ADR-157): compara el horario con lo que marcan los conductores («Salí», «Llegué»): salidas puntuales, retraso promedio y peor, y el detalle por parada. Nuevo `GET /organizations/:id/reports/punctuality`.
 - **Búsqueda vacía: te decimos cuándo es la próxima salida** (web y app de pasajeros, ADR-156): si no hay salidas el día buscado, aparece «La próxima salida es el …» con un botón para verlo (hasta 7 días adelante). Nuevo `GET /search/next-departure`.
 - **Cola persistente de avisos** (ADR-155): cada aviso se guarda en la tabla `notification_outbox` antes de enviarse y se borra al entregarse; si el push o el correo fallan (Expo o SMTP caídos) o la API se reinicia a mitad del envío, un barrido cada 30 s reintenta solo el canal pendiente (1 min, 5 min, 30 min y 3 h) y luego lo marca `dead` y lo conserva un mes para soporte. Sin Redis nuevo. Migración 0104.

@@ -13,6 +13,7 @@ import {
   Screen,
   Subheading,
   SupportButton,
+  NotificationPreferences,
   TelegramConnect,
   TermsPrompt,
   useAuth,
@@ -70,6 +71,7 @@ export default function Account() {
           void signOut();
         }}
       />
+      <NotificationPreferences app="passenger" />
       <TelegramConnect app="passenger" />
       <SupportButton />
       <LanguagePicker />

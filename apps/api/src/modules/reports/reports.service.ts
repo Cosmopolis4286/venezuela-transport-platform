@@ -364,7 +364,7 @@ export class ReportsService {
     };
   }
 
-  /** Passenger problem reports on the trips of the range, counted per route and kind (ADR-158). */
+  /** Passenger problem reports on the trips of the range, counted per route and kind (ADR-159). */
   private async complaints(organizationId: string, range: ReportRange): Promise<RouteComplaints[]> {
     const rows = await this.database.db
       .select({

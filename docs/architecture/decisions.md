@@ -2738,6 +2738,18 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Migración `0104_notification_outbox`. Un aviso puede llegar hasta unos minutos tarde si un proveedor cayó, o repetirse una vez si la API muere justo después de que el proveedor aceptó el envío y antes de borrar la fila. La bandeja guarda el texto del aviso hasta que se entrega; las filas `dead` se borran a los 30 días. Los barridos de recordatorios, vencimientos y pagos siguen con su propio temporizador.
 
+## ADR-158 — Preferencias de avisos por grupo y canal
+
+**Estado:** aceptada.
+
+**Contexto.** Todos los avisos llegaban siempre por todos los canales; quien se cansaba de los recordatorios o de los premios solo podía desinstalar la app o quitar los permisos del teléfono, y perdía también los avisos importantes.
+
+**Decisión.** Los 38 tipos de aviso se reúnen en 8 grupos (`NOTIFICATION_KIND_CATEGORY`, 4 por app: reservas y pagos, recordatorios, taxis y motos, premios; trabajo, pagos y deudas, documentos, calidad). La persona apaga un grupo por canal, teléfono o correo (Telegram sigue al teléfono). Se guardan solo los apagados (`notification_mutes`: usuario, grupo, canal), así «encendido» es el valor por omisión y un grupo nuevo llega a todos. Al entregar, `NotificationsService.deliver` consulta los apagados de los destinatarios y los salta (también en los reintentos de la bandeja, ADR-155). Los tipos de seguridad (SOS), estado de la cuenta o la empresa, invitaciones y cambios de comisión o de ajustes quedan con grupo `null` y no se pueden apagar; el compilador obliga a que un tipo nuevo elija. `GET|PUT /me/notification-preferences` y un componente compartido en `@vtp/mobile-core` (es, en, pt-BR) en ambas apps. El borrado de cuenta elimina las preferencias.
+
+**Alternativas descartadas.** Preferencia por cada uno de los 38 tipos (una lista inmanejable en un teléfono); un interruptor general (apaga también lo importante); horario de silencio (otra entrega).
+
+**Consecuencias.** Migración `0105_notification_mutes`. Apagar «Mis reservas y pagos» también apaga cambios de salida y cancelaciones por ese canal; el texto de la pantalla lo dice y el correo queda como respaldo. La web no tiene esta pantalla todavía (los avisos web no existen; el correo sí se puede apagar desde las apps). No probado en un teléfono.
+
 ## ADR-157 — Control de cumplimiento: puntualidad por ruta y parada (Prioridad 4, primera parte)
 
 **Contexto.** La empresa sabe qué porcentaje de sus salidas se cumplen (ADR-131), pero no si salen y llegan a su hora: no hay forma de ver dónde se atrasan sus rutas.
@@ -2746,7 +2758,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Depende de que los conductores marquen «Salí» y «Llegué» (ADR-033/052). Pendiente de la prioridad: desvíos del recorrido y reportes de los pasajeros (GPS opcional), y exportar a CSV.
 
-## ADR-158 — Control de cumplimiento: reportes de los pasajeros y CSV (Prioridad 4, segunda parte)
+## ADR-159 — Control de cumplimiento: reportes de los pasajeros y CSV (Prioridad 4, segunda parte)
 
 **Contexto.** La puntualidad (ADR-157) solo muestra lo que marcan los conductores. Los pasajeros ya pueden reportar un problema en su reserva (ADR-059: «la salida no ocurrió», «no completaron la ruta», «manejo peligroso»…), pero la empresa solo los veía uno por uno, sin saber en qué ruta se repiten.
 
