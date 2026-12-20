@@ -136,6 +136,7 @@ export default function SearchScreen() {
         title={t.home.lookupBooking}
         onPress={() => router.push('/lookup-booking')}
       />
+      <Button variant="link" title={t.home.help} onPress={() => router.push('/help')} />
       {/* Signed out (e.g. the session expired without signal): the paid tickets are still here. */}
       {state.status !== 'signedIn' && saved.bookings.length ? (
         <Button

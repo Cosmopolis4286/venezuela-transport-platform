@@ -1,25 +1,24 @@
 import {
-  HELP_FAQ,
-  HELP_GUIDES,
-  HELP_NEWS,
   HELP_SUGGESTION_MESSAGE,
-  forHelpAudience,
+  helpSteps,
   whatsappLink,
   type HelpAudience,
+  type HelpEntry,
 } from '@vtp/shared-types';
 import { PageTitle } from '@/components/layout/page-header';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
+import { apiRequest } from '@/lib/server/api';
 import { getSupport } from '@/lib/server/network';
 
-const REPO_DOCS =
-  'https://github.com/cosmopolis4286/venezuela-transport-platform/blob/main/docs/guides';
-
-/** FAQ, guides, news and support for operators (ADR-171). Content lives in `@vtp/shared-types`. */
+/** FAQ, guides, news and support for operators (ADR-171). The platform edits the content in the admin panel (ADR-172). */
 export async function HelpCenter({ audience }: { audience: HelpAudience }) {
   const number = (await getSupport()).whatsapp;
-  const faq = forHelpAudience(HELP_FAQ, audience);
-  const guides = forHelpAudience(HELP_GUIDES, audience);
-  const news = forHelpAudience(HELP_NEWS, audience);
+  const entries = await apiRequest<HelpEntry[]>(`/help?audience=${audience}&locale=es`, {
+    auth: false,
+  });
+  const faq = entries.filter((entry) => entry.kind === 'faq');
+  const guides = entries.filter((entry) => entry.kind === 'guide');
+  const news = entries.filter((entry) => entry.kind === 'news');
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -68,8 +67,8 @@ export async function HelpCenter({ audience }: { audience: HelpAudience }) {
             key={item.id}
             className="rounded-lg border bg-card p-4 [&_summary]:cursor-pointer"
           >
-            <summary className="font-medium">{item.question}</summary>
-            <p className="mt-2 text-sm text-muted-foreground">{item.answer}</p>
+            <summary className="font-medium">{item.title}</summary>
+            <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{item.body}</p>
           </details>
         ))}
       </section>
@@ -83,27 +82,12 @@ export async function HelpCenter({ audience }: { audience: HelpAudience }) {
             key={guide.id}
             className="rounded-lg border bg-card p-4 [&_summary]:cursor-pointer"
           >
-            <summary className="font-medium">
-              {guide.title}
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
-                {guide.summary}
-              </span>
-            </summary>
+            <summary className="font-medium">{guide.title}</summary>
             <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
-              {guide.steps.map((step) => (
+              {helpSteps(guide.body).map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
-            {guide.doc ? (
-              <a
-                href={`${REPO_DOCS}/${guide.doc}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-block text-sm font-medium text-teal hover:underline"
-              >
-                Guía completa
-              </a>
-            ) : null}
           </details>
         ))}
       </section>
@@ -113,11 +97,11 @@ export async function HelpCenter({ audience }: { audience: HelpAudience }) {
           Novedades
         </h2>
         {news.map((item) => (
-          <Card key={item.title}>
+          <Card key={item.id}>
             <CardContent className="flex flex-col gap-1">
               <CardTitle>{item.title}</CardTitle>
-              <p className="text-xs text-muted-foreground">{item.date}</p>
-              <p className="text-sm">{item.text}</p>
+              {item.date ? <p className="text-xs text-muted-foreground">{item.date}</p> : null}
+              <p className="text-sm">{item.body}</p>
             </CardContent>
           </Card>
         ))}

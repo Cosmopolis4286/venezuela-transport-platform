@@ -1,11 +1,9 @@
 import { Body, Button, Card, Hero, Screen, Subheading, useApi } from '@vtp/mobile-core';
 import {
-  HELP_FAQ,
-  HELP_GUIDES,
-  HELP_NEWS,
   HELP_SUGGESTION_MESSAGE,
-  forHelpAudience,
+  helpSteps,
   whatsappLink,
+  type HelpEntry,
   type SupportContact,
 } from '@vtp/shared-types';
 import { useState } from 'react';
@@ -29,6 +27,8 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
 /** Help center (ADR-171): questions, guides, news and support, from `@vtp/shared-types`. */
 export default function HelpScreen() {
   const support = useApi<SupportContact>('/support', { auth: false });
+  const help = useApi<HelpEntry[]>('/help?audience=driver&locale=es', { auth: false });
+  const entries = help.data ?? [];
   const number = support.data?.whatsapp;
   const open = (text: string) => void Linking.openURL(whatsappLink(number!, text));
   return (
@@ -48,30 +48,35 @@ export default function HelpScreen() {
         </Card>
       ) : null}
       <Subheading>Preguntas frecuentes</Subheading>
-      {forHelpAudience(HELP_FAQ, 'driver').map((item) => (
-        <Fold key={item.id} title={item.question}>
-          <Body>{item.answer}</Body>
-        </Fold>
-      ))}
+      {entries
+        .filter((entry) => entry.kind === 'faq')
+        .map((entry) => (
+          <Fold key={entry.id} title={entry.title}>
+            <Body>{entry.body}</Body>
+          </Fold>
+        ))}
       <Subheading>Guías</Subheading>
-      {forHelpAudience(HELP_GUIDES, 'driver').map((guide) => (
-        <Fold key={guide.id} title={guide.title}>
-          <Body muted>{guide.summary}</Body>
-          {guide.steps.map((step, i) => (
-            <Body key={step}>
-              {i + 1}. {step}
-            </Body>
-          ))}
-        </Fold>
-      ))}
+      {entries
+        .filter((entry) => entry.kind === 'guide')
+        .map((entry) => (
+          <Fold key={entry.id} title={entry.title}>
+            {helpSteps(entry.body).map((step, i) => (
+              <Body key={step}>
+                {i + 1}. {step}
+              </Body>
+            ))}
+          </Fold>
+        ))}
       <Subheading>Novedades</Subheading>
-      {forHelpAudience(HELP_NEWS, 'driver').map((item) => (
-        <Card key={item.title}>
-          <Subheading>{item.title}</Subheading>
-          <Body muted>{item.date}</Body>
-          <Body>{item.text}</Body>
-        </Card>
-      ))}
+      {entries
+        .filter((entry) => entry.kind === 'news')
+        .map((entry) => (
+          <Card key={entry.id}>
+            <Subheading>{entry.title}</Subheading>
+            {entry.date ? <Body muted>{entry.date}</Body> : null}
+            <Body>{entry.body}</Body>
+          </Card>
+        ))}
     </Screen>
   );
 }

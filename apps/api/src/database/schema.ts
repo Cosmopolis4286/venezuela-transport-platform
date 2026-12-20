@@ -29,5 +29,6 @@ export * from '../modules/credentials/credentials.schema.js';
 export * from '../modules/terminal-links/terminal-links.schema.js';
 export * from '../modules/history/history.schema.js';
 export * from '../modules/referrals/referrals.schema.js';
+export * from '../modules/help/help.schema.js';
 export * from '../modules/site/site.schema.js';
 export * from '../modules/tourism/tourism.schema.js';

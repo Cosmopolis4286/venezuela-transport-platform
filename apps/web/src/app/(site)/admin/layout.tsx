@@ -94,6 +94,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
       ['/admin/site', 'Página de inicio y menú', 'site.manage'],
       ['/admin/tourism', 'Turismo', 'site.manage'],
       ['/admin/destinations', 'Destinos', 'site.manage'],
+      ['/admin/help', 'Centro de ayuda', 'site.manage'],
     ],
   },
   {
