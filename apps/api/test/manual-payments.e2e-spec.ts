@@ -503,6 +503,7 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       const own = await book(rosa.auth, ['3']);
       const ownPayment = (await pay(rosa.auth, own.id, 'pago_movil').expect(201)).body as Payment;
       expect(ownPayment.instructions[0]).toEqual({
+        key: 'bank',
         label: 'Banco',
         value: '0105 – Banco Mercantil',
       });
