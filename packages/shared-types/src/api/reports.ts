@@ -107,7 +107,7 @@ export interface RoutePunctuality {
   stops: StopPunctuality[];
 }
 
-/** What passengers reported about the trips of one route in the range (ADR-159). */
+/** What passengers reported about the trips of one route in the range (ADR-160). */
 export interface RouteComplaints {
   route: { id: string; name: string };
   total: number;

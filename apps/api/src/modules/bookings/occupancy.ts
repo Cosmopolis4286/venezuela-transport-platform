@@ -46,7 +46,7 @@ export async function takenSeatCounts(
 export async function expireHolds(
   db: Database | Transaction,
   scope: { tripId?: string; userId?: string } = {},
-): Promise<void> {
+): Promise<number> {
   const expired = await db
     .update(bookings)
     .set({ status: 'expired' })
@@ -70,4 +70,5 @@ export async function expireHolds(
         ),
       );
   }
+  return expired.length;
 }
