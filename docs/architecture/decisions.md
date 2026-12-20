@@ -2814,7 +2814,15 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Faltan de la lista original las tarifas fijas por zona y la ubicación del pasajero en el mapa.
 
-## ADR-165 — Tope de reservas con apartado extendido en revisión de pago
+## ADR-165 — Ubicación del pasajero para el conductor
+
+**Contexto.** El conductor solo tenía la dirección escrita del pasajero; el pasajero veía al conductor en el mapa, pero no al revés.
+
+**Decisión.** `POST /me/taxi-rides` acepta `location` opcional (`latitude`, `longitude`), que se guarda en `taxi_rides.passenger_latitude/longitude` (migración 0110). `OperatorTaxiRide.passengerLocation` la entrega solo a la línea del viaje y solo mientras está aceptado o en curso; no la ven otros conductores antes de tomarlo ni el enlace compartido. Se borra al completarse, cancelarse o vencer el viaje. La app de pasajeros ofrece «Compartir mi ubicación» (permiso del teléfono, sin seguimiento continuo) y la de transportistas abre la posición en el mapa del teléfono.
+
+**Consecuencias.** Es un dato personal nuevo: la política de privacidad y los términos lo mencionan (borrador para revisión legal; no se subió la versión de los documentos). Es una sola posición del momento de pedir, no se actualiza si el pasajero se mueve.
+
+## ADR-166 — Tope de reservas con apartado extendido en revisión de pago
 
 **Contexto.** Al informar un pago manual («Ya pagué»), los puestos quedan apartados hasta 6 horas (ADR-027). Cualquiera, incluso un invitado, podía informar un número de operación inventado y mantener puestos fuera de venta durante horas (hallazgo de la auditoría de compra de boletos).
 

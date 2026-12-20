@@ -390,7 +390,7 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       ).toHaveLength(1);
       expect((await queue()).some((r) => r.payment.id === second.id)).toBe(false);
 
-      // --- Only a few bookings of one person keep their seats for review (ADR-165): from the third
+      // --- Only a few bookings of one person keep their seats for review (ADR-166): from the third
       // on, reporting records the payment but the hold keeps its normal time.
       const cesar = await signIn();
       const reviewed: Booking[] = [];

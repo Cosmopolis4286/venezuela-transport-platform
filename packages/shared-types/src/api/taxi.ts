@@ -96,6 +96,11 @@ export interface RequestTaxiRequest {
   tripPackId?: string;
   /** Shown to the driver once accepted; defaults to the account's verified phone. */
   contactPhone?: string;
+  /**
+   * Where the passenger is, from the phone (optional; ADR-165). Only the line's driver sees it, on
+   * the map, while the ride is open.
+   */
+  location?: { latitude: number; longitude: number };
 }
 
 /** A ride as its passenger sees it. */
@@ -193,6 +198,8 @@ export interface OperatorTaxiRide extends Omit<TaxiRequest, 'passengerRating'> {
   status: TaxiRideStatus;
   organizationId: string;
   passenger: { firstName: string | null; lastName: string | null; phone: string | null };
+  /** Where the passenger shared their location, while the ride is accepted or on board (ADR-165). */
+  passengerLocation: { latitude: number; longitude: number } | null;
   driver: { userId: string; firstName: string | null; lastName: string | null };
   vehicle: TripVehicle;
   fare: { amount: string; currency: Currency };

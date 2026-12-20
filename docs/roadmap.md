@@ -95,8 +95,7 @@ En orden. La v1 no agrega funciones: lo que falta es contratar, configurar y pro
   API.
 - Idiomas: traducir el portal y la app de transportistas si llegan empresas o conductores que no
   hablen español; mensajes de validación de la API en el idioma del usuario.
-- Taxis: cobro dentro de la plataforma, tarifas fijas por zona para los taxis de terminal, la
-  ubicación del pasajero en el mapa.
+- Taxis: cobro dentro de la plataforma, tarifas fijas por zona para los taxis de terminal.
 - Despacho: avisar a los pasajeros cuando el autobús se atrasa (cuando sale ya se avisa); subir el archivo de cada
   documento de los vehículos.
 - Independientes: que los pagos semanales los envíe un proveedor.
