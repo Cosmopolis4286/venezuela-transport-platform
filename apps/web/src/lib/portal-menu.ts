@@ -1,0 +1,152 @@
+import {
+  runsRoutes,
+  type OrganizationMembershipSummary,
+  type OrganizationRole,
+} from '@vtp/shared-types';
+import type { NavGroup, NavItem, NavLeaf } from '@/components/layout/dashboard-shell';
+
+/**
+ * What the portal shows each person. Three kinds of signed-in people use the web portal:
+ * - an **operator** works an organization from an office (every organization role but driver);
+ * - a **driver** drives for one (the role `driver`), or for the platform line, and works in the
+ *   app, but sees their trips and passenger lists here;
+ * - a **passenger** is everyone else.
+ * A person who is both a driver and an operator is an operator. The API checks the real access on
+ * every call; these rules only keep menus and pages to what the person can use.
+ */
+export type PortalKind = 'operator' | 'driver' | 'passenger';
+
+export function portalKindOf(
+  roles: readonly OrganizationRole[],
+  hasInvitations: boolean,
+  usesPortal: (role: OrganizationRole) => boolean,
+): PortalKind {
+  if (hasInvitations || roles.some(usesPortal)) return 'operator';
+  return roles.includes('driver') ? 'driver' : 'passenger';
+}
+
+export interface PortalLink {
+  href: string;
+  label: string;
+  icon: string;
+  exact?: boolean;
+  alsoFor?: string[];
+}
+
+const MY_TRIPS: PortalLink = { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' };
+const ROADS: PortalLink = {
+  href: '/portal/road-reports',
+  label: 'Estado de las vías',
+  icon: 'problems',
+};
+const ACCOUNT: PortalLink = { href: '/portal/account', label: 'Mi cuenta', icon: 'account' };
+const HELP: PortalLink = { href: '/portal/help', label: 'Ayuda y soporte', icon: 'help' };
+
+/** The sidebar of the portal's own area (`/portal`), by kind of person. */
+export function portalNav(kind: PortalKind): PortalLink[] {
+  switch (kind) {
+    case 'operator':
+      return [
+        MY_TRIPS,
+        {
+          href: '/portal',
+          label: 'Mis organizaciones',
+          icon: 'organizations',
+          exact: true,
+          alsoFor: ['/portal/organizations'],
+        },
+        ROADS,
+        ACCOUNT,
+        HELP,
+      ];
+    case 'driver':
+      return [
+        { href: '/portal', label: 'Inicio', icon: 'dashboard', exact: true },
+        { href: '/portal/driving', label: 'Mis salidas', icon: 'trips' },
+        MY_TRIPS,
+        ROADS,
+        { ...ACCOUNT, exact: true },
+        HELP,
+      ];
+    default:
+      return [
+        { href: '/portal', label: 'Inicio', icon: 'dashboard', exact: true },
+        MY_TRIPS,
+        { href: '/portal/waitlist', label: 'Mi lista de espera', icon: 'trips' },
+        ROADS,
+        { ...ACCOUNT, exact: true },
+        HELP,
+      ];
+  }
+}
+
+/**
+ * The sidebar of an organization: labelled groups with submenus, limited to what the member's role
+ * can open (the API checks the same). A submenu with a single page shows as a plain link, and a
+ * group with nothing the role can open does not appear.
+ */
+export function organizationNavGroups(membership: OrganizationMembershipSummary): NavGroup[] {
+  const { organization, permissions } = membership;
+  const base = `/portal/organizations/${organization.id}`;
+  const can = (permission: string) => (permissions as string[]).includes(permission);
+  const routes = runsRoutes(organization.type);
+  const taxiLine = organization.type === 'taxi_line' || organization.type === 'moto_line';
+
+  /** A parent with its pages; one page alone is a link, none is nothing. */
+  const entry = (label: string, icon: string, pages: (NavLeaf | false)[]): NavItem[] => {
+    const children = pages.filter((page): page is NavLeaf => !!page);
+    if (children.length === 0) return [];
+    if (children.length === 1) return [{ ...children[0]!, label: children[0]!.label, icon }];
+    return [{ href: children[0]!.href, label, icon, children }];
+  };
+
+  const groups: NavGroup[] = [
+    { items: [{ href: base, label: 'Resumen', icon: 'dashboard', exact: true }] },
+    {
+      label: 'Operación',
+      items: [
+        ...entry('Viajes', 'trips', [
+          routes &&
+            can('bookings.view') && {
+              href: `${base}/trips`,
+              label: 'Salidas y pasajeros',
+            },
+          routes && can('bookings.view') && { href: `${base}/problems`, label: 'Incidencias' },
+        ]),
+        ...(routes && can('operations.dispatch')
+          ? [{ href: `${base}/dispatch`, label: 'Despacho', icon: 'dispatch' }]
+          : []),
+        ...(taxiLine ? [{ href: `${base}/taxi`, label: 'Taxis', icon: 'taxi' }] : []),
+        ...(routes && can('parcels.handle')
+          ? [{ href: `${base}/parcels`, label: 'Encomiendas', icon: 'parcels' }]
+          : []),
+      ],
+    },
+    {
+      label: 'Recursos',
+      items:
+        routes && (can('fleet.manage') || can('operations.dispatch'))
+          ? [{ href: `${base}/vehicles`, label: 'Flota', icon: 'fleet' }]
+          : [],
+    },
+    {
+      label: 'Finanzas',
+      items: entry('Finanzas', 'money', [
+        routes && can('finance.view') && { href: `${base}/payments`, label: 'Cobros' },
+        routes && can('finance.view') && { href: `${base}/settlement`, label: 'Saldo' },
+        routes && can('reports.view') && { href: `${base}/reports`, label: 'Reportes' },
+      ]),
+    },
+    {
+      label: 'Organización',
+      items: can('organization.manage')
+        ? [{ href: `${base}/terminal-links`, label: 'Terminales', icon: 'settings' }]
+        : [],
+    },
+    {
+      label: 'Ayuda',
+      items: [{ href: `${base}/help`, label: 'Ayuda y soporte', icon: 'help' }],
+    },
+  ];
+  return groups.filter((group) => group.items.length > 0);
+}
