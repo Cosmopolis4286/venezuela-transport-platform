@@ -2,6 +2,7 @@ import {
   formatPaymentAmount,
   type OccupancyReport,
   type OrganizationReliability,
+  type PunctualityReport,
   type Reliability,
   RELIABILITY_LEVEL_LABELS,
   RELIABILITY_MIN_TRIPS,
@@ -66,10 +67,11 @@ async function Reports({
     'reports.view',
   );
   const canSales = permissions.includes('finance.view');
-  const [sales, occupancy, reliability] = await Promise.all([
+  const [sales, occupancy, reliability, punctuality] = await Promise.all([
     canSales ? apiFetch<SalesReport>(`${base}/reports/sales?${range}`) : null,
     apiFetch<OccupancyReport>(`${base}/reports/occupancy?${range}`),
     apiFetch<OrganizationReliability>(`${base}/reports/reliability`),
+    apiFetch<PunctualityReport>(`${base}/reports/punctuality?${range}`),
   ]);
   // Sales of the first currency as bars: per day for a month or less, then per week or month.
   const bucket = bucketFor(daysInRange(from, to));
@@ -289,6 +291,59 @@ async function Reports({
         </Card>
       ) : null}
 
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Puntualidad</CardTitle>
+            <CardDescription>
+              Hora de salida y de llegada a cada parada contra el horario, según lo que marcan los
+              conductores («Salí», «Llegué»). Es puntual con hasta {punctuality.toleranceMinutes}{' '}
+              minutos de retraso. Solo cuenta lo que se marcó: una parada sin marcas no cuenta como
+              retraso.
+            </CardDescription>
+          </div>
+          {punctuality.routes.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Ningún conductor marcó salidas en estas fechas.
+            </p>
+          ) : (
+            <>
+              <Table
+                head={['Ruta', 'Salidas', 'Puntuales', 'Retraso promedio', 'Peor retraso']}
+                rows={punctuality.routes.map((r) => [
+                  r.route.name,
+                  r.departures,
+                  `${Math.round((r.onTime / r.departures) * 100)} %`,
+                  delayLabel(r.avgDelayMinutes),
+                  delayLabel(r.worstDelayMinutes),
+                ])}
+              />
+              {punctuality.routes
+                .filter((r) => r.stops.length > 0)
+                .map((r) => (
+                  <details key={r.route.id} className="rounded-lg border p-3">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Paradas de {r.route.name}
+                    </summary>
+                    <div className="pt-3">
+                      <Table
+                        head={['Parada', 'Marcas', 'Puntuales', 'Retraso promedio', 'Peor retraso']}
+                        rows={r.stops.map((stop) => [
+                          stop.stop.name,
+                          stop.measured,
+                          `${Math.round((stop.onTime / stop.measured) * 100)} %`,
+                          delayLabel(stop.avgDelayMinutes),
+                          delayLabel(stop.worstDelayMinutes),
+                        ])}
+                      />
+                    </div>
+                  </details>
+                ))}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
       {occupancy ? (
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">
@@ -362,6 +417,10 @@ async function Reports({
     </>
   );
 }
+
+/** "+12 min" late, "-3 min" early, "a tiempo" when on the dot. */
+const delayLabel = (minutes: number) =>
+  minutes === 0 ? 'a tiempo' : `${minutes > 0 ? '+' : ''}${minutes} min`;
 
 function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (

@@ -117,7 +117,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       .where(and(eq(pushDevices.userId, userId), eq(pushDevices.token, token)));
   }
 
-  // --- Preferences (ADR-157) -------------------------------------------------------------------
+  // --- Preferences (ADR-158) -------------------------------------------------------------------
 
   /** Every group of notices of this app with the channels the person keeps on. */
   async preferences(userId: string, app: PushApp): Promise<NotificationPreference[]> {

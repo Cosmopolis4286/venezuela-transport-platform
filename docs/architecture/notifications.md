@@ -82,7 +82,7 @@ español (todavía no se sabe el idioma de quien entra).
   prueba con una compilación propia.
 - La configuración rechaza `console` en producción para correo, push y códigos.
 
-## Preferencias (ADR-157)
+## Preferencias (ADR-158)
 
 Cada persona apaga grupos de avisos, por canal (teléfono o correo; Telegram sigue al teléfono), desde **Cuenta → Avisos** en la app de pasajeros y desde la pantalla principal de la app de transportistas. Pasajero: mis reservas y pagos, recordatorios, taxis y motos, premios y novedades. Transportista: trabajo y viajes asignados, pagos y deudas, documentos, calidad y nivel. Los avisos de seguridad (SOS), del estado de la cuenta o la empresa, invitaciones y cambios de comisión o condiciones no se pueden apagar (`NOTIFICATION_KIND_CATEGORY` en shared-types los marca con `null`; un tipo nuevo tiene que elegir). Sin fila en `notification_mutes` el grupo está encendido.
 

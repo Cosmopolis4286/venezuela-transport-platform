@@ -43,7 +43,7 @@ export class PushDevicesController {
   }
 }
 
-/** Which groups of notices a person wants, by channel (ADR-157). */
+/** Which groups of notices a person wants, by channel (ADR-158). */
 @ApiTags('notifications')
 @ApiBearerAuth()
 @Controller({ path: 'me/notification-preferences', version: '1' })

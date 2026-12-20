@@ -89,7 +89,7 @@ export const notificationOutbox = pgTable(
   (t) => [index('notification_outbox_due_idx').on(t.status, t.nextAttemptAt)],
 );
 
-/** Groups of notices a person turned off, per channel (ADR-157). Absent means on. */
+/** Groups of notices a person turned off, per channel (ADR-158). Absent means on. */
 export const notificationMutes = pgTable(
   'notification_mutes',
   {

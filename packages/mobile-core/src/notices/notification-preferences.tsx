@@ -13,7 +13,7 @@ import { useI18n } from '../i18n/i18n-context';
 import { Banner, Body, Card, Subheading } from '../ui/components';
 
 /**
- * "Avisos" (ADR-157): turns whole groups of notices on or off, by channel. Safety notices and
+ * "Avisos" (ADR-158): turns whole groups of notices on or off, by channel. Safety notices and
  * those about the account's status are not listed: they always arrive.
  */
 export function NotificationPreferences({ app }: { app: PushApp }) {

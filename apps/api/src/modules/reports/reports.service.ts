@@ -14,6 +14,8 @@ import {
   type OrganizationType,
   type PlatformMetrics,
   type ProblemReportMetrics,
+  PUNCTUAL_TOLERANCE_MINUTES,
+  type PunctualityReport,
   type SalesFigures,
   type SalesReport,
   TRANSPORT_MODE_LABELS,
@@ -40,12 +42,19 @@ import {
 } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { bookingPassengers, bookings, problemReports, trips } from '../bookings/bookings.schema.js';
+import {
+  bookingPassengers,
+  bookings,
+  problemReports,
+  tripStopArrivals,
+  trips,
+} from '../bookings/bookings.schema.js';
 import { cashSales } from '../cash-sales/cash-sales.schema.js';
 import { totals as cashTotals } from '../cash-sales/cash-sales.service.js';
 import { users } from '../identity/identity.schema.js';
 import { addDays } from '../network/departures.js';
-import { routes } from '../network/network.schema.js';
+import { routes, routeStops, stops } from '../network/network.schema.js';
+import { summarizePunctuality } from './punctuality.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { payments } from '../payments/payments.schema.js';
 import { settlementEntries } from '../settlements/settlements.schema.js';
@@ -276,6 +285,77 @@ export class ReportsService {
       byRoute: [...routesSeen.values()].sort((a, b) =>
         a.route.name.localeCompare(b.route.name, 'es'),
       ),
+    };
+  }
+
+  /**
+   * Schedule against what the drivers marked (ADR-157): departures that left in the range and,
+   * per route, how late each stop was reached. No migration: it reads `trips.departed_at`,
+   * `trip_stop_arrivals` and the route's minutes from the origin.
+   */
+  async punctuality(organizationId: string, range: ReportRange): Promise<PunctualityReport> {
+    const tripRows = await this.database.db
+      .select({
+        tripId: trips.id,
+        routeId: trips.routeId,
+        routeName: routes.name,
+        departsAt: trips.departsAt,
+        departedAt: trips.departedAt,
+        arrivedAt: trips.arrivedAt,
+      })
+      .from(trips)
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .where(
+        and(
+          eq(trips.organizationId, organizationId),
+          ne(trips.status, 'cancelled'),
+          isNotNull(trips.departedAt),
+          gte(trips.serviceDate, range.from),
+          lte(trips.serviceDate, range.to),
+        ),
+      );
+    const left = tripRows.flatMap((r) =>
+      r.departedAt ? [{ ...r, departedAt: r.departedAt }] : [],
+    );
+    if (left.length === 0) {
+      return {
+        from: range.from,
+        to: range.to,
+        toleranceMinutes: PUNCTUAL_TOLERANCE_MINUTES,
+        routes: [],
+      };
+    }
+    const [stopRows, arrivals] = await Promise.all([
+      this.database.db
+        .select({
+          routeId: routeStops.routeId,
+          stopId: routeStops.stopId,
+          stopName: stops.name,
+          sequence: routeStops.sequence,
+          minutesFromOrigin: routeStops.minutesFromOrigin,
+        })
+        .from(routeStops)
+        .innerJoin(stops, eq(stops.id, routeStops.stopId))
+        .where(inArray(routeStops.routeId, [...new Set(left.map((t) => t.routeId))])),
+      this.database.db
+        .select({
+          tripId: tripStopArrivals.tripId,
+          stopId: tripStopArrivals.stopId,
+          arrivedAt: tripStopArrivals.arrivedAt,
+        })
+        .from(tripStopArrivals)
+        .where(
+          inArray(
+            tripStopArrivals.tripId,
+            left.map((t) => t.tripId),
+          ),
+        ),
+    ]);
+    return {
+      from: range.from,
+      to: range.to,
+      toleranceMinutes: PUNCTUAL_TOLERANCE_MINUTES,
+      routes: summarizePunctuality(left, stopRows, arrivals),
     };
   }
 

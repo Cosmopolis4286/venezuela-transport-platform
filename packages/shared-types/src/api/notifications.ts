@@ -72,7 +72,7 @@ export const NOTIFICATION_KINDS = [
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /**
- * Notice preferences (ADR-157): people turn off a whole group of notices, by channel. Notices
+ * Notice preferences (ADR-158): people turn off a whole group of notices, by channel. Notices
  * about security, their organization or account status and legal changes (`null`) always arrive.
  * Telegram follows the push choice.
  */
