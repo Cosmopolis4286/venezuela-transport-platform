@@ -591,7 +591,8 @@ const es = {
     accountEmail: 'Correo',
     accountPassword: 'Contraseña',
     accountCreate: 'Crear mi cuenta',
-    accountHaveOne: '¿Ya tienes cuenta? Inicia sesión: pasaremos tus reservas de este navegador a ella.',
+    accountHaveOne:
+      '¿Ya tienes cuenta? Inicia sesión: pasaremos tus reservas de este navegador a ella.',
     accountDone: 'Cuenta creada. Ya puedes entrar con tu correo en la web y en la app.',
     accountInvalid: 'Revisa el nombre, el correo y que la contraseña tenga al menos 10 caracteres.',
   },
@@ -1176,7 +1177,8 @@ const en: Messages = {
     togetherCount: 'How many',
     togetherButton: 'Suggest seats together',
     togetherDone: 'We chose {seats}, side by side.',
-    togetherNone: 'There are no {n} seats together left; we chose the closest ones. You can change them.',
+    togetherNone:
+      'There are no {n} seats together left; we chose the closest ones. You can change them.',
     savedUse: 'Use saved details:',
     savedForget: 'Delete saved details',
     savedForgotten: 'We deleted the details saved in this browser.',
@@ -1769,7 +1771,8 @@ const ptBR: Messages = {
     togetherCount: 'Quantos',
     togetherButton: 'Sugerir assentos juntos',
     togetherDone: 'Escolhemos {seats}, lado a lado.',
-    togetherNone: 'Não restam {n} assentos juntos; escolhemos os mais próximos. Você pode trocá-los.',
+    togetherNone:
+      'Não restam {n} assentos juntos; escolhemos os mais próximos. Você pode trocá-los.',
     savedUse: 'Usar dados salvos:',
     savedForget: 'Apagar os dados salvos',
     savedForgotten: 'Apagamos os dados salvos neste navegador.',
