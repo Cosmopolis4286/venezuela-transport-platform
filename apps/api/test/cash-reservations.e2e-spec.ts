@@ -261,7 +261,7 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
       expect(again).toMatchObject({ result: 'already_boarded', cashDue: null });
       expect(await earningsOf(first.id)).toHaveLength(1);
 
-      // --- If recording the cash fails, the passenger is not left boarded without it (ADR-181):
+      // --- If recording the cash fails, the passenger is not left boarded without it (ADR-182):
       // scanning again retries both and records the earning once.
       const flaky = await book(['4']);
       const flakyTicket = ((await reserve(flaky).expect(200)).body as Booking).passengers[0]!

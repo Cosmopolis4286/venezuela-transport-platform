@@ -142,6 +142,10 @@ const MODE_NAMES: Record<string, TransportMode> = {
   motorcycle: 'motorcycle',
   moto: 'motorcycle',
   mototaxi: 'motorcycle',
+  boat: 'boat',
+  lancha: 'boat',
+  bongo: 'boat',
+  curiara: 'boat',
 };
 const SCOPE_NAMES: Record<string, RouteScope> = {
   interurban: 'interurban',

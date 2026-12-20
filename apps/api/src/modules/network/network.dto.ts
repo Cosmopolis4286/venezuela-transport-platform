@@ -30,6 +30,7 @@ import {
   type StopInput,
   type StopKind,
   type TransportMode,
+  type UpdateRiverTransportRequest,
   type SetOfficialFareRequest,
   type CreateClosureRequest,
   CLOSURE_REASON_MAX,
@@ -478,4 +479,10 @@ export class NetworkImportDto implements NetworkImportRequest {
 
   @IsBoolean()
   apply!: boolean;
+}
+
+export class UpdateRiverTransportDto implements UpdateRiverTransportRequest {
+  @ApiProperty()
+  @IsBoolean()
+  enabled!: boolean;
 }

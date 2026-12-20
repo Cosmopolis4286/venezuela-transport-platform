@@ -325,3 +325,7 @@ Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** 
 pasajeros**. Verás el estado y los boletos con su QR; no se muestran datos de pago.
 
 En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **Enviar por correo**, y en el inicio **Consultar una reserva con mi código** sirve sin iniciar sesión.
+
+## Tu panel en la web
+
+No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado, las reservas que esperan pago, y accesos a **Buscar viajes**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal.

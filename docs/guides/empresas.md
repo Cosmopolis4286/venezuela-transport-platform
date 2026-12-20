@@ -27,7 +27,7 @@ En la página de la organización:
   operativo (no puede nombrar, cambiar ni quitar administradores ni dueños).
 - Roles para la oficina: **Contador** (saldo, liquidaciones, cobros, reembolsos y reportes de
   ventas, sin operar) y **Supervisor** (despacho, validar boletos y ocupación, sin dinero).
-- **Quién ve el portal de operadores**: quien es miembro de una organización con un rol de oficina (todos menos «Conductor») o tiene una invitación pendiente. Un pasajero, un conductor (que trabaja desde la app VTP Transportistas) o personal de la plataforma sin organización ve solo su cuenta («Mi cuenta», lista de espera, estado de las vías y ayuda), y desde ahí puede **registrar su empresa**; al hacerlo queda como dueño y ve el portal completo. Abrir `/portal` o la página de una organización sin ese acceso lleva a «Mi cuenta». La API sigue comprobando el acceso en cada llamada.
+- **Quién ve el portal de operadores**: quien es miembro de una organización con un rol de oficina (todos menos «Conductor») o tiene una invitación pendiente. Un pasajero, un conductor (que trabaja desde la app VTP Transportistas) o personal de la plataforma sin organización ve su propio panel (próximo viaje, mis viajes, lista de espera, cuenta y ayuda) y ninguna opción de registrar empresas. Para **registrar una empresa o línea** se usa el enlace «Registrar empresa» del pie del sitio público (o el botón «Registrar organización» de quien ya opera una); al registrarla la persona queda como dueña y ve el portal completo. Abrir la página de una organización sin ese acceso lleva a «Mi cuenta». La API sigue comprobando el acceso en cada llamada.
 - Si alguien abre una sección que su rol no permite, el portal lo devuelve a la página de la
   empresa con un aviso.
 - **Conductor sin correo** (ADR-061): en **Conductor sin correo** escribe su nombre y apellido y toca
@@ -43,7 +43,9 @@ En la página de la organización:
 1. **Mapas de puestos**: crea el de cada tipo de bus (hay plantillas).
 2. **Rutas → Nueva ruta**: nombre y paradas en orden, con los minutos desde el origen. Las paradas
    salen del catálogo de VTP; si falta un terminal, pídeselo a la administración.
-   Si la ruta es de motos o de carros, elige el **tipo de vehículo** al crearla.
+   Si tu empresa corre **lanchas** además de buses, elige el **tipo de vehículo** (Bus o Lancha) al
+   crear la ruta y al agregar cada vehículo. Una lancha se vende por número de puestos (con o sin
+   mapa). Si la marea mueve la hora de salida, usa **Sale con retraso** en el despacho.
 3. **Tarifas** por tramo (US$ o Bs.). Si VTP tiene cargada la **tarifa oficial** de un tramo, la ves
    al lado de tu precio y se te avisa si lo superas; los pasajeros también ven la oficial y se marca
    a la línea que cobra más (no se bloquea la venta).
