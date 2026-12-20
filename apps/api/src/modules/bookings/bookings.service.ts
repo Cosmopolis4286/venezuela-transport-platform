@@ -437,7 +437,7 @@ export class BookingsService {
   }
 
   /**
-   * The booking a purchase attempt already made (ADR-182). One that no longer holds seats
+   * The booking a purchase attempt already made (ADR-183). One that no longer holds seats
    * (expired or cancelled) frees its key, so going back and trying again buys normally.
    */
   private async replayOf(userId: string, key: string | undefined): Promise<Booking | null> {

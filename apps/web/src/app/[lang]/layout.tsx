@@ -71,8 +71,7 @@ async function SiteHeader() {
       links={links}
       brand={site.brand}
       labels={{
-        account: t.header.account,
-        operator: t.nav.operator,
+        signIn: t.nav.signIn,
         menu: t.nav.menu,
         closeMenu: t.nav.closeMenu,
         main: t.nav.main,

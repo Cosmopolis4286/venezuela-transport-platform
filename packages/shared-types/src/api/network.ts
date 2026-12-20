@@ -31,7 +31,7 @@ export function runsRoutes(type: OrganizationType): boolean {
  * The kind of vehicle a route runs and a vehicle is (ADR-028). Each route has one mode, so each
  * mode has its own fares for the same pair of stops.
  */
-export const TRANSPORT_MODES = ['bus', 'car', 'motorcycle'] as const;
+export const TRANSPORT_MODES = ['bus', 'car', 'motorcycle', 'boat'] as const;
 export type TransportMode = (typeof TRANSPORT_MODES)[number];
 
 export const TRANSPORT_MODE_LABELS: Record<TransportMode, string> =
@@ -42,7 +42,7 @@ export const TRANSPORT_MODES_BY_ORGANIZATION_TYPE: Record<
   OrganizationType,
   readonly TransportMode[]
 > = {
-  bus_company: ['bus'],
+  bus_company: ['bus', 'boat'],
   taxi_line: ['car'],
   moto_line: ['motorcycle'],
   terminal: [],

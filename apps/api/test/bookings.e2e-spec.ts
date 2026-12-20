@@ -407,7 +407,7 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         .set('Authorization', bia.auth)
         .expect(200);
       // The same purchase attempt (a retry or a double tap, even together) makes one booking
-      // (ADR-182); once that booking no longer holds seats, the key can be used again.
+      // (ADR-183); once that booking no longer holds seats, the key can be used again.
       const attempt = `attempt-${randomUUID()}`;
       const sent = await Promise.all([
         book(bia.auth, ['22'], { idempotencyKey: attempt }),

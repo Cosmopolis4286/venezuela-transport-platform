@@ -88,7 +88,7 @@ export const bookings = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     code: text().notNull(),
-    /** Client key of the purchase attempt that made it; null for old clients (ADR-182). */
+    /** Client key of the purchase attempt that made it; null for old clients (ADR-183). */
     idempotencyKey: text(),
     tripId: uuid()
       .notNull()
@@ -157,7 +157,7 @@ export const bookings = pgTable(
   },
   (t) => [
     uniqueIndex('bookings_code_key').on(t.code),
-    // The same purchase attempt cannot create two bookings (ADR-182).
+    // The same purchase attempt cannot create two bookings (ADR-183).
     uniqueIndex('bookings_idempotency_key')
       .on(t.userId, t.idempotencyKey)
       .where(sql`${t.idempotencyKey} is not null`),

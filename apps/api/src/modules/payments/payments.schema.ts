@@ -82,6 +82,11 @@ export const payments = pgTable(
     /** What the provider reported: its own id and the amount actually received. */
     providerReference: text(),
     receivedAmount: numeric({ precision: 14, scale: 2 }),
+    /**
+     * What arrived above `amount` when the payment was confirmed (ADR-181). It is not income: the
+     * earning is the fare; the excess is credited or returned by finance. Null: nothing extra.
+     */
+    excessAmount: numeric({ precision: 14, scale: 2 }),
     expiresAt: timestamp({ withTimezone: true }),
     confirmedAt: timestamp({ withTimezone: true }),
     /** Part of `amount` that goes back after the passenger cancelled; null: all that arrived. */
@@ -100,6 +105,13 @@ export const payments = pgTable(
   },
   (t) => [
     uniqueIndex('payments_reference_key').on(t.reference),
+    // One bank transfer cannot pay two things, even if two requests report it at the same time
+    // (ADR-181): the check in `PaymentsService.report` is only the friendly message.
+    uniqueIndex('payments_operation_number_key')
+      .on(t.provider, t.method, sql`lower(${t.payerReference})`)
+      .where(
+        sql`${t.payerReference} is not null and ${t.status} in ('reported', 'confirmed', 'refund_due')`,
+      ),
     // A booking waits for at most one payment at a time. (No new payment starts while one is
     // `reported`: `PaymentsService.create` checks it with the booking locked.)
     uniqueIndex('payments_booking_pending_key')

@@ -144,7 +144,7 @@ export class CreateBookingDto implements CreateBookingRequest {
   @IsOptional()
   @Matches(/^[+\d\s().-]{7,20}$/, { message: 'contactPhone is not a valid phone number' })
   contactPhone?: string;
-  @ApiPropertyOptional({ description: 'One random value per purchase attempt (ADR-182)' })
+  @ApiPropertyOptional({ description: 'One random value per purchase attempt (ADR-183)' })
   @IsOptional()
   @IsString()
   @Length(16, 64)

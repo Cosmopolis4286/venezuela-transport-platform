@@ -118,7 +118,7 @@ export interface CreateBookingRequest {
    */
   tripPackId?: string;
   /**
-   * One random value per purchase attempt (ADR-182): sending the same request again, after a
+   * One random value per purchase attempt (ADR-183): sending the same request again, after a
    * lost answer or a double tap, returns the booking already made instead of creating another.
    */
   idempotencyKey?: string;

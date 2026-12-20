@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { todayInVenezuela } from '@vtp/shared-types';
-import { and, asc, eq, gte, isNull, or } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, ne, or } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { buildGtfs } from './gtfs.js';
 import { closedDatesBySchedule } from './closures.js';
 import { routeSchedules, routes, routeStops, stops } from './network.schema.js';
+import { isRiverTransportEnabled } from './river-transport.js';
 import { zip } from './zip.js';
 
 /** The public GTFS feed of the active routes, for Google Maps, Moovit and the like (ADR-081). */
@@ -20,6 +21,8 @@ export class GtfsService {
   async feed(): Promise<Buffer> {
     const db = this.database.db;
     const today = todayInVenezuela();
+    // Boats are in the feed only while river transport is on (ADR-179).
+    const boats = await isRiverTransportEnabled(db);
     const routeRows = await db
       .select({
         id: routes.id,
@@ -31,7 +34,13 @@ export class GtfsService {
       })
       .from(routes)
       .innerJoin(organizations, eq(organizations.id, routes.organizationId))
-      .where(and(eq(routes.status, 'active'), eq(organizations.status, 'active')));
+      .where(
+        and(
+          eq(routes.status, 'active'),
+          eq(organizations.status, 'active'),
+          boats ? undefined : ne(routes.mode, 'boat'),
+        ),
+      );
     const [stopRows, pathRows, scheduleRows] = await Promise.all([
       db.select().from(stops).where(eq(stops.active, true)),
       db.select().from(routeStops).orderBy(asc(routeStops.routeId), asc(routeStops.sequence)),

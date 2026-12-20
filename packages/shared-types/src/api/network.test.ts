@@ -66,7 +66,7 @@ describe('support contact', () => {
 
 describe('modesFor', () => {
   it('gives each route operator at least one mode and terminals none', () => {
-    expect(modesFor('bus_company')).toEqual(['bus']);
+    expect(modesFor('bus_company')).toEqual(['bus', 'boat']);
     expect(modesFor('taxi_line')).toEqual(['car']);
     expect(modesFor('terminal')).toEqual([]);
   });

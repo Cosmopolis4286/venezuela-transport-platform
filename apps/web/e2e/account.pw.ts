@@ -15,13 +15,12 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await expect(page).toHaveURL(/\/register/);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  // A new account is a traveler, not an operator: /portal leads to their account, never to the
-  // operator portal or an organization's pages.
-  await expect(page).toHaveURL(/\/portal\/account/);
+  // A new account is a passenger, not an operator: /portal is their own panel (next trip,
+  // searches, account), never the operator portal, and offers no way to register a company.
+  await expect(page).toHaveURL(/\/portal$/);
+  await expect(page.getByRole('heading', { name: 'Hola, Rosa' })).toBeVisible();
   await expect(page.getByText('Mis organizaciones')).toHaveCount(0);
-  await expect(page.getByText('Tu cuenta es de viajero')).toBeVisible();
-  await page.goto('/portal');
-  await expect(page).toHaveURL(/\/portal\/account/);
+  await expect(page.getByText(/Registrar (mi )?(empresa|organización)/)).toHaveCount(0);
 
   // Sign-out lives in the account menu of the top bar (ADR-122).
   await page.getByRole('button', { name: 'Menú de la cuenta' }).click();

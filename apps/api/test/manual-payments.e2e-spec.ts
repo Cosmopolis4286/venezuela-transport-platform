@@ -451,6 +451,19 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
         .send({})
         .expect(409);
 
+      // Two reports of the same new number at the same moment: the database lets only one in.
+      const racerA = await signIn();
+      const racerB = await signIn();
+      const raceA = await book(racerA.auth, ['11']);
+      const raceB = await book(racerB.auth, ['12']);
+      const payA = (await pay(racerA.auth, raceA.id, 'pago_movil').expect(201)).body as Payment;
+      const payB = (await pay(racerB.auth, raceB.id, 'pago_movil').expect(201)).body as Payment;
+      const raced = await Promise.all([
+        report(racerA.auth, payA.id, operation('9')),
+        report(racerB.auth, payB.id, operation('9')),
+      ]);
+      expect(raced.map((r) => r.status).sort()).toEqual([200, 409]);
+
       // --- An inactive account stops the method; no account at all: nothing to offer.
       await asAdmin(http().put('/api/v1/admin/payment-accounts/pago_movil'))
         .send({ fields: account.fields, active: false })

@@ -174,7 +174,7 @@ export default function PassengersScreen() {
             seatNumber ? { seatNumber, ...rest } : rest,
           ),
           pickToken,
-          // The same purchase attempt again (a retry) returns the booking already made (ADR-182).
+          // The same purchase attempt again (a retry) returns the booking already made (ADR-183).
           idempotencyKey: pickToken,
           ...(contactPhone.trim() ? { contactPhone: contactPhone.trim() } : {}),
           ...(pack ? { tripPackId: pack.id } : {}),

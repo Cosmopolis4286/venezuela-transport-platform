@@ -1,5 +1,5 @@
 {
-  "id": "6e5357c3-8ec3-4711-aa80-9cc050255ce4",
+  "id": "0bcd0364-0c9b-456b-81d2-f9c9eab06155",
   "prevId": "5b204b07-05e1-4fd8-8b27-dc662df7a346",
   "version": "7",
   "dialect": "postgresql",
@@ -4269,12 +4269,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "idempotency_key": {
-          "name": "idempotency_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "trip_id": {
           "name": "trip_id",
           "type": "uuid",
@@ -4480,28 +4474,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "bookings_idempotency_key": {
-          "name": "bookings_idempotency_key",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "idempotency_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"bookings\".\"idempotency_key\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9018,6 +8990,13 @@
         },
         "referrals_enabled": {
           "name": "referrals_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "river_transport_enabled": {
+          "name": "river_transport_enabled",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -14834,7 +14813,8 @@
       "values": [
         "bus",
         "car",
-        "motorcycle"
+        "motorcycle",
+        "boat"
       ]
     },
     "public.vehicle_availability": {

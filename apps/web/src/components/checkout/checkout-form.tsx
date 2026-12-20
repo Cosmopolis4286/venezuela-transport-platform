@@ -85,7 +85,7 @@ export function CheckoutForm({
   const [count, setCount] = useState(1);
   // Seats are kept for this browser a few minutes while the form is filled (ADR-175).
   const [holder, setHolder] = useState('');
-  // One key per purchase attempt: a double tap or a retry returns the same booking (ADR-182).
+  // One key per purchase attempt: a double tap or a retry returns the same booking (ADR-183).
   const [attemptKey, setAttemptKey] = useState('');
   useEffect(() => {
     // Made in the browser: a random value rendered on the server would not match on hydration.
