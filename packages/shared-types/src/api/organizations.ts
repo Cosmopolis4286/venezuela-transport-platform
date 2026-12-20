@@ -132,6 +132,22 @@ export function rolesWith(permission: OrganizationPermission): OrganizationRole[
   return ORGANIZATION_ROLES.filter((role) => roleHasPermission(role, permission));
 }
 
+/** What a role does in the field (the app), not at a desk: driving, checking tickets and stickers, parcels. */
+const FIELD_PERMISSIONS: readonly OrganizationPermission[] = [
+  'trips.drive',
+  'tickets.validate',
+  'vehicles.verify',
+  'parcels.handle',
+];
+
+/**
+ * Whether the role works in the web portal. A driver only drives and checks tickets: that is the
+ * transport app, so a driver-only member has no portal; every other role manages something there.
+ */
+export function roleUsesPortal(role: OrganizationRole): boolean {
+  return ROLE_PERMISSIONS[role].some((permission) => !FIELD_PERMISSIONS.includes(permission));
+}
+
 export function roleHasPermission(
   role: OrganizationRole,
   permission: OrganizationPermission,

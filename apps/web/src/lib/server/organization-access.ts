@@ -1,5 +1,9 @@
 import 'server-only';
-import type { OrganizationMembershipSummary, OrganizationPermission } from '@vtp/shared-types';
+import {
+  roleUsesPortal,
+  type OrganizationMembershipSummary,
+  type OrganizationPermission,
+} from '@vtp/shared-types';
 import { notFound, redirect } from 'next/navigation';
 import { ApiError, apiFetch } from './api';
 
@@ -22,6 +26,8 @@ export async function requireOrganizationPermission(
     if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
     throw error;
   }
+  // A driver-only member works in the app: the portal of the organization is not for that role.
+  if (!roleUsesPortal(membership.role)) redirect('/portal/account?app=1');
   if (permission && !membership.permissions.includes(permission)) {
     redirect(`/portal/organizations/${membership.organization.id}?denied=1`);
   }
