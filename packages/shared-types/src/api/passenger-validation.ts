@@ -1,6 +1,6 @@
 import type { LayoutSeat } from './fleet.js';
 import type { PassengerInput, TripAvailability } from './bookings.js';
-import { IDENTITY_DOCUMENT_TYPES, type IdentityDocumentType } from './onboarding.js';
+import type { IdentityDocumentType } from './onboarding.js';
 
 /**
  * What the booking flow checks before a seat is held, shared by the web and the apps: the API
