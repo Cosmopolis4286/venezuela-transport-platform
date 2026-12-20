@@ -9,7 +9,7 @@ import {
   type Locale,
   type VesRate,
 } from '@vtp/shared-types';
-import { X } from 'lucide-react';
+import { Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Money, RateNote } from '@/components/checkout/money';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
@@ -22,13 +22,16 @@ import {
   cleanPhone,
   fill,
   phoneError,
+  suggestSeats,
   tidyName,
   allValid,
   validatePassengers,
   type PassengerErrorCode,
+  type SavedTraveler,
   type SeatGrid,
 } from '@/lib/checkout';
 import type { Messages } from '@/i18n/messages';
+import { forgetTravelers, rememberTravelers, useSavedTravelers } from '@/lib/saved-travelers';
 import { cn } from '@/lib/utils';
 
 interface Person {
@@ -99,8 +102,24 @@ export function CheckoutForm({
   const [touched, setTouched] = useState<Record<string, true>>({});
   const [attempted, setAttempted] = useState(false);
   const [phone, setPhone] = useState('');
+  const [together, setTogether] = useState(2);
+  const [togetherNote, setTogetherNote] = useState('');
+  const saved = useSavedTravelers();
+  // Ticked by default once something was saved before: the list keeps itself current.
+  const [rememberChoice, setRememberChoice] = useState<boolean | null>(null);
+  const remember = rememberChoice ?? saved.length > 0;
+  const [forgotten, setForgotten] = useState(false);
   const errors = validatePassengers(keys.map(personOf));
   const phoneInvalid = phoneError(phone);
+  // What is remembered is only ever data that already passed the checks above.
+  const peopleKey = JSON.stringify(keys.map(personOf));
+  useEffect(() => {
+    if (!remember || keys.length === 0) return;
+    const list = JSON.parse(peopleKey) as Person[];
+    if (allValid(validatePassengers(list))) rememberTravelers(list);
+    // `keys` only matters through `peopleKey`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remember, peopleKey]);
   const touch = (name: string) => setTouched((all) => ({ ...all, [name]: true }));
   const errorText: Record<PassengerErrorCode, string> = {
     nameShort: t.errNameShort,
@@ -169,6 +188,46 @@ export function CheckoutForm({
           <p className="text-sm text-muted-foreground">
             {fill(t.chooseSeatsHint, { max: maxSeats })}
           </p>
+          <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-muted/30 p-3">
+            <p className="flex w-full items-center gap-2 text-sm font-medium sm:w-auto">
+              <Users className="h-4 w-4" aria-hidden />
+              {t.togetherTitle}
+            </p>
+            <Select
+              aria-label={t.togetherCount}
+              value={together}
+              onChange={(event) => setTogether(Number(event.target.value))}
+              className="w-20"
+            >
+              {Array.from({ length: Math.max(0, maxSeats - 1) }, (_, i) => (
+                <option key={i + 2} value={i + 2}>
+                  {i + 2}
+                </option>
+              ))}
+            </Select>
+            <button
+              type="button"
+              className="h-10 rounded-md border bg-background px-3 text-sm font-medium hover:bg-accent"
+              onClick={() => {
+                const grid = trip.grid;
+                if (!grid) return;
+                const result = suggestSeats(grid, trip.taken, together);
+                setSeats(result.seats);
+                setTogetherNote(
+                  result.seats.length === 0
+                    ? t.needSeats
+                    : result.together
+                      ? fill(t.togetherDone, { seats: result.seats.join(', ') })
+                      : fill(t.togetherNone, { n: together }),
+                );
+              }}
+            >
+              {t.togetherButton}
+            </button>
+            <p role="status" className="w-full text-xs text-muted-foreground">
+              {togetherNote}
+            </p>
+          </div>
           <SeatMap grid={trip.grid} taken={trip.taken} selected={seats} onToggle={toggle} t={t} />
           <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm">
             {seats.length === 0 ? (
@@ -208,6 +267,12 @@ export function CheckoutForm({
                     : fill(t.passengerSeat, { n: index + 1, seat: key })}
                 </legend>
                 {open ? null : <input type="hidden" name="seat" value={key} />}
+                <SavedPicker
+                  saved={saved}
+                  used={keys.map(personOf)}
+                  label={t.savedUse}
+                  onPick={(traveler) => change(key, traveler)}
+                />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label={t.firstName} htmlFor={`${id}-first`} hint={t.nameHint}>
                     <CheckedInput
@@ -300,6 +365,36 @@ export function CheckoutForm({
               onInvalid={() => setAttempted(true)}
             />
           </Field>
+          <div className="flex flex-col gap-1 text-sm">
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(event) => setRememberChoice(event.target.checked)}
+                className="mt-1 h-4 w-4"
+              />
+              <span>{t.rememberLabel}</span>
+            </label>
+            <p className="pl-7 text-xs text-muted-foreground">{t.rememberHint}</p>
+            {saved.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  forgetTravelers();
+                  setRememberChoice(false);
+                  setForgotten(true);
+                }}
+                className="w-fit pl-7 text-xs underline underline-offset-4"
+              >
+                {t.savedForget}
+              </button>
+            ) : null}
+            {forgotten && saved.length === 0 ? (
+              <p role="status" className="pl-7 text-xs text-muted-foreground">
+                {t.savedForgotten}
+              </p>
+            ) : null}
+          </div>
         </section>
       ) : null}
 
@@ -496,5 +591,43 @@ function CheckedInput({
         </p>
       ) : null}
     </>
+  );
+}
+
+/** One-tap fill from the people this browser remembers (skipping those already on the form). */
+function SavedPicker({
+  saved,
+  used,
+  label,
+  onPick,
+}: {
+  saved: SavedTraveler[];
+  used: Person[];
+  label: string;
+  onPick: (traveler: Person) => void;
+}) {
+  const open = saved.filter(
+    (traveler) =>
+      !used.some(
+        (person) =>
+          person.documentType === traveler.documentType &&
+          person.documentNumber === traveler.documentNumber,
+      ),
+  );
+  if (open.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-muted-foreground">{label}</span>
+      {open.map((traveler) => (
+        <button
+          key={`${traveler.documentType}${traveler.documentNumber}`}
+          type="button"
+          onClick={() => onPick(traveler)}
+          className="rounded-full border bg-background px-2.5 py-1 font-medium hover:bg-accent"
+        >
+          {traveler.firstName} {traveler.lastName}
+        </button>
+      ))}
+    </div>
   );
 }

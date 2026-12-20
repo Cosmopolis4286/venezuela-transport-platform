@@ -58,7 +58,7 @@ test('a visitor books, pays and gets the ticket on the web without registering',
   await page.getByLabel('Nombre').fill('Marta');
   await page.getByLabel('Apellido').fill(`Visitante ${testInfo.project.name}`);
   await page.getByLabel('Número').fill('12345678');
-  await page.getByRole('checkbox').check();
+  await page.getByRole('checkbox', { name: /Acepto/ }).check();
   await page.getByRole('button', { name: 'Reservar y ver cómo pagar' }).click();
 
   // The seats are held; the simulated provider (CI) confirms the payment on request.

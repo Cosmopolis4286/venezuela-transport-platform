@@ -574,6 +574,27 @@ const es = {
     ticketTip: 'Haz una captura o imprime tu boleto: se muestra aunque no haya señal.',
     nextTitle: 'Qué sigue',
     nextPaid: 'Presenta el QR en la parada unos minutos antes de la salida.',
+    togetherTitle: '¿Viajan juntos?',
+    togetherCount: 'Cuántos',
+    togetherButton: 'Sugerir asientos juntos',
+    togetherDone: 'Elegimos {seats}, uno al lado del otro.',
+    togetherNone: 'No quedan {n} asientos juntos; elegimos los más cercanos. Puedes cambiarlos.',
+    savedUse: 'Usar datos guardados:',
+    savedForget: 'Borrar los datos guardados',
+    savedForgotten: 'Borramos los datos guardados de este navegador.',
+    rememberLabel: 'Recordar estos datos en este navegador',
+    rememberHint:
+      'Se guardan solo aquí, para llenar el formulario la próxima vez. No uses esto en un equipo compartido.',
+    accountTitle: 'Guarda tus viajes en una cuenta',
+    accountIntro:
+      'Hoy esta reserva solo existe en este navegador. Con una cuenta la ves también en la app y no la pierdes si borras los datos del navegador.',
+    accountEmail: 'Correo',
+    accountPassword: 'Contraseña',
+    accountCreate: 'Crear mi cuenta',
+    accountHaveOne:
+      '¿Ya tienes cuenta? Inicia sesión: pasaremos tus reservas de este navegador a ella.',
+    accountDone: 'Cuenta creada. Ya puedes entrar con tu correo en la web y en la app.',
+    accountInvalid: 'Revisa el nombre, el correo y que la contraseña tenga al menos 10 caracteres.',
   },
 };
 
@@ -1152,6 +1173,27 @@ const en: Messages = {
     ticketTip: 'Take a screenshot or print your ticket: it shows even without signal.',
     nextTitle: 'What next',
     nextPaid: 'Show the QR at the stop a few minutes before departure.',
+    togetherTitle: 'Travelling together?',
+    togetherCount: 'How many',
+    togetherButton: 'Suggest seats together',
+    togetherDone: 'We chose {seats}, side by side.',
+    togetherNone:
+      'There are no {n} seats together left; we chose the closest ones. You can change them.',
+    savedUse: 'Use saved details:',
+    savedForget: 'Delete saved details',
+    savedForgotten: 'We deleted the details saved in this browser.',
+    rememberLabel: 'Remember these details in this browser',
+    rememberHint:
+      'They are saved only here, to fill in the form next time. Do not use this on a shared computer.',
+    accountTitle: 'Keep your trips in an account',
+    accountIntro:
+      'Right now this booking only exists in this browser. With an account you also see it in the app and do not lose it if you clear your browser data.',
+    accountEmail: 'E-mail',
+    accountPassword: 'Password',
+    accountCreate: 'Create my account',
+    accountHaveOne: 'Already have an account? Sign in: we will move this browser’s bookings to it.',
+    accountDone: 'Account created. You can now sign in with your e-mail on the web and in the app.',
+    accountInvalid: 'Check the name, the e-mail and that the password has at least 10 characters.',
   },
 };
 
@@ -1725,6 +1767,27 @@ const ptBR: Messages = {
     ticketTip: 'Tire uma captura ou imprima seu bilhete: ele aparece mesmo sem sinal.',
     nextTitle: 'E agora',
     nextPaid: 'Mostre o QR na parada alguns minutos antes da saída.',
+    togetherTitle: 'Vão viajar juntos?',
+    togetherCount: 'Quantos',
+    togetherButton: 'Sugerir assentos juntos',
+    togetherDone: 'Escolhemos {seats}, lado a lado.',
+    togetherNone:
+      'Não restam {n} assentos juntos; escolhemos os mais próximos. Você pode trocá-los.',
+    savedUse: 'Usar dados salvos:',
+    savedForget: 'Apagar os dados salvos',
+    savedForgotten: 'Apagamos os dados salvos neste navegador.',
+    rememberLabel: 'Lembrar estes dados neste navegador',
+    rememberHint:
+      'Ficam salvos só aqui, para preencher o formulário da próxima vez. Não use em computador compartilhado.',
+    accountTitle: 'Guarde suas viagens em uma conta',
+    accountIntro:
+      'Hoje esta reserva só existe neste navegador. Com uma conta você a vê também no app e não a perde se limpar os dados do navegador.',
+    accountEmail: 'E-mail',
+    accountPassword: 'Senha',
+    accountCreate: 'Criar minha conta',
+    accountHaveOne: 'Já tem conta? Entre: passaremos as reservas deste navegador para ela.',
+    accountDone: 'Conta criada. Agora você pode entrar com seu e-mail na web e no app.',
+    accountInvalid: 'Confira o nome, o e-mail e se a senha tem pelo menos 10 caracteres.',
   },
 };
 

@@ -17,6 +17,7 @@ import { Suspense } from 'react';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton, PrintButton } from '@/components/checkout/copy-button';
 import { Money, RateNote } from '@/components/checkout/money';
+import { SaveAccount } from '@/components/checkout/save-account';
 import { CheckoutSteps } from '@/components/checkout/steps';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
@@ -29,6 +30,7 @@ import type { Messages } from '@/i18n/messages';
 import { fill } from '@/lib/checkout';
 import {
   loadBooking,
+  loadIsGuest,
   loadOfficialRate,
   loadPaymentOptions,
   secondsUntil,
@@ -64,11 +66,17 @@ async function BookingView({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const change = (await searchParams).cambiar !== undefined;
+  const query = await searchParams;
+  const change = query.cambiar !== undefined;
+  const accountCreated = query.cuenta !== undefined;
   const { locale, t, shared } = await getMessages();
   const lang = localeSegment(locale);
   const c = t.checkout;
-  const [booking, rate] = await Promise.all([loadBooking(id), loadOfficialRate()]);
+  const [booking, rate, isGuest] = await Promise.all([
+    loadBooking(id),
+    loadOfficialRate(),
+    loadIsGuest(),
+  ]);
   if (!booking) {
     return (
       <section className="flex max-w-2xl flex-col gap-4">
@@ -180,6 +188,16 @@ async function BookingView({
           />
         ) : null}
       </section>
+      {accountCreated ? <Alert variant="success">{c.accountDone}</Alert> : null}
+      {isGuest && (held || booking.status === 'confirmed') ? (
+        <SaveAccount
+          bookingId={booking.id}
+          lang={lang}
+          firstName={booking.passengers[0]?.firstName ?? ''}
+          lastName={booking.passengers[0]?.lastName ?? ''}
+          t={c}
+        />
+      ) : null}
       <p className="text-sm text-muted-foreground">{c.saved}</p>
     </section>
   );
