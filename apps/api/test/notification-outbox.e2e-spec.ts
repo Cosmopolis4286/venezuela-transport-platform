@@ -153,4 +153,81 @@ describe.runIf(expectDatabase)('Notification outbox (e2e)', () => {
     push.down = false;
     mail.down = false;
   });
+
+  it('respects the groups a person turned off, except notices that must arrive', async () => {
+    const db = app.get(DatabaseService).db;
+    const service = app.get(NotificationsService);
+    push.down = false;
+    mail.down = false;
+    const email = `outbox-prefs-${randomUUID()}@example.com`;
+    const [user] = await db.insert(users).values({ email, firstName: 'Eva' }).returning();
+    await db.insert(pushDevices).values({
+      userId: user!.id,
+      token: `ExponentPushToken[${randomUUID()}]`,
+      app: 'passenger',
+      platform: 'android',
+      locale: 'es',
+    });
+    const notice = (kind: (typeof NOTIFICATION_KINDS)[number]) => ({
+      kind,
+      userIds: [user!.id],
+      app: 'passenger' as const,
+      email: true,
+      text: () => ({ title: kind, body: 'B' }),
+    });
+    const sentFor = (kind: string) => ({
+      push: push.sent.filter((m) => m.title === kind).length,
+      email: mail.sent.filter((m) => m.to === email && m.subject === kind).length,
+    });
+
+    // Everything on by default.
+    expect(await service.preferences(user!.id, 'passenger')).toEqual(
+      expect.arrayContaining([{ category: 'bookings', push: true, email: true }]),
+    );
+    expect((await service.preferences(user!.id, 'transport')).map((p) => p.category)).toContain(
+      'work',
+    );
+
+    // Push off for the bookings group: only the e-mail arrives.
+    await service.setPreference(user!.id, {
+      category: 'bookings',
+      channel: 'push',
+      enabled: false,
+    });
+    service.send(notice('booking_cancelled'));
+    await service.settled();
+    expect(sentFor('booking_cancelled')).toEqual({ push: 0, email: 1 });
+    expect((await service.preferences(user!.id, 'passenger'))[0]).toMatchObject({
+      category: 'bookings',
+      push: false,
+      email: true,
+    });
+
+    // Another group is not affected, and a notice that cannot be turned off always arrives.
+    service.send(notice('trip_reminder'));
+    service.send(notice('safety_alert'));
+    await service.settled();
+    expect(sentFor('trip_reminder')).toEqual({ push: 1, email: 1 });
+    await service.setPreference(user!.id, {
+      category: 'bookings',
+      channel: 'email',
+      enabled: false,
+    });
+    for (const category of ['reminders', 'taxi'] as const) {
+      for (const channel of ['push', 'email'] as const) {
+        await service.setPreference(user!.id, { category, channel, enabled: false });
+      }
+    }
+    service.send(notice('safety_alert'));
+    service.send(notice('taxi_accepted'));
+    await service.settled();
+    expect(sentFor('taxi_accepted')).toEqual({ push: 0, email: 0 });
+    expect(sentFor('safety_alert')).toEqual({ push: 2, email: 2 });
+
+    // Turning it back on works.
+    await service.setPreference(user!.id, { category: 'taxi', channel: 'push', enabled: true });
+    service.send(notice('taxi_accepted'));
+    await service.settled();
+    expect(sentFor('taxi_accepted').push).toBe(1);
+  });
 });

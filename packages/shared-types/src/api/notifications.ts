@@ -72,6 +72,94 @@ export const NOTIFICATION_KINDS = [
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /**
+ * Notice preferences (ADR-158): people turn off a whole group of notices, by channel. Notices
+ * about security, their organization or account status and legal changes (`null`) always arrive.
+ * Telegram follows the push choice.
+ */
+export const NOTIFICATION_CATEGORIES = [
+  'bookings',
+  'reminders',
+  'taxi',
+  'rewards',
+  'work',
+  'money',
+  'documents',
+  'quality',
+] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+/** The app each group is shown in. */
+export const NOTIFICATION_CATEGORY_APPS: Record<NotificationCategory, PushApp> = {
+  bookings: 'passenger',
+  reminders: 'passenger',
+  taxi: 'passenger',
+  rewards: 'passenger',
+  work: 'transport',
+  money: 'transport',
+  documents: 'transport',
+  quality: 'transport',
+};
+
+/** Which group a notice belongs to; `null` cannot be turned off. A new kind must choose. */
+export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCategory | null> = {
+  payment_confirmed: 'bookings',
+  booking_cancelled: 'bookings',
+  refund_sent: 'bookings',
+  payment_rejected: 'bookings',
+  departure_cancelled: 'bookings',
+  booking_moved: 'bookings',
+  trip_delayed: 'bookings',
+  trip_departed: 'bookings',
+  trip_reminder: 'reminders',
+  trip_pack_expiring: 'reminders',
+  taxi_accepted: 'taxi',
+  taxi_driver_released: 'taxi',
+  taxi_no_show: 'taxi',
+  taxi_completed: 'taxi',
+  driver_at_stop: 'taxi',
+  trip_pack_activated: 'rewards',
+  referral_reward: 'rewards',
+  road_report_verified: 'rewards',
+  trip_assigned: 'work',
+  taxi_requested: 'work',
+  trip_filled: 'work',
+  terminal_link_changed: 'work',
+  vehicle_unavailable: 'work',
+  maintenance_due: 'work',
+  payout_sent: 'money',
+  debt_payment: 'money',
+  document_expiring: 'documents',
+  document_renewal_reviewed: 'documents',
+  driver_quality: 'quality',
+  organization_reviewed: null,
+  application_reviewed: null,
+  application_decided: null,
+  invitation_received: null,
+  safety_alert: null,
+  commission_changed: null,
+  setting_scheduled: null,
+  service_suspended: null,
+  service_resumed: null,
+};
+
+export const NOTIFICATION_CHANNELS = ['push', 'email'] as const;
+export type NotificationChannelChoice = (typeof NOTIFICATION_CHANNELS)[number];
+
+/** `GET /api/v1/me/notification-preferences?app=` — every group of that app, on unless turned off. */
+export interface NotificationPreference {
+  category: NotificationCategory;
+  push: boolean;
+  email: boolean;
+}
+
+/** `PUT /api/v1/me/notification-preferences` */
+export interface SetNotificationPreferenceRequest {
+  category: NotificationCategory;
+  channel: NotificationChannelChoice;
+  enabled: boolean;
+}
+
+/**
  * Telegram (ADR-086). A person connects a Telegram chat to their account with a one-time link
  * made in the app; then they get the same notices in Telegram and can use the bot. One chat per
  * account and app (passenger / transport).

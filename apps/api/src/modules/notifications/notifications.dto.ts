@@ -2,15 +2,20 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   EXPO_PUSH_TOKEN_PATTERN,
   LOCALES,
+  NOTIFICATION_CATEGORIES,
+  NOTIFICATION_CHANNELS,
   PUSH_APPS,
   PUSH_PLATFORMS,
   type Locale,
+  type NotificationCategory,
+  type NotificationChannelChoice,
   type PushApp,
   type PushPlatform,
   type RegisterPushDeviceRequest,
+  type SetNotificationPreferenceRequest,
   type UnregisterPushDeviceRequest,
 } from '@vtp/shared-types';
-import { IsIn, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, Matches, MaxLength } from 'class-validator';
 
 const tokenMessage = { message: 'token must be an Expo push token' };
 
@@ -38,4 +43,18 @@ export class UnregisterPushDeviceDto implements UnregisterPushDeviceRequest {
   @MaxLength(200)
   @Matches(EXPO_PUSH_TOKEN_PATTERN, tokenMessage)
   token!: string;
+}
+
+export class SetNotificationPreferenceDto implements SetNotificationPreferenceRequest {
+  @ApiProperty({ enum: NOTIFICATION_CATEGORIES })
+  @IsIn(NOTIFICATION_CATEGORIES)
+  category!: NotificationCategory;
+
+  @ApiProperty({ enum: NOTIFICATION_CHANNELS })
+  @IsIn(NOTIFICATION_CHANNELS)
+  channel!: NotificationChannelChoice;
+
+  @ApiProperty()
+  @IsBoolean()
+  enabled!: boolean;
 }
