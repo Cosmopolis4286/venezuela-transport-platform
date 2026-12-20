@@ -6,7 +6,9 @@ import {
   type Departure,
   type Journey,
   type LiveMapVisibility,
+  type NextDeparture,
   type TransportMode,
+  NEXT_DEPARTURE_DAYS,
 } from '@vtp/shared-types';
 import { and, eq, gt, gte, inArray, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -178,6 +180,30 @@ export class SearchService {
     const locations = new Map<string, Point>();
     for (const row of located) if (row.location) locations.set(row.id, row.location);
     return transferPairs(arrivals, departures, locations, [from, to]);
+  }
+
+  /**
+   * The first day after `date` (within `NEXT_DEPARTURE_DAYS`) with a departure between the same
+   * stops, for an empty search to suggest (ADR-156). The days are looked at together; only an
+   * empty search asks, so the extra queries are rare.
+   */
+  async nextDepartureDate(
+    from: string,
+    to: string,
+    date: string,
+    mode?: TransportMode,
+  ): Promise<NextDeparture> {
+    if (from === to) throw invalid('Choose different stops for origin and destination');
+    if (!isCalendarDate(date)) throw invalid('date is not a valid date');
+    const today = todayInVenezuela();
+    const last = addDays(today, SEARCH_HORIZON_DAYS);
+    // Never a past day (a search rejects it), and nothing beyond the search horizon.
+    const days = Array.from({ length: NEXT_DEPARTURE_DAYS }, (_, i) => addDays(date, i + 1)).filter(
+      (day) => day >= today && day <= last,
+    );
+    const results = await Promise.all(days.map((day) => this.departures(from, to, day, mode)));
+    const index = results.findIndex((found) => found.length > 0);
+    return { date: index === -1 ? null : days[index]! };
   }
 
   /**
