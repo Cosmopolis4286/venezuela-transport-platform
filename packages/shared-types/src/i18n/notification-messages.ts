@@ -41,6 +41,12 @@ export interface NotificationMessages {
   taxiDriverReleased: () => NotificationText;
   /** The driver waited and the passenger did not show up; `fee` is owed on the next ride, if any. */
   taxiNoShow: (fee: string | null) => NotificationText;
+  /** Nobody took the request before it ran out (ADR-164). */
+  taxiExpired: () => NotificationText;
+  /** The driver picked the passenger up: the ride started (ADR-164). */
+  taxiPickedUp: () => NotificationText;
+  /** The passenger cancelled a ride this driver had taken (ADR-164). */
+  taxiCancelledByPassenger: () => NotificationText;
   /** The line says the route is not running (fuel, road, rain), ADR-058. */
   serviceSuspended: (route: string, reason: string) => NotificationText;
   /** A route the passenger was waiting for runs again (waitlist, ADR-131). */
@@ -231,6 +237,18 @@ const es: NotificationMessages = {
     body: fee
       ? `El conductor te esperó y no llegaste. Pagarás una tasa de ${fee} en tu próximo viaje de taxi o moto.`
       : 'El conductor te esperó y no llegaste, así que se canceló el viaje.',
+  }),
+  taxiExpired: () => ({
+    title: 'Nadie tomó tu solicitud',
+    body: 'Ningún conductor la tomó a tiempo. Puedes pedir otro taxi o moto cuando quieras.',
+  }),
+  taxiPickedUp: () => ({
+    title: 'Tu viaje empezó',
+    body: 'El conductor te recogió. ¡Buen viaje!',
+  }),
+  taxiCancelledByPassenger: () => ({
+    title: 'El pasajero canceló el viaje',
+    body: 'El pasajero canceló el viaje que habías tomado. Ya no tienes que ir.',
   }),
   vehicleUnavailable: (plate, breakdown, note) => ({
     title: breakdown ? `${plate}: unidad averiada` : `${plate}: en mantenimiento`,
@@ -537,6 +555,18 @@ const en: NotificationMessages = {
       ? `The driver waited for you and you did not show up. You will pay a ${fee} fee on your next taxi or motorcycle ride.`
       : 'The driver waited for you and you did not show up, so the ride was cancelled.',
   }),
+  taxiExpired: () => ({
+    title: 'Nobody took your request',
+    body: 'No driver took it in time. You can ask for another taxi or motorcycle whenever you like.',
+  }),
+  taxiPickedUp: () => ({
+    title: 'Your ride started',
+    body: 'The driver picked you up. Have a good trip!',
+  }),
+  taxiCancelledByPassenger: () => ({
+    title: 'The passenger cancelled the ride',
+    body: 'The passenger cancelled the ride you had taken. You no longer need to go.',
+  }),
   vehicleUnavailable: (plate, breakdown, note) => ({
     title: breakdown ? `${plate}: vehicle broken down` : `${plate}: in maintenance`,
     body: `${note}. It cannot be assigned to departures until it is marked available.`,
@@ -839,6 +869,18 @@ const ptBR: NotificationMessages = {
     body: fee
       ? `O motorista esperou e você não apareceu. Você pagará uma taxa de ${fee} na sua próxima viagem de táxi ou moto.`
       : 'O motorista esperou e você não apareceu, então a viagem foi cancelada.',
+  }),
+  taxiExpired: () => ({
+    title: 'Ninguém aceitou seu pedido',
+    body: 'Nenhum motorista aceitou a tempo. Você pode pedir outro táxi ou moto quando quiser.',
+  }),
+  taxiPickedUp: () => ({
+    title: 'Sua viagem começou',
+    body: 'O motorista buscou você. Boa viagem!',
+  }),
+  taxiCancelledByPassenger: () => ({
+    title: 'O passageiro cancelou a viagem',
+    body: 'O passageiro cancelou a viagem que você havia aceitado. Você não precisa mais ir.',
   }),
   vehicleUnavailable: (plate, breakdown, note) => ({
     title: breakdown ? `${plate}: veículo com defeito` : `${plate}: em manutenção`,
