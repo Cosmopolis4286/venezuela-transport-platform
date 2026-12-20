@@ -208,3 +208,25 @@ describe('parseStoredTokens', () => {
     expect(parseStoredTokens(JSON.stringify(tokens(1)))).toEqual(tokens(1));
   });
 });
+
+describe('ApiClient timeout', () => {
+  it('fails a request the API never answers as a network error', async () => {
+    const hang = vi.fn(
+      (_url: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+    const client = new ApiClient({
+      baseUrl: 'http://api.test/api/v1',
+      client: 'transport',
+      store: memoryTokenStore(),
+      fetch: hang as unknown as typeof fetch,
+      timeoutMs: 20,
+    });
+    await expect(client.request('/health', { auth: false })).rejects.toMatchObject({
+      code: 'NETWORK',
+    });
+    expect(hang).toHaveBeenCalledTimes(1);
+  });
+});
