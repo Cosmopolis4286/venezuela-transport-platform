@@ -1,5 +1,5 @@
 /**
- * Help center for operators and drivers (ADR-170): the same questions, guides and news in the
+ * Help center for operators and drivers (ADR-171): the same questions, guides and news in the
  * operator portal (web) and in the transport app. Spanish only, like those two products.
  * Framework-free: plain data and two helpers.
  */
@@ -209,6 +209,6 @@ export function forHelpAudience<T extends { audience?: HelpAudience }>(
   return items.filter((item) => !item.audience || item.audience === audience);
 }
 
-/** The WhatsApp text that starts a suggestion for the platform (ADR-170). */
+/** The WhatsApp text that starts a suggestion for the platform (ADR-171). */
 export const HELP_SUGGESTION_MESSAGE =
   'Hola, tengo una sugerencia para mejorar la plataforma VTP: ';

@@ -14,7 +14,7 @@ import { getSupport } from '@/lib/server/network';
 const REPO_DOCS =
   'https://github.com/cosmopolis4286/venezuela-transport-platform/blob/main/docs/guides';
 
-/** FAQ, guides, news and support for operators (ADR-170). Content lives in `@vtp/shared-types`. */
+/** FAQ, guides, news and support for operators (ADR-171). Content lives in `@vtp/shared-types`. */
 export async function HelpCenter({ audience }: { audience: HelpAudience }) {
   const number = (await getSupport()).whatsapp;
   const faq = forHelpAudience(HELP_FAQ, audience);

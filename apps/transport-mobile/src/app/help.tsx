@@ -26,7 +26,7 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-/** Help center (ADR-170): questions, guides, news and support, from `@vtp/shared-types`. */
+/** Help center (ADR-171): questions, guides, news and support, from `@vtp/shared-types`. */
 export default function HelpScreen() {
   const support = useApi<SupportContact>('/support', { auth: false });
   const number = support.data?.whatsapp;
