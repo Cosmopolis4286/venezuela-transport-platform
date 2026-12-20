@@ -1,4 +1,4 @@
-import { and, count, eq, gt, gte, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, gt, gte, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from '../../database/database.service.js';
 import { bookingPassengers, bookings, trips } from './bookings.schema.js';
 
@@ -8,6 +8,16 @@ export const occupiesSeat = (): SQL =>
     eq(bookings.status, 'confirmed'),
     and(eq(bookings.status, 'held'), gt(bookings.expiresAt, sql`now()`)),
   )!;
+
+/** Passengers whose seat is taken for any part of the stretch [from, to) of the route. */
+export const overlapsSegment = (fromSequence: number, toSequence: number): SQL =>
+  and(
+    lt(bookingPassengers.fromSequence, toSequence),
+    gt(bookingPassengers.toSequence, fromSequence),
+  )!;
+
+/** An open ticket or any seat sold for the whole trip covers every stop. */
+export const WHOLE_TRIP = { fromSequence: 0, toSequence: 1_000_000 } as const;
 
 /**
  * Taken seats per `scheduleId:serviceDate`, for the schedules given. With `dates`, only trips of

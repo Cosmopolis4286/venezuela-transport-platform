@@ -90,7 +90,6 @@ En orden. La v1 no agrega funciones: lo que falta es contratar, configurar y pro
 
 ## Pendientes menores
 
-- Reservas: revender un puesto liberado en una parada intermedia.
 - Red: andenes dentro de los terminales, estado en tiempo real.
 - Móvil: selector de fecha nativo; texto en español para todos los mensajes de validación de la
   API.
@@ -133,21 +132,21 @@ Ordenadas por lo que bloquean. La recomendación es un punto de partida, no una 
 
 Hoy funcionan con estos valores; cambiarlos es sencillo, pero conviene confirmarlos:
 
-| Valor                                                                | Hoy                                | Dónde se cambia                                               |
-| -------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- |
-| Minutos que un puesto queda apartado esperando el pago               | 15                                 | `BOOKING_HOLD_MINUTES` (configuración)                        |
-| Puestos por reserva / apartados sin pagar por persona                | 6 / 3                              | Código (`bookings`)                                           |
-| Ventana para abordar con un boleto                                   | ±12 horas de la salida             | Código (`tickets`)                                            |
-| Minutos que espera una solicitud de taxi                             | 20                                 | Código (`TAXI_REQUEST_MINUTES`)                               |
-| Pasajeros por taxi                                                   | hasta 6                            | Código (`MAX_TAXI_PASSENGERS`)                                |
-| Monedas de las tarifas de buses y taxis                              | US$ y Bs.                          | Código (`CURRENCIES`)                                         |
-| Un puesto se ocupa durante todo el viaje, sea cual sea el tramo      | sí                                 | Código (reventa por tramo: pendiente)                         |
-| Distancia y espera de «los cercanos primero»                         | 5 km / 45 s                        | `shared-types` (`TAXI_NEARBY_KM`, `TAXI_NEARBY_SECONDS`)      |
-| Minutos sin abrir la app para desconectar a un conductor             | 10                                 | `shared-types` (`DRIVER_ONLINE_TIMEOUT_MINUTES`)              |
-| Aviso y suspensión por calificación (mínimo de 10 de las últimas 30) | 4,3 / 4,0                          | `shared-types` (`DRIVER_RATING_*`)                            |
-| Aviso de vencimiento de documentos                                   | 30 días antes                      | `shared-types` (`DOCUMENT_EXPIRY_NOTICE_DAYS`)                |
-| Pago semanal mínimo / límite de deuda de un independiente            | US$ 5 · Bs. 200 / US$ 20 · Bs. 800 | `shared-types` (`DRIVER_PAYOUT_MINIMUM`, `DRIVER_DEBT_LIMIT`) |
-| Aviso para subir la comisión de los independientes                   | 30 días                            | `shared-types` (`INDEPENDENT_COMMISSION_NOTICE_DAYS`)         |
+| Valor                                                                | Hoy                                | Dónde se cambia                                                   |
+| -------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------- |
+| Minutos que un puesto queda apartado esperando el pago               | 15                                 | `BOOKING_HOLD_MINUTES` (configuración)                            |
+| Puestos por reserva / apartados sin pagar por persona                | 6 / 3                              | Código (`bookings`)                                               |
+| Ventana para abordar con un boleto                                   | ±12 horas de la salida             | Código (`tickets`)                                                |
+| Minutos que espera una solicitud de taxi                             | 20                                 | Código (`TAXI_REQUEST_MINUTES`)                                   |
+| Pasajeros por taxi                                                   | hasta 6                            | Código (`MAX_TAXI_PASSENGERS`)                                    |
+| Monedas de las tarifas de buses y taxis                              | US$ y Bs.                          | Código (`CURRENCIES`)                                             |
+| Un puesto se ocupa solo entre la parada de subida y la de bajada     | sí                                 | Ya no: un puesto se revende en el tramo que no se viaja (ADR-163) |
+| Distancia y espera de «los cercanos primero»                         | 5 km / 45 s                        | `shared-types` (`TAXI_NEARBY_KM`, `TAXI_NEARBY_SECONDS`)          |
+| Minutos sin abrir la app para desconectar a un conductor             | 10                                 | `shared-types` (`DRIVER_ONLINE_TIMEOUT_MINUTES`)                  |
+| Aviso y suspensión por calificación (mínimo de 10 de las últimas 30) | 4,3 / 4,0                          | `shared-types` (`DRIVER_RATING_*`)                                |
+| Aviso de vencimiento de documentos                                   | 30 días antes                      | `shared-types` (`DOCUMENT_EXPIRY_NOTICE_DAYS`)                    |
+| Pago semanal mínimo / límite de deuda de un independiente            | US$ 5 · Bs. 200 / US$ 20 · Bs. 800 | `shared-types` (`DRIVER_PAYOUT_MINIMUM`, `DRIVER_DEBT_LIMIT`)     |
+| Aviso para subir la comisión de los independientes                   | 30 días                            | `shared-types` (`INDEPENDENT_COMMISSION_NOTICE_DAYS`)             |
 
 ### Técnicas (para el mantenedor)
 

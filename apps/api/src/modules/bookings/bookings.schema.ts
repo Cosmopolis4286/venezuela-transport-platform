@@ -173,6 +173,13 @@ export const bookingPassengers = pgTable(
       .notNull()
       .references(() => trips.id, { onDelete: 'restrict' }),
     seatNumber: text().notNull(),
+    /**
+     * The stretch of the route this seat is taken (ADR-163): order of the boarding and alighting
+     * stops. Another passenger can take the same seat on a stretch that does not overlap. Open
+     * tickets and rows from before cover the whole trip.
+     */
+    fromSequence: integer().notNull().default(0),
+    toSequence: integer().notNull().default(1_000_000),
     firstName: text().notNull(),
     lastName: text().notNull(),
     documentType: identityDocumentType().notNull(),
@@ -186,10 +193,8 @@ export const bookingPassengers = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    // The guarantee against selling a seat twice.
-    uniqueIndex('booking_passengers_active_seat_key')
-      .on(t.tripId, t.seatNumber)
-      .where(sql`${t.active}`),
+    // Selling a seat twice on overlapping stretches is stopped by the exclusion constraint
+    // `booking_passengers_active_seat_excl` (btree_gist; written in migration 0108, not in Drizzle).
     // A PIN points to one ticket of the departure.
     uniqueIndex('booking_passengers_active_pin_key')
       .on(t.tripId, t.pin)
