@@ -7,13 +7,27 @@ import {
   type Currency,
   type IdentityDocumentType,
   type Locale,
+  type VesRate,
 } from '@vtp/shared-types';
-import { useState } from 'react';
+import { X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Money, RateNote } from '@/components/checkout/money';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Field } from '@/components/ui/label';
 import { Input, Select } from '@/components/ui/input';
 import { reserveSeats } from '@/app/[lang]/(inner)/reservar/actions';
-import { fill, type SeatGrid } from '@/lib/checkout';
+import {
+  cleanDocument,
+  cleanName,
+  cleanPhone,
+  fill,
+  phoneError,
+  tidyName,
+  allValid,
+  validatePassengers,
+  type PassengerErrorCode,
+  type SeatGrid,
+} from '@/lib/checkout';
 import type { Messages } from '@/i18n/messages';
 import { cn } from '@/lib/utils';
 
@@ -49,6 +63,7 @@ export function CheckoutForm({
   locale,
   maxSeats,
   needsTerms,
+  rate,
   t,
 }: {
   trip: CheckoutTrip;
@@ -56,6 +71,8 @@ export function CheckoutForm({
   locale: Locale;
   maxSeats: number;
   needsTerms: boolean;
+  /** BCV rate in force, to show bolívares next to dollars; null when there is none. */
+  rate: VesRate | null;
   t: Messages['checkout'];
 }) {
   const open = trip.grid === null;
@@ -77,6 +94,42 @@ export function CheckoutForm({
     );
   const fares = (Number(trip.fare.amount) * keys.length).toFixed(2);
   const { fee, total } = withServiceFee(fares, trip.serviceFeeRate);
+
+  // Messages show once a field was left, or when a submit was blocked; never while still typing it.
+  const [touched, setTouched] = useState<Record<string, true>>({});
+  const [attempted, setAttempted] = useState(false);
+  const [phone, setPhone] = useState('');
+  const errors = validatePassengers(keys.map(personOf));
+  const phoneInvalid = phoneError(phone);
+  const touch = (name: string) => setTouched((all) => ({ ...all, [name]: true }));
+  const errorText: Record<PassengerErrorCode, string> = {
+    nameShort: t.errNameShort,
+    nameInvalid: t.errNameInvalid,
+    documentVe: t.errDocumentVe,
+    documentPassport: t.errDocumentPassport,
+    documentDuplicate: t.errDocumentDuplicate,
+  };
+  const checked = (key: string, field: 'firstName' | 'lastName' | 'documentNumber') => {
+    const code = errors[keys.indexOf(key)]?.[field];
+    const name = `${key}.${field}`;
+    return {
+      error: code ? errorText[code] : undefined,
+      show: attempted || touched[name] === true,
+      onBlur: () => touch(name),
+      onInvalid: () => setAttempted(true),
+    };
+  };
+
+  const price = (amount: string, align?: 'left' | 'right') => (
+    <Money
+      amount={amount}
+      currency={trip.fare.currency}
+      rate={rate}
+      locale={locale}
+      usdHint={t.usdHint}
+      align={align}
+    />
+  );
 
   return (
     <ActionForm
@@ -117,6 +170,27 @@ export function CheckoutForm({
             {fill(t.chooseSeatsHint, { max: maxSeats })}
           </p>
           <SeatMap grid={trip.grid} taken={trip.taken} selected={seats} onToggle={toggle} t={t} />
+          <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm">
+            {seats.length === 0 ? (
+              <span className="text-muted-foreground">{t.seatsNone}</span>
+            ) : (
+              <>
+                <span className="font-medium">{fill(t.seatsChosen, { seats: '' }).trim()}</span>
+                {seats.map((seat) => (
+                  <button
+                    key={seat}
+                    type="button"
+                    onClick={() => toggle(seat)}
+                    aria-label={fill(t.removeSeat, { n: seat })}
+                    className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-1 text-xs font-medium hover:bg-accent"
+                  >
+                    {seat}
+                    <X className="h-3 w-3" aria-hidden />
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
         </section>
       )}
 
@@ -135,24 +209,36 @@ export function CheckoutForm({
                 </legend>
                 {open ? null : <input type="hidden" name="seat" value={key} />}
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label={t.firstName} htmlFor={`${id}-first`}>
-                    <Input
+                  <Field label={t.firstName} htmlFor={`${id}-first`} hint={t.nameHint}>
+                    <CheckedInput
                       id={`${id}-first`}
                       name="firstName"
                       required
                       autoComplete="given-name"
                       value={person.firstName}
-                      onChange={(event) => change(key, { firstName: event.target.value })}
+                      onChange={(event) =>
+                        change(key, { firstName: cleanName(event.target.value) })
+                      }
+                      {...checked(key, 'firstName')}
+                      onBlur={() => {
+                        change(key, { firstName: tidyName(person.firstName) });
+                        touch(`${key}.firstName`);
+                      }}
                     />
                   </Field>
                   <Field label={t.lastName} htmlFor={`${id}-last`}>
-                    <Input
+                    <CheckedInput
                       id={`${id}-last`}
                       name="lastName"
                       required
                       autoComplete="family-name"
                       value={person.lastName}
-                      onChange={(event) => change(key, { lastName: event.target.value })}
+                      onChange={(event) => change(key, { lastName: cleanName(event.target.value) })}
+                      {...checked(key, 'lastName')}
+                      onBlur={() => {
+                        change(key, { lastName: tidyName(person.lastName) });
+                        touch(`${key}.lastName`);
+                      }}
                     />
                   </Field>
                   <Field label={t.documentType} htmlFor={`${id}-type`}>
@@ -160,9 +246,13 @@ export function CheckoutForm({
                       id={`${id}-type`}
                       name="documentType"
                       value={person.documentType}
-                      onChange={(event) =>
-                        change(key, { documentType: event.target.value as IdentityDocumentType })
-                      }
+                      onChange={(event) => {
+                        const documentType = event.target.value as IdentityDocumentType;
+                        change(key, {
+                          documentType,
+                          documentNumber: cleanDocument(documentType, person.documentNumber),
+                        });
+                      }}
                     >
                       {IDENTITY_DOCUMENT_TYPES.map((type) => (
                         <option key={type} value={type}>
@@ -172,22 +262,43 @@ export function CheckoutForm({
                     </Select>
                   </Field>
                   <Field label={t.documentNumber} htmlFor={`${id}-number`} hint={t.documentHint}>
-                    <Input
+                    <CheckedInput
                       id={`${id}-number`}
                       name="documentNumber"
                       required
                       inputMode={person.documentType === 'P' ? 'text' : 'numeric'}
                       autoComplete="off"
+                      autoCapitalize="characters"
                       value={person.documentNumber}
-                      onChange={(event) => change(key, { documentNumber: event.target.value })}
+                      onChange={(event) =>
+                        change(key, {
+                          documentNumber: cleanDocument(person.documentType, event.target.value),
+                        })
+                      }
+                      {...checked(key, 'documentNumber')}
                     />
                   </Field>
                 </div>
               </fieldset>
             );
           })}
-          <Field label={t.contactPhone} htmlFor="contactPhone" hint={t.contactHint}>
-            <Input id="contactPhone" name="contactPhone" type="tel" autoComplete="tel" />
+          <Field
+            label={t.contactPhone}
+            htmlFor="contactPhone"
+            hint={`${t.contactHint} ${t.phoneHint}`}
+          >
+            <CheckedInput
+              id="contactPhone"
+              name="contactPhone"
+              type="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(event) => setPhone(cleanPhone(event.target.value))}
+              error={phoneInvalid ? t.errPhone : undefined}
+              show={attempted || touched.phone === true}
+              onBlur={() => touch('phone')}
+              onInvalid={() => setAttempted(true)}
+            />
           </Field>
         </section>
       ) : null}
@@ -199,15 +310,22 @@ export function CheckoutForm({
             n: keys.length,
             price: formatMoney(trip.fare.amount, trip.fare.currency, locale),
           })}
-          value={formatMoney(fares, trip.fare.currency, locale)}
+          value={price(fares)}
         />
         {Number(fee) > 0 ? (
           <Row
             label={fill(t.serviceFee, { rate: Number(trip.serviceFeeRate).toLocaleString(locale) })}
-            value={formatMoney(fee, trip.fare.currency, locale)}
+            value={price(fee)}
           />
         ) : null}
-        <Row label={t.total} value={formatMoney(total, trip.fare.currency, locale)} strong />
+        <Row label={t.total} value={price(total)} strong />
+        <RateNote
+          rate={trip.fare.currency === 'USD' ? rate : null}
+          locale={locale}
+          note={t.rateNote}
+          approx={t.rateApprox}
+          missing={trip.fare.currency === 'USD' ? t.rateMissing : ''}
+        />
         <p className="text-muted-foreground">{t.holdNote}</p>
       </section>
 
@@ -228,16 +346,43 @@ export function CheckoutForm({
         </label>
       ) : null}
 
-      <SubmitButton size="lg" disabled={keys.length === 0}>
-        {t.reserve}
-      </SubmitButton>
+      {keys.length === 0 ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t.needSeats}
+        </p>
+      ) : attempted && (!allValid(errors) || phoneInvalid) ? (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {t.fixErrors}
+        </p>
+      ) : null}
+
+      {/* On a phone the total and the button stay in view while the person fills the form. */}
+      <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <div className="flex flex-col text-sm sm:hidden">
+          <span className="text-xs text-muted-foreground">{t.total}</span>
+          <span className="font-semibold">{price(total, 'left')}</span>
+        </div>
+        <SubmitButton size="lg" disabled={keys.length === 0} className="flex-1 sm:flex-none">
+          {t.reserve}
+        </SubmitButton>
+      </div>
     </ActionForm>
   );
 }
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+function Row({
+  label,
+  value,
+  strong,
+}: {
+  label: string;
+  value: React.ReactNode;
+  strong?: boolean;
+}) {
   return (
-    <div className={cn('flex justify-between gap-4', strong && 'text-base font-semibold')}>
+    <div
+      className={cn('flex items-start justify-between gap-4', strong && 'text-base font-semibold')}
+    >
       <span>{label}</span>
       <span>{value}</span>
     </div>
@@ -319,5 +464,37 @@ function Legend({ className, label }: { className: string; label: string }) {
       <span className={cn('h-4 w-4 rounded border', className)} />
       {label}
     </span>
+  );
+}
+
+/** An input with its message under it; the message also blocks the native submit (and says why). */
+function CheckedInput({
+  error,
+  show,
+  className,
+  id,
+  ...props
+}: React.ComponentProps<typeof Input> & { error?: string; show: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    ref.current?.setCustomValidity(error ?? '');
+  }, [error]);
+  const visible = show && error !== undefined;
+  return (
+    <>
+      <Input
+        {...props}
+        id={id}
+        ref={ref}
+        aria-invalid={visible || undefined}
+        aria-describedby={visible ? `${id}-error` : undefined}
+        className={cn(visible && 'border-destructive focus-visible:ring-destructive', className)}
+      />
+      {visible ? (
+        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </>
   );
 }

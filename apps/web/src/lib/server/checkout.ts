@@ -4,10 +4,12 @@ import {
   localeFromSegment,
   DEFAULT_LOCALE,
   type AuthResponse,
+  type BcvRate,
   type Booking,
   type Locale,
   type PaymentOption,
   type TripAvailability,
+  type VesRate,
 } from '@vtp/shared-types';
 import { cookies } from 'next/headers';
 import type { FormState } from '../form-state';
@@ -99,6 +101,19 @@ export async function loadAvailability(query: URLSearchParams): Promise<TripAvai
       auth: false,
       forwardClient: false,
     });
+  } catch {
+    return null;
+  }
+}
+
+/** The BCV rate in force (public), to show bolívares next to dollars; null when there is none. */
+export async function loadOfficialRate(): Promise<VesRate | null> {
+  try {
+    const { rate } = await apiRequest<{ rate: BcvRate | null }>('/exchange-rates/official', {
+      auth: false,
+      forwardClient: false,
+    });
+    return rate ? { unitsPerUsd: rate.unitsPerUsd, date: rate.date } : null;
   } catch {
     return null;
   }
