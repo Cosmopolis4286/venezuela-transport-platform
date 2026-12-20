@@ -13,6 +13,8 @@ pull request.
 
 ### Agregado
 
+- **Centro de ayuda para operadores y conductores** (ADR-170): sección «Ayuda y soporte» en el menú del portal (general y de cada organización) y en la app de transportistas, con preguntas frecuentes, guías paso a paso, novedades, soporte por WhatsApp y envío de sugerencias. El contenido es común (`@vtp/shared-types`, solo español).
+
 - **App de pasajeros: compartir boletos, enviarlos por correo y consultar una reserva sin sesión** (ADR-169): en una reserva pagada, «Compartir boletos» (WhatsApp u otra app, con el código y el enlace) y «Enviar por correo»; nueva pantalla «Consultar una reserva con mi código» desde el inicio, con el código y el documento de un pasajero. Textos en es/en/pt-BR.
 - **Boleto web detallado y pago más claro**: cada pasajero tiene su boleto con operador y clase, salida y llegada, paradas con ciudad, fecha, documento enmascarado, asiento o número de boleto, código, QR con PIN, conductor y vehículo; debajo, «Antes de viajar», resumen del pago, desglose con equivalente en bolívares y política de reembolso, avisos de retraso o viaje cancelado, y botones para imprimir, agregar al calendario (.ics) y compartir por WhatsApp (nunca lleva el QR ni el PIN). En el pago: tarjeta «Tu viaje», ejemplo del número de operación y una línea de tiempo mientras la empresa verifica. Sin migración.
 - **Salidas que ya partieron ya no salen en los resultados**: la búsqueda y la reserva descartan el viaje cuya última salida pasó (`hasLeft`); en servicios por frecuencia la tarjeta muestra la próxima salida en vez de la primera del día.

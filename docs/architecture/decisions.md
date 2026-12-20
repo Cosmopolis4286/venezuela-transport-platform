@@ -2851,3 +2851,9 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Contexto.** ADR-168 dio a la web compartir los boletos, enviarlos por correo y consultar una reserva con código y documento. La app de pasajeros no tenía nada de eso.
 
 **Decisión.** Sin cambios en la API. En la reserva pagada, `ShareTickets` ofrece «Compartir boletos» (`Share.share` con el código y un enlace a `/{idioma}/buscar-reserva?codigo=…`, que sigue exigiendo el documento de un pasajero) y «Enviar por correo» (`POST /me/bookings/:id/email`, con el límite diario del servidor). La pantalla pública `lookup-booking` llama a `POST /bookings/lookup` sin sesión y muestra estado y boletos con QR; no guarda el resultado en el teléfono. Textos en es/en/pt-BR.
+
+## ADR-170 — Centro de ayuda de operadores y conductores
+
+**Contexto.** Operadores y conductores solo tenían un botón de WhatsApp; no había preguntas frecuentes, guías ni forma de proponer mejoras dentro de los productos.
+
+**Decisión.** El contenido (`HELP_FAQ`, `HELP_GUIDES`, `HELP_NEWS`, filtrado con `forHelpAudience`) vive en `@vtp/shared-types/api/help.ts`, solo en español, y lo usan el portal web (`/portal/help` y `/portal/organizations/:id/help`, grupo «Ayuda» del menú) y la app de transportistas (pantalla `help`). Soporte y sugerencias abren WhatsApp con el número del servidor (`SUPPORT_WHATSAPP`); sin número, no se muestran. Sin tablas ni API nuevas. Queda pendiente poder editar el contenido desde el panel de administración y llevarlo a la app de pasajeros (traducido).
