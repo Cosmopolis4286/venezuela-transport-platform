@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Puntualidad por ruta y por parada** (portal de la empresa, Reportes, ADR-156): compara el horario con lo que marcan los conductores («Salí», «Llegué»): salidas puntuales, retraso promedio y peor, y el detalle por parada. Nuevo `GET /organizations/:id/reports/punctuality`.
 - **Temporizador de pago con la hora del servidor** (app de pasajeros): el tiempo para pagar una reserva (y los conteos del taxi) ya no depende del reloj del teléfono; el cliente de la API aprende la hora del servidor del encabezado `Date` de sus respuestas. Con el reloj del teléfono adelantado o atrasado, el contador deja de mostrar minutos de más o de menos.
 - **Roles y permisos editables** (ADR-154): nueva pantalla «Roles y permisos» del admin donde los administradores marcan qué puede hacer cada rol (revisión, finanzas, soporte). Rigen desde ya; administración conserva todo y `staff.manage` es solo suyo. Tabla `platform_role_permissions` (migración 0103), `GET /admin/platform-roles`, `PUT /admin/platform-roles/:role`, `UserProfile.platformPermissions`.
 - **Compra de boletos desde la web, sin app** (ADR-153): cada salida de la búsqueda lleva a «Reservar»: se eligen los asientos, se escriben los datos de los pasajeros y se aparta la reserva; la página de la reserva muestra el tiempo para pagar, las instrucciones del pago (pago móvil, transferencia, etc.), el aviso «Ya pagué» y, al confirmarse, el boleto con QR y PIN. Funciona sin cuenta (invitado de la web, `POST /auth/guest` acepta `client: web`) y en español, inglés y portugués.

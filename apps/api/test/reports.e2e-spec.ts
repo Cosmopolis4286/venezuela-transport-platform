@@ -8,6 +8,7 @@ import {
   type Booking,
   type OccupancyReport,
   type PlatformMetrics,
+  type PunctualityReport,
   type SalesReport,
   type OrganizationMembershipSummary,
   type OtpChallengeResponse,
@@ -19,7 +20,8 @@ import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { setOfficialRate } from './support/official-rate.js';
-import { bookings, trips } from '../src/modules/bookings/bookings.schema.js';
+import { bookings, tripStopArrivals, trips } from '../src/modules/bookings/bookings.schema.js';
+import { routeStops } from '../src/modules/network/network.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { addDays } from '../src/modules/network/departures.js';
@@ -300,6 +302,49 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
       const routeSeats = sales.byRoute.reduce((n, r) => n + r.seats, 0);
       expect(routeSeats).toBe(sales.totals.reduce((n, t) => n + t.seats, 0));
 
+      // --- Punctuality (ADR-156): nothing is measured until the driver marks the departure.
+      const punctuality = async () =>
+        (
+          await http()
+            .get(`${reportsUrl}/punctuality`)
+            .query({ from: today, to: addDays(today, 7) })
+            .set('Authorization', owner.auth)
+            .expect(200)
+        ).body as PunctualityReport;
+      expect((await punctuality()).routes).toEqual([]);
+      const tripId = occupancy.departures[0]!.tripId;
+      const [plannedTrip] = await db.select().from(trips).where(eq(trips.id, tripId));
+      const minute = 60_000;
+      await db
+        .update(trips)
+        .set({ departedAt: new Date(plannedTrip!.departsAt.getTime() + 25 * minute) })
+        .where(eq(trips.id, tripId));
+      const late = (await punctuality()).routes;
+      expect(late).toEqual([
+        expect.objectContaining({
+          route: { id: route.id, name: 'Valencia – Mérida' },
+          departures: 1,
+          onTime: 0,
+          avgDelayMinutes: 25,
+          stops: [],
+        }),
+      ]);
+      // The driver marks the last stop 4 minutes after the schedule: on time there.
+      const stopsOfRoute = await db
+        .select()
+        .from(routeStops)
+        .where(eq(routeStops.routeId, route.id));
+      const lastStop = stopsOfRoute.sort((a, b) => b.sequence - a.sequence)[0]!;
+      await db.insert(tripStopArrivals).values({
+        tripId,
+        stopId: lastStop.stopId,
+        arrivedAt: new Date(
+          plannedTrip!.departsAt.getTime() + (lastStop.minutesFromOrigin + 4) * minute,
+        ),
+      });
+      expect((await punctuality()).routes[0]!.stops).toEqual([
+        expect.objectContaining({ measured: 1, onTime: 1, avgDelayMinutes: 4 }),
+      ]);
       // A cancelled departure no longer counts as capacity.
       await db
         .update(trips)

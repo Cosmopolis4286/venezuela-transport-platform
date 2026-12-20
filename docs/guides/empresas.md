@@ -184,6 +184,9 @@ En **Reportes** (empresas de autobuses) eliges un rango de días y ves:
   en efectivo, por ruta. No lleva comisión ni entra en la liquidación.
 - **Ocupación** (quien puede ver los viajes): por cada salida con reservas, la capacidad, los
   puestos vendidos, cuántos abordaron y el porcentaje de ocupación, y los totales por ruta.
+- **Puntualidad**: por ruta, cuántas salidas fueron puntuales (hasta 10 minutos de retraso), el
+  retraso promedio y el peor; al abrir «Paradas de la ruta» ves lo mismo en cada parada. Sale de lo
+  que marcan tus conductores («Salí» y «Llegué»): una parada sin marcas no cuenta como retraso.
 
 **Descargar CSV** baja cada reporte para abrirlo en Excel, Google Sheets o LibreOffice.
 

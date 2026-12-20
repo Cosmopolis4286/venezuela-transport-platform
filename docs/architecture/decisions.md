@@ -2717,3 +2717,11 @@ Sesión: se usa la del navegador (cookies httpOnly de siempre); sin ella se crea
 Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a WhatsApp). La búsqueda enlaza cada salida a «Reservar»; las conexiones con cambio siguen enlazando a la app.
 
 **Consecuencias.** Sin migración. Límites conocidos: la reserva de un invitado vive en ese navegador (si borra los datos o cambia de aparato, la pierde; se avisa y se muestra el código); sin paquetes de viajes, recogida en la puerta ni pago en efectivo al abordar (siguen en la app); los Términos 2.1.1 hablan de la app y conviene que el abogado los amplíe a la web. Verificado con `pnpm check`, `pnpm build` y prettier; la prueba de navegador nueva (`purchase.pw.ts`) y el e2e de invitados web solo corren en el CI.
+
+## ADR-156 — Control de cumplimiento: puntualidad por ruta y parada (Prioridad 4, primera parte)
+
+**Contexto.** La empresa sabe qué porcentaje de sus salidas se cumplen (ADR-131), pero no si salen y llegan a su hora: no hay forma de ver dónde se atrasan sus rutas.
+
+**Decisión.** `GET /organizations/:id/reports/punctuality?from&to` (`reports.view`) compara el horario con lo que marcan los conductores, sin migración: la salida (`trips.departed_at` contra `departs_at`) y la llegada a cada parada siguiente (`trip_stop_arrivals.arrived_at` contra `departs_at + minutes_from_origin`; en la última parada también cuenta `trips.arrived_at`). Por ruta: salidas, puntuales (hasta `PUNCTUAL_TOLERANCE_MINUTES` = 10 de retraso; salir antes también es puntual), retraso promedio y peor; y lo mismo por parada, solo con las paradas marcadas. Solo cuenta lo marcado: una parada o un viaje sin marcas no se juzga como retraso. El cálculo es una función pura (`punctuality.ts`) con pruebas. El portal lo muestra en Reportes, con las paradas de cada ruta en un desplegable.
+
+**Consecuencias.** Depende de que los conductores marquen «Salí» y «Llegué» (ADR-033/052). Pendiente de la prioridad: desvíos del recorrido y reportes de los pasajeros (GPS opcional), y exportar a CSV.
