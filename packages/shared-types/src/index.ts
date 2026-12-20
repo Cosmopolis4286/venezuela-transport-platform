@@ -3,6 +3,7 @@ export * from './api/errors.js';
 export * from './api/health.js';
 export * from './api/auth.js';
 export * from './api/password-strength.js';
+export * from './api/passenger-validation.js';
 export * from './api/ves-conversion.js';
 export * from './api/organizations.js';
 export * from './api/onboarding.js';

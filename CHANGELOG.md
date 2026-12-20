@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Reserva en la app de pasajeros más cuidada**: resumen del viaje (ruta, fecha, hora, empresa, puestos) sobre los datos de los pasajeros; validación al escribir con los mismos mensajes que la web (nombres solo con letras, cédula de 5 a 9 dígitos, pasaporte de 5 a 15, documento repetido, celular válido) y errores bajo cada campo; «Sugerir puestos juntos» en el mapa; y botones **Copiar** en los datos de pago y la referencia. Las reglas viven ahora en `@vtp/shared-types` (`validatePassengers`, `suggestSeats`, `seatGrid`, `cleanPhone`…), compartidas con la web. Agrega `expo-clipboard`: la app necesita compilación nueva. Sin migración.
 - **El asiento elegido en la web se guarda 5 minutos mientras se llenan los datos** (ADR-175): `PUT /trips/seat-picks` (pública), tabla `seat_picks` (migración 0112), `pickedSeats` en la disponibilidad y `pickToken` en `POST /bookings`. Quien llega tarde ve el asiento ocupado desde que otro lo elige, no al reservar. La app móvil queda para otro pull request.
 - **Las apps móviles usan las versiones de React y React Native que pide Expo** (ADR-174): catálogo `expo` en `pnpm-workspace.yaml` (react 19.3.0, react-native 0.88.1, safe-area-context 5.11) para las dos apps y `mobile-core`; la web sigue con react 19.3.1. El menú detecta y ofrece desactivar las reglas del firewall de Windows que bloquean a `node.exe` (ganan a cualquier permiso) y muestra los dos enlaces de «Todo junto».
 

@@ -28,10 +28,10 @@ Se guardan solo en tu teléfono, no en nuestros servidores.
 
 ## 2. Elegir los puestos y apartarlos
 
-1. Abre una salida: verás el mapa del bus con los puestos libres y ocupados.
+1. Abre una salida: verás el mapa del bus con los puestos libres y ocupados. Si viajan varios, indica cuántos y toca **Sugerir puestos juntos**: la app elige puestos uno al lado del otro (los más cercanos si no hay tantos) y puedes cambiarlos.
 2. Elige hasta 6 puestos y continúa. Aquí te pide iniciar sesión, con un código que te llega por
    correo o con correo y contraseña.
-3. Escribe el nombre y la cédula (o pasaporte) de cada pasajero y **aparta** los puestos.
+3. Revisa el resumen del viaje, escribe el nombre y la cédula (o pasaporte) de cada pasajero y **aparta** los puestos. La app marca en rojo lo que no cuadra (nombre con números, cédula de largo incorrecto, el mismo documento dos veces, celular inválido). En el pago, cada dato tiene un botón **Copiar**.
 
 El mapa se actualiza solo cada pocos segundos. Si otra persona toma un puesto que elegiste, la app
 te avisa y conserva los demás puestos y los nombres que ya escribiste: solo eliges otro puesto.
