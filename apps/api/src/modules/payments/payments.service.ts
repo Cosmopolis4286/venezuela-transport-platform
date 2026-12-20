@@ -48,7 +48,7 @@ import { ReferralsService } from '../referrals/referrals.service.js';
 import { TripPacksService } from '../trip-packs/trip-packs.service.js';
 import { policyFor, recordEarning } from '../settlements/ledger.js';
 import { PaymentMethodRulesService } from './method-rules.service.js';
-import { compareAmounts, convert, toScaled } from './money.js';
+import { compareAmounts, convert, subtractAmounts, toScaled } from './money.js';
 import { accountOwner, PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 import { toPayment } from './payment-view.js';
 import {
@@ -488,7 +488,15 @@ export class PaymentsService {
           }
           const [row] = await tx
             .update(payments)
-            .set({ ...received, status: 'confirmed', confirmedAt: new Date() })
+            .set({
+              ...received,
+              status: 'confirmed',
+              confirmedAt: new Date(),
+              excessAmount:
+                compareAmounts(incoming.amount, payment.amount) > 0
+                  ? subtractAmounts(incoming.amount, payment.amount)
+                  : null,
+            })
             .where(eq(payments.id, payment.id))
             .returning();
           await tx
@@ -523,6 +531,7 @@ export class PaymentsService {
           providerReference: incoming.providerReference,
           amount: incoming.amount,
           currency: incoming.currency,
+          ...(result.payment.excessAmount ? { excessAmount: result.payment.excessAmount } : {}),
         },
       });
     }
@@ -603,83 +612,91 @@ export class PaymentsService {
     await expireHolds(this.database.db, { userId: auth.user.id });
     await this.packs.sweep();
     await this.voidStale(auth.user.id);
-    const payment = await this.database.db.transaction(async (tx) => {
-      const [row] = await tx
-        .select({ payment: payments, booking: bookings, pack: tripPacks })
-        .from(payments)
-        .leftJoin(bookings, eq(bookings.id, payments.bookingId))
-        .leftJoin(tripPacks, eq(tripPacks.id, payments.tripPackId))
-        .where(and(eq(payments.id, paymentId), eq(payments.userId, auth.user.id)))
-        .for('update', { of: payments });
-      if (!row || row.payment.provider !== 'manual') throw notFound('Payment not found');
-      // Something no longer waiting for money can still be reported: if it arrived, it is refunded.
-      const waiting = row.booking
-        ? row.booking.status === 'held'
-        : row.pack?.status === 'pending_payment';
-      const expired = row.payment.status === 'cancelled' && !waiting;
-      if (row.payment.status !== 'pending' && !expired) {
-        throw conflict('This payment can no longer be reported', 'PAYMENT_NOT_REPORTABLE');
-      }
-      // One bank transfer cannot pay two things: the same operation number is refused if another
-      // payment already reported or had it confirmed.
-      const [used] = await tx
-        .select({ id: payments.id })
-        .from(payments)
-        .where(
-          and(
-            eq(payments.provider, 'manual'),
-            eq(payments.method, row.payment.method),
-            sql`lower(${payments.payerReference}) = lower(${operationNumber.trim()})`,
-            inArray(payments.status, ['reported', 'confirmed', 'refund_due']),
-            ne(payments.id, paymentId),
-          ),
-        )
-        .limit(1);
-      if (used) throw conflict('That operation number was already used', 'OPERATION_NUMBER_USED');
-      // The seats stay held for the review only while the person has few bookings under review
-      // (ADR-166): a made-up operation number cannot keep many seats off sale for hours.
-      const [reviewing] = row.booking
-        ? await tx
-            .select({ underReview: count() })
-            .from(bookings)
-            .innerJoin(payments, eq(payments.bookingId, bookings.id))
-            .where(
-              and(
-                eq(bookings.userId, auth.user.id),
-                eq(bookings.status, 'held'),
-                gt(bookings.expiresAt, sql`now()`),
-                eq(payments.status, 'reported'),
-                ne(bookings.id, row.booking.id),
-              ),
-            )
-        : [];
-      const underReview = reviewing?.underReview ?? 0;
-      if (row.booking?.status === 'held' && underReview < MAX_REVIEW_HOLDS_PER_USER) {
-        const review = new Date(
-          Math.min(
-            Date.now() + PAYMENT_REVIEW_HOLD_HOURS * 3_600_000,
-            row.booking.departsAt.getTime(),
-          ),
-        );
-        if (!row.booking.expiresAt || review > row.booking.expiresAt) {
-          await tx
-            .update(bookings)
-            .set({ expiresAt: review })
-            .where(eq(bookings.id, row.booking.id));
+    const payment = await this.database.db
+      .transaction(async (tx) => {
+        const [row] = await tx
+          .select({ payment: payments, booking: bookings, pack: tripPacks })
+          .from(payments)
+          .leftJoin(bookings, eq(bookings.id, payments.bookingId))
+          .leftJoin(tripPacks, eq(tripPacks.id, payments.tripPackId))
+          .where(and(eq(payments.id, paymentId), eq(payments.userId, auth.user.id)))
+          .for('update', { of: payments });
+        if (!row || row.payment.provider !== 'manual') throw notFound('Payment not found');
+        // Something no longer waiting for money can still be reported: if it arrived, it is refunded.
+        const waiting = row.booking
+          ? row.booking.status === 'held'
+          : row.pack?.status === 'pending_payment';
+        const expired = row.payment.status === 'cancelled' && !waiting;
+        if (row.payment.status !== 'pending' && !expired) {
+          throw conflict('This payment can no longer be reported', 'PAYMENT_NOT_REPORTABLE');
         }
-      }
-      const [updated] = await tx
-        .update(payments)
-        .set({
-          status: 'reported',
-          payerReference: operationNumber.trim(),
-          reportedAt: new Date(),
-          expiresAt: null,
-        })
-        .where(eq(payments.id, paymentId))
-        .returning();
-      return updated!;
-    });
+        // One bank transfer cannot pay two things: the same operation number is refused if another
+        // payment already reported or had it confirmed.
+        const [used] = await tx
+          .select({ id: payments.id })
+          .from(payments)
+          .where(
+            and(
+              eq(payments.provider, 'manual'),
+              eq(payments.method, row.payment.method),
+              sql`lower(${payments.payerReference}) = lower(${operationNumber.trim()})`,
+              inArray(payments.status, ['reported', 'confirmed', 'refund_due']),
+              ne(payments.id, paymentId),
+            ),
+          )
+          .limit(1);
+        if (used) throw conflict('That operation number was already used', 'OPERATION_NUMBER_USED');
+        // The seats stay held for the review only while the person has few bookings under review
+        // (ADR-166): a made-up operation number cannot keep many seats off sale for hours.
+        const [reviewing] = row.booking
+          ? await tx
+              .select({ underReview: count() })
+              .from(bookings)
+              .innerJoin(payments, eq(payments.bookingId, bookings.id))
+              .where(
+                and(
+                  eq(bookings.userId, auth.user.id),
+                  eq(bookings.status, 'held'),
+                  gt(bookings.expiresAt, sql`now()`),
+                  eq(payments.status, 'reported'),
+                  ne(bookings.id, row.booking.id),
+                ),
+              )
+          : [];
+        const underReview = reviewing?.underReview ?? 0;
+        if (row.booking?.status === 'held' && underReview < MAX_REVIEW_HOLDS_PER_USER) {
+          const review = new Date(
+            Math.min(
+              Date.now() + PAYMENT_REVIEW_HOLD_HOURS * 3_600_000,
+              row.booking.departsAt.getTime(),
+            ),
+          );
+          if (!row.booking.expiresAt || review > row.booking.expiresAt) {
+            await tx
+              .update(bookings)
+              .set({ expiresAt: review })
+              .where(eq(bookings.id, row.booking.id));
+          }
+        }
+        const [updated] = await tx
+          .update(payments)
+          .set({
+            status: 'reported',
+            payerReference: operationNumber.trim(),
+            reportedAt: new Date(),
+            expiresAt: null,
+          })
+          .where(eq(payments.id, paymentId))
+          .returning();
+        return updated!;
+      })
+      .catch((error: unknown) => {
+        // Two requests reporting the same operation number at once: the index lets only one win.
+        if (uniqueViolation(error) === 'payments_operation_number_key') {
+          throw conflict('That operation number was already used', 'OPERATION_NUMBER_USED');
+        }
+        throw error;
+      });
     await this.audit.record({
       action: 'payment.reported',
       actorUserId: auth.user.id,
