@@ -91,6 +91,23 @@ async function userOfSession(_session: string): Promise<UserProfile> {
   return apiFetch<UserProfile>('/me');
 }
 
+/**
+ * Who is signed in, for the public header: the first name (or e-mail, or phone) of an account, or
+ * null for a visitor or a guest buyer. Never redirects and never fails: a public page must open
+ * with a stale session too. Reads the session cookie: render inside a <Suspense> boundary.
+ */
+export async function loadHeaderAccount(): Promise<string | null> {
+  const jar = await cookies();
+  if (!jar.get(cookieNames(isProduction).refresh)?.value) return null;
+  try {
+    const user = await apiRequest<UserProfile>('/me');
+    if (user.guest) return null;
+    return user.firstName?.trim() || user.email || user.phone || '';
+  } catch {
+    return null;
+  }
+}
+
 export async function requirePlatformStaff(): Promise<UserProfile> {
   const user = await getCurrentUser();
   if (!user.platformRole) redirect('/portal');

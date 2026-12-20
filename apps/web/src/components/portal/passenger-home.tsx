@@ -45,7 +45,7 @@ export async function PassengerHome({ user }: { user: UserProfile }) {
                 : `Tienes ${toPay.length} reservas esperando pago.`}
             </p>
             <Button asChild size="sm">
-              <Link href={`/es/reserva/${toPay[0]!.id}`}>Pagar ahora</Link>
+              <Link href={`/portal/bookings/${toPay[0]!.id}`}>Pagar ahora</Link>
             </Button>
           </CardContent>
         </Card>
@@ -72,7 +72,7 @@ export async function PassengerHome({ user }: { user: UserProfile }) {
               </p>
               <div>
                 <Button asChild>
-                  <Link href={`/es/reserva/${next.id}`}>Ver mis boletos</Link>
+                  <Link href={`/portal/bookings/${next.id}`}>Ver mis boletos</Link>
                 </Button>
               </div>
             </>

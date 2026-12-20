@@ -22,6 +22,17 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await expect(page.getByText('Mis organizaciones')).toHaveCount(0);
   await expect(page.getByText(/Registrar (mi )?(empresa|organización)/)).toHaveCount(0);
 
+  // The public header shows the person's name instead of "Iniciar sesión" and opens the panel.
+  await page.goto('/es');
+  await expect(page.getByRole('link', { name: 'Rosa' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toHaveCount(0);
+
+  // A booking opens inside the portal (its menu stays), not on the public site.
+  await page.goto(`/portal/bookings/${randomUUID()}`);
+  await expect(page).toHaveURL(/\/portal\/bookings\//);
+  await expect(page.getByRole('link', { name: 'Mis viajes' }).first()).toBeVisible();
+  await page.goto('/portal');
+
   // Sign-out lives in the account menu of the top bar (ADR-122).
   await page.getByRole('button', { name: 'Menú de la cuenta' }).click();
   await page.getByRole('button', { name: 'Salir' }).click();
