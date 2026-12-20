@@ -83,7 +83,7 @@ export const payments = pgTable(
     providerReference: text(),
     receivedAmount: numeric({ precision: 14, scale: 2 }),
     /**
-     * What arrived above `amount` when the payment was confirmed (ADR-180). It is not income: the
+     * What arrived above `amount` when the payment was confirmed (ADR-181). It is not income: the
      * earning is the fare; the excess is credited or returned by finance. Null: nothing extra.
      */
     excessAmount: numeric({ precision: 14, scale: 2 }),
@@ -106,7 +106,7 @@ export const payments = pgTable(
   (t) => [
     uniqueIndex('payments_reference_key').on(t.reference),
     // One bank transfer cannot pay two things, even if two requests report it at the same time
-    // (ADR-180): the check in `PaymentsService.report` is only the friendly message.
+    // (ADR-181): the check in `PaymentsService.report` is only the friendly message.
     uniqueIndex('payments_operation_number_key')
       .on(t.provider, t.method, sql`lower(${t.payerReference})`)
       .where(

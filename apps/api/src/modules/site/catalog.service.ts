@@ -13,7 +13,7 @@ import {
   httpsImageUrl,
   pickImage,
 } from '@vtp/shared-types';
-import { and, asc, count, countDistinct, eq, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, eq, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -28,6 +28,7 @@ import {
   stops,
 } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { isRiverTransportEnabled } from '../network/river-transport.js';
 import { serviceNoticeOf } from '../network/routes.service.js';
 import { NO_HISTORY, reliabilityStats } from './reliability.js';
 import { destinationProfiles } from './site.schema.js';
@@ -47,6 +48,7 @@ export class CatalogService {
     const last = alias(routeStops, 'last_stop');
     const origin = alias(stops, 'origin');
     const destination = alias(stops, 'destination');
+    const boats = await isRiverTransportEnabled(db);
     const lastSeq = sql<number>`(select max(${routeStops.sequence}) from ${routeStops} where ${routeStops.routeId} = ${routes.id})`;
     const rows = await db
       .select({
@@ -73,6 +75,7 @@ export class CatalogService {
         and(
           eq(routes.status, 'active'),
           eq(routes.scope, 'interurban'),
+          boats ? undefined : ne(routes.mode, 'boat'),
           eq(organizations.status, 'active'),
           filter?.routeId ? eq(routes.id, filter.routeId) : undefined,
           filter?.organizationId ? eq(routes.organizationId, filter.organizationId) : undefined,

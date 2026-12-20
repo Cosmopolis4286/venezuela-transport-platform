@@ -1,5 +1,5 @@
 {
-  "id": "36d581f1-3ef9-40c4-9ab1-950cee75f0d6",
+  "id": "0bcd0364-0c9b-456b-81d2-f9c9eab06155",
   "prevId": "5b204b07-05e1-4fd8-8b27-dc662df7a346",
   "version": "7",
   "dialect": "postgresql",
@@ -6439,12 +6439,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "excess_amount": {
-          "name": "excess_amount",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "expires_at": {
           "name": "expires_at",
           "type": "timestamp with time zone",
@@ -6532,34 +6526,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payments_operation_number_key": {
-          "name": "payments_operation_number_key",
-          "columns": [
-            {
-              "expression": "provider",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "method",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"payer_reference\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"payments\".\"payer_reference\" is not null and \"payments\".\"status\" in ('reported', 'confirmed', 'refund_due')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9024,6 +8990,13 @@
         },
         "referrals_enabled": {
           "name": "referrals_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "river_transport_enabled": {
+          "name": "river_transport_enabled",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -14840,7 +14813,8 @@
       "values": [
         "bus",
         "car",
-        "motorcycle"
+        "motorcycle",
+        "boat"
       ]
     },
     "public.vehicle_availability": {

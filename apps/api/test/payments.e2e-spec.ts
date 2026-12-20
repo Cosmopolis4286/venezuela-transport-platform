@@ -346,7 +346,7 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
         .set({ expiresAt: sql`now() - interval '1 minute'` })
         .where(eq(bookings.id, late.id));
       // It also arrives with 2.00 too much: the booking confirms and the excess is recorded
-      // apart (ADR-180), never as part of the fare.
+      // apart (ADR-181), never as part of the fare.
       expect(
         (
           (await simulate(luis.auth, latePayment.id, { amount: '25.00' }).expect(200))

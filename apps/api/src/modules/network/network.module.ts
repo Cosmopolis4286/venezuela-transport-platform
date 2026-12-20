@@ -9,6 +9,11 @@ import { ClosuresController } from './closures.controller.js';
 import { ClosuresService } from './closures.service.js';
 import { GtfsController } from './gtfs.controller.js';
 import { GtfsService } from './gtfs.service.js';
+import {
+  AdminRiverTransportController,
+  RiverTransportController,
+} from './river-transport.controller.js';
+import { RiverTransportService } from './river-transport.service.js';
 import { RoutesController } from './routes.controller.js';
 import { RoutesService } from './routes.service.js';
 import { SearchController } from './search.controller.js';
@@ -36,6 +41,8 @@ import { ZonesService } from './zones.service.js';
     AdminZonesController,
     AdminOfficialFaresController,
     RoutesController,
+    RiverTransportController,
+    AdminRiverTransportController,
     SearchController,
     GtfsController,
     ClosuresController,
@@ -45,6 +52,7 @@ import { ZonesService } from './zones.service.js';
     StopsService,
     ZonesService,
     RoutesService,
+    RiverTransportService,
     SearchService,
     OfficialFaresService,
     GtfsService,

@@ -1,4 +1,9 @@
-import type { OrganizationMembershipSummary, Stop } from '@vtp/shared-types';
+import {
+  modesFor,
+  type OrganizationMembershipSummary,
+  type RiverTransportSettings,
+  type Stop,
+} from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
@@ -21,10 +26,13 @@ export default function NewRoutePage({
 async function NewRoute({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
   await requireOrganizationPermission(organizationId, 'routes.manage');
-  const [{ organization }, stops] = await Promise.all([
+  const [{ organization }, stops, river] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(`/organizations/${encodeURIComponent(organizationId)}`),
     apiFetch<Stop[]>('/stops'),
+    apiFetch<RiverTransportSettings>('/river-transport'),
   ]);
+  // Boats are offered only while an administrator has river transport on (ADR-179).
+  const modes = modesFor(organization.type).filter((mode) => mode !== 'boat' || river.enabled);
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -49,6 +57,7 @@ async function NewRoute({ params }: { params: Promise<{ organizationId: string }
             action={createRoute}
             hidden={{ organizationId: organization.id }}
             stops={stops}
+            modes={modes}
             submitLabel="Crear ruta"
           />
         </CardContent>

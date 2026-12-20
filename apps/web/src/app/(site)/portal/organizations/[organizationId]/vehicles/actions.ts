@@ -4,6 +4,7 @@ import type {
   SetVehicleAvailabilityRequest,
   VehicleAvailability,
   VehicleInput,
+  TransportMode,
 } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
@@ -21,6 +22,8 @@ export async function createVehicle(_: FormState, form: FormData): Promise<FormS
     plate: text(form, 'plate'),
     label: text(form, 'label') || null,
     seatLayoutId: text(form, 'seatLayoutId') || null,
+    // Asked only of organizations that run more than one kind of vehicle.
+    ...(text(form, 'mode') ? { mode: text(form, 'mode') as TransportMode } : {}),
   };
   try {
     await apiRequest(vehiclesPath(form), { method: 'POST', body });
