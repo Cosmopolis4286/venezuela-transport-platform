@@ -340,7 +340,7 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         scope: 'interurban',
       }),
     ]);
-    // --- Empty search (ADR-155): the day after the last empty one with departures is suggested.
+    // --- Empty search (ADR-156): the day after the last empty one with departures is suggested.
     const today = todayInVenezuela();
     const nextDay = async (from: Stop, to: Stop, date: string) =>
       (

@@ -96,7 +96,7 @@ async function Results({
     ? await Promise.all([searchDepartures(from, to, date, locale), searchJourneys(from, to, date)])
     : [null, [] as Journey[]];
   const all = result?.departures ?? [];
-  // Nothing that day: say when the next departure is (ADR-155).
+  // Nothing that day: say when the next departure is (ADR-156).
   const nextDate =
     complete && result?.departures && all.length === 0
       ? await searchNextDeparture(from, to, date)

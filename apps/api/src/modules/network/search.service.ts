@@ -184,7 +184,7 @@ export class SearchService {
 
   /**
    * The first day after `date` (within `NEXT_DEPARTURE_DAYS`) with a departure between the same
-   * stops, for an empty search to suggest (ADR-155). The days are looked at together; only an
+   * stops, for an empty search to suggest (ADR-156). The days are looked at together; only an
    * empty search asks, so the extra queries are rare.
    */
   async nextDepartureDate(

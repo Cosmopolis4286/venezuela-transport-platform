@@ -2718,10 +2718,22 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Sin migración. Límites conocidos: la reserva de un invitado vive en ese navegador (si borra los datos o cambia de aparato, la pierde; se avisa y se muestra el código); sin paquetes de viajes, recogida en la puerta ni pago en efectivo al abordar (siguen en la app); los Términos 2.1.1 hablan de la app y conviene que el abogado los amplíe a la web. Verificado con `pnpm check`, `pnpm build` y prettier; la prueba de navegador nueva (`purchase.pw.ts`) y el e2e de invitados web solo corren en el CI.
 
-## ADR-155 — Una búsqueda vacía sugiere el próximo día con salidas
+## ADR-156 — Una búsqueda vacía sugiere el próximo día con salidas
 
 **Contexto.** La auditoría de la compra mostró que cuando no hay salidas en el día buscado, la web y la app solo decían «prueba con otra fecha»: la persona tenía que adivinar y probar día por día.
 
 **Decisión.** `GET /search/next-departure?from&to&date[&mode]` (público) devuelve `{ date }`: el primer día **después** del buscado, dentro de `NEXT_DEPARTURE_DAYS` (7) y del horizonte de búsqueda, con al menos una salida entre esas paradas, o `{ date: null }`. Valida igual que la búsqueda (paradas distintas, fecha válida) y nunca mira días pasados. Mira los días juntos con `departures()` (ya acotada por fechas) y solo se llama cuando la búsqueda salió vacía. La web (`/buscar`) y la app (resultados) muestran «La próxima salida es el …» con el botón «Ver ese día». De paso, la nota al pie de la búsqueda web ya no dice que solo se reserva en la app.
 
 **Consecuencias.** Sin migración. Pendiente: sugerir también el día anterior y paradas cercanas.
+
+## ADR-155 — Cola persistente de avisos en PostgreSQL (bandeja de salida)
+
+**Estado:** aceptada.
+
+**Contexto.** Los avisos se enviaban en segundo plano dentro del proceso: si la API se reiniciaba a mitad del envío, o Expo o el servidor de correo estaban caídos, el aviso se perdía y solo quedaba un registro de fallo (ADR-026). El roadmap proponía BullMQ sobre Redis.
+
+**Decisión.** Una **bandeja de salida** en PostgreSQL (`notification_outbox`) en lugar de BullMQ: ya tenemos la base, y Redis sería una pieza más que pagar, vigilar y respaldar para un fundador solo. Al enviar un aviso se guarda con su texto ya escrito en es, en y pt-BR (el texto era una función y no se puede guardar) y lo que falta por hacer (push, la dirección de una invitación y las personas por avisar por correo). Se intenta de inmediato; si todo salió bien la fila se borra, y si algo falló queda solo lo pendiente, con un reintento en 1 min, 5 min, 30 min y 3 h (después pasa a `dead` y se conserva 30 días para soporte). Un barrido cada 30 s (`NotificationsService.sweep`) toma los vencidos con `FOR UPDATE SKIP LOCKED`, así varias instancias no repiten un aviso; una fila en curso no se toma durante 2 min, que cubre el reinicio a mitad del envío. Telegram se intenta una sola vez (reintentar repetiría el mensaje en los chats que ya lo recibieron).
+
+**Alternativas descartadas.** BullMQ + Redis (más infraestructura sin necesidad al volumen actual; si algún día hace falta, la bandeja se puede vaciar hacia una cola); reintentar todos los canales (duplicaría avisos).
+
+**Consecuencias.** Migración `0104_notification_outbox`. Un aviso puede llegar hasta unos minutos tarde si un proveedor cayó, o repetirse una vez si la API muere justo después de que el proveedor aceptó el envío y antes de borrar la fila. La bandeja guarda el texto del aviso hasta que se entrega; las filas `dead` se borran a los 30 días. Los barridos de recordatorios, vencimientos y pagos siguen con su propio temporizador.

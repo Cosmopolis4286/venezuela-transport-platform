@@ -76,7 +76,7 @@ export async function searchDepartures(
   }
 }
 
-/** The next day with departures after `date` (ADR-155), for an empty search. Null on any failure. */
+/** The next day with departures after `date` (ADR-156), for an empty search. Null on any failure. */
 export async function searchNextDeparture(
   from: string,
   to: string,

@@ -59,7 +59,7 @@ export default function Results() {
       ? `/search/departures?${new URLSearchParams({ from: from.id, to: to.id, date })}`
       : null;
   const departures = useApi<Departure[]>(query, { auth: false });
-  // Nothing that day: ask for the next day with departures (ADR-155).
+  // Nothing that day: ask for the next day with departures (ADR-156).
   const empty = departures.data?.length === 0;
   const next = useApi<NextDeparture>(
     empty && query ? query.replace('/search/departures', '/search/next-departure') : null,

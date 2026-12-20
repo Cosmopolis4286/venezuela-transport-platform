@@ -587,7 +587,7 @@ export interface JourneyChange {
 
 /**
  * `GET /search/next-departure`: the first day after the searched one with a departure between the
- * same stops (ADR-155), looking at most `NEXT_DEPARTURE_DAYS` days ahead; null when there is none.
+ * same stops (ADR-156), looking at most `NEXT_DEPARTURE_DAYS` days ahead; null when there is none.
  */
 export const NEXT_DEPARTURE_DAYS = 7;
 

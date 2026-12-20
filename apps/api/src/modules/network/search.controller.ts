@@ -17,7 +17,7 @@ export class SearchController {
     return this.search.departures(query.from, query.to, query.date, query.mode);
   }
 
-  /** Public: the next day with departures after `date`, for an empty search to suggest (ADR-155). */
+  /** Public: the next day with departures after `date`, for an empty search to suggest (ADR-156). */
   @Public()
   @Get('next-departure')
   nextDeparture(@Query() query: DepartureSearchQueryDto): Promise<NextDeparture> {
