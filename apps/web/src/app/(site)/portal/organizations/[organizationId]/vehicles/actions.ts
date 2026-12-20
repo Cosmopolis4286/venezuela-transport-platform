@@ -87,6 +87,25 @@ export async function saveVehicleDocument(_: FormState, form: FormData): Promise
   return { success: 'Documento guardado.' };
 }
 
+/** The scan or photo of a registered paper (JPG, PNG or PDF; the API checks the content). */
+export async function uploadVehicleDocumentFile(_: FormState, form: FormData): Promise<FormState> {
+  const file = form.get('file');
+  if (!(file instanceof File) || file.size === 0)
+    return { error: 'Elige el archivo del documento.' };
+  const body = new FormData();
+  body.set('file', file, file.name);
+  try {
+    await apiRequest(`${documentPath(form)}/file`, { method: 'PUT', body });
+  } catch (error) {
+    return failure(error, {
+      PAYLOAD_TOO_LARGE: 'El archivo es muy grande: usa una foto más liviana o un PDF más pequeño.',
+      VALIDATION_FAILED: 'Sube una foto JPG, PNG o un PDF.',
+    });
+  }
+  refresh();
+  return { success: 'Archivo guardado.' };
+}
+
 export async function removeVehicleDocument(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(documentPath(form), { method: 'DELETE' });
