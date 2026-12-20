@@ -1,4 +1,4 @@
-import { compareAmounts, convert, fromScaled, toScaled } from './money.js';
+import { compareAmounts, convert, fromScaled, subtractAmounts, toScaled } from './money.js';
 
 const rates = new Map([
   ['VES', '36.5000'],
@@ -61,5 +61,10 @@ describe('signed amounts', () => {
     expect(fromScaled(-150n, 2)).toBe('-1.50');
     expect(fromScaled(-5n, 2)).toBe('-0.05');
     expect(fromScaled(0n, 2)).toBe('0.00');
+  });
+
+  it('subtracts amounts exactly', () => {
+    expect(subtractAmounts('25.50', '20')).toBe('5.50');
+    expect(subtractAmounts('20.01', '20.00')).toBe('0.01');
   });
 });

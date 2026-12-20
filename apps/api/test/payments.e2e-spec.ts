@@ -345,9 +345,18 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
         .update(bookings)
         .set({ expiresAt: sql`now() - interval '1 minute'` })
         .where(eq(bookings.id, late.id));
-      expect(((await simulate(luis.auth, latePayment.id).expect(200)).body as Booking).status).toBe(
-        'confirmed',
-      );
+      // It also arrives with 2.00 too much: the booking confirms and the excess is recorded
+      // apart (ADR-180), never as part of the fare.
+      expect(
+        (
+          (await simulate(luis.auth, latePayment.id, { amount: '25.00' }).expect(200))
+            .body as Booking
+        ).status,
+      ).toBe('confirmed');
+      const [overpaid] = await db.select().from(payments).where(eq(payments.id, latePayment.id));
+      expect(overpaid).toMatchObject({ receivedAmount: '25.00', excessAmount: '2.00' });
+      const [exact] = await db.select().from(payments).where(eq(payments.id, retry.id));
+      expect(exact!.excessAmount).toBeNull();
 
       // Once the hold is released, its payment is no longer offered and late money is refunded.
       const maria = await signIn();

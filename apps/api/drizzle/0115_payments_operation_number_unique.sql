@@ -1,0 +1,2 @@
+ALTER TABLE "payments" ADD COLUMN "excess_amount" numeric(14, 2);--> statement-breakpoint
+CREATE UNIQUE INDEX "payments_operation_number_key" ON "payments" USING btree ("provider","method",lower("payer_reference")) WHERE "payments"."payer_reference" is not null and "payments"."status" in ('reported', 'confirmed', 'refund_due');
