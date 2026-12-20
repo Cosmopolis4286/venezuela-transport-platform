@@ -26,6 +26,7 @@ export * from './api/fiscal.js';
 export * from './api/cash-sales.js';
 export * from './api/parcels.js';
 export * from './api/reliability.js';
+export * from './api/search-alerts.js';
 export * from './api/waitlist.js';
 export * from './api/offline.js';
 export * from './api/driver-photos.js';

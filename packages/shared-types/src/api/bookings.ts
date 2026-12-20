@@ -24,10 +24,10 @@ import type { RefundTier } from './settlements.js';
 
 export const MAX_SEATS_PER_BOOKING = 6;
 
-/** Minutes a seat stays reserved for the person who picked it while they fill in the form (ADR-176). */
+/** Minutes a seat stays reserved for the person who picked it while they fill in the form (ADR-175). */
 export const SEAT_PICK_MINUTES = 5;
 
-/** `PUT /trips/seat-picks` (public): the seats this browser or phone is looking at (ADR-176). */
+/** `PUT /trips/seat-picks` (public): the seats this browser or phone is looking at (ADR-175). */
 export interface SeatPickRequest {
   scheduleId: string;
   serviceDate: string;
@@ -72,7 +72,7 @@ export interface TripAvailability {
   capacity: number;
   /** Seat numbers already held or sold. */
   takenSeats: string[];
-  /** Seats someone is filling in the form for right now (ADR-176); free again when it runs out. */
+  /** Seats someone is filling in the form for right now (ADR-175); free again when it runs out. */
   pickedSeats: string[];
   /** Price per passenger for this pair of stops; null means it cannot be booked online. */
   fare: { amount: string; currency: Currency } | null;
@@ -117,7 +117,7 @@ export interface CreateBookingRequest {
    * at once instead of held (ADR-028).
    */
   tripPackId?: string;
-  /** The `holder` used in `PUT /trips/seat-picks`: the booking takes over those picks (ADR-176). */
+  /** The `holder` used in `PUT /trips/seat-picks`: the booking takes over those picks (ADR-175). */
   pickToken?: string;
   /**
    * Pick the passengers up at their door instead of at the stop, where the route offers it
