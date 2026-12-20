@@ -18,10 +18,15 @@ import {
   type TripManifest,
   type TripSummary,
 } from '@vtp/shared-types';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
-import { bookings, seatPicks } from '../src/modules/bookings/bookings.schema.js';
+import {
+  bookingPassengers,
+  bookings,
+  seatPicks,
+  trips as tripRows,
+} from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { addDays, todayInVenezuela } from '../src/modules/network/departures.js';
@@ -223,6 +228,18 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       await http().post('/api/v1/bookings').send({}).expect(401);
       await book(ana.auth, ['99']).expect(400);
       await book(ana.auth, ['1', '1']).expect(400);
+      // The same document on two passengers is refused by the API too (ADR-184).
+      await http()
+        .post('/api/v1/bookings')
+        .set('Authorization', ana.auth)
+        .send({
+          scheduleId,
+          serviceDate: date,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          passengers: [passenger('1', 12_345_678), passenger('2', 12_345_678)],
+        })
+        .expect(400);
       await book(ana.auth, ['1', '2', '3', '4', '5', '6', '7']).expect(400);
       await book(ana.auth, ['1'], { toStopId: valencia.id }).expect(409);
 
@@ -268,6 +285,79 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         seats: 30,
         seatsAvailable: 27,
       });
+
+      // --- Availability is per stretch (ADR-184): a seat sold only up to Valencia is free from
+      // Valencia on, and counts for the whole route.
+      const heldTrip = sql`(select trip_id from bookings where id = ${held.id})`;
+      const [seat2] = await db
+        .select({ wholeTo: bookingPassengers.toSequence })
+        .from(bookingPassengers)
+        .where(
+          and(
+            sql`${bookingPassengers.tripId} = ${heldTrip}`,
+            eq(bookingPassengers.seatNumber, '2'),
+          ),
+        );
+      await db
+        .update(bookingPassengers)
+        .set({ toSequence: sql`${bookingPassengers.fromSequence} + 1` })
+        .where(
+          and(
+            sql`${bookingPassengers.tripId} = ${heldTrip}`,
+            eq(bookingPassengers.seatNumber, '2'),
+            eq(bookingPassengers.active, true),
+          ),
+        );
+      const fromValencia = (
+        await http()
+          .get('/api/v1/search/departures')
+          .query({ from: valencia.id, to: maracaibo.id, date: addDays(date, 1) }) // leaves after midnight
+          .expect(200)
+      ).body as Departure[];
+      expect(fromValencia.find((d) => d.scheduleId === scheduleId)).toMatchObject({
+        seatsAvailable: 28, // seats 1 and 5 are taken there; seat 2 got off in Valencia
+      });
+      const wholeRoute = (
+        await http()
+          .get('/api/v1/search/departures')
+          .query({ from: caracas.id, to: maracaibo.id, date })
+          .expect(200)
+      ).body as Departure[];
+      expect(wholeRoute.find((d) => d.scheduleId === scheduleId)).toMatchObject({
+        seatsAvailable: 27,
+      });
+      await db
+        .update(bookingPassengers)
+        .set({ toSequence: seat2!.wholeTo })
+        .where(
+          and(
+            sql`${bookingPassengers.tripId} = ${heldTrip}`,
+            eq(bookingPassengers.seatNumber, '2'),
+          ),
+        );
+
+      // --- A departure that left early is no longer sold or listed (ADR-184); clearing the
+      // mark brings it back.
+      await db
+        .update(tripRows)
+        .set({ departedAt: sql`now()` })
+        .where(sql`${tripRows.id} = ${heldTrip}`);
+      expect(((await availability(trip).expect(200)).body as TripAvailability).bookable).toBe(
+        false,
+      );
+      await book(luis.auth, ['9']).expect(409);
+      const gone = (
+        await http()
+          .get('/api/v1/search/departures')
+          .query({ from: caracas.id, to: maracaibo.id, date })
+          .expect(200)
+      ).body as Departure[];
+      expect(gone.some((d) => d.scheduleId === scheduleId)).toBe(false);
+      await db
+        .update(tripRows)
+        .set({ departedAt: null })
+        .where(sql`${tripRows.id} = ${heldTrip}`);
+      expect(((await availability(trip).expect(200)).body as TripAvailability).bookable).toBe(true);
 
       // Editing the map later does not change a trip that already exists.
       await http()
