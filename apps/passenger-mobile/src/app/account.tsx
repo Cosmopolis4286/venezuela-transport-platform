@@ -1,4 +1,5 @@
 import {
+  AppLockToggle,
   Badge,
   Body,
   Button,
@@ -22,6 +23,7 @@ import {
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
 import { TicketLockToggle } from '@/components/ticket-lock-toggle';
 import { useT } from '@/i18n/use-t';
 
@@ -60,6 +62,7 @@ export default function Account() {
           </Row>
         ) : null}
       </Card>
+      <AppLockToggle setting={APP_LOCK_SETTING} appName="VTP" />
       <TicketLockToggle />
       <Button title={t.account.myTrips} onPress={() => router.push('/bookings')} />
       <Button

@@ -1,4 +1,5 @@
 import {
+  AppLockGate,
   AuthProvider,
   Button,
   I18nProvider,
@@ -13,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { useT } from '@/i18n/use-t';
 import { api } from '@/lib/api';
+import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
 import { SavedTicketsView } from '@/components/saved-tickets-view';
 import { BookingDraftProvider } from '@/lib/booking-draft';
 import { clearLastStretch } from '@/lib/last-stretch-store';
@@ -118,13 +120,16 @@ export default function RootLayout() {
     // The device's language by default; the passenger can choose another on the home screen.
     <I18nProvider>
       <AuthProvider api={api}>
-        <SearchProvider>
-          <BookingDraftProvider>
-            <ToastProvider>
-              <RootNavigator />
-            </ToastProvider>
-          </BookingDraftProvider>
-        </SearchProvider>
+        {/* Optional lock on open (off until the passenger turns it on in "Mi cuenta"). */}
+        <AppLockGate setting={APP_LOCK_SETTING} appName="VTP">
+          <SearchProvider>
+            <BookingDraftProvider>
+              <ToastProvider>
+                <RootNavigator />
+              </ToastProvider>
+            </BookingDraftProvider>
+          </SearchProvider>
+        </AppLockGate>
         <StatusBar style="light" />
       </AuthProvider>
     </I18nProvider>

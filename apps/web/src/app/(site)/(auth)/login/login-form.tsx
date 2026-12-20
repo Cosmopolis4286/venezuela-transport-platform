@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
+import { PasswordInput } from '@/components/auth/password-input';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -11,6 +12,22 @@ import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
 import { cn } from '@/lib/utils';
 import { loginWithPassword, signInWithCode, type CodeState } from '../actions';
+
+/** Seconds left until `iso`, ticking every second (0 once reached). */
+function useSecondsUntil(iso: string | undefined): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!iso) return;
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [iso]);
+  return iso ? Math.max(0, Math.ceil((Date.parse(iso) - now) / 1000)) : 0;
+}
 
 export function LoginForm() {
   const params = useSearchParams();
@@ -74,18 +91,22 @@ function PasswordForm({ next }: { next: string }) {
           id="email"
           name="email"
           type="email"
-          autoComplete="email"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={254}
           required
+          autoFocus
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
       </Field>
       <Field label="Contraseña" htmlFor="password">
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
+          maxLength={128}
           required
         />
       </Field>
@@ -104,57 +125,102 @@ function PasswordForm({ next }: { next: string }) {
 }
 
 function CodeForm({ next }: { next: string }) {
+  // Remounting the form is how "use another number" starts over.
+  const [attempt, setAttempt] = useState(0);
+  return <CodeSteps key={attempt} next={next} onRestart={() => setAttempt((n) => n + 1)} />;
+}
+
+function CodeSteps({ next, onRestart }: { next: string; onRestart: () => void }) {
   const [state, action, pending] = useActionState<CodeState, FormData>(
     signInWithCode,
     initialFormState,
   );
   const challenge = state.challenge;
+  const formRef = useRef<HTMLFormElement>(null);
+  // Controlled, so what was typed survives the form reset after a server answer.
+  const [channel, setChannel] = useState('sms');
+  const [destination, setDestination] = useState('');
+  const [complete, setComplete] = useState(false);
+  const resendIn = useSecondsUntil(challenge?.resendAvailableAt);
+  const isEmail = channel === 'email';
+
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form ref={formRef} action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
+      <input type="hidden" name="channel" value={channel} />
+      <input type="hidden" name="destination" value={destination} />
       {challenge ? (
         <>
           <input type="hidden" name="challengeId" value={challenge.challengeId} />
           <Alert variant="success">Enviamos un código a {challenge.destinationHint}.</Alert>
-          <Field label="Código de 6 dígitos" htmlFor="code">
-            <Input
-              id="code"
-              name="code"
-              minLength={8}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="\d{6}"
-              maxLength={6}
-              required
-              autoFocus
-            />
-          </Field>
+          {/* A new challenge (first code or a resend) remounts it with an empty box. */}
+          <CodeField
+            key={challenge.challengeId}
+            onChange={setComplete}
+            onComplete={() => formRef.current?.requestSubmit()}
+            disabled={pending}
+          />
         </>
       ) : (
         <>
-          <Field label="Recibir el código por" htmlFor="channel">
-            <Select id="channel" name="channel" defaultValue="sms">
+          <Field label="Recibir el código por" htmlFor="channel-select">
+            <Select
+              id="channel-select"
+              value={channel}
+              onChange={(event) => setChannel(event.target.value)}
+            >
               <option value="sms">SMS</option>
               <option value="whatsapp">WhatsApp</option>
               <option value="email">Correo</option>
             </Select>
           </Field>
-          <Field label="Teléfono o correo" htmlFor="destination" hint="Ejemplo: 0412-1234567">
+          <Field
+            label={isEmail ? 'Correo' : 'Teléfono'}
+            htmlFor="destination-input"
+            hint={isEmail ? undefined : 'Ejemplo: 0412-1234567'}
+          >
             <Input
-              id="destination"
-              name="destination"
+              id="destination-input"
               maxLength={254}
               minLength={3}
-              autoComplete="tel"
+              type={isEmail ? 'email' : 'tel'}
+              inputMode={isEmail ? 'email' : 'tel'}
+              autoComplete={isEmail ? 'email' : 'tel'}
+              autoCapitalize="none"
+              spellCheck={false}
               required
+              autoFocus
+              value={destination}
+              onChange={(event) => setDestination(event.target.value)}
             />
           </Field>
         </>
       )}
       {state.error ? <Alert variant="destructive">{state.error}</Alert> : null}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending || (!!challenge && !complete)}>
         {pending ? 'Un momento…' : challenge ? 'Verificar y entrar' : 'Enviar código'}
       </Button>
+      {challenge ? (
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <button
+            type="submit"
+            name="resend"
+            value="1"
+            formNoValidate
+            disabled={pending || resendIn > 0}
+            className="font-medium underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+          >
+            {resendIn > 0 ? `Reenviar código (${resendIn} s)` : 'Reenviar código'}
+          </button>
+          <button
+            type="button"
+            onClick={onRestart}
+            className="text-muted-foreground underline-offset-4 hover:underline"
+          >
+            Usar otro número o correo
+          </button>
+        </div>
+      ) : null}
       {challenge ? (
         <p className="text-center text-xs text-muted-foreground">
           Al continuar aceptas los{' '}
@@ -173,5 +239,40 @@ function CodeForm({ next }: { next: string }) {
         </p>
       ) : null}
     </form>
+  );
+}
+
+/** Six digits only; submits by itself once the sixth is typed. */
+function CodeField({
+  onChange,
+  onComplete,
+  disabled,
+}: {
+  onChange: (complete: boolean) => void;
+  onComplete: () => void;
+  disabled: boolean;
+}) {
+  const [code, setCode] = useState('');
+  return (
+    <Field label="Código de 6 dígitos" htmlFor="code">
+      <Input
+        id="code"
+        name="code"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="\d{6}"
+        maxLength={6}
+        required
+        autoFocus
+        className="text-center font-mono text-lg tracking-[0.5em]"
+        value={code}
+        onChange={(event) => {
+          const digits = event.target.value.replace(/\D/g, '').slice(0, 6);
+          setCode(digits);
+          onChange(digits.length === 6);
+          if (digits.length === 6 && !disabled) setTimeout(onComplete, 0);
+        }}
+      />
+    </Field>
   );
 }

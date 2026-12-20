@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
+import { PasswordInput } from '@/components/auth/password-input';
+import { StrengthMeter } from '@/components/auth/strength-meter';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -44,7 +46,6 @@ export function ForgotForm() {
                 <Input
                   id="code"
                   name="code"
-                  minLength={8}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   pattern="\d{6}"
@@ -55,25 +56,26 @@ export function ForgotForm() {
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 />
               </Field>
-              <Field label="Contraseña nueva" htmlFor="password" hint="Al menos 10 caracteres.">
-                <Input
+              <Field label="Contraseña nueva" htmlFor="password">
+                <PasswordInput
                   id="password"
                   name="password"
-                  type="password"
                   autoComplete="new-password"
                   minLength={10}
+                  maxLength={128}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
+                <StrengthMeter password={password} />
               </Field>
               <Field label="Repite la contraseña" htmlFor="confirm">
-                <Input
+                <PasswordInput
                   id="confirm"
                   name="confirm"
-                  type="password"
                   autoComplete="new-password"
                   minLength={10}
+                  maxLength={128}
                   required
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
@@ -83,7 +85,17 @@ export function ForgotForm() {
             </>
           ) : (
             <Field label="Correo" htmlFor="email">
-              <Input id="email" name="email" type="email" autoComplete="email" required />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={254}
+                required
+                autoFocus
+              />
             </Field>
           )}
           {state.error ? <Alert variant="destructive">{state.error}</Alert> : null}
