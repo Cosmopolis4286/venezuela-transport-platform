@@ -270,7 +270,9 @@ function PaymentInstructions({
           key={line.label}
           style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}
         >
-          <Text style={{ color: colors.muted, fontSize: 15 }}>{line.label}</Text>
+          <Text style={{ color: colors.muted, fontSize: 15 }}>
+            {line.key ? t.payment.instructionLabels[line.key] : line.label}
+          </Text>
           <Text
             selectable
             style={{ color: colors.text, fontSize: 15, fontWeight: '600', flexShrink: 1 }}

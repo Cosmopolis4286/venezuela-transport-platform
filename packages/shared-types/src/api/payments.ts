@@ -142,8 +142,12 @@ export interface Payment {
   rate: string | null;
   /** The payer writes it in the transfer concept / memo so the payment can be matched. */
   reference: string;
-  /** Where to send the money, as label/value pairs to display in order. */
-  instructions: { label: string; value: string }[];
+  /**
+   * Where to send the money, as label/value pairs to display in order. `label` is in Spanish;
+   * `key` names it so an app can show it in the passenger's language (ADR-171), `null` when the
+   * label is not one we know (show `label` as is).
+   */
+  instructions: { key: PaymentInstructionKey | null; label: string; value: string }[];
   /** True when the simulated provider is active: the app may offer to simulate the payment. */
   simulated: boolean;
   /** True when people verify it: after paying, the payer reports the operation number. */
@@ -179,6 +183,43 @@ export const PAYMENT_REVIEW_HOLD_HOURS = 6;
 export const MAX_REVIEW_HOLDS_PER_USER = 2;
 
 // --- Receiving accounts (manual provider) -------------------------------------------------------
+
+/** The lines of the payment instructions, so the apps can translate their labels (ADR-171). */
+export const PAYMENT_INSTRUCTION_KEYS = [
+  'bank',
+  'phone',
+  'document',
+  'account',
+  'holder',
+  'pixKey',
+  'pixHolder',
+  'network',
+  'address',
+  'memo',
+  'reference',
+] as const;
+export type PaymentInstructionKey = (typeof PAYMENT_INSTRUCTION_KEYS)[number];
+
+/** The Spanish labels stored with each payment, by line; old payments carry only the label. */
+const INSTRUCTION_LABEL_KEYS: Record<string, PaymentInstructionKey> = {
+  Banco: 'bank',
+  Teléfono: 'phone',
+  'RIF o cédula': 'document',
+  RIF: 'document',
+  Cuenta: 'account',
+  Titular: 'holder',
+  'Chave PIX': 'pixKey',
+  Favorecido: 'pixHolder',
+  Red: 'network',
+  Dirección: 'address',
+  Memo: 'memo',
+  'Concepto o referencia': 'reference',
+};
+
+/** Which instruction line a stored Spanish label is, or null for one we do not know. */
+export function instructionKeyOf(label: string): PaymentInstructionKey | null {
+  return INSTRUCTION_LABEL_KEYS[label] ?? null;
+}
 
 /** What each method's account needs, in display order; the labels are shown to payers as-is. */
 export const PAYMENT_ACCOUNT_FIELDS: Record<PaymentMethod, { key: string; label: string }[]> = {

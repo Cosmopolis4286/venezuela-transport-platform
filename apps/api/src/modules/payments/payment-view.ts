@@ -1,4 +1,4 @@
-import type { Payment } from '@vtp/shared-types';
+import { instructionKeyOf, type Payment } from '@vtp/shared-types';
 import type { PaymentRow } from './payments.schema.js';
 
 export function toPayment(row: PaymentRow): Payment {
@@ -12,7 +12,7 @@ export function toPayment(row: PaymentRow): Payment {
     currency: row.currency,
     rate: row.rate,
     reference: row.reference,
-    instructions: row.instructions,
+    instructions: row.instructions.map((line) => ({ ...line, key: instructionKeyOf(line.label) })),
     simulated: row.provider === 'simulated',
     manual: row.provider === 'manual',
     payerReference: row.payerReference,

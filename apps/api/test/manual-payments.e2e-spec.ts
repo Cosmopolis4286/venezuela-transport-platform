@@ -296,10 +296,10 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
         currency: 'VES',
       });
       expect(first.instructions).toEqual([
-        { label: 'Banco', value: '0102 – Banco de Venezuela' },
-        { label: 'Teléfono', value: '0414-1234567' },
-        { label: 'RIF o cédula', value: 'J-12345678-9' },
-        { label: 'Concepto o referencia', value: first.reference },
+        { key: 'bank', label: 'Banco', value: '0102 – Banco de Venezuela' },
+        { key: 'phone', label: 'Teléfono', value: '0414-1234567' },
+        { key: 'document', label: 'RIF o cédula', value: 'J-12345678-9' },
+        { key: 'reference', label: 'Concepto o referencia', value: first.reference },
       ]);
       await http()
         .post(`/api/v1/me/payments/${first.id}/simulate`)

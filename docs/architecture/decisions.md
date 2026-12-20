@@ -2859,3 +2859,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** La revisión de antes se mantiene como rechazo rápido y se repite dentro de la transacción, después de tomar un candado de PostgreSQL por persona (`pg_advisory_xact_lock`, como ya hace la asignación de vehículos): las reservas simultáneas de la misma persona se hacen una por una y solo entran las que caben. Pagar con paquete de viajes no cuenta (se confirma al instante). Sin migración.
 
 **Consecuencias.** Las reservas de una misma persona se serializan durante la transacción (milisegundos); las de personas distintas no se afectan. Sigue pendiente de la auditoría: apartar el puesto al elegirlo.
+
+## ADR-171 — Las etiquetas de las instrucciones de pago se traducen en las apps
+
+**Contexto.** Al pagar con transferencia o pago móvil, la API guarda con cada pago las líneas de instrucciones (`Banco`, `Teléfono`, `Concepto o referencia`…) con la etiqueta en español. Quien usa la web o la app en inglés o portugués veía esas etiquetas en español (hallazgo D5 de la auditoría de compra de boletos).
+
+**Decisión.** Cada línea de `Payment.instructions` trae además una `key` (`bank`, `phone`, `document`, `account`, `holder`, `pixKey`, `pixHolder`, `network`, `address`, `memo`, `reference`) calculada al leer el pago con `instructionKeyOf(label)`, así que también sirve para los pagos ya guardados. La web y la app de pasajeros muestran la etiqueta del diccionario (`instructionLabels`, es/en/pt-BR) y, si la `key` es `null`, la etiqueta tal como viene. Los valores (cuenta, teléfono, referencia) no se traducen. Sin migración ni cambio en lo que se guarda.
+
+**Consecuencias.** Si se agrega un campo nuevo a las cuentas de cobro hay que darle una `key`, su etiqueta en los 3 idiomas y una entrada en `INSTRUCTION_LABEL_KEYS`; la prueba de `payments.test.ts` avisa si falta. Las pantallas de administración y empresa siguen en español.
