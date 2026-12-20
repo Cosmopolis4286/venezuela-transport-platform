@@ -36,7 +36,7 @@ export interface SharedMessages {
 const es: SharedMessages = {
   stopKind: { terminal: 'Terminal', stop: 'Parada' },
   serviceClass: { standard: 'Convencional', executive: 'Ejecutivo', sleeper: 'Buscama' },
-  transportMode: { bus: 'Bus', car: 'Taxi', motorcycle: 'Moto' },
+  transportMode: { bus: 'Bus', car: 'Taxi', motorcycle: 'Moto', boat: 'Lancha' },
   organizationType: {
     bus_company: 'Empresa de autobuses',
     taxi_line: 'Línea de taxis',
@@ -117,6 +117,7 @@ const es: SharedMessages = {
     MANAGE_ADMINS_OWNER_ONLY: 'Solo un dueño puede nombrar, cambiar o quitar administradores.',
     ORGANIZATION_TYPE_NOT_ALLOWED: 'Este tipo de organización no puede hacer eso.',
     TRANSPORT_MODE_NOT_ALLOWED: 'Tu organización no opera ese tipo de vehículo.',
+    RIVER_TRANSPORT_DISABLED: 'El transporte fluvial aún no está activo en la plataforma.',
     SERVICE_NOT_ALLOWED: 'Las líneas de mototaxis solo publican rutas urbanas o suburbanas.',
     MOTORCYCLE_ONE_PASSENGER: 'Una moto lleva un solo pasajero y no usa mapa de puestos.',
     TRIP_PACK_NOT_FOR_SALE: 'Ese paquete ya no está a la venta.',
@@ -306,7 +307,7 @@ const es: SharedMessages = {
 const en: SharedMessages = {
   stopKind: { terminal: 'Terminal', stop: 'Stop' },
   serviceClass: { standard: 'Standard', executive: 'Executive', sleeper: 'Sleeper' },
-  transportMode: { bus: 'Bus', car: 'Taxi', motorcycle: 'Motorcycle' },
+  transportMode: { bus: 'Bus', car: 'Taxi', motorcycle: 'Motorcycle', boat: 'Boat' },
   organizationType: {
     bus_company: 'Bus company',
     taxi_line: 'Taxi company',
@@ -387,6 +388,7 @@ const en: SharedMessages = {
     MANAGE_ADMINS_OWNER_ONLY: 'Only an owner can appoint, change or remove administrators.',
     ORGANIZATION_TYPE_NOT_ALLOWED: 'This kind of organization cannot do that.',
     TRANSPORT_MODE_NOT_ALLOWED: 'Your organization does not run that kind of vehicle.',
+    RIVER_TRANSPORT_DISABLED: 'River transport is not active on the platform yet.',
     SERVICE_NOT_ALLOWED: 'Motorcycle taxi lines only publish urban or suburban routes.',
     MOTORCYCLE_ONE_PASSENGER: 'A motorcycle carries a single passenger and has no seat map.',
     TRIP_PACK_NOT_FOR_SALE: 'That trip pack is no longer for sale.',
@@ -579,7 +581,7 @@ const en: SharedMessages = {
 const ptBR: SharedMessages = {
   stopKind: { terminal: 'Terminal', stop: 'Parada' },
   serviceClass: { standard: 'Convencional', executive: 'Executivo', sleeper: 'Leito' },
-  transportMode: { bus: 'Ônibus', car: 'Táxi', motorcycle: 'Moto' },
+  transportMode: { bus: 'Ônibus', car: 'Táxi', motorcycle: 'Moto', boat: 'Lancha' },
   organizationType: {
     bus_company: 'Empresa de ônibus',
     taxi_line: 'Cooperativa de táxi',
@@ -659,6 +661,7 @@ const ptBR: SharedMessages = {
     MANAGE_ADMINS_OWNER_ONLY: 'Somente um dono pode nomear, alterar ou remover administradores.',
     ORGANIZATION_TYPE_NOT_ALLOWED: 'Este tipo de organização não pode fazer isso.',
     TRANSPORT_MODE_NOT_ALLOWED: 'Sua organização não opera esse tipo de veículo.',
+    RIVER_TRANSPORT_DISABLED: 'O transporte fluvial ainda não está ativo na plataforma.',
     SERVICE_NOT_ALLOWED: 'Linhas de mototáxi só publicam rotas urbanas ou suburbanas.',
     MOTORCYCLE_ONE_PASSENGER: 'Uma moto leva um único passageiro e não usa mapa de assentos.',
     TRIP_PACK_NOT_FOR_SALE: 'Esse pacote não está mais à venda.',

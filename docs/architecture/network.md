@@ -55,6 +55,9 @@ tarifas; la búsqueda devuelve `mode` y las apps filtran por tipo. Las **líneas
 un pasajero, sin mapa de puestos (`MOTORCYCLE_ONE_PASSENGER`). `GET /stops?zoneId=` lista las
 paradas de una zona (la usa la app para elegir un tramo).
 
+Una empresa de transporte también puede correr rutas de **lancha** (`boat`, [ADR-179](decisions.md)): la
+capacidad es el número de puestos de la salida, con o sin mapa.
+
 ## Zonas operativas
 
 Una zona agrupa las paradas de una ciudad o región ([ADR-028](decisions.md)). Todo vive en la misma

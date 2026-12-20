@@ -37,6 +37,7 @@ import {
 } from './network.schema.js';
 import { isCalendarDate } from './departures.js';
 import { OfficialFaresService } from './official-fares.service.js';
+import { assertRiverTransportEnabled } from './river-transport.js';
 import { toSummary } from './stops.service.js';
 
 const MAX_SCHEDULES_PER_ROUTE = 100;
@@ -122,6 +123,7 @@ export class RoutesService {
         'TRANSPORT_MODE_NOT_ALLOWED',
       );
     }
+    if (mode === 'boat') await assertRiverTransportEnabled(this.database.db);
     // Motorcycle taxi lines only run urban and suburban routes (ADR-028).
     const scope =
       input.scope ?? (access.organization.type === 'moto_line' ? 'suburban' : 'interurban');
@@ -256,6 +258,7 @@ export class RoutesService {
       throw conflict(`Cannot change a ${route.status} route to ${status}`, 'ROUTE_WRONG_STATUS');
     }
     if (status === 'active') {
+      if (route.mode === 'boat') await assertRiverTransportEnabled(this.database.db);
       if (access.organization.status !== 'active') {
         throw conflict(
           'The organization must be approved before publishing routes',

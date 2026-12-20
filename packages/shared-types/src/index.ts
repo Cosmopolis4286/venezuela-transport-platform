@@ -36,6 +36,7 @@ export * from './api/official-fares.js';
 export * from './api/access-codes.js';
 export * from './api/credentials.js';
 export * from './api/referrals.js';
+export * from './api/river-transport.js';
 export * from './api/site.js';
 export * from './api/tourism.js';
 export * from './api/terminal-links.js';

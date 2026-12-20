@@ -36,7 +36,12 @@ export interface GtfsSchedule {
 
 const FEED_TIMEZONE = 'America/Caracas';
 /** GTFS has no taxi or motorcycle type; 1501 is the extended "communal taxi" one Google accepts. */
-const ROUTE_TYPE: Record<TransportMode, number> = { bus: 3, car: 1501, motorcycle: 1501 };
+const ROUTE_TYPE: Record<TransportMode, number> = {
+  bus: 3,
+  car: 1501,
+  motorcycle: 1501,
+  boat: 4,
+};
 const GTFS_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const OPEN_ENDED_DAYS = 365;
 

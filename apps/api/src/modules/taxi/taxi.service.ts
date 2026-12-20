@@ -35,6 +35,7 @@ import {
   type ReviewRequest,
   type TaxiChannel,
   type OnDemandFare,
+  ON_DEMAND_MODES,
   type OnDemandMode,
   type ReplaceOnDemandFaresRequest,
   type StretchOption,
@@ -506,7 +507,9 @@ export class TaxiService {
     // Both stops in one zone that sells (ADR-028).
     if (!(await this.zoneOf(a, b)) || !(await this.stops.areServed([a, b]))) return [];
     return rows
-      .filter((r): r is typeof r & { mode: OnDemandMode } => r.mode !== 'bus')
+      .filter((r): r is typeof r & { mode: OnDemandMode } =>
+        (ON_DEMAND_MODES as readonly string[]).includes(r.mode),
+      )
       .sort((x, y) => x.mode.localeCompare(y.mode));
   }
 

@@ -187,6 +187,54 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         }).expect(409)
       ).body.error.reason,
     ).toBe('TRANSPORT_MODE_NOT_ALLOWED');
+    // ...and also boats (ADR-179), but only while an administrator has river transport on.
+    const boatRoute = (body: object = {}) =>
+      createRoute({
+        name: 'Lancha Caracas – Maracaibo',
+        mode: 'boat',
+        stops: stopsList([caracas, 0], [maracaibo, 90]),
+        ...body,
+      });
+    const boatVehicle = (plate: string) =>
+      http()
+        .post(`/api/v1/organizations/${organization.id}/vehicles`)
+        .set('Authorization', owner.auth)
+        .send({ plate, mode: 'boat' });
+    const riverSwitch = (enabled: boolean) =>
+      http()
+        .put('/api/v1/admin/river-transport')
+        .set('Authorization', reviewer.auth)
+        .send({ enabled });
+    await riverSwitch(false).expect(200);
+    expect((await http().get('/api/v1/river-transport').expect(200)).body).toEqual({
+      enabled: false,
+    });
+    expect((await boatRoute().expect(409)).body.error.reason).toBe('RIVER_TRANSPORT_DISABLED');
+    expect((await boatVehicle('LN100AB').expect(409)).body.error.reason).toBe(
+      'RIVER_TRANSPORT_DISABLED',
+    );
+    // Only platform staff can flip the switch.
+    await http()
+      .put('/api/v1/admin/river-transport')
+      .set('Authorization', owner.auth)
+      .send({ enabled: true })
+      .expect(403);
+
+    await riverSwitch(true).expect(200);
+    expect((await http().get('/api/v1/river-transport').expect(200)).body).toEqual({
+      enabled: true,
+    });
+    const boat = (await boatRoute().expect(201)).body as Route;
+    expect(boat.mode).toBe('boat');
+    // Capacity is a seat count, with no seat map.
+    await http()
+      .post(`${routesUrl}/${boat.id}/schedules`)
+      .set('Authorization', owner.auth)
+      .send({ departureTime: '06:30', daysOfWeek: [1, 2, 3, 4, 5], seats: 12 })
+      .expect(201);
+    expect((await boatVehicle(`LN${randomInt(100, 999)}AB`).expect(201)).body.mode).toBe('boat');
+    // Back to the default for the other tests.
+    await riverSwitch(false).expect(200);
     expect(route.stops.map((s) => [s.stop.city, s.minutesFromOrigin])).toEqual([
       ['Caracas', 0],
       ['Valencia', 120],
