@@ -455,6 +455,8 @@ export const OFFLINE_BOARDING_RESULTS = [
   'already_boarded',
   'not_paid',
   'not_found',
+  /** The reported time is outside the ticket's boarding window (ADR-185). */
+  'outside_window',
 ] as const;
 export type OfflineBoardingResult = (typeof OFFLINE_BOARDING_RESULTS)[number];
 
@@ -465,15 +467,17 @@ export interface OfflineBoardingOutcome {
 
 /**
  * Found when the boardings checked without signal reach the API: a ticket another unit or driver
- * had already used (`double_use`), or one whose booking was cancelled meanwhile (`not_paid`).
+ * had already used (`double_use`), one whose booking was cancelled meanwhile (`not_paid`), or one
+ * whose reported time falls outside its boarding window (`outside_window`, ADR-185).
  * The line reviews them in its portal.
  */
-export const BOARDING_ISSUE_KINDS = ['double_use', 'not_paid'] as const;
+export const BOARDING_ISSUE_KINDS = ['double_use', 'not_paid', 'outside_window'] as const;
 export type BoardingIssueKind = (typeof BOARDING_ISSUE_KINDS)[number];
 
 export const BOARDING_ISSUE_LABELS: Record<BoardingIssueKind, string> = {
   double_use: 'Usado dos veces',
   not_paid: 'Reserva cancelada',
+  outside_window: 'Fuera del horario de abordaje',
 };
 
 /** `GET /organizations/:id/tickets/boarding-issues?date=` */

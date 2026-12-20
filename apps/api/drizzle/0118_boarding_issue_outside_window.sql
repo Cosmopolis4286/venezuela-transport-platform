@@ -1,0 +1,1 @@
+ALTER TYPE "public"."boarding_issue_kind" ADD VALUE 'outside_window';

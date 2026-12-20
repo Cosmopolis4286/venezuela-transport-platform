@@ -306,6 +306,49 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
         first: null,
       });
 
+      // --- The phone's clock is not trusted (ADR-185): a boarding reported outside the ticket's
+      // window (here, 40 hours ago) is not accepted, becomes an issue, and leaves the ticket free
+      // to be scanned properly. A cancelled trip is not boardable either.
+      const lateBooking = await book(['Eva']);
+      const latePayment = (
+        await http()
+          .post(`/api/v1/me/bookings/${lateBooking.id}/payments`)
+          .set('Authorization', passenger.auth)
+          .send({ method: 'usdt' })
+          .expect(201)
+      ).body as { id: string };
+      const latePaid = (
+        await http()
+          .post(`/api/v1/me/payments/${latePayment.id}/simulate`)
+          .set('Authorization', passenger.auth)
+          .send({})
+          .expect(200)
+      ).body as Booking;
+      const eva = ticketIdFromQr(latePaid.passengers[0]!.ticket!.qr)!;
+      const stale = new Date(Date.now() - 40 * 3_600_000).toISOString();
+      expect(await send([{ ticketId: eva, boardedAt: stale }])).toEqual([
+        { ticketId: eva, result: 'outside_window' },
+      ]);
+      expect(await send([{ ticketId: eva, boardedAt: stale }])).toEqual([
+        { ticketId: eva, result: 'outside_window' },
+      ]); // sending it again does not repeat the issue
+      const [evaRow] = await db
+        .select({ boardedAt: bookingPassengers.boardedAt })
+        .from(bookingPassengers)
+        .where(eq(bookingPassengers.id, eva));
+      expect(evaRow!.boardedAt).toBeNull();
+      const windowIssues = (
+        await http()
+          .get(`${org}/tickets/boarding-issues?date=${today}`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as BoardingIssue[];
+      expect(windowIssues.filter((i) => i.kind === 'outside_window')).toHaveLength(1);
+      // The same ticket, reported at a time inside the window, boards.
+      expect(await send([{ ticketId: eva, boardedAt: scannedAt }])).toEqual([
+        { ticketId: eva, result: 'boarded' },
+      ]);
+
       // --- "Vecino verificado" (ADR-053): José sends a selfie, the line approves it, Ana sees it.
       const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('jpeg')]);
       const sendPhoto = (who: typeof jose, file: Buffer, name = 'selfie.jpg') =>
