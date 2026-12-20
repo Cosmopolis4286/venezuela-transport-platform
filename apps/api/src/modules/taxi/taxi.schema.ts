@@ -108,6 +108,9 @@ export const taxiRides = pgTable(
     notes: text(),
     passengers: smallint().notNull(),
     contactPhone: text(),
+    /** Where the passenger shared their location when asking (ADR-165); cleared when the ride ends. */
+    passengerLatitude: doublePrecision(),
+    passengerLongitude: doublePrecision(),
     status: taxiRideStatus().notNull().default('requested'),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     /** Set when the passenger was told nobody took the request (ADR-164), so it is told once. */

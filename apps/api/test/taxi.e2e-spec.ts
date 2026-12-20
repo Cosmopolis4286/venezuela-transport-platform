@@ -238,7 +238,13 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
       for (const driver of [a1, a2, b1]) {
         expect(((await online(driver.auth).expect(200)).body as DriverTaxiBoard).online).toBe(true);
       }
-      const ride1 = (await requestTaxi(ana.auth).expect(201)).body as TaxiRide;
+      // The passenger may share where they are; a position that does not exist is refused (ADR-165).
+      await requestTaxi(ana.auth, { location: { latitude: 99, longitude: 0 } }).expect(400);
+      const ride1 = (
+        await requestTaxi(ana.auth, { location: { latitude: 8.3725, longitude: -62.642 } }).expect(
+          201,
+        )
+      ).body as TaxiRide;
       expect(ride1).toMatchObject({ status: 'requested', fare: null, driver: null });
       expect((await requestTaxi(ana.auth).expect(409)).body.error).toMatchObject({
         reason: 'TAXI_RIDE_OPEN',
@@ -290,6 +296,7 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
       expect(taken).toMatchObject({
         status: 'accepted',
         passenger: { phone: '+584141234567' },
+        passengerLocation: { latitude: 8.3725, longitude: -62.642 },
         vehicle: { plate: 'TX001AA' },
         fare: { amount: '8.00', currency: 'USD' },
       });
@@ -363,9 +370,11 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
         .set('Authorization', ana.auth)
         .expect(409);
       await step(a1.auth, ride1.id, 'release').expect(409);
-      expect(
-        ((await step(a1.auth, ride1.id, 'complete').expect(200)).body as OperatorTaxiRide).status,
-      ).toBe('completed');
+      const finished = (await step(a1.auth, ride1.id, 'complete').expect(200))
+        .body as OperatorTaxiRide;
+      expect(finished.status).toBe('completed');
+      // Once the ride ends the location is gone.
+      expect(finished.passengerLocation).toBeNull();
       expect((await board(a1.auth)).current).toBeNull();
       // Ana rates it once from the app; the line sees it.
       const rateRide = (rating: number) =>

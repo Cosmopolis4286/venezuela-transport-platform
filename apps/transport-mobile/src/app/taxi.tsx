@@ -177,6 +177,18 @@ export default function TaxiScreen() {
                 .join(' ') || 'Pasajero'}
               {current.passenger.phone ? ` · ${localPhone(current.passenger.phone)}` : ''}
             </Body>
+            {current.passengerLocation ? (
+              <Button
+                title="Ver al pasajero en el mapa"
+                variant="secondary"
+                onPress={() => {
+                  const { latitude, longitude } = current.passengerLocation!;
+                  void Linking.openURL(
+                    `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`,
+                  );
+                }}
+              />
+            ) : null}
             <Body muted>
               {current.passengers} {current.passengers === 1 ? 'pasajero' : 'pasajeros'}
               {current.notes ? ` · ${current.notes}` : ''}
