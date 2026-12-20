@@ -85,7 +85,7 @@ test('my account: change the name and the password, then sign in with the new on
   await expect(page).toHaveURL(/\/login/);
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(email);
-  await page.getByLabel('Contraseña').fill(next);
+  await page.getByLabel('Contraseña', { exact: true }).fill(next);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/portal/);
 });
