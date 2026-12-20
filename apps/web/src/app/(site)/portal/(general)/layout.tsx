@@ -2,7 +2,8 @@ import { Suspense } from 'react';
 import { BrandedDashboardShell } from '@/components/layout/branded-shell';
 import { UserCard, UserMenu } from '@/components/layout/user-card';
 import { TermsNotice } from '@/components/portal/terms-notice';
-import { isOperator } from '@/lib/server/portal-access';
+import { portalNav } from '@/lib/portal-menu';
+import { portalKind } from '@/lib/server/portal-access';
 import { getCurrentUser } from '@/lib/server/session';
 
 /**
@@ -21,40 +22,23 @@ export default function PortalGeneralLayout({ children }: { children: React.Reac
 
 async function Shell({ children }: { children: React.ReactNode }) {
   await getCurrentUser();
-  const operator = await isOperator();
+  const kind = await portalKind();
   return (
     <BrandedDashboardShell
       homeHref="/portal"
       homeLabel="Sitio público"
-      title={operator ? 'Portal de operadores' : 'Mi panel'}
-      items={
-        operator
-          ? [
-              { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' },
-              {
-                href: '/portal',
-                label: 'Mis organizaciones',
-                icon: 'organizations',
-                exact: true,
-                alsoFor: ['/portal/organizations'],
-              },
-              { href: '/portal/road-reports', label: 'Estado de las vías', icon: 'problems' },
-              { href: '/portal/account', label: 'Mi cuenta', icon: 'account' },
-              { href: '/portal/help', label: 'Ayuda y soporte', icon: 'help' },
-            ]
-          : [
-              { href: '/portal', label: 'Inicio', icon: 'dashboard', exact: true },
-              { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' },
-              { href: '/portal/account', label: 'Mi cuenta', icon: 'account', exact: true },
-              { href: '/portal/waitlist', label: 'Mi lista de espera', icon: 'trips' },
-              { href: '/portal/road-reports', label: 'Estado de las vías', icon: 'problems' },
-              { href: '/portal/help', label: 'Ayuda y soporte', icon: 'help' },
-            ]
+      title={
+        kind === 'operator'
+          ? 'Portal de operadores'
+          : kind === 'driver'
+            ? 'Panel del conductor'
+            : 'Mi panel'
       }
+      items={portalNav(kind)}
       labels={{
         openMenu: 'Abrir menú',
         closeMenu: 'Cerrar menú',
-        menu: operator ? 'Menú del portal' : 'Menú de navegación',
+        menu: kind === 'operator' ? 'Menú del portal' : 'Menú de navegación',
       }}
       sidebarFooter={
         <Suspense fallback={<p className="text-sm text-muted-foreground">…</p>}>

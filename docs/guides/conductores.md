@@ -274,3 +274,7 @@ solo los días.
 ## Estado de las vías
 
 En la pantalla principal, «Estado de las vías» muestra lo que reportan otras personas en los caminos. Lo marcado **Sin verificar** todavía no lo confirma el equipo: tómalo como aviso. Toca «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió. Para reportar, elige qué pasa, escribe dónde es y, si quieres, la ruta afectada y tu ubicación. Máximo 5 reportes por día. En un reporte tuyo puedes «Adjuntar una foto»: solo la ven tú y el equipo hasta que lo verifican, y se borra a los 30 días.
+
+## Tu panel en la web
+
+Si tienes el rol **Conductor** de una empresa (o conduces con VTP), al iniciar sesión en la web entras a **tu panel** (`/portal`): tus próximas salidas, el resumen de los últimos 7 días, **Mis salidas** y, en cada una, la **lista de pasajeros** (puesto, dónde sube y baja, si se recoge en su puerta y si ya abordó). Es para preparar el viaje: **«Salí», «Llegué», el escáner de boletos y tu ubicación se manejan en la app VTP Transportistas**. El portal de la empresa (despacho, flota, finanzas) es solo para quienes la administran.

@@ -4,10 +4,12 @@ import {
   longDate,
   type Booking,
   type UserProfile,
+  type WaitlistEntry,
 } from '@vtp/shared-types';
 import { BusFront, CircleHelp, Search, Ticket, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
@@ -21,7 +23,10 @@ const currentTime = () => Date.now();
  * does in it can be done here.
  */
 export async function PassengerHome({ user }: { user: UserProfile }) {
-  const bookings = await apiRequest<Booking[]>('/me/bookings?limit=50');
+  const [bookings, waitlist] = await Promise.all([
+    apiRequest<Booking[]>('/me/bookings?limit=50'),
+    apiRequest<WaitlistEntry[]>('/me/waitlist').catch(() => [] as WaitlistEntry[]),
+  ]);
   const now = currentTime();
   const upcoming = bookings
     .filter(
@@ -31,9 +36,19 @@ export async function PassengerHome({ user }: { user: UserProfile }) {
     .sort((a, b) => Date.parse(a.trip.departsAt) - Date.parse(b.trip.departsAt));
   const toPay = upcoming.filter((b) => b.status === 'held');
   const next = upcoming.find((b) => b.status === 'confirmed') ?? null;
+  const others = upcoming.filter((b) => b !== next).slice(0, 3);
+  const done = bookings.filter((b) => b.status === 'confirmed' && !upcoming.includes(b));
+  const recent = done.slice(0, 3);
   return (
     <>
       <PageTitle>{user.firstName ? `Hola, ${user.firstName}` : 'Mi panel'}</PageTitle>
+
+      <PortalStats>
+        <PortalStat label="Viajes próximos" value={String(upcoming.length)} />
+        <PortalStat label="Por pagar" value={String(toPay.length)} />
+        <PortalStat label="Viajes hechos" value={String(done.length)} />
+        <PortalStat label="En lista de espera" value={String(waitlist.length)} />
+      </PortalStats>
 
       {toPay.length > 0 ? (
         <Card className="border-warning">
@@ -89,6 +104,9 @@ export async function PassengerHome({ user }: { user: UserProfile }) {
         </CardContent>
       </Card>
 
+      {others.length > 0 ? <TripList title="Otras reservas próximas" bookings={others} /> : null}
+      {recent.length > 0 ? <TripList title="Viajes recientes" bookings={recent} /> : null}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Shortcut href="/es/buscar" icon={<Search className="h-5 w-5" />} label="Buscar viajes" />
         <Shortcut
@@ -135,5 +153,27 @@ function Shortcut({
         </CardContent>
       </Card>
     </Link>
+  );
+}
+
+function TripList({ title, bookings }: { title: string; bookings: Booking[] }) {
+  return (
+    <section className="flex flex-col gap-2" aria-label={title}>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {bookings.map((b) => (
+        <Link key={b.id} href={`/es/reserva/${b.id}`}>
+          <Card className="transition-colors hover:bg-accent">
+            <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+              <span className="font-medium">
+                {b.from.name} → {b.to.name}
+              </span>
+              <span className="text-muted-foreground">
+                {longDate(b.trip.departsAt, 'es')}, {localTime(b.trip.departsAt)}
+              </span>
+            </CardContent>
+          </Card>
+        </Link>
+      ))}
+    </section>
   );
 }
