@@ -405,6 +405,13 @@ existe no se modifica, así que puedes volver a enviar el archivo corregido.
 
 En **Dinero → Invitaciones** (`/admin/referrals`, permiso de finanzas) activas o desactivas el programa de referidos. Viene **desactivado**. Mientras esté apagado, la app de pasajeros no muestra el botón, no se aceptan códigos y todas las reservas pagan el cargo por servicio; los créditos ya ganados se conservan (siguen venciendo a los 60 días) y vuelven a servir si lo activas de nuevo. Cada cambio queda en el historial de cambios y en la auditoría. La página muestra códigos creados, invitaciones aceptadas y premiadas, y créditos entregados y usados.
 
+### Transporte fluvial (lanchas)
+
+En **Red y tarifas → Transporte fluvial** (`/admin/river-transport`, permiso de red) activas o desactivas
+las lanchas. Viene **desactivado**. Mientras esté apagado, las empresas no pueden crear ni publicar
+rutas de lancha ni registrar lanchas, y estas no salen en búsquedas, catálogo ni GTFS. Lo ya creado se
+conserva y reaparece al activarlo.
+
 ## Página de inicio y menú de la web
 
 Al principio de esa misma pantalla está la **Marca: nombre y logo**. Escribes el **nombre** de la plataforma (hasta 40 letras) y, si quieres, un **lema**, y pulsas «Guardar nombre». Con «Subir logo» eliges una imagen **JPG o PNG** de menos de 1 MB (mejor con fondo transparente); «Quitar logo» vuelve a la marca de siempre. El nombre y el logo salen en el menú, el pie, la pantalla de acceso, los paneles y el título de la pestaña, y se actualizan en unos minutos. Los textos largos de las páginas públicas, las apps, los correos y los documentos legales todavía dicen «VTP» (ver ADR-120).

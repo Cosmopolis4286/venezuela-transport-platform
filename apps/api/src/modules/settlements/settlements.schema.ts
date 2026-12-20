@@ -70,6 +70,8 @@ export const platformSettings = pgTable(
     lowFareWindowDays: smallint().notNull().default(30),
     /** The referral program (ADR-113) is off until an administrator turns it on. */
     referralsEnabled: boolean().notNull().default(false),
+    /** River transport (boats, ADR-179) is off until an administrator turns it on. */
+    riverTransportEnabled: boolean().notNull().default(false),
     updatedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },

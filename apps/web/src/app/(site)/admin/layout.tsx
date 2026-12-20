@@ -58,6 +58,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
       ['/admin/official-fares', 'Tarifas oficiales', 'zones.manage'],
       ['/admin/low-fares', 'Tarifas bajas', 'finance.manage'],
       ['/admin/trip-packs', 'Paquetes de viajes', 'products.manage'],
+      ['/admin/river-transport', 'Transporte fluvial', 'network.manage'],
       ['/admin/referrals', 'Invitaciones', 'finance.manage'],
     ],
   },

@@ -43,7 +43,9 @@ En la página de la organización:
 1. **Mapas de puestos**: crea el de cada tipo de bus (hay plantillas).
 2. **Rutas → Nueva ruta**: nombre y paradas en orden, con los minutos desde el origen. Las paradas
    salen del catálogo de VTP; si falta un terminal, pídeselo a la administración.
-   Si la ruta es de motos o de carros, elige el **tipo de vehículo** al crearla.
+   Si tu empresa corre **lanchas** además de buses, elige el **tipo de vehículo** (Bus o Lancha) al
+   crear la ruta y al agregar cada vehículo. Una lancha se vende por número de puestos (con o sin
+   mapa). Si la marea mueve la hora de salida, usa **Sale con retraso** en el despacho.
 3. **Tarifas** por tramo (US$ o Bs.). Si VTP tiene cargada la **tarifa oficial** de un tramo, la ves
    al lado de tu precio y se te avisa si lo superas; los pasajeros también ven la oficial y se marca
    a la línea que cobra más (no se bloquea la venta).

@@ -1,6 +1,6 @@
 'use client';
 
-import type { StopSummary } from '@vtp/shared-types';
+import { TRANSPORT_MODE_LABELS, type StopSummary, type TransportMode } from '@vtp/shared-types';
 import { useId, useState } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,7 @@ export function RouteEditor({
   hidden,
   stops,
   initial,
+  modes,
   submitLabel,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
@@ -39,6 +40,8 @@ export function RouteEditor({
   /** Active stops of the catalog. */
   stops: StopSummary[];
   initial?: { name: string; stops: { stopId: string; minutesFromOrigin: number }[] };
+  /** Kinds of vehicle the organization runs; asked only when there is more than one (new routes). */
+  modes?: readonly TransportMode[];
   submitLabel: string;
 }) {
   const [rows, setRows] = useState<Row[]>(() =>
@@ -70,6 +73,17 @@ export function RouteEditor({
           placeholder="Caracas – Maracaibo"
         />
       </Field>
+      {modes && modes.length > 1 ? (
+        <Field label="Tipo de vehículo" htmlFor="route-mode">
+          <Select id="route-mode" name="mode" defaultValue={modes[0]}>
+            {modes.map((value) => (
+              <option key={value} value={value}>
+                {TRANSPORT_MODE_LABELS[value]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
       <div className="flex flex-col gap-2">
         <Label>Recorrido</Label>
         <p className="text-xs text-muted-foreground">

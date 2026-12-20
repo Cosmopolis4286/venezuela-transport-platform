@@ -10,7 +10,7 @@ import {
   type TransportMode,
   NEXT_DEPARTURE_DAYS,
 } from '@vtp/shared-types';
-import { and, eq, gt, gte, inArray, lte } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lte, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -44,6 +44,7 @@ const MAX_DAYS_BACK = 3;
 import { commissionFor } from '../settlements/ledger.js';
 import { routeFares, routes, routeSchedules, routeStops, stops } from './network.schema.js';
 import { OfficialFaresService } from './official-fares.service.js';
+import { isRiverTransportEnabled } from './river-transport.js';
 import { serviceNoticeOf } from './routes.service.js';
 import { StopsService } from './stops.service.js';
 
@@ -227,6 +228,8 @@ export class SearchService {
     // Zones that are coming soon or paused sell nothing (ADR-028).
     if (!(await this.stops.areServed([from, to]))) return [];
 
+    // Boats show up only while an administrator has river transport on (ADR-179).
+    const boats = await isRiverTransportEnabled(this.database.db);
     const boarding = alias(routeStops, 'boarding');
     const alighting = alias(routeStops, 'alighting');
     const rows = await this.database.db
@@ -260,6 +263,7 @@ export class SearchService {
           eq(routes.id, boarding.routeId),
           eq(routes.status, 'active'),
           mode ? eq(routes.mode, mode) : undefined,
+          boats ? undefined : ne(routes.mode, 'boat'),
         ),
       )
       .innerJoin(
