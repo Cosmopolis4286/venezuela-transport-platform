@@ -11,6 +11,7 @@ import {
   ClipboardList,
   ChevronRight,
   Globe,
+  CircleHelp,
   LayoutDashboard,
   Map as MapIcon,
   Menu,
@@ -54,6 +55,7 @@ const ICONS = {
   problems: TriangleAlert,
   settings: Settings,
   globe: Globe,
+  help: CircleHelp,
 } as const;
 export type NavIconName = keyof typeof ICONS | (string & {});
 

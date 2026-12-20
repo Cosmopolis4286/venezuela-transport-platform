@@ -479,6 +479,12 @@ export default function Home() {
         subtitle="Mira y reporta problemas del camino"
         onPress={() => router.push('/roads')}
       />
+      <OptionCard
+        glyph="?"
+        title="Ayuda y soporte"
+        subtitle="Preguntas, guías y novedades"
+        onPress={() => router.push('/help')}
+      />
       <AppLockToggle />
       <Button
         variant="secondary"
