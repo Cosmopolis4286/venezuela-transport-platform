@@ -11,8 +11,9 @@ export default function PortalGeneralLayout({ children }: { children: React.Reac
       <BrandedDashboardShell
         homeHref="/portal"
         homeLabel="Sitio público"
-        title="Portal de operadores"
+        title="Mi portal"
         items={[
+          { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' },
           {
             href: '/portal',
             label: 'Mis organizaciones',

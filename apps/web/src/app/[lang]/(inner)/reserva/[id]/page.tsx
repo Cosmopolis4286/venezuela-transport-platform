@@ -32,13 +32,20 @@ import type { Messages } from '@/i18n/messages';
 import { fill } from '@/lib/checkout';
 import {
   loadBooking,
+  loadCancellationQuote,
   loadIsGuest,
   loadOfficialRate,
   loadPaymentOptions,
   secondsUntil,
 } from '@/lib/server/checkout';
 import { ShareTickets } from '@/components/checkout/share-tickets';
-import { emailTickets, reportPayment, simulatePayment, startPayment } from './actions';
+import {
+  cancelBooking,
+  emailTickets,
+  reportPayment,
+  simulatePayment,
+  startPayment,
+} from './actions';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -71,6 +78,7 @@ async function BookingView({
   const query = await searchParams;
   const change = query.cambiar !== undefined;
   const accountCreated = query.cuenta !== undefined;
+  const cancelling = query.cancelar !== undefined;
   const { locale, t, shared } = await getMessages();
   const lang = localeSegment(locale);
   const c = t.checkout;
@@ -240,6 +248,12 @@ async function BookingView({
           />
         ) : null}
       </section>
+      {booking.status === 'cancelled' && booking.payment?.confirmedAt ? (
+        <Alert>{c.cancelledPaid}</Alert>
+      ) : null}
+      {(held || booking.status === 'confirmed') && !booking.trip.cancellation ? (
+        <CancelArea booking={booking} open={cancelling} lang={lang} locale={locale} t={c} />
+      ) : null}
       {accountCreated ? <Alert variant="success">{c.accountDone}</Alert> : null}
       {isGuest && (held || booking.status === 'confirmed') ? (
         <SaveAccount
@@ -251,6 +265,82 @@ async function BookingView({
         />
       ) : null}
       <p className="text-sm text-muted-foreground">{c.saved}</p>
+    </section>
+  );
+}
+
+/**
+ * "Cancel": a link that opens the confirmation (`?cancelar`), which says what would be refunded
+ * right now before anything is cancelled. The seats of a booking nobody paid yet are released.
+ */
+async function CancelArea({
+  booking,
+  open,
+  lang,
+  locale,
+  t,
+}: {
+  booking: Booking;
+  open: boolean;
+  lang: string;
+  locale: Locale;
+  t: Messages['checkout'];
+}) {
+  const here = `/${lang}/reserva/${booking.id}`;
+  const confirmed = booking.status === 'confirmed';
+  const cash = Boolean(booking.payOnBoarding && !booking.payOnBoarding.collected);
+  if (!open) {
+    return (
+      <Button asChild variant="outline" className="w-fit print:hidden">
+        <Link href={`${here}?cancelar=1`}>
+          {confirmed && !cash ? t.cancelPaid : t.cancelButton}
+        </Link>
+      </Button>
+    );
+  }
+  // A paid booking asks the API what the policy refunds right now; a held or cash one costs nothing.
+  const quote = confirmed && !cash ? await loadCancellationQuote(booking.id) : null;
+  const cancellable = !confirmed || cash || quote?.cancellable === true;
+  const message = !confirmed
+    ? t.cancelFree
+    : cash
+      ? t.cancelCash
+      : !quote
+        ? t.cancelFailed
+        : !quote.cancellable
+          ? t.notCancellable
+          : quote.tripPack
+            ? quote.tripPack.tripsBack
+              ? fill(t.cancelPackBack, { code: quote.tripPack.code })
+              : t.cancelPackLost
+            : quote.refund
+              ? fill(t.cancelQuote, {
+                  amount: formatPaymentAmount(quote.refund.amount, quote.refund.currency, locale),
+                  percent: quote.refundPercent,
+                })
+              : t.cancelNoRefund;
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-lg border border-destructive/40 p-4 print:hidden"
+      aria-labelledby="cancel-title"
+    >
+      <h2 id="cancel-title" className="font-semibold">
+        {t.cancelTitle}
+      </h2>
+      <p className="text-sm">{message}</p>
+      {confirmed && !cash && quote?.cancellable && !quote.tripPack ? (
+        <p className="text-xs text-muted-foreground">{t.refundFee}</p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        {cancellable ? (
+          <ActionForm action={cancelBooking} hidden={{ lang, bookingId: booking.id }}>
+            <SubmitButton variant="destructive">{t.cancelConfirm}</SubmitButton>
+          </ActionForm>
+        ) : null}
+        <Button asChild variant="outline">
+          <Link href={here}>{t.cancelKeep}</Link>
+        </Button>
+      </div>
     </section>
   );
 }

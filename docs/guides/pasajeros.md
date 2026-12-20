@@ -170,7 +170,7 @@ verás el nombre, la foto y la placa de tu conductor.
 
 ## 5. Cancelar un viaje pagado
 
-En la reserva, toca **Cancelar viaje**. Antes de confirmar, la app te dice cuánto se te devuelve y
+En la reserva (en la app o en la web, en **Mi cuenta → Mis viajes**), toca **Cancelar viaje**. Antes de confirmar, la app te dice cuánto se te devuelve y
 la política de la empresa, por ejemplo:
 
 - 100 % si cancelas con al menos 48 horas de anticipación;
