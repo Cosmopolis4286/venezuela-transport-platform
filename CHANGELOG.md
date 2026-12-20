@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **El portal de operadores ya no se abre a pasajeros ni conductores**: quien no es miembro de una organización con rol de oficina (ni tiene una invitación) ve en la web solo «Mi cuenta» (con lista de espera, estado de las vías y ayuda) y la opción de registrar su empresa; `/portal` y las páginas de una organización lo devuelven a su cuenta. El rol «Conductor» trabaja desde la app (`roleUsesPortal` en shared-types). La API no cambia: ya comprobaba la pertenencia en cada llamada. Sin migración.
 - **Consulta de reserva más fácil y segura** (ADR-176): «Mi reserva» está en el menú de la web (editable en el panel como las demás entradas); el formulario valida el código y el documento (cédula con o sin V/E, o pasaporte) antes de enviar y también en el servidor, muestra dónde encontrar el código, el estado con color y un aviso claro si hay demasiados intentos; la consulta se guarda en una cookie `__Host-` `SameSite=Strict` de 30 minutos que un enlace externo ya no lee, y la página no se cachea ni envía `Referer`.
 
 - **La app de pasajeros también guarda el asiento elegido 5 minutos** (ADR-175): la pantalla del viaje llama a `PUT /trips/seat-picks`, muestra ocupados los asientos que otros están llenando y envía `pickToken` al reservar. Sin cambios en la API.

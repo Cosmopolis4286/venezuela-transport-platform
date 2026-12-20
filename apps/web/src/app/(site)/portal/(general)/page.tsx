@@ -13,9 +13,20 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { ORGANIZATION_STATUS_LABELS, formatDate, statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
+import { requireOperator } from '@/lib/server/portal-access';
 import { respondToInvitation } from '../actions';
 
 export default function PortalHomePage() {
+  return (
+    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <OperatorHome />
+    </Suspense>
+  );
+}
+
+/** Only operators open this page; anyone else is sent to their account. */
+async function OperatorHome() {
+  await requireOperator();
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">

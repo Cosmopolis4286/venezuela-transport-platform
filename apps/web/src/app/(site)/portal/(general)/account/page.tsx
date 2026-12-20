@@ -5,21 +5,29 @@ import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { isOperator } from '@/lib/server/portal-access';
 import { getCurrentUser } from '@/lib/server/session';
 import { deleteAccount } from '../../actions';
 
-export default function AccountPage() {
+export default function AccountPage({ searchParams }: PageProps<'/portal/account'>) {
   return (
     <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
-      <Account />
+      <Account searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Account() {
+async function Account({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await getCurrentUser();
+  const operator = await isOperator();
+  const fromApp = (await searchParams).app === '1';
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Sin nombre';
   const initials =
     [user.firstName, user.lastName]
@@ -31,6 +39,28 @@ async function Account() {
   return (
     <>
       <PageTitle>Mi cuenta</PageTitle>
+      {operator ? null : (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-6">
+            <CardTitle>
+              {fromApp ? 'Tu rol se usa desde la app' : 'Tu cuenta es de viajero'}
+            </CardTitle>
+            <CardDescription>
+              {fromApp
+                ? 'Los conductores trabajan desde la app VTP Transportistas; el portal web es para quienes administran una empresa, línea o terminal.'
+                : 'El portal de operadores es para quienes administran una empresa, línea o terminal. Tus reservas y boletos están en el sitio público y en la app.'}
+            </CardDescription>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link href="/es">Ir al sitio público</Link>
+              </Button>
+              <Button asChild variant="ghost">
+                <Link href="/portal/organizations/new">Registrar mi empresa o línea</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
           <Avatar className="h-16 w-16">
