@@ -18,7 +18,7 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   // A new account is a traveler, not an operator: /portal leads to their account, never to the
   // operator portal or an organization's pages.
   await expect(page).toHaveURL(/\/portal\/account/);
-  await expect(page.getByText('Portal de operadores')).toHaveCount(0);
+  await expect(page.getByText('Mis organizaciones')).toHaveCount(0);
   await expect(page.getByText('Tu cuenta es de viajero')).toBeVisible();
   await page.goto('/portal');
   await expect(page).toHaveURL(/\/portal\/account/);
