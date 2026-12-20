@@ -21,6 +21,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
+import { TaxiService } from '../src/modules/taxi/taxi.service.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -328,6 +329,7 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
 
       // One ride at a time per driver and per vehicle; two drivers racing: one wins.
       const luis = await signIn();
+      await registerPush(luis.auth, 'passenger', 'luis');
       const ride2 = (
         await requestTaxi(luis.auth, { direction: 'to_terminal', contactPhone: undefined }).expect(
           201,
@@ -523,6 +525,23 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
         await http().get('/api/v1/me/taxi-rides').set('Authorization', luis.auth).expect(200)
       ).body as TaxiRide[];
       expect(history.map((r) => r.status)).toEqual(['expired', 'cancelled']);
+      // The timer sweep tells Luis nobody took it, once; the driver of the cancelled ride 2 heard
+      // the passenger called it off (ADR-164).
+      const taxiService = app.get(TaxiService);
+      expect(await taxiService.sweepExpired()).toBeGreaterThanOrEqual(1);
+      expect(await taxiService.sweepExpired()).toBe(0);
+      await app.get(NotificationsService).settled();
+      const kindsAbout = async (userId: string, rideId: string) =>
+        (
+          await db
+            .select({ kind: notifications.kind, reference: notifications.reference })
+            .from(notifications)
+            .where(eq(notifications.userId, userId))
+        )
+          .filter((n) => n.reference === rideId)
+          .map((n) => n.kind);
+      expect(await kindsAbout(luis.user.id, ride3.id)).toEqual(['taxi_expired']);
+      expect(await kindsAbout(a1.user.id, ride2.id)).toContain('taxi_cancelled');
       await http()
         .get(`/api/v1/me/taxi-rides/${ride1.id}`)
         .set('Authorization', luis.auth)

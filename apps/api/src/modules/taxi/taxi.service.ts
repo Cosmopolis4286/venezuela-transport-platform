@@ -346,12 +346,44 @@ export class TaxiService {
       this.widenRequests().catch((error: unknown) =>
         this.logger.error(`Widening taxi requests failed: ${(error as Error).message}`),
       );
+      this.sweepExpired().catch((error: unknown) =>
+        this.logger.error(`Sweeping expired taxi requests failed: ${(error as Error).message}`),
+      );
     }, WIDEN_EVERY_MS);
     this.widenTimer.unref();
   }
 
   onApplicationShutdown(): void {
     clearInterval(this.widenTimer);
+  }
+
+  /**
+   * Marks the requests nobody took as expired (reads also do it) and tells each passenger once
+   * (ADR-164). A request that expired long ago, before this existed, is not announced.
+   */
+  async sweepExpired(now = new Date()): Promise<number> {
+    await expireTaxiRequests(this.database.db, now);
+    const told = await this.database.db
+      .update(taxiRides)
+      .set({ expiredNoticeAt: now })
+      .where(
+        and(
+          eq(taxiRides.status, 'expired'),
+          isNull(taxiRides.expiredNoticeAt),
+          gt(taxiRides.expiresAt, new Date(+now - 60 * MINUTE_MS)),
+        ),
+      )
+      .returning({ id: taxiRides.id, passengerUserId: taxiRides.passengerUserId });
+    for (const ride of told) {
+      this.notifications.send({
+        kind: 'taxi_expired',
+        userIds: [ride.passengerUserId],
+        app: 'passenger',
+        reference: { key: 'rideId', id: ride.id },
+        text: (m) => m.taxiExpired(),
+      });
+    }
+    return told.length;
   }
 
   // --- Passengers -------------------------------------------------------------------------
@@ -779,6 +811,16 @@ export class TaxiService {
     });
     if (!row) throw conflict('This ride can no longer be cancelled', 'TAXI_RIDE_NOT_CANCELLABLE');
     await this.record(action, row, actor, meta, fee ? { lateFee: fee } : {});
+    // The driver who had taken the ride is told it is off, unless they are the one cancelling.
+    if (ride.status === 'accepted' && ride.driverUserId && ride.driverUserId !== actor.user.id) {
+      this.notifications.send({
+        kind: 'taxi_cancelled',
+        userIds: [ride.driverUserId],
+        app: 'transport',
+        reference: { key: 'rideId', id: row.id },
+        text: (m) => m.taxiCancelledByPassenger(),
+      });
+    }
     return row;
   }
 
@@ -1536,6 +1578,15 @@ export class TaxiService {
       auth,
       meta,
     );
+    if (step === 'pickup') {
+      this.notifications.send({
+        kind: 'taxi_picked_up',
+        userIds: [row.passengerUserId],
+        app: 'passenger',
+        reference: { key: 'rideId', id: row.id },
+        text: (m) => m.taxiPickedUp(),
+      });
+    }
     if (step === 'complete') {
       this.notifications.send({
         kind: 'taxi_completed',

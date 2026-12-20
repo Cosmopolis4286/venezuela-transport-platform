@@ -110,6 +110,8 @@ export const taxiRides = pgTable(
     contactPhone: text(),
     status: taxiRideStatus().notNull().default('requested'),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
+    /** Set when the passenger was told nobody took the request (ADR-164), so it is told once. */
+    expiredNoticeAt: timestamp({ withTimezone: true }),
     organizationId: uuid().references(() => organizations.id, { onDelete: 'restrict' }),
     driverUserId: uuid().references(() => users.id, { onDelete: 'restrict' }),
     vehicleId: uuid().references(() => vehicles.id, { onDelete: 'restrict' }),

@@ -2798,7 +2798,23 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Un solo archivo por documento; sin vista previa de PDF en el celular de la app de transporte (pendiente).
 
-## ADR-163 — Tope de reservas con apartado extendido en revisión de pago
+## ADR-163 — Reventa de un puesto liberado en una parada intermedia
+
+**Contexto.** Un puesto quedaba ocupado durante todo el viaje, aunque el pasajero bajara en una parada intermedia: el puesto liberado iba vacío el resto de la ruta.
+
+**Decisión.** `booking_passengers` gana `from_sequence` y `to_sequence` (orden de las paradas de subida y bajada en la ruta; migración 0108). El índice único parcial por (viaje, puesto) se reemplaza por una restricción de exclusión `booking_passengers_active_seat_excl` (`btree_gist`: mismo viaje y puesto, rangos `[desde, hasta)` que se cruzan, solo filas activas), así dos reservas simultáneas no pueden vender el mismo puesto en tramos que se cruzan. La disponibilidad (`takenSeats`) y el mover pasajeros a otra salida cuentan como ocupados solo los puestos que se cruzan con el tramo. Los boletos abiertos y las filas anteriores cubren todo el viaje (rango 0–1.000.000). La violación de la restricción responde `SEAT_TAKEN` como antes.
+
+**Consecuencias.** Requiere la extensión `btree_gist` en PostgreSQL (incluida en el paquete estándar y en los servicios gestionados habituales). El conteo de puestos libres en la búsqueda de salidas sigue sumando los puestos ocupados en cualquier tramo, así que puede mostrar menos libres de los que hay para un tramo corto.
+
+## ADR-164 — Avisos de cada cambio de estado del taxi y barrido de solicitudes vencidas
+
+**Contexto.** Los avisos cubrían tomar, soltar, no-show y completar un viaje, pero no que la solicitud venciera sin conductor, que el conductor recogiera al pasajero ni que el pasajero cancelara un viaje ya tomado. Y las solicitudes vencidas solo se marcaban cuando alguien leía.
+
+**Decisión.** Tres avisos nuevos (migración 0109): `taxi_expired` (al pasajero, «Nadie tomó tu solicitud»), `taxi_picked_up` (al pasajero) y `taxi_cancelled` (al conductor que había tomado el viaje, no cuando él mismo lo suelta o reporta el no-show). `TaxiService.sweepExpired()` corre cada minuto junto al ensanchado de solicitudes: marca las vencidas y avisa una vez (`taxi_rides.expired_notice_at`, actualizado con `UPDATE … RETURNING` para que varias instancias no repitan); solo avisa las que vencieron en la última hora, así que los viajes anteriores no generan avisos tardíos.
+
+**Consecuencias.** Faltan de la lista original las tarifas fijas por zona y la ubicación del pasajero en el mapa.
+
+## ADR-165 — Tope de reservas con apartado extendido en revisión de pago
 
 **Contexto.** Al informar un pago manual («Ya pagué»), los puestos quedan apartados hasta 6 horas (ADR-027). Cualquiera, incluso un invitado, podía informar un número de operación inventado y mantener puestos fuera de venta durante horas (hallazgo de la auditoría de compra de boletos).
 
