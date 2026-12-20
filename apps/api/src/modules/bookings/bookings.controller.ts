@@ -30,7 +30,7 @@ import type {
   MyProblemReport,
   ProblemReport,
 } from '@vtp/shared-types';
-import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
+import { AuthThrottle, CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
@@ -51,7 +51,10 @@ import {
   TripQueryDto,
   TripsDateQueryDto,
   ValidateTicketDto,
+  EmailTicketsDto,
+  LookupBookingDto,
 } from './bookings.dto.js';
+import { BookingSharingService } from './booking-sharing.service.js';
 import { BookingsService } from './bookings.service.js';
 import { ProblemReportsService } from './problem-reports.service.js';
 import { TicketsService } from './tickets.service.js';
@@ -64,7 +67,34 @@ export class BookingsController {
     private readonly bookings: BookingsService,
     private readonly trips: TripsService,
     private readonly problems: ProblemReportsService,
+    private readonly sharing: BookingSharingService,
   ) {}
+
+  /**
+   * Public (ADR-168): a booking by its code and a passenger's ID number, to see its tickets from
+   * another browser or phone. Strictly rate limited; any mistake answers 404.
+   */
+  @Public()
+  @AuthThrottle()
+  @HttpCode(200)
+  @Post('bookings/lookup')
+  lookup(@Body() body: LookupBookingDto): Promise<Booking> {
+    return this.sharing.lookup(body);
+  }
+
+  /** E-mails the tickets' link of a paid booking (guests included). */
+  @ApiBearerAuth()
+  @AuthThrottle()
+  @HttpCode(204)
+  @Post('me/bookings/:bookingId/email')
+  async emailTickets(
+    @CurrentAuth() auth: Authenticated,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @Body() body: EmailTicketsDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.sharing.emailTickets(auth.user.id, bookingId, body, meta);
+  }
 
   /** Public: seat map, taken seats and price of one departure between two stops. */
   @Public()

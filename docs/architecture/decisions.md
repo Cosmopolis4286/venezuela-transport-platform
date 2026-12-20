@@ -2829,3 +2829,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** Solo las primeras `MAX_REVIEW_HOLDS_PER_USER` (2) reservas de una misma persona que estén apartadas y con un pago informado reciben el apartado extendido. Desde la tercera, el pago igual se registra y entra en la cola de revisión (si el dinero llegó, se confirma o se reembolsa como siempre), pero el apartado conserva su tiempo normal de `BOOKING_HOLD_MINUTES`. Sin migración ni cambios en las apps.
 
 **Consecuencias.** Quien pague tres reservas a la vez y tarde en verificarse puede perder los puestos de la tercera: se reembolsa. Es un caso raro frente al abuso que evita. Sigue pendiente de la auditoría: apartar el puesto al elegirlo, y sacar `voidStale()` de cada petición.
+
+## ADR-168 — Compartir los boletos y consultar una reserva sin sesión
+
+**Contexto.** Un invitado (ADR-034) solo veía su reserva en el navegador donde compró: sin cuenta, perdía los boletos al cambiar de teléfono, y no podía enviárselos a quienes viajan con él.
+
+**Decisión.** `POST /bookings/lookup` (público, con el límite estricto de las rutas de acceso) recibe el código y el número de documento de cualquiera de los pasajeros activos y devuelve la reserva sin su pago; cualquier error responde 404 sin decir cuál dato falló (el documento se compara sin puntos, guiones ni la letra V/E/J/G/P). `POST /me/bookings/:id/email` envía por correo el resumen y el enlace `/{idioma}/buscar-reserva?codigo=…` de una reserva pagada (409 `BOOKING_NOT_CONFIRMED`, `EMAIL_UNAVAILABLE` si el correo está apagado, `TICKET_EMAIL_LIMIT` a los 5 envíos por reserva en 24 h, contados en la auditoría). La web gana `/[lang]/buscar-reserva` (código y documento; el resultado se guarda 30 minutos en una cookie httpOnly, no en la dirección) y, en la reserva pagada, «Compartir por WhatsApp» (enlace `wa.me` con el código y la dirección de la consulta) y «Enviar por correo».
+
+**Consecuencias.** Quien tiene el código y un documento ve los boletos (QR y PIN): igual que una aerolínea con código y apellido, y por eso el límite por IP. Los 6 caracteres del código y el documento dificultan adivinarlo, pero el documento de un viajero no es secreto: compartir el código por un canal abierto es una decisión de quien comparte. La app de pasajeros todavía no tiene estos botones.

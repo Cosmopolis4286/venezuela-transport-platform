@@ -15,7 +15,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Countdown } from '@/components/checkout/countdown';
-import { CopyButton, PrintButton } from '@/components/checkout/copy-button';
+import { CopyButton } from '@/components/checkout/copy-button';
 import { Money, RateNote } from '@/components/checkout/money';
 import { SaveAccount } from '@/components/checkout/save-account';
 import { CheckoutSteps } from '@/components/checkout/steps';
@@ -35,8 +35,9 @@ import {
   loadPaymentOptions,
   secondsUntil,
 } from '@/lib/server/checkout';
-import { qrSvg } from '@/lib/qr-svg';
-import { reportPayment, simulatePayment, startPayment } from './actions';
+import { ShareTickets } from '@/components/checkout/share-tickets';
+import { Tickets } from '@/components/checkout/tickets';
+import { emailTickets, reportPayment, simulatePayment, startPayment } from './actions';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -147,6 +148,40 @@ async function BookingView({
       ) : null}
 
       {booking.status === 'confirmed' ? <Tickets booking={booking} t={c} /> : null}
+      {booking.status === 'confirmed' ? (
+        <div className="flex flex-col gap-6 border-t pt-6">
+          <ShareTickets
+            segment={lang}
+            code={booking.code}
+            route={`${booking.from.name} → ${booking.to.name}`}
+            when={`${longDate(booking.trip.departsAt, locale)}, ${localTime(booking.trip.departsAt)}`}
+            label={c.shareWhatsapp}
+            message={c.shareMessage}
+            title={c.shareTitle}
+            hint={c.shareHint}
+          />
+          <div className="flex flex-col gap-2 print:hidden">
+            <h3 className="font-medium">{c.emailTitle}</h3>
+            <ActionForm
+              action={emailTickets}
+              hidden={{ bookingId: booking.id, lang }}
+              className="flex flex-wrap items-end gap-3"
+            >
+              <Field label={c.emailLabel} htmlFor="ticketEmail">
+                <Input
+                  id="ticketEmail"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  maxLength={254}
+                />
+              </Field>
+              <SubmitButton variant="outline">{c.emailSend}</SubmitButton>
+            </ActionForm>
+          </div>
+        </div>
+      ) : null}
 
       {held ? (
         <PaymentArea
@@ -213,55 +248,6 @@ function SearchLink({ lang, label }: { lang: string; label: string }) {
     <Button asChild className="w-fit">
       <Link href={`/${lang}/buscar`}>{label}</Link>
     </Button>
-  );
-}
-
-function Tickets({ booking, t }: { booking: Booking; t: Messages['checkout'] }) {
-  const { driver, vehicle } = booking.trip;
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="text-muted-foreground">{t.confirmedHint}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <PrintButton label={t.printTicket} />
-        <p className="text-sm text-muted-foreground print:hidden">{t.ticketTip}</p>
-      </div>
-      {driver || vehicle ? (
-        <p className="text-sm">
-          {driver ? fill(t.driver, { name: driver.name }) : null}
-          {driver && vehicle ? ' · ' : null}
-          {vehicle ? fill(t.vehicle, { plate: vehicle.plate }) : null}
-        </p>
-      ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {booking.passengers.map((person) => {
-          if (!person.ticket) return null;
-          const qr = qrSvg(person.ticket.qr);
-          return (
-            <div
-              key={person.seatNumber}
-              className="flex flex-col items-center gap-2 rounded-lg border p-4"
-            >
-              <p className="font-medium">
-                {fill(t.ticketOf, { name: `${person.firstName} ${person.lastName}` })}
-              </p>
-              <svg
-                viewBox={`0 0 ${qr.size} ${qr.size}`}
-                className="h-48 w-48 bg-white"
-                role="img"
-                aria-label={t.ticketOf.replace('{name}', person.firstName)}
-                shapeRendering="crispEdges"
-              >
-                <path d={qr.path} fill="#000" />
-              </svg>
-              <p className="text-sm text-muted-foreground">
-                {fill(t.seatOf, { seat: person.seatNumber })}
-                {person.ticket.pin ? ` · ${fill(t.pin, { pin: person.ticket.pin })}` : ''}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 
