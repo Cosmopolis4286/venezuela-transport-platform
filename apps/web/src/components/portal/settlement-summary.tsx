@@ -7,6 +7,7 @@ import {
   type Payout,
   type SettlementEntry,
 } from '@vtp/shared-types';
+import { DataTable } from '@/components/ui/data-table';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Badge } from '@/components/ui/badge';
 import { describeRefundTiers } from '@/components/portal/refund-policy';
@@ -83,48 +84,56 @@ export function SettlementBalances({
               />
             ))}
           </PortalStats>
-          <table className="data-table w-full text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-2 pr-4 font-normal">Moneda</th>
-                <th className="py-2 pr-4 text-right font-normal">Pagado por pasajeros</th>
-                <th className="py-2 pr-4 text-right font-normal">Cargo por servicio</th>
-                <th className="py-2 pr-4 text-right font-normal">Para la empresa</th>
-                <th className="py-2 pr-4 text-right font-normal">Cobrado por la empresa</th>
-                <th className="py-2 pr-4 text-right font-normal">Pagado a la empresa</th>
-                <th className="py-2 pr-4 text-right font-normal">Pagado por la empresa</th>
-                <th className="py-2 text-right font-normal">Saldo</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {settlement.balances.map((b) => (
-                <tr key={b.currency} className="border-t">
-                  <td className="py-2 pr-4">{b.currency}</td>
-                  <td className="py-2 pr-4 text-right">
-                    {formatPaymentAmount(b.gross, b.currency)}
-                  </td>
-                  <td className="py-2 pr-4 text-right">
-                    {formatPaymentAmount(b.commission, b.currency)}
-                  </td>
-                  <td className="py-2 pr-4 text-right">
-                    {formatPaymentAmount(b.earned, b.currency)}
-                  </td>
-                  <td className="py-2 pr-4 text-right">
-                    {formatPaymentAmount(b.collected, b.currency)}
-                  </td>
-                  <td className="py-2 pr-4 text-right">
-                    {formatPaymentAmount(b.paidOut, b.currency)}
-                  </td>
-                  <td className="py-2 pr-4 text-right">
-                    {formatPaymentAmount(b.received, b.currency)}
-                  </td>
-                  <td className="py-2 text-right font-semibold">
-                    {balanceText(b.balance, b.currency)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            caption="Saldo por moneda"
+            rows={settlement.balances}
+            rowKey={(b) => b.currency}
+            columns={[
+              { key: 'currency', header: 'Moneda', primary: true, cell: (b) => b.currency },
+              {
+                key: 'gross',
+                header: 'Pagado por pasajeros',
+                align: 'right',
+                cell: (b) => formatPaymentAmount(b.gross, b.currency),
+              },
+              {
+                key: 'commission',
+                header: 'Cargo por servicio',
+                align: 'right',
+                cell: (b) => formatPaymentAmount(b.commission, b.currency),
+              },
+              {
+                key: 'earned',
+                header: 'Para la empresa',
+                align: 'right',
+                cell: (b) => formatPaymentAmount(b.earned, b.currency),
+              },
+              {
+                key: 'collected',
+                header: 'Cobrado por la empresa',
+                align: 'right',
+                cell: (b) => formatPaymentAmount(b.collected, b.currency),
+              },
+              {
+                key: 'paidOut',
+                header: 'Pagado a la empresa',
+                align: 'right',
+                cell: (b) => formatPaymentAmount(b.paidOut, b.currency),
+              },
+              {
+                key: 'received',
+                header: 'Pagado por la empresa',
+                align: 'right',
+                cell: (b) => formatPaymentAmount(b.received, b.currency),
+              },
+              {
+                key: 'balance',
+                header: 'Saldo',
+                align: 'right',
+                cell: (b) => <strong>{balanceText(b.balance, b.currency)}</strong>,
+              },
+            ]}
+          />
           <p className="pt-2 text-xs text-muted-foreground">
             Saldo = para la empresa − cobrado por la empresa − pagado a la empresa + pagado por la
             empresa. «Debe» es lo que la empresa le debe a la plataforma (el cargo por servicio que
@@ -202,52 +211,63 @@ export function SettlementEntries({ entries }: { entries: SettlementEntry[] }) {
     return <p className="text-sm text-muted-foreground">No hay reservas pagadas en este mes.</p>;
   }
   return (
-    <div className="overflow-x-auto">
-      <table className="data-table w-full text-sm">
-        <thead className="text-left text-muted-foreground">
-          <tr>
-            <th className="py-2 pr-4 font-normal">Pagada</th>
-            <th className="py-2 pr-4 font-normal">Reserva</th>
-            <th className="py-2 pr-4 font-normal">Ruta y fecha</th>
-            <th className="py-2 pr-4 text-right font-normal">Puestos</th>
-            <th className="py-2 pr-4 text-right font-normal">Pagado</th>
-            <th className="py-2 pr-4 text-right font-normal">Cargo por servicio</th>
-            <th className="py-2 text-right font-normal">Para la empresa</th>
-          </tr>
-        </thead>
-        <tbody className="tabular-nums">
-          {entries.map((e) => (
-            <tr key={e.id} className="border-t">
-              <td className="py-2 pr-4">{formatDate(e.createdAt)}</td>
-              <td className="py-2 pr-4">
-                {e.bookingCode}
-                {e.kind === 'cancellation' ? (
-                  <span className="text-muted-foreground"> · cancelada</span>
-                ) : null}
-                {e.kind === 'ride_cancellation_fee' ? (
-                  <span className="text-muted-foreground"> · tasa de cancelación</span>
-                ) : null}
-                {e.kind === 'ride_driver_penalty' ? (
-                  <span className="text-muted-foreground"> · tasa por liberar un viaje</span>
-                ) : null}
-                {e.collectedBy === 'operator' ? (
-                  <span className="text-muted-foreground"> · cobró la empresa</span>
-                ) : null}
-              </td>
-              <td className="py-2 pr-4">
-                {e.route.name} · {formatDate(`${e.serviceDate}T12:00:00-04:00`)}
-              </td>
-              <td className="py-2 pr-4 text-right">{e.seats}</td>
-              <td className="py-2 pr-4 text-right">{formatPaymentAmount(e.gross, e.currency)}</td>
-              <td className="py-2 pr-4 text-right">
-                {formatPaymentAmount(e.commission, e.currency)} ({percent(e.commissionRate)})
-              </td>
-              <td className="py-2 text-right">{formatPaymentAmount(e.earned, e.currency)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      caption="Reservas pagadas del mes"
+      rows={entries}
+      rowKey={(e) => e.id}
+      columns={[
+        { key: 'paid', header: 'Pagada', cell: (e) => formatDate(e.createdAt) },
+        {
+          key: 'booking',
+          header: 'Reserva',
+          primary: true,
+          cell: (e) => (
+            <>
+              {e.bookingCode}
+              {e.kind === 'cancellation' ? (
+                <span className="text-muted-foreground"> · cancelada</span>
+              ) : null}
+              {e.kind === 'ride_cancellation_fee' ? (
+                <span className="text-muted-foreground"> · tasa de cancelación</span>
+              ) : null}
+              {e.kind === 'ride_driver_penalty' ? (
+                <span className="text-muted-foreground"> · tasa por liberar un viaje</span>
+              ) : null}
+              {e.collectedBy === 'operator' ? (
+                <span className="text-muted-foreground"> · cobró la empresa</span>
+              ) : null}
+            </>
+          ),
+        },
+        {
+          key: 'route',
+          header: 'Ruta y fecha',
+          hideBelow: 'sm',
+          cell: (e) => `${e.route.name} · ${formatDate(`${e.serviceDate}T12:00:00-04:00`)}`,
+        },
+        { key: 'seats', header: 'Puestos', align: 'right', hideBelow: 'md', cell: (e) => e.seats },
+        {
+          key: 'gross',
+          header: 'Pagado',
+          align: 'right',
+          cell: (e) => formatPaymentAmount(e.gross, e.currency),
+        },
+        {
+          key: 'commission',
+          header: 'Cargo por servicio',
+          align: 'right',
+          hideBelow: 'md',
+          cell: (e) =>
+            `${formatPaymentAmount(e.commission, e.currency)} (${percent(e.commissionRate)})`,
+        },
+        {
+          key: 'earned',
+          header: 'Para la empresa',
+          align: 'right',
+          cell: (e) => formatPaymentAmount(e.earned, e.currency),
+        },
+      ]}
+    />
   );
 }
 

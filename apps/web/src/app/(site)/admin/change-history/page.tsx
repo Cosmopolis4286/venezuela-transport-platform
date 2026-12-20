@@ -6,6 +6,7 @@ import {
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { DataTable } from '@/components/ui/data-table';
 import { PageTitle } from '@/components/layout/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/labels';
@@ -65,34 +66,55 @@ export default async function ChangeHistoryPage({
           {changes.length === 0 ? (
             <p className="p-6 text-sm text-muted-foreground">Todavía no hay cambios.</p>
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="border-b text-muted-foreground">
-                <tr>
-                  <th className="p-3">Cuándo</th>
-                  <th className="p-3">Qué</th>
-                  <th className="p-3">Empresa</th>
-                  <th className="p-3">Antes</th>
-                  <th className="p-3">Ahora</th>
-                  <th className="p-3">Quién</th>
-                </tr>
-              </thead>
-              <tbody>
-                {changes.map((c) => (
-                  <tr key={c.id} className="border-b last:border-0 align-top">
-                    <td className="p-3 whitespace-nowrap">{formatDateTime(c.createdAt)}</td>
-                    <td className="p-3">
+            <DataTable
+              caption="Historial de cambios"
+              rows={changes}
+              rowKey={(c) => c.id}
+              columns={[
+                {
+                  key: 'when',
+                  header: 'Cuándo',
+                  className: 'whitespace-nowrap',
+                  cell: (c) => formatDateTime(c.createdAt),
+                },
+                {
+                  key: 'what',
+                  header: 'Qué',
+                  primary: true,
+                  cell: (c) => (
+                    <>
                       {CHANGE_ENTITY_LABELS[c.entity]}
                       <br />
-                      <span className="text-muted-foreground">{c.label ?? c.key}</span>
-                    </td>
-                    <td className="p-3">{c.organization?.name ?? 'Plataforma'}</td>
-                    <td className="p-3 font-mono text-xs break-all">{show(c.from)}</td>
-                    <td className="p-3 font-mono text-xs break-all">{show(c.to)}</td>
-                    <td className="p-3">{c.changedBy?.name ?? 'Sistema'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <span className="font-normal text-muted-foreground">{c.label ?? c.key}</span>
+                    </>
+                  ),
+                },
+                {
+                  key: 'org',
+                  header: 'Empresa',
+                  hideBelow: 'md',
+                  cell: (c) => c.organization?.name ?? 'Plataforma',
+                },
+                {
+                  key: 'from',
+                  header: 'Antes',
+                  className: 'font-mono text-xs break-all',
+                  cell: (c) => show(c.from),
+                },
+                {
+                  key: 'to',
+                  header: 'Ahora',
+                  className: 'font-mono text-xs break-all',
+                  cell: (c) => show(c.to),
+                },
+                {
+                  key: 'who',
+                  header: 'Quién',
+                  hideBelow: 'sm',
+                  cell: (c) => c.changedBy?.name ?? 'Sistema',
+                },
+              ]}
+            />
           )}
         </CardContent>
       </Card>

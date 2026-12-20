@@ -16,6 +16,7 @@ import {
 import { Banknote, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { DataTable } from '@/components/ui/data-table';
 import { PageTitle } from '@/components/layout/page-header';
 import { periodFromQuery } from '@/lib/period';
 import {
@@ -452,30 +453,18 @@ const delayLabel = (minutes: number) =>
 
 function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="data-table w-full text-sm">
-        <thead className="text-left text-muted-foreground">
-          <tr>
-            {head.map((h, i) => (
-              <th key={h} className={`py-2 pr-4 font-normal ${i ? 'text-right' : ''}`}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="tabular-nums">
-          {rows.map((row, r) => (
-            <tr key={r} className="border-t">
-              {row.map((cell, i) => (
-                <td key={i} className={`py-2 pr-4 ${i ? 'text-right' : ''}`}>
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      caption={head.join(', ')}
+      rows={rows.map((cells, index) => ({ index, cells }))}
+      rowKey={(row) => String(row.index)}
+      columns={head.map((title, i) => ({
+        key: `${i}:${title}`,
+        header: title,
+        align: i ? ('right' as const) : ('left' as const),
+        primary: i === 0,
+        cell: (row: { cells: (string | number)[] }) => row.cells[i],
+      }))}
+    />
   );
 }
 

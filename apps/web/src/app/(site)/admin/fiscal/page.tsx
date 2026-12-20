@@ -8,6 +8,7 @@ import {
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { DataTable } from '@/components/ui/data-table';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Alert } from '@/components/ui/alert';
@@ -207,26 +208,29 @@ export default async function FiscalPage() {
           {rates.length === 0 ? (
             <p className="text-sm text-muted-foreground">Todavía no hay tasas registradas.</p>
           ) : (
-            <table className="data-table w-full text-sm">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th className="py-1 font-medium">Fecha</th>
-                  <th className="py-1 text-right font-medium">Bs por USD</th>
-                  <th className="py-1 pl-3 font-medium">Fuente</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {rates.slice(0, 15).map((rate) => (
-                  <tr key={rate.date}>
-                    <td className="py-1">{rate.date}</td>
-                    <td className="py-1 text-right tabular-nums">{rate.unitsPerUsd}</td>
-                    <td className="py-1 pl-3 text-muted-foreground">
+            <DataTable
+              caption="Tasas del BCV"
+              rows={rates.slice(0, 15)}
+              rowKey={(rate) => rate.date}
+              columns={[
+                { key: 'date', header: 'Fecha', primary: true, cell: (rate) => rate.date },
+                {
+                  key: 'rate',
+                  header: 'Bs por USD',
+                  align: 'right',
+                  cell: (rate) => rate.unitsPerUsd,
+                },
+                {
+                  key: 'source',
+                  header: 'Fuente',
+                  cell: (rate) => (
+                    <span className="text-muted-foreground">
                       {BCV_RATE_SOURCE_LABELS[rate.source]} · {formatDateTime(rate.updatedAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </span>
+                  ),
+                },
+              ]}
+            />
           )}
         </CardContent>
       </Card>
