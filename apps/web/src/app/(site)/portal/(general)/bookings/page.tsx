@@ -14,7 +14,7 @@ const STATUS = SHARED_MESSAGES.es.bookingStatus;
 
 /**
  * `/portal/bookings`: the passenger's own trips on the web, no mobile app needed. Each one opens
- * the booking page (`/es/reserva/<id>`) to pay, show the tickets, share them or cancel.
+ * the booking page (`/portal/bookings/<id>`) to pay, show the tickets, share them or cancel.
  */
 export default function MyBookingsPage() {
   return (
@@ -110,7 +110,7 @@ function List({
                 {STATUS[booking.status]}
               </Badge>
               <Button asChild size="sm" variant={booking.status === 'held' ? 'default' : 'outline'}>
-                <Link href={`/es/reserva/${booking.id}`}>
+                <Link href={`/portal/bookings/${booking.id}`}>
                   {booking.status === 'held'
                     ? 'Pagar'
                     : booking.status === 'confirmed'
@@ -120,7 +120,7 @@ function List({
               </Button>
               {cancel && !booking.trip.cancellation ? (
                 <Button asChild size="sm" variant="ghost">
-                  <Link href={`/es/reserva/${booking.id}?cancelar=1`}>Cancelar</Link>
+                  <Link href={`/portal/bookings/${booking.id}?cancelar=1`}>Cancelar</Link>
                 </Button>
               ) : null}
             </div>

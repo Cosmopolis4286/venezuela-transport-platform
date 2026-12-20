@@ -79,7 +79,7 @@ export class RoadReportsService {
   }
 
   /**
-   * The routes a passenger may report on (ADR-185): those of their confirmed bookings whose trip
+   * The routes a passenger may report on (ADR-186): those of their confirmed bookings whose trip
    * already left and left at most `ROAD_REPORT_TRIP_WINDOW_HOURS` ago, so they are travelling or
    * just travelled. A cancelled departure does not count.
    */
@@ -112,7 +112,7 @@ export class RoadReportsService {
   async create(auth: Authenticated, input: CreateRoadReportRequest): Promise<RoadReport> {
     const staff = await this.isStaff(auth);
     if (!staff) {
-      // A passenger reports only on a route they are travelling or just travelled (ADR-185).
+      // A passenger reports only on a route they are travelling or just travelled (ADR-186).
       const travelled = await this.travelledRoutes(auth.user.id);
       if (travelled.length === 0) {
         throw ApiException.conflict(

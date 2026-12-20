@@ -7,6 +7,7 @@ import { PublicHeader } from '@/components/layout/public-header';
 import { SupportLink } from '@/components/site/support-link';
 import { getMessages } from '@/i18n/locale';
 import { getBrand, getSite } from '@/lib/server/site';
+import { loadHeaderAccount } from '@/lib/server/session';
 import '../globals.css';
 
 /** One static copy of the public website per language: /es, /en, /pt-br. */
@@ -58,6 +59,7 @@ async function SiteHeader() {
   const { locale, t } = await getMessages();
   const site = await getSite();
   const segment = localeSegment(locale);
+  const account = await loadHeaderAccount();
   const links = site.menu
     .filter((item) => item.enabled)
     .map((item) => ({
@@ -70,8 +72,10 @@ async function SiteHeader() {
       segment={segment}
       links={links}
       brand={site.brand}
+      account={account}
       labels={{
         signIn: t.nav.signIn,
+        account: t.header.account,
         menu: t.nav.menu,
         closeMenu: t.nav.closeMenu,
         main: t.nav.main,
