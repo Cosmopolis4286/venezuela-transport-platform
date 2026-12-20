@@ -25,6 +25,7 @@ import {
   scheduleCapacity,
   todayInVenezuela,
   hasLeft,
+  runShiftMs,
 } from './departures.js';
 import { closedDatesBySchedule } from './closures.js';
 import {
@@ -250,6 +251,8 @@ export class SearchService {
         },
         fromOffset: boarding.minutesFromOrigin,
         toOffset: alighting.minutesFromOrigin,
+        fromSequence: boarding.sequence,
+        toSequence: alighting.sequence,
         fare: { amount: routeFares.amount, currency: routeFares.currency },
       })
       .from(boarding)
@@ -291,10 +294,16 @@ export class SearchService {
     const scheduleIds = rows.map((row) => row.schedule.id);
     const operatorIds = [...new Set(rows.map((row) => row.operator.id))];
     // Nothing below depends on anything else: one round trip of waiting instead of ten.
-    const [stops, taken, cancelledTrips, closed, official, feeList, lines, reliabilityAll] =
+    const segments = new Map(
+      rows.map((row) => [
+        row.schedule.id,
+        { fromSequence: row.fromSequence, toSequence: row.toSequence },
+      ]),
+    );
+    const [stops, taken, cancelledTrips, runs, closed, official, feeList, lines, reliabilityAll] =
       await Promise.all([
         this.stops.summaries([from, to]),
-        takenSeatCounts(this.database.db, scheduleIds, dates),
+        takenSeatCounts(this.database.db, scheduleIds, dates, segments),
         // Departures the operator cancelled are not offered.
         this.database.db
           .select({ scheduleId: trips.scheduleId, serviceDate: trips.serviceDate })
@@ -303,6 +312,23 @@ export class SearchService {
             and(
               inArray(trips.scheduleId, scheduleIds),
               eq(trips.status, 'cancelled'),
+              gte(trips.serviceDate, dates.from),
+              lte(trips.serviceDate, dates.to),
+            ),
+          ),
+        // The real run of each trip: a delay announced, or an early or late real departure (ADR-184).
+        this.database.db
+          .select({
+            scheduleId: trips.scheduleId,
+            serviceDate: trips.serviceDate,
+            departsAt: trips.departsAt,
+            departedAt: trips.departedAt,
+            delayMinutes: trips.delayMinutes,
+          })
+          .from(trips)
+          .where(
+            and(
+              inArray(trips.scheduleId, scheduleIds),
               gte(trips.serviceDate, dates.from),
               lte(trips.serviceDate, dates.to),
             ),
@@ -326,6 +352,7 @@ export class SearchService {
         reliabilityStats(this.database),
       ]);
     const cancelled = new Set(cancelledTrips.map((t) => `${t.scheduleId}:${t.serviceDate}`));
+    const runOf = new Map(runs.map((r) => [`${r.scheduleId}:${r.serviceDate}`, r]));
     // The BCV rate, to compare the fare with the official one.
     const rate = official.size ? await this.officialFares.vesPerUsd() : null;
     const feeRates = new Map(feeList);
@@ -334,7 +361,16 @@ export class SearchService {
     const departures: Departure[] = rows.flatMap((row) =>
       occurrencesOn(date, row.schedule, row.fromOffset, row.toOffset)
         // Today's earlier departures are gone: listing them only leads to "cannot be booked".
-        .filter((trip) => !hasLeft(trip, now))
+        .filter((trip) => {
+          // A delayed departure is still listed, and one that left early stops being sold at the
+          // stops it already passed (ADR-184).
+          const run = runOf.get(`${row.schedule.id}:${trip.serviceDate}`);
+          return !hasLeft(
+            trip,
+            now,
+            run ? runShiftMs(run, row.schedule.headwayMinutes !== null) : 0,
+          );
+        })
         .filter((trip) => !cancelled.has(`${row.schedule.id}:${trip.serviceDate}`))
         .filter((trip) => !closed.get(row.schedule.id)?.has(trip.serviceDate))
         .map((trip) => ({
@@ -363,6 +399,7 @@ export class SearchService {
           fare: row.fare?.amount && row.fare.currency ? (row.fare as Departure['fare']) : null,
           doorPickupSurcharge: row.doorPickupSurcharge,
           serviceNotice: serviceNoticeOf(row),
+          delayMinutes: runOf.get(`${row.schedule.id}:${trip.serviceDate}`)?.delayMinutes ?? null,
           liveMap: row.liveMap as LiveMapVisibility,
           officialFare: official.get(row.mode) ?? null,
           aboveOfficialFare:

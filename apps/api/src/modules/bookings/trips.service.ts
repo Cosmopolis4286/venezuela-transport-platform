@@ -12,6 +12,7 @@ import { DatabaseService, type Transaction } from '../../database/database.servi
 import { seatLayouts } from '../fleet/fleet.schema.js';
 import {
   hasLeft,
+  runShiftMs,
   occurrenceOnServiceDate,
   scheduleCapacity,
   type Occurrence,
@@ -57,6 +58,13 @@ export interface DepartureContext {
   fare: TripAvailability['fare'];
   /** Current seat map of the schedule (a trip keeps its own snapshot once created). */
   layout: TripLayout | null;
+  /**
+   * How far the real run is from the schedule (ADR-184): a delay the dispatcher announced, or the
+   * real departure time once the driver marked it. Selling stops when the vehicle really leaves
+   * this stop, not when the schedule says so.
+   */
+  shiftMs: number;
+  delayMinutes: number | null;
   /** Order of the boarding and alighting stops on the route: the seat is taken only between them. */
   fromSequence: number;
   toSequence: number;
@@ -146,7 +154,7 @@ export class TripsService {
     }
 
     // Independent of each other: asked together.
-    const [[fare], [layout], stops] = await Promise.all([
+    const [[fare], [layout], stops, [run]] = await Promise.all([
       this.database.db
         .select({ amount: routeFares.amount, currency: routeFares.currency })
         .from(routeFares)
@@ -169,6 +177,14 @@ export class TripsService {
             .where(eq(seatLayouts.id, row.schedule.seatLayoutId))
         : Promise.resolve([]),
       this.stops.summaries([fromStopId, toStopId]),
+      this.database.db
+        .select({
+          departsAt: trips.departsAt,
+          departedAt: trips.departedAt,
+          delayMinutes: trips.delayMinutes,
+        })
+        .from(trips)
+        .where(and(eq(trips.scheduleId, scheduleId), eq(trips.serviceDate, serviceDate))),
     ]);
     const {
       status: _routeStatus,
@@ -188,6 +204,9 @@ export class TripsService {
       from: stops.get(fromStopId)!,
       to: stops.get(toStopId)!,
       occurrence,
+      // A frequency day has many units under one trip: only a announced delay moves it.
+      shiftMs: run ? runShiftMs(run, row.schedule.headwayMinutes !== null) : 0,
+      delayMinutes: run?.delayMinutes ?? null,
       fare: fare ?? null,
       layout: layout ?? null,
       fromSequence: boarding.sequence,
@@ -244,6 +263,7 @@ export class TripsService {
         : [],
       fare: context.fare,
       serviceFeeRate,
+      delayMinutes: context.delayMinutes,
       bookable: isBookable(context) && trip?.status !== 'cancelled' && !context.route.serviceNotice,
       headwayMinutes: context.schedule.headwayMinutes,
       lastDepartsAt: context.occurrence.lastDepartsAt,
@@ -317,7 +337,7 @@ export class TripsService {
  * last unit of the day leaves it) and there is a price.
  */
 export function isBookable(context: DepartureContext, now = Date.now()): boolean {
-  return context.fare !== null && !hasLeft(context.occurrence, now);
+  return context.fare !== null && !hasLeft(context.occurrence, now, context.shiftMs);
 }
 
 /** Seat numbers that exist on a trip: the map's, or `1`…`capacity`. */

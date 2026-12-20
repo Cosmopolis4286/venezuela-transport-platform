@@ -92,6 +92,8 @@ export interface TripAvailability {
   doorPickupSurcharge: string | null;
   /** The line says this route is not running now (ADR-058): `bookable` is false. */
   serviceNotice: ServiceNotice | null;
+  /** Minutes the dispatcher announced the departure leaves late; absent or null: on time (ADR-184). */
+  delayMinutes?: number | null;
 }
 
 export interface PassengerInput {

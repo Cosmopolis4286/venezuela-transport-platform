@@ -1,4 +1,17 @@
-import { and, count, eq, gt, gte, inArray, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  countDistinct,
+  eq,
+  gt,
+  gte,
+  inArray,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { Database, Transaction } from '../../database/database.service.js';
 import { bookingPassengers, bookings, seatPicks, trips } from './bookings.schema.js';
 
@@ -27,10 +40,27 @@ export async function takenSeatCounts(
   db: Database,
   scheduleIds: string[],
   dates?: { from: string; to: string },
+  /**
+   * The stretch each schedule is asked for (ADR-184): only passengers whose seat is taken for
+   * some part of it count, as in the detailed availability. Without it, the whole trip counts.
+   */
+  segments?: Map<string, { fromSequence: number; toSequence: number }>,
 ): Promise<Map<string, number>> {
   if (!scheduleIds.length) return new Map();
+  const ids = [...new Set(scheduleIds)];
+  const overlap = (id: string) => {
+    const segment = segments?.get(id);
+    return segment
+      ? and(eq(trips.scheduleId, id), overlapsSegment(segment.fromSequence, segment.toSequence))!
+      : eq(trips.scheduleId, id);
+  };
   const rows = await db
-    .select({ scheduleId: trips.scheduleId, serviceDate: trips.serviceDate, taken: count() })
+    .select({
+      scheduleId: trips.scheduleId,
+      serviceDate: trips.serviceDate,
+      // Two passengers who share a seat on different stretches take it once.
+      taken: countDistinct(bookingPassengers.seatNumber),
+    })
     .from(trips)
     .innerJoin(
       bookingPassengers,
@@ -39,7 +69,7 @@ export async function takenSeatCounts(
     .innerJoin(bookings, and(eq(bookings.id, bookingPassengers.bookingId), occupiesSeat()))
     .where(
       and(
-        inArray(trips.scheduleId, [...new Set(scheduleIds)]),
+        or(...ids.map(overlap)),
         dates ? gte(trips.serviceDate, dates.from) : undefined,
         dates ? lte(trips.serviceDate, dates.to) : undefined,
       ),

@@ -398,6 +398,8 @@ export interface Departure {
   doorPickupSurcharge: string | null;
   /** The line says this route is not running now (ADR-058): it cannot be booked. */
   serviceNotice: ServiceNotice | null;
+  /** Minutes the dispatcher announced the departure leaves late; absent or null: on time (ADR-184). */
+  delayMinutes?: number | null;
   /** Who sees the cars of this route on a map (ADR-062); `public`: `GET /routes/:id/live`. */
   liveMap: LiveMapVisibility;
   /** The official fare (US$) of this stretch for this vehicle type; null when none (ADR-060). */
