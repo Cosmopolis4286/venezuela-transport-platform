@@ -1,4 +1,5 @@
 import {
+  modesFor,
   TRANSPORT_MODE_LABELS,
   VEHICLE_AVAILABILITIES,
   VEHICLE_AVAILABILITY_LABELS,
@@ -6,6 +7,7 @@ import {
   VEHICLE_DOCUMENT_LABELS,
   type FleetVehicle,
   type OrganizationMembershipSummary,
+  type RiverTransportSettings,
   type SeatLayout,
   type VehicleDocumentStatus,
 } from '@vtp/shared-types';
@@ -42,11 +44,14 @@ export default function VehiclesPage({
 async function Vehicles({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
-  const [{ organization, permissions }, vehicles, layouts] = await Promise.all([
+  const [{ organization, permissions }, vehicles, layouts, river] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
     apiFetch<FleetVehicle[]>(`${base}/vehicles`),
     apiFetch<SeatLayout[]>(`${base}/seat-layouts`),
+    apiFetch<RiverTransportSettings>('/river-transport'),
   ]);
+  // Boats are offered only while an administrator has river transport on (ADR-179).
+  const modes = modesFor(organization.type).filter((mode) => mode !== 'boat' || river.enabled);
   const canManage = permissions.includes('fleet.manage');
   const canDispatch = permissions.includes('operations.dispatch');
   // A motorcycle carries one passenger and has no seat map.
@@ -98,6 +103,17 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
                     {layoutSelect('seatLayoutId', null)}
                   </Field>
                 )}
+                {modes.length > 1 ? (
+                  <Field label="Tipo de vehículo" htmlFor="mode">
+                    <Select id="mode" name="mode">
+                      {modes.map((value) => (
+                        <option key={value} value={value}>
+                          {TRANSPORT_MODE_LABELS[value]}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : null}
               </div>
               <div>
                 <SubmitButton>Agregar</SubmitButton>

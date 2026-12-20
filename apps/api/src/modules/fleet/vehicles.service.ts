@@ -37,6 +37,7 @@ import {
   type VehicleDocumentRow,
   type VehicleRow,
 } from './fleet.schema.js';
+import { assertRiverTransportEnabled } from '../network/river-transport.js';
 import { FleetService } from './fleet.service.js';
 
 const notFound = () => new ApiException('NOT_FOUND', 'Vehicle not found', HttpStatus.NOT_FOUND);
@@ -233,6 +234,7 @@ export class VehiclesService {
       );
     }
     if (mode === 'motorcycle' && input.seatLayoutId) throw motorcycleWithLayout();
+    if (mode === 'boat') await assertRiverTransportEnabled(this.database.db);
     const values = await this.values(access.organization.id, input);
     const row = await this.save(() =>
       this.database.db

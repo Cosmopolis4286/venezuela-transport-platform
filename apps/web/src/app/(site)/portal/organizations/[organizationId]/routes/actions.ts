@@ -1,6 +1,6 @@
 'use server';
 
-import type { Fare, Route } from '@vtp/shared-types';
+import type { Fare, Route, TransportMode } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/lib/form-state';
@@ -48,7 +48,12 @@ function routeBody(form: FormData) {
 export async function createRoute(_: FormState, form: FormData): Promise<FormState> {
   let route: Route;
   try {
-    route = await apiRequest<Route>(routesPath(form), { method: 'POST', body: routeBody(form) });
+    // `mode` is asked only of organizations that run more than one kind of vehicle.
+    const mode = text(form, 'mode') as TransportMode | '';
+    route = await apiRequest<Route>(routesPath(form), {
+      method: 'POST',
+      body: { ...routeBody(form), ...(mode ? { mode } : {}) },
+    });
   } catch (error) {
     return failure(error, ROUTE_RULES);
   }
