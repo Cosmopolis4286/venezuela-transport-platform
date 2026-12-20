@@ -1,7 +1,15 @@
 import type { PassengerInput, TripAvailability } from '@vtp/shared-types';
+import { getRandomBytes } from 'expo-crypto';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
+/** Random token that names this purchase in the seat picks (ADR-175). */
+function newPickToken(): string {
+  return Array.from(getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 interface BookingDraft {
+  /** Sent with the seat picks and the booking so the booking takes the picks over. */
+  pickToken: string;
   /** The departure being booked, as last loaded on the seat screen. */
   trip: TripAvailability | null;
   seats: string[];
@@ -19,8 +27,10 @@ export function BookingDraftProvider({ children }: { children: ReactNode }) {
   const [trip, setTrip] = useState<TripAvailability | null>(null);
   const [seats, setSeats] = useState<string[]>([]);
   const [details, setDetails] = useState<PassengerInput[]>([]);
+  const [pickToken, setPickToken] = useState(newPickToken);
   const value = useMemo<BookingDraft>(
     () => ({
+      pickToken,
       trip,
       seats,
       details,
@@ -33,9 +43,10 @@ export function BookingDraftProvider({ children }: { children: ReactNode }) {
         setTrip(null);
         setSeats([]);
         setDetails([]);
+        setPickToken(newPickToken());
       },
     }),
-    [trip, seats, details],
+    [pickToken, trip, seats, details],
   );
   return <BookingDraftContext.Provider value={value}>{children}</BookingDraftContext.Provider>;
 }
