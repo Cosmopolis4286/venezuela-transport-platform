@@ -8,6 +8,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { DataTable } from '@/components/ui/data-table';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { assignmentText, statusVariant } from '@/lib/labels';
@@ -68,47 +69,46 @@ async function Manifest({
           {manifest.passengers.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aún no hay pasajeros.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="data-table w-full text-sm">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th className="py-2 pr-3 font-normal">Puesto</th>
-                    <th className="py-2 pr-3 font-normal">Pasajero</th>
-                    <th className="py-2 pr-3 font-normal">Documento</th>
-                    <th className="py-2 pr-3 font-normal">Tramo</th>
-                    <th className="py-2 pr-3 font-normal">Reserva</th>
-                    <th className="py-2 pr-3 font-normal">Abordaje</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {manifest.passengers.map((p) => (
-                    <tr key={`${p.bookingCode}:${p.seatNumber}`}>
-                      <td className="py-2 pr-3 font-medium tabular-nums">{p.seatNumber}</td>
-                      <td className="py-2 pr-3">
-                        {p.firstName} {p.lastName}
-                      </td>
-                      <td className="py-2 pr-3 tabular-nums">
-                        {p.documentType}-{p.documentNumber}
-                      </td>
-                      <td className="py-2 pr-3">
-                        {p.from.city} → {p.to.city}
-                      </td>
-                      <td className="py-2 pr-3">
-                        <span className="mr-2 font-mono text-xs">{p.bookingCode}</span>
-                        <Badge
-                          variant={statusVariant(p.bookingStatus === 'held' ? 'pending' : 'active')}
-                        >
-                          {BOOKING_STATUS_LABELS[p.bookingStatus]}
-                        </Badge>
-                      </td>
-                      <td className="py-2 pr-3 tabular-nums">
-                        {p.boardedAt ? `Abordó ${networkClock(p.boardedAt)}` : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption="Pasajeros del viaje"
+              rows={manifest.passengers}
+              rowKey={(p) => `${p.bookingCode}:${p.seatNumber}`}
+              columns={[
+                { key: 'seat', header: 'Puesto', primary: true, cell: (p) => p.seatNumber },
+                { key: 'name', header: 'Pasajero', cell: (p) => `${p.firstName} ${p.lastName}` },
+                {
+                  key: 'doc',
+                  header: 'Documento',
+                  hideBelow: 'md',
+                  cell: (p) => `${p.documentType}-${p.documentNumber}`,
+                },
+                {
+                  key: 'leg',
+                  header: 'Tramo',
+                  hideBelow: 'sm',
+                  cell: (p) => `${p.from.city} → ${p.to.city}`,
+                },
+                {
+                  key: 'booking',
+                  header: 'Reserva',
+                  cell: (p) => (
+                    <>
+                      <span className="mr-2 font-mono text-xs">{p.bookingCode}</span>
+                      <Badge
+                        variant={statusVariant(p.bookingStatus === 'held' ? 'pending' : 'active')}
+                      >
+                        {BOOKING_STATUS_LABELS[p.bookingStatus]}
+                      </Badge>
+                    </>
+                  ),
+                },
+                {
+                  key: 'boarded',
+                  header: 'Abordaje',
+                  cell: (p) => (p.boardedAt ? `Abordó ${networkClock(p.boardedAt)}` : '—'),
+                },
+              ]}
+            />
           )}
         </CardContent>
       </Card>

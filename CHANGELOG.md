@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Todas las tablas del portal usan `DataTable`**: tasas del BCV, libros de ventas y compras, reportes de la empresa, pasajeros del viaje, precios de la ruta, saldo y reservas pagadas de liquidaciones; en pantallas pequeñas ocultan columnas secundarias. Sin cambios de datos ni migración.
 - **Tabla común del portal y filtros de usuarios por empresa y rol**: nuevo componente `DataTable` (encabezado, vacío, columnas que se ocultan en pantallas chicas) con `Pagination` y `ActiveFilters`, usado en Usuarios, Personal de la plataforma, Niveles de conductores y Tarifas bajas. Usuarios filtra además por **rol en una empresa** y por **empresa o línea**, muestra a qué empresas pertenece cada cuenta y ofrece vistas rápidas. `GET /admin/accounts/list?orgRole=&organizationId=` (los ítems traen `memberships`) y `GET /admin/accounts/organizations`. Sin migración.
 - **Centro de ayuda para operadores y conductores** (ADR-171): sección «Ayuda y soporte» en el menú del portal (general y de cada organización) y en la app de transportistas, con preguntas frecuentes, guías paso a paso, novedades, soporte por WhatsApp y envío de sugerencias. El contenido es común (`@vtp/shared-types`, solo español).
 
