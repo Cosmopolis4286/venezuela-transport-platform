@@ -10,8 +10,14 @@ import {
   Post,
   Put,
   Query,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
   AdminSettlementSummary,
@@ -55,7 +61,11 @@ import {
   SettlementPolicyDto,
   VoidPayoutDto,
 } from './settlements.dto.js';
-import { DebtPaymentsService } from './debt-payments.service.js';
+import {
+  DebtPaymentsService,
+  type ReceiptFile,
+  type ReceiptUpload,
+} from './debt-payments.service.js';
 import { IndependentPayoutsService } from './independent-payouts.service.js';
 import { ScheduledSettingsService } from './scheduled-settings.service.js';
 import { SettlementsService } from './settlements.service.js';
@@ -330,6 +340,17 @@ export class AdminIndependentPayoutsController {
   }
 }
 
+/** Sent to be shown, never cached by the phone or a proxy. */
+function sendReceipt(res: Response, file: ReceiptFile): StreamableFile {
+  res.set({
+    'Content-Type': file.contentType,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Disposition': 'inline',
+  });
+  return new StreamableFile(file.stream);
+}
+
 /** Independent drivers pay their commission debt and report it (ADR-046). */
 @ApiTags('settlements')
 @ApiBearerAuth()
@@ -346,6 +367,35 @@ export class DriverDebtsController {
   @Get('debt-receipts')
   receipts(@CurrentAuth() auth: Authenticated): Promise<DriverDebtReceipt[]> {
     return this.debts.receipts(auth.user.id);
+  }
+
+  /** The proof of a reported transfer (multipart field `file`: JPG, PNG or PDF), ADR-160. */
+  @Put('debt-payments/:reportId/receipt')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  attachReceipt(
+    @CurrentAuth() auth: Authenticated,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @UploadedFile() file: ReceiptUpload | undefined,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<DriverDebtReport> {
+    return this.debts.attachReceipt(auth, reportId, file, meta);
+  }
+
+  @Get('debt-payments/:reportId/receipt')
+  async receiptFile(
+    @CurrentAuth() auth: Authenticated,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    return sendReceipt(res, await this.debts.receiptFile(auth.user.id, reportId));
   }
 
   @Post('debt-payments')
@@ -370,6 +420,14 @@ export class AdminDebtReportsController {
   @Get()
   list(): Promise<DriverDebtReportForReview[]> {
     return this.debts.waiting();
+  }
+
+  @Get(':reportId/receipt')
+  async receiptFile(
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    return sendReceipt(res, await this.debts.receiptFile(null, reportId));
   }
 
   @Post(':reportId/confirm')

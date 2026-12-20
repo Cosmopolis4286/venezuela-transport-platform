@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **Comprobante del pago de la deuda** (ADR-160): el conductor independiente adjunta la foto o el PDF de su transferencia al pago que reportó (app de transportistas, «Adjuntar comprobante»), y finanzas lo abre desde «Liquidaciones» con «Ver comprobante». `PUT|GET /me/debt-payments/:id/receipt`, `GET /admin/driver-debt-reports/:id/receipt`, `DriverDebtReport.hasReceipt`. Migración 0106.
 - **Limpieza periódica de apartados vencidos** (ADR-159): cada minuto la API libera los apartados cuyo tiempo se acabó (`expired`), anula sus pagos pendientes y vence los paquetes de viajes sin pagar, aunque nadie abra la reserva; así los reportes no ven apartados viejos. Sin migración.
 - **Preferencias de avisos** (ADR-158): en «Cuenta → Avisos» (pasajeros) y en la pantalla principal (transportistas) se apagan grupos de avisos, por teléfono o por correo. Los de seguridad, estado de la cuenta y cambios de condiciones siempre llegan. Tabla `notification_mutes` (migración 0105), `GET|PUT /me/notification-preferences`.
 - **Puntualidad por ruta y por parada** (portal de la empresa, Reportes, ADR-157): compara el horario con lo que marcan los conductores («Salí», «Llegué»): salidas puntuales, retraso promedio y peor, y el detalle por parada. Nuevo `GET /organizations/:id/reports/punctuality`.

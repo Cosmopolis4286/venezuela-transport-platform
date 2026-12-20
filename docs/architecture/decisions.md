@@ -2769,3 +2769,15 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** `GET /organizations/:id/reports/punctuality?from&to` (`reports.view`) compara el horario con lo que marcan los conductores, sin migración: la salida (`trips.departed_at` contra `departs_at`) y la llegada a cada parada siguiente (`trip_stop_arrivals.arrived_at` contra `departs_at + minutes_from_origin`; en la última parada también cuenta `trips.arrived_at`). Por ruta: salidas, puntuales (hasta `PUNCTUAL_TOLERANCE_MINUTES` = 10 de retraso; salir antes también es puntual), retraso promedio y peor; y lo mismo por parada, solo con las paradas marcadas. Solo cuenta lo marcado: una parada o un viaje sin marcas no se juzga como retraso. El cálculo es una función pura (`punctuality.ts`) con pruebas. El portal lo muestra en Reportes, con las paradas de cada ruta en un desplegable.
 
 **Consecuencias.** Depende de que los conductores marquen «Salí» y «Llegué» (ADR-033/052). Pendiente de la prioridad: desvíos del recorrido y reportes de los pasajeros (GPS opcional), y exportar a CSV.
+
+## ADR-160 — Comprobante adjunto al pago de deuda de un independiente
+
+**Estado:** aceptada.
+
+**Contexto.** El conductor reporta el pago de su deuda de comisión con el número de operación (ADR-046) y finanzas lo busca en el banco. Un comprobante (captura o PDF) acelera la revisión y deja respaldo cuando el número está mal escrito.
+
+**Decisión.** Mientras el reporte espera revisión, el conductor puede adjuntar o cambiar un archivo (JPG, PNG o PDF, validado por su contenido y por el tamaño máximo de subida) con `PUT /me/debt-payments/:reportId/receipt`; se guarda por `FileStorage` y queda en `driver_debt_reports.receipt_key`. Lo ve su dueño y finanzas (`GET …/receipt`, con `no-store` y `nosniff`); en la web, por una ruta que reenvía el archivo con la sesión. Una vez confirmado o rechazado ya no se cambia (`DEBT_REPORT_NOT_WAITING`). Es opcional: el reporte funciona sin comprobante. Queda en la auditoría (`settlement.debt_receipt_attached`).
+
+**Alternativas descartadas.** Exigir el comprobante (con poca señal bloquearía el pago); borrarlo al confirmar (es respaldo contable del cobro y se conserva con el registro fiscal).
+
+**Consecuencias.** Migración `0106_debt_report_receipt`. El borrado de cuenta conserva el comprobante junto con el registro del cobro, como el resto de los registros que la ley exige guardar. No probado en un teléfono.

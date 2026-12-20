@@ -30,6 +30,7 @@ import {
 } from '@vtp/shared-types';
 import { useState } from 'react';
 import { RefreshControl, Share } from 'react-native';
+import { documentForm, pickDocument } from '@/lib/upload';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 /**
@@ -68,6 +69,25 @@ function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => voi
   const account = debt.accounts.find((a) => a.method === method);
   const waiting = debt.report?.status === 'reported';
 
+  /** The proof of the transfer: a photo or PDF, so finance can verify it faster (ADR-160). */
+  const attach = async () => {
+    setError(null);
+    const asset = await pickDocument();
+    if (!asset) return;
+    setBusy(true);
+    try {
+      await api.request(`/me/debt-payments/${debt.report!.id}/receipt`, {
+        method: 'PUT',
+        form: documentForm(asset, undefined),
+      });
+      onReported();
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const send = async () => {
     setBusy(true);
     setError(null);
@@ -99,8 +119,25 @@ function PayDebt({ debt, onReported }: { debt: DriverDebt; onReported: () => voi
         <Banner tone="info">
           Reportaste {formatPaymentAmount(debt.report!.amount, debt.currency)} (operación{' '}
           {debt.report!.reference}). Lo estamos verificando: te avisamos al confirmarlo.
+          {debt.report!.hasReceipt ? ' Ya adjuntaste el comprobante.' : ''}
         </Banner>
-      ) : (
+      ) : null}
+      {waiting ? (
+        <>
+          {error ? <Banner tone="error">{error}</Banner> : null}
+          <Button
+            variant="secondary"
+            title={
+              debt.report!.hasReceipt
+                ? 'Cambiar el comprobante'
+                : 'Adjuntar comprobante (foto o PDF)'
+            }
+            onPress={() => void attach()}
+            loading={busy}
+          />
+        </>
+      ) : null}
+      {waiting ? null : (
         <>
           {debt.report?.status === 'rejected' ? (
             <Banner tone="error">
