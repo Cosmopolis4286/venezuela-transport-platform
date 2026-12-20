@@ -33,6 +33,10 @@ Estados de una reserva: `held` (puestos apartados hasta `expiresAt`, esperando e
   nuevos.
 - Un horario con viajes no se puede borrar (se pausa).
 - La búsqueda de salidas devuelve `seatsAvailable` por salida.
+- Asientos elegidos (ADR-175): `PUT /trips/seat-picks` guarda 5 minutos los asientos que alguien
+  está llenando en el formulario (tabla `seat_picks`, por `holder` aleatorio del navegador).
+  `pickedSeats` los publica y `POST /bookings` con `pickToken` los toma; los de otro `holder`
+  responden `SEAT_TAKEN`. Bloquean todo el viaje, sin importar el tramo.
 
 ## Boleto abierto (servicio por frecuencia, ADR-032)
 

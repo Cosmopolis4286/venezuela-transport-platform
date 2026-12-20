@@ -203,6 +203,30 @@ export const bookingPassengers = pgTable(
   ],
 );
 
+/**
+ * A seat someone is filling in the form for (ADR-175): reserved for `holder` a few minutes so two
+ * people do not type all their data for the same seat. Only one row per trip and seat; expired
+ * rows are ignored everywhere and deleted when the next person picks on that trip.
+ */
+export const seatPicks = pgTable(
+  'seat_picks',
+  {
+    tripId: uuid()
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    seatNumber: text().notNull(),
+    /** Random token of the browser or phone (guests have no account yet). */
+    holder: text().notNull(),
+    ip: text(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tripId, t.seatNumber] }),
+    index('seat_picks_holder_idx').on(t.tripId, t.holder),
+  ],
+);
+
 export const boardingIssueKind = pgEnum('boarding_issue_kind', BOARDING_ISSUE_KINDS);
 
 /**

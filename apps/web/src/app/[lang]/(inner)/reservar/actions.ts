@@ -1,11 +1,17 @@
 'use server';
 
-import { localeSegment, type Booking, type CreateBookingRequest } from '@vtp/shared-types';
+import {
+  localeSegment,
+  type Booking,
+  type CreateBookingRequest,
+  type SeatPickRequest,
+  type SeatPickResult,
+} from '@vtp/shared-types';
 import { redirect } from 'next/navigation';
 import { MESSAGES } from '@/i18n/messages';
 import { allValid, parsePassengers, phoneError, validatePassengers } from '@/lib/checkout';
 import type { FormState } from '@/lib/form-state';
-import { apiRequest } from '@/lib/server/api';
+import { ApiError, apiRequest } from '@/lib/server/api';
 import { checkoutFailure, ensureBuyerSession, formLocale } from '@/lib/server/checkout';
 import { text } from '@/lib/server/form-actions';
 
@@ -28,6 +34,7 @@ export async function reserveSeats(_state: FormState, form: FormData): Promise<F
     fromStopId: text(form, 'fromStopId'),
     toStopId: text(form, 'toStopId'),
     passengers,
+    ...(text(form, 'pickToken') ? { pickToken: text(form, 'pickToken') } : {}),
     ...(text(form, 'contactPhone') ? { contactPhone: text(form, 'contactPhone') } : {}),
   };
   let booking: Booking;
@@ -40,4 +47,23 @@ export async function reserveSeats(_state: FormState, form: FormData): Promise<F
     return checkoutFailure(error, locale, { failed: t.failed, expired: t.sessionExpired });
   }
   redirect(`/${localeSegment(locale)}/reserva/${booking.id}`);
+}
+
+/**
+ * Keeps the seats the person picked for a few minutes (ADR-175). Never throws: a taken seat comes
+ * back as `taken` so the form can tell the person, anything else is ignored (booking checks again).
+ */
+export async function pickSeats(
+  request: SeatPickRequest,
+): Promise<{ ok: true; result: SeatPickResult } | { ok: false; taken: boolean }> {
+  try {
+    const result = await apiRequest<SeatPickResult>('/trips/seat-picks', {
+      method: 'PUT',
+      body: request,
+      auth: false,
+    });
+    return { ok: true, result };
+  } catch (error) {
+    return { ok: false, taken: error instanceof ApiError && error.reason === 'SEAT_TAKEN' };
+  }
 }

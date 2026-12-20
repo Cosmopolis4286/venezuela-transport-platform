@@ -564,6 +564,9 @@ const es = {
     seatsChosen: 'Asientos elegidos: {seats}',
     seatsNone: 'Aún no eliges asientos.',
     removeSeat: 'Quitar asiento {n}',
+    seatHeld: 'Te guardamos los asientos {minutes} min mientras llenas tus datos.',
+    seatHeldExpired: 'Se acabó el tiempo guardado; renovándolo…',
+    seatLost: 'Alguien acaba de elegir el asiento {n}. Elige otro.',
     rateNote: 'Tasa oficial del BCV: Bs. {rate} por US$ 1 (del {date}).',
     rateApprox:
       'Los bolívares son referenciales: el monto exacto se confirma al elegir cómo pagar.',
@@ -1254,6 +1257,9 @@ const en: Messages = {
     seatsChosen: 'Seats chosen: {seats}',
     seatsNone: 'No seats chosen yet.',
     removeSeat: 'Remove seat {n}',
+    seatHeld: 'We are keeping your seats for {minutes} min while you fill in your details.',
+    seatHeldExpired: 'The saved time ran out; renewing it…',
+    seatLost: 'Someone just picked seat {n}. Choose another.',
     rateNote: 'Official BCV rate: Bs. {rate} per US$ 1 (of {date}).',
     rateApprox:
       'Bolívar amounts are a reference: the exact amount is confirmed when you choose how to pay.',
@@ -1937,6 +1943,9 @@ const ptBR: Messages = {
     seatsChosen: 'Assentos escolhidos: {seats}',
     seatsNone: 'Você ainda não escolheu assentos.',
     removeSeat: 'Remover assento {n}',
+    seatHeld: 'Guardamos seus assentos por {minutes} min enquanto você preenche seus dados.',
+    seatHeldExpired: 'O tempo guardado acabou; renovando…',
+    seatLost: 'Alguém acabou de escolher o assento {n}. Escolha outro.',
     rateNote: 'Taxa oficial do BCV: Bs. {rate} por US$ 1 (de {date}).',
     rateApprox:
       'Os bolívares são uma referência: o valor exato é confirmado ao escolher como pagar.',

@@ -13,6 +13,7 @@ pull request.
 
 ### Agregado
 
+- **El asiento elegido en la web se guarda 5 minutos mientras se llenan los datos** (ADR-175): `PUT /trips/seat-picks` (pública), tabla `seat_picks` (migración 0112), `pickedSeats` en la disponibilidad y `pickToken` en `POST /bookings`. Quien llega tarde ve el asiento ocupado desde que otro lo elige, no al reservar. La app móvil queda para otro pull request.
 - **Las apps móviles usan las versiones de React y React Native que pide Expo** (ADR-174): catálogo `expo` en `pnpm-workspace.yaml` (react 19.3.0, react-native 0.88.1, safe-area-context 5.11) para las dos apps y `mobile-core`; la web sigue con react 19.3.1. El menú detecta y ofrece desactivar las reglas del firewall de Windows que bloquean a `node.exe` (ganan a cualquier permiso) y muestra los dos enlaces de «Todo junto».
 
 - **Instrucciones de pago en tu idioma** (web y app de pasajeros, ADR-173): al pagar con transferencia o pago móvil, los nombres de cada dato (Banco, Teléfono, Concepto…) ahora salen en español, inglés o portugués según el idioma. Cierra un hallazgo de la auditoría de compra.

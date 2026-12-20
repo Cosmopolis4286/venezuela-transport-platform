@@ -24,6 +24,27 @@ import type { RefundTier } from './settlements.js';
 
 export const MAX_SEATS_PER_BOOKING = 6;
 
+/** Minutes a seat stays reserved for the person who picked it while they fill in the form (ADR-175). */
+export const SEAT_PICK_MINUTES = 5;
+
+/** `PUT /trips/seat-picks` (public): the seats this browser or phone is looking at (ADR-175). */
+export interface SeatPickRequest {
+  scheduleId: string;
+  serviceDate: string;
+  fromStopId: string;
+  toStopId: string;
+  /** Random token the client keeps for this purchase; it identifies who holds the picks. */
+  holder: string;
+  /** Replaces the earlier picks of this holder on the trip; empty releases them. */
+  seats: string[];
+}
+
+export interface SeatPickResult {
+  seats: string[];
+  /** When the picks run out; null with no seats. */
+  expiresAt: string | null;
+}
+
 /**
  * `held` → seats reserved until `expiresAt` while the passenger pays. `confirmed` → paid, tickets
  * issued. `cancelled` by the passenger or operator. `expired` → the hold ran out unpaid.
@@ -51,6 +72,8 @@ export interface TripAvailability {
   capacity: number;
   /** Seat numbers already held or sold. */
   takenSeats: string[];
+  /** Seats someone is filling in the form for right now (ADR-175); free again when it runs out. */
+  pickedSeats: string[];
   /** Price per passenger for this pair of stops; null means it cannot be booked online. */
   fare: { amount: string; currency: Currency } | null;
   /** Platform service fee (percentage) added on top of the fares (ADR-029). */
@@ -94,6 +117,8 @@ export interface CreateBookingRequest {
    * at once instead of held (ADR-028).
    */
   tripPackId?: string;
+  /** The `holder` used in `PUT /trips/seat-picks`: the booking takes over those picks (ADR-175). */
+  pickToken?: string;
   /**
    * Pick the passengers up at their door instead of at the stop, where the route offers it
    * (ADR-054): each pays the route's surcharge on top of the fare. Not with a trip pack.
