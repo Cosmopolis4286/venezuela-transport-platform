@@ -1,6 +1,8 @@
 import { LOCALES, SITE_MENU_PATHS, localeSegment } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { ConnectionBanner } from '@/components/site/connection-banner';
+import { ServiceWorker } from '@/components/site/service-worker';
 import { LanguageSwitcher } from '@/components/site/language-switcher';
 import { BrandedFooter } from '@/components/layout/branded-footer';
 import { PublicHeader } from '@/components/layout/public-header';
@@ -33,6 +35,8 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
   return (
     <html lang={locale} className="h-full">
       <body className="flex min-h-full flex-col font-sans">
+        <ConnectionBanner />
+        <ServiceWorker />
         <Suspense fallback={<div className="h-16 border-b" />}>
           <SiteHeader />
         </Suspense>

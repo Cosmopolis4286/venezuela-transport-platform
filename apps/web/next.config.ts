@@ -21,6 +21,14 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      // The service worker must always be re-checked, so a fix reaches phones quickly.
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, max-age=0' },
+          { key: 'Content-Type', value: 'text/javascript; charset=utf-8' },
+        ],
+      },
       // The booking lookup: never cached, and nothing about it leaves in the Referer header.
       {
         source: '/:lang/buscar-reserva',

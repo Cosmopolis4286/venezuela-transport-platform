@@ -313,6 +313,14 @@ En la pantalla principal de la app, «Estado de las vías» muestra lo que repor
 - **Reportar:** elige el tipo, escribe dónde es y, si quieres, deja que la app use tu ubicación. Solo pueden reportar los pasajeros que **están viajando o viajaron en las últimas 48 horas** con una reserva confirmada, y únicamente sobre la **ruta de ese viaje** (3 reportes por día). Si no tienes un viaje así, la pantalla te lo explica; tampoco podrás confirmar reportes; confirmar («Sigue así» / «Ya pasó») también es solo para quienes viajan por esa ruta o viajaron en las últimas 48 horas. Los reportes de tarifa, recorrido o seguridad solo se hacen públicos cuando el equipo los verifica.
 - **Foto:** en un reporte tuyo puedes adjuntar una foto de tu galería (JPG o PNG, hasta 5 MB). Solo la ven tú y el equipo hasta que lo verifican, y se borra a los 30 días.
 
+## Ver tu boleto sin señal (web)
+
+Con la reserva pagada, toca **Guardar boleto sin conexión** (arriba de «Comparte tus boletos»). El boleto
+queda guardado en ese teléfono o computador: si abres el mismo enlace sin señal, lo verás igual. Cada
+vez que lo abres con conexión se actualiza, y se borra solo a los 30 días o con **Quitar del
+dispositivo** (hazlo si el aparato es compartido). Si la señal es muy débil y la página tarda más de
+6 segundos, también se muestra la copia guardada. La app móvil guarda los boletos sola.
+
 ## Compartir tus boletos y consultar una reserva
 
 Con la reserva pagada, debajo de los boletos hay una tarjeta **Comparte tus boletos**: **Compartir por
