@@ -16,6 +16,7 @@ import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { setOfficialRate } from './support/official-rate.js';
+import { cashSales } from '../src/modules/cash-sales/cash-sales.schema.js';
 import {
   bookingPassengers,
   bookings,
@@ -278,7 +279,19 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
         .set({ departedAt: sql`now()` })
         .where(eq(tripRows.id, tripId));
       await closeTrip({ declaredCash: [{ currency: 'USD', amount: 'x' }] }).expect(400);
-      const shortBy = (Number(first.total.amount) - 5).toFixed(2);
+      // A cash sale made while running this trip is tied to it (ADR-190) and counts as expected.
+      await db.update(tripRows).set({ driverUserId: owner.user.id }).where(eq(tripRows.id, tripId));
+      const sale = (
+        await http()
+          .post(`${org}/cash-sales`)
+          .set('Authorization', owner.auth)
+          .send({ routeId: route.id, fromStopId: valencia.id, toStopId: merida.id, passengers: 2 })
+          .expect(201)
+      ).body as { id: string };
+      const [saleRow] = await db.select().from(cashSales).where(eq(cashSales.id, sale.id));
+      expect(saleRow!.tripId).toBe(tripId);
+      const expectedTotal = (Number(first.total.amount) + 50).toFixed(2);
+      const shortBy = (Number(expectedTotal) - 5).toFixed(2);
       const closure = (
         await closeTrip({
           declaredCash: [{ currency: first.total.currency, amount: shortBy }],
@@ -287,7 +300,7 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
       expect(closure).toMatchObject({
         status: 'review',
         manifest: { passengers: 1, boarded: 1, noShow: 0 },
-        expectedCash: [{ currency: first.total.currency, amount: first.total.amount }],
+        expectedCash: [{ currency: first.total.currency, amount: expectedTotal }],
         declaredCash: [{ currency: first.total.currency, amount: shortBy }],
       });
       expect(closure.discrepancies).toContainEqual(

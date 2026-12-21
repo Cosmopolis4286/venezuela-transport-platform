@@ -2983,6 +2983,12 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Menos reportes sin fundamento, con la ruta siempre presente (también mejora el aviso a quienes viajan en ella al verificarse). Un pasajero que vio un problema fuera de ese plazo, o sin haber comprado en la plataforma, ya no puede reportarlo; sigue pudiendo confirmar los de otros. **Confirmar** («sigue así» / «ya pasó») no se restringió: cualquier cuenta puede hacerlo, y tres «ya pasó» marcan un reporte como probablemente terminado, así que queda como posible abuso a vigilar.
 
+## ADR-190 — La venta en efectivo se ata al viaje que el conductor está haciendo
+
+**Contexto.** Las ventas en efectivo (ADR-033) solo conocían ruta, día y conductor; el cierre de caja (ADR-186) las sumaba por esos tres datos, así que dos viajes de la misma ruta el mismo día se mezclaban en el primer cierre.
+**Decisión.** `cash_sales.trip_id` (nullable): al registrar la venta se busca el viaje de esa ruta asignado al conductor que ya salió y todavía no llegó (el más reciente); si hay uno, la venta queda atada a él. El cierre de un viaje espera las ventas atadas a él y, solo para las que no se pudieron atar (`trip_id` nulo, por ejemplo las anotadas sin señal fuera del viaje), las del mismo conductor, ruta y día. Las ventas sin viaje no se pierden ni se cuentan dos veces.
+**Consecuencias.** Migración 0120. Las ventas ya registradas quedan sin viaje y siguen sumándose por ruta, día y conductor. Una venta anotada sin señal se ata al viaje que estaba en curso cuando llega al servidor, no necesariamente cuando se vendió. Prueba en `cash-reservations.e2e-spec.ts`.
+
 ## ADR-189 — El retraso se ve en los resultados y en el viaje
 
 **Contexto.** La búsqueda y la disponibilidad ya conservan una salida retrasada y exponen `delayMinutes` (ADR-184), pero ninguna pantalla lo mostraba antes de reservar.

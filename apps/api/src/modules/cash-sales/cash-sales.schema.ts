@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { currency, routes, stops } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -43,6 +44,12 @@ export const cashSales = pgTable(
     driverUserId: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
+    /**
+     * The trip the driver was running when they sold (ADR-190): the one of that route
+     * assigned to them that has departed and not arrived. Null when it cannot be told; the trip closing then
+     * falls back to route, day and driver.
+     */
+    tripId: uuid().references(() => trips.id, { onDelete: 'set null' }),
     /** Chosen by the phone (ADR-051): a sale sent twice, e.g. after no signal, is kept once. */
     clientId: uuid(),
     voidedAt: timestamp({ withTimezone: true }),
@@ -53,6 +60,7 @@ export const cashSales = pgTable(
     check('cash_sales_passengers_check', sql`${t.passengers} between 1 and 60`),
     index('cash_sales_organization_date_idx').on(t.organizationId, t.serviceDate),
     index('cash_sales_driver_date_idx').on(t.driverUserId, t.serviceDate),
+    index('cash_sales_trip_idx').on(t.tripId),
     uniqueIndex('cash_sales_driver_client_idx').on(t.driverUserId, t.clientId),
   ],
 );

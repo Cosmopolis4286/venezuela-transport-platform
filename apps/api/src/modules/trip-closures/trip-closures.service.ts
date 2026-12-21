@@ -7,7 +7,7 @@ import {
   type TripClosure,
   type TripClosureDiscrepancy,
 } from '@vtp/shared-types';
-import { and, desc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -151,10 +151,18 @@ export class TripClosuresService {
         .where(
           and(
             eq(cashSales.organizationId, organizationId),
-            eq(cashSales.routeId, trip.routeId),
-            eq(cashSales.serviceDate, trip.serviceDate),
-            eq(cashSales.driverUserId, auth.user.id),
             isNull(cashSales.voidedAt),
+            or(
+              // Sold while running this trip (ADR-190)...
+              eq(cashSales.tripId, tripId),
+              // ...or, when it could not be told, by this driver on this route and day.
+              and(
+                isNull(cashSales.tripId),
+                eq(cashSales.routeId, trip.routeId),
+                eq(cashSales.serviceDate, trip.serviceDate),
+                eq(cashSales.driverUserId, auth.user.id),
+              ),
+            ),
           ),
         );
       const expected = totals([...collected, ...recorded]);
