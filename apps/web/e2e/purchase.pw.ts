@@ -39,6 +39,22 @@ test('the company sees the paid booking in its passenger list', async ({ page })
   await expect(row).toContainText('Caracas → Valencia');
 });
 
+test("the owner lands on a panel of their organizations with today's figures", async ({ page }) => {
+  const s = seed();
+  await page.goto('/login?next=/portal');
+  await page.getByRole('tab', { name: 'Con contraseña' }).click();
+  await page.getByLabel('Correo').fill(s.ownerEmail);
+  await page.getByLabel('Contraseña').fill(s.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Mis organizaciones' })).toBeVisible();
+  // Totals across organizations, and a card per organization with its day.
+  await expect(page.getByText('Puestos vendidos')).toBeVisible();
+  await expect(page.getByText(/Tu rol:/).first()).toBeVisible();
+  await page.getByRole('main').getByRole('heading', { level: 2 }).first().getByRole('link').click();
+  await expect(page).toHaveURL(/\/portal\/organizations\//);
+});
+
 test('a visitor books, pays and gets the ticket on the web without registering', async ({
   page,
 }, testInfo) => {
