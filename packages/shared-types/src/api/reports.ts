@@ -1,7 +1,7 @@
 import type { CashTotal } from './cash-sales.js';
 import type { OrganizationType } from './organizations.js';
 import type { ProblemKind, ProblemReportMetrics } from './problem-reports.js';
-import type { Currency } from './network.js';
+import type { Currency, TransportMode } from './network.js';
 import { PAYMENT_METHODS, type PaymentMethod } from './payments.js';
 
 /**
@@ -78,6 +78,24 @@ export interface ReferenceTotals {
   unvalued: number;
 }
 
+/**
+ * Rides asked for through the platform and paid in cash to the driver (ADR-194): not in the
+ * settlement ledger (the money never passes through the platform) but they are real sales of the
+ * line. Rides the driver does on their own never come in here; those stay in their private report.
+ */
+export interface RideCashTotal {
+  currency: Currency;
+  mode: TransportMode;
+  rides: number;
+  passengers: number;
+  amount: string;
+}
+export interface RideCashReport {
+  totals: RideCashTotal[];
+  /** The same fares valued in dollars and bolívares at the rate of each ride's day. */
+  reference: { usd: string; ves: string; unvalued: number };
+}
+
 export interface SalesReport {
   from: string;
   to: string;
@@ -89,6 +107,8 @@ export interface SalesReport {
   byRoute: (SalesFigures & { route: { id: string; name: string } })[];
   /** Only days with movement, oldest first. */
   byDay: (SalesFigures & { date: string })[];
+  /** Taxi and moto rides asked for through the platform and paid in cash to the driver. */
+  rideCash: RideCashReport;
   /** Passengers who paid the driver in cash (not in the figures above: no fee, not settled). */
   cash: {
     totals: CashTotal[];
@@ -202,6 +222,7 @@ export interface PlatformMetrics {
   sales: SalesFigures[];
   reference: ReferenceTotals;
   byMethod: SalesByMethod[];
+  rideCash: RideCashReport;
   /** Sales by Venezuelan day and currency, only days with movement, oldest first (ADR-148). */
   salesByDay: (SalesFigures & { date: string })[];
   /** The operators that sold most, by currency, up to 10 each (ADR-148). */

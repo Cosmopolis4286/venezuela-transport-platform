@@ -373,6 +373,28 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
       const finished = (await step(a1.auth, ride1.id, 'complete').expect(200))
         .body as OperatorTaxiRide;
       expect(finished.status).toBe('completed');
+      // A ride asked for through the platform and paid in cash to the driver is a sale of the
+      // line even though the money never touches the ledger (ADR-194); the driver's own
+      // earnings count it too.
+      const rideSales = (
+        await http()
+          .get(`${lineA.url}/reports/sales`)
+          .set('Authorization', lineA.owner.auth)
+          .expect(200)
+      ).body as { rideCash: { totals: { rides: number; amount: string; currency: string }[] } };
+      expect(rideSales.rideCash.totals).toEqual([
+        expect.objectContaining({
+          rides: 1,
+          amount: finished.fare.amount,
+          currency: finished.fare.currency,
+        }),
+      ]);
+      const driverProfit = (
+        await http().get('/api/v1/me/profit').set('Authorization', a1.auth).expect(200)
+      ).body as { byCurrency: { currency: string; appEarned: string }[] };
+      expect(
+        driverProfit.byCurrency.find((f) => f.currency === finished.fare.currency)?.appEarned,
+      ).toBe(finished.fare.amount);
       // Once the ride ends the location is gone.
       expect(finished.passengerLocation).toBeNull();
       expect((await board(a1.auth)).current).toBeNull();

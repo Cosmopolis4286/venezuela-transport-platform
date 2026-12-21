@@ -890,6 +890,13 @@
       "when": 1797857815745,
       "tag": "0126_ride_entries_payment_method",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1797859036864,
+      "tag": "0127_taxi_rides_rate",
+      "breakpoints": true
     }
   ]
 }

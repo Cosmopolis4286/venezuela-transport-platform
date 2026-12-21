@@ -21,6 +21,7 @@ import {
   type RouteDeviations,
   ROUTE_DEVIATION_MINUTES,
   type ReferenceTotals,
+  type RideCashReport,
   SALE_METHODS,
   type SalesByMethod,
   type SalesFigures,
@@ -202,6 +203,51 @@ export class ReportsService {
     );
   }
 
+  /**
+   * Rides asked for through the platform, completed in the range and paid in cash to the driver
+   * (no trip pack): real sales of the line that never touch the ledger (ADR-194). Rides the
+   * driver does on their own are not rides here, so they never appear.
+   */
+  private async rideCash(range: ReportRange, organizationId?: string): Promise<RideCashReport> {
+    const where = and(
+      eq(taxiRides.status, 'completed'),
+      isNull(taxiRides.tripPackId),
+      isNotNull(taxiRides.fareAmount),
+      gte(taxiRides.completedAt, range.start),
+      lt(taxiRides.completedAt, range.end),
+      organizationId ? eq(taxiRides.organizationId, organizationId) : undefined,
+    );
+    const rows = await this.database.db
+      .select({
+        currency: sql<Currency>`${taxiRides.fareCurrency}`,
+        mode: taxiRides.mode,
+        rides: sql<number>`count(*)::int`,
+        passengers: sql<number>`coalesce(sum(${taxiRides.passengers}), 0)::int`,
+        amount: money(sql`sum(${taxiRides.fareAmount})`),
+      })
+      .from(taxiRides)
+      .where(where)
+      .groupBy(taxiRides.fareCurrency, taxiRides.mode);
+    const usd = sql`case when ${taxiRides.fareCurrency} = 'USD' then ${taxiRides.fareAmount} when ${taxiRides.vesPerUsd} > 0 then ${taxiRides.fareAmount} / ${taxiRides.vesPerUsd} end`;
+    const ves = sql`case when ${taxiRides.fareCurrency} = 'VES' then ${taxiRides.fareAmount} when ${taxiRides.vesPerUsd} > 0 then ${taxiRides.fareAmount} * ${taxiRides.vesPerUsd} end`;
+    const [ref] = await this.database.db
+      .select({
+        usd: money(sql`sum(${usd})`),
+        ves: money(sql`sum(${ves})`),
+        unvalued: sql<number>`(count(*) filter (where ${taxiRides.vesPerUsd} is null))::int`,
+      })
+      .from(taxiRides)
+      .where(where);
+    return {
+      totals: rows.sort(
+        (a, b) =>
+          CURRENCIES.indexOf(a.currency) - CURRENCIES.indexOf(b.currency) ||
+          a.mode.localeCompare(b.mode),
+      ),
+      reference: ref!,
+    };
+  }
+
   /** Cash recorded by drivers valued at each sale's frozen rate (ADR-194). */
   private async cashReference(where: SQL | undefined) {
     const usd = sql`case when ${cashSales.currency} = 'USD' then ${cashSales.amount} when ${cashSales.vesPerUsd} > 0 then ${cashSales.amount} / ${cashSales.vesPerUsd} end`;
@@ -298,6 +344,7 @@ export class ReportsService {
       byDay: byDay as SalesReport['byDay'],
       reference: await this.reference(where),
       byMethod: await this.byMethod(where),
+      rideCash: await this.rideCash(range, organizationId),
       cash: {
         totals: cashTotals(cashRows),
         reference: await this.cashReference(
@@ -716,6 +763,7 @@ export class ReportsService {
       sales: byCurrency(sales as SalesFigures[]),
       reference: await this.reference(platformWhere),
       byMethod: await this.byMethod(platformWhere),
+      rideCash: await this.rideCash(range),
       salesByDay: salesByDay as PlatformMetrics['salesByDay'],
       salesByOrganization: CURRENCIES.flatMap((currency) =>
         (salesByOrganization as PlatformMetrics['salesByOrganization'])

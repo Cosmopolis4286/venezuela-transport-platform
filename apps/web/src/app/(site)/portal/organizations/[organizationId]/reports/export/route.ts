@@ -4,6 +4,7 @@ import {
   type OccupancyReport,
   type PunctualityReport,
   SALE_METHOD_LABELS,
+  TRANSPORT_MODE_LABELS,
   type SalesReport,
 } from '@vtp/shared-types';
 import { toCsv } from '@/lib/csv';
@@ -95,6 +96,19 @@ export async function GET(
           0,
           0,
         ],
+        // Rides asked for through the platform and paid in cash to the driver (ADR-194).
+        ...report.rideCash.totals.map((t) => [
+          `${TRANSPORT_MODE_LABELS[t.mode]} (efectivo)`,
+          t.currency,
+          t.rides,
+          t.passengers,
+          Number(t.amount),
+          0,
+          Number(t.amount),
+          0,
+          0,
+          0,
+        ]),
         // Cash paid to drivers (ADR-033): passengers in "Puestos", no commission.
         ...report.cash.byRoute.map((r) => [
           `${r.route.name} (efectivo)`,

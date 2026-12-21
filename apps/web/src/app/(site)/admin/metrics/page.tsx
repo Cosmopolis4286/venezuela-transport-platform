@@ -169,6 +169,16 @@ async function Metrics({
               ))}
             </ul>
           ) : null}
+          {m.rideCash.totals.length ? (
+            <p className="text-sm text-muted-foreground">
+              Carreras de taxi y moto pagadas en efectivo al conductor:{' '}
+              {m.rideCash.totals
+                .map((t) => `${t.rides} · ${formatPaymentAmount(t.amount, t.currency)}`)
+                .join(' · ')}{' '}
+              (equivale a {formatPaymentAmount(m.rideCash.reference.usd, 'USD')} /{' '}
+              {formatPaymentAmount(m.rideCash.reference.ves, 'VES')}).
+            </p>
+          ) : null}
           {currency && commissionBars.some((b) => b.value > 0) ? (
             <div className="flex flex-col gap-2">
               <p className="text-sm text-muted-foreground">
