@@ -60,6 +60,7 @@ import {
   isOverDispatchPace,
 } from './dispatch-pace.js';
 import { memberships, organizations } from '../organizations/organizations.schema.js';
+import { addAmounts } from '../payments/money.js';
 import { currentPayment, toPayment } from '../payments/payment-view.js';
 import { departureText } from '../notifications/format.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -997,7 +998,14 @@ export class BookingsService {
         if (payment && quote.refund) {
           await tx
             .update(payments)
-            .set({ status: 'refund_due', refundAmount: quote.refund.amount })
+            .set({
+              status: 'refund_due',
+              // An excess not yet sent back goes with the cancellation refund (ADR-191).
+              refundAmount:
+                payment.excessAmount && !payment.excessRefundedAt
+                  ? addAmounts(quote.refund.amount, payment.excessAmount)
+                  : quote.refund.amount,
+            })
             .where(eq(payments.id, payment.id));
         }
         if (!locked.tripPackId && quote.refundPercent > 0) {

@@ -68,6 +68,11 @@ export function compareAmounts(a: string, b: string): number {
   return diff === 0n ? 0 : diff > 0n ? 1 : -1;
 }
 
+/** `a + b` as a two-decimal amount. */
+export function addAmounts(a: string, b: string): string {
+  return fromScaled(toScaled(a, 2) + toScaled(b, 2), 2);
+}
+
 /** `a - b` as a two-decimal amount (callers make sure `a >= b`). */
 export function subtractAmounts(a: string, b: string): string {
   return fromScaled(toScaled(a, 2) - toScaled(b, 2), 2);

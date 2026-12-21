@@ -439,3 +439,7 @@ Tabla de todas las cuentas con registro, de 25 en 25, con columnas de contacto, 
 ## Roles y permisos (`/admin/roles`)
 
 Solo administradores. Una tarjeta por rol con la lista de permisos: marca o desmarca y guarda; rige desde ya. Los permisos que difieren de fábrica salen como «(cambiado)». Administración siempre tiene todo y «Gestionar usuarios y roles» es solo suyo. Para dar un rol a una persona, usa su ficha en Usuarios. Todo cambio queda en el historial.
+
+### Pasajero que pagó de más
+
+Si llega más dinero del pedido, la reserva se confirma igual y el sobrante aparece en **Reembolsos** como "El pasajero pagó de más". Devuélvelo por fuera y escribe la referencia de la devolución: la entrada desaparece y no se puede devolver dos veces. Si el pasajero cancela antes, el sobrante se suma al reembolso de la cancelación.
