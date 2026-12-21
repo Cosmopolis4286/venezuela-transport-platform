@@ -324,6 +324,8 @@ export async function recordRideEarning(
       organizationId: ride.organizationId,
       taxiRideId: ride.id,
       collectedBy: 'platform',
+      // Rides are paid with a pack here; cash rides only leave a commission (ADR-194).
+      paymentMethod: 'trip_pack',
       payee,
       seats: ride.passengers,
       currency: ride.fareCurrency,
@@ -361,6 +363,8 @@ export async function recordRideFee(
   const common = {
     taxiRideId: fee.cancelledRideId,
     kind: 'ride_cancellation_fee' as const,
+    // Paid in cash to the driver of the passenger's next ride (ADR-194).
+    paymentMethod: 'cash' as const,
     seats: 0,
     currency: fee.currency,
     gross: fee.amount,
@@ -446,6 +450,7 @@ export async function recordRideCommission(
       taxiRideId: ride.id,
       kind: 'ride_commission',
       collectedBy: 'operator',
+      paymentMethod: 'cash',
       payee: 'driver',
       seats: ride.passengers,
       currency: ride.fareCurrency,
