@@ -8,11 +8,12 @@ import {
   type CashTotal,
   type CreateCashSaleRequest,
 } from '@vtp/shared-types';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routeFares, routes, routeStops, stops } from '../network/network.schema.js';
@@ -88,6 +89,23 @@ export class CashSalesService {
       );
     if (!fare) throw invalid('This segment has no published fare');
     const soldAt = new Date(offlineTime(input.soldAt, Date.now()));
+    const serviceDate = todayInVenezuela(soldAt);
+    // The trip being run: this route, assigned to the driver, already left and not yet arrived
+    // (an overnight trip started the day before still counts).
+    const [running] = await this.database.db
+      .select({ id: trips.id })
+      .from(trips)
+      .where(
+        and(
+          eq(trips.organizationId, organizationId),
+          eq(trips.routeId, route.id),
+          eq(trips.driverUserId, actor.user.id),
+          isNotNull(trips.departedAt),
+          isNull(trips.arrivedAt),
+        ),
+      )
+      .orderBy(desc(trips.departedAt))
+      .limit(1);
     const [row] = await this.database.db
       .insert(cashSales)
       .values({
@@ -98,8 +116,9 @@ export class CashSalesService {
         passengers: input.passengers,
         amount: fromScaled(toScaled(fare.amount, 2) * BigInt(input.passengers), 2),
         currency: fare.currency,
-        serviceDate: todayInVenezuela(soldAt),
+        serviceDate,
         driverUserId: actor.user.id,
+        tripId: running?.id ?? null,
         clientId: input.clientId ?? null,
         createdAt: soldAt,
       })

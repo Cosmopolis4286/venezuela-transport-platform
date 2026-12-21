@@ -841,6 +841,13 @@
       "when": 1797803924422,
       "tag": "0119_trip_closures",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797821050701,
+      "tag": "0120_cash_sales_trip",
+      "breakpoints": true
     }
   ]
 }
