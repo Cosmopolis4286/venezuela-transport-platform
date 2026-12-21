@@ -1,6 +1,23 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { LEGAL_VERSION, type OtpChallengeResponse, type UserProfile } from '@vtp/shared-types';
+import {
+  LEGAL_VERSION,
+  type AccountSessionsResponse,
+  type OtpChallengeResponse,
+  type UserProfile,
+} from '@vtp/shared-types';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AuthThrottle, CurrentAuth, ReqMeta } from './auth.decorators.js';
@@ -9,13 +26,14 @@ import { AuthService } from './auth.service.js';
 import { GuestService } from './guest.service.js';
 import {
   AcceptTermsDto,
+  ChangePasswordDto,
   ClaimGuestDto,
   ContactVerificationConfirmDto,
   OtpRequestDto,
   UpdateProfileDto,
   UpgradeGuestDto,
 } from './dto/auth.dto.js';
-import type { Authenticated, RequestMeta } from './sessions.service.js';
+import { SessionsService, type Authenticated, type RequestMeta } from './sessions.service.js';
 import { UsersService } from './users.service.js';
 
 @ApiTags('me')
@@ -28,6 +46,7 @@ export class MeController {
     private readonly audit: AuditService,
     private readonly deletion: AccountDeletionService,
     private readonly guests: GuestService,
+    private readonly sessions: SessionsService,
   ) {}
 
   /** A guest registers (e-mail and password) and keeps its trips (ADR-034). */
@@ -128,5 +147,69 @@ export class MeController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<UserProfile> {
     return this.auth.confirmContactVerification(auth, body, meta);
+  }
+
+  /** Changes the password and signs out the other devices. */
+  @AuthThrottle()
+  @Put('password')
+  @HttpCode(HttpStatus.OK)
+  changePassword(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: ChangePasswordDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ closedSessions: number }> {
+    return this.auth.changePassword(auth, body, meta);
+  }
+
+  /** The devices and browsers signed in to this account. */
+  @Get('sessions')
+  async listSessions(@CurrentAuth() auth: Authenticated): Promise<AccountSessionsResponse> {
+    return {
+      hasPassword: auth.user.passwordHash !== null,
+      sessions: await this.sessions.listActive(auth.user.id, auth.session.id),
+    };
+  }
+
+  /** Signs out every device except this one. */
+  @Post('sessions/close-others')
+  @HttpCode(HttpStatus.OK)
+  async closeOtherSessions(
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ closedSessions: number }> {
+    const closedSessions = await this.sessions.revokeOthers(
+      auth.user.id,
+      auth.session.id,
+      'closed_by_user',
+    );
+    await this.audit.record({
+      action: 'auth.sessions_closed',
+      actorUserId: auth.user.id,
+      ip: meta.ip,
+      metadata: { closedSessions },
+    });
+    return { closedSessions };
+  }
+
+  /** Signs out one device of this account. */
+  @Delete('sessions/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async closeSession(
+    @CurrentAuth() auth: Authenticated,
+    @Param('id', ParseUUIDPipe) id: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    if (id === auth.session.id) {
+      throw ApiException.conflict('Use sign out to close this session', 'RELOAD_AND_RETRY');
+    }
+    const closed = await this.sessions.revokeOwn(auth.user.id, id, 'closed_by_user');
+    if (!closed) throw new ApiException('NOT_FOUND', 'Session not found', HttpStatus.NOT_FOUND);
+    await this.audit.record({
+      action: 'auth.session_closed',
+      actorUserId: auth.user.id,
+      targetType: 'session',
+      targetId: id,
+      ip: meta.ip,
+    });
   }
 }

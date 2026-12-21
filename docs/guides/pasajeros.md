@@ -329,3 +329,12 @@ En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **En
 ## Tu panel en la web
 
 No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado, las reservas que esperan pago, y contadores (próximos, por pagar, hechos y lista de espera), tus otras reservas y viajes recientes, y accesos a **Buscar viajes**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal. Con la sesión iniciada, el botón de arriba de la web muestra **tu nombre** y te lleva a tu panel. Al tocar **Ver boletos**, **Pagar** o **Cancelar** en **Mis viajes**, la reserva se abre **dentro del panel**, sin salir de él.
+
+### Mi cuenta (web)
+
+En **Mi cuenta** hay cuatro secciones:
+
+- **Perfil:** cambia tu nombre y apellido (así salen en tus boletos), mira qué tan completo está tu perfil y agrega o **verifica tu correo y tu teléfono**: toca **Enviar código**, escribe el código que te llega y queda con la insignia **Verificado**.
+- **Seguridad:** **cambia tu contraseña** (te pide la actual; si entras solo con códigos, puedes crear tu primera sin ella). Al cambiarla se cierran tus sesiones en los otros dispositivos. Debajo ves los **dispositivos con sesión abierta**: cierra uno con **Cerrar sesión** o todos los demás con **Cerrar las demás**. Si no reconoces alguno, ciérralo y cambia la contraseña.
+- **Avisos:** elige por grupo (reservas y pagos, recordatorios, taxis, novedades) si lo quieres en el teléfono, por correo o ninguno. Los avisos de seguridad y del estado de tu cuenta llegan siempre. Quien conduce o administra ve también los grupos de trabajo.
+- **Privacidad:** el estado de los Términos y la Política de Privacidad, y **Borrar mi cuenta** (pide escribir BORRAR).

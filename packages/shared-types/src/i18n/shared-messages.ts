@@ -105,6 +105,7 @@ const es: SharedMessages = {
   reasons: {
     EMAIL_TAKEN: 'Ya existe una cuenta con ese correo. Inicia sesión.',
     CONTACT_TAKEN: 'Ese correo o teléfono ya pertenece a otra cuenta.',
+    WRONG_PASSWORD: 'La contraseña actual no es correcta.',
     RELOAD_AND_RETRY: 'Los datos cambiaron mientras tanto. Recarga e inténtalo de nuevo.',
     RIF_TAKEN: 'Ya hay una organización registrada con ese RIF.',
     ALREADY_MEMBER: 'Esa persona ya es miembro de la organización.',
@@ -378,6 +379,7 @@ const en: SharedMessages = {
   reasons: {
     EMAIL_TAKEN: 'An account with that e-mail already exists. Sign in.',
     CONTACT_TAKEN: 'That e-mail or phone already belongs to another account.',
+    WRONG_PASSWORD: 'The current password is not correct.',
     RELOAD_AND_RETRY: 'The data changed in the meantime. Reload and try again.',
     RIF_TAKEN: 'An organization with that RIF is already registered.',
     ALREADY_MEMBER: 'That person is already a member of the organization.',
@@ -653,6 +655,7 @@ const ptBR: SharedMessages = {
   reasons: {
     EMAIL_TAKEN: 'Já existe uma conta com esse e-mail. Entre.',
     CONTACT_TAKEN: 'Esse e-mail ou telefone já pertence a outra conta.',
+    WRONG_PASSWORD: 'A senha atual não está correta.',
     RELOAD_AND_RETRY: 'Os dados mudaram nesse meio-tempo. Recarregue e tente de novo.',
     RIF_TAKEN: 'Já existe uma organização registrada com esse RIF.',
     ALREADY_MEMBER: 'Essa pessoa já é membro da organização.',

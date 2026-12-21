@@ -162,3 +162,32 @@ export interface UpdateProfileRequest {
   firstName?: string;
   lastName?: string;
 }
+
+/**
+ * `PUT /api/v1/me/password` — changes the password. `currentPassword` is required when the
+ * account already has one; accounts that signed in with a code can set their first without it.
+ * Signs out every other session.
+ */
+export interface ChangePasswordRequest {
+  currentPassword?: string;
+  newPassword: string;
+}
+
+/** A device or browser signed in to the account (`GET /api/v1/me/sessions`). */
+export interface AccountSession {
+  id: string;
+  client: AuthClient;
+  /** Raw `User-Agent`, if the client sent one. */
+  userAgent: string | null;
+  ip: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  /** The one making this request. */
+  current: boolean;
+}
+
+/** `GET /api/v1/me/sessions` */
+export interface AccountSessionsResponse {
+  hasPassword: boolean;
+  sessions: AccountSession[];
+}
