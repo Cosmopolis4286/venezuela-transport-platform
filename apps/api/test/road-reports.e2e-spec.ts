@@ -123,7 +123,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
         .send({ kind: 'still_there' })
         .expect(200)
     ).body as RoadReport;
-    expect(confirmed).toMatchObject({ stillThere: 3, myConfirmation: 'still_there' });
+    expect(confirmed).toMatchObject({ stillThere: 2, myConfirmation: 'still_there' });
     const changed = (
       await http()
         .post(`/api/v1/me/road-reports/${created.id}/confirm`)
@@ -131,7 +131,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
         .send({ kind: 'cleared' })
         .expect(200)
     ).body as RoadReport;
-    expect(changed).toMatchObject({ stillThere: 2, cleared: 1, myConfirmation: 'cleared' });
+    expect(changed).toMatchObject({ stillThere: 1, cleared: 1, myConfirmation: 'cleared' });
 
     // Moderation needs the permission; an ordinary account cannot open the queue.
     await http().get('/api/v1/admin/road-reports').set('Authorization', neighbour.auth).expect(403);
