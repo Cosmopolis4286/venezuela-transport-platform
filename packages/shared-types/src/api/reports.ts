@@ -2,6 +2,7 @@ import type { CashTotal } from './cash-sales.js';
 import type { OrganizationType } from './organizations.js';
 import type { ProblemKind, ProblemReportMetrics } from './problem-reports.js';
 import type { Currency } from './network.js';
+import { PAYMENT_METHODS, type PaymentMethod } from './payments.js';
 
 /**
  * Reports (read-only). Dates are Venezuelan calendar days, `YYYY-MM-DD`, both ends included.
@@ -36,17 +37,63 @@ export interface SalesFigures {
   packSeats: number;
 }
 
+/**
+ * How a sale was paid (ADR-194): the payment method of the passenger, `cash` when the driver
+ * collected it on board, `trip_pack` when a pack paid it. Sales before this record have none.
+ */
+export const SALE_METHODS = [...PAYMENT_METHODS, 'cash', 'trip_pack'] as const;
+export type SaleMethod = (typeof SALE_METHODS)[number] | PaymentMethod;
+
+export const SALE_METHOD_LABELS: Record<SaleMethod, string> = {
+  pago_movil: 'Pago móvil',
+  bank_transfer: 'Transferencia',
+  pix: 'PIX',
+  usdt: 'USDT',
+  cash: 'Efectivo a bordo',
+  trip_pack: 'Paquete de viajes',
+};
+
+/** Sales by how they were paid, per fare currency (`method` null: before the method was kept). */
+export interface SalesByMethod {
+  method: SaleMethod | null;
+  currency: Currency;
+  /** Entries (paid bookings minus cancellations). */
+  count: number;
+  gross: string;
+}
+
+/**
+ * The same figures valued in one currency, each sale at the BCV rate of the day it was recorded
+ * (ADR-194, frozen with the sale): dollars at 1, bolívares divided or multiplied by that rate.
+ * `unvalued` counts the entries with no BCV rate on record, left out of both.
+ */
+export interface ReferenceFigures {
+  gross: string;
+  commission: string;
+  earned: string;
+}
+export interface ReferenceTotals {
+  usd: ReferenceFigures;
+  ves: ReferenceFigures;
+  unvalued: number;
+}
+
 export interface SalesReport {
   from: string;
   to: string;
   /** One per currency with sales, USD first. */
   totals: SalesFigures[];
+  /** All currencies valued in dollars and in bolívares at each sale's frozen rate (ADR-194). */
+  reference: ReferenceTotals;
+  byMethod: SalesByMethod[];
   byRoute: (SalesFigures & { route: { id: string; name: string } })[];
   /** Only days with movement, oldest first. */
   byDay: (SalesFigures & { date: string })[];
   /** Passengers who paid the driver in cash (not in the figures above: no fee, not settled). */
   cash: {
     totals: CashTotal[];
+    /** Cash valued in dollars and bolívares at the BCV rate of each sale's day. */
+    reference: { usd: string; ves: string; unvalued: number };
     byRoute: (CashTotal & { route: { id: string; name: string } })[];
   };
 }
@@ -153,6 +200,8 @@ export interface PlatformMetrics {
   from: string;
   to: string;
   sales: SalesFigures[];
+  reference: ReferenceTotals;
+  byMethod: SalesByMethod[];
   /** Sales by Venezuelan day and currency, only days with movement, oldest first (ADR-148). */
   salesByDay: (SalesFigures & { date: string })[];
   /** The operators that sold most, by currency, up to 10 each (ADR-148). */

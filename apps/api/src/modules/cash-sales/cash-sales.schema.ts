@@ -52,6 +52,8 @@ export const cashSales = pgTable(
     tripId: uuid().references(() => trips.id, { onDelete: 'set null' }),
     /** Chosen by the phone (ADR-051): a sale sent twice, e.g. after no signal, is kept once. */
     clientId: uuid(),
+    /** BCV bolívares per dollar the day it was recorded, filled by the database (ADR-194). */
+    vesPerUsd: numeric({ precision: 18, scale: 6 }),
     voidedAt: timestamp({ withTimezone: true }),
     voidReason: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

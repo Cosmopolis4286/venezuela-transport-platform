@@ -19,7 +19,7 @@ import {
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
-import { setOfficialRate } from './support/official-rate.js';
+import { OFFICIAL_RATE, setOfficialRate } from './support/official-rate.js';
 import {
   bookings,
   problemReports,
@@ -281,6 +281,17 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
         expect.objectContaining({ route: { id: route.id, name: 'Valencia – Mérida' }, seats: 2 }),
       ]);
       expect(sales.byDay).toEqual([expect.objectContaining({ date: today, gross })]);
+      // How they were paid, and every currency valued at the rate frozen with each sale
+      // (ADR-194): dollars as they are, bolívares at the BCV's rate of that day.
+      expect(sales.byMethod).toEqual([{ method: 'usdt', currency: 'USD', count: 3, gross }]);
+      expect(sales.reference.unvalued).toBe(0);
+      expect(sales.reference.usd).toEqual({
+        gross,
+        commission: (3 * feePerSeat).toFixed(2),
+        earned: '50.00',
+      });
+      expect(sales.reference.ves.gross).toBe((Number(gross) * Number(OFFICIAL_RATE)).toFixed(2));
+      expect(sales.cash.reference).toEqual({ usd: '0.00', ves: '0.00', unvalued: 0 });
 
       // --- Occupancy: by service date of the departure.
       const occupancy = (

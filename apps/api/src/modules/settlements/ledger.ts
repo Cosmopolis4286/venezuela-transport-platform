@@ -4,6 +4,7 @@ import {
   type IndependentCommission,
   type PaymentCollection,
   type RefundTier,
+  type SaleMethod,
   type SettlementPolicy,
 } from '@vtp/shared-types';
 import { and, count, eq } from 'drizzle-orm';
@@ -154,6 +155,8 @@ export async function recordEarning(
   tx: Transaction,
   bookingId: string,
   collectedBy: PaymentCollection = 'platform',
+  /** How it was paid (ADR-194). */
+  paymentMethod: SaleMethod | null = null,
 ): Promise<void> {
   const [row] = await tx
     .select({
@@ -197,6 +200,7 @@ export async function recordEarning(
       organizationId: row.organizationId,
       bookingId,
       collectedBy,
+      paymentMethod,
       // A route paid to drivers (ADR-030) owes its fares to the trip's driver, when the platform
       // holds the money; when the operator collects, it pays its own drivers.
       payee:
@@ -244,6 +248,9 @@ export async function recordCancellation(
       bookingId,
       kind: 'cancellation',
       collectedBy: earning.collectedBy,
+      // The refund is valued like its sale (ADR-194).
+      paymentMethod: earning.paymentMethod,
+      vesPerUsd: earning.vesPerUsd,
       payee: earning.payee,
       seats: -earning.seats,
       currency: earning.currency,
