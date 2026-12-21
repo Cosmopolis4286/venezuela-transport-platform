@@ -2,6 +2,7 @@ import {
   formatPaymentAmount,
   todayInVenezuela,
   type PlatformMetrics,
+  SALE_METHOD_LABELS,
   MAX_REPORT_DAYS,
 } from '@vtp/shared-types';
 import Link from 'next/link';
@@ -143,6 +144,31 @@ async function Metrics({
               )}
             </div>
           )}
+          {m.sales.length ? (
+            <p className="text-sm text-muted-foreground">
+              Todo junto equivale a vendido {formatPaymentAmount(m.reference.usd.gross, 'USD')} (
+              {formatPaymentAmount(m.reference.ves.gross, 'VES')}) y comisión{' '}
+              {formatPaymentAmount(m.reference.usd.commission, 'USD')} (
+              {formatPaymentAmount(m.reference.ves.commission, 'VES')}), cada venta a la tasa BCV
+              del día en que se registró
+              {m.reference.unvalued
+                ? `; ${m.reference.unvalued} movimientos sin tasa registrada no se incluyen`
+                : ''}
+              .
+            </p>
+          ) : null}
+          {m.byMethod.length ? (
+            <ul className="flex flex-col gap-1 text-sm">
+              {m.byMethod.map((x) => (
+                <li key={`${x.method}-${x.currency}`} className="flex justify-between gap-2">
+                  <span>{x.method ? SALE_METHOD_LABELS[x.method] : 'Sin dato (anteriores)'}</span>
+                  <span className="text-muted-foreground">
+                    {x.count} · {formatPaymentAmount(x.gross, x.currency)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {currency && commissionBars.some((b) => b.value > 0) ? (
             <div className="flex flex-col gap-2">
               <p className="text-sm text-muted-foreground">

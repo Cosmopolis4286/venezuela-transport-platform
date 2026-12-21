@@ -11,6 +11,8 @@ import {
   RELIABILITY_WINDOW_DAYS,
   ROUTE_DEVIATION_METERS,
   ROUTE_DEVIATION_MINUTES,
+  SALE_METHOD_LABELS,
+  type ReferenceTotals,
   type SalesReport,
   MAX_REPORT_DAYS,
   todayInVenezuela,
@@ -207,6 +209,18 @@ async function Reports({
                     />
                   ))}
                 </div>
+                <ReferenceNote reference={sales.reference} />
+                {sales.byMethod.length ? (
+                  <Table
+                    head={['Medio de pago', 'Moneda', 'Operaciones', 'Vendido']}
+                    rows={sales.byMethod.map((m) => [
+                      m.method ? SALE_METHOD_LABELS[m.method] : 'Sin dato (ventas anteriores)',
+                      m.currency,
+                      m.count,
+                      formatPaymentAmount(m.gross, m.currency),
+                    ])}
+                  />
+                ) : null}
                 {salesChart ? (
                   <div className="flex flex-col gap-2">
                     <p className="text-sm text-muted-foreground">
@@ -284,6 +298,15 @@ async function Reports({
                 />
               ))}
             </div>
+            <p className="text-sm text-muted-foreground">
+              En total equivale a {formatPaymentAmount(sales.cash.reference.usd, 'USD')} o{' '}
+              {formatPaymentAmount(sales.cash.reference.ves, 'VES')}, a la tasa BCV del día de cada
+              venta
+              {sales.cash.reference.unvalued
+                ? ` (${sales.cash.reference.unvalued} sin tasa registrada no se incluyen)`
+                : ''}
+              .
+            </p>
             <Table
               head={['Ruta', 'Pasajeros', 'Efectivo']}
               rows={sales.cash.byRoute.map((r) => [
@@ -519,5 +542,22 @@ function ReliabilityLine({ name, reliability }: { name: string; reliability: Rel
         </span>
       )}
     </div>
+  );
+}
+
+/** All currencies in one: dollars and bolívares at each sale's frozen BCV rate (ADR-194). */
+function ReferenceNote({ reference }: { reference: ReferenceTotals }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      Todo junto equivale a vendido {formatPaymentAmount(reference.usd.gross, 'USD')} (
+      {formatPaymentAmount(reference.ves.gross, 'VES')}) y para la empresa{' '}
+      {formatPaymentAmount(reference.usd.earned, 'USD')} (
+      {formatPaymentAmount(reference.ves.earned, 'VES')}), cada venta a la tasa BCV del día en que
+      se registró
+      {reference.unvalued
+        ? `; ${reference.unvalued} movimientos sin tasa registrada no se incluyen`
+        : ''}
+      .
+    </p>
   );
 }

@@ -200,7 +200,7 @@ export class TicketsService {
       .where(and(eq(bookings.id, booking.id), isNull(bookings.cashCollectedAt)))
       .returning({ id: bookings.id });
     if (!claimed) return null;
-    await recordEarning(tx, booking.id, 'operator');
+    await recordEarning(tx, booking.id, 'operator', 'cash');
     await draftFeeInvoice(tx, booking.id);
     return { amount: booking.totalAmount, currency: booking.currency };
   }

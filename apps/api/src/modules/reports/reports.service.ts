@@ -20,6 +20,9 @@ import {
   type RouteComplaints,
   type RouteDeviations,
   ROUTE_DEVIATION_MINUTES,
+  type ReferenceTotals,
+  SALE_METHODS,
+  type SalesByMethod,
   type SalesFigures,
   type SalesReport,
   TRANSPORT_MODE_LABELS,
@@ -120,6 +123,24 @@ const salesColumns = {
   packSeats: sql<number>`coalesce(sum(${settlementEntries.seats}) filter (where ${bookings.tripPackId} is not null or ${taxiRides.tripPackId} is not null), 0)::int`,
 };
 
+/**
+ * Entries valued in one currency at the rate frozen with them (ADR-194): dollars as they are,
+ * bolívares divided by the rate; and the other way round. No rate on record: not valued.
+ */
+const inUsd = (amount: AnyColumn) =>
+  sql`case when ${settlementEntries.currency} = 'USD' then ${amount} when ${settlementEntries.vesPerUsd} > 0 then ${amount} / ${settlementEntries.vesPerUsd} end`;
+const inVes = (amount: AnyColumn) =>
+  sql`case when ${settlementEntries.currency} = 'VES' then ${amount} when ${settlementEntries.vesPerUsd} > 0 then ${amount} * ${settlementEntries.vesPerUsd} end`;
+const referenceColumns = {
+  usdGross: money(sql`sum(${inUsd(settlementEntries.gross)})`),
+  usdCommission: money(sql`sum(${inUsd(settlementEntries.commission)})`),
+  usdEarned: money(sql`sum(${inUsd(settlementEntries.earned)})`),
+  vesGross: money(sql`sum(${inVes(settlementEntries.gross)})`),
+  vesCommission: money(sql`sum(${inVes(settlementEntries.commission)})`),
+  vesEarned: money(sql`sum(${inVes(settlementEntries.earned)})`),
+  unvalued: sql<number>`(count(*) filter (where ${settlementEntries.vesPerUsd} is null))::int`,
+};
+
 const byCurrency = <T extends { currency: Currency }>(rows: T[]): T[] =>
   [...rows].sort((a, b) => CURRENCIES.indexOf(a.currency) - CURRENCIES.indexOf(b.currency));
 
@@ -146,6 +167,54 @@ export class ReportsService {
         reliability: byRoute.get(r.id) ?? NO_HISTORY,
       })),
     };
+  }
+
+  /** The ledger rows of `where` valued in dollars and bolívares (ADR-194). */
+  private async reference(where: SQL | undefined): Promise<ReferenceTotals> {
+    const [row] = await this.database.db
+      .select(referenceColumns)
+      .from(settlementEntries)
+      .where(where);
+    return {
+      usd: { gross: row!.usdGross, commission: row!.usdCommission, earned: row!.usdEarned },
+      ves: { gross: row!.vesGross, commission: row!.vesCommission, earned: row!.vesEarned },
+      unvalued: row!.unvalued,
+    };
+  }
+
+  /** The same rows by how they were paid and by fare currency (ADR-194). */
+  private async byMethod(where: SQL | undefined): Promise<SalesByMethod[]> {
+    const rows = await this.database.db
+      .select({
+        method: settlementEntries.paymentMethod,
+        currency: settlementEntries.currency,
+        count: sql<number>`count(*)::int`,
+        gross: money(sql`sum(${settlementEntries.gross})`),
+      })
+      .from(settlementEntries)
+      .where(where)
+      .groupBy(settlementEntries.paymentMethod, settlementEntries.currency);
+    const order = (m: string | null) => (m === null ? 99 : SALE_METHODS.indexOf(m as never));
+    return rows.sort(
+      (a, b) =>
+        CURRENCIES.indexOf(a.currency) - CURRENCIES.indexOf(b.currency) ||
+        order(a.method) - order(b.method),
+    );
+  }
+
+  /** Cash recorded by drivers valued at each sale's frozen rate (ADR-194). */
+  private async cashReference(where: SQL | undefined) {
+    const usd = sql`case when ${cashSales.currency} = 'USD' then ${cashSales.amount} when ${cashSales.vesPerUsd} > 0 then ${cashSales.amount} / ${cashSales.vesPerUsd} end`;
+    const ves = sql`case when ${cashSales.currency} = 'VES' then ${cashSales.amount} when ${cashSales.vesPerUsd} > 0 then ${cashSales.amount} * ${cashSales.vesPerUsd} end`;
+    const [row] = await this.database.db
+      .select({
+        usd: money(sql`sum(${usd})`),
+        ves: money(sql`sum(${ves})`),
+        unvalued: sql<number>`(count(*) filter (where ${cashSales.vesPerUsd} is null))::int`,
+      })
+      .from(cashSales)
+      .where(where);
+    return row!;
   }
 
   /** Sales of one operator: paid bookings minus cancellations, by currency, route and day. */
@@ -227,7 +296,20 @@ export class ReportsService {
         })),
       ],
       byDay: byDay as SalesReport['byDay'],
-      cash: { totals: cashTotals(cashRows), byRoute: cashRows },
+      reference: await this.reference(where),
+      byMethod: await this.byMethod(where),
+      cash: {
+        totals: cashTotals(cashRows),
+        reference: await this.cashReference(
+          and(
+            eq(cashSales.organizationId, organizationId),
+            gte(cashSales.serviceDate, range.from),
+            lte(cashSales.serviceDate, range.to),
+            isNull(cashSales.voidedAt),
+          ),
+        ),
+        byRoute: cashRows,
+      },
     };
   }
 
@@ -527,6 +609,11 @@ export class ReportsService {
         ),
       )
       .groupBy(settlementEntries.currency);
+    const platformWhere = and(
+      notPassThrough,
+      gte(settlementEntries.createdAt, range.start),
+      lt(settlementEntries.createdAt, range.end),
+    );
     const zone = sql.raw(`'${NETWORK_TIME_ZONE}'`);
     const dayOf = (column: AnyColumn) =>
       sql<string>`to_char(${column} at time zone ${zone}, 'YYYY-MM-DD')`;
@@ -627,6 +714,8 @@ export class ReportsService {
       from: range.from,
       to: range.to,
       sales: byCurrency(sales as SalesFigures[]),
+      reference: await this.reference(platformWhere),
+      byMethod: await this.byMethod(platformWhere),
       salesByDay: salesByDay as PlatformMetrics['salesByDay'],
       salesByOrganization: CURRENCIES.flatMap((currency) =>
         (salesByOrganization as PlatformMetrics['salesByOrganization'])

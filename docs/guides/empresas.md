@@ -242,3 +242,7 @@ Al agregar un horario puedes poner **Sale cuando se llena** con el mínimo de pa
 ## Teléfonos de los conductores
 
 En **Viajes → Teléfonos** (permiso de miembros) ves los teléfonos con los que tu equipo aborda pasajeros. El primer teléfono de cada persona queda aprobado solo. Si abordan desde otro (cambio o préstamo de teléfono), esos abordajes **se aceptan** pero aparecen en **Incidencias** como "Teléfono sin aprobar" hasta que lo apruebes. Si se pierde o roban un teléfono, **revócalo**: los abordajes que lleguen de él no se aceptan y el pasajero puede abordar de nuevo en otro teléfono. Cada persona puede tener hasta 5 teléfonos registrados.
+
+### Totales en una sola moneda y medio de pago
+
+En **Ventas** ves, además de una tarjeta por moneda, una línea con **todo junto** en dólares y en bolívares: cada venta se valora con la tasa BCV del día en que se registró, así que el total no cambia si la tasa se mueve después. También hay una tabla **Medio de pago** (pago móvil, transferencia, PIX, USDT, efectivo a bordo, paquete de viajes). Las ventas anteriores a esta función aparecen como "Sin dato". Si algún movimiento no tenía tasa BCV cargada, no entra en el total y el reporte lo avisa. El CSV incluye las filas por medio de pago y los dos totales.
