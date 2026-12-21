@@ -23,9 +23,9 @@ import {
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
-import { PageHeader } from '@/components/layout/page-header';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { OrgDashboard, dashboardDate } from '@/components/portal/org-dashboard';
+import { OrgHeader, OrgQuickActions, type OrgQuickAction } from '@/components/portal/org-header';
 import { DriverPhotoQueue } from '@/components/portal/driver-photo-queue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -79,26 +79,20 @@ async function Organization({
   const name = organization.tradeName ?? organization.legalName;
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <PageHeader
-          title={runsRoutes(organization.type) ? 'Panel de transporte' : name}
-          subtitle={`${name} · ${dashboardDate()}`}
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={statusVariant(organization.status)}>
-              {ORGANIZATION_STATUS_LABELS[organization.status]}
-            </Badge>
-            {organization.operatedByPlatform ? (
-              <Badge variant="outline">Línea de independientes · operada por VTP</Badge>
-            ) : null}
-          </div>
-        </PageHeader>
-        <p className="text-sm text-muted-foreground">
-          {ORGANIZATION_TYPE_LABELS[organization.type]} · {organization.legalName} · RIF{' '}
-          {organization.rif}
-          {organization.city ? ` · ${organization.city}` : ''} · Tu rol:{' '}
-          {ORGANIZATION_ROLE_LABELS[role]}
-        </p>
+      <div className="flex flex-col gap-3">
+        <OrgHeader
+          title={runsRoutes(organization.type) ? 'Panel de transporte' : 'Organización'}
+          name={name}
+          date={dashboardDate()}
+          statusLabel={ORGANIZATION_STATUS_LABELS[organization.status]}
+          statusTone={statusVariant(organization.status)}
+          operatedByPlatform={organization.operatedByPlatform}
+          typeLabel={ORGANIZATION_TYPE_LABELS[organization.type]}
+          legalName={organization.legalName}
+          rif={organization.rif}
+          city={organization.city ?? null}
+          roleLabel={ORGANIZATION_ROLE_LABELS[role]}
+        />
         {denied ? (
           <p role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-sm">
             Tu rol ({ORGANIZATION_ROLE_LABELS[role]}) no permite abrir esa sección. Pídele al dueño
@@ -221,23 +215,31 @@ async function Organization({
 /** Selfies of the organization's drivers waiting for review (ADR-053). */
 /** The things an operator does every day, one tap away, only those the role may open. */
 function QuickActions({ base, permissions }: { base: string; permissions: readonly string[] }) {
-  const actions = [
-    { permission: 'operations.dispatch', label: 'Despachar viajes', href: `${base}/dispatch` },
-    { permission: 'bookings.view', label: 'Viajes y reservas', href: `${base}/trips` },
-    { permission: 'routes.manage', label: 'Crear ruta', href: `${base}/routes/new` },
-    { permission: 'bookings.view', label: 'Problemas reportados', href: `${base}/problems` },
-    { permission: 'finance.view', label: 'Pagos', href: `${base}/payments` },
-    { permission: 'reports.view', label: 'Reportes', href: `${base}/reports` },
-  ].filter((action) => permissions.includes(action.permission));
-  if (actions.length === 0) return null;
+  const all: (OrgQuickAction & { permission: string })[] = [
+    {
+      permission: 'operations.dispatch',
+      key: 'dispatch',
+      label: 'Despachar viajes',
+      href: `${base}/dispatch`,
+    },
+    {
+      permission: 'bookings.view',
+      key: 'trips',
+      label: 'Viajes y reservas',
+      href: `${base}/trips`,
+    },
+    { permission: 'routes.manage', key: 'routes', label: 'Crear ruta', href: `${base}/routes/new` },
+    {
+      permission: 'bookings.view',
+      key: 'problems',
+      label: 'Problemas reportados',
+      href: `${base}/problems`,
+    },
+    { permission: 'finance.view', key: 'payments', label: 'Pagos', href: `${base}/payments` },
+    { permission: 'reports.view', key: 'reports', label: 'Reportes', href: `${base}/reports` },
+  ];
   return (
-    <nav aria-label="Acciones frecuentes" className="flex flex-wrap gap-2">
-      {actions.map((action, index) => (
-        <Button key={action.href} asChild size="sm" variant={index === 0 ? 'default' : 'outline'}>
-          <Link href={action.href}>{action.label}</Link>
-        </Button>
-      ))}
-    </nav>
+    <OrgQuickActions actions={all.filter((action) => permissions.includes(action.permission))} />
   );
 }
 
