@@ -87,6 +87,10 @@ export const payments = pgTable(
      * earning is the fare; the excess is credited or returned by finance. Null: nothing extra.
      */
     excessAmount: numeric({ precision: 14, scale: 2 }),
+    /** Set when finance sent the excess back to the payer (ADR-191). */
+    excessRefundedAt: timestamp({ withTimezone: true }),
+    excessRefundReference: text(),
+    excessRefundedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     expiresAt: timestamp({ withTimezone: true }),
     confirmedAt: timestamp({ withTimezone: true }),
     /** Part of `amount` that goes back after the passenger cancelled; null: all that arrived. */

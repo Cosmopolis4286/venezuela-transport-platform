@@ -30,7 +30,19 @@ import {
   type DriverEarnings,
   type DriverPayoutAccount,
 } from '@vtp/shared-types';
-import { and, desc, eq, gte, inArray, isNull, lt, or, sql, type AnyColumn } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+  type AnyColumn,
+} from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -830,7 +842,20 @@ export class SettlementsService {
       .leftJoin(organizations, eq(organizations.id, trips.organizationId))
       .leftJoin(tripPacks, eq(tripPacks.id, payments.tripPackId))
       .innerJoin(users, eq(users.id, payments.userId))
-      .where(and(eq(payments.status, 'refund_due'), collectedBy(collector)))
+      .where(
+        and(
+          or(
+            eq(payments.status, 'refund_due'),
+            // A confirmed payment that received more than it asked: send the excess back (ADR-191).
+            and(
+              eq(payments.status, 'confirmed'),
+              isNotNull(payments.excessAmount),
+              isNull(payments.excessRefundedAt),
+            ),
+          ),
+          collectedBy(collector),
+        ),
+      )
       .orderBy(payments.updatedAt);
     return rows.map(({ payment, payer, ...rest }) => ({
       paymentId: payment.id,
@@ -848,8 +873,12 @@ export class SettlementsService {
       currency: payment.currency,
       amount: payment.amount,
       receivedAmount: payment.receivedAmount,
-      refundAmount: payment.refundAmount ?? payment.receivedAmount ?? payment.amount,
-      cancellation: payment.refundAmount !== null,
+      refundAmount:
+        payment.status === 'confirmed'
+          ? payment.excessAmount!
+          : (payment.refundAmount ?? payment.receivedAmount ?? payment.amount),
+      cancellation: payment.status !== 'confirmed' && payment.refundAmount !== null,
+      excess: payment.status === 'confirmed',
       reference: payment.reference,
       providerReference: payment.providerReference,
       createdAt: payment.createdAt.toISOString(),
@@ -863,6 +892,35 @@ export class SettlementsService {
     auth: Authenticated,
     meta: RequestMeta,
   ): Promise<void> {
+    // The excess of a confirmed payment goes back without changing the payment's status.
+    const [excessRow] = await this.database.db
+      .update(payments)
+      .set({
+        excessRefundedAt: new Date(),
+        excessRefundReference: reference.trim(),
+        excessRefundedByUserId: auth.user.id,
+      })
+      .where(
+        and(
+          eq(payments.id, paymentId),
+          eq(payments.status, 'confirmed'),
+          isNotNull(payments.excessAmount),
+          isNull(payments.excessRefundedAt),
+          collectedBy(collector),
+        ),
+      )
+      .returning({ id: payments.id, bookingId: payments.bookingId });
+    if (excessRow) {
+      await this.audit.record({
+        action: 'payment.excess_refunded',
+        actorUserId: auth.user.id,
+        targetType: 'payment',
+        targetId: excessRow.id,
+        ip: meta.ip,
+        metadata: { bookingId: excessRow.bookingId, reference: reference.trim() },
+      });
+      return;
+    }
     const [row] = await this.database.db
       .update(payments)
       .set({
