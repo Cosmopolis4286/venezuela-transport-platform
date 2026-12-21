@@ -353,6 +353,7 @@ const es = {
   },
   results: {
     searching: 'Buscando…',
+    delayedBy: (minutes: number) => `Sale con ${minutes} min de retraso`,
     noService: (reason: string) => `Sin servicio por ahora: ${reason}. No se puede reservar.`,
     choose: 'Elige el origen, el destino y la fecha.',
     heading: 'Resultados',
@@ -1090,6 +1091,7 @@ const en: Messages = {
   },
   results: {
     searching: 'Searching…',
+    delayedBy: (minutes) => `Leaves ${minutes} min late`,
     noService: (reason) => `No service for now: ${reason}. It cannot be booked.`,
     choose: 'Choose the origin, the destination and the date.',
     heading: 'Results',
@@ -1822,6 +1824,7 @@ const ptBR: Messages = {
   },
   results: {
     searching: 'Buscando…',
+    delayedBy: (minutes) => `Sai com ${minutes} min de atraso`,
     noService: (reason) => `Sem serviço por enquanto: ${reason}. Não é possível reservar.`,
     choose: 'Escolha a origem, o destino e a data.',
     heading: 'Resultados',
