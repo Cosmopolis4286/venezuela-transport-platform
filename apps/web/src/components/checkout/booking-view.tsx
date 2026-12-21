@@ -38,6 +38,7 @@ import {
   loadPaymentOptions,
   secondsUntil,
 } from '@/lib/server/checkout';
+import { SaveOffline } from '@/components/checkout/save-offline';
 import { ShareTickets } from '@/components/checkout/share-tickets';
 import {
   cancelBooking,
@@ -156,6 +157,7 @@ export async function BookingView({
       {booking.status === 'confirmed' ? (
         <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
       ) : null}
+      {booking.status === 'confirmed' && !departed ? <SaveOffline segment={lang} /> : null}
       {booking.status === 'confirmed' ? (
         <ShareTickets
           segment={lang}

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sin conexión</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      main {
+        max-width: 28rem;
+        padding: 2rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 0 0 0.75rem;
+      }
+      p {
+        color: #475569;
+        line-height: 1.5;
+      }
+      button {
+        margin-top: 1rem;
+        padding: 0.6rem 1.1rem;
+        border-radius: 0.5rem;
+        border: 0;
+        background: #0f172a;
+        color: #fff;
+        font-size: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="t">Sin conexión</h1>
+      <p id="b">
+        No hay señal y esta página no estaba guardada. Si ya guardaste tu boleto, ábrelo desde el
+        enlace de tu reserva. Cuando vuelva la señal, inténtalo de nuevo.
+      </p>
+      <button id="r" type="button">Intentar de nuevo</button>
+    </main>
+    <script>
+      var l = (navigator.language || 'es').toLowerCase();
+      var T = {
+        en: [
+          'You are offline',
+          'There is no signal and this page was not saved. If you saved your ticket, open it from your booking link. Try again when the signal is back.',
+          'Try again',
+        ],
+        pt: [
+          'Sem conexão',
+          'Não há sinal e esta página não estava salva. Se você salvou seu bilhete, abra-o pelo link da reserva. Tente de novo quando o sinal voltar.',
+          'Tentar de novo',
+        ],
+      }[l.slice(0, 2)];
+      if (T) {
+        document.documentElement.lang = l.slice(0, 2);
+        document.title = T[0];
+        document.getElementById('t').textContent = T[0];
+        document.getElementById('b').textContent = T[1];
+        document.getElementById('r').textContent = T[2];
+      }
+      document.getElementById('r').onclick = function () {
+        location.reload();
+      };
+    </script>
+  </body>
+</html>
