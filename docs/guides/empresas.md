@@ -206,6 +206,14 @@ conserva su comisión. Si ya cobraste y luego hay una cancelación, el saldo pue
 se descuenta del próximo pago. Para negociar otra comisión u otros tramos de reembolso, habla con
 la administración de VTP.
 
+## Cierres de caja
+
+En el menú **Viajes → Cierres de caja** (permiso de reportes) ves, por viaje, cuántos pasajeros
+abordaron, el efectivo que el sistema esperaba y el que declaró el conductor. Las diferencias
+(falta o sobra efectivo, reservas de pago a bordo que nunca abordaron) quedan **Por revisar**:
+quien tiene permiso de finanzas escribe una nota y las marca como revisadas. El cierre no mueve
+dinero; solo deja constancia.
+
 ## Vincular tu línea con un terminal
 
 Para que un terminal pueda leer los QR de tu personal y tus vehículos, tu línea debe estar vinculada a él: el dueño

@@ -155,6 +155,14 @@ cuando vuelve la señal (en el inicio ves cuántos esperan). Si algo no se pudo 
 te dice qué y por qué; avísale a tu despachador. Si cierras sesión, lo guardado se borra; lo que
 falta enviar se envía cuando vuelvas a entrar con tu cuenta.
 
+### Cerrar el viaje (cierre de caja)
+
+Cuando el viaje ya salió, en su pantalla aparece **Cierre de caja**. Escribe cuánto efectivo tienes
+de ese viaje, en dólares y en bolívares (deja en blanco la moneda que no cobraste), y toca
+**Cerrar viaje**. La app te dice si cuadra con lo que el sistema conoce (reservas de pago a bordo
+que cobraste y ventas en efectivo que registraste). Si hay diferencias, la línea las revisa. Un
+viaje se cierra una sola vez.
+
 ## 4. Validar boletos (inspectores y conductores)
 
 En rutas urbanas y suburbanas el **conductor** también valida: el pasajero muestra su **boleto
