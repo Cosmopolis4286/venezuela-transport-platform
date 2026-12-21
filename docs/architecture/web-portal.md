@@ -115,5 +115,6 @@ reserva que la persona **guardó a propósito** (`SaveOffline`, caché `vtp-save
 tarda más de 6 s. Las copias caducan a los 30 días (se purgan al activar el worker). No se guarda
 nada más. `ConnectionBanner` avisa cuando el navegador reporta que no hay red y `app/[lang]/error.tsx`
 es la pantalla de error de las páginas públicas. Los textos de estas piezas están en
-`src/i18n/connection.ts` porque se muestran desde componentes de cliente. Limitación: no hay cola de
-formularios; una acción enviada sin red falla y hay que repetirla.
+`src/i18n/connection.ts` porque se muestran desde componentes de cliente. `ActionForm` no envía sin red y, si el envío falla (`guardAction`), muestra un aviso junto al
+formulario conservando lo escrito. Limitación: no hay cola de formularios; una acción enviada sin red
+se debe repetir a mano.

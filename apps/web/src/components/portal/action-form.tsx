@@ -7,13 +7,19 @@ import {
   useContext,
   useEffect,
   useRef,
+  useState,
 } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
+import { connectionText } from '@/i18n/connection';
+import { guardAction } from '@/lib/guard-action';
 import { initialFormState, type FormState } from '@/lib/form-state';
 import { cn } from '@/lib/utils';
+
+/** The connection texts in the language of the page (the portal is Spanish). */
+const text = () => connectionText(document.documentElement.lang.slice(0, 5));
 
 /**
  * A form bound to a Server Action that shows its success or error message. Hidden inputs carry
@@ -39,7 +45,11 @@ export function ActionForm({
   /** Clear the fields after a successful submit (forms that add something new). */
   resetOnSuccess?: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(action, initialFormState);
+  const [state, formAction, pending] = useActionState(
+    guardAction(action, () => text().formFailed),
+    initialFormState,
+  );
+  const [offline, setOffline] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (resetOnSuccess && state.success) formRef.current?.reset();
@@ -52,6 +62,12 @@ export function ActionForm({
       action={formAction}
       onSubmit={(event) => {
         event.preventDefault();
+        // No network: don't even try, and keep what was typed.
+        if (!navigator.onLine) {
+          setOffline(true);
+          return;
+        }
+        setOffline(false);
         // Keep the clicked button's name/value (e.g. decision=approve).
         const submitter = (event.nativeEvent as SubmitEvent).submitter;
         const data = new FormData(event.currentTarget, submitter);
@@ -63,7 +79,12 @@ export function ActionForm({
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <PendingContext value={pending}>{children}</PendingContext>
-      {state.error ? (
+      {offline ? (
+        <Alert variant="destructive" role="alert">
+          {text().formOffline}
+        </Alert>
+      ) : null}
+      {state.error && !offline ? (
         <Alert variant="destructive" className="whitespace-pre-line">
           {state.error}
         </Alert>
