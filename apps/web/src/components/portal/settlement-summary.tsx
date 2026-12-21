@@ -5,6 +5,7 @@ import {
   type DriverBalance,
   type OrganizationSettlement,
   type Payout,
+  SALE_METHOD_LABELS,
   type SettlementEntry,
 } from '@vtp/shared-types';
 import { DataTable } from '@/components/ui/data-table';
@@ -245,12 +246,27 @@ export function SettlementEntries({ entries }: { entries: SettlementEntry[] }) {
           hideBelow: 'sm',
           cell: (e) => `${e.route.name} · ${formatDate(`${e.serviceDate}T12:00:00-04:00`)}`,
         },
+        {
+          key: 'method',
+          header: 'Medio de pago',
+          hideBelow: 'lg',
+          cell: (e) => (e.paymentMethod ? SALE_METHOD_LABELS[e.paymentMethod] : '—'),
+        },
         { key: 'seats', header: 'Puestos', align: 'right', hideBelow: 'md', cell: (e) => e.seats },
         {
           key: 'gross',
           header: 'Pagado',
           align: 'right',
-          cell: (e) => formatPaymentAmount(e.gross, e.currency),
+          cell: (e) => (
+            <>
+              {formatPaymentAmount(e.gross, e.currency)}
+              {e.vesPerUsd ? (
+                <span className="block text-xs text-muted-foreground">
+                  tasa BCV {Number(e.vesPerUsd).toFixed(2)}
+                </span>
+              ) : null}
+            </>
+          ),
         },
         {
           key: 'commission',
