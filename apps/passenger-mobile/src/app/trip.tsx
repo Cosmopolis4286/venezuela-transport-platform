@@ -216,6 +216,9 @@ export default function TripScreen() {
         <Body muted>
           {data.from.name} → {data.to.name}
         </Body>
+        {data.delayMinutes ? (
+          <Banner tone="warning">{t.trip.delayedBy(data.delayMinutes)}</Banner>
+        ) : null}
         {data.serviceNotice ? (
           <Banner tone="warning">{t.trip.noService(data.serviceNotice.reason)}</Banner>
         ) : !data.bookable ? (

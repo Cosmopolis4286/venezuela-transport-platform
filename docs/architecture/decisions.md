@@ -2969,6 +2969,12 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** Tabla `trip_closures`, una fila por viaje (`trip_id` único: reintentar un cierre no lo duplica). `POST /organizations/:id/trips/:tripId/close` (permiso `trips.drive`; solo el conductor asignado, o cualquiera si el viaje no tiene conductor) recibe el efectivo declarado por moneda y exige que el viaje haya salido (`TRIP_NOT_DEPARTED`; ya cerrado: `TRIP_ALREADY_CLOSED`). En una transacción con el viaje bloqueado calcula el manifiesto (pasajeros activos de reservas confirmadas, abordados y sin abordar), el efectivo esperado (reservas de pago a bordo cobradas más las ventas en efectivo no anuladas de ese conductor, ruta y día) y las discrepancias: `cash_short`, `cash_over` (por moneda) y `unboarded_cash_bookings`. Sin discrepancias el cierre queda `balanced`; con ellas, `review`. `GET /organizations/:id/trip-closures?date=` (permiso `reports.view`) las lista y `POST …/trip-closures/:id/review` (permiso `finance.manage`) las marca `reviewed` con una nota; el primer resultado es definitivo. Auditoría `trip.closed` y `trip.closure_reviewed`.
 **Consecuencias.** Migración 0119. El cierre no mueve dinero ni cambia el libro de liquidación: solo deja constancia y señala qué revisar. Las ventas en efectivo no se atan a un viaje (solo a ruta, día y conductor), así que dos viajes de la misma ruta el mismo día por un conductor deben cerrarse sumando; queda por hacer la pantalla del conductor para declarar el efectivo y la del portal para revisar (hoy se usan por la API). Pruebas: `trip-closures.spec.ts` y el cierre completo en `cash-reservations.e2e-spec.ts`.
 
+## ADR-188 — Pantallas del cierre de caja
+
+**Contexto.** El cierre de caja por viaje (ADR-186) solo existía en la API.
+**Decisión.** En la app de transporte, el viaje del conductor muestra la tarjeta «Cierre de caja» cuando ya salió: dos campos (dólares y bolívares), `parseCash`/`declaredCash` validan lo escrito (coma o punto, hasta 2 decimales) y el resultado muestra si cuadra y sus diferencias. En el portal web, la página `/portal/organizations/:id/closures` («Viajes → Cierres de caja», permiso `reports.view`) lista los cierres por revisar y los anteriores, y quien tiene `finance.manage` los marca revisados con una nota. Sin cambios de API ni de base de datos.
+**Consecuencias.** El cierre no funciona sin señal (a diferencia de las ventas en efectivo, ADR-051): el conductor lo hace con conexión, al terminar. Las pantallas están solo en español, como el resto de la app de transporte y del portal.
+
 ## ADR-187 — Reportar el estado de las vías: solo sobre la ruta del viaje, y hasta 48 horas después
 
 **Contexto.** Los pasajeros podían reportar con cualquier reserva confirmada de los últimos 30 días y sin relación con la ruta del reporte ([ADR-128](#)): era fácil enviar reportes sin haber viajado por ahí, y quien revisa pierde tiempo.
@@ -2977,7 +2983,13 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Menos reportes sin fundamento, con la ruta siempre presente (también mejora el aviso a quienes viajan en ella al verificarse). Un pasajero que vio un problema fuera de ese plazo, o sin haber comprado en la plataforma, ya no puede reportarlo; sigue pudiendo confirmar los de otros. **Confirmar** («sigue así» / «ya pasó») no se restringió: cualquier cuenta puede hacerlo, y tres «ya pasó» marcan un reporte como probablemente terminado, así que queda como posible abuso a vigilar.
 
-## ADR-188 — Confirmar un reporte de vía sigue la misma regla que reportar
+## ADR-189 — El retraso se ve en los resultados y en el viaje
+
+**Contexto.** La búsqueda y la disponibilidad ya conservan una salida retrasada y exponen `delayMinutes` (ADR-184), pero ninguna pantalla lo mostraba antes de reservar.
+**Decisión.** Los resultados de la web (`/buscar`) y de la app de pasajeros (resultados y pantalla del viaje) muestran «Sale con N min de retraso» (es, en, pt-BR) cuando `delayMinutes` viene informado. La hora que se muestra y se guarda en la reserva sigue siendo la programada.
+**Consecuencias.** Sin cambios de API ni de base de datos.
+
+## ADR-190 — Confirmar un reporte de vía sigue la misma regla que reportar
 
 **Contexto.** [ADR-187](#) limitó quién reporta, pero «Sigue así» / «Ya pasó» seguía abierto a cualquier cuenta; con tres «Ya pasó» un reporte se marca como probablemente terminado, así que era la vía más fácil de abusar.
 

@@ -180,6 +180,7 @@ const es = {
   trip: {
     departed: 'Esta salida ya partió.',
     counterOnly: 'Este tramo se vende solo en la taquilla.',
+    delayedBy: (minutes: number) => `Sale con ${minutes} min de retraso`,
     noService: (reason: string) => `Sin servicio por ahora: ${reason}. No se puede reservar.`,
     notifyMe: 'Avísame cuando vuelva',
     notifyDone: 'Listo, te avisamos cuando vuelva el servicio.',
@@ -912,6 +913,7 @@ const en: Messages = {
   trip: {
     departed: 'This departure has already left.',
     counterOnly: 'This segment is only sold at the ticket office.',
+    delayedBy: (minutes) => `Leaves ${minutes} min late`,
     noService: (reason) => `No service for now: ${reason}. It cannot be booked.`,
     notifyMe: 'Tell me when it is back',
     notifyDone: 'Done, we will tell you when the service is back.',
@@ -1625,6 +1627,7 @@ const ptBR: Messages = {
   trip: {
     departed: 'Esta partida já saiu.',
     counterOnly: 'Este trecho só é vendido no guichê.',
+    delayedBy: (minutes) => `Sai com ${minutes} min de atraso`,
     noService: (reason) => `Sem serviço por enquanto: ${reason}. Não é possível reservar.`,
     notifyMe: 'Avise-me quando voltar',
     notifyDone: 'Pronto, avisaremos quando o serviço voltar.',

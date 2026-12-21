@@ -95,7 +95,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
       .send({ category: 'ufo', place })
       .expect(400);
 
-    // A passenger without a recent confirmed booking can neither report nor confirm (ADR-188).
+    // A passenger without a recent confirmed booking can neither report nor confirm (ADR-190).
     const passenger = await person();
     const ineligible = await http()
       .post('/api/v1/me/road-reports')

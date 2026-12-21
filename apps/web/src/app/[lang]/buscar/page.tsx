@@ -452,6 +452,11 @@ async function DepartureCard({ departure }: { departure: Departure }) {
             </Link>
           ) : null}
         </div>
+        {departure.delayMinutes ? (
+          <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-400">
+            {t.results.delayedBy(departure.delayMinutes)}
+          </p>
+        ) : null}
         {departure.serviceNotice ? (
           <p role="status" className="text-sm font-medium text-destructive">
             {t.results.noService(departure.serviceNotice.reason)}

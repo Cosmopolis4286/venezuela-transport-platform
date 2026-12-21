@@ -30,6 +30,7 @@ import { tripWithPending } from '@/lib/outbox';
 import { enqueue, useOutbox } from '@/lib/outbox-store';
 import { pickupList, waitLeft } from '@/lib/pickup';
 import { PickupStopCard, PinCheck } from '@/lib/trip-cards';
+import { TripClosingCard } from '@/lib/trip-closing-card';
 import { useTripPosition } from '@/lib/use-trip-position';
 import { SavedAt } from '@/lib/saved-at';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -217,6 +218,10 @@ export default function TripScreen() {
                 onPress={() => void setSharing(!sharing)}
               />
             </Card>
+          ) : null}
+
+          {trip.departedAt ? (
+            <TripClosingCard organizationId={trip.organization.id} tripId={trip.id} />
           ) : null}
 
           <PinCheck

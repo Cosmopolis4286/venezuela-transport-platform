@@ -330,6 +330,10 @@ En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **En
 
 No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado, las reservas que esperan pago, y contadores (próximos, por pagar, hechos y lista de espera), tus otras reservas y viajes recientes, y accesos a **Buscar viajes**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal. Con la sesión iniciada, el botón de arriba de la web muestra **tu nombre** y te lleva a tu panel. Al tocar **Ver boletos**, **Pagar** o **Cancelar** en **Mis viajes**, la reserva se abre **dentro del panel**, sin salir de él.
 
+### Reservar en la web con tu cuenta
+
+Si iniciaste sesión, el **Pasajero 1** ya viene con tu nombre y apellido (casilla **Yo soy el pasajero**) y el teléfono de contacto con el de tu cuenta: solo escribes tu documento, y lo recordamos para la próxima si dejas marcada la casilla de recordar. Para reservar a otra persona, desmarca **Yo soy el pasajero**. En pantallas grandes el resumen con el total (también en bolívares) te acompaña a la derecha mientras llenas los datos.
+
 ### Mi cuenta (web)
 
 En **Mi cuenta** hay cuatro secciones:

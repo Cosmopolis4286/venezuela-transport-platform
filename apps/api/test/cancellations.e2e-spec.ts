@@ -284,7 +284,7 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
         'ROAD_REPORT_ROUTE_NOT_TRAVELLED',
       );
       const reported = (await reportOn(scheduled.id).expect(201)).body as { id: string };
-      // Confirming follows the same rule (ADR-188): a stranger with no trip cannot, the traveller can.
+      // Confirming follows the same rule (ADR-190): a stranger with no trip cannot, the traveller can.
       const confirmAs = (auth: string) =>
         http()
           .post(`/api/v1/me/road-reports/${reported.id}/confirm`)
