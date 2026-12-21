@@ -45,3 +45,20 @@ test('pages send the security headers', async ({ page }) => {
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['x-powered-by']).toBeUndefined();
 });
+
+test('a banner says so when the device loses its network', async ({ page, context }) => {
+  await page.goto('/es');
+  await expect(page.getByRole('status').filter({ hasText: 'Sin conexión' })).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(page.getByRole('status').filter({ hasText: 'Sin conexión' })).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByRole('status').filter({ hasText: 'Sin conexión' })).toHaveCount(0);
+});
+
+test('the service worker file and the offline page are served', async ({ request }) => {
+  const worker = await request.get('/sw.js');
+  expect(worker.ok()).toBe(true);
+  expect(worker.headers()['cache-control']).toContain('no-cache');
+  expect((await request.get('/offline.html')).ok()).toBe(true);
+  expect((await request.get('/manifest.webmanifest')).ok()).toBe(true);
+});

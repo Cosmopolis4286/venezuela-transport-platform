@@ -1,73 +1,81 @@
 import {
   modesFor,
   TRANSPORT_MODE_LABELS,
-  VEHICLE_AVAILABILITIES,
-  VEHICLE_AVAILABILITY_LABELS,
-  VEHICLE_DOCUMENT_KINDS,
-  VEHICLE_DOCUMENT_LABELS,
+  VEHICLE_FILTER_LABELS,
+  VEHICLE_FILTERS,
+  type FleetSummary,
   type FleetVehicle,
   type OrganizationMembershipSummary,
   type RiverTransportSettings,
   type SeatLayout,
-  type VehicleDocumentStatus,
+  type VehicleFilter,
 } from '@vtp/shared-types';
+import { Bus, CircleAlert, CircleCheck, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { RowTile } from '@/components/portal/list-bits';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardTitle, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
-import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
-import {
-  createVehicle,
-  removeVehicleDocument,
-  saveVehicleDocument,
-  setVehicleAvailability,
-  updateVehicle,
-  uploadVehicleDocumentFile,
-} from './actions';
+import { createVehicle } from './actions';
+import { AvailabilityChip, DocumentChips } from './vehicle-bits';
 
 export default function VehiclesPage({
   params,
+  searchParams,
 }: PageProps<'/portal/organizations/[organizationId]/vehicles'>) {
   return (
     <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
-      <Vehicles params={params} />
+      <Vehicles params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Vehicles({ params }: { params: Promise<{ organizationId: string }> }) {
+async function Vehicles({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ organizationId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { organizationId } = await params;
+  const raw = await searchParams;
+  const q = (typeof raw.q === 'string' ? raw.q : '').trim().slice(0, 60);
+  const filter = VEHICLE_FILTERS.find((value) => value === raw.filter);
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
-  const [{ organization, permissions }, vehicles, layouts, river] = await Promise.all([
+  const query = new URLSearchParams();
+  if (q) query.set('q', q);
+  if (filter) query.set('filter', filter);
+  const [{ organization, permissions }, vehicles, summary, layouts, river] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
-    apiFetch<FleetVehicle[]>(`${base}/vehicles`),
+    apiFetch<FleetVehicle[]>(`${base}/vehicles${query.size ? `?${query}` : ''}`),
+    apiFetch<FleetSummary>(`${base}/vehicles/summary`),
     apiFetch<SeatLayout[]>(`${base}/seat-layouts`),
     apiFetch<RiverTransportSettings>('/river-transport'),
   ]);
   // Boats are offered only while an administrator has river transport on (ADR-179).
   const modes = modesFor(organization.type).filter((mode) => mode !== 'boat' || river.enabled);
   const canManage = permissions.includes('fleet.manage');
-  const canDispatch = permissions.includes('operations.dispatch');
   // A motorcycle carries one passenger and has no seat map.
   const motorcycles = organization.type === 'moto_line';
-  const hidden = { organizationId: organization.id };
+  const needsPolicy = organization.type === 'taxi_line' || motorcycles;
+  const root = `/portal/organizations/${organization.id}/vehicles`;
+  const filtered = Boolean(q || filter);
+  const attention = summary.documentsExpired + summary.documentsExpiring;
 
-  const layoutSelect = (id: string, value: string | null) => (
-    <Select id={id} name="seatLayoutId" defaultValue={value ?? ''}>
-      <option value="">Sin mapa (cualquier salida)</option>
-      {layouts.map((layout) => (
-        <option key={layout.id} value={layout.id}>
-          {layout.name} ({layout.capacity} puestos)
-        </option>
-      ))}
-    </Select>
-  );
+  const filterHref = (value: VehicleFilter | null) => {
+    const next = new URLSearchParams();
+    if (q) next.set('q', q);
+    if (value) next.set('filter', value);
+    return next.size ? `${root}?${next}` : root;
+  };
+  // Filters shown as chips; "no_policy" only where the policy decides whether a car takes rides.
+  const chips = VEHICLE_FILTERS.filter((value) => value !== 'no_policy' || needsPolicy);
 
   return (
     <>
@@ -86,21 +94,90 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
         </p>
       </div>
 
+      <PortalStats>
+        <Link href={filterHref(null)} className="rounded-xl focus-visible:ring-2">
+          <PortalStat label="En la flota" value={summary.total} icon={Bus} />
+        </Link>
+        <Link href={filterHref('available')} className="rounded-xl focus-visible:ring-2">
+          <PortalStat
+            label="Disponibles"
+            value={summary.available}
+            icon={CircleCheck}
+            tint="green"
+          />
+        </Link>
+        <Link href={filterHref('unavailable')} className="rounded-xl focus-visible:ring-2">
+          <PortalStat
+            label="Averiados o en taller"
+            value={summary.breakdown + summary.maintenance}
+            icon={Wrench}
+            tint="amber"
+            tone={summary.breakdown + summary.maintenance > 0 ? 'warning' : 'default'}
+          />
+        </Link>
+        <Link href={filterHref('documents')} className="rounded-xl focus-visible:ring-2">
+          <PortalStat
+            label="Documentos por atender"
+            value={attention}
+            icon={CircleAlert}
+            tint="amber"
+            tone={attention > 0 ? 'warning' : 'default'}
+            note={
+              attention > 0
+                ? `${summary.documentsExpired} vencidos · ${summary.documentsExpiring} por vencer`
+                : 'Todo al día'
+            }
+          />
+        </Link>
+      </PortalStats>
+      {needsPolicy && summary.withoutPolicy > 0 ? (
+        <p className="rounded-md border border-warning/50 px-3 py-2 text-sm">
+          {summary.withoutPolicy === 1
+            ? '1 vehículo no tiene póliza RCV vigente: no toma viajes hasta que la registres. '
+            : `${summary.withoutPolicy} vehículos no tienen póliza RCV vigente: no toman viajes hasta que la registres. `}
+          <Link href={filterHref('no_policy')} className="text-primary hover:underline">
+            Ver cuáles
+          </Link>
+        </p>
+      ) : null}
+
       {canManage ? (
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
-            <CardTitle>Agregar vehículo</CardTitle>
-            <ActionForm action={createVehicle} hidden={hidden} resetOnSuccess>
+        <details className="rounded-xl border bg-card" open={summary.total === 0 && !filtered}>
+          <summary className="cursor-pointer px-6 py-4 text-sm font-semibold">
+            Agregar vehículo
+          </summary>
+          <div className="flex flex-col gap-4 px-6 pb-6">
+            <ActionForm
+              action={createVehicle}
+              hidden={{ organizationId: organization.id }}
+              resetOnSuccess
+            >
               <div className="grid gap-3 sm:grid-cols-3">
-                <Field label="Placa" htmlFor="plate">
-                  <Input id="plate" name="plate" required maxLength={20} placeholder="AB123CD" />
+                <Field label="Placa" htmlFor="plate" hint="De 5 a 8 letras o cifras, ej. AB123CD">
+                  <Input
+                    id="plate"
+                    name="plate"
+                    required
+                    maxLength={20}
+                    minLength={5}
+                    placeholder="AB123CD"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                  />
                 </Field>
                 <Field label="Nombre interno (opcional)" htmlFor="label">
                   <Input id="label" name="label" maxLength={80} placeholder="Unidad 12" />
                 </Field>
                 {motorcycles ? null : (
                   <Field label="Mapa de puestos" htmlFor="seatLayoutId">
-                    {layoutSelect('seatLayoutId', null)}
+                    <Select id="seatLayoutId" name="seatLayoutId" defaultValue="">
+                      <option value="">Sin mapa (cualquier salida)</option>
+                      {layouts.map((layout) => (
+                        <option key={layout.id} value={layout.id}>
+                          {layout.name} ({layout.capacity} puestos)
+                        </option>
+                      ))}
+                    </Select>
                   </Field>
                 )}
                 {modes.length > 1 ? (
@@ -119,134 +196,101 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
                 <SubmitButton>Agregar</SubmitButton>
               </div>
             </ActionForm>
-          </CardContent>
-        </Card>
+          </div>
+        </details>
       ) : null}
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
-          <CardTitle>Flota ({vehicles.length})</CardTitle>
+          <CardTitle>
+            Flota ({vehicles.length}
+            {filtered ? ` de ${summary.total}` : ''})
+          </CardTitle>
+          {summary.total > 0 ? (
+            <>
+              <form method="get" action={root} className="flex flex-wrap items-end gap-2">
+                {filter ? <input type="hidden" name="filter" value={filter} /> : null}
+                <div className="min-w-48 flex-1">
+                  <Input
+                    name="q"
+                    defaultValue={q}
+                    maxLength={60}
+                    placeholder="Buscar por placa, nombre o dueño"
+                    aria-label="Buscar vehículo"
+                    type="search"
+                  />
+                </div>
+                <Button type="submit" variant="outline" size="sm">
+                  Buscar
+                </Button>
+                {filtered ? (
+                  <Link href={root} className="text-sm text-primary hover:underline">
+                    Quitar filtros
+                  </Link>
+                ) : null}
+              </form>
+              <div className="flex flex-wrap gap-2 text-sm">
+                {chips.map((value) => (
+                  <Link
+                    key={value}
+                    href={filter === value ? filterHref(null) : filterHref(value)}
+                    aria-current={filter === value ? 'true' : undefined}
+                    className={
+                      filter === value
+                        ? 'rounded-full border border-primary bg-primary px-3 py-1 text-primary-foreground'
+                        : 'rounded-full border px-3 py-1 hover:bg-muted'
+                    }
+                  >
+                    {VEHICLE_FILTER_LABELS[value]}
+                  </Link>
+                ))}
+              </div>
+            </>
+          ) : null}
+
           {vehicles.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aún no hay vehículos.</p>
+            filtered ? (
+              <p className="text-sm text-muted-foreground">
+                Ningún vehículo coincide.{' '}
+                <Link href={root} className="text-primary hover:underline">
+                  Ver toda la flota
+                </Link>
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">Aún no hay vehículos.</p>
+                <ol className="ml-5 list-decimal">
+                  <li>Agrega la placa de cada unidad{canManage ? ' (arriba)' : ''}.</li>
+                  <li>Registra su certificado, seguro y permiso con la fecha de vencimiento.</li>
+                  <li>Asígnala a las salidas desde Despacho.</li>
+                </ol>
+              </div>
+            )
           ) : (
             <ul className="flex flex-col divide-y">
               {vehicles.map((vehicle) => (
-                <li key={vehicle.id} className="flex flex-col gap-3 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <RowTile className="h-9 text-sm">{vehicle.plate}</RowTile>
-                    <Badge variant="outline">{TRANSPORT_MODE_LABELS[vehicle.mode]}</Badge>
-                    {vehicle.owner ? (
-                      <span className="text-sm text-muted-foreground">
-                        De{' '}
-                        {[vehicle.owner.firstName, vehicle.owner.lastName]
-                          .filter(Boolean)
-                          .join(' ')}{' '}
-                        (independiente: solo lo usa su dueño)
-                      </span>
-                    ) : null}
-                    {vehicle.label ? (
-                      <span className="text-sm text-muted-foreground">{vehicle.label}</span>
-                    ) : null}
-                    {vehicle.active ? null : <Badge variant="secondary">Inactivo</Badge>}
-                    {vehicle.availability === 'available' ? null : (
-                      <Badge variant="destructive">
-                        {VEHICLE_AVAILABILITY_LABELS[vehicle.availability]}
-                        {vehicle.availabilitySince
-                          ? ` desde el ${formatDate(vehicle.availabilitySince.slice(0, 10))}`
-                          : ''}
-                      </Badge>
-                    )}
-                    {canManage ? (
-                      <Link
-                        href={`/portal/organizations/${organization.id}/vehicles/${vehicle.id}/sticker`}
-                        className="text-sm text-primary hover:underline"
-                      >
-                        Pegatina QR
-                      </Link>
-                    ) : null}
-                    {canManage || motorcycles ? null : (
-                      <span className="text-sm text-muted-foreground">
-                        · {vehicle.seatLayout?.name ?? 'Sin mapa de puestos'}
-                      </span>
-                    )}
+                <li key={vehicle.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                  <RowTile className="h-10 text-sm">{vehicle.plate}</RowTile>
+                  <div className="flex min-w-40 flex-1 flex-col gap-0.5 text-sm">
+                    <span className="font-medium">
+                      {vehicle.label ?? TRANSPORT_MODE_LABELS[vehicle.mode]}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {TRANSPORT_MODE_LABELS[vehicle.mode]}
+                      {motorcycles ? '' : ` · ${vehicle.seatLayout?.name ?? 'Sin mapa de puestos'}`}
+                      {vehicle.owner
+                        ? ` · de ${[vehicle.owner.firstName, vehicle.owner.lastName].filter(Boolean).join(' ')} (independiente)`
+                        : ''}
+                    </span>
                   </div>
-                  {canManage ? (
-                    <ActionForm
-                      action={updateVehicle}
-                      hidden={{ ...hidden, vehicleId: vehicle.id }}
-                    >
-                      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
-                        <Field label="Nombre interno" htmlFor={`label-${vehicle.id}`}>
-                          <Input
-                            id={`label-${vehicle.id}`}
-                            name="label"
-                            maxLength={80}
-                            defaultValue={vehicle.label ?? ''}
-                          />
-                        </Field>
-                        {motorcycles ? (
-                          <span />
-                        ) : (
-                          <Field label="Mapa de puestos" htmlFor={`layout-${vehicle.id}`}>
-                            {layoutSelect(`layout-${vehicle.id}`, vehicle.seatLayout?.id ?? null)}
-                          </Field>
-                        )}
-                        <label className="flex h-9 items-center gap-2 text-sm">
-                          <input type="checkbox" name="active" defaultChecked={vehicle.active} />
-                          Activo
-                        </label>
-                        <SubmitButton size="sm" variant="outline">
-                          Guardar
-                        </SubmitButton>
-                      </div>
-                    </ActionForm>
-                  ) : null}
-                  {vehicle.availabilityNote ? (
-                    <p className="text-sm text-muted-foreground">{vehicle.availabilityNote}</p>
-                  ) : null}
-                  {canDispatch && vehicle.active ? (
-                    <ActionForm
-                      action={setVehicleAvailability}
-                      hidden={{ ...hidden, vehicleId: vehicle.id }}
-                    >
-                      <div className="grid items-end gap-3 sm:grid-cols-[12rem_1fr_auto]">
-                        <Field label="Estado" htmlFor={`availability-${vehicle.id}`}>
-                          <Select
-                            id={`availability-${vehicle.id}`}
-                            name="availability"
-                            defaultValue={vehicle.availability}
-                          >
-                            {VEHICLE_AVAILABILITIES.map((value) => (
-                              <option key={value} value={value}>
-                                {VEHICLE_AVAILABILITY_LABELS[value]}
-                              </option>
-                            ))}
-                          </Select>
-                        </Field>
-                        <Field
-                          label="Qué le pasó (obligatorio si no está disponible)"
-                          htmlFor={`availability-note-${vehicle.id}`}
-                        >
-                          <Input
-                            id={`availability-note-${vehicle.id}`}
-                            name="note"
-                            maxLength={300}
-                            defaultValue={vehicle.availabilityNote ?? ''}
-                            placeholder="Se partió la correa; el mecánico llega mañana"
-                          />
-                        </Field>
-                        <SubmitButton size="sm" variant="outline">
-                          Cambiar estado
-                        </SubmitButton>
-                      </div>
-                    </ActionForm>
-                  ) : null}
-                  <VehicleDocuments
-                    vehicle={vehicle}
-                    canManage={canManage}
-                    hidden={hidden}
-                    needsPolicy={organization.type === 'taxi_line' || motorcycles}
-                  />
+                  <AvailabilityChip vehicle={vehicle} />
+                  <DocumentChips vehicle={vehicle} />
+                  <Link
+                    href={`${root}/${vehicle.id}`}
+                    className="text-sm font-medium text-primary hover:underline"
+                  >
+                    {canManage ? 'Gestionar' : 'Ver'}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -254,137 +298,5 @@ async function Vehicles({ params }: { params: Promise<{ organizationId: string }
         </CardContent>
       </Card>
     </>
-  );
-}
-
-const DOCUMENT_BADGE: Record<
-  VehicleDocumentStatus,
-  { text: string; variant: 'success' | 'warning' | 'destructive' }
-> = {
-  valid: { text: 'Vigente', variant: 'success' },
-  expiring: { text: 'Por vencer', variant: 'warning' },
-  expired: { text: 'Vencido', variant: 'destructive' },
-};
-
-/** Registration, insurance and transport permit of a vehicle, with their last valid day. */
-function VehicleDocuments({
-  vehicle,
-  canManage,
-  hidden,
-  needsPolicy,
-}: {
-  vehicle: FleetVehicle;
-  canManage: boolean;
-  hidden: Record<string, string>;
-  /** Taxi and moto lines: a vehicle without a valid RCV policy takes no rides (ADR-072). */
-  needsPolicy: boolean;
-}) {
-  const policy = vehicle.documents.find((d) => d.kind === 'insurance');
-  const noPolicy = needsPolicy && vehicle.active && (!policy || policy.status === 'expired');
-  return (
-    <details
-      className="rounded-md border px-3 py-2 text-sm"
-      open={vehicle.documentAlert !== null || noPolicy}
-    >
-      <summary className="cursor-pointer">
-        Documentos{' '}
-        {noPolicy ? <Badge variant="destructive">Sin póliza RCV: no toma viajes</Badge> : null}{' '}
-        {vehicle.documentAlert ? (
-          <Badge variant={DOCUMENT_BADGE[vehicle.documentAlert].variant}>
-            {vehicle.documentAlert === 'expired'
-              ? 'Hay documentos vencidos'
-              : 'Hay documentos por vencer'}
-          </Badge>
-        ) : null}
-      </summary>
-      <ul className="mt-2 flex flex-col gap-3">
-        {VEHICLE_DOCUMENT_KINDS.map((kind) => {
-          const doc = vehicle.documents.find((d) => d.kind === kind);
-          const ids = { ...hidden, vehicleId: vehicle.id, kind };
-          return (
-            <li key={kind} className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{VEHICLE_DOCUMENT_LABELS[kind]}</span>
-                {doc ? (
-                  <>
-                    <span className="text-muted-foreground">
-                      N.º {doc.number} · vence {formatDate(`${doc.expiresOn}T12:00:00-04:00`)}
-                    </span>
-                    <Badge variant={DOCUMENT_BADGE[doc.status].variant}>
-                      {DOCUMENT_BADGE[doc.status].text}
-                    </Badge>
-                    {doc.hasFile ? (
-                      <a
-                        href={`/portal/organizations/${hidden.organizationId}/vehicles/${vehicle.id}/documents/${kind}/file`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="underline"
-                      >
-                        Ver archivo
-                      </a>
-                    ) : null}
-                  </>
-                ) : (
-                  <span className="text-muted-foreground">Sin registrar</span>
-                )}
-              </div>
-              {canManage ? (
-                <div className="flex flex-wrap items-end gap-2">
-                  <ActionForm action={saveVehicleDocument} hidden={ids}>
-                    <div className="flex flex-wrap items-end gap-2">
-                      <Input
-                        name="number"
-                        minLength={1}
-                        required
-                        maxLength={60}
-                        className="w-40"
-                        placeholder="Número"
-                        aria-label={`Número de ${VEHICLE_DOCUMENT_LABELS[kind]}`}
-                        defaultValue={doc?.number ?? ''}
-                      />
-                      <Input
-                        type="date"
-                        name="expiresOn"
-                        required
-                        className="w-40"
-                        aria-label={`Vencimiento de ${VEHICLE_DOCUMENT_LABELS[kind]}`}
-                        defaultValue={doc?.expiresOn ?? ''}
-                      />
-                      <SubmitButton size="sm" variant="outline">
-                        Guardar
-                      </SubmitButton>
-                    </div>
-                  </ActionForm>
-                  {doc ? (
-                    <ActionForm action={uploadVehicleDocumentFile} hidden={ids} resetOnSuccess>
-                      <div className="flex flex-wrap items-end gap-2">
-                        <Input
-                          type="file"
-                          name="file"
-                          accept="image/jpeg,image/png,application/pdf"
-                          required
-                          className="w-56"
-                          aria-label={`Archivo de ${VEHICLE_DOCUMENT_LABELS[kind]}`}
-                        />
-                        <SubmitButton size="sm" variant="outline">
-                          {doc.hasFile ? 'Cambiar archivo' : 'Subir archivo'}
-                        </SubmitButton>
-                      </div>
-                    </ActionForm>
-                  ) : null}
-                  {doc ? (
-                    <ActionForm action={removeVehicleDocument} hidden={ids}>
-                      <SubmitButton size="sm" variant="ghost">
-                        Quitar
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : null}
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-    </details>
   );
 }

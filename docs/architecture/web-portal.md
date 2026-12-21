@@ -105,3 +105,15 @@ contra una compilación de producción, igual que el flujo de la red (catálogo 
 (saldo, pagos registrados y anulados, cola de reembolsos, política general y por empresa) y la
 cancelación de viajes pagados. Una batería automatizada de pruebas en el navegador dentro de la
 CI queda pendiente.
+
+## Sin señal
+
+El sitio registra `public/sw.js` (solo en producción). Guarda `/_next/static` y `/icon.svg` (cache
+primero), sirve `/offline.html` si una página no carga por falta de red, y, para las páginas de
+reserva que la persona **guardó a propósito** (`SaveOffline`, caché `vtp-saved-tickets-v1`, rutas
+`/<lang>/reserva/<id>` y `/portal/bookings/<id>`), usa la red primero y cae a la copia si falla o
+tarda más de 6 s. Las copias caducan a los 30 días (se purgan al activar el worker). No se guarda
+nada más. `ConnectionBanner` avisa cuando el navegador reporta que no hay red y `app/[lang]/error.tsx`
+es la pantalla de error de las páginas públicas. Los textos de estas piezas están en
+`src/i18n/connection.ts` porque se muestran desde componentes de cliente. Limitación: no hay cola de
+formularios; una acción enviada sin red falla y hay que repetirla.
