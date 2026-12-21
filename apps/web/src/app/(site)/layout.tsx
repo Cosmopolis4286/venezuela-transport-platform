@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { ConnectionBanner } from '@/components/site/connection-banner';
 import { ServiceWorker } from '@/components/site/service-worker';
 import { Toaster } from '@/components/ui/toaster';
@@ -20,7 +21,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="es-VE" className="h-full">
       <body className="flex min-h-full flex-col font-sans">
-        <ConnectionBanner />
+        <Suspense fallback={null}>
+          <ConnectionBanner />
+        </Suspense>
         <ServiceWorker />
         <div className="flex flex-1 flex-col">{children}</div>
         <Toaster />

@@ -35,7 +35,9 @@ export default async function PublicLayout({ children }: LayoutProps<'/[lang]'>)
   return (
     <html lang={locale} className="h-full">
       <body className="flex min-h-full flex-col font-sans">
-        <ConnectionBanner />
+        <Suspense fallback={null}>
+          <ConnectionBanner />
+        </Suspense>
         <ServiceWorker />
         <Suspense fallback={<div className="h-16 border-b" />}>
           <SiteHeader />
