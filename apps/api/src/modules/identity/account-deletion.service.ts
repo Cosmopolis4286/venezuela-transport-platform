@@ -12,7 +12,11 @@ import { AuditService } from '../audit/audit.service.js';
 import { bookingPassengers, bookings, problemReports } from '../bookings/bookings.schema.js';
 import { driverLevelChanges, driverLevelStatus } from '../driver-levels/driver-levels.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
-import { notificationMutes, pushDevices } from '../notifications/notifications.schema.js';
+import {
+  inboxNotices,
+  notificationMutes,
+  pushDevices,
+} from '../notifications/notifications.schema.js';
 import { staffCredentials } from '../credentials/credentials.schema.js';
 import { telegramChats, telegramLinkCodes } from '../telegram/telegram.schema.js';
 import { driverPhotos } from '../onboarding/onboarding.schema.js';
@@ -168,6 +172,7 @@ export class AccountDeletionService {
         .where(eq(sessions.userId, userId));
       await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
       await tx.delete(notificationMutes).where(eq(notificationMutes.userId, userId));
+      await tx.delete(inboxNotices).where(eq(inboxNotices.userId, userId));
       // Connected Telegram chats and their pending connect codes (ADR-086).
       // The invitation code and the unused fee waivers go; who invited whom is only user ids.
       await tx.delete(searchAlerts).where(eq(searchAlerts.userId, userId));

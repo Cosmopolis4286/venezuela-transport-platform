@@ -1,5 +1,5 @@
 import { userHasPermission, type PlatformPermission, type UserProfile } from '@vtp/shared-types';
-import { Bell, Search } from 'lucide-react';
+import { ClipboardList, Search } from 'lucide-react';
 import Link from 'next/link';
 import { TopMenu } from '@/components/layout/top-menu';
 import { apiFetch } from '@/lib/server/api';
@@ -69,7 +69,7 @@ export async function AdminAlerts({ user }: { user: Staff }) {
       label={total ? `Pendientes: ${total}` : 'Pendientes'}
       trigger={
         <span className="relative flex h-8 w-8 items-center justify-center">
-          <Bell className="h-5 w-5" />
+          <ClipboardList className="h-5 w-5" />
           {total ? (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange px-1 text-[10px] font-bold text-white">
               {total > 99 ? '99+' : total}

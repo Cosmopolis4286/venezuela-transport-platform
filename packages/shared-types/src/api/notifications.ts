@@ -196,3 +196,72 @@ export interface TelegramLink {
   url: string;
   expiresAt: string;
 }
+
+// --- In-app inbox (the bell in the web panels) -----------------------------------------------------
+
+/** What a notice is about, so the screen can open it. */
+export interface NoticeReference {
+  key: string;
+  id: string;
+}
+
+/** One notice of `GET /api/v1/me/notices`. */
+export interface InboxNotice {
+  id: string;
+  kind: NotificationKind;
+  reference: NoticeReference | null;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface InboxResponse {
+  /** Unread notices in total (the list below holds the latest ones). */
+  unread: number;
+  items: InboxNotice[];
+}
+
+/** The headline of each kind of notice, in Spanish (the web panels are Spanish; no personal data). */
+export const NOTICE_TITLES: Record<NotificationKind, string> = {
+  payment_confirmed: 'Pago confirmado: tu reserva está lista',
+  booking_cancelled: 'Tu reserva fue cancelada',
+  refund_sent: 'Te enviamos un reembolso',
+  payment_rejected: 'No pudimos verificar tu pago',
+  departure_cancelled: 'La empresa canceló tu salida',
+  booking_moved: 'Cambiaron tu reserva a otra salida',
+  trip_delayed: 'Tu viaje saldrá con retraso',
+  trip_departed: 'Tu viaje salió',
+  departure_available: 'Hay lugar en una salida que esperabas',
+  trip_reminder: 'Recordatorio: tu viaje es pronto',
+  trip_pack_expiring: 'Tu paquete de viajes está por vencer',
+  taxi_accepted: 'Aceptaron tu taxi',
+  taxi_driver_released: 'El conductor soltó tu carrera: buscamos otro',
+  taxi_no_show: 'Tu carrera se marcó como ausente',
+  taxi_expired: 'Nadie aceptó tu taxi a tiempo',
+  taxi_picked_up: 'Ya vas en el taxi',
+  taxi_cancelled: 'Cancelaron una carrera',
+  taxi_completed: 'Terminó tu carrera',
+  driver_at_stop: 'Tu carro llegó a la parada',
+  trip_pack_activated: 'Activamos tu paquete de viajes',
+  referral_reward: 'Ganaste un premio por invitar',
+  road_report_verified: 'Verificaron tu reporte de la vía',
+  trip_assigned: 'Te asignaron un viaje',
+  taxi_requested: 'Hay una carrera nueva para ti',
+  trip_filled: 'Se llenó una de tus salidas',
+  terminal_link_changed: 'Cambió tu vínculo con un terminal',
+  vehicle_unavailable: 'Un vehículo quedó no disponible',
+  maintenance_due: 'Toca un mantenimiento del vehículo',
+  payout_sent: 'Te enviamos un pago',
+  debt_payment: 'Novedad en tus pagos o deudas',
+  document_expiring: 'Un documento está por vencer',
+  document_renewal_reviewed: 'Revisaron la renovación de tu documento',
+  driver_quality: 'Novedad en tu calificación y nivel',
+  organization_reviewed: 'Revisaron tu organización',
+  application_reviewed: 'Revisaron tu solicitud',
+  application_decided: 'Decidieron tu solicitud',
+  invitation_received: 'Recibiste una invitación',
+  safety_alert: 'Aviso de seguridad',
+  commission_changed: 'Cambió la comisión de tu organización',
+  setting_scheduled: 'Programaron un cambio en la plataforma',
+  service_suspended: 'Suspendieron un servicio',
+  service_resumed: 'Se reanudó un servicio',
+};
