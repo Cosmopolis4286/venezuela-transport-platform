@@ -4,6 +4,10 @@
  */
 export const SIGNED_IN_ROUTES: readonly string[] = [
   'DELETE /me/search-alerts/:id signed-in',
+  'DELETE /me/sessions/:id signed-in',
+  'GET /me/sessions signed-in',
+  'POST /me/sessions/close-others signed-in',
+  'PUT /me/password signed-in',
   'GET /me/search-alerts/ signed-in',
   'POST /me/search-alerts/ signed-in',
   'DELETE /me/waitlist/:routeId signed-in',
@@ -41,6 +45,7 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'GET /me/referrals/ signed-in',
   'DELETE /me/road-reports/:reportId/evidence signed-in',
   'GET /me/road-reports signed-in',
+  'GET /me/road-reports/routes signed-in',
   'GET /me/road-reports/:reportId/evidence signed-in',
   'POST /me/referrals/apply signed-in',
   'POST /me/road-reports signed-in',

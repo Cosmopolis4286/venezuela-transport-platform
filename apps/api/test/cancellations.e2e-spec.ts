@@ -11,6 +11,7 @@ import {
   type OtpChallengeResponse,
   type Payment,
   type RefundDuePayment,
+  type RoadReportRoutes,
   type Route,
   type Stop,
 } from '@vtp/shared-types';
@@ -252,6 +253,45 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
       ]);
       await quote(early).expect(409); // held: no refund quote, it is simply cancelled
       const earlyPayment = await payWith(early, 'pago_movil');
+
+      // --- Road reports (ADR-187): a passenger reports only on a route they are travelling or
+      // travelled in the last 48 hours, so a trip three days ahead does not qualify yet.
+      const reportable = async () =>
+        (
+          await http()
+            .get('/api/v1/me/road-reports/routes')
+            .set('Authorization', passenger.auth)
+            .expect(200)
+        ).body as RoadReportRoutes;
+      const reportOn = (routeId?: string) =>
+        http()
+          .post('/api/v1/me/road-reports')
+          .set('Authorization', passenger.auth)
+          .send({ category: 'bad_road', place: `Tramo de prueba ${run}`, routeId });
+      const reasonOf = (res: request.Response) =>
+        (res.body as { error: { reason?: string } }).error.reason;
+      const [original] = await db
+        .select({ departsAt: bookings.departsAt })
+        .from(bookings)
+        .where(eq(bookings.id, early.id));
+      expect(await reportable()).toEqual({ anyRoute: false, routes: [] });
+      expect(reasonOf(await reportOn(scheduled.id).expect(409))).toBe('ROAD_REPORT_NOT_ELIGIBLE');
+      await departsIn(early, '-1 hour');
+      expect((await reportable()).routes).toEqual([{ id: scheduled.id, name: scheduled.name }]);
+      // Only the routes of those trips: none, or another one, is refused.
+      expect(reasonOf(await reportOn().expect(409))).toBe('ROAD_REPORT_ROUTE_NOT_TRAVELLED');
+      expect(reasonOf(await reportOn(randomUUID()).expect(409))).toBe(
+        'ROAD_REPORT_ROUTE_NOT_TRAVELLED',
+      );
+      await reportOn(scheduled.id).expect(201);
+      // Three days after leaving it is too late.
+      await departsIn(early, '-3 days');
+      expect(await reportable()).toEqual({ anyRoute: false, routes: [] });
+      expect(reasonOf(await reportOn(scheduled.id).expect(409))).toBe('ROAD_REPORT_NOT_ELIGIBLE');
+      await db
+        .update(bookings)
+        .set({ departsAt: original!.departsAt })
+        .where(eq(bookings.id, early.id));
       expect((await quote(early).expect(200)).body).toMatchObject({
         cancellable: true,
         refundPercent: 100,

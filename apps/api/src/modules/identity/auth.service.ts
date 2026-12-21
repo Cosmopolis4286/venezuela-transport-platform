@@ -196,6 +196,49 @@ export class AuthService {
     return this.signIn(user, input.client, meta);
   }
 
+  /**
+   * Changes the password of the signed-in account and signs out its other sessions. An account
+   * that already has a password must give the current one; one that signed in with codes only
+   * may set its first.
+   */
+  async changePassword(
+    auth: Authenticated,
+    input: { currentPassword?: string; newPassword: string },
+    meta: RequestMeta,
+  ): Promise<{ closedSessions: number }> {
+    const user = auth.user;
+    if (user.passwordHash) {
+      const valid =
+        !!input.currentPassword && (await verifyPassword(input.currentPassword, user.passwordHash));
+      if (!valid) {
+        await this.audit.record({
+          action: 'auth.password_change.failed',
+          actorUserId: user.id,
+          ip: meta.ip,
+        });
+        throw new ApiException(
+          'CONFLICT',
+          'The current password is not correct',
+          HttpStatus.CONFLICT,
+          'WRONG_PASSWORD',
+        );
+      }
+    }
+    await this.users.setPassword(user.id, await hashPassword(input.newPassword));
+    const closedSessions = await this.sessions.revokeOthers(
+      user.id,
+      auth.session.id,
+      'password_changed',
+    );
+    await this.audit.record({
+      action: 'auth.password_changed',
+      actorUserId: user.id,
+      ip: meta.ip,
+      metadata: { closedSessions },
+    });
+    return { closedSessions };
+  }
+
   async refresh(refreshToken: string, meta: RequestMeta): Promise<AuthResponse> {
     const { user, tokens } = await this.sessions.refresh(refreshToken, meta);
     return { user: this.users.toProfile(user), tokens };

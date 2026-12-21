@@ -3,6 +3,7 @@ import {
   AUTH_CLIENTS,
   OTP_CHANNELS,
   type AcceptTermsRequest,
+  type ChangePasswordRequest,
   type AuthClient,
   type ContactVerificationConfirmRequest,
   type OtpChannel,
@@ -140,6 +141,19 @@ export class UpdateProfileDto implements UpdateProfileRequest {
   @IsString()
   @Length(1, 80)
   lastName?: string;
+}
+
+export class ChangePasswordDto implements ChangePasswordRequest {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(PASSWORD_MAX)
+  currentPassword?: string;
+
+  @ApiProperty({ minLength: PASSWORD_MIN, maxLength: PASSWORD_MAX })
+  @IsString()
+  @Length(PASSWORD_MIN, PASSWORD_MAX)
+  newPassword!: string;
 }
 
 export class PasswordForgotDto implements PasswordForgotRequest {

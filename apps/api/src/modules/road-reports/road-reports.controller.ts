@@ -17,7 +17,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
-import type { AdminRoadReport, RoadReport } from '@vtp/shared-types';
+import type { AdminRoadReport, RoadReport, RoadReportRoutes } from '@vtp/shared-types';
 import type { Response } from 'express';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -62,6 +62,13 @@ export class RoadReportsController {
   @Get('me/road-reports')
   mine(@CurrentAuth() auth: Authenticated, @Query('routeId') routeId?: string) {
     return this.reports.listActive(auth.user.id, routeId || undefined);
+  }
+
+  /** Where the signed-in person may report: any route (staff) or only the ones they travelled. */
+  @ApiBearerAuth()
+  @Get('me/road-reports/routes')
+  reportableRoutes(@CurrentAuth() auth: Authenticated): Promise<RoadReportRoutes> {
+    return this.reports.reportableRoutes(auth);
   }
 
   @ApiBearerAuth()
