@@ -17,6 +17,8 @@ export interface ConnectionText {
   errorOffline: string;
   retry: string;
   home: string;
+  formOffline: string;
+  formFailed: string;
 }
 
 const TEXTS: Record<'es' | 'en' | 'pt-br', ConnectionText> = {
@@ -37,6 +39,10 @@ const TEXTS: Record<'es' | 'en' | 'pt-br', ConnectionText> = {
     errorOffline: 'Parece que no tienes conexión. Cuando vuelva la señal, inténtalo de nuevo.',
     retry: 'Intentar de nuevo',
     home: 'Ir al inicio',
+    formOffline:
+      'No hay conexión. No enviamos nada y tus datos siguen aquí: inténtalo cuando vuelva la señal.',
+    formFailed:
+      'No pudimos completar el envío (señal débil o caída). Tus datos siguen aquí. Antes de repetirlo, revisa si la acción ya se hizo para no duplicarla.',
   },
   en: {
     offline: 'You are offline. You will see what was already saved; the rest waits for the signal.',
@@ -54,6 +60,10 @@ const TEXTS: Record<'es' | 'en' | 'pt-br', ConnectionText> = {
     errorOffline: 'You seem to be offline. Try again when the signal is back.',
     retry: 'Try again',
     home: 'Go to the home page',
+    formOffline:
+      'You are offline. Nothing was sent and your data is still here: try again when the signal is back.',
+    formFailed:
+      'We could not complete the request (weak signal or outage). Your data is still here. Before repeating it, check whether it already went through so it is not duplicated.',
   },
   'pt-br': {
     offline: 'Sem conexão. Você verá o que já estava salvo; o resto espera o sinal voltar.',
@@ -70,6 +80,10 @@ const TEXTS: Record<'es' | 'en' | 'pt-br', ConnectionText> = {
     errorOffline: 'Você parece estar sem conexão. Tente de novo quando o sinal voltar.',
     retry: 'Tentar de novo',
     home: 'Ir para o início',
+    formOffline:
+      'Sem conexão. Nada foi enviado e seus dados continuam aqui: tente quando o sinal voltar.',
+    formFailed:
+      'Não foi possível concluir o envio (sinal fraco ou queda). Seus dados continuam aqui. Antes de repetir, confira se a ação já foi feita para não duplicá-la.',
   },
 };
 
