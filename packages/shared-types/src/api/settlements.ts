@@ -1,6 +1,7 @@
 import type { Currency } from './network.js';
 import type { OrganizationType } from './organizations.js';
 import type { PaymentAccount, PaymentCurrency, PaymentMethod } from './payments.js';
+import type { SaleMethod } from './reports.js';
 
 /**
  * Settlements (ADR-018, step 4). Every paid booking earns its operator the fare minus the
@@ -428,6 +429,9 @@ export interface SettlementEntry {
   commissionRate: string;
   commission: string;
   earned: string;
+  /** How it was paid, and the BCV bolívares per dollar frozen with it (ADR-194); null: unknown. */
+  paymentMethod: SaleMethod | null;
+  vesPerUsd: string | null;
   createdAt: string;
 }
 

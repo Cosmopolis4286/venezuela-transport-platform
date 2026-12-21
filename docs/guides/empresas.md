@@ -246,3 +246,5 @@ En **Viajes → Teléfonos** (permiso de miembros) ves los teléfonos con los qu
 ### Totales en una sola moneda y medio de pago
 
 En **Ventas** ves, además de una tarjeta por moneda, una línea con **todo junto** en dólares y en bolívares: cada venta se valora con la tasa BCV del día en que se registró, así que el total no cambia si la tasa se mueve después. También hay una tabla **Medio de pago** (pago móvil, transferencia, PIX, USDT, efectivo a bordo, paquete de viajes). Las ventas anteriores a esta función aparecen como "Sin dato". Si algún movimiento no tenía tasa BCV cargada, no entra en el total y el reporte lo avisa. El CSV incluye las filas por medio de pago y los dos totales.
+
+En **Liquidación → Reservas pagadas del mes** cada movimiento muestra ahora el **medio de pago** y, debajo del monto, la **tasa BCV** con la que se valoró. Las cifras fiscales (libro de ventas) siguen usando la tasa BCV del día de emisión de cada factura, que puede ser distinta a la del día de la venta.

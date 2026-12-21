@@ -184,6 +184,8 @@ export class SettlementsService {
         commissionRate: entry.commissionRate,
         commission: entry.commission,
         earned: entry.earned,
+        paymentMethod: entry.paymentMethod,
+        vesPerUsd: entry.vesPerUsd,
         createdAt: entry.createdAt.toISOString(),
       };
     });
