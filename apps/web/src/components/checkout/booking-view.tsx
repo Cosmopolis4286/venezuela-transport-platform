@@ -94,6 +94,10 @@ export async function BookingView({
     held && (!waiting || change) && payment?.status !== 'reported'
       ? await loadPaymentOptions(booking.id)
       : [];
+  // A trip that already left (or whose passenger boarded) cannot be cancelled: no option at all.
+  const departed =
+    secondsUntil(booking.trip.departsAt) <= 0 ||
+    booking.passengers.some((person) => Boolean(person.ticket?.boardedAt));
   const secondsLeft = booking.expiresAt ? secondsUntil(booking.expiresAt) : 0;
 
   return (
@@ -153,24 +157,25 @@ export async function BookingView({
         <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
       ) : null}
       {booking.status === 'confirmed' ? (
-        <div className="flex flex-col gap-6 border-t pt-6">
-          <ShareTickets
-            segment={lang}
-            code={booking.code}
-            route={`${booking.from.name} → ${booking.to.name}`}
-            when={`${longDate(booking.trip.departsAt, locale)}, ${localTime(booking.trip.departsAt)}`}
-            label={c.shareWhatsapp}
-            message={c.shareMessage}
-            title={c.shareTitle}
-            hint={c.shareHint}
-          />
-          <div className="flex flex-col gap-2 print:hidden">
-            <h3 className="font-medium">{c.emailTitle}</h3>
-            <ActionForm
-              action={emailTickets}
-              hidden={returnTo(lang, booking.id, base)}
-              className="flex flex-wrap items-end gap-3"
-            >
+        <ShareTickets
+          segment={lang}
+          code={booking.code}
+          route={`${booking.from.name} → ${booking.to.name}`}
+          when={`${longDate(booking.trip.departsAt, locale)}, ${localTime(booking.trip.departsAt)}`}
+          label={c.shareWhatsapp}
+          message={c.shareMessage}
+          title={c.shareTitle}
+          hint={c.shareHint}
+          copyLabel={c.shareCopyLink}
+          copiedLabel={c.shareLinkCopied}
+          emailHeading={c.shareEmailOr}
+        >
+          <ActionForm
+            action={emailTickets}
+            hidden={returnTo(lang, booking.id, base)}
+            className="flex flex-col gap-2 sm:flex-row sm:items-end"
+          >
+            <div className="flex-1">
               <Field label={c.emailLabel} htmlFor="ticketEmail">
                 <Input
                   id="ticketEmail"
@@ -181,10 +186,10 @@ export async function BookingView({
                   maxLength={254}
                 />
               </Field>
-              <SubmitButton variant="outline">{c.emailSend}</SubmitButton>
-            </ActionForm>
-          </div>
-        </div>
+            </div>
+            <SubmitButton variant="outline">{c.emailSend}</SubmitButton>
+          </ActionForm>
+        </ShareTickets>
       ) : null}
 
       {held ? (
@@ -245,7 +250,7 @@ export async function BookingView({
       {booking.status === 'cancelled' && booking.payment?.confirmedAt ? (
         <Alert>{c.cancelledPaid}</Alert>
       ) : null}
-      {(held || booking.status === 'confirmed') && !booking.trip.cancellation ? (
+      {(held || booking.status === 'confirmed') && !booking.trip.cancellation && !departed ? (
         <CancelArea
           booking={booking}
           open={cancelling}
