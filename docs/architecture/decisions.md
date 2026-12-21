@@ -2988,3 +2988,9 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Contexto.** Las ventas en efectivo (ADR-033) solo conocían ruta, día y conductor; el cierre de caja (ADR-186) las sumaba por esos tres datos, así que dos viajes de la misma ruta el mismo día se mezclaban en el primer cierre.
 **Decisión.** `cash_sales.trip_id` (nullable): al registrar la venta se busca el viaje de esa ruta asignado al conductor que ya salió y todavía no llegó (el más reciente); si hay uno, la venta queda atada a él. El cierre de un viaje espera las ventas atadas a él y, solo para las que no se pudieron atar (`trip_id` nulo, por ejemplo las anotadas sin señal fuera del viaje), las del mismo conductor, ruta y día. Las ventas sin viaje no se pierden ni se cuentan dos veces.
 **Consecuencias.** Migración 0120. Las ventas ya registradas quedan sin viaje y siguen sumándose por ruta, día y conductor. Una venta anotada sin señal se ata al viaje que estaba en curso cuando llega al servidor, no necesariamente cuando se vendió. Prueba en `cash-reservations.e2e-spec.ts`.
+
+## ADR-189 — El retraso se ve en los resultados y en el viaje
+
+**Contexto.** La búsqueda y la disponibilidad ya conservan una salida retrasada y exponen `delayMinutes` (ADR-184), pero ninguna pantalla lo mostraba antes de reservar.
+**Decisión.** Los resultados de la web (`/buscar`) y de la app de pasajeros (resultados y pantalla del viaje) muestran «Sale con N min de retraso» (es, en, pt-BR) cuando `delayMinutes` viene informado. La hora que se muestra y se guarda en la reserva sigue siendo la programada.
+**Consecuencias.** Sin cambios de API ni de base de datos.

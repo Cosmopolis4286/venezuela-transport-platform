@@ -322,6 +322,9 @@ function DepartureCard({ departure }: { departure: Departure }) {
           />
         </Row>
       ) : null}
+      {departure.delayMinutes ? (
+        <Banner tone="warning">{t.trip.delayedBy(departure.delayMinutes)}</Banner>
+      ) : null}
       {departure.serviceNotice ? (
         <>
           <Banner tone="warning">{t.trip.noService(departure.serviceNotice.reason)}</Banner>
