@@ -4,6 +4,7 @@ import {
   ROAD_REPORT_NOTE_MAX,
   ROAD_REPORT_PLACE_MAX,
   type RoadReport,
+  type RoadReportRoutes,
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -26,8 +27,9 @@ export default function RoadReportsPage() {
         <p className="text-sm text-muted-foreground">
           Avisa de una carretera mala, un puente cerrado, falta de combustible o salidas
           suspendidas. El equipo de la plataforma lo verifica; mientras tanto se ve como «sin
-          verificar» y no cambia ninguna ruta. Puedes enviar hasta 5 reportes al día (los pasajeros,
-          3).
+          verificar» y no cambia ninguna ruta. Los pasajeros solo pueden reportar sobre una ruta en
+          la que están viajando o viajaron en las últimas 48 horas (hasta 3 reportes al día); el
+          personal de las empresas puede enviar hasta 5.
         </p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
@@ -41,7 +43,24 @@ export default function RoadReportsPage() {
 }
 
 async function NewReport() {
-  const routes = await getCatalogRoutes();
+  const { anyRoute, routes: travelled } =
+    await apiFetch<RoadReportRoutes>('/me/road-reports/routes');
+  // A passenger with no recent trip cannot report: say why instead of showing a form that fails.
+  if (!anyRoute && travelled.length === 0) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col gap-2 p-6">
+          <CardTitle>Nuevo reporte</CardTitle>
+          <CardDescription>
+            Puedes reportar mientras viajas o hasta 48 horas después de tu viaje, con una reserva
+            confirmada. Todavía no tienes un viaje así. Sí puedes responder «Sigue así» o «Ya pasó»
+            en los reportes de abajo.
+          </CardDescription>
+        </CardContent>
+      </Card>
+    );
+  }
+  const routes = anyRoute ? await getCatalogRoutes() : travelled;
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 p-6">
@@ -70,9 +89,15 @@ async function NewReport() {
             </label>
           </div>
           <label className="flex flex-col gap-1 text-sm">
-            Ruta afectada (opcional: avisa a quienes viajan en ella cuando se verifique)
-            <Select name="routeId" defaultValue="">
-              <option value="">Ninguna en particular</option>
+            {anyRoute
+              ? 'Ruta afectada (opcional: avisa a quienes viajan en ella cuando se verifique)'
+              : 'Ruta en la que viajas o viajaste (últimas 48 horas)'}
+            <Select
+              name="routeId"
+              defaultValue={anyRoute ? '' : routes[0]?.id}
+              required={!anyRoute}
+            >
+              {anyRoute ? <option value="">Ninguna en particular</option> : null}
               {routes.map((route) => (
                 <option key={route.id} value={route.id}>
                   {route.name}

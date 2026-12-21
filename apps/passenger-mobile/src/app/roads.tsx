@@ -20,6 +20,7 @@ import {
   ROAD_REPORT_NOTE_MAX,
   ROAD_REPORT_PLACE_MAX,
   type CatalogRoute,
+  type RoadReportRoutes,
   type RoadReport,
   type RoadReportCategory,
   type RoadReportConfirmationKind,
@@ -136,8 +137,14 @@ function ReportForm({ onSent }: { onSent: () => void }) {
   const { api } = useAuth();
   const toast = useToast();
   const [category, setCategory] = useState<RoadReportCategory>('bad_road');
-  const routes = useApi<CatalogRoute[]>('/catalog/routes', { auth: false });
-  const [routeId, setRouteId] = useState('');
+  // A passenger reports only on a route they are travelling or travelled in the last 48 hours;
+  // staff can report on any route, or none (ADR-187).
+  const reportable = useApi<RoadReportRoutes>('/me/road-reports/routes');
+  const catalog = useApi<CatalogRoute[]>('/catalog/routes', { auth: false });
+  const anyRoute = reportable.data?.anyRoute ?? false;
+  const routeOptions = anyRoute ? (catalog.data ?? []) : (reportable.data?.routes ?? []);
+  const [pickedRoute, setPickedRoute] = useState('');
+  const routeId = pickedRoute || (anyRoute ? '' : (routeOptions[0]?.id ?? ''));
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
   const [withGps, setWithGps] = useState(true);
@@ -179,7 +186,7 @@ function ReportForm({ onSent }: { onSent: () => void }) {
       toast.show(t.roads.sent, 'success');
       setPlace('');
       setNote('');
-      setRouteId('');
+      setPickedRoute('');
       onSent();
     } catch (e) {
       setError(userMessage(e));
@@ -187,6 +194,15 @@ function ReportForm({ onSent }: { onSent: () => void }) {
       setBusy(false);
     }
   };
+
+  if (reportable.data && !anyRoute && routeOptions.length === 0) {
+    return (
+      <Card>
+        <Subheading>{t.roads.reportTitle}</Subheading>
+        <Body muted>{t.roads.cannotReport}</Body>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -214,15 +230,15 @@ function ReportForm({ onSent }: { onSent: () => void }) {
         multiline
         maxLength={ROAD_REPORT_NOTE_MAX}
       />
-      {routes.data?.length ? (
+      {routeOptions.length ? (
         <Segmented
-          label={t.roads.route}
+          label={anyRoute ? t.roads.route : t.roads.routeTravelled}
           options={[
-            { value: '', label: t.roads.routeNone },
-            ...routes.data.map((r) => ({ value: r.id, label: r.name })),
+            ...(anyRoute ? [{ value: '', label: t.roads.routeNone }] : []),
+            ...routeOptions.map((r) => ({ value: r.id, label: r.name })),
           ]}
           value={routeId}
-          onChange={setRouteId}
+          onChange={setPickedRoute}
         />
       ) : null}
       <Segmented
@@ -237,7 +253,7 @@ function ReportForm({ onSent }: { onSent: () => void }) {
       <Button
         title={t.roads.send}
         loading={busy}
-        disabled={place.trim().length < 3}
+        disabled={place.trim().length < 3 || (!anyRoute && !routeId)}
         onPress={() => void send()}
       />
     </Card>

@@ -4,7 +4,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   ROAD_REPORT_CLEARED_FLAG,
   ROAD_REPORT_DAILY_LIMIT,
-  ROAD_REPORT_BOOKING_WINDOW_DAYS,
+  ROAD_REPORT_TRIP_WINDOW_HOURS,
   ROAD_REPORT_LIFETIME_HOURS,
   ROAD_REPORT_PASSENGER_DAILY_LIMIT,
   ROAD_REPORT_SENSITIVE_CATEGORIES,
@@ -14,9 +14,10 @@ import {
   type RoadReport,
   type RoadReportCategory,
   type RoadReportConfirmationKind,
+  type RoadReportRoutes,
   type RoadReportShownStatus,
 } from '@vtp/shared-types';
-import { and, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -65,34 +66,64 @@ export class RoadReportsService {
 
   // --- Passengers, drivers and operators -------------------------------------------------
 
+  /** Platform staff and members of active operators: no trip needed to report (ADR-128). */
+  private async isStaff(auth: Authenticated): Promise<boolean> {
+    if (auth.user.platformRole) return true;
+    const [membership] = await this.database.db
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
+      .where(and(eq(memberships.userId, auth.user.id), eq(organizations.status, 'active')))
+      .limit(1);
+    return Boolean(membership);
+  }
+
+  /**
+   * The routes a passenger may report on (ADR-187): those of their confirmed bookings whose trip
+   * already left and left at most `ROAD_REPORT_TRIP_WINDOW_HOURS` ago, so they are travelling or
+   * just travelled. A cancelled departure does not count.
+   */
+  private async travelledRoutes(userId: string): Promise<{ id: string; name: string }[]> {
+    const now = new Date();
+    const since = new Date(now.getTime() - ROAD_REPORT_TRIP_WINDOW_HOURS * HOUR_MS);
+    return this.database.db
+      .selectDistinct({ id: routes.id, name: routes.name })
+      .from(bookings)
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .where(
+        and(
+          eq(bookings.userId, userId),
+          eq(bookings.status, 'confirmed'),
+          ne(trips.status, 'cancelled'),
+          lte(bookings.departsAt, now),
+          gte(bookings.departsAt, since),
+        ),
+      )
+      .orderBy(asc(routes.name));
+  }
+
+  /** Where this person may report: anywhere (staff) or only the routes they travelled. */
+  async reportableRoutes(auth: Authenticated): Promise<RoadReportRoutes> {
+    if (await this.isStaff(auth)) return { anyRoute: true, routes: [] };
+    return { anyRoute: false, routes: await this.travelledRoutes(auth.user.id) };
+  }
+
   async create(auth: Authenticated, input: CreateRoadReportRequest): Promise<RoadReport> {
-    // Platform staff and members of active operators can report without a passenger booking.
-    const [activeMembership] = auth.user.platformRole
-      ? [true]
-      : await this.database.db
-          .select({ userId: memberships.userId })
-          .from(memberships)
-          .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
-          .where(and(eq(memberships.userId, auth.user.id), eq(organizations.status, 'active')))
-          .limit(1);
-    const staff = Boolean(activeMembership);
+    const staff = await this.isStaff(auth);
     if (!staff) {
-      const window = new Date(Date.now() - ROAD_REPORT_BOOKING_WINDOW_DAYS * 24 * HOUR_MS);
-      const [booked] = await this.database.db
-        .select({ id: bookings.id })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.userId, auth.user.id),
-            eq(bookings.status, 'confirmed'),
-            gt(bookings.confirmedAt, window),
-          ),
-        )
-        .limit(1);
-      if (!booked) {
+      // A passenger reports only on a route they are travelling or just travelled (ADR-187).
+      const travelled = await this.travelledRoutes(auth.user.id);
+      if (travelled.length === 0) {
         throw ApiException.conflict(
-          'Only recent travellers and active company members can report',
+          'Only people travelling now or in the last 48 hours, and active company members, can report',
           'ROAD_REPORT_NOT_ELIGIBLE',
+        );
+      }
+      if (!input.routeId || !travelled.some((route) => route.id === input.routeId)) {
+        throw ApiException.conflict(
+          'Choose a route you are travelling on or travelled recently',
+          'ROAD_REPORT_ROUTE_NOT_TRAVELLED',
         );
       }
     }
