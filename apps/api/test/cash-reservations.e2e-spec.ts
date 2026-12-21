@@ -290,6 +290,11 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
       ).body as { id: string };
       const [saleRow] = await db.select().from(cashSales).where(eq(cashSales.id, sale.id));
       expect(saleRow!.tripId).toBe(tripId);
+      // The sale is valued with the BCV rate of the day it was recorded (ADR-194).
+      expect(saleRow!.vesPerUsd).not.toBeNull();
+      const cashEntry = (await earningsOf(first.id))[0];
+      expect(cashEntry).toMatchObject({ paymentMethod: 'cash' });
+      expect(cashEntry!.vesPerUsd).not.toBeNull();
       const expectedTotal = (Number(first.total.amount) + 50).toFixed(2);
       const shortBy = (Number(expectedTotal) - 5).toFixed(2);
       const closure = (

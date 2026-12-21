@@ -483,6 +483,7 @@ export class PaymentsService {
               tx,
               payment.bookingId,
               payment.collectorOrganizationId ? 'operator' : 'platform',
+              payment.method,
             );
             await draftFeeInvoice(tx, payment.bookingId);
           }

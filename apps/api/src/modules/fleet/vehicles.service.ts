@@ -94,7 +94,7 @@ export class VehiclesService {
   }
 
   /**
-   * The fleet narrowed by `q` (plate, name or owner) and one `filter` (ADR-194). Filtering happens
+   * The fleet narrowed by `q` (plate, name or owner) and one `filter` (ADR-195). Filtering happens
    * over the list already loaded: a fleet has tens of vehicles, so there is no pagination.
    */
   async search(

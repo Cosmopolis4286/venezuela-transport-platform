@@ -61,7 +61,7 @@ export class VehiclesController {
     return this.vehicles.search(access.organization.id, needsPolicy(access), query);
   }
 
-  /** Counters of the fleet page (ADR-194). Declared before `:vehicleId` so it is not read as an id. */
+  /** Counters of the fleet page (ADR-195). Declared before `:vehicleId` so it is not read as an id. */
   @Get('summary')
   @RequireOrganizationAccess()
   summary(@CurrentOrganization() access: OrganizationAccess): Promise<FleetSummary> {

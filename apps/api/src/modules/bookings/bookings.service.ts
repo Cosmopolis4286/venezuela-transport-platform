@@ -383,7 +383,7 @@ export class BookingsService {
             })),
           );
           // The operator earns its normal fare for each trip used; the platform collected (ADR-028).
-          if (packId) await recordEarning(tx, row!.id, 'platform');
+          if (packId) await recordEarning(tx, row!.id, 'platform', 'trip_pack');
           // The seats are now held by the booking: the picks are no longer needed.
           if (input.pickToken) {
             await tx

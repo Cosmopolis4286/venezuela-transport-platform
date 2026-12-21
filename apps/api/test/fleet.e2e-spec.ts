@@ -229,7 +229,7 @@ describe.runIf(expectDatabase)('Seat layouts (e2e)', () => {
       .body as SeatLayout[];
     expect(listed.map((l) => l.name)).toEqual(['Coach']);
   });
-  it('searches and filters the fleet, counts it and shows one vehicle (ADR-194)', async () => {
+  it('searches and filters the fleet, counts it and shows one vehicle (ADR-195)', async () => {
     const owner = await signIn();
     const company = await organization(owner.auth, 'bus_company');
     const url = `/api/v1/organizations/${company.id}/vehicles`;

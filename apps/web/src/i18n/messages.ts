@@ -647,6 +647,9 @@ const es = {
     shareHint:
       'Quien reciba el enlace necesita el código y el documento de un pasajero para verlos.',
     shareWhatsapp: 'Compartir por WhatsApp',
+    shareCopyLink: 'Copiar enlace',
+    shareLinkCopied: 'Enlace copiado',
+    shareEmailOr: 'O envíalos a un correo',
     shareMessage:
       'Mi pasaje VTP {route}, {when}. Código {code}. Míralo aquí con el documento del pasajero: {link}',
     emailTitle: 'Enviar por correo',
@@ -1385,6 +1388,9 @@ const en: Messages = {
     shareTitle: 'Share your tickets',
     shareHint: 'Whoever gets the link needs the code and a passenger ID number to see them.',
     shareWhatsapp: 'Share on WhatsApp',
+    shareCopyLink: 'Copy link',
+    shareLinkCopied: 'Link copied',
+    shareEmailOr: 'Or send them to an e-mail',
     shareMessage:
       'My VTP ticket {route}, {when}. Code {code}. See it here with the passenger ID number: {link}',
     emailTitle: 'Send by e-mail',
@@ -2117,6 +2123,9 @@ const ptBR: Messages = {
     shareTitle: 'Compartilhe seus bilhetes',
     shareHint: 'Quem receber o link precisa do código e do documento de um passageiro para vê-los.',
     shareWhatsapp: 'Compartilhar pelo WhatsApp',
+    shareCopyLink: 'Copiar link',
+    shareLinkCopied: 'Link copiado',
+    shareEmailOr: 'Ou envie para um e-mail',
     shareMessage:
       'Meu bilhete VTP {route}, {when}. Código {code}. Veja aqui com o documento do passageiro: {link}',
     emailTitle: 'Enviar por e-mail',

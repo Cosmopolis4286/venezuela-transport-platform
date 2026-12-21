@@ -3,6 +3,7 @@ import {
   MAX_REPORT_DAYS,
   type OccupancyReport,
   type PunctualityReport,
+  SALE_METHOD_LABELS,
   type SalesReport,
 } from '@vtp/shared-types';
 import { toCsv } from '@/lib/csv';
@@ -57,6 +58,43 @@ export async function GET(
           Number(r.refunded),
           r.packSeats,
         ]),
+        // How each sale was paid (ADR-194), and the whole range valued in USD and VES.
+        ...report.byMethod.map((m) => [
+          `Medio de pago: ${m.method ? SALE_METHOD_LABELS[m.method] : 'Sin dato'}`,
+          m.currency,
+          m.count,
+          0,
+          Number(m.gross),
+          0,
+          0,
+          0,
+          0,
+          0,
+        ]),
+        [
+          'Total equivalente en USD (tasa BCV de cada venta)',
+          'USD',
+          0,
+          0,
+          Number(report.reference.usd.gross),
+          Number(report.reference.usd.commission),
+          Number(report.reference.usd.earned),
+          0,
+          0,
+          0,
+        ],
+        [
+          'Total equivalente en VES (tasa BCV de cada venta)',
+          'VES',
+          0,
+          0,
+          Number(report.reference.ves.gross),
+          Number(report.reference.ves.commission),
+          Number(report.reference.ves.earned),
+          0,
+          0,
+          0,
+        ],
         // Cash paid to drivers (ADR-033): passengers in "Puestos", no commission.
         ...report.cash.byRoute.map((r) => [
           `${r.route.name} (efectivo)`,

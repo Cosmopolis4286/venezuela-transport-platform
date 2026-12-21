@@ -277,7 +277,7 @@ export function worstDocumentStatus(
   return statuses.includes('expiring') ? 'expiring' : null;
 }
 
-/** Filters of `GET /organizations/:id/vehicles?filter=` (ADR-194). */
+/** Filters of `GET /organizations/:id/vehicles?filter=` (ADR-195). */
 export const VEHICLE_FILTERS = [
   'available',
   'unavailable',

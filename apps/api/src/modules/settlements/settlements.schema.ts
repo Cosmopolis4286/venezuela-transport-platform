@@ -23,6 +23,7 @@ import {
   DEFAULT_RIDE_CANCELLATION,
   DEFAULT_SUBURBAN_REFUND_TIERS,
   type RefundTier,
+  type SaleMethod,
 } from '@vtp/shared-types';
 import { bookings } from '../bookings/bookings.schema.js';
 import { timestamps, users } from '../identity/identity.schema.js';
@@ -162,6 +163,16 @@ export const settlementEntries = pgTable(
     commissionRate: numeric({ precision: 5, scale: 2 }).notNull(),
     commission: numeric({ precision: 12, scale: 2 }).notNull(),
     earned: numeric({ precision: 12, scale: 2 }).notNull(),
+    /**
+     * How it was paid (ADR-194): a payment method, `cash` or `trip_pack`; null before it was kept
+     * and for rides.
+     */
+    paymentMethod: text().$type<SaleMethod>(),
+    /**
+     * Bolívares per dollar (BCV) when the entry was written, filled by the database from
+     * `bcv_rates` when not given; a cancellation keeps its sale's rate. Null: no rate on record.
+     */
+    vesPerUsd: numeric({ precision: 18, scale: 6 }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

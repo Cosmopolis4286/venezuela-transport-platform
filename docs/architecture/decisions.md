@@ -3027,7 +3027,15 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Migración 0124 (tabla y dos valores del enum de incidencias). Un teléfono perdido se cambia sin bloquear la operación: el nuevo se acepta con revisión hasta que lo aprueben. El id vive junto al token, así que robar solo el token no basta, pero un teléfono completo robado sigue siendo un teléfono aprobado: se revoca desde el portal. Pruebas: `offline-boarding.e2e-spec.ts`.
 
-## ADR-194 — La flota se ve de un vistazo: contadores, filtros, detalle por vehículo y papeles en un paso
+## ADR-194 — Cada venta guarda cómo se pagó y a qué tasa del BCV, y los reportes dan un total de referencia
+
+**Contexto.** Los pagos ya congelan monto y tasa (ADR-021), pero el libro (`settlement_entries`) y los reportes solo conocían la moneda de la tarifa: no había un total único cuando se vende en dólares y bolívares, ni se sabía con qué medio se pagó cada venta.
+
+**Decisión.** `settlement_entries.payment_method` guarda cómo se pagó (`pago_movil`, `bank_transfer`, `pix`, `usdt`, `cash` al cobrar a bordo, `trip_pack`) y `settlement_entries.ves_per_usd` y `cash_sales.ves_per_usd` la tasa BCV vigente al registrarse. La tasa la pone un disparador de PostgreSQL (`fill_ves_per_usd`, con `bcv_rate_on(día)` = la última tasa del BCV de ese día o anterior) cuando no viene dada, así vale para toda vía de escritura; una cancelación hereda la tasa y el medio de su venta. La migración rellena el historial con la tasa del día de cada movimiento y el medio del pago confirmado. Los reportes (`/reports/sales` y `/admin/metrics`) conservan las filas por moneda y añaden `reference` (todo valorado en USD y en VES: los dólares tal cual, los bolívares divididos por la tasa congelada, y al revés), `byMethod` (por medio de pago y moneda) y, para el efectivo de conductores, `cash.reference`. Los movimientos sin tasa (no había tasa BCV cargada) se cuentan en `unvalued` y no entran en el total. El CSV incluye las filas por medio y los dos totales.
+
+**Consecuencias.** Migración 0125. Un total de referencia es una estimación a la tasa de cada día, no lo cobrado en esa moneda: los montos por moneda siguen siendo la fuente. Las carreras de taxi y moto no guardan medio de pago (salen como "Sin dato"). Pruebas: `reports.e2e-spec.ts`, `cash-reservations.e2e-spec.ts`.
+
+## ADR-195 — La flota se ve de un vistazo: contadores, filtros, detalle por vehículo y papeles en un paso
 
 **Contexto.** La página de Vehículos era una lista larga donde cada unidad mostraba tres bloques (datos, estado del día, documentos con hasta tres formularios por papel). Con 20 unidades no se veía cuáles estaban averiadas ni qué papeles vencían, no había búsqueda, y el historial de estados que la API ya guardaba (ADR-146) no aparecía en ninguna pantalla.
 
