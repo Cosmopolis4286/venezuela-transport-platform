@@ -95,7 +95,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
       .send({ category: 'ufo', place })
       .expect(400);
 
-    // A passenger without a recent confirmed booking cannot report, but can confirm.
+    // A passenger without a recent confirmed booking can neither report nor confirm (ADR-190).
     const passenger = await person();
     const ineligible = await http()
       .post('/api/v1/me/road-reports')
@@ -105,11 +105,15 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
     expect((ineligible.body as { error: { reason?: string } }).error.reason).toBe(
       'ROAD_REPORT_NOT_ELIGIBLE',
     );
-    await http()
-      .post('/api/v1/me/road-reports/' + created.id + '/confirm')
-      .set('Authorization', passenger.auth)
-      .send({ kind: 'still_there' })
-      .expect(200);
+    expect(
+      reason(
+        await http()
+          .post('/api/v1/me/road-reports/' + created.id + '/confirm')
+          .set('Authorization', passenger.auth)
+          .send({ kind: 'still_there' })
+          .expect(409),
+      ),
+    ).toBe('ROAD_REPORT_CONFIRM_NOT_ELIGIBLE');
 
     // A neighbour confirms; changing the mind replaces the vote instead of adding another.
     const confirmed = (
@@ -119,7 +123,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
         .send({ kind: 'still_there' })
         .expect(200)
     ).body as RoadReport;
-    expect(confirmed).toMatchObject({ stillThere: 3, myConfirmation: 'still_there' });
+    expect(confirmed).toMatchObject({ stillThere: 2, myConfirmation: 'still_there' });
     const changed = (
       await http()
         .post(`/api/v1/me/road-reports/${created.id}/confirm`)
@@ -127,7 +131,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
         .send({ kind: 'cleared' })
         .expect(200)
     ).body as RoadReport;
-    expect(changed).toMatchObject({ stillThere: 2, cleared: 1, myConfirmation: 'cleared' });
+    expect(changed).toMatchObject({ stillThere: 1, cleared: 1, myConfirmation: 'cleared' });
 
     // Moderation needs the permission; an ordinary account cannot open the queue.
     await http().get('/api/v1/admin/road-reports').set('Authorization', neighbour.auth).expect(403);

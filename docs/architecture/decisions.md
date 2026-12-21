@@ -3002,3 +3002,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Decisión.** La reserva queda pagada por su tarifa y el excedente entra a la cola de reembolsos (`GET /admin/refunds` y la de la empresa que cobró) como una entrada `excess: true` con `refundAmount` igual al excedente. Finanzas lo devuelve por fuera y lo marca con la misma acción (`POST …/refunds/:paymentId` con la referencia): se guardan `excess_refunded_at`, `excess_refund_reference` y quién lo hizo, sin cambiar el estado del pago, y queda en auditoría (`payment.excess_refunded`). Se devuelve una sola vez. Si el pasajero cancela antes de que se devuelva, el excedente pendiente se suma al reembolso de la cancelación.
 
 **Consecuencias.** Migración 0121. No hay crédito en cuenta: siempre se devuelve dinero. Las entradas de excedente se muestran en las mismas pantallas de reembolsos, con su propio texto.
+
+## ADR-190 — Confirmar un reporte de vía sigue la misma regla que reportar
+
+**Contexto.** [ADR-187](#) limitó quién reporta, pero «Sigue así» / «Ya pasó» seguía abierto a cualquier cuenta; con tres «Ya pasó» un reporte se marca como probablemente terminado, así que era la vía más fácil de abusar.
+
+**Decisión.** `POST /me/road-reports/:id/confirm` aplica la misma regla: un pasajero (no personal ni miembro de una empresa activa) confirma solo si está viajando o viajó en las últimas 48 horas por **la ruta del reporte** (reserva confirmada, salida no cancelada). Si el reporte no tiene ruta (los del personal pueden no tenerla), basta cualquier viaje reciente. Si no, responde `ROAD_REPORT_CONFIRM_NOT_ELIGIBLE` (es/en/pt). Ver los reportes sigue siendo público. Sin migración.
+
+**Consecuencias.** Quien ve un problema sin tener un viaje reciente en esa ruta ya no puede votar; el personal sí. Las pantallas siguen mostrando los botones y explican el error al pulsarlos (ocultarlos requeriría saber la ruta de cada reporte en el cliente).
