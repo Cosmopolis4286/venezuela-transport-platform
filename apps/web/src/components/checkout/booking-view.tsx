@@ -18,6 +18,7 @@ import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
 import { Money, RateNote } from '@/components/checkout/money';
 import { SaveAccount } from '@/components/checkout/save-account';
+import { CrumbLabel } from '@/components/layout/crumb';
 import { CheckoutSteps } from '@/components/checkout/steps';
 import { TicketDetails, TicketInfo } from '@/components/checkout/ticket-info';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
@@ -97,6 +98,7 @@ export async function BookingView({
 
   return (
     <section className="flex max-w-3xl flex-col gap-6">
+      <CrumbLabel label={booking.code} />
       {waiting ? <AutoRefresh seconds={REFRESH_SECONDS} /> : null}
       {held || booking.status === 'confirmed' ? (
         <CheckoutSteps

@@ -1,6 +1,7 @@
 import type { AccountSessionsResponse } from '@vtp/shared-types';
 import { Monitor, Smartphone } from 'lucide-react';
 import { Suspense } from 'react';
+import { CrumbLabel } from '@/components/layout/crumb';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { PasswordForm } from '@/components/portal/password-form';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,7 @@ import { closeOtherSessions, closeSession } from '../actions';
 export default function SecurityPage() {
   return (
     <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <CrumbLabel label="Seguridad" />
       <Security />
     </Suspense>
   );

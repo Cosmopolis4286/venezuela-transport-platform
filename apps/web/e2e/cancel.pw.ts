@@ -69,4 +69,6 @@ test('a new passenger finds "Mis viajes" in the web portal, no app needed', asyn
   await page.goto('/portal/bookings');
   await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
   await expect(page.getByText('Todavía no tienes viajes')).toBeVisible();
+  // The breadcrumb starts at the panel and ends at the page.
+  await expect(page.getByRole('navigation', { name: 'Dónde estás' })).toContainText('Mis viajes');
 });

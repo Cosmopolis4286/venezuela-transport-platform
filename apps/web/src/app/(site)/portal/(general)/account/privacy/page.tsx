@@ -1,6 +1,7 @@
 import { LEGAL_PAGES, LEGAL_VERSION } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { CrumbLabel } from '@/components/layout/crumb';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
@@ -11,6 +12,7 @@ import { deleteAccount } from '../../../actions';
 export default function PrivacyPage() {
   return (
     <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <CrumbLabel label="Privacidad" />
       <Privacy />
     </Suspense>
   );
