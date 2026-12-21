@@ -259,17 +259,59 @@ export interface PaymentAccountInput {
   active: boolean;
 }
 
-/** Why an account's fields are invalid, or null: every field of the method, 1–120 characters. */
+/** Hints shown under each field of the account form (the same rules `paymentAccountProblem` checks). */
+export const PAYMENT_ACCOUNT_HINTS: Partial<Record<PaymentMethod, Record<string, string>>> = {
+  pago_movil: {
+    bank: 'Código y nombre, por ejemplo 0102 – Banco de Venezuela.',
+    phone: '11 dígitos, por ejemplo 0414-1234567.',
+    document: 'Por ejemplo V-12345678 o J-12345678-9.',
+  },
+  bank_transfer: {
+    account: '20 dígitos, sin espacios ni guiones.',
+    document: 'Por ejemplo V-12345678 o J-12345678-9.',
+  },
+  usdt: { address: 'Solo letras y números, sin espacios.' },
+};
+
+const hasControl = (value: string) => [...value].some((c) => c < ' ' || c === '\u007f');
+const digitsOf = (value: string) => value.replace(/\D/g, '');
+
+/**
+ * Why an account's fields are invalid (in Spanish, for whoever fills the form), or null. Every
+ * field of the method is required (1–120 characters, no line breaks) and the ones people mistype
+ * most are checked by format: a Pago móvil phone, a RIF or cédula, a 20-digit bank account.
+ */
 export function paymentAccountProblem(
   method: PaymentMethod,
   fields: Record<string, string>,
 ): string | null {
-  const keys = PAYMENT_ACCOUNT_FIELDS[method].map((f) => f.key);
+  const defs = PAYMENT_ACCOUNT_FIELDS[method];
+  const keys = defs.map((f) => f.key);
   const extra = Object.keys(fields).filter((k) => !keys.includes(k));
-  if (extra.length) return `Unknown fields: ${extra.join(', ')}`;
-  for (const key of keys) {
+  if (extra.length) return `Campos desconocidos: ${extra.join(', ')}.`;
+  for (const { key, label } of defs) {
     const value = fields[key]?.trim() ?? '';
-    if (!value || value.length > 120) return `${key} is required (up to 120 characters)`;
+    if (!value) return `Falta el dato «${label}».`;
+    if (value.length > 120) return `«${label}» admite hasta 120 caracteres.`;
+    if (hasControl(value)) return `«${label}» no puede tener saltos de línea.`;
+  }
+  const value = (key: string) => fields[key]!.trim();
+  if (method === 'pago_movil' || method === 'bank_transfer') {
+    if (!/^[VEJGPvejgp]?[-\s]?\d[\d.\-\s]{0,14}$/.test(value('document'))) {
+      return 'El RIF o la cédula solo lleva una letra (V, E, J, G o P) y números, por ejemplo V-12345678.';
+    }
+  }
+  if (method === 'pago_movil') {
+    const phone = digitsOf(value('phone'));
+    if (phone.length !== 11 || !phone.startsWith('04')) {
+      return 'El teléfono debe tener 11 dígitos y empezar por 04, por ejemplo 0414-1234567.';
+    }
+  }
+  if (method === 'bank_transfer' && !/^\d{20}$/.test(value('account').replace(/[\s-]/g, ''))) {
+    return 'La cuenta bancaria debe tener 20 dígitos.';
+  }
+  if (method === 'usdt' && !/^[A-Za-z0-9]+$/.test(value('address'))) {
+    return 'La dirección solo lleva letras y números, sin espacios.';
   }
   return null;
 }

@@ -152,8 +152,16 @@ queda parada, y en la página de la empresa aparece la tarjeta «Unidades parada
 ## 6. Cobros y liquidaciones
 
 **¿Quién recibe el dinero?** Por defecto, VTP: los pasajeros pagan a las cuentas de la plataforma y
-VTP le paga a tu empresa lo que gana. Si lo acuerdas con VTP, tu empresa puede **cobrar con sus
-propias cuentas**. Entonces, en **Cobros** (dueño y administrador):
+VTP le paga a tu empresa lo que gana. En **Cobros → Lo que se debe entre tu empresa y la plataforma** ves
+cuánto te debe VTP (o cuánto le debes tú, si cobras con tus cuentas), por moneda, con el enlace al detalle en
+Liquidaciones.
+
+**Pedir cobrar con tus propias cuentas.** En **Cobros → Cobrar con tus propias cuentas** (dueño y administrador):
+registra primero al menos una cuenta de cobro activa (más abajo en la misma pantalla; el teléfono, la cédula/RIF y
+la cuenta bancaria se revisan al guardar), escribe por qué lo quieres y toca **Pedirle a VTP cobrar con mis cuentas**.
+Puedes cancelar la solicitud mientras nadie la responda. VTP la aprueba o la rechaza con un motivo, y la respuesta
+queda en **Solicitudes anteriores**. Cuando la aprueba, tu empresa pasa a **cobrar con sus propias cuentas**. Entonces,
+en **Cobros**:
 
 1. Carga tus **cuentas de cobro** (pago móvil, transferencia, PIX, USDT): es lo que ven tus
    pasajeros al pagar.
