@@ -277,6 +277,46 @@ export function worstDocumentStatus(
   return statuses.includes('expiring') ? 'expiring' : null;
 }
 
+/** Filters of `GET /organizations/:id/vehicles?filter=` (ADR-194). */
+export const VEHICLE_FILTERS = [
+  'available',
+  'unavailable',
+  'inactive',
+  'documents',
+  'no_policy',
+] as const;
+export type VehicleFilter = (typeof VEHICLE_FILTERS)[number];
+
+export const VEHICLE_FILTER_LABELS: Record<VehicleFilter, string> = {
+  available: 'Disponibles',
+  unavailable: 'Averiados o en mantenimiento',
+  inactive: 'Inactivos',
+  documents: 'Con documentos vencidos o por vencer',
+  no_policy: 'Sin póliza RCV',
+};
+
+/** `GET /organizations/:id/vehicles?q=&filter=`: both optional; `q` matches plate, name or owner. */
+export interface VehicleListQuery {
+  q?: string;
+  filter?: VehicleFilter;
+}
+
+/** `GET /organizations/:id/vehicles/summary`: the counters on top of the fleet page. */
+export interface FleetSummary {
+  total: number;
+  /** Active and ready to be assigned to trips. */
+  available: number;
+  breakdown: number;
+  maintenance: number;
+  inactive: number;
+  /** Active vehicles with at least one expired document. */
+  documentsExpired: number;
+  /** Active vehicles with a document that expires within `VEHICLE_DOCUMENT_WARNING_DAYS` days. */
+  documentsExpiring: number;
+  /** Taxi and moto lines: active vehicles without a valid RCV policy (they take no rides). */
+  withoutPolicy: number;
+}
+
 /** `POST /organizations/:id/vehicles` and `PATCH …/:vehicleId` (all optional on PATCH). */
 export interface VehicleInput {
   plate: string;

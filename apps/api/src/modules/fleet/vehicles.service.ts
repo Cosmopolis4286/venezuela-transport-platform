@@ -10,8 +10,10 @@ import {
   VEHICLE_DOCUMENT_KINDS,
   vehicleDocumentStatus,
   worstDocumentStatus,
+  type FleetSummary,
   type FleetVehicle,
   type SetVehicleAvailabilityRequest,
+  type VehicleListQuery,
   type VehicleAvailabilityEntry,
   type VehicleDocumentInput,
   type VehicleDocumentKind,
@@ -89,6 +91,70 @@ export class VehiclesService {
         today,
       ),
     );
+  }
+
+  /**
+   * The fleet narrowed by `q` (plate, name or owner) and one `filter` (ADR-194). Filtering happens
+   * over the list already loaded: a fleet has tens of vehicles, so there is no pagination.
+   */
+  async search(
+    organizationId: string,
+    needsPolicy: boolean,
+    query: VehicleListQuery,
+  ): Promise<FleetVehicle[]> {
+    const all = await this.list(organizationId);
+    const term = query.q?.trim().toLowerCase();
+    return all.filter((vehicle) => {
+      if (term) {
+        const haystack = [
+          vehicle.plate,
+          vehicle.label,
+          vehicle.owner?.firstName,
+          vehicle.owner?.lastName,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(term) && !haystack.includes(term.replace(/[\s.-]/g, ''))) {
+          return false;
+        }
+      }
+      switch (query.filter) {
+        case 'available':
+          return vehicle.active && vehicle.availability === 'available';
+        case 'unavailable':
+          return vehicle.active && vehicle.availability !== 'available';
+        case 'inactive':
+          return !vehicle.active;
+        case 'documents':
+          return vehicle.active && vehicle.documentAlert !== null;
+        case 'no_policy':
+          return lacksPolicy(vehicle, needsPolicy);
+        default:
+          return true;
+      }
+    });
+  }
+
+  /** The counters on top of the fleet page. */
+  async summary(organizationId: string, needsPolicy: boolean): Promise<FleetSummary> {
+    const all = await this.list(organizationId);
+    const active = all.filter((v) => v.active);
+    return {
+      total: all.length,
+      available: active.filter((v) => v.availability === 'available').length,
+      breakdown: active.filter((v) => v.availability === 'breakdown').length,
+      maintenance: active.filter((v) => v.availability === 'maintenance').length,
+      inactive: all.length - active.length,
+      documentsExpired: active.filter((v) => v.documentAlert === 'expired').length,
+      documentsExpiring: active.filter((v) => v.documentAlert === 'expiring').length,
+      withoutPolicy: all.filter((v) => lacksPolicy(v, needsPolicy)).length,
+    };
+  }
+
+  /** One vehicle of the organization, or 404. */
+  detail(organizationId: string, vehicleId: string): Promise<FleetVehicle> {
+    return this.get(organizationId, vehicleId);
   }
 
   /** Saves (or replaces) one document of a vehicle with its number and last valid day. */
@@ -476,6 +542,13 @@ const ownerColumns = {
 export interface DocumentUpload {
   buffer: Buffer;
   size: number;
+}
+
+/** Taxi and moto lines: an active vehicle without a valid RCV policy takes no rides (ADR-072). */
+function lacksPolicy(vehicle: FleetVehicle, needsPolicy: boolean): boolean {
+  if (!needsPolicy || !vehicle.active) return false;
+  const policy = vehicle.documents.find((d) => d.kind === 'insurance');
+  return !policy || policy.status === 'expired';
 }
 
 function toVehicle(

@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Res,
   StreamableFile,
   UploadedFile,
@@ -19,6 +20,7 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
   VEHICLE_DOCUMENT_KINDS,
+  type FleetSummary,
   type FleetVehicle,
   type VehicleAvailabilityEntry,
   type VehicleDocumentKind,
@@ -33,10 +35,15 @@ import {
 import {
   SetVehicleAvailabilityDto,
   UpdateVehicleDto,
+  VehicleListQueryDto,
   VehicleDocumentDto,
   VehicleDto,
 } from './fleet.dto.js';
 import { VehiclesService, type DocumentUpload } from './vehicles.service.js';
+
+/** Taxi and moto lines need a valid RCV policy to take rides (ADR-072). */
+const needsPolicy = (access: OrganizationAccess) =>
+  access.organization.type === 'taxi_line' || access.organization.type === 'moto_line';
 
 /** Buses and cars of an operator. Any member can read them; `fleet.manage` edits them. */
 @ApiTags('fleet')
@@ -47,8 +54,27 @@ export class VehiclesController {
 
   @Get()
   @RequireOrganizationAccess()
-  list(@CurrentOrganization() access: OrganizationAccess): Promise<FleetVehicle[]> {
-    return this.vehicles.list(access.organization.id);
+  list(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() query: VehicleListQueryDto,
+  ): Promise<FleetVehicle[]> {
+    return this.vehicles.search(access.organization.id, needsPolicy(access), query);
+  }
+
+  /** Counters of the fleet page (ADR-194). Declared before `:vehicleId` so it is not read as an id. */
+  @Get('summary')
+  @RequireOrganizationAccess()
+  summary(@CurrentOrganization() access: OrganizationAccess): Promise<FleetSummary> {
+    return this.vehicles.summary(access.organization.id, needsPolicy(access));
+  }
+
+  @Get(':vehicleId')
+  @RequireOrganizationAccess()
+  detail(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+  ): Promise<FleetVehicle> {
+    return this.vehicles.detail(access.organization.id, vehicleId);
   }
 
   @Post()

@@ -4,6 +4,8 @@ import { Test } from '@nestjs/testing';
 import {
   presetLayout,
   type AuthResponse,
+  type FleetSummary,
+  type FleetVehicle,
   type OrganizationMembershipSummary,
   type OtpChallengeResponse,
   type Route,
@@ -226,5 +228,82 @@ describe.runIf(expectDatabase)('Seat layouts (e2e)', () => {
     const listed = (await http().get(layoutsUrl).set('Authorization', owner.auth).expect(200))
       .body as SeatLayout[];
     expect(listed.map((l) => l.name)).toEqual(['Coach']);
+  });
+  it('searches and filters the fleet, counts it and shows one vehicle (ADR-194)', async () => {
+    const owner = await signIn();
+    const company = await organization(owner.auth, 'bus_company');
+    const url = `/api/v1/organizations/${company.id}/vehicles`;
+    const letters = run
+      .replace(/[^a-z]/gi, 'Z')
+      .toUpperCase()
+      .padEnd(3, 'Z')
+      .slice(0, 3);
+    const create = async (plate: string, label: string) =>
+      (await http().post(url).set('Authorization', owner.auth).send({ plate, label }).expect(201))
+        .body as FleetVehicle;
+    const first = await create(`${letters}101`, 'Unidad uno');
+    const second = await create(`${letters}202`, 'Unidad dos');
+    const third = await create(`${letters}303`, 'Unidad tres');
+
+    await http()
+      .put(`${url}/${second.id}/availability`)
+      .set('Authorization', owner.auth)
+      .send({ availability: 'breakdown', note: 'Se partió la correa' })
+      .expect(200);
+    await http()
+      .patch(`${url}/${third.id}`)
+      .set('Authorization', owner.auth)
+      .send({ active: false })
+      .expect(200);
+    await http()
+      .put(`${url}/${first.id}/documents/registration`)
+      .set('Authorization', owner.auth)
+      .send({ number: 'CC-1', expiresOn: '2000-01-01' })
+      .expect(200);
+
+    const ids = async (query: string) =>
+      (
+        (await http().get(`${url}${query}`).set('Authorization', owner.auth).expect(200))
+          .body as FleetVehicle[]
+      ).map((v) => v.id);
+
+    expect(await ids('')).toEqual([first.id, second.id, third.id]);
+    expect(await ids('?filter=available')).toEqual([first.id]);
+    expect(await ids('?filter=unavailable')).toEqual([second.id]);
+    expect(await ids('?filter=inactive')).toEqual([third.id]);
+    expect(await ids('?filter=documents')).toEqual([first.id]);
+    expect(await ids('?filter=no_policy')).toEqual([]);
+    expect(await ids(`?q=${letters.toLowerCase()}2-0`)).toEqual([second.id]);
+    expect(await ids('?q=uno')).toEqual([first.id]);
+    expect(await ids('?q=uno&filter=inactive')).toEqual([]);
+    await http().get(`${url}?filter=nonsense`).set('Authorization', owner.auth).expect(400);
+
+    const summary = (
+      await http().get(`${url}/summary`).set('Authorization', owner.auth).expect(200)
+    ).body as FleetSummary;
+    expect(summary).toEqual({
+      total: 3,
+      available: 1,
+      breakdown: 1,
+      maintenance: 0,
+      inactive: 1,
+      documentsExpired: 1,
+      documentsExpiring: 0,
+      withoutPolicy: 0,
+    });
+
+    const one = (
+      await http().get(`${url}/${first.id}`).set('Authorization', owner.auth).expect(200)
+    ).body as FleetVehicle;
+    expect(one).toMatchObject({ id: first.id, documentAlert: 'expired' });
+
+    // Another organization cannot read it; a made-up id is a 404.
+    const stranger = await signIn();
+    const other = await organization(stranger.auth, 'bus_company');
+    await http()
+      .get(`/api/v1/organizations/${other.id}/vehicles/${first.id}`)
+      .set('Authorization', stranger.auth)
+      .expect(404);
+    await http().get(`${url}/${randomUUID()}`).set('Authorization', owner.auth).expect(404);
   });
 });

@@ -3,12 +3,14 @@ import {
   SEAT_LAYOUT_LIMITS,
   TRANSPORT_MODES,
   VEHICLE_AVAILABILITIES,
+  VEHICLE_FILTERS,
   type LayoutSeat,
   type SeatLayoutInput,
   type SetVehicleAvailabilityRequest,
   type TransportMode,
   type VehicleAvailability,
   type VehicleDocumentInput,
+  type VehicleFilter,
   type VehicleInput,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
@@ -148,4 +150,17 @@ export class SetVehicleAvailabilityDto implements SetVehicleAvailabilityRequest 
   @IsString()
   @MaxLength(300)
   note?: string | null;
+}
+
+export class VehicleListQueryDto {
+  @ApiPropertyOptional({ description: 'Plate, name or owner', example: 'AB12' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  q?: string;
+
+  @ApiPropertyOptional({ enum: VEHICLE_FILTERS })
+  @IsOptional()
+  @IsIn(VEHICLE_FILTERS)
+  filter?: VehicleFilter;
 }
