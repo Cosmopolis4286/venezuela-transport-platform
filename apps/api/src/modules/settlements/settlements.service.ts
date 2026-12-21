@@ -894,62 +894,94 @@ export class SettlementsService {
     auth: Authenticated,
     meta: RequestMeta,
   ): Promise<void> {
-    // The excess of a confirmed payment goes back without changing the payment's status.
-    const [excessRow] = await this.database.db
-      .update(payments)
-      .set({
-        excessRefundedAt: new Date(),
-        excessRefundReference: reference.trim(),
-        excessRefundedByUserId: auth.user.id,
-      })
-      .where(
-        and(
-          eq(payments.id, paymentId),
-          eq(payments.status, 'confirmed'),
-          isNotNull(payments.excessAmount),
-          isNull(payments.excessRefundedAt),
-          collectedBy(collector),
-        ),
-      )
-      .returning({ id: payments.id, bookingId: payments.bookingId });
-    if (excessRow) {
+    const normalizedReference = reference.trim();
+    if (!normalizedReference) throw invalid('Enter the bank refund reference');
+    const comparableReference = normalizedReference.toLowerCase();
+
+    // Serialize the same normalized bank reference. The advisory lock closes the race between
+    // concurrent refund requests even before either transaction commits.
+    const result = await this.database.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${comparableReference}))`,
+      );
+      const [duplicate] = await tx
+        .select({ id: payments.id })
+        .from(payments)
+        .where(
+          sql`lower(btrim(${payments.refundReference})) = ${comparableReference}
+            or lower(btrim(${payments.excessRefundReference})) = ${comparableReference}`,
+        )
+        .limit(1);
+      if (duplicate) {
+        throw ApiException.conflict(
+          'This bank refund reference has already been used',
+          'REFUND_REFERENCE_ALREADY_USED',
+        );
+      }
+
+      // The excess of a confirmed payment goes back without changing the payment's status.
+      const [excessRow] = await tx
+        .update(payments)
+        .set({
+          excessRefundedAt: new Date(),
+          excessRefundReference: normalizedReference,
+          excessRefundedByUserId: auth.user.id,
+        })
+        .where(
+          and(
+            eq(payments.id, paymentId),
+            eq(payments.status, 'confirmed'),
+            isNotNull(payments.excessAmount),
+            isNull(payments.excessRefundedAt),
+            collectedBy(collector),
+          ),
+        )
+        .returning({ id: payments.id, bookingId: payments.bookingId });
+      if (excessRow) return { kind: 'excess' as const, row: excessRow };
+
+      const [row] = await tx
+        .update(payments)
+        .set({
+          status: 'refunded',
+          refundedAt: new Date(),
+          refundReference: normalizedReference,
+          refundedByUserId: auth.user.id,
+        })
+        .where(
+          and(eq(payments.id, paymentId), eq(payments.status, 'refund_due'), collectedBy(collector)),
+        )
+        .returning({
+          id: payments.id,
+          bookingId: payments.bookingId,
+          tripPackId: payments.tripPackId,
+        });
+      if (!row) {
+        const [existing] = await tx
+          .select({ id: payments.id })
+          .from(payments)
+          .where(and(eq(payments.id, paymentId), collectedBy(collector)));
+        if (!existing) throw notFound('Payment not found');
+        throw ApiException.conflict(
+          'This payment is not awaiting a refund',
+          'PAYMENT_NOT_REFUND_DUE',
+        );
+      }
+      return { kind: 'refund' as const, row };
+    });
+
+    if (result.kind === 'excess') {
       await this.audit.record({
         action: 'payment.excess_refunded',
         actorUserId: auth.user.id,
         targetType: 'payment',
-        targetId: excessRow.id,
+        targetId: result.row.id,
         ip: meta.ip,
-        metadata: { bookingId: excessRow.bookingId, reference: reference.trim() },
+        metadata: { bookingId: result.row.bookingId, reference: normalizedReference },
       });
       return;
     }
-    const [row] = await this.database.db
-      .update(payments)
-      .set({
-        status: 'refunded',
-        refundedAt: new Date(),
-        refundReference: reference.trim(),
-        refundedByUserId: auth.user.id,
-      })
-      .where(
-        and(eq(payments.id, paymentId), eq(payments.status, 'refund_due'), collectedBy(collector)),
-      )
-      .returning({
-        id: payments.id,
-        bookingId: payments.bookingId,
-        tripPackId: payments.tripPackId,
-      });
-    if (!row) {
-      const [existing] = await this.database.db
-        .select({ id: payments.id })
-        .from(payments)
-        .where(and(eq(payments.id, paymentId), collectedBy(collector)));
-      if (!existing) throw notFound('Payment not found');
-      throw ApiException.conflict(
-        'This payment is not awaiting a refund',
-        'PAYMENT_NOT_REFUND_DUE',
-      );
-    }
+
+    const row = result.row;
     await this.audit.record({
       action: 'payment.refunded',
       actorUserId: auth.user.id,
@@ -959,7 +991,7 @@ export class SettlementsService {
       metadata: {
         bookingId: row.bookingId,
         tripPackId: row.tripPackId,
-        reference: reference.trim(),
+        reference: normalizedReference,
       },
     });
     this.notifications.later(async () => {
@@ -991,7 +1023,7 @@ export class SettlementsService {
               payment!.currency,
               locale,
             ),
-            reference.trim(),
+            normalizedReference,
           ),
       };
     });
