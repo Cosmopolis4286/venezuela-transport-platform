@@ -901,9 +901,7 @@ export class SettlementsService {
     // Serialize the same normalized bank reference. The advisory lock closes the race between
     // concurrent refund requests even before either transaction commits.
     const result = await this.database.db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${comparableReference}))`,
-      );
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${comparableReference}))`);
       const [duplicate] = await tx
         .select({ id: payments.id })
         .from(payments)
