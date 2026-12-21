@@ -425,6 +425,8 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
       ).body as SalesReport;
       expect(report.cash).toEqual({
         totals: [{ currency: 'USD', passengers: 3, amount: '1.50' }],
+        // Dollars need no rate; the bolívar value depends on the BCV rate on record (ADR-194).
+        reference: expect.objectContaining({ usd: '1.50' }),
         byRoute: [
           {
             route: { id: route.id, name: route.name },
