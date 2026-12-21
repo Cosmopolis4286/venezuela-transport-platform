@@ -242,11 +242,21 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       );
       await byPin(anaPin!, '00000000-0000-4000-8000-000000000001').expect(404);
       await byPin('12a4').expect(400);
+      // María's first phone registers as trusted on its first sync (ADR-193).
+      const PHONE_A = 'phone-a-0123456789';
+      const PHONE_B = 'phone-b-0123456789';
+      const sendFrom = (deviceId: string | undefined, boardings: object[]) =>
+        http()
+          .post(`${org}/tickets/offline-boardings`)
+          .set('Authorization', maria.auth)
+          .send({ boardings, deviceId, deviceLabel: 'android 15' })
+          .expect(200)
+          .then((res) => res.body as OfflineBoardingOutcome[]);
       const send = (boardings: object[]) =>
         http()
           .post(`${org}/tickets/offline-boardings`)
           .set('Authorization', maria.auth)
-          .send({ boardings })
+          .send({ boardings, deviceId: PHONE_A })
           .expect(200)
           .then((res) => res.body as OfflineBoardingOutcome[]);
       const scannedAt = new Date(Date.now() - 20 * 60_000).toISOString();
@@ -348,6 +358,83 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       expect(await send([{ ticketId: eva, boardedAt: scannedAt }])).toEqual([
         { ticketId: eva, result: 'boarded' },
       ]);
+
+      // --- Phones (ADR-193): a second phone of the same driver is accepted but reviewed until
+      // the line approves it; a revoked one is refused; no id at all is never trusted.
+      const payNew = async (names: string[]) => {
+        const created = await book(names);
+        const pay = (
+          await http()
+            .post(`/api/v1/me/bookings/${created.id}/payments`)
+            .set('Authorization', passenger.auth)
+            .send({ method: 'usdt' })
+            .expect(201)
+        ).body as { id: string };
+        const done = (
+          await http()
+            .post(`/api/v1/me/payments/${pay.id}/simulate`)
+            .set('Authorization', passenger.auth)
+            .send({})
+            .expect(200)
+        ).body as Booking;
+        return done.passengers.map((p) => ticketIdFromQr(p.ticket!.qr)!);
+      };
+      const [rosa, pablo, sara] = await payNew(['Rosa', 'Pablo', 'Sara']);
+      const devicesUrl = `${org}/field-devices`;
+      const listDevices = async () =>
+        (await http().get(devicesUrl).set('Authorization', owner.auth).expect(200)).body as {
+          id: string;
+          label: string | null;
+          status: string;
+          user: { id: string };
+        }[];
+      const issuesOf = async (kind: string) =>
+        (
+          (
+            await http()
+              .get(`${org}/tickets/boarding-issues?date=${today}`)
+              .set('Authorization', owner.auth)
+              .expect(200)
+          ).body as BoardingIssue[]
+        ).filter((i) => i.kind === kind);
+      await http().get(devicesUrl).set('Authorization', maria.auth).expect(403);
+      expect(await sendFrom(PHONE_B, [{ ticketId: rosa, boardedAt: scannedAt }])).toEqual([
+        { ticketId: rosa, result: 'boarded' },
+      ]);
+      const phones = (await listDevices()).filter((d) => d.user.id === maria.user.id);
+      expect(phones.map((d) => d.status).sort()).toEqual(['pending', 'trusted']);
+      expect(await issuesOf('unknown_device')).toHaveLength(1);
+      const phoneB = phones.find((d) => d.status === 'pending')!;
+      const decide = (id: string, decision: string, who = owner) =>
+        http()
+          .post(`${devicesUrl}/${id}/decision`)
+          .set('Authorization', who.auth)
+          .send({ decision });
+      await decide(phoneB.id, 'approve', maria).expect(403);
+      await decide(phoneB.id, 'revoke').expect(200);
+      await decide(phoneB.id, 'revoke')
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('FIELD_DEVICE_ALREADY_DECIDED'));
+      expect(await sendFrom(PHONE_B, [{ ticketId: pablo, boardedAt: scannedAt }])).toEqual([
+        { ticketId: pablo, result: 'device_revoked' },
+      ]);
+      const [pabloRow] = await db
+        .select({ boardedAt: bookingPassengers.boardedAt })
+        .from(bookingPassengers)
+        .where(eq(bookingPassengers.id, pablo!));
+      expect(pabloRow!.boardedAt).toBeNull();
+      expect(await issuesOf('device_revoked')).toHaveLength(1);
+      await decide(phoneB.id, 'approve').expect(200);
+      expect(await sendFrom(PHONE_B, [{ ticketId: pablo, boardedAt: scannedAt }])).toEqual([
+        { ticketId: pablo, result: 'boarded' },
+      ]);
+      expect(await issuesOf('unknown_device')).toHaveLength(1); // trusted now: nothing new
+      expect(await sendFrom(undefined, [{ ticketId: sara, boardedAt: scannedAt }])).toEqual([
+        { ticketId: sara, result: 'boarded' },
+      ]);
+      expect(await issuesOf('unknown_device')).toHaveLength(2);
+      // Another account's phone cannot be decided from this organization.
+      await decide(randomUUID(), 'approve').expect(404);
 
       // --- "Vecino verificado" (ADR-053): José sends a selfie, the line approves it, Ana sees it.
       const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('jpeg')]);

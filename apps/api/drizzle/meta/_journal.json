@@ -869,6 +869,13 @@
       "when": 1797824009269,
       "tag": "0123_inbox_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797824401510,
+      "tag": "0124_field_devices",
+      "breakpoints": true
     }
   ]
 }

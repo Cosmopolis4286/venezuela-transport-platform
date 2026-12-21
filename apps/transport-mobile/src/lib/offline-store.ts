@@ -3,6 +3,7 @@ import type { OfflineBoardingOutcome, OfflineTicketList } from '@vtp/shared-type
 import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
+import { deviceId, deviceLabel } from './device-id';
 import { EMPTY_OFFLINE, withList, withoutSent, type OfflineTickets } from './offline-tickets';
 
 /** The list is refreshed this often while the app is open (and when it comes back to front). */
@@ -83,7 +84,7 @@ export function syncOffline(api: ApiClient, organizationId: string): Promise<voi
     if (pending.length) {
       const outcomes = await api.request<OfflineBoardingOutcome[]>(`${base}/offline-boardings`, {
         method: 'POST',
-        body: { boardings: pending },
+        body: { boardings: pending, deviceId: await deviceId(), deviceLabel: deviceLabel() },
       });
       updateOffline(organizationId, (saved) => withoutSent(saved, outcomes));
     }

@@ -113,6 +113,7 @@ export function organizationNavGroups(membership: OrganizationMembershipSummary)
             },
           routes && can('bookings.view') && { href: `${base}/problems`, label: 'Incidencias' },
           routes && can('reports.view') && { href: `${base}/closures`, label: 'Cierres de caja' },
+          routes && can('members.manage') && { href: `${base}/devices`, label: 'Teléfonos' },
         ]),
         ...(routes && can('operations.dispatch')
           ? [{ href: `${base}/dispatch`, label: 'Despacho', icon: 'dispatch' }]

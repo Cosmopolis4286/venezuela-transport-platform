@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
+import { FieldDevicesModule } from '../field-devices/field-devices.module.js';
 import { NetworkModule } from '../network/network.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { ReferralsModule } from '../referrals/referrals.module.js';
@@ -28,6 +29,7 @@ import { TripsService } from './trips.service.js';
     AuditModule,
     OrganizationsModule,
     NetworkModule,
+    FieldDevicesModule,
     TripPacksModule,
     ReferralsModule,
   ],

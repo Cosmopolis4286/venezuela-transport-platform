@@ -490,6 +490,13 @@ export interface OfflineBoarding {
 /** `POST /organizations/:id/tickets/offline-boardings` */
 export interface OfflineBoardingsRequest {
   boardings: OfflineBoarding[];
+  /**
+   * The installation that scanned them (ADR-193): a random id the app keeps in secure storage.
+   * Boardings without it, or from a device the line has not approved, are accepted but reviewed.
+   */
+  deviceId?: string;
+  /** A name for the device the line recognises (e.g. "android 15"). */
+  deviceLabel?: string;
 }
 
 export const OFFLINE_BOARDING_RESULTS = [
@@ -499,6 +506,8 @@ export const OFFLINE_BOARDING_RESULTS = [
   'not_found',
   /** The reported time is outside the ticket's boarding window (ADR-185). */
   'outside_window',
+  /** The device was revoked by the line: the boarding is not accepted (ADR-193). */
+  'device_revoked',
 ] as const;
 export type OfflineBoardingResult = (typeof OFFLINE_BOARDING_RESULTS)[number];
 
@@ -513,13 +522,23 @@ export interface OfflineBoardingOutcome {
  * whose reported time falls outside its boarding window (`outside_window`, ADR-185).
  * The line reviews them in its portal.
  */
-export const BOARDING_ISSUE_KINDS = ['double_use', 'not_paid', 'outside_window'] as const;
+export const BOARDING_ISSUE_KINDS = [
+  'double_use',
+  'not_paid',
+  'outside_window',
+  /** Scanned from a device the line has not approved (accepted, to review; ADR-193). */
+  'unknown_device',
+  /** Scanned from a revoked device (not accepted; ADR-193). */
+  'device_revoked',
+] as const;
 export type BoardingIssueKind = (typeof BOARDING_ISSUE_KINDS)[number];
 
 export const BOARDING_ISSUE_LABELS: Record<BoardingIssueKind, string> = {
   double_use: 'Usado dos veces',
   not_paid: 'Reserva cancelada',
   outside_window: 'Fuera del horario de abordaje',
+  unknown_device: 'Teléfono sin aprobar',
+  device_revoked: 'Teléfono revocado',
 };
 
 /** `GET /organizations/:id/tickets/boarding-issues?date=` */
