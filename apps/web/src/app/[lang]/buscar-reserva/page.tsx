@@ -153,6 +153,8 @@ function Found({
             message={c.shareMessage}
             title={c.shareTitle}
             hint={c.shareHint}
+            copyLabel={c.shareCopyLink}
+            copiedLabel={c.shareLinkCopied}
           />
         </>
       ) : booking.status === 'held' ? (

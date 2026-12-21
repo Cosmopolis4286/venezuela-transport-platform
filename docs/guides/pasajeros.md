@@ -315,9 +315,10 @@ En la pantalla principal de la app, «Estado de las vías» muestra lo que repor
 
 ## Compartir tus boletos y consultar una reserva
 
-Con la reserva pagada, debajo de los boletos puedes **Compartir por WhatsApp** (se abre WhatsApp con
-el código y un enlace) o **Enviar por correo** el enlace a tus boletos (hasta 5 veces al día por
-reserva). Esto sirve sobre todo si reservaste como invitado: no necesitas cuenta para recuperar el
+Con la reserva pagada, debajo de los boletos hay una tarjeta **Comparte tus boletos**: **Compartir por
+WhatsApp** (se abre WhatsApp con el código y un enlace), **Copiar enlace**, o escribir un correo y
+**Enviar** el enlace a tus boletos (hasta 5 veces al día por reserva). Si el viaje ya salió o ya
+abordaste, la reserva ya no ofrece **Cancelar viaje**. Esto sirve sobre todo si reservaste como invitado: no necesitas cuenta para recuperar el
 boleto.
 
 Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (en el menú de arriba y al pie de la página,
