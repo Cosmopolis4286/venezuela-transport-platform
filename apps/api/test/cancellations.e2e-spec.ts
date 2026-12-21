@@ -283,11 +283,25 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
       expect(reasonOf(await reportOn(randomUUID()).expect(409))).toBe(
         'ROAD_REPORT_ROUTE_NOT_TRAVELLED',
       );
-      await reportOn(scheduled.id).expect(201);
+      const reported = (await reportOn(scheduled.id).expect(201)).body as { id: string };
+      // Confirming follows the same rule (ADR-188): a stranger with no trip cannot, the traveller can.
+      const confirmAs = (auth: string) =>
+        http()
+          .post(`/api/v1/me/road-reports/${reported.id}/confirm`)
+          .set('Authorization', auth)
+          .send({ kind: 'still_there' });
+      const outsider = await signIn();
+      expect(reasonOf(await confirmAs(outsider.auth).expect(409))).toBe(
+        'ROAD_REPORT_CONFIRM_NOT_ELIGIBLE',
+      );
+      await confirmAs(passenger.auth).expect(200);
       // Three days after leaving it is too late.
       await departsIn(early, '-3 days');
       expect(await reportable()).toEqual({ anyRoute: false, routes: [] });
       expect(reasonOf(await reportOn(scheduled.id).expect(409))).toBe('ROAD_REPORT_NOT_ELIGIBLE');
+      expect(reasonOf(await confirmAs(passenger.auth).expect(409))).toBe(
+        'ROAD_REPORT_CONFIRM_NOT_ELIGIBLE',
+      );
       await db
         .update(bookings)
         .set({ departsAt: original!.departsAt })

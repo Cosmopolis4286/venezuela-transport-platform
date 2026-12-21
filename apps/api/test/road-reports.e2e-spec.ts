@@ -95,7 +95,7 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
       .send({ category: 'ufo', place })
       .expect(400);
 
-    // A passenger without a recent confirmed booking cannot report, but can confirm.
+    // A passenger without a recent confirmed booking can neither report nor confirm (ADR-188).
     const passenger = await person();
     const ineligible = await http()
       .post('/api/v1/me/road-reports')
@@ -105,11 +105,15 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
     expect((ineligible.body as { error: { reason?: string } }).error.reason).toBe(
       'ROAD_REPORT_NOT_ELIGIBLE',
     );
-    await http()
-      .post('/api/v1/me/road-reports/' + created.id + '/confirm')
-      .set('Authorization', passenger.auth)
-      .send({ kind: 'still_there' })
-      .expect(200);
+    expect(
+      reason(
+        await http()
+          .post('/api/v1/me/road-reports/' + created.id + '/confirm')
+          .set('Authorization', passenger.auth)
+          .send({ kind: 'still_there' })
+          .expect(409),
+      ),
+    ).toBe('ROAD_REPORT_CONFIRM_NOT_ELIGIBLE');
 
     // A neighbour confirms; changing the mind replaces the vote instead of adding another.
     const confirmed = (

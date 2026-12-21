@@ -10,6 +10,9 @@ const MESSAGES = {
   NOT_FOUND: 'El reporte ya no existe.',
   ROAD_REPORT_NOT_ELIGIBLE:
     'Solo puedes reportar si estás viajando o viajaste en las últimas 48 horas con una reserva confirmada.',
+  ROAD_REPORT_ROUTE_NOT_TRAVELLED: 'Elige una de las rutas de tu viaje reciente.',
+  ROAD_REPORT_CONFIRM_NOT_ELIGIBLE:
+    'Solo confirman quienes viajan por esa ruta o viajaron por ella en las últimas 48 horas.',
 };
 
 export async function createRoadReport(_: FormState, form: FormData): Promise<FormState> {

@@ -85,7 +85,7 @@ export class RoadReportsController {
     @Param('reportId', ParseUUIDPipe) reportId: string,
     @Body() body: ConfirmRoadReportDto,
   ): Promise<RoadReport> {
-    return this.reports.confirm(auth.user.id, reportId, body);
+    return this.reports.confirm(auth, reportId, body);
   }
 
   /** One photo of the problem (multipart field `file`, JPG or PNG), only by the reporter. */
