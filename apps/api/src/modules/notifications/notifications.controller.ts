@@ -5,12 +5,19 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Post,
   Put,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { PUSH_APPS, type NotificationPreference, type PushApp } from '@vtp/shared-types';
+import {
+  PUSH_APPS,
+  type InboxResponse,
+  type NotificationPreference,
+  type PushApp,
+} from '@vtp/shared-types';
 import { CurrentAuth } from '../identity/auth.decorators.js';
 import type { Authenticated } from '../identity/sessions.service.js';
 import {
@@ -68,5 +75,33 @@ export class NotificationPreferencesController {
     @Body() body: SetNotificationPreferenceDto,
   ): Promise<void> {
     return this.notifications.setPreference(auth.user.id, body);
+  }
+}
+
+/** The in-app inbox behind the bell of the web panels: the caller's own notices only. */
+@ApiTags('notifications')
+@ApiBearerAuth()
+@Controller({ path: 'me/notices', version: '1' })
+export class InboxController {
+  constructor(private readonly notifications: NotificationsService) {}
+
+  @Get()
+  list(@CurrentAuth() auth: Authenticated): Promise<InboxResponse> {
+    return this.notifications.inbox(auth.user.id);
+  }
+
+  @Post('read')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  readAll(@CurrentAuth() auth: Authenticated): Promise<void> {
+    return this.notifications.markRead(auth.user.id);
+  }
+
+  @Post(':id/read')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  readOne(
+    @CurrentAuth() auth: Authenticated,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.notifications.markRead(auth.user.id, id);
   }
 }

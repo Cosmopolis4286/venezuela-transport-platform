@@ -22,6 +22,12 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await expect(page.getByText('Mis organizaciones')).toHaveCount(0);
   await expect(page.getByText(/Registrar (mi )?(empresa|organización)/)).toHaveCount(0);
 
+  // The bell of the top bar opens the inbox, and there is nothing to collapse in the sidebar.
+  await page.getByRole('button', { name: /^Avisos/ }).click();
+  await expect(page.getByRole('dialog').getByText('Avisos', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Contraer|Expandir/ })).toHaveCount(0);
+
   // The public header shows the person's name instead of "Iniciar sesión" and opens the panel.
   await page.goto('/es');
   // On a phone the header's links live behind the menu button.

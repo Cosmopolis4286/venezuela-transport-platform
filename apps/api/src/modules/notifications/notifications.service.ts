@@ -14,6 +14,7 @@ import {
   notificationMessages,
   telegramMessages,
   type Locale,
+  type InboxResponse,
   type NotificationKind,
   type NotificationPreference,
   type NotificationMessages,
@@ -22,13 +23,14 @@ import {
   type RegisterPushDeviceRequest,
   type SetNotificationPreferenceRequest,
 } from '@vtp/shared-types';
-import { and, desc, eq, inArray, lt, lte } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, lt, lte } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { routes } from '../network/network.schema.js';
 import {
+  inboxNotices,
   notificationMutes,
   notificationOutbox,
   notifications,
@@ -166,6 +168,49 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
     return muted;
   }
 
+  // --- Inbox (the bell in the web panels) ------------------------------------------------------
+
+  /** The latest notices of a person and how many are unread. */
+  async inbox(userId: string, limit = 30): Promise<InboxResponse> {
+    const rows = await this.database.db
+      .select()
+      .from(inboxNotices)
+      .where(eq(inboxNotices.userId, userId))
+      .orderBy(desc(inboxNotices.createdAt))
+      .limit(limit);
+    const [unread] = await this.database.db
+      .select({ n: count() })
+      .from(inboxNotices)
+      .where(and(eq(inboxNotices.userId, userId), isNull(inboxNotices.readAt)));
+    return {
+      unread: unread?.n ?? 0,
+      items: rows.map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        reference:
+          row.referenceKey && row.referenceId
+            ? { key: row.referenceKey, id: row.referenceId }
+            : null,
+        createdAt: row.createdAt.toISOString(),
+        read: row.readAt !== null,
+      })),
+    };
+  }
+
+  /** Marks one notice (or all of them) as read; never touches someone else's. */
+  async markRead(userId: string, noticeId?: string): Promise<void> {
+    await this.database.db
+      .update(inboxNotices)
+      .set({ readAt: new Date() })
+      .where(
+        and(
+          eq(inboxNotices.userId, userId),
+          isNull(inboxNotices.readAt),
+          noticeId ? eq(inboxNotices.id, noticeId) : undefined,
+        ),
+      );
+  }
+
   /** What notices about a booking need: who, its code, route and boarding time. */
   async booking(bookingId: string) {
     const [row] = await this.database.db
@@ -237,6 +282,22 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       address: Boolean(notice.address),
       email: notice.email ? [...new Set(notice.userIds)] : [],
     };
+    // The bell of the web panels: once per person, however many times delivery is retried.
+    if (notice.userIds.length) {
+      try {
+        await this.database.db.insert(inboxNotices).values(
+          [...new Set(notice.userIds)].map((userId) => ({
+            userId,
+            kind: notice.kind,
+            referenceKey: notice.reference?.key ?? null,
+            referenceId: notice.reference?.id ?? null,
+          })),
+        );
+      } catch (error) {
+        // The inbox is a convenience: never let it stop the push or the e-mail.
+        this.logger.error(`Could not save an inbox notice: ${(error as Error).message}`);
+      }
+    }
     const [row] = await this.database.db
       .insert(notificationOutbox)
       .values({

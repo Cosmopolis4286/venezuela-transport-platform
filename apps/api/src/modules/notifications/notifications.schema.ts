@@ -103,4 +103,25 @@ export const notificationMutes = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.category, t.channel] })],
 );
 
+/**
+ * The in-app inbox behind the bell in the web panels: one row per notice and person, written when
+ * the notice is queued whatever channels they use. No text is stored (the screen words it from the
+ * kind); `reference` says what it is about so it can open it.
+ */
+export const inboxNotices = pgTable(
+  'inbox_notices',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: notificationKind().notNull(),
+    referenceKey: text(),
+    referenceId: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index('inbox_notices_user_idx').on(t.userId, t.createdAt)],
+);
+
 export type PushDeviceRow = typeof pushDevices.$inferSelect;

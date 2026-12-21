@@ -5,7 +5,10 @@
 export const SIGNED_IN_ROUTES: readonly string[] = [
   'DELETE /me/search-alerts/:id signed-in',
   'DELETE /me/sessions/:id signed-in',
+  'GET /me/notices signed-in',
   'GET /me/sessions signed-in',
+  'POST /me/notices/:id/read signed-in',
+  'POST /me/notices/read signed-in',
   'POST /me/sessions/close-others signed-in',
   'PUT /me/password signed-in',
   'GET /me/search-alerts/ signed-in',

@@ -16,8 +16,6 @@ import {
   Map as MapIcon,
   Menu,
   Package,
-  PanelLeftClose,
-  PanelLeftOpen,
   ScanLine,
   Settings,
   Ticket,
@@ -34,6 +32,7 @@ import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { readCrumb, subscribeCrumb } from '@/components/layout/crumb';
+import { NoticeBell } from '@/components/layout/notice-bell';
 import { cn } from '@/lib/utils';
 
 /** Icons a server layout can ask for by name (functions cannot cross to a Client Component). */
@@ -305,35 +304,17 @@ function Context({ title, subtitle }: { title: string; subtitle?: string }) {
   );
 }
 
-const COLLAPSE_KEY = 'vtp:sidebar-collapsed';
-const collapseListeners = new Set<() => void>();
-
-function subscribeCollapsed(listener: () => void) {
-  collapseListeners.add(listener);
-  window.addEventListener('storage', listener);
-  return () => {
-    collapseListeners.delete(listener);
-    window.removeEventListener('storage', listener);
-  };
-}
-
-function readCollapsed() {
-  try {
-    return window.localStorage.getItem(COLLAPSE_KEY) === '1';
-  } catch {
-    return collapsedFallback; // Storage blocked: remembered only until the page reloads.
-  }
-}
-
-let collapsedFallback = false;
-function writeCollapsed(value: boolean) {
-  try {
-    window.localStorage.setItem(COLLAPSE_KEY, value ? '1' : '0');
-  } catch {
-    collapsedFallback = value;
-  }
-  collapseListeners.forEach((listener) => listener());
-}
+/**
+ * Wide screens (xl) show the full sidebar; between lg and xl it shrinks to icons by itself, so
+ * nobody has to open or close it. Below lg the menu is a drawer. The server renders the wide one.
+ */
+const WIDE = '(min-width: 1280px)';
+const subscribeWide = (listener: () => void) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+};
+const readWide = () => window.matchMedia(WIDE).matches;
 
 interface Crumb {
   label: string;
@@ -375,6 +356,7 @@ export function DashboardShell({
   items,
   groups,
   sidebarFooter,
+  sidebarUser,
   topBar,
   children,
   labels,
@@ -391,6 +373,8 @@ export function DashboardShell({
   items?: NavItem[];
   groups?: NavGroup[];
   sidebarFooter?: React.ReactNode;
+  /** Who is signed in, at the foot of the wide sidebar (the drawer has `sidebarFooter`). */
+  sidebarUser?: React.ReactNode;
   topBar?: React.ReactNode;
   children: React.ReactNode;
   labels: { openMenu: string; closeMenu: string; menu: string };
@@ -415,9 +399,7 @@ export function DashboardShell({
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  // The wide sidebar can shrink to icons; the choice is remembered in this browser.
-  const collapsed = React.useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
-  const toggle = () => writeCollapsed(!collapsed);
+  const collapsed = !React.useSyncExternalStore(subscribeWide, readWide, () => true);
 
   return (
     <div className="flex flex-1 bg-muted/30">
@@ -434,29 +416,16 @@ export function DashboardShell({
         <div className={cn('min-h-0 flex-1 overflow-y-auto px-3 py-2', collapsed && 'px-2')}>
           <Nav groups={navGroups} collapsed={collapsed} />
         </div>
-        <div className="flex flex-col gap-3 border-t p-3">
-          <button
-            type="button"
-            onClick={toggle}
-            aria-pressed={collapsed}
-            aria-label={collapsed ? 'Expandir el menú' : 'Contraer el menú'}
-            title={collapsed ? 'Expandir el menú' : 'Contraer el menú'}
+        {sidebarUser ? (
+          <div
             className={cn(
-              'flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
-              ring,
-              collapsed && 'justify-center px-0',
+              'border-t p-3',
+              collapsed && 'flex justify-center px-2 [&_[data-card-text]]:hidden',
             )}
           >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <>
-                <PanelLeftClose className="h-4 w-4" />
-                Contraer menú
-              </>
-            )}
-          </button>
-        </div>
+            {sidebarUser}
+          </div>
+        ) : null}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -516,6 +485,7 @@ export function DashboardShell({
               <Globe className="h-4 w-4" aria-hidden />
               {homeLabel}
             </Link>
+            <NoticeBell />
             {topBar}
           </div>
         </header>
