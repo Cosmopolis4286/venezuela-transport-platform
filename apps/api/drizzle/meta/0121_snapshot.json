@@ -1,5 +1,5 @@
 {
-  "id": "36cdb721-241b-47fd-b60c-03b2c98072d4",
+  "id": "f3663689-a2f6-4ed8-ba91-18180c0fadde",
   "prevId": "a22bf540-4e62-4a97-8faa-fd1a694cbd71",
   "version": "7",
   "dialect": "postgresql",
@@ -6473,6 +6473,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "excess_refunded_at": {
+          "name": "excess_refunded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "excess_refund_reference": {
+          "name": "excess_refund_reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "excess_refunded_by_user_id": {
+          "name": "excess_refunded_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "expires_at": {
           "name": "expires_at",
           "type": "timestamp with time zone",
@@ -6721,6 +6739,19 @@
             "id"
           ],
           "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "payments_excess_refunded_by_user_id_users_id_fk": {
+          "name": "payments_excess_refunded_by_user_id_users_id_fk",
+          "tableFrom": "payments",
+          "tableTo": "users",
+          "columnsFrom": [
+            "excess_refunded_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "payments_reviewed_by_user_id_users_id_fk": {
@@ -8720,162 +8751,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "updated_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.payment_collection_requests": {
-      "name": "payment_collection_requests",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "requested_by_user_id": {
-          "name": "requested_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "collection_request_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "decision_note": {
-          "name": "decision_note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_by_user_id": {
-          "name": "decided_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_at": {
-          "name": "decided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "payment_collection_requests_pending_idx": {
-          "name": "payment_collection_requests_pending_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"payment_collection_requests\".\"status\" = 'pending'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payment_collection_requests_org_idx": {
-          "name": "payment_collection_requests_org_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "payment_collection_requests_organization_id_organizations_id_fk": {
-          "name": "payment_collection_requests_organization_id_organizations_id_fk",
-          "tableFrom": "payment_collection_requests",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payment_collection_requests_requested_by_user_id_users_id_fk": {
-          "name": "payment_collection_requests_requested_by_user_id_users_id_fk",
-          "tableFrom": "payment_collection_requests",
-          "tableTo": "users",
-          "columnsFrom": [
-            "requested_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "payment_collection_requests_decided_by_user_id_users_id_fk": {
-          "name": "payment_collection_requests_decided_by_user_id_users_id_fk",
-          "tableFrom": "payment_collection_requests",
-          "tableTo": "users",
-          "columnsFrom": [
-            "decided_by_user_id"
           ],
           "columnsTo": [
             "id"
@@ -15479,16 +15354,6 @@
         "completed",
         "cancelled",
         "expired"
-      ]
-    },
-    "public.collection_request_status": {
-      "name": "collection_request_status",
-      "schema": "public",
-      "values": [
-        "pending",
-        "approved",
-        "rejected",
-        "cancelled"
       ]
     },
     "public.payment_collection": {

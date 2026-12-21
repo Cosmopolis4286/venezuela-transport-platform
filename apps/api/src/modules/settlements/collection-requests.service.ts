@@ -28,7 +28,7 @@ const fullName = sql<string>`coalesce(nullif(trim(${users.firstName} || ' ' || $
 
 /**
  * An organization asks to collect passengers' payments in its own accounts, and an administrator
- * answers (ADR-191). Approving is what flips `organization_policies.payment_collection`; the
+ * answers (ADR-192). Approving is what flips `organization_policies.payment_collection`; the
  * ledger and the payment flows already follow that switch (ADR-027).
  */
 @Injectable()

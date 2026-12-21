@@ -263,7 +263,7 @@ export async function cancelScheduledSetting(_: FormState, form: FormData): Prom
   return { success: 'Cambio cancelado.' };
 }
 
-/** An organization asked to collect with its own accounts (ADR-191). */
+/** An organization asked to collect with its own accounts (ADR-192). */
 export async function decideCollectionRequest(_: FormState, form: FormData): Promise<FormState> {
   const approve = text(form, 'decision') === 'approve';
   const id = encodeURIComponent(text(form, 'requestId'));

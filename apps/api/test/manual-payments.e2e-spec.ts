@@ -483,7 +483,7 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
         ).balances.find((b) => b.currency === 'USD')!;
       const before = await balanceUsd();
 
-      // --- The company asks to collect with its own accounts (ADR-191).
+      // --- The company asks to collect with its own accounts (ADR-192).
       const reasonOf = (res: request.Response) =>
         (res.body as { error: { reason?: string } }).error.reason;
       const asOwner = (req: request.Test) => req.set('Authorization', owner.auth);

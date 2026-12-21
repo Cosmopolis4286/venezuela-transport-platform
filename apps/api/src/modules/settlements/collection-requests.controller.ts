@@ -43,7 +43,7 @@ class DecideCollectionRequestDto implements DecideCollectionRequestRequest {
   note?: string;
 }
 
-/** An organization asks to collect with its own accounts (ADR-191). */
+/** An organization asks to collect with its own accounts (ADR-192). */
 @ApiTags('payments')
 @ApiBearerAuth()
 @Controller({ path: 'organizations/:organizationId/collection-requests', version: '1' })

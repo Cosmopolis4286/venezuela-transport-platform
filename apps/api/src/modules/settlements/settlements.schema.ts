@@ -100,7 +100,7 @@ export const collectionRequestStatus = pgEnum(
 );
 
 /**
- * An organization asking to collect passengers' payments in its own accounts (ADR-191). One at a
+ * An organization asking to collect passengers' payments in its own accounts (ADR-192). One at a
  * time per organization; an administrator approves (which switches `organization_policies`) or
  * rejects with a reason.
  */

@@ -358,6 +358,32 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
       const [exact] = await db.select().from(payments).where(eq(payments.id, retry.id));
       expect(exact!.excessAmount).toBeNull();
 
+      // The excess waits in the refund queue (the booking stays paid) until finance sends it back
+      // (ADR-191), once.
+      const finance = await signIn();
+      await db.update(users).set({ platformRole: 'admin' }).where(eq(users.id, finance.user.id));
+      const queued = (
+        await http().get('/api/v1/admin/refunds').set('Authorization', finance.auth).expect(200)
+      ).body as { paymentId: string; excess: boolean; refundAmount: string }[];
+      expect(queued.find((r) => r.paymentId === latePayment.id)).toMatchObject({
+        excess: true,
+        refundAmount: '2.00',
+      });
+      expect(queued.some((r) => r.paymentId === retry.id)).toBe(false);
+      const sendBack = () =>
+        http()
+          .post(`/api/v1/admin/refunds/${latePayment.id}`)
+          .set('Authorization', finance.auth)
+          .send({ reference: 'EXCESS-1' });
+      await sendBack().expect(204);
+      await sendBack().expect(409);
+      const [returned] = await db.select().from(payments).where(eq(payments.id, latePayment.id));
+      expect(returned).toMatchObject({ status: 'confirmed', excessRefundReference: 'EXCESS-1' });
+      const after = (
+        await http().get('/api/v1/admin/refunds').set('Authorization', finance.auth).expect(200)
+      ).body as { paymentId: string }[];
+      expect(after.some((r) => r.paymentId === latePayment.id)).toBe(false);
+
       // Once the hold is released, its payment is no longer offered and late money is refunded.
       const maria = await signIn();
       const lost = await book(maria.auth, ['4']);

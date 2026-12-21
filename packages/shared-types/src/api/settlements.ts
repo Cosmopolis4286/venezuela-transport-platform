@@ -80,7 +80,7 @@ export function refundPercentFor(tiers: readonly RefundTier[], hoursLeft: number
 export const PAYMENT_COLLECTIONS = ['platform', 'operator'] as const;
 export type PaymentCollection = (typeof PAYMENT_COLLECTIONS)[number];
 
-/** A request to collect passengers' payments in the organization's own accounts (ADR-191). */
+/** A request to collect passengers' payments in the organization's own accounts (ADR-192). */
 export const COLLECTION_REQUEST_STATUSES = [
   'pending',
   'approved',
@@ -614,6 +614,8 @@ export interface RefundDuePayment {
   refundAmount: string;
   /** True when the passenger cancelled a paid booking (refund per the policy). */
   cancellation: boolean;
+  /** True when only the excess of a confirmed payment goes back (the booking stays paid). */
+  excess: boolean;
   reference: string;
   providerReference: string | null;
   createdAt: string;

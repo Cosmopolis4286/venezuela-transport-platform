@@ -122,7 +122,7 @@ const REQUEST_MESSAGES = {
   VALIDATION_FAILED: `Cuéntale a VTP por qué (entre ${COLLECTION_REQUEST_NOTE_MIN} y ${COLLECTION_REQUEST_NOTE_MAX} caracteres).`,
 };
 
-/** Asks the platform to let the organization collect in its own accounts (ADR-191). */
+/** Asks the platform to let the organization collect in its own accounts (ADR-192). */
 export async function requestOwnCollection(_: FormState, form: FormData): Promise<FormState> {
   const note = text(form, 'note');
   if (note.length < COLLECTION_REQUEST_NOTE_MIN)

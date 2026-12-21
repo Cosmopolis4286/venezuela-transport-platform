@@ -219,9 +219,11 @@ export function RefundDueList({
               {r.bookingCode}
             </p>
             <p className="text-sm">
-              {r.cancellation
-                ? 'El pasajero canceló una reserva pagada (reembolso según la política).'
-                : 'El dinero no pudo confirmar la reserva (tarde, de menos, en otra moneda o de un pago anulado).'}
+              {r.excess
+                ? 'El pasajero pagó de más; la reserva sigue pagada y solo se devuelve el excedente.'
+                : r.cancellation
+                  ? 'El pasajero canceló una reserva pagada (reembolso según la política).'
+                  : 'El dinero no pudo confirmar la reserva (tarde, de menos, en otra moneda o de un pago anulado).'}
             </p>
             <p className="text-sm text-muted-foreground">
               {r.payer.name ?? 'Sin nombre'}
