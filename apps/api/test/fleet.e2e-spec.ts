@@ -16,6 +16,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { organizations } from '../src/modules/organizations/organizations.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { todayInVenezuela } from '../src/modules/network/departures.js';
 
@@ -232,6 +233,12 @@ describe.runIf(expectDatabase)('Seat layouts (e2e)', () => {
   it('searches and filters the fleet, counts it and shows one vehicle (ADR-195)', async () => {
     const owner = await signIn();
     const company = await organization(owner.auth, 'bus_company');
+    // Marking a vehicle broken down is an operation: the organization must be active.
+    await app
+      .get(DatabaseService)
+      .db.update(organizations)
+      .set({ status: 'active' })
+      .where(eq(organizations.id, company.id));
     const url = `/api/v1/organizations/${company.id}/vehicles`;
     const letters = run
       .replace(/[^a-z]/gi, 'Z')
