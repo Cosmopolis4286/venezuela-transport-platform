@@ -3,6 +3,11 @@ import { AuditModule } from '../audit/audit.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import {
+  AdminCollectionRequestsController,
+  OrganizationCollectionRequestsController,
+} from './collection-requests.controller.js';
+import { CollectionRequestsService } from './collection-requests.service.js';
+import {
   AdminDebtReportsController,
   AdminIndependentPayoutsController,
   AdminSettlementsController,
@@ -30,12 +35,15 @@ import { SettlementsService } from './settlements.service.js';
     AdminDebtReportsController,
     DriverEarningsController,
     DriverDebtsController,
+    OrganizationCollectionRequestsController,
+    AdminCollectionRequestsController,
   ],
   providers: [
     SettlementsService,
     IndependentPayoutsService,
     DebtPaymentsService,
     ScheduledSettingsService,
+    CollectionRequestsService,
   ],
   exports: [IndependentPayoutsService, ScheduledSettingsService, DebtPaymentsService],
 })

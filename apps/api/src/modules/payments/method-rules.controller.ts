@@ -1,9 +1,11 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseEnumPipe, ParseUUIDPipe, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
-import type {
-  ChooseOrganizationMethodRequest,
-  PaymentMethodRule,
-  SetPaymentMethodRuleRequest,
+import {
+  PAYMENT_METHODS,
+  type ChooseOrganizationMethodRequest,
+  type PaymentMethod,
+  type PaymentMethodRule,
+  type SetPaymentMethodRuleRequest,
 } from '@vtp/shared-types';
 import { IsBoolean } from 'class-validator';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
@@ -15,7 +17,10 @@ import {
   type OrganizationAccess,
 } from '../organizations/organization-access.js';
 import { PaymentMethodRulesService } from './method-rules.service.js';
-import { PaymentMethodParamDto } from './payments.dto.js';
+
+// The method alone: a DTO over `@Param()` would also receive `organizationId`, and the global
+// pipe rejects properties it does not know (that made the organization's switch fail).
+const methodPipe = new ParseEnumPipe(Object.fromEntries(PAYMENT_METHODS.map((m) => [m, m])));
 
 class SetRuleDto implements SetPaymentMethodRuleRequest {
   @ApiProperty()
@@ -44,12 +49,12 @@ export class PlatformMethodRulesController {
 
   @Put(':method')
   set(
-    @Param() params: PaymentMethodParamDto,
+    @Param('method', methodPipe) method: PaymentMethod,
     @Body() body: SetRuleDto,
     @CurrentAuth() auth: Authenticated,
     @ReqMeta() meta: RequestMeta,
   ): Promise<PaymentMethodRule[]> {
-    return this.rules.set(null, params.method, body.enabled, auth, meta);
+    return this.rules.set(null, method, body.enabled, auth, meta);
   }
 }
 
@@ -71,12 +76,12 @@ export class OrganizationMethodRulesAdminController {
   @Put(':method')
   set(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
-    @Param() params: PaymentMethodParamDto,
+    @Param('method', methodPipe) method: PaymentMethod,
     @Body() body: SetRuleDto,
     @CurrentAuth() auth: Authenticated,
     @ReqMeta() meta: RequestMeta,
   ): Promise<PaymentMethodRule[]> {
-    return this.rules.set(organizationId, params.method, body.enabled, auth, meta);
+    return this.rules.set(organizationId, method, body.enabled, auth, meta);
   }
 }
 
@@ -100,17 +105,11 @@ export class OrganizationMethodRulesController {
   @RequireOrganizationAccess('finance.manage')
   choose(
     @CurrentOrganization() access: OrganizationAccess,
-    @Param() params: PaymentMethodParamDto,
+    @Param('method', methodPipe) method: PaymentMethod,
     @Body() body: ChooseMethodDto,
     @CurrentAuth() auth: Authenticated,
     @ReqMeta() meta: RequestMeta,
   ): Promise<PaymentMethodRule[]> {
-    return this.rules.chooseForOrganization(
-      access.organization.id,
-      params.method,
-      body.use,
-      auth,
-      meta,
-    );
+    return this.rules.chooseForOrganization(access.organization.id, method, body.use, auth, meta);
   }
 }

@@ -1,6 +1,7 @@
 import {
   formatPaymentAmount,
   PAYMENT_ACCOUNT_FIELDS,
+  PAYMENT_ACCOUNT_HINTS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
   type PaymentAccount,
@@ -152,7 +153,12 @@ export function PaymentAccountsEditor({
             <ActionForm action={save} hidden={{ ...hidden, method }}>
               <div className="grid gap-3 md:grid-cols-4 md:items-end">
                 {PAYMENT_ACCOUNT_FIELDS[method].map(({ key, label }) => (
-                  <Field key={key} label={label} htmlFor={`${method}-${key}`}>
+                  <Field
+                    key={key}
+                    label={label}
+                    htmlFor={`${method}-${key}`}
+                    hint={PAYMENT_ACCOUNT_HINTS[method]?.[key]}
+                  >
                     <Input
                       id={`${method}-${key}`}
                       name={key}

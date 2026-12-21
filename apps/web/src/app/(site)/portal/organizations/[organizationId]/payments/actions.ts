@@ -1,7 +1,14 @@
 'use server';
 
 import { refresh } from 'next/cache';
-import { PAYMENT_ACCOUNT_FIELDS, PAYMENT_METHODS, type PaymentMethod } from '@vtp/shared-types';
+import {
+  COLLECTION_REQUEST_NOTE_MAX,
+  COLLECTION_REQUEST_NOTE_MIN,
+  PAYMENT_ACCOUNT_FIELDS,
+  PAYMENT_METHODS,
+  paymentAccountProblem,
+  type PaymentMethod,
+} from '@vtp/shared-types';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
 import { failure, text } from '@/lib/server/form-actions';
@@ -22,6 +29,9 @@ export async function saveOwnAccount(_: FormState, form: FormData): Promise<Form
   const fields = Object.fromEntries(
     PAYMENT_ACCOUNT_FIELDS[method].map(({ key }) => [key, text(form, key)]),
   );
+  // The same rules as the API, so the message names the field that is wrong.
+  const problem = paymentAccountProblem(method, fields);
+  if (problem) return { error: problem };
   try {
     await apiRequest(`${org(form)}/payment-accounts/${method}`, {
       method: 'PUT',
@@ -106,4 +116,35 @@ export async function markOwnRefunded(_: FormState, form: FormData): Promise<For
   }
   refresh();
   return { success: 'Reembolso registrado; avisamos al pasajero.' };
+}
+
+const REQUEST_MESSAGES = {
+  VALIDATION_FAILED: `Cuéntale a VTP por qué (entre ${COLLECTION_REQUEST_NOTE_MIN} y ${COLLECTION_REQUEST_NOTE_MAX} caracteres).`,
+};
+
+/** Asks the platform to let the organization collect in its own accounts (ADR-192). */
+export async function requestOwnCollection(_: FormState, form: FormData): Promise<FormState> {
+  const note = text(form, 'note');
+  if (note.length < COLLECTION_REQUEST_NOTE_MIN)
+    return { error: REQUEST_MESSAGES.VALIDATION_FAILED };
+  try {
+    await apiRequest(`${org(form)}/collection-requests`, { method: 'POST', body: { note } });
+  } catch (error) {
+    return failure(error, REQUEST_MESSAGES);
+  }
+  refresh();
+  return { success: 'Solicitud enviada. VTP la revisará y verás la respuesta aquí.' };
+}
+
+export async function cancelOwnCollectionRequest(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(
+      `${org(form)}/collection-requests/${encodeURIComponent(text(form, 'requestId'))}`,
+      { method: 'DELETE' },
+    );
+  } catch (error) {
+    return failure(error, {});
+  }
+  refresh();
+  return { success: 'Solicitud cancelada.' };
 }
