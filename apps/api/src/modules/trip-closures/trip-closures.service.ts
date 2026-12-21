@@ -104,7 +104,7 @@ export class TripClosuresService {
       }
       // Freeze the manifest and cash only after the vehicle has reached its destination.
       if (!trip.arrivedAt) {
-        throw ApiException.conflict('The trip has not arrived yet', 'TRIP_NOT_ARRIVED');
+        throw ApiException.conflict('The trip has not arrived yet');
       }
       const [existing] = await tx
         .select({ id: tripClosures.id })
