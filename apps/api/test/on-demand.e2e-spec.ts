@@ -562,6 +562,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           // The line's fare is 2.00; the pack caps what the platform pays at 1.50.
           gross: '1.50',
           collectedBy: 'platform',
+          paymentMethod: 'trip_pack',
           organizationId: organization.id,
           bookingId: null,
         }),
@@ -772,6 +773,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
             organizationId: first.id,
             kind: 'ride_cancellation_fee',
             collectedBy: 'platform',
+            paymentMethod: 'cash',
             gross: '1.00',
             commission: '0.00',
             earned: '1.00',
