@@ -75,7 +75,13 @@ export async function setVehicleAvailability(_: FormState, form: FormData): Prom
 const documentPath = (form: FormData) =>
   `${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}/documents/${encodeURIComponent(text(form, 'kind'))}`;
 
-export async function saveVehicleDocument(_: FormState, form: FormData): Promise<FormState> {
+/**
+ * The paper in one step: number and last valid day, and the scan or photo when one is chosen
+ * (ADR-195). The two API calls stay separate; if the file fails the data is already saved.
+ */
+export async function saveVehiclePaper(_: FormState, form: FormData): Promise<FormState> {
+  const file = form.get('file');
+  const hasFile = file instanceof File && file.size > 0;
   try {
     await apiRequest(documentPath(form), {
       method: 'PUT',
@@ -86,27 +92,23 @@ export async function saveVehicleDocument(_: FormState, form: FormData): Promise
       VALIDATION_FAILED: 'Escribe el número del documento y su fecha de vencimiento.',
     });
   }
-  refresh();
-  return { success: 'Documento guardado.' };
-}
-
-/** The scan or photo of a registered paper (JPG, PNG or PDF; the API checks the content). */
-export async function uploadVehicleDocumentFile(_: FormState, form: FormData): Promise<FormState> {
-  const file = form.get('file');
-  if (!(file instanceof File) || file.size === 0)
-    return { error: 'Elige el archivo del documento.' };
-  const body = new FormData();
-  body.set('file', file, file.name);
-  try {
-    await apiRequest(`${documentPath(form)}/file`, { method: 'PUT', body });
-  } catch (error) {
-    return failure(error, {
-      PAYLOAD_TOO_LARGE: 'El archivo es muy grande: usa una foto más liviana o un PDF más pequeño.',
-      VALIDATION_FAILED: 'Sube una foto JPG, PNG o un PDF.',
-    });
+  if (hasFile) {
+    const body = new FormData();
+    body.set('file', file, file.name);
+    try {
+      await apiRequest(`${documentPath(form)}/file`, { method: 'PUT', body });
+    } catch (error) {
+      refresh();
+      const problem = failure(error, {
+        PAYLOAD_TOO_LARGE:
+          'El archivo es muy grande: usa una foto más liviana o un PDF más pequeño.',
+        VALIDATION_FAILED: 'Sube una foto JPG, PNG o un PDF.',
+      });
+      return { error: `Se guardó el documento, pero el archivo no: ${problem.error ?? ''}`.trim() };
+    }
   }
   refresh();
-  return { success: 'Archivo guardado.' };
+  return { success: hasFile ? 'Documento y archivo guardados.' : 'Documento guardado.' };
 }
 
 export async function removeVehicleDocument(_: FormState, form: FormData): Promise<FormState> {

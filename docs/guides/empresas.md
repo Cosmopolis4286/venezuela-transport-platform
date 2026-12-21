@@ -82,10 +82,14 @@ En la página de la organización:
   VTP Transportistas y ven si el vehículo está en regla. No lleva la placa ni los papeles y no da permisos.
   Si se pierde o la copian, toca **Reemplazar pegatina**: la anterior deja de valer (se lee como «Pegatina
   anulada»).
-- **Vehículos**: registra placas y el mapa de puestos de cada unidad, y en **Documentos** el
+- **Vehículos**: arriba ves cuántas unidades tienes, cuántas están disponibles, averiadas o con
+  documentos por atender; toca un contador (o un filtro) para ver solo esas, o busca por placa, nombre
+  o dueño. Cada fila muestra el estado y tres puntos de color: certificado, seguro y permiso. Toca
+  **Gestionar** para abrir la unidad: sus datos, su **historial de estados** y sus documentos. Registra
+  placas y el mapa de puestos de cada unidad, y en **Documentos** el
   certificado de circulación, la póliza RCV y el permiso de transporte con su vencimiento. Se
   marcan **por vencer** (30 días o menos) y **vencidos**, y el despacho los avisa al elegir el
-  vehículo. En cada documento registrado puedes **subir la foto o el PDF** y verlo con «Ver archivo». Quienes manejan la flota reciben además un aviso (push y correo) 30 días antes de que
+  vehículo. En cada documento registrado puedes **subir la foto o el PDF** (en el mismo paso que el número y el vencimiento) y verlo con «Ver archivo». Quienes manejan la flota reciben además un aviso (push y correo) 30 días antes de que
   venza cada documento y otra vez el día que vence.
   En una línea de **taxis o motos**, un vehículo sin póliza RCV vigente muestra «Sin póliza RCV: no
   toma viajes» y sus conductores no pueden aceptar viajes con él hasta que se registre.
@@ -130,7 +134,7 @@ y sus documentos; en el despacho asignas moto y conductor a cada salida.
 
 ### Cuando una unidad se daña
 
-En **Vehículos**, el dueño, el administrador, el despachador y el supervisor cambian el **estado** de
+En **Vehículos** (botón **Gestionar** de la unidad), el dueño, el administrador, el despachador y el supervisor cambian el **estado** de
 cada unidad: _Disponible_, _Averiado_ o _En mantenimiento_. Si no está disponible hay que escribir
 qué pasó. Mientras tanto no se puede asignar a una salida (aparece en gris en el despacho). Las
 salidas que ya la tenían no cambian solas: reasigna otra unidad. Cuando vuelva, márcala

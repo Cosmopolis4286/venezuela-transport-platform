@@ -1,0 +1,316 @@
+import {
+  TRANSPORT_MODE_LABELS,
+  todayInVenezuela,
+  VEHICLE_AVAILABILITIES,
+  VEHICLE_AVAILABILITY_LABELS,
+  VEHICLE_DOCUMENT_KINDS,
+  VEHICLE_DOCUMENT_LABELS,
+  type FleetVehicle,
+  type OrganizationMembershipSummary,
+  type SeatLayout,
+  type VehicleAvailabilityEntry,
+} from '@vtp/shared-types';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { RowTile } from '@/components/portal/list-bits';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardTitle } from '@/components/ui/card';
+import { Input, Select } from '@/components/ui/input';
+import { Field } from '@/components/ui/label';
+import { formatDate, formatDateTime } from '@/lib/labels';
+import { apiFetch } from '@/lib/server/api';
+import {
+  removeVehicleDocument,
+  saveVehiclePaper,
+  setVehicleAvailability,
+  updateVehicle,
+} from '../actions';
+import { AvailabilityChip, DOCUMENT_BADGE, expiryText } from '../vehicle-bits';
+
+export default function VehiclePage({
+  params,
+}: PageProps<'/portal/organizations/[organizationId]/vehicles/[vehicleId]'>) {
+  return (
+    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <Vehicle params={params} />
+    </Suspense>
+  );
+}
+
+async function Vehicle({
+  params,
+}: {
+  params: Promise<{ organizationId: string; vehicleId: string }>;
+}) {
+  const { organizationId, vehicleId } = await params;
+  const base = `/organizations/${encodeURIComponent(organizationId)}`;
+  const [{ organization, permissions }, vehicle, layouts] = await Promise.all([
+    apiFetch<OrganizationMembershipSummary>(base),
+    apiFetch<FleetVehicle>(`${base}/vehicles/${encodeURIComponent(vehicleId)}`),
+    apiFetch<SeatLayout[]>(`${base}/seat-layouts`),
+  ]);
+  const canManage = permissions.includes('fleet.manage');
+  const canDispatch = permissions.includes('operations.dispatch');
+  const history = canDispatch
+    ? await apiFetch<VehicleAvailabilityEntry[]>(
+        `${base}/vehicles/${encodeURIComponent(vehicleId)}/availability`,
+      )
+    : [];
+  const motorcycles = organization.type === 'moto_line';
+  const needsPolicy = organization.type === 'taxi_line' || motorcycles;
+  const policy = vehicle.documents.find((d) => d.kind === 'insurance');
+  const noPolicy = needsPolicy && vehicle.active && (!policy || policy.status === 'expired');
+  const today = todayInVenezuela();
+  const root = `/portal/organizations/${organization.id}/vehicles`;
+  const hidden = { organizationId: organization.id, vehicleId: vehicle.id };
+
+  return (
+    <>
+      <div className="flex flex-col gap-3">
+        <Link href={root} className="text-sm text-muted-foreground hover:underline">
+          ← Vehículos
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <RowTile className="h-11 text-base">{vehicle.plate}</RowTile>
+          <div className="flex flex-col">
+            <PageTitle>{vehicle.label ?? TRANSPORT_MODE_LABELS[vehicle.mode]}</PageTitle>
+            <span className="text-sm text-muted-foreground">
+              {TRANSPORT_MODE_LABELS[vehicle.mode]}
+              {motorcycles ? '' : ` · ${vehicle.seatLayout?.name ?? 'Sin mapa de puestos'}`}
+              {vehicle.owner
+                ? ` · de ${[vehicle.owner.firstName, vehicle.owner.lastName].filter(Boolean).join(' ')} (independiente: solo lo usa su dueño)`
+                : ''}
+            </span>
+          </div>
+          <AvailabilityChip vehicle={vehicle} />
+          {canManage ? (
+            <Link
+              href={`${root}/${vehicle.id}/sticker`}
+              className="text-sm text-primary hover:underline"
+            >
+              Pegatina QR
+            </Link>
+          ) : null}
+        </div>
+        {noPolicy ? (
+          <p className="rounded-md border border-destructive/50 px-3 py-2 text-sm">
+            Sin póliza RCV vigente: este vehículo no toma viajes hasta que la registres abajo.
+          </p>
+        ) : null}
+      </div>
+
+      {canManage ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardTitle>Datos del vehículo</CardTitle>
+            <ActionForm action={updateVehicle} hidden={hidden}>
+              <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
+                <Field label="Nombre interno" htmlFor="label">
+                  <Input
+                    id="label"
+                    name="label"
+                    maxLength={80}
+                    defaultValue={vehicle.label ?? ''}
+                  />
+                </Field>
+                {motorcycles ? (
+                  <span />
+                ) : (
+                  <Field label="Mapa de puestos" htmlFor="seatLayoutId">
+                    <Select
+                      id="seatLayoutId"
+                      name="seatLayoutId"
+                      defaultValue={vehicle.seatLayout?.id ?? ''}
+                    >
+                      <option value="">Sin mapa (cualquier salida)</option>
+                      {layouts.map((layout) => (
+                        <option key={layout.id} value={layout.id}>
+                          {layout.name} ({layout.capacity} puestos)
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                )}
+                <label className="flex h-9 items-center gap-2 text-sm">
+                  <input type="checkbox" name="active" defaultChecked={vehicle.active} />
+                  Activo
+                </label>
+                <SubmitButton size="sm" variant="outline">
+                  Guardar
+                </SubmitButton>
+              </div>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {canDispatch ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardTitle>Estado de hoy</CardTitle>
+            {vehicle.active ? (
+              <ActionForm action={setVehicleAvailability} hidden={hidden}>
+                <div className="grid items-end gap-3 sm:grid-cols-[12rem_1fr_auto]">
+                  <Field label="Estado" htmlFor="availability">
+                    <Select
+                      id="availability"
+                      name="availability"
+                      defaultValue={vehicle.availability}
+                    >
+                      {VEHICLE_AVAILABILITIES.map((value) => (
+                        <option key={value} value={value}>
+                          {VEHICLE_AVAILABILITY_LABELS[value]}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field
+                    label="Qué le pasó (obligatorio si no está disponible)"
+                    htmlFor="availability-note"
+                  >
+                    <Input
+                      id="availability-note"
+                      name="note"
+                      maxLength={300}
+                      defaultValue={vehicle.availabilityNote ?? ''}
+                      placeholder="Se partió la correa; el mecánico llega mañana"
+                    />
+                  </Field>
+                  <SubmitButton size="sm" variant="outline">
+                    Cambiar estado
+                  </SubmitButton>
+                </div>
+              </ActionForm>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Un vehículo inactivo no se asigna a salidas. Márcalo «Activo» para cambiar su
+                estado.
+              </p>
+            )}
+            <div className="flex flex-col gap-2">
+              <h3 className="text-sm font-semibold">Historial</h3>
+              {history.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Aún no se ha cambiado su estado: siempre ha estado disponible.
+                </p>
+              ) : (
+                <ol className="flex flex-col divide-y rounded-md border text-sm">
+                  {history.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2"
+                    >
+                      <Badge
+                        variant={entry.availability === 'available' ? 'success' : 'destructive'}
+                      >
+                        {VEHICLE_AVAILABILITY_LABELS[entry.availability]}
+                      </Badge>
+                      <span className="text-muted-foreground">{formatDateTime(entry.at)}</span>
+                      <span className="text-muted-foreground">
+                        {entry.days === 0
+                          ? 'menos de un día'
+                          : entry.days === 1
+                            ? '1 día'
+                            : `${entry.days} días`}
+                      </span>
+                      {entry.by ? (
+                        <span className="text-muted-foreground">
+                          por {[entry.by.firstName, entry.by.lastName].filter(Boolean).join(' ')}
+                        </span>
+                      ) : null}
+                      {entry.note ? <span className="basis-full">{entry.note}</span> : null}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Documentos</CardTitle>
+          <ul className="flex flex-col divide-y">
+            {VEHICLE_DOCUMENT_KINDS.map((kind) => {
+              const doc = vehicle.documents.find((d) => d.kind === kind);
+              const ids = { ...hidden, kind };
+              return (
+                <li key={kind} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{VEHICLE_DOCUMENT_LABELS[kind]}</span>
+                    {doc ? (
+                      <>
+                        <Badge variant={DOCUMENT_BADGE[doc.status].variant}>
+                          {DOCUMENT_BADGE[doc.status].text}
+                        </Badge>
+                        <span className="text-sm text-muted-foreground">
+                          N.º {doc.number} · {expiryText(doc.expiresOn, today)} (
+                          {formatDate(`${doc.expiresOn}T12:00:00-04:00`)})
+                        </span>
+                        {doc.hasFile ? (
+                          <a
+                            href={`${root}/${vehicle.id}/documents/${kind}/file`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-sm underline"
+                          >
+                            Ver archivo
+                          </a>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">Sin registrar</span>
+                    )}
+                  </div>
+                  {canManage ? (
+                    <ActionForm action={saveVehiclePaper} hidden={ids}>
+                      <div className="flex flex-wrap items-end gap-2">
+                        <Input
+                          name="number"
+                          required
+                          maxLength={60}
+                          className="w-40"
+                          placeholder="Número"
+                          aria-label={`Número de ${VEHICLE_DOCUMENT_LABELS[kind]}`}
+                          defaultValue={doc?.number ?? ''}
+                        />
+                        <Input
+                          type="date"
+                          name="expiresOn"
+                          required
+                          className="w-40"
+                          aria-label={`Vencimiento de ${VEHICLE_DOCUMENT_LABELS[kind]}`}
+                          defaultValue={doc?.expiresOn ?? ''}
+                        />
+                        <Input
+                          type="file"
+                          name="file"
+                          accept="image/jpeg,image/png,application/pdf"
+                          className="w-56"
+                          aria-label={`Foto o PDF de ${VEHICLE_DOCUMENT_LABELS[kind]} (opcional)`}
+                        />
+                        <SubmitButton size="sm" variant="outline">
+                          Guardar
+                        </SubmitButton>
+                      </div>
+                    </ActionForm>
+                  ) : null}
+                  {canManage && doc ? (
+                    <ActionForm action={removeVehicleDocument} hidden={ids}>
+                      <SubmitButton size="sm" variant="ghost">
+                        Quitar este documento
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </CardContent>
+      </Card>
+    </>
+  );
+}
