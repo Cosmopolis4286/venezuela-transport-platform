@@ -1,5 +1,5 @@
 /**
- * Phones that scan tickets (ADR-192). Each installation of the driver app has a random id; the
+ * Phones that scan tickets (ADR-193). Each installation of the driver app has a random id; the
  * first phone of an account is trusted, any other waits for the line to approve it. Boardings
  * synced from a phone that is not trusted are accepted but reviewed; from a revoked one, rejected.
  */

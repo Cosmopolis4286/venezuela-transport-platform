@@ -491,7 +491,7 @@ export interface OfflineBoarding {
 export interface OfflineBoardingsRequest {
   boardings: OfflineBoarding[];
   /**
-   * The installation that scanned them (ADR-192): a random id the app keeps in secure storage.
+   * The installation that scanned them (ADR-193): a random id the app keeps in secure storage.
    * Boardings without it, or from a device the line has not approved, are accepted but reviewed.
    */
   deviceId?: string;
@@ -506,7 +506,7 @@ export const OFFLINE_BOARDING_RESULTS = [
   'not_found',
   /** The reported time is outside the ticket's boarding window (ADR-185). */
   'outside_window',
-  /** The device was revoked by the line: the boarding is not accepted (ADR-192). */
+  /** The device was revoked by the line: the boarding is not accepted (ADR-193). */
   'device_revoked',
 ] as const;
 export type OfflineBoardingResult = (typeof OFFLINE_BOARDING_RESULTS)[number];
@@ -526,9 +526,9 @@ export const BOARDING_ISSUE_KINDS = [
   'double_use',
   'not_paid',
   'outside_window',
-  /** Scanned from a device the line has not approved (accepted, to review; ADR-192). */
+  /** Scanned from a device the line has not approved (accepted, to review; ADR-193). */
   'unknown_device',
-  /** Scanned from a revoked device (not accepted; ADR-192). */
+  /** Scanned from a revoked device (not accepted; ADR-193). */
   'device_revoked',
 ] as const;
 export type BoardingIssueKind = (typeof BOARDING_ISSUE_KINDS)[number];

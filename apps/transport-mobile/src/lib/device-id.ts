@@ -9,7 +9,7 @@ const options: SecureStore.SecureStoreOptions = {
 let memory: string | null = null;
 
 /**
- * The id of this installation (ADR-192): random, created once, kept in secure storage (never
+ * The id of this installation (ADR-193): random, created once, kept in secure storage (never
  * synced or backed up), so a stolen session token alone does not look like this phone. The API
  * decides how far to trust it; the line approves each driver's extra phones in the portal.
  */

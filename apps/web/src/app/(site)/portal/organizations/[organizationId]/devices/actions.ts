@@ -5,7 +5,7 @@ import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
 import { failure, text } from '@/lib/server/form-actions';
 
-/** The line approves or revokes a phone that scans tickets (ADR-192). */
+/** The line approves or revokes a phone that scans tickets (ADR-193). */
 export async function decideDevice(_: FormState, form: FormData): Promise<FormState> {
   const decision = text(form, 'decision') === 'revoke' ? 'revoke' : 'approve';
   try {
