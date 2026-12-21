@@ -242,7 +242,7 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
       );
       await byPin(anaPin!, '00000000-0000-4000-8000-000000000001').expect(404);
       await byPin('12a4').expect(400);
-      // María's first phone registers as trusted on its first sync (ADR-192).
+      // María's first phone registers as trusted on its first sync (ADR-193).
       const PHONE_A = 'phone-a-0123456789';
       const PHONE_B = 'phone-b-0123456789';
       const sendFrom = (deviceId: string | undefined, boardings: object[]) =>
@@ -359,7 +359,7 @@ describe.runIf(expectDatabase)('Boarding without signal (e2e)', () => {
         { ticketId: eva, result: 'boarded' },
       ]);
 
-      // --- Phones (ADR-192): a second phone of the same driver is accepted but reviewed until
+      // --- Phones (ADR-193): a second phone of the same driver is accepted but reviewed until
       // the line approves it; a revoked one is refused; no id at all is never trusted.
       const payNew = async (names: string[]) => {
         const created = await book(names);

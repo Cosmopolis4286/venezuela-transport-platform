@@ -20,7 +20,7 @@ import {
 import { DecideFieldDeviceDto } from './field-devices.dto.js';
 import { FieldDevicesService } from './field-devices.service.js';
 
-/** The phones that scan tickets for the organization, and who approves them (ADR-192). */
+/** The phones that scan tickets for the organization, and who approves them (ADR-193). */
 @ApiTags('field-devices')
 @ApiBearerAuth()
 @Controller({ path: 'organizations/:organizationId/field-devices', version: '1' })

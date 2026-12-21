@@ -17,7 +17,7 @@ import {
   tripPositions,
 } from '../bookings/bookings.schema.js';
 import { otpChallenges, sessions, users } from '../identity/identity.schema.js';
-import { notifications } from '../notifications/notifications.schema.js';
+import { inboxNotices, notifications } from '../notifications/notifications.schema.js';
 import { roadReports } from '../road-reports/road-reports.schema.js';
 import { vehicleInspectionPhotos } from '../credentials/credentials.schema.js';
 import { accessCodes } from '../organizations/organizations.schema.js';
@@ -40,6 +40,7 @@ export const ERASED = '—';
 export const RETENTION = {
   otpChallengesDays: 365,
   notificationsDays: 365,
+  inboxDays: 90,
   auditEventsDays: 2 * 365,
   /** Revoked or expired sessions are useless; kept a month for incident review. */
   deadSessionsDays: 30,
@@ -138,6 +139,8 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       .delete(notifications)
       .where(lt(notifications.createdAt, daysAgo(RETENTION.notificationsDays)))
       .returning({ id: notifications.id });
+    // The bell only needs recent notices.
+    await db.delete(inboxNotices).where(lt(inboxNotices.createdAt, daysAgo(RETENTION.inboxDays)));
     const audit = await db
       .delete(auditEvents)
       .where(lt(auditEvents.createdAt, daysAgo(RETENTION.auditEventsDays)))

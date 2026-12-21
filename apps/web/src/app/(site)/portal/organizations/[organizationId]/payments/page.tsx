@@ -1,5 +1,10 @@
 import {
+  COLLECTION_REQUEST_NOTE_MAX,
+  COLLECTION_REQUEST_NOTE_MIN,
+  formatPaymentAmount,
   PAYMENT_REVIEW_HOLD_HOURS,
+  type CollectionRequest,
+  type OrganizationCollectionRequests,
   type OrganizationMembershipSummary,
   type OrganizationSettlement,
   type PaymentAccount,
@@ -18,17 +23,33 @@ import {
   RefundDueList,
 } from '@/components/portal/payment-queues';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/input';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
+import { formatDate } from '@/lib/labels';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import {
+  cancelOwnCollectionRequest,
   chooseOwnMethod,
   confirmOwnPayment,
   markOwnRefunded,
   rejectOwnPayment,
   removeOwnAccount,
+  requestOwnCollection,
   saveOwnAccount,
 } from './actions';
+
+const REQUEST_STATUS: Record<
+  CollectionRequest['status'],
+  { label: string; variant: 'success' | 'warning' | 'destructive' | 'secondary' }
+> = {
+  pending: { label: 'En revisión', variant: 'warning' },
+  approved: { label: 'Aprobada', variant: 'success' },
+  rejected: { label: 'Rechazada', variant: 'destructive' },
+  cancelled: { label: 'Cancelada', variant: 'secondary' },
+};
 
 export default function OrganizationPaymentsPage({
   params,
@@ -44,12 +65,14 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
   const { organizationId } = await params;
   await requireOrganizationPermission(organizationId, 'finance.view');
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
-  const [{ organization, permissions }, settlement, accounts, rules] = await Promise.all([
-    apiFetch<OrganizationMembershipSummary>(base),
-    apiFetch<OrganizationSettlement>(`${base}/settlement`),
-    apiFetch<PaymentAccount[]>(`${base}/payment-accounts`),
-    apiFetch<PaymentMethodRule[]>(`${base}/payment-methods`),
-  ]);
+  const [{ organization, permissions }, settlement, accounts, rules, collection] =
+    await Promise.all([
+      apiFetch<OrganizationMembershipSummary>(base),
+      apiFetch<OrganizationSettlement>(`${base}/settlement`),
+      apiFetch<PaymentAccount[]>(`${base}/payment-accounts`),
+      apiFetch<PaymentMethodRule[]>(`${base}/payment-methods`),
+      apiFetch<OrganizationCollectionRequests>(`${base}/collection-requests`),
+    ]);
   const canManage = permissions.includes('finance.manage');
   const collects = settlement.paymentCollection === 'operator';
   const [queue, refunds] =
@@ -74,7 +97,7 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
         <p className="text-sm text-muted-foreground">
           {collects
             ? `Tu empresa recibe los pagos de los pasajeros en sus propias cuentas. Verifica cada pago informado (los puestos esperan hasta ${PAYMENT_REVIEW_HOLD_HOURS} horas), devuelve los reembolsos y págale a la plataforma su comisión (ver Liquidaciones).`
-            : 'La plataforma recibe los pagos de los pasajeros y le paga a tu empresa lo que gana (ver Liquidaciones). Si quieres cobrar con tus propias cuentas, pídeselo a VTP.'}
+            : 'La plataforma recibe los pagos de los pasajeros y le paga a tu empresa lo que gana (ver Liquidaciones). Si quieres cobrar con tus propias cuentas, pídeselo a VTP en «Cobrar con tus propias cuentas», más abajo.'}
         </p>
       </div>
 
@@ -131,6 +154,68 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
+            <CardTitle>Lo que se debe entre tu empresa y la plataforma</CardTitle>
+            <CardDescription>
+              {collects
+                ? 'Como cobras con tus cuentas, le debes a VTP el cargo por servicio de cada pago que recibes. Págalo y avísale a VTP para que lo registre.'
+                : 'VTP cobra a los pasajeros y te paga lo que ganas; aquí ves cuánto te debe.'}{' '}
+              <Link
+                href={`/portal/organizations/${organization.id}/settlement`}
+                className="underline"
+              >
+                Ver el detalle en Liquidaciones
+              </Link>
+              .
+            </CardDescription>
+          </div>
+          {settlement.balances.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Todavía no hay movimientos.</p>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {settlement.balances.map((b) => {
+                const owes = b.balance.startsWith('-');
+                return (
+                  <li
+                    key={b.currency}
+                    className="flex flex-wrap items-center justify-between gap-2 py-3"
+                  >
+                    <span className="font-medium">{b.currency}</span>
+                    <span className={owes ? 'font-medium text-destructive' : 'font-medium'}>
+                      {owes
+                        ? `Debes a la plataforma ${formatPaymentAmount(b.balance.slice(1), b.currency)}`
+                        : `La plataforma te debe ${formatPaymentAmount(b.balance, b.currency)}`}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {!collects ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Cobrar con tus propias cuentas</CardTitle>
+              <CardDescription>
+                Hoy la plataforma recibe los pagos. Si prefieres que los pasajeros le paguen directo
+                a tu empresa, pídeselo a VTP: tú verificas cada pago y haces los reembolsos, y le
+                pagas a la plataforma su cargo por servicio.
+              </CardDescription>
+            </div>
+            <CollectionRequestPanel
+              collection={collection}
+              organizationId={organization.id}
+              canManage={canManage}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
             <CardTitle>Métodos de pago permitidos</CardTitle>
             <CardDescription>
               La plataforma libera los métodos que tu empresa puede usar; entre los liberados tú
@@ -147,14 +232,15 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
         </CardContent>
       </Card>
 
-      {collects ? (
+      {collects || canManage || accounts.length ? (
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">
             <div className="flex flex-col gap-1">
               <CardTitle>Tus cuentas de cobro</CardTitle>
               <CardDescription>
-                Los pasajeros ven estos datos al pagar. Solo se ofrecen los métodos con una cuenta
-                activa.
+                {collects
+                  ? 'Los pasajeros ven estos datos al pagar. Solo se ofrecen los métodos con una cuenta activa.'
+                  : 'Prepáralas desde ya: son las que verán tus pasajeros cuando VTP apruebe tu solicitud. Mientras tanto, los pagos van a las cuentas de la plataforma.'}
               </CardDescription>
             </div>
             <PaymentAccountsEditor
@@ -167,5 +253,101 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
         </Card>
       ) : null}
     </>
+  );
+}
+
+/** Where an organization asks to collect with its own accounts, and what became of its requests. */
+function CollectionRequestPanel({
+  collection,
+  organizationId,
+  canManage,
+}: {
+  collection: OrganizationCollectionRequests;
+  organizationId: string;
+  canManage: boolean;
+}) {
+  const pending = collection.requests.find((r) => r.status === 'pending');
+  const hidden = { organizationId };
+  return (
+    <div className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-1 text-sm">
+        <li>
+          {collection.activeAccounts > 0 ? '✓' : '○'} Tienes {collection.activeAccounts} cuenta(s)
+          de cobro activa(s){collection.activeAccounts > 0 ? '.' : ': registra una abajo.'}
+        </li>
+        <li>{pending ? '✓' : '○'} Enviaste la solicitud a VTP.</li>
+        <li>○ VTP la aprueba y empiezas a cobrar.</li>
+      </ul>
+      {pending ? (
+        <div className="flex flex-col gap-2 rounded-md border p-3">
+          <p className="text-sm">
+            <Badge variant="warning">En revisión</Badge> desde el {formatDate(pending.createdAt)}: «
+            {pending.note}»
+          </p>
+          {canManage ? (
+            <ActionForm
+              action={cancelOwnCollectionRequest}
+              hidden={{ ...hidden, requestId: pending.id }}
+            >
+              <SubmitButton size="sm" variant="outline">
+                Cancelar la solicitud
+              </SubmitButton>
+            </ActionForm>
+          ) : null}
+        </div>
+      ) : canManage ? (
+        <ActionForm action={requestOwnCollection} hidden={hidden}>
+          <label htmlFor="collection-note" className="text-sm font-medium">
+            ¿Por qué quieres cobrar con tus cuentas?
+          </label>
+          <Textarea
+            id="collection-note"
+            name="note"
+            required
+            minLength={COLLECTION_REQUEST_NOTE_MIN}
+            maxLength={COLLECTION_REQUEST_NOTE_MAX}
+            placeholder="Por ejemplo: queremos recibir los pagos de nuestros pasajeros directo y ya tenemos quien verifique en el banco."
+          />
+          <div>
+            <SubmitButton disabled={collection.activeAccounts === 0}>
+              Pedirle a VTP cobrar con mis cuentas
+            </SubmitButton>
+          </div>
+          {collection.activeAccounts === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Antes registra y activa al menos una cuenta de cobro (más abajo).
+            </p>
+          ) : null}
+        </ActionForm>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Solo quien administra las finanzas de la empresa puede enviar la solicitud.
+        </p>
+      )}
+      {collection.requests.filter((r) => r.status !== 'pending').length ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">Solicitudes anteriores</p>
+          <ul className="flex flex-col divide-y text-sm">
+            {collection.requests
+              .filter((r) => r.status !== 'pending')
+              .map((r) => (
+                <li key={r.id} className="flex flex-col gap-1 py-2">
+                  <span>
+                    <Badge variant={REQUEST_STATUS[r.status].variant}>
+                      {REQUEST_STATUS[r.status].label}
+                    </Badge>{' '}
+                    {formatDate(r.createdAt)} · {r.requestedBy}
+                  </span>
+                  {r.decisionNote ? (
+                    <span className="text-muted-foreground">
+                      Respuesta de VTP: {r.decisionNote}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   );
 }

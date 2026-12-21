@@ -334,6 +334,10 @@ No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/porta
 
 Si iniciaste sesión, el **Pasajero 1** ya viene con tu nombre y apellido (casilla **Yo soy el pasajero**) y el teléfono de contacto con el de tu cuenta: solo escribes tu documento, y lo recordamos para la próxima si dejas marcada la casilla de recordar. Para reservar a otra persona, desmarca **Yo soy el pasajero**. En pantallas grandes el resumen con el total (también en bolívares) te acompaña a la derecha mientras llenas los datos.
 
+### La campana de avisos (web)
+
+En la barra superior, la **campana** junta tus avisos (pago confirmado, recordatorio del viaje, cambios o retrasos…). El número rojo son los que no leíste; toca uno para abrir la reserva a la que se refiere, o **Marcar todo como leído**. Se actualiza sola cada minuto. Elige cuáles quieres recibir en el teléfono o por correo en **Mi cuenta → Avisos**.
+
 ### Mis viajes (web)
 
 En **Mis viajes** ves arriba cuántos viajes tienes (próximos, por pagar, hechos y cancelados), el aviso de las reservas que esperan pago con los minutos que les quedan y tu **próximo viaje** destacado. Abajo, las pestañas **Próximos**, **Pasados** y **Cancelados y vencidos**, y un buscador por código, ciudad o empresa. En cada viaje: **Pagar**, **Ver boletos**, **Cancelar** o, en los pasados, **Volver a reservar** la misma ruta. Solo aparecen **tus** reservas: las que hiciste como invitado en este navegador pasan a tu cuenta al iniciar sesión.

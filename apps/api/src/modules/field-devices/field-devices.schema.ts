@@ -3,7 +3,7 @@ import type { FieldDeviceStatus } from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
 
 /**
- * The phones an account scans tickets with (ADR-192). `device_id` is a random id the app keeps in
+ * The phones an account scans tickets with (ADR-193). `device_id` is a random id the app keeps in
  * secure storage, so a stolen token alone cannot pass as a known phone. One row per account and
  * installation; the status decides what its offline boardings become when they sync.
  */

@@ -80,6 +80,55 @@ export function refundPercentFor(tiers: readonly RefundTier[], hoursLeft: number
 export const PAYMENT_COLLECTIONS = ['platform', 'operator'] as const;
 export type PaymentCollection = (typeof PAYMENT_COLLECTIONS)[number];
 
+/** A request to collect passengers' payments in the organization's own accounts (ADR-192). */
+export const COLLECTION_REQUEST_STATUSES = [
+  'pending',
+  'approved',
+  'rejected',
+  'cancelled',
+] as const;
+export type CollectionRequestStatus = (typeof COLLECTION_REQUEST_STATUSES)[number];
+
+export const COLLECTION_REQUEST_NOTE_MIN = 10;
+export const COLLECTION_REQUEST_NOTE_MAX = 500;
+
+export interface CollectionRequest {
+  id: string;
+  status: CollectionRequestStatus;
+  /** Why the organization asks, in its own words. */
+  note: string;
+  /** The administrator's answer; always present when rejected. */
+  decisionNote: string | null;
+  requestedBy: string;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+/** What the organization sees: the current state and its recent requests. */
+export interface OrganizationCollectionRequests {
+  /** Who receives the passengers' payments today. */
+  paymentCollection: PaymentCollection;
+  /** Accounts the organization has active: a request needs at least one. */
+  activeAccounts: number;
+  requests: CollectionRequest[];
+}
+
+/** `POST /organizations/:id/collection-requests` */
+export interface CreateCollectionRequestRequest {
+  note: string;
+}
+
+/** `GET /admin/collection-requests`: the pending ones, oldest first. */
+export interface AdminCollectionRequest extends CollectionRequest {
+  organization: { id: string; name: string };
+  activeAccounts: number;
+}
+
+/** `POST /admin/collection-requests/:id/reject` (the note is required) and `/approve`. */
+export interface DecideCollectionRequestRequest {
+  note?: string;
+}
+
 /** Commission and refund tiers in force (the platform's, or an operator's own). */
 export interface SettlementPolicy {
   /** Percentage, e.g. `"8.00"`. */

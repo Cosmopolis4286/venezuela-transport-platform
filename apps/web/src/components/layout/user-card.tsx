@@ -1,4 +1,4 @@
-import { Building2, ExternalLink, LogOut, ShieldCheck, User } from 'lucide-react';
+import { BadgeCheck, Building2, ExternalLink, LogOut, ShieldCheck, User } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,40 @@ async function profile() {
   return { user, name, initials };
 }
 
+/**
+ * Who is signed in, at the foot of the wide sidebar: initials, name, e-mail or phone, and a link to
+ * the account. Signing out stays in the account menu of the top bar. Reads the session: render
+ * inside <Suspense>.
+ */
+export async function SidebarUser() {
+  const { user, name, initials } = await profile();
+  return (
+    <Link
+      href="/portal/account"
+      title={name}
+      className="flex w-full items-center gap-3 rounded-xl p-2 transition-colors hover:bg-muted"
+    >
+      <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-white">
+        {initials}
+        {user.identityVerified ? (
+          <BadgeCheck
+            className="absolute -right-1 -bottom-1 h-4 w-4 rounded-full bg-background text-success"
+            aria-label="Identidad verificada"
+          />
+        ) : null}
+      </span>
+      <span className="min-w-0 flex-1" data-card-text>
+        <span className="block truncate text-sm font-semibold text-navy dark:text-foreground">
+          {name}
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {user.email ?? user.phone ?? 'Mi cuenta'}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 /** User card of the phone drawer (the wide screens use the top-bar menu): who is signed in, and sign out. Reads the session: render inside <Suspense>. */
 export async function UserCard({ showAdminLink = true }: { showAdminLink?: boolean }) {
   const { user, name, initials } = await profile();
@@ -34,7 +68,7 @@ export async function UserCard({ showAdminLink = true }: { showAdminLink?: boole
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-white">
           {initials}
         </span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1" data-card-text>
           <span className="block truncate text-sm font-medium text-navy dark:text-foreground">
             {name}
           </span>

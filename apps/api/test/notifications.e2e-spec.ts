@@ -5,6 +5,7 @@ import {
   todayInVenezuela,
   type AuthResponse,
   type Booking,
+  type InboxResponse,
   type OrganizationMembershipSummary,
   type OtpChallengeResponse,
   type Payment,
@@ -347,6 +348,45 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         'refund_sent:push:sent',
         'refund_sent:email:sent',
       ]);
+
+      // --- The bell of the web panels: one entry per notice (not per channel), own notices only.
+      const inbox = (await http().get('/api/v1/me/notices').set('Authorization', passenger.auth))
+        .body as InboxResponse;
+      expect(inbox.items.map((item) => item.kind).sort()).toEqual([
+        'booking_cancelled',
+        'payment_confirmed',
+        'payment_confirmed',
+        'refund_sent',
+        'trip_reminder',
+      ]);
+      expect(inbox.unread).toBe(5);
+      expect(inbox.items.find((item) => item.kind === 'booking_cancelled')?.reference).toEqual({
+        key: 'bookingId',
+        id: later.id,
+      });
+      const first = inbox.items[0]!;
+      // Someone else cannot mark it; the owner can.
+      await http()
+        .post(`/api/v1/me/notices/${first.id}/read`)
+        .set('Authorization', admin.auth)
+        .expect(204);
+      expect(
+        (
+          (await http().get('/api/v1/me/notices').set('Authorization', passenger.auth))
+            .body as InboxResponse
+        ).unread,
+      ).toBe(5);
+      await http()
+        .post(`/api/v1/me/notices/${first.id}/read`)
+        .set('Authorization', passenger.auth)
+        .expect(204);
+      await http().post('/api/v1/me/notices/read').set('Authorization', passenger.auth).expect(204);
+      expect(
+        (
+          (await http().get('/api/v1/me/notices').set('Authorization', passenger.auth))
+            .body as InboxResponse
+        ).unread,
+      ).toBe(0);
 
       // --- Signing out removes the device; nothing else reaches it.
       await http()

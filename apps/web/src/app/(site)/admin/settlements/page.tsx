@@ -6,6 +6,7 @@ import {
   ORGANIZATION_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYOUT_METHOD_LABELS,
+  type AdminCollectionRequest,
   type AdminSettlementSummary,
   type DriverDebtReportForReview,
   type IndependentCommission,
@@ -26,6 +27,7 @@ import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { formatDate } from '@/lib/labels';
 import {
+  decideCollectionRequest,
   markPayoutSent,
   reviewDebtReport,
   runDriverPayouts,
@@ -36,14 +38,16 @@ import { ScheduleForm, ScheduledList } from './scheduled-settings';
 
 export default async function AdminSettlementsPage() {
   await requirePlatformPermission('finance.manage');
-  const [summaries, policy, commission, scheduled, pending, debtReports] = await Promise.all([
-    apiFetch<AdminSettlementSummary[]>('/admin/settlements'),
-    apiFetch<SettlementPolicy>('/admin/settlement-policy'),
-    apiFetch<IndependentCommission>('/admin/independent-commission'),
-    apiFetch<ScheduledSetting[]>('/admin/scheduled-settings'),
-    apiFetch<PendingDriverPayout[]>('/admin/driver-payouts/pending'),
-    apiFetch<DriverDebtReportForReview[]>('/admin/driver-debt-reports'),
-  ]);
+  const [summaries, policy, commission, scheduled, pending, debtReports, collectionRequests] =
+    await Promise.all([
+      apiFetch<AdminSettlementSummary[]>('/admin/settlements'),
+      apiFetch<SettlementPolicy>('/admin/settlement-policy'),
+      apiFetch<IndependentCommission>('/admin/independent-commission'),
+      apiFetch<ScheduledSetting[]>('/admin/scheduled-settings'),
+      apiFetch<PendingDriverPayout[]>('/admin/driver-payouts/pending'),
+      apiFetch<DriverDebtReportForReview[]>('/admin/driver-debt-reports'),
+      apiFetch<AdminCollectionRequest[]>('/admin/collection-requests'),
+    ]);
   const pct = (rate: string) => `${rate.replace('.', ',')} %`;
   return (
     <>
@@ -55,6 +59,55 @@ export default async function AdminSettlementsPage() {
           fijar su cargo o registrar un pago.
         </p>
       </div>
+      {collectionRequests.length ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>
+                Empresas que piden cobrar con sus cuentas · {collectionRequests.length}
+              </CardTitle>
+              <CardDescription>
+                Si apruebas, los pasajeros de esa empresa le pagan a ella en sus cuentas; la empresa
+                verifica los pagos, hace los reembolsos y le paga a la plataforma el cargo por
+                servicio. Puedes volver al cobro por VTP desde la ficha de la empresa.
+              </CardDescription>
+            </div>
+            <ul className="flex flex-col divide-y">
+              {collectionRequests.map((request) => (
+                <li key={request.id} className="flex flex-col gap-2 py-3">
+                  <p className="text-sm">
+                    <Link
+                      href={`/admin/settlements/${request.organization.id}`}
+                      className="font-medium underline"
+                    >
+                      {request.organization.name}
+                    </Link>{' '}
+                    · pide {request.requestedBy} el {formatDate(request.createdAt)} ·{' '}
+                    {request.activeAccounts} cuenta(s) activa(s)
+                  </p>
+                  <p className="text-sm text-muted-foreground">«{request.note}»</p>
+                  <ActionForm action={decideCollectionRequest} hidden={{ requestId: request.id }}>
+                    <div className="flex flex-wrap gap-2">
+                      <Input
+                        name="note"
+                        maxLength={300}
+                        placeholder="Nota o motivo (obligatorio para rechazar)"
+                        className="max-w-sm"
+                      />
+                      <SubmitButton name="decision" value="approve" size="sm">
+                        Aprobar
+                      </SubmitButton>
+                      <SubmitButton name="decision" value="reject" size="sm" variant="outline">
+                        Rechazar
+                      </SubmitButton>
+                    </div>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">

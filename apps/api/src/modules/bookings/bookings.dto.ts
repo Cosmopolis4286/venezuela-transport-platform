@@ -254,7 +254,7 @@ export class OfflineBoardingsDto implements OfflineBoardingsRequest {
   @Type(() => OfflineBoardingDto)
   boardings!: OfflineBoardingDto[];
 
-  @ApiPropertyOptional({ description: 'The installation that scanned them (ADR-192)' })
+  @ApiPropertyOptional({ description: 'The installation that scanned them (ADR-193)' })
   @IsOptional()
   @Matches(/^[A-Za-z0-9_-]{16,64}$/)
   deviceId?: string;

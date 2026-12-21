@@ -290,7 +290,7 @@ export class TicketsService {
     now = Date.now(),
   ): Promise<OfflineBoardingOutcome[]> {
     const outcomes: OfflineBoardingOutcome[] = [];
-    // Which phone sent them (ADR-192): an unapproved one is accepted but reviewed; a revoked one
+    // Which phone sent them (ADR-193): an unapproved one is accepted but reviewed; a revoked one
     // is refused. An old app without an id is "unknown", never silently trusted.
     const trust = await this.devices.touch(auth.user.id, input.deviceId, input.deviceLabel);
     for (const boarding of input.boardings) {

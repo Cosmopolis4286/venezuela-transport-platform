@@ -20,7 +20,7 @@ export type DeviceTrust = FieldDeviceStatus | 'unknown';
 const DEVICE_ID = /^[A-Za-z0-9_-]{16,64}$/;
 
 /**
- * Phones that scan tickets (ADR-192): the first one of an account is trusted, the next ones wait
+ * Phones that scan tickets (ADR-193): the first one of an account is trusted, the next ones wait
  * for the line, and a revoked one is refused. Registering never blocks the scan by itself.
  */
 @Injectable()
