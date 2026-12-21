@@ -7,6 +7,7 @@ import {
   offlineTime,
   ticketIdFromQr,
   type BoardingIssue,
+  type BoardingIssueKind,
   type OfflineBoardingOutcome,
   type OfflineBoardingsRequest,
   type OfflineTicketList,
@@ -28,6 +29,7 @@ import { recordEarning } from '../settlements/ledger.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { users } from '../identity/identity.schema.js';
 import { boardingIssues, bookingPassengers, bookings, trips } from './bookings.schema.js';
+import { FieldDevicesService } from '../field-devices/field-devices.service.js';
 import { OfflineIncidentsService } from './offline-incidents.service.js';
 
 const HOUR_MS = 3600_000;
@@ -75,6 +77,7 @@ export class TicketsService {
     private readonly stops: StopsService,
     private readonly audit: AuditService,
     private readonly offlineIncidents: OfflineIncidentsService,
+    private readonly devices: FieldDevicesService,
   ) {}
 
   /**
@@ -287,6 +290,9 @@ export class TicketsService {
     now = Date.now(),
   ): Promise<OfflineBoardingOutcome[]> {
     const outcomes: OfflineBoardingOutcome[] = [];
+    // Which phone sent them (ADR-192): an unapproved one is accepted but reviewed; a revoked one
+    // is refused. An old app without an id is "unknown", never silently trusted.
+    const trust = await this.devices.touch(auth.user.id, input.deviceId, input.deviceLabel);
     for (const boarding of input.boardings) {
       const [row] = await this.database.db
         .select({
@@ -348,11 +354,7 @@ export class TicketsService {
       }
       const { passenger, booking } = row;
       const at = new Date(offlineTime(boarding.boardedAt, now));
-      const issue = (
-        kind: 'double_use' | 'not_paid' | 'outside_window',
-        first: Date | null,
-        firstUserId: string | null,
-      ) =>
+      const issue = (kind: BoardingIssueKind, first: Date | null, firstUserId: string | null) =>
         this.database.db
           .insert(boardingIssues)
           .values({
@@ -365,6 +367,11 @@ export class TicketsService {
             secondUserId: auth.user.id,
           })
           .onConflictDoNothing();
+      if (trust === 'revoked') {
+        await issue('device_revoked', null, null);
+        outcomes.push({ ticketId: passenger.id, result: 'device_revoked' });
+        continue;
+      }
       if (booking.status !== 'confirmed' || !passenger.active || row.tripStatus === 'cancelled') {
         await issue('not_paid', null, null);
         outcomes.push({ ticketId: passenger.id, result: 'not_paid' });
@@ -393,6 +400,19 @@ export class TicketsService {
             .update(bookings)
             .set({ boardingDriverUserId: auth.user.id })
             .where(and(eq(bookings.id, booking.id), isNull(bookings.boardingDriverUserId)));
+        }
+        if (trust !== 'trusted') {
+          // Accepted, but the line reviews it; same transaction so a retry cannot lose the flag.
+          await tx
+            .insert(boardingIssues)
+            .values({
+              organizationId: access.organization.id,
+              passengerId: passenger.id,
+              kind: 'unknown_device',
+              secondBoardedAt: at,
+              secondUserId: auth.user.id,
+            })
+            .onConflictDoNothing();
         }
         return true;
       });

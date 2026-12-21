@@ -253,6 +253,17 @@ export class OfflineBoardingsDto implements OfflineBoardingsRequest {
   @ValidateNested({ each: true })
   @Type(() => OfflineBoardingDto)
   boardings!: OfflineBoardingDto[];
+
+  @ApiPropertyOptional({ description: 'The installation that scanned them (ADR-192)' })
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9_-]{16,64}$/)
+  deviceId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  deviceLabel?: string;
 }
 
 export class ReviewOfflineBoardingIncidentDto {
