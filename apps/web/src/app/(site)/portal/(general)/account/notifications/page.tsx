@@ -5,6 +5,7 @@ import {
   type PushApp,
 } from '@vtp/shared-types';
 import { Suspense } from 'react';
+import { CrumbLabel } from '@/components/layout/crumb';
 import { NoticeSwitch } from '@/components/portal/notice-switch';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
@@ -30,6 +31,7 @@ const GROUPS: Record<NotificationCategory, { title: string; hint: string }> = {
 export default function NotificationsPage() {
   return (
     <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <CrumbLabel label="Avisos" />
       <Notices />
     </Suspense>
   );

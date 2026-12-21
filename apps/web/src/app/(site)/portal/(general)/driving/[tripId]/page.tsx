@@ -2,6 +2,7 @@ import { BOOKING_STATUS_LABELS, localTime, longDate, type DriverManifest } from 
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { CrumbLabel } from '@/components/layout/crumb';
 import { PageTitle } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -37,6 +38,7 @@ async function Manifest({ params }: { params: Promise<{ tripId: string }> }) {
       <Link href="/portal/driving" className="text-sm text-muted-foreground hover:underline">
         ← Mis salidas
       </Link>
+      <CrumbLabel label={`${manifest.from.name} → ${manifest.to.name}`} />
       <PageTitle>
         {manifest.from.name} → {manifest.to.name}
       </PageTitle>

@@ -7,10 +7,10 @@ import {
   CarTaxiFront,
   ChartColumn,
   ChevronDown,
-  ChevronLeft,
   ClipboardList,
   ChevronRight,
   Globe,
+  House,
   CircleHelp,
   LayoutDashboard,
   Map as MapIcon,
@@ -33,6 +33,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { readCrumb, subscribeCrumb } from '@/components/layout/crumb';
 import { cn } from '@/lib/utils';
 
 /** Icons a server layout can ask for by name (functions cannot cross to a Client Component). */
@@ -334,15 +335,23 @@ function writeCollapsed(value: boolean) {
   collapseListeners.forEach((listener) => listener());
 }
 
+interface Crumb {
+  label: string;
+  href?: string;
+}
+
 /** "Group › Page" of the current path, from the same menu the sidebar draws; empty off the menu. */
-function crumbsFor(pathname: string, groups: NavGroup[]): string[] {
+function crumbsFor(pathname: string, groups: NavGroup[], homeHref: string): Crumb[] {
   for (const group of groups) {
     for (const item of group.items) {
       if (item.children?.length) {
         const leaf = item.children.find((child) => leafActive(pathname, child));
-        if (leaf) return [item.label, leaf.label];
+        if (leaf) {
+          return [{ label: item.label }, { label: leaf.label, href: leaf.href }];
+        }
       } else if (itemActive(pathname, item)) {
-        return [item.label];
+        // The panel's own home is the root crumb already.
+        return item.href === homeHref ? [] : [{ label: item.label, href: item.href }];
       }
     }
   }
@@ -390,7 +399,8 @@ export function DashboardShell({
   footer?: React.ReactNode;
 }) {
   const navGroups = groups ?? [{ items: items ?? [] }];
-  const crumbs = crumbsFor(usePathname(), navGroups);
+  const crumbs = crumbsFor(usePathname(), navGroups, homeHref);
+  const tail = React.useSyncExternalStore(subscribeCrumb, readCrumb, () => null);
   // A drawer belongs to the page it was opened on: navigating closes it.
   const pathname = usePathname();
   const [openAt, setOpenAt] = React.useState<string | null>(null);
@@ -460,39 +470,54 @@ export function DashboardShell({
             >
               <Menu className="h-5 w-5" />
             </button>
+            <nav aria-label="Dónde estás" className="flex min-w-0 items-center gap-1 text-sm">
+              <Link
+                href={homeHref}
+                className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                aria-current={crumbs.length === 0 && !tail ? 'page' : undefined}
+              >
+                <House className="h-4 w-4" aria-hidden />
+                <span className={cn(crumbs.length > 0 && 'hidden sm:inline')}>{title}</span>
+              </Link>
+              {[...crumbs, ...(tail ? [{ label: tail }] : [])].map((crumb: Crumb, index, all) => {
+                const last = index === all.length - 1;
+                return (
+                  <React.Fragment key={`${crumb.label}${index}`}>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+                    {crumb.href && !last ? (
+                      <Link
+                        href={crumb.href}
+                        className="truncate rounded-md px-1.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        {crumb.label}
+                      </Link>
+                    ) : (
+                      <span
+                        className={cn(
+                          'truncate px-1.5 py-1',
+                          last ? 'font-semibold text-foreground' : 'text-muted-foreground',
+                        )}
+                        aria-current={last ? 'page' : undefined}
+                      >
+                        {crumb.label}
+                      </span>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </nav>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href={backHref}
               hrefLang={backHref === '/es' ? 'es' : undefined}
-              className="hidden items-center gap-1 text-sm text-muted-foreground hover:text-foreground lg:flex"
+              className="hidden items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:flex"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <Globe className="h-4 w-4" aria-hidden />
               {homeLabel}
             </Link>
-            {crumbs.length ? (
-              <nav aria-label="Dónde estás" className="flex min-w-0 items-center gap-1 text-sm">
-                <ChevronRight className="hidden h-4 w-4 text-muted-foreground/60 lg:block" />
-                {crumbs.map((crumb, index) => (
-                  <React.Fragment key={crumb}>
-                    {index > 0 ? (
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
-                    ) : null}
-                    <span
-                      className={cn(
-                        'truncate',
-                        index === crumbs.length - 1
-                          ? 'font-semibold text-foreground'
-                          : 'text-muted-foreground',
-                      )}
-                      aria-current={index === crumbs.length - 1 ? 'page' : undefined}
-                    >
-                      {crumb}
-                    </span>
-                  </React.Fragment>
-                ))}
-              </nav>
-            ) : null}
+            {topBar}
           </div>
-          <div className="flex shrink-0 items-center gap-2">{topBar}</div>
         </header>
         <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 lg:p-8">
           {children}
