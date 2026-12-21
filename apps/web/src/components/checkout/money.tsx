@@ -21,6 +21,7 @@ export function Money({
   usdHint,
   align = 'right',
   className,
+  secondaryClassName = 'text-muted-foreground',
 }: {
   amount: string;
   currency: Currency;
@@ -30,6 +31,8 @@ export function Money({
   usdHint: string;
   align?: 'left' | 'right';
   className?: string;
+  /** Colour of the second currency line (for dark backgrounds). */
+  secondaryClassName?: string;
 }) {
   const ves = currency === 'USD' ? toVes(amount, currency, rate) : null;
   const usd = currency === 'VES' ? toUsd(amount, currency, rate) : null;
@@ -48,7 +51,7 @@ export function Money({
     >
       <span>{formatMoney(amount, currency, locale)}</span>
       {secondary ? (
-        <span className="text-xs font-normal text-muted-foreground">{secondary}</span>
+        <span className={cn('text-xs font-normal', secondaryClassName)}>{secondary}</span>
       ) : null}
     </span>
   );

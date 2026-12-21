@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { SEED_FILE, type Seed } from './support/seed';
@@ -70,4 +71,37 @@ test('a visitor books, pays and gets the ticket on the web without registering',
   await page.getByRole('button', { name: 'Simular pago (pruebas)' }).click();
   await expect(page.getByRole('heading', { name: '¡Reserva confirmada!' })).toBeVisible();
   await expect(page.getByRole('img', { name: /Boleto de/ })).toBeVisible();
+});
+
+test('a signed-in passenger is the first passenger without typing their data again', async ({
+  page,
+}, testInfo) => {
+  const s = seed();
+  const email = `yo-${randomUUID().slice(0, 8)}@example.test`;
+  await page.goto('/register');
+  await page.getByLabel('Nombre').fill('Rosa');
+  await page.getByLabel('Apellido').fill('Prueba');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña').fill('una frase larga de prueba');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page).toHaveURL(/\/portal$/);
+
+  await page.goto(`/es/buscar?from=${s.originId}&to=${s.destinationId}&date=${s.serviceDate}`);
+  await page.getByRole('link', { name: 'Reservar', exact: true }).first().click();
+  const free = page.locator('button[aria-label^="Asiento"]:not([disabled])');
+  await expect(free.first()).toBeVisible();
+  await (testInfo.project.name === 'phone' ? free.last() : free.first()).click();
+
+  // The account's name fills passenger 1; only the document is missing.
+  await expect(page.getByRole('checkbox', { name: /Yo soy el pasajero/ })).toBeChecked();
+  await expect(page.getByLabel('Nombre')).toHaveValue('Rosa');
+  await expect(page.getByLabel('Apellido')).toHaveValue('Prueba');
+  await expect(page.getByLabel('Número')).toHaveValue('');
+
+  // Unticking clears them for someone else; ticking again brings the account back.
+  await page.getByRole('checkbox', { name: /Yo soy el pasajero/ }).uncheck();
+  await expect(page.getByLabel('Nombre')).toHaveValue('');
+  await page.getByRole('checkbox', { name: /Yo soy el pasajero/ }).check();
+  await expect(page.getByLabel('Nombre')).toHaveValue('Rosa');
 });
