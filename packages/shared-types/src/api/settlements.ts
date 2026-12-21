@@ -565,6 +565,8 @@ export interface RefundDuePayment {
   refundAmount: string;
   /** True when the passenger cancelled a paid booking (refund per the policy). */
   cancellation: boolean;
+  /** True when only the excess of a confirmed payment goes back (the booking stays paid). */
+  excess: boolean;
   reference: string;
   providerReference: string | null;
   createdAt: string;

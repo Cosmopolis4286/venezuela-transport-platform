@@ -2994,3 +2994,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Contexto.** La búsqueda y la disponibilidad ya conservan una salida retrasada y exponen `delayMinutes` (ADR-184), pero ninguna pantalla lo mostraba antes de reservar.
 **Decisión.** Los resultados de la web (`/buscar`) y de la app de pasajeros (resultados y pantalla del viaje) muestran «Sale con N min de retraso» (es, en, pt-BR) cuando `delayMinutes` viene informado. La hora que se muestra y se guarda en la reserva sigue siendo la programada.
 **Consecuencias.** Sin cambios de API ni de base de datos.
+
+## ADR-191 — El excedente de un pago se devuelve por la cola de reembolsos
+
+**Contexto.** ADR-181 guarda `payments.excess_amount` cuando llega más dinero del pedido, pero nadie lo devolvía.
+
+**Decisión.** La reserva queda pagada por su tarifa y el excedente entra a la cola de reembolsos (`GET /admin/refunds` y la de la empresa que cobró) como una entrada `excess: true` con `refundAmount` igual al excedente. Finanzas lo devuelve por fuera y lo marca con la misma acción (`POST …/refunds/:paymentId` con la referencia): se guardan `excess_refunded_at`, `excess_refund_reference` y quién lo hizo, sin cambiar el estado del pago, y queda en auditoría (`payment.excess_refunded`). Se devuelve una sola vez. Si el pasajero cancela antes de que se devuelva, el excedente pendiente se suma al reembolso de la cancelación.
+
+**Consecuencias.** Migración 0121. No hay crédito en cuenta: siempre se devuelve dinero. Las entradas de excedente se muestran en las mismas pantallas de reembolsos, con su propio texto.
