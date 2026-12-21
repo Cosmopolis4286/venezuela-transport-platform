@@ -12,6 +12,7 @@ import {
   ROUTE_DEVIATION_METERS,
   ROUTE_DEVIATION_MINUTES,
   SALE_METHOD_LABELS,
+  TRANSPORT_MODE_LABELS,
   type ReferenceTotals,
   type SalesReport,
   MAX_REPORT_DAYS,
@@ -272,6 +273,42 @@ async function Reports({
                 />
               </>
             )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {sales && sales.rideCash.totals.length ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Carreras de la plataforma pagadas en efectivo</CardTitle>
+              <CardDescription>
+                Carreras que los pasajeros pidieron por la plataforma y pagaron en efectivo al
+                conductor. El dinero no pasa por la plataforma. Las carreras que el conductor hace
+                por su cuenta no aparecen aquí: solo las ve él en su reporte.
+              </CardDescription>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {sales.rideCash.totals.map((t) => (
+                <PortalStat
+                  key={`${t.currency}-${t.mode}`}
+                  icon={Wallet}
+                  tint="amber"
+                  label={`${TRANSPORT_MODE_LABELS[t.mode]} (${t.currency})`}
+                  value={formatPaymentAmount(t.amount, t.currency)}
+                  note={`${t.rides} carreras · ${t.passengers} pasajeros`}
+                />
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              En total equivale a {formatPaymentAmount(sales.rideCash.reference.usd, 'USD')} o{' '}
+              {formatPaymentAmount(sales.rideCash.reference.ves, 'VES')}, a la tasa BCV del día de
+              cada carrera
+              {sales.rideCash.reference.unvalued
+                ? ` (${sales.rideCash.reference.unvalued} sin tasa registrada no se incluyen)`
+                : ''}
+              .
+            </p>
           </CardContent>
         </Card>
       ) : null}

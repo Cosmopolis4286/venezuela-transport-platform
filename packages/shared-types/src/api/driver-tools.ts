@@ -39,9 +39,12 @@ export const MAX_EXPENSE_NOTE_LENGTH = 120;
 /** What one currency left the driver in a period. All amounts have two decimals. */
 export interface ProfitFigures {
   currency: Currency;
-  /** Earned on rides and trips paid through the app (net of refunds). */
+  /**
+   * Earned on rides and trips of the platform (net of refunds): paid through the app, or in cash
+   * to the driver on a ride asked for through it (ADR-194).
+   */
   appEarned: string;
-  /** Cash fares the driver recorded (ADR-033). */
+  /** Cash fares the driver recorded themselves (ADR-033), private to them. */
   cash: string;
   expenses: string;
   /** `appEarned + cash − expenses`; negative when the period cost more than it earned. */

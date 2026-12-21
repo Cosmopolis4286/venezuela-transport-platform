@@ -25,7 +25,7 @@ import {
   type ProfitFigures,
   type ProfitSummary,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, gte, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -148,6 +148,26 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       .where(and(inRange, eq(taxiRides.driverUserId, userId)))
       .groupBy(settlementEntries.currency);
     for (const row of [...trip, ...rides]) sumOf(earned, row.currency, row.amount);
+    // Rides asked for through the platform and paid to them in cash: the fare is theirs too
+    // (their commission is already in `rides`, negative), ADR-194.
+    const cashRides = await db
+      .select({
+        currency: sql<Currency>`${taxiRides.fareCurrency}`,
+        amount: sql<string>`coalesce(sum(${taxiRides.fareAmount}), 0)::numeric(14, 2)::text`,
+      })
+      .from(taxiRides)
+      .where(
+        and(
+          eq(taxiRides.driverUserId, userId),
+          eq(taxiRides.status, 'completed'),
+          isNull(taxiRides.tripPackId),
+          isNotNull(taxiRides.fareAmount),
+          gte(taxiRides.completedAt, range.start),
+          lt(taxiRides.completedAt, range.end),
+        ),
+      )
+      .groupBy(taxiRides.fareCurrency);
+    for (const row of cashRides) sumOf(earned, row.currency, row.amount);
 
     const cashRows = await db
       .select({

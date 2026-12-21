@@ -123,6 +123,8 @@ export const taxiRides = pgTable(
     acceptedAt: timestamp({ withTimezone: true }),
     pickedUpAt: timestamp({ withTimezone: true }),
     completedAt: timestamp({ withTimezone: true }),
+    /** BCV bolívares per dollar the day it was completed, filled by the database (ADR-194). */
+    vesPerUsd: numeric({ precision: 18, scale: 6 }),
     cancelledAt: timestamp({ withTimezone: true }),
     /**
      * When the request was offered to every online driver of its lines (ADR-041); null while it
