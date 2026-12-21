@@ -915,7 +915,6 @@ export class SettlementsService {
       if (duplicate) {
         throw ApiException.conflict(
           'This bank refund reference has already been used',
-          'REFUND_REFERENCE_ALREADY_USED',
         );
       }
 
