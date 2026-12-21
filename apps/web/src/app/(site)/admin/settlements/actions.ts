@@ -262,3 +262,25 @@ export async function cancelScheduledSetting(_: FormState, form: FormData): Prom
   refresh();
   return { success: 'Cambio cancelado.' };
 }
+
+/** An organization asked to collect with its own accounts (ADR-191). */
+export async function decideCollectionRequest(_: FormState, form: FormData): Promise<FormState> {
+  const approve = text(form, 'decision') === 'approve';
+  const id = encodeURIComponent(text(form, 'requestId'));
+  try {
+    await apiRequest(`/admin/collection-requests/${id}/${approve ? 'approve' : 'reject'}`, {
+      method: 'POST',
+      body: { note: text(form, 'note') || undefined },
+    });
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED: 'Para rechazarla, escribe el motivo (lo verá la empresa).',
+    });
+  }
+  refresh();
+  return {
+    success: approve
+      ? 'Aprobada: la empresa ya cobra con sus cuentas.'
+      : 'Rechazada; la empresa verá tu motivo.',
+  };
+}

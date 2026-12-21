@@ -15,6 +15,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import {
+  COLLECTION_REQUEST_STATUSES,
   PAYMENT_COLLECTIONS,
   SETTING_KEYS,
   PAYOUT_DIRECTIONS,
@@ -92,6 +93,40 @@ export const organizationPolicies = pgTable('organization_policies', {
   updatedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
   ...timestamps,
 });
+
+export const collectionRequestStatus = pgEnum(
+  'collection_request_status',
+  COLLECTION_REQUEST_STATUSES,
+);
+
+/**
+ * An organization asking to collect passengers' payments in its own accounts (ADR-191). One at a
+ * time per organization; an administrator approves (which switches `organization_policies`) or
+ * rejects with a reason.
+ */
+export const paymentCollectionRequests = pgTable(
+  'payment_collection_requests',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    requestedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    note: text().notNull(),
+    status: collectionRequestStatus().notNull().default('pending'),
+    decisionNote: text(),
+    decidedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    // At most one request waiting per organization.
+    uniqueIndex('payment_collection_requests_pending_idx')
+      .on(t.organizationId)
+      .where(sql`${t.status} = 'pending'`),
+    index('payment_collection_requests_org_idx').on(t.organizationId, t.createdAt),
+  ],
+);
 
 /**
  * What one paid booking earned its operator, written in the same transaction that confirms the

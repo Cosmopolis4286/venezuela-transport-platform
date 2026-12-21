@@ -16,6 +16,8 @@ import {
   type Payment,
   type PaymentAccount,
   type PaymentOption,
+  type AdminCollectionRequest,
+  type OrganizationCollectionRequests,
   type OrganizationSettlement,
   type PaymentReview,
   type Payout,
@@ -480,6 +482,126 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
             .body as OrganizationSettlement
         ).balances.find((b) => b.currency === 'USD')!;
       const before = await balanceUsd();
+
+      // --- The company asks to collect with its own accounts (ADR-191).
+      const reasonOf = (res: request.Response) =>
+        (res.body as { error: { reason?: string } }).error.reason;
+      const asOwner = (req: request.Test) => req.set('Authorization', owner.auth);
+      // The organization's own switch for a released method (it used to fail validation).
+      await asOwner(http().put(`${org}/payment-methods/pago_movil`))
+        .send({ use: false })
+        .expect(200);
+      await asOwner(http().put(`${org}/payment-methods/pago_movil`))
+        .send({ use: true })
+        .expect(200);
+      // Account data is checked by format, with a message that names the field.
+      await asOwner(http().put(`${org}/payment-accounts/pago_movil`))
+        .send({
+          fields: { bank: '0105 – Banco Mercantil', phone: '123', document: 'J-30111222-3' },
+          active: true,
+        })
+        .expect(400);
+      const note = 'Queremos recibir los pagos de nuestros pasajeros directo en el banco.';
+      // No active account yet: nothing could be offered, so it cannot be requested.
+      expect(
+        reasonOf(
+          await asOwner(http().post(`${org}/collection-requests`))
+            .send({ note })
+            .expect(409),
+        ),
+      ).toBe('COLLECTION_REQUEST_NEEDS_ACCOUNT');
+      await asOwner(http().put(`${org}/payment-accounts/pago_movil`))
+        .send({
+          fields: {
+            bank: '0105 – Banco Mercantil',
+            phone: '0412-9998877',
+            document: 'J-30111222-3',
+          },
+          active: true,
+        })
+        .expect(200);
+      await asOwner(http().post(`${org}/collection-requests`))
+        .send({ note: 'corto' })
+        .expect(400);
+      const requested = (
+        await asOwner(http().post(`${org}/collection-requests`))
+          .send({ note })
+          .expect(201)
+      ).body as OrganizationCollectionRequests;
+      expect(requested).toMatchObject({ paymentCollection: 'platform', activeAccounts: 1 });
+      expect(requested.requests[0]).toMatchObject({ status: 'pending', note });
+      // One at a time, and only members see them.
+      expect(
+        reasonOf(
+          await asOwner(http().post(`${org}/collection-requests`))
+            .send({ note })
+            .expect(409),
+        ),
+      ).toBe('COLLECTION_REQUEST_PENDING');
+      const memberless = await signIn();
+      await http()
+        .get(`${org}/collection-requests`)
+        .set('Authorization', memberless.auth)
+        .expect(404);
+      // Withdrawn, then asked again.
+      await asOwner(
+        http().delete(`${org}/collection-requests/${requested.requests[0]!.id}`),
+      ).expect(200);
+      await asOwner(
+        http().delete(`${org}/collection-requests/${requested.requests[0]!.id}`),
+      ).expect(409);
+      await asOwner(http().post(`${org}/collection-requests`))
+        .send({ note })
+        .expect(201);
+      // The administrator sees it; rejecting needs a reason the company then reads.
+      const adminQueue = async () =>
+        (await asAdmin(http().get('/api/v1/admin/collection-requests')).expect(200))
+          .body as AdminCollectionRequest[];
+      const mine = (await adminQueue()).find((r) => r.organization.id === organization.id)!;
+      expect(mine).toMatchObject({ note, activeAccounts: 1 });
+      await http()
+        .get('/api/v1/admin/collection-requests')
+        .set('Authorization', owner.auth)
+        .expect(403);
+      await asAdmin(http().post(`/api/v1/admin/collection-requests/${mine.id}/reject`))
+        .send({})
+        .expect(400);
+      await asAdmin(http().post(`/api/v1/admin/collection-requests/${mine.id}/reject`))
+        .send({ note: 'Primero completa tus documentos fiscales.' })
+        .expect(204);
+      await asAdmin(http().post(`/api/v1/admin/collection-requests/${mine.id}/approve`))
+        .send({})
+        .expect(409);
+      const rejectedView = (await asOwner(http().get(`${org}/collection-requests`)).expect(200))
+        .body as OrganizationCollectionRequests;
+      expect(rejectedView.requests[0]).toMatchObject({
+        status: 'rejected',
+        decisionNote: 'Primero completa tus documentos fiscales.',
+      });
+      // A new request, approved: the passengers' payments now go to the company.
+      await asOwner(http().post(`${org}/collection-requests`))
+        .send({ note })
+        .expect(201);
+      const secondRequest = (await adminQueue()).find(
+        (r) => r.organization.id === organization.id,
+      )!;
+      await asAdmin(http().post(`/api/v1/admin/collection-requests/${secondRequest.id}/approve`))
+        .send({ note: 'Bienvenidos.' })
+        .expect(204);
+      expect(
+        (
+          (await asOwner(http().get(`${org}/settlement`)).expect(200))
+            .body as OrganizationSettlement
+        ).paymentCollection,
+      ).toBe('operator');
+      expect(
+        reasonOf(
+          await asOwner(http().post(`${org}/collection-requests`))
+            .send({ note })
+            .expect(409),
+        ),
+      ).toBe('COLLECTION_ALREADY_OWN');
+
       const policy = (
         await asAdmin(http().put(`/api/v1/admin/organizations/${organization.id}/policy`))
           .send({ commissionRate: '10', refundTiers: null, paymentCollection: 'operator' })

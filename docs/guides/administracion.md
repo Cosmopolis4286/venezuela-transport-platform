@@ -219,7 +219,10 @@ antiguos primero. Para cada uno:
 Los puestos esperan hasta 6 horas; revisa la cola varias veces al día. Los pagos de las empresas
 que cobran con sus propias cuentas no aparecen aquí: los verifican ellas en su portal.
 
-**Empresas que cobran ellas mismas**: en **Liquidaciones → la empresa → Política**, elige «La
+**Empresas que cobran ellas mismas**: las empresas lo piden desde su portal (Cobros → Cobrar con tus
+propias cuentas) y las solicitudes aparecen arriba en **Liquidaciones**: **Aprobar** (exige que tengan
+una cuenta activa) o **Rechazar** con un motivo que ellas leen. También puedes fijarlo tú en
+**Liquidaciones → la empresa → Política**, eligiendo «La
 empresa, en sus propias cuentas». Su saldo baja en la comisión de cada reserva; cuando te pague,
 regístralo en **Registrar un pago** con el tipo «Pago de la empresa a la plataforma».
 
