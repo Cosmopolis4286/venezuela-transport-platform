@@ -9,8 +9,8 @@ import {
   type Locale,
   type VesRate,
 } from '@vtp/shared-types';
-import { Users, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { BadgeCheck, Bus, Clock, Users, UserRound, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Money, RateNote } from '@/components/checkout/money';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Field } from '@/components/ui/label';
@@ -69,6 +69,7 @@ export function CheckoutForm({
   maxSeats,
   needsTerms,
   rate,
+  account,
   t,
 }: {
   trip: CheckoutTrip;
@@ -78,6 +79,8 @@ export function CheckoutForm({
   needsTerms: boolean;
   /** BCV rate in force, to show bolívares next to dollars; null when there is none. */
   rate: VesRate | null;
+  /** The signed-in account's own data, to fill the first passenger ("I am the passenger"). */
+  account: { firstName: string; lastName: string; phone: string | null } | null;
   t: Messages['checkout'];
 }) {
   const open = trip.grid === null;
@@ -103,9 +106,40 @@ export function CheckoutForm({
   // What was typed stays with its seat, so choosing another seat never erases a person.
   const [people, setPeople] = useState<Record<string, Person>>({});
   const keys = open ? Array.from({ length: count }, (_, i) => `#${i}`) : seats;
-  const personOf = (key: string) => people[key] ?? BLANK;
+  const saved = useSavedTravelers();
+  // The account holder is the first passenger unless they untick it. Derived, not copied into
+  // `people`, so it follows the account and the remembered document without any effect.
+  const [selfOn, setSelfOn] = useState(true);
+  const selfPerson = useMemo<Person | null>(() => {
+    if (!account?.firstName || !account.lastName) return null;
+    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    const known = saved.find(
+      (traveler) =>
+        same(traveler.firstName, account.firstName) && same(traveler.lastName, account.lastName),
+    );
+    return {
+      firstName: tidyName(cleanName(account.firstName)),
+      lastName: tidyName(cleanName(account.lastName)),
+      documentType: known?.documentType ?? 'V',
+      documentNumber: known?.documentNumber ?? '',
+    };
+  }, [account, saved]);
+  const selfKey = selfOn && selfPerson ? keys[0] : undefined;
+  const baseOf = (key: string): Person => (key === selfKey && selfPerson ? selfPerson : BLANK);
+  const personOf = (key: string) => people[key] ?? baseOf(key);
   const change = (key: string, patch: Partial<Person>) =>
-    setPeople((all) => ({ ...all, [key]: { ...(all[key] ?? BLANK), ...patch } }));
+    setPeople((all) => ({ ...all, [key]: { ...(all[key] ?? baseOf(key)), ...patch } }));
+  const toggleSelf = (on: boolean) => {
+    setSelfOn(on);
+    const first = keys[0];
+    if (first === undefined) return;
+    // Back to what the account (or nothing) says, never to a half-edited mix.
+    setPeople((all) => {
+      const next = { ...all };
+      delete next[first];
+      return next;
+    });
+  };
   const toggle = (seat: string) => {
     startHolder();
     setSeats((chosen) =>
@@ -161,10 +195,9 @@ export function CheckoutForm({
   // Messages show once a field was left, or when a submit was blocked; never while still typing it.
   const [touched, setTouched] = useState<Record<string, true>>({});
   const [attempted, setAttempted] = useState(false);
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(() => cleanPhone(account?.phone ?? ''));
   const [together, setTogether] = useState(2);
   const [togetherNote, setTogetherNote] = useState('');
-  const saved = useSavedTravelers();
   // Ticked by default once something was saved before: the list keeps itself current.
   const [rememberChoice, setRememberChoice] = useState<boolean | null>(null);
   const remember = rememberChoice ?? saved.length > 0;
@@ -222,324 +255,385 @@ export function CheckoutForm({
         ...(holder && !open ? { pickToken: holder } : {}),
         ...(attemptKey ? { idempotencyKey: attemptKey } : {}),
       }}
-      className="gap-8"
+      className="gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start"
     >
-      {trip.grid === null ? (
-        <section className="flex flex-col gap-3">
-          <p className="rounded-lg border bg-muted/40 p-4 text-sm">
-            {fill(t.openTicket, { minutes: trip.headwayMinutes ?? 0 })}
-          </p>
-          <Field label={t.howMany} htmlFor="count">
-            <Select
-              id="count"
-              value={count}
-              onChange={(event) => setCount(Number(event.target.value))}
-              className="w-24"
-            >
-              {Array.from({ length: maxSeats }, (_, i) => (
-                <option key={i + 1} value={i + 1}>
-                  {i + 1}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </section>
-      ) : (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">{t.chooseSeats}</h2>
-          <p className="text-sm text-muted-foreground">
-            {fill(t.chooseSeatsHint, { max: maxSeats })}
-          </p>
-          <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-muted/30 p-3">
-            <p className="flex w-full items-center gap-2 text-sm font-medium sm:w-auto">
-              <Users className="h-4 w-4" aria-hidden />
-              {t.togetherTitle}
+      <div className="flex min-w-0 flex-col gap-8">
+        {trip.grid === null ? (
+          <section className="flex flex-col gap-3">
+            <p className="rounded-lg border bg-muted/40 p-4 text-sm">
+              {fill(t.openTicket, { minutes: trip.headwayMinutes ?? 0 })}
             </p>
-            <Select
-              aria-label={t.togetherCount}
-              value={together}
-              onChange={(event) => setTogether(Number(event.target.value))}
-              className="w-20"
-            >
-              {Array.from({ length: Math.max(0, maxSeats - 1) }, (_, i) => (
-                <option key={i + 2} value={i + 2}>
-                  {i + 2}
-                </option>
-              ))}
-            </Select>
-            <button
-              type="button"
-              className="h-10 rounded-md border bg-background px-3 text-sm font-medium hover:bg-accent"
-              onClick={() => {
-                const grid = trip.grid;
-                if (!grid) return;
-                const result = suggestSeats(
-                  grid,
-                  [...trip.taken, ...trip.picked, ...lost],
-                  together,
-                );
-                startHolder();
-                setSeats(result.seats);
-                setTogetherNote(
-                  result.seats.length === 0
-                    ? t.needSeats
-                    : result.together
-                      ? fill(t.togetherDone, { seats: result.seats.join(', ') })
-                      : fill(t.togetherNone, { n: together }),
-                );
-              }}
-            >
-              {t.togetherButton}
-            </button>
-            <p role="status" className="w-full text-xs text-muted-foreground">
-              {togetherNote}
-            </p>
-          </div>
-          <SeatMap
-            grid={trip.grid}
-            taken={[...trip.taken, ...trip.picked.filter((s) => !seats.includes(s)), ...lost]}
-            selected={seats}
-            onToggle={toggle}
-            t={t}
-          />
-          <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm">
-            {seats.length === 0 ? (
-              <span className="text-muted-foreground">{t.seatsNone}</span>
-            ) : (
-              <>
-                <span className="font-medium">{fill(t.seatsChosen, { seats: '' }).trim()}</span>
-                {seats.map((seat) => (
-                  <button
-                    key={seat}
-                    type="button"
-                    onClick={() => toggle(seat)}
-                    aria-label={fill(t.removeSeat, { n: seat })}
-                    className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-1 text-xs font-medium hover:bg-accent"
-                  >
-                    {seat}
-                    <X className="h-3 w-3" aria-hidden />
-                  </button>
+            <Field label={t.howMany} htmlFor="count">
+              <Select
+                id="count"
+                value={count}
+                onChange={(event) => setCount(Number(event.target.value))}
+                className="w-24"
+              >
+                {Array.from({ length: maxSeats }, (_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {i + 1}
+                  </option>
                 ))}
-              </>
-            )}
-          </div>
-          <p role="status" className="text-xs text-muted-foreground">
-            {lostNote}
-            {heldUntil !== null && seats.length
-              ? ` ${fill(t.seatHeld, { minutes: heldMinutes })}`
-              : ''}
-          </p>
-        </section>
-      )}
-
-      {keys.length ? (
-        <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">{t.passengersTitle}</h2>
-          {keys.map((key, index) => {
-            const person = personOf(key);
-            const id = `p${index}`;
-            return (
-              <fieldset key={key} className="flex flex-col gap-3 rounded-lg border p-4">
-                <legend className="px-1 text-sm font-medium">
-                  {open
-                    ? fill(t.passengerOf, { n: index + 1 })
-                    : fill(t.passengerSeat, { n: index + 1, seat: key })}
-                </legend>
-                {open ? null : <input type="hidden" name="seat" value={key} />}
-                <SavedPicker
-                  saved={saved}
-                  used={keys.map(personOf)}
-                  label={t.savedUse}
-                  onPick={(traveler) => change(key, traveler)}
-                />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label={t.firstName} htmlFor={`${id}-first`} hint={t.nameHint}>
-                    <CheckedInput
-                      id={`${id}-first`}
-                      name="firstName"
-                      required
-                      autoComplete="given-name"
-                      value={person.firstName}
-                      onChange={(event) =>
-                        change(key, { firstName: cleanName(event.target.value) })
-                      }
-                      {...checked(key, 'firstName')}
-                      onBlur={() => {
-                        change(key, { firstName: tidyName(person.firstName) });
-                        touch(`${key}.firstName`);
-                      }}
-                    />
-                  </Field>
-                  <Field label={t.lastName} htmlFor={`${id}-last`}>
-                    <CheckedInput
-                      id={`${id}-last`}
-                      name="lastName"
-                      required
-                      autoComplete="family-name"
-                      value={person.lastName}
-                      onChange={(event) => change(key, { lastName: cleanName(event.target.value) })}
-                      {...checked(key, 'lastName')}
-                      onBlur={() => {
-                        change(key, { lastName: tidyName(person.lastName) });
-                        touch(`${key}.lastName`);
-                      }}
-                    />
-                  </Field>
-                  <Field label={t.documentType} htmlFor={`${id}-type`}>
-                    <Select
-                      id={`${id}-type`}
-                      name="documentType"
-                      value={person.documentType}
-                      onChange={(event) => {
-                        const documentType = event.target.value as IdentityDocumentType;
-                        change(key, {
-                          documentType,
-                          documentNumber: cleanDocument(documentType, person.documentNumber),
-                        });
-                      }}
-                    >
-                      {IDENTITY_DOCUMENT_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {type === 'P' ? t.passport : type}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field label={t.documentNumber} htmlFor={`${id}-number`} hint={t.documentHint}>
-                    <CheckedInput
-                      id={`${id}-number`}
-                      name="documentNumber"
-                      required
-                      inputMode={person.documentType === 'P' ? 'text' : 'numeric'}
-                      autoComplete="off"
-                      autoCapitalize="characters"
-                      value={person.documentNumber}
-                      onChange={(event) =>
-                        change(key, {
-                          documentNumber: cleanDocument(person.documentType, event.target.value),
-                        })
-                      }
-                      {...checked(key, 'documentNumber')}
-                    />
-                  </Field>
-                </div>
-              </fieldset>
-            );
-          })}
-          <Field
-            label={t.contactPhone}
-            htmlFor="contactPhone"
-            hint={`${t.contactHint} ${t.phoneHint}`}
-          >
-            <CheckedInput
-              id="contactPhone"
-              name="contactPhone"
-              type="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(event) => setPhone(cleanPhone(event.target.value))}
-              error={phoneInvalid ? t.errPhone : undefined}
-              show={attempted || touched.phone === true}
-              onBlur={() => touch('phone')}
-              onInvalid={() => setAttempted(true)}
-            />
-          </Field>
-          <div className="flex flex-col gap-1 text-sm">
-            <label className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(event) => setRememberChoice(event.target.checked)}
-                className="mt-1 h-4 w-4"
-              />
-              <span>{t.rememberLabel}</span>
-            </label>
-            <p className="pl-7 text-xs text-muted-foreground">{t.rememberHint}</p>
-            {saved.length > 0 ? (
+              </Select>
+            </Field>
+          </section>
+        ) : (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">{t.chooseSeats}</h2>
+            <p className="text-sm text-muted-foreground">
+              {fill(t.chooseSeatsHint, { max: maxSeats })}
+            </p>
+            <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-muted/30 p-3">
+              <p className="flex w-full items-center gap-2 text-sm font-medium sm:w-auto">
+                <Users className="h-4 w-4" aria-hidden />
+                {t.togetherTitle}
+              </p>
+              <Select
+                aria-label={t.togetherCount}
+                value={together}
+                onChange={(event) => setTogether(Number(event.target.value))}
+                className="w-20"
+              >
+                {Array.from({ length: Math.max(0, maxSeats - 1) }, (_, i) => (
+                  <option key={i + 2} value={i + 2}>
+                    {i + 2}
+                  </option>
+                ))}
+              </Select>
               <button
                 type="button"
+                className="h-10 rounded-md border bg-background px-3 text-sm font-medium hover:bg-accent"
                 onClick={() => {
-                  forgetTravelers();
-                  setRememberChoice(false);
-                  setForgotten(true);
+                  const grid = trip.grid;
+                  if (!grid) return;
+                  const result = suggestSeats(
+                    grid,
+                    [...trip.taken, ...trip.picked, ...lost],
+                    together,
+                  );
+                  startHolder();
+                  setSeats(result.seats);
+                  setTogetherNote(
+                    result.seats.length === 0
+                      ? t.needSeats
+                      : result.together
+                        ? fill(t.togetherDone, { seats: result.seats.join(', ') })
+                        : fill(t.togetherNone, { n: together }),
+                  );
                 }}
-                className="w-fit pl-7 text-xs underline underline-offset-4"
               >
-                {t.savedForget}
+                {t.togetherButton}
               </button>
-            ) : null}
-            {forgotten && saved.length === 0 ? (
-              <p role="status" className="pl-7 text-xs text-muted-foreground">
-                {t.savedForgotten}
+              <p role="status" className="w-full text-xs text-muted-foreground">
+                {togetherNote}
               </p>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
+            </div>
+            <SeatMap
+              grid={trip.grid}
+              taken={[...trip.taken, ...trip.picked.filter((s) => !seats.includes(s)), ...lost]}
+              selected={seats}
+              onToggle={toggle}
+              t={t}
+            />
+            <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm">
+              {seats.length === 0 ? (
+                <span className="text-muted-foreground">{t.seatsNone}</span>
+              ) : (
+                <>
+                  <span className="font-medium">{fill(t.seatsChosen, { seats: '' }).trim()}</span>
+                  {seats.map((seat) => (
+                    <button
+                      key={seat}
+                      type="button"
+                      onClick={() => toggle(seat)}
+                      aria-label={fill(t.removeSeat, { n: seat })}
+                      className="inline-flex items-center gap-1 rounded-full border bg-muted px-2.5 py-1 text-xs font-medium hover:bg-accent"
+                    >
+                      {seat}
+                      <X className="h-3 w-3" aria-hidden />
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+            <p role="status" className="text-xs text-muted-foreground">
+              {lostNote}
+            </p>
+          </section>
+        )}
 
-      <section className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-4 text-sm">
-        <h2 className="font-semibold">{t.summaryTitle}</h2>
-        <Row
-          label={fill(t.fares, {
-            n: keys.length,
-            price: formatMoney(trip.fare.amount, trip.fare.currency, locale),
-          })}
-          value={price(fares)}
-        />
-        {Number(fee) > 0 ? (
-          <Row
-            label={fill(t.serviceFee, { rate: Number(trip.serviceFeeRate).toLocaleString(locale) })}
-            value={price(fee)}
-          />
+        {keys.length ? (
+          <section className="flex flex-col gap-4">
+            <h2 className="text-lg font-semibold">{t.passengersTitle}</h2>
+            {keys.map((key, index) => {
+              const person = personOf(key);
+              const id = `p${index}`;
+              return (
+                <fieldset
+                  key={key}
+                  className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-shadow focus-within:shadow-md"
+                >
+                  <legend className="px-1 text-sm font-medium">
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className="grid h-6 w-6 place-items-center rounded-full bg-navy text-xs font-semibold text-white"
+                      >
+                        {index + 1}
+                      </span>
+                      {open
+                        ? fill(t.passengerOf, { n: index + 1 })
+                        : fill(t.passengerSeat, { n: index + 1, seat: key })}
+                    </span>
+                  </legend>
+                  {open ? null : <input type="hidden" name="seat" value={key} />}
+                  {index === 0 && selfPerson ? (
+                    <div className="flex flex-col gap-1 rounded-xl bg-teal/10 px-3 py-2.5 text-sm">
+                      <label className="flex cursor-pointer items-center gap-2.5 font-medium">
+                        <input
+                          type="checkbox"
+                          checked={selfOn}
+                          onChange={(event) => toggleSelf(event.target.checked)}
+                          className="h-4 w-4"
+                        />
+                        <UserRound className="h-4 w-4 text-teal" aria-hidden />
+                        {t.selfLabel}
+                        {selfOn ? <BadgeCheck className="h-4 w-4 text-teal" aria-hidden /> : null}
+                      </label>
+                      {selfOn ? (
+                        <p className="pl-6 text-xs text-muted-foreground">
+                          {person.documentNumber ? t.selfHint : `${t.selfHint} ${t.selfDocument}`}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <SavedPicker
+                    saved={saved}
+                    used={keys.map(personOf)}
+                    label={t.savedUse}
+                    onPick={(traveler) => change(key, traveler)}
+                  />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={t.firstName} htmlFor={`${id}-first`} hint={t.nameHint}>
+                      <CheckedInput
+                        id={`${id}-first`}
+                        name="firstName"
+                        required
+                        autoComplete="given-name"
+                        value={person.firstName}
+                        onChange={(event) =>
+                          change(key, { firstName: cleanName(event.target.value) })
+                        }
+                        {...checked(key, 'firstName')}
+                        onBlur={() => {
+                          change(key, { firstName: tidyName(person.firstName) });
+                          touch(`${key}.firstName`);
+                        }}
+                      />
+                    </Field>
+                    <Field label={t.lastName} htmlFor={`${id}-last`}>
+                      <CheckedInput
+                        id={`${id}-last`}
+                        name="lastName"
+                        required
+                        autoComplete="family-name"
+                        value={person.lastName}
+                        onChange={(event) =>
+                          change(key, { lastName: cleanName(event.target.value) })
+                        }
+                        {...checked(key, 'lastName')}
+                        onBlur={() => {
+                          change(key, { lastName: tidyName(person.lastName) });
+                          touch(`${key}.lastName`);
+                        }}
+                      />
+                    </Field>
+                    <Field label={t.documentType} htmlFor={`${id}-type`}>
+                      <Select
+                        id={`${id}-type`}
+                        name="documentType"
+                        value={person.documentType}
+                        onChange={(event) => {
+                          const documentType = event.target.value as IdentityDocumentType;
+                          change(key, {
+                            documentType,
+                            documentNumber: cleanDocument(documentType, person.documentNumber),
+                          });
+                        }}
+                      >
+                        {IDENTITY_DOCUMENT_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {type === 'P' ? t.passport : type}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field label={t.documentNumber} htmlFor={`${id}-number`} hint={t.documentHint}>
+                      <CheckedInput
+                        id={`${id}-number`}
+                        name="documentNumber"
+                        required
+                        inputMode={person.documentType === 'P' ? 'text' : 'numeric'}
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        value={person.documentNumber}
+                        onChange={(event) =>
+                          change(key, {
+                            documentNumber: cleanDocument(person.documentType, event.target.value),
+                          })
+                        }
+                        {...checked(key, 'documentNumber')}
+                      />
+                    </Field>
+                  </div>
+                </fieldset>
+              );
+            })}
+            <Field
+              label={t.contactPhone}
+              htmlFor="contactPhone"
+              hint={`${t.contactHint} ${t.phoneHint}`}
+            >
+              <CheckedInput
+                id="contactPhone"
+                name="contactPhone"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => setPhone(cleanPhone(event.target.value))}
+                error={phoneInvalid ? t.errPhone : undefined}
+                show={attempted || touched.phone === true}
+                onBlur={() => touch('phone')}
+                onInvalid={() => setAttempted(true)}
+              />
+            </Field>
+            <div className="flex flex-col gap-1 text-sm">
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(event) => setRememberChoice(event.target.checked)}
+                  className="mt-1 h-4 w-4"
+                />
+                <span>{t.rememberLabel}</span>
+              </label>
+              <p className="pl-7 text-xs text-muted-foreground">{t.rememberHint}</p>
+              {saved.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    forgetTravelers();
+                    setRememberChoice(false);
+                    setForgotten(true);
+                  }}
+                  className="w-fit pl-7 text-xs underline underline-offset-4"
+                >
+                  {t.savedForget}
+                </button>
+              ) : null}
+              {forgotten && saved.length === 0 ? (
+                <p role="status" className="pl-7 text-xs text-muted-foreground">
+                  {t.savedForgotten}
+                </p>
+              ) : null}
+            </div>
+          </section>
         ) : null}
-        <Row label={t.total} value={price(total)} strong />
-        <RateNote
-          rate={trip.fare.currency === 'USD' ? rate : null}
-          locale={locale}
-          note={t.rateNote}
-          approx={t.rateApprox}
-          missing={trip.fare.currency === 'USD' ? t.rateMissing : ''}
-        />
-        <p className="text-muted-foreground">{t.holdNote}</p>
-      </section>
-
-      {needsTerms ? (
-        <label className="flex items-start gap-3 text-sm">
-          <input type="checkbox" name="acceptTerms" required className="mt-1 h-4 w-4" />
-          <span>
-            {t.accept}{' '}
-            <a href={`/${lang}/legal/terminos`} target="_blank" className="underline">
-              {t.terms}
-            </a>{' '}
-            {t.joiner}{' '}
-            <a href={`/${lang}/legal/privacidad`} target="_blank" className="underline">
-              {t.privacy}
-            </a>
-            .
-          </span>
-        </label>
-      ) : null}
-
-      {keys.length === 0 ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t.needSeats}
-        </p>
-      ) : attempted && (!allValid(errors) || phoneInvalid) ? (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {t.fixErrors}
-        </p>
-      ) : null}
-
-      {/* On a phone the total and the button stay in view while the person fills the form. */}
-      <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-        <div className="flex flex-col text-sm sm:hidden">
-          <span className="text-xs text-muted-foreground">{t.total}</span>
-          <span className="font-semibold">{price(total, 'left')}</span>
-        </div>
-        <SubmitButton size="lg" disabled={keys.length === 0} className="flex-1 sm:flex-none">
-          {t.reserve}
-        </SubmitButton>
       </div>
+
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+        <section className="flex flex-col gap-2 rounded-2xl border bg-card p-5 text-sm shadow-sm">
+          <h2 className="flex items-center justify-between gap-2 text-base font-semibold">
+            {t.summaryTitle}
+            {keys.length ? (
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                {fill(t.passengerCount, { n: keys.length })}
+              </span>
+            ) : null}
+          </h2>
+          {heldUntil !== null && seats.length ? (
+            <p className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+              <Clock className="h-4 w-4 shrink-0" aria-hidden />
+              {fill(t.seatHeld, { minutes: heldMinutes })}
+            </p>
+          ) : null}
+          {keys.length === 0 ? (
+            <p className="py-2 text-muted-foreground">{t.summaryEmpty}</p>
+          ) : null}
+          <Row
+            label={fill(t.fares, {
+              n: keys.length,
+              price: formatMoney(trip.fare.amount, trip.fare.currency, locale),
+            })}
+            value={price(fares)}
+          />
+          {Number(fee) > 0 ? (
+            <Row
+              label={fill(t.serviceFee, {
+                rate: Number(trip.serviceFeeRate).toLocaleString(locale),
+              })}
+              value={price(fee)}
+            />
+          ) : null}
+          <div className="my-1 border-t border-dashed" />
+          <Row
+            label={t.total}
+            value={
+              <span key={total} className="inline-block animate-in fade-in zoom-in-95 duration-300">
+                {price(total)}
+              </span>
+            }
+            strong
+          />
+          <RateNote
+            rate={trip.fare.currency === 'USD' ? rate : null}
+            locale={locale}
+            note={t.rateNote}
+            approx={t.rateApprox}
+            missing={trip.fare.currency === 'USD' ? t.rateMissing : ''}
+          />
+          <p className="text-xs text-muted-foreground">{t.holdNote}</p>
+        </section>
+
+        {needsTerms ? (
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" name="acceptTerms" required className="mt-1 h-4 w-4" />
+            <span>
+              {t.accept}{' '}
+              <a href={`/${lang}/legal/terminos`} target="_blank" className="underline">
+                {t.terms}
+              </a>{' '}
+              {t.joiner}{' '}
+              <a href={`/${lang}/legal/privacidad`} target="_blank" className="underline">
+                {t.privacy}
+              </a>
+              .
+            </span>
+          </label>
+        ) : null}
+
+        {keys.length === 0 ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t.needSeats}
+          </p>
+        ) : attempted && (!allValid(errors) || phoneInvalid) ? (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {t.fixErrors}
+          </p>
+        ) : null}
+
+        {/* On a phone the total and the button stay in view while the person fills the form. */}
+        <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+          <div className="flex flex-col text-sm sm:hidden">
+            <span className="text-xs text-muted-foreground">{t.total}</span>
+            <span className="font-semibold">{price(total, 'left')}</span>
+          </div>
+          <SubmitButton size="lg" disabled={keys.length === 0} className="flex-1 sm:flex-none">
+            {t.reserve}
+          </SubmitButton>
+        </div>
+      </aside>
     </ActionForm>
   );
 }
@@ -591,8 +685,11 @@ function SeatMap({
             {grid.decks > 1 ? (
               <p className="text-sm font-medium">{fill(t.deck, { n: deck + 1 })}</p>
             ) : null}
-            <p className="text-center text-xs text-muted-foreground">{t.front}</p>
-            <div className="flex flex-col gap-2 rounded-xl border bg-muted/30 p-3">
+            <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-muted-foreground">
+              <Bus className="h-4 w-4" aria-hidden />
+              {t.front}
+            </p>
+            <div className="flex flex-col gap-2 rounded-[1.75rem] border-2 bg-gradient-to-b from-muted/60 to-muted/20 p-4 shadow-inner">
               {Array.from({ length: grid.rows }, (_, row) => (
                 <div key={row} className="flex gap-2">
                   {Array.from({ length: grid.columns }, (_, column) => {
@@ -611,11 +708,14 @@ function SeatMap({
                         aria-label={fill(t.seatLabel, { n: seat.number })}
                         onClick={() => onToggle(seat.number)}
                         className={cn(
-                          'h-11 w-11 rounded-md border text-sm font-medium transition-colors',
+                          'h-11 w-11 rounded-t-xl rounded-b-md border-2 text-sm font-semibold transition-all duration-150 active:scale-90',
                           isTaken &&
-                            'cursor-not-allowed bg-muted text-muted-foreground line-through',
-                          !isTaken && !isSelected && 'bg-background hover:bg-accent',
-                          isSelected && 'border-primary bg-primary text-primary-foreground',
+                            'cursor-not-allowed border-transparent bg-muted text-muted-foreground/60 line-through',
+                          !isTaken &&
+                            !isSelected &&
+                            'bg-background hover:-translate-y-0.5 hover:border-teal hover:shadow-md',
+                          isSelected &&
+                            'scale-110 border-primary bg-primary text-primary-foreground shadow-lg ring-4 ring-primary/20',
                         )}
                       >
                         {seat.number}

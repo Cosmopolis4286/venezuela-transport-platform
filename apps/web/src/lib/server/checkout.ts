@@ -126,6 +126,21 @@ export async function loadIsRegistered(): Promise<boolean> {
   }
 }
 
+/** The signed-in account's own data (not a guest's), to fill the first passenger; else null. */
+export async function loadAccountTraveler(): Promise<{
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+} | null> {
+  try {
+    const user = await apiRequest<UserProfile>('/me');
+    if (user.guest || !user.firstName || !user.lastName) return null;
+    return { firstName: user.firstName, lastName: user.lastName, phone: user.phone };
+  } catch {
+    return null;
+  }
+}
+
 /** The BCV rate in force (public), to show bolívares next to dollars; null when there is none. */
 export async function loadOfficialRate(): Promise<VesRate | null> {
   try {

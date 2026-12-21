@@ -1,5 +1,5 @@
 import { MAX_SEATS_PER_BOOKING, localTime, localeSegment, longDate } from '@vtp/shared-types';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Armchair, Clock, Bus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -9,7 +9,13 @@ import { CheckoutSteps } from '@/components/checkout/steps';
 import { Alert } from '@/components/ui/alert';
 import { getMessages } from '@/i18n/locale';
 import { seatGrid } from '@/lib/checkout';
-import { hasSession, loadAvailability, loadOfficialRate } from '@/lib/server/checkout';
+import {
+  hasSession,
+  loadAccountTraveler,
+  loadAvailability,
+  loadOfficialRate,
+} from '@/lib/server/checkout';
+import { fill } from '@/lib/checkout';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -53,7 +59,11 @@ async function Book({
     from: param(params.from),
     to: param(params.to),
   });
-  const [trip, rate] = await Promise.all([loadAvailability(query), loadOfficialRate()]);
+  const [trip, rate, account] = await Promise.all([
+    loadAvailability(query),
+    loadOfficialRate(),
+    loadAccountTraveler(),
+  ]);
   if (!trip) {
     return (
       <section className="flex max-w-2xl flex-col gap-4">
@@ -65,8 +75,17 @@ async function Book({
   const blocked = !trip.bookable || trip.serviceNotice ? t.checkout.notBookable : null;
   const unpriced = trip.fare ? null : t.checkout.noFare;
   const operator = trip.operator.tradeName ?? trip.operator.legalName;
+  const minutes = Math.max(
+    0,
+    Math.round((Date.parse(trip.arrivesAt) - Date.parse(trip.departsAt)) / 60_000),
+  );
+  const duration =
+    minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
+  const left = trip.capacity - trip.takenSeats.length;
+  // Only worth saying when it is running out (and for seated services).
+  const seatsLeft = trip.headwayMinutes === null && left > 0 && left <= 10 ? left : null;
   return (
-    <section className="flex max-w-3xl flex-col gap-6">
+    <section className="flex max-w-5xl flex-col gap-6">
       {back}
       <CheckoutSteps
         current={0}
@@ -78,31 +97,66 @@ async function Book({
           t.checkout.stepTicket,
         ]}
       />
-      <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {trip.from.name} → {trip.to.name}
-        </h1>
-        <p className="text-muted-foreground">
-          {operator} · {shared.serviceClass[trip.serviceClass]}
-        </p>
-        <p className="text-sm">
-          {t.checkout.departs} {longDate(trip.departsAt, locale)}, {localTime(trip.departsAt)} ·{' '}
-          {t.checkout.arrives} {localTime(trip.arrivesAt)}
-        </p>
-        {trip.fare ? (
-          <p className="flex items-baseline gap-2 pt-1 text-sm">
-            <Money
-              amount={trip.fare.amount}
-              currency={trip.fare.currency}
-              rate={rate}
-              locale={locale}
-              usdHint={t.checkout.usdHint}
-              align="left"
-              className="text-lg font-semibold"
-            />
-            <span className="text-muted-foreground">{t.checkout.perPassenger}</span>
-          </p>
-        ) : null}
+      <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-navy via-navy to-teal text-white shadow-lg">
+        <div className="flex flex-col gap-5 p-5 sm:p-7">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1">
+              <Bus className="h-3.5 w-3.5" aria-hidden />
+              {operator}
+            </span>
+            <span className="rounded-full bg-white/15 px-3 py-1">
+              {shared.serviceClass[trip.serviceClass]}
+            </span>
+            {seatsLeft !== null ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-300 px-3 py-1 text-amber-950">
+                <Armchair className="h-3.5 w-3.5" aria-hidden />
+                {seatsLeft === 1
+                  ? t.checkout.seatsLeftOne
+                  : fill(t.checkout.seatsLeft, { n: seatsLeft })}
+              </span>
+            ) : null}
+          </div>
+          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+            {trip.from.name}
+            <ArrowRight className="h-6 w-6 shrink-0 text-white/70" aria-hidden />
+            {trip.to.name}
+          </h1>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="flex flex-col">
+                <span className="text-2xl font-semibold">{localTime(trip.departsAt)}</span>
+                <span className="text-xs text-white/70">{t.checkout.departs}</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 text-xs text-white/70">
+                <span className="flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5" aria-hidden />
+                  {duration}
+                </span>
+                <span className="h-0.5 w-20 rounded-full bg-white/40 sm:w-32" aria-hidden />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-2xl font-semibold">{localTime(trip.arrivesAt)}</span>
+                <span className="text-xs text-white/70">{t.checkout.arrives}</span>
+              </div>
+            </div>
+            {trip.fare ? (
+              <p className="flex flex-col items-end text-sm">
+                <Money
+                  amount={trip.fare.amount}
+                  currency={trip.fare.currency}
+                  rate={rate}
+                  locale={locale}
+                  usdHint={t.checkout.usdHint}
+                  align="right"
+                  className="text-2xl font-semibold"
+                  secondaryClassName="text-white/80"
+                />
+                <span className="text-white/70">{t.checkout.perPassenger}</span>
+              </p>
+            ) : null}
+          </div>
+          <p className="text-sm text-white/80">{longDate(trip.departsAt, locale)}</p>
+        </div>
       </header>
       {blocked || unpriced ? (
         <Alert variant="destructive">{blocked ?? unpriced}</Alert>
@@ -125,6 +179,7 @@ async function Book({
           maxSeats={MAX_SEATS_PER_BOOKING}
           needsTerms={!(await hasSession())}
           rate={rate}
+          account={account}
           t={t.checkout}
         />
       ) : null}
