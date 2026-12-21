@@ -2994,3 +2994,11 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Contexto.** La búsqueda y la disponibilidad ya conservan una salida retrasada y exponen `delayMinutes` (ADR-184), pero ninguna pantalla lo mostraba antes de reservar.
 **Decisión.** Los resultados de la web (`/buscar`) y de la app de pasajeros (resultados y pantalla del viaje) muestran «Sale con N min de retraso» (es, en, pt-BR) cuando `delayMinutes` viene informado. La hora que se muestra y se guarda en la reserva sigue siendo la programada.
 **Consecuencias.** Sin cambios de API ni de base de datos.
+
+## ADR-190 — Confirmar un reporte de vía sigue la misma regla que reportar
+
+**Contexto.** [ADR-187](#) limitó quién reporta, pero «Sigue así» / «Ya pasó» seguía abierto a cualquier cuenta; con tres «Ya pasó» un reporte se marca como probablemente terminado, así que era la vía más fácil de abusar.
+
+**Decisión.** `POST /me/road-reports/:id/confirm` aplica la misma regla: un pasajero (no personal ni miembro de una empresa activa) confirma solo si está viajando o viajó en las últimas 48 horas por **la ruta del reporte** (reserva confirmada, salida no cancelada). Si el reporte no tiene ruta (los del personal pueden no tenerla), basta cualquier viaje reciente. Si no, responde `ROAD_REPORT_CONFIRM_NOT_ELIGIBLE` (es/en/pt). Ver los reportes sigue siendo público. Sin migración.
+
+**Consecuencias.** Quien ve un problema sin tener un viaje reciente en esa ruta ya no puede votar; el personal sí. Las pantallas siguen mostrando los botones y explican el error al pulsarlos (ocultarlos requeriría saber la ruta de cada reporte en el cliente).

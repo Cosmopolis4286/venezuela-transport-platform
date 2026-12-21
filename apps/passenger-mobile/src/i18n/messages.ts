@@ -534,7 +534,7 @@ const es = {
     evidenceChange: 'Cambiar foto',
     evidenceTitle: 'Foto del problema',
     reportTitle: 'Reportar un problema',
-    who: 'Reportan los pasajeros que están viajando o viajaron en las últimas 48 horas, sobre la ruta de su viaje, y el personal de las empresas. Cualquiera con cuenta puede confirmar.',
+    who: 'Reportan los pasajeros que están viajando o viajaron en las últimas 48 horas, sobre la ruta de su viaje, y el personal de las empresas. Solo confirman («sigue así» / «ya pasó») quienes viajan por esa ruta o viajaron en las últimas 48 horas.',
     routeTravelled: 'Ruta de tu viaje',
     cannotReport:
       'Puedes reportar mientras viajas o hasta 48 horas después de tu viaje con una reserva confirmada. Todavía no tienes un viaje así. Sí puedes confirmar los reportes de otras personas.',
@@ -1252,7 +1252,7 @@ const en: Messages = {
     evidenceChange: 'Change photo',
     evidenceTitle: 'Photo of the problem',
     reportTitle: 'Report a problem',
-    who: 'Passengers travelling now or who travelled in the last 48 hours, on the route of their trip, and company staff can report. Anyone with an account can confirm.',
+    who: 'Passengers travelling now or who travelled in the last 48 hours, on the route of their trip, and company staff can report. Only people on that route (travelling or in the last 48 hours) can confirm.',
     routeTravelled: 'Route of your trip',
     cannotReport:
       'You can report while you travel or up to 48 hours after your trip with a confirmed booking. You do not have a trip like that yet. You can still confirm other reports.',
@@ -1971,7 +1971,7 @@ const ptBR: Messages = {
     evidenceChange: 'Trocar foto',
     evidenceTitle: 'Foto do problema',
     reportTitle: 'Relatar um problema',
-    who: 'Passageiros que estão viajando ou viajaram nas últimas 48 horas, sobre a rota da sua viagem, e a equipe das empresas podem relatar. Qualquer pessoa com conta pode confirmar.',
+    who: 'Passageiros que estão viajando ou viajaram nas últimas 48 horas, sobre a rota da sua viagem, e a equipe das empresas podem relatar. Só quem está nessa rota (viajando ou nas últimas 48 horas) pode confirmar.',
     routeTravelled: 'Rota da sua viagem',
     cannotReport:
       'Você pode relatar durante a viagem ou até 48 horas depois, com uma reserva confirmada. Você ainda não tem uma viagem assim. Você ainda pode confirmar os relatos de outras pessoas.',

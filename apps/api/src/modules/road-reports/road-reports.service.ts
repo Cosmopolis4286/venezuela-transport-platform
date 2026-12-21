@@ -264,7 +264,7 @@ export class RoadReportsService {
 
   /** «Sigue ahí» or «ya pasó», once per person; changing your mind replaces it. */
   async confirm(
-    userId: string,
+    auth: Authenticated,
     reportId: string,
     input: ConfirmRoadReportRequest,
   ): Promise<RoadReport> {
@@ -275,6 +275,18 @@ export class RoadReportsService {
     if (!row) throw notFound();
     if (shownStatus(row) !== 'pending' && shownStatus(row) !== 'verified') {
       throw ApiException.conflict('The report is closed', 'ROAD_REPORT_CLOSED');
+    }
+    const userId = auth.user.id;
+    // Like reporting (ADR-187): a passenger confirms only on a route they are travelling or just
+    // travelled; a report with no route needs any recent trip. Staff are not restricted.
+    if (!(await this.isStaff(auth))) {
+      const travelled = await this.travelledRoutes(userId);
+      if (travelled.length === 0 || (row.routeId && !travelled.some((r) => r.id === row.routeId))) {
+        throw ApiException.conflict(
+          'Only people on that route can confirm',
+          'ROAD_REPORT_CONFIRM_NOT_ELIGIBLE',
+        );
+      }
     }
     await this.database.db
       .insert(roadReportConfirmations)

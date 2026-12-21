@@ -158,6 +158,8 @@ const es: SharedMessages = {
       'Puedes reportar si estás viajando o viajaste en las últimas 48 horas con una reserva confirmada, o si trabajas en una empresa de transporte activa. Sí puedes confirmar reportes de otras personas.',
     ROAD_REPORT_ROUTE_NOT_TRAVELLED:
       'Elige una de las rutas en las que estás viajando o viajaste en las últimas 48 horas.',
+    ROAD_REPORT_CONFIRM_NOT_ELIGIBLE:
+      'Solo confirman quienes están viajando por esa ruta o viajaron por ella en las últimas 48 horas.',
     ROAD_REPORT_DAILY_LIMIT: 'Llegaste al máximo de reportes de hoy. Inténtalo mañana.',
     ROAD_REPORT_CLOSED: 'Este reporte ya no admite cambios.',
     STOP_NAME_TAKEN: 'Ya existe una parada con ese nombre en esa ciudad.',
@@ -437,6 +439,8 @@ const en: SharedMessages = {
       'You can report if you are travelling or travelled in the last 48 hours with a confirmed booking, or if you work for an active transport company. You can still confirm other reports.',
     ROAD_REPORT_ROUTE_NOT_TRAVELLED:
       'Choose one of the routes you are travelling on or travelled in the last 48 hours.',
+    ROAD_REPORT_CONFIRM_NOT_ELIGIBLE:
+      'Only people travelling on that route, or who travelled on it in the last 48 hours, can confirm.',
     ROAD_REPORT_DAILY_LIMIT: "You reached today's report limit. Try again tomorrow.",
     ROAD_REPORT_CLOSED: 'This report can no longer be changed.',
     STOP_NAME_TAKEN: 'A stop with that name already exists in that city.',
@@ -711,6 +715,8 @@ const ptBR: SharedMessages = {
       'Você pode relatar se estiver viajando ou tiver viajado nas últimas 48 horas com uma reserva confirmada, ou se trabalhar em uma empresa de transporte ativa. Você ainda pode confirmar outros relatos.',
     ROAD_REPORT_ROUTE_NOT_TRAVELLED:
       'Escolha uma das rotas em que você está viajando ou viajou nas últimas 48 horas.',
+    ROAD_REPORT_CONFIRM_NOT_ELIGIBLE:
+      'Só confirmam quem está viajando nessa rota ou viajou por ela nas últimas 48 horas.',
     ROAD_REPORT_DAILY_LIMIT: 'Você atingiu o limite de relatos de hoje. Tente amanhã.',
     ROAD_REPORT_CLOSED: 'Este relato não aceita mais alterações.',
     STOP_NAME_TAKEN: 'Já existe uma parada com esse nome nessa cidade.',

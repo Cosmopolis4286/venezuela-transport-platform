@@ -53,8 +53,8 @@ async function NewReport() {
           <CardTitle>Nuevo reporte</CardTitle>
           <CardDescription>
             Puedes reportar mientras viajas o hasta 48 horas después de tu viaje, con una reserva
-            confirmada. Todavía no tienes un viaje así. Sí puedes responder «Sigue así» o «Ya pasó»
-            en los reportes de abajo.
+            confirmada. Todavía no tienes un viaje así, por eso por ahora solo puedes ver los
+            reportes. «Sigue así» y «Ya pasó» los responden quienes viajan por esa ruta.
           </CardDescription>
         </CardContent>
       </Card>
