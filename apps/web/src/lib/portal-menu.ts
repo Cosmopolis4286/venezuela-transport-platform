@@ -63,6 +63,7 @@ export function portalNav(kind: PortalKind): PortalLink[] {
       return [
         { href: '/portal', label: 'Inicio', icon: 'dashboard', exact: true },
         { href: '/portal/driving', label: 'Mis salidas', icon: 'trips' },
+        { href: '/portal/profit', label: 'Mi ganancia', icon: 'money' },
         MY_TRIPS,
         ROADS,
         { ...ACCOUNT, exact: true },
