@@ -224,7 +224,7 @@ export interface Booking {
     driver: { name: string; photo: boolean; rating: Rating } | null;
     vehicle: { plate: string; label: string | null } | null;
   };
-  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'>;
+  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName' | 'brandLogoUrl'>;
   route: { id: string; name: string };
   from: StopSummary;
   to: StopSummary;
