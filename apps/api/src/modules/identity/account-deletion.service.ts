@@ -52,10 +52,12 @@ export class AccountDeletionService {
 
   /** Staff delete another account (ADR-150): the same erasure and the same refusals. */
   async deleteUser(userId: string, actorUserId: string, meta: RequestMeta): Promise<void> {
+    let profilePhotoKey: string | null = null;
     await this.database.db.transaction(async (tx) => {
       // Lock the account so a booking or payment cannot start while it is being deleted.
       const [user] = await tx.select().from(users).where(eq(users.id, userId)).for('update');
       if (!user || user.status === 'deleted') return;
+      profilePhotoKey = user.profilePhotoKey;
 
       const [trips] = await tx
         .select({ n: count() })
@@ -241,6 +243,9 @@ export class AccountDeletionService {
           passwordHash: null,
           firstName: null,
           lastName: null,
+          profilePhotoKey: null,
+          profilePhotoContentType: null,
+          profilePhotoUpdatedAt: null,
           platformRole: null,
           status: 'deleted',
           deletedAt: new Date(),
@@ -248,6 +253,7 @@ export class AccountDeletionService {
         })
         .where(eq(users.id, userId));
     });
+    if (profilePhotoKey) await this.storage.delete(profilePhotoKey).catch(() => undefined);
     // The driver's photo is not a record the law keeps (ADR-053): row and file go.
     const photos = await this.database.db
       .delete(driverPhotos)

@@ -3,14 +3,17 @@
  * the service). Reviewed by hand; a new route must be added here on purpose (access.e2e-spec.ts).
  */
 export const SIGNED_IN_ROUTES: readonly string[] = [
+  'DELETE /me/profile-photo/ signed-in',
   'DELETE /me/search-alerts/:id signed-in',
   'DELETE /me/sessions/:id signed-in',
   'GET /me/notices/ signed-in',
+  'GET /me/profile-photo/file signed-in',
   'GET /me/sessions signed-in',
   'POST /me/notices/:id/read signed-in',
   'POST /me/notices/read signed-in',
   'POST /me/sessions/close-others signed-in',
   'PUT /me/password signed-in',
+  'PUT /me/profile-photo/ signed-in',
   'GET /me/search-alerts/ signed-in',
   'POST /me/search-alerts/ signed-in',
   'DELETE /me/waitlist/:routeId signed-in',
