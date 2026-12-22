@@ -92,12 +92,9 @@ export async function BookingView({
   }
   const problemReport =
     booking.status === 'confirmed' ? await loadBookingProblemReport(booking.id) : null;
-  // The API remains authoritative for ownership and the reporting window.
-  const now = Date.now();
+  // The API validates ownership and the seven-day window; only show the form after departure.
   const canReportProblem =
-    booking.status === 'confirmed' &&
-    now >= Date.parse(booking.trip.departsAt) &&
-    now <= Date.parse(booking.trip.arrivesAt) + 7 * 24 * 60 * 60 * 1000;
+    booking.status === 'confirmed' && booking.trip.departedAt !== null;
   const payment = booking.payment;
   const held = booking.status === 'held';
   const waiting = held && (payment?.status === 'pending' || payment?.status === 'reported');
