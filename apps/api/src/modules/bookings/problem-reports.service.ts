@@ -105,6 +105,7 @@ export class ProblemReportsService {
     if (+reportStartsAt > +now) {
       throw ApiException.conflict('The trip has not departed yet', 'PROBLEM_TOO_EARLY');
     }
+    // The exact seven-day boundary remains valid; close only after the full window elapsed.
     if (+reportEndsAt + PROBLEM_WINDOW_DAYS * DAY_MS < +now) {
       throw ApiException.conflict('The time to report has passed', 'PROBLEM_WINDOW_CLOSED');
     }
