@@ -106,10 +106,22 @@ export default function MyBookings() {
                 <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>
                   {booking.from.city} → {booking.to.city}
                 </Text>
-                <Badge
-                  label={shared.bookingStatus[booking.status]}
-                  tone={BOOKING_TONE[booking.status]}
-                />
+                {(() => {
+                  const tripState = booking.trip.cancellation
+                    ? { label: t.bookings.tripCancelled, tone: 'danger' as const }
+                    : booking.trip.destinationArrivedAt
+                      ? { label: t.bookings.tripCompleted, tone: 'success' as const }
+                      : booking.trip.departedAt
+                        ? { label: t.bookings.tripInProgress, tone: 'warning' as const }
+                        : booking.status === 'confirmed' &&
+                            Date.parse(booking.trip.departsAt) <= Date.now()
+                          ? { label: t.bookings.departureUnconfirmed, tone: 'warning' as const }
+                          : {
+                              label: shared.bookingStatus[booking.status],
+                              tone: BOOKING_TONE[booking.status],
+                            };
+                  return <Badge label={tripState.label} tone={tripState.tone} />;
+                })()}
               </Row>
               <Body muted>
                 {longDate(booking.trip.departsAt, locale)} · {localTime(booking.trip.departsAt)} ·{' '}
