@@ -77,7 +77,12 @@ export function OrgHeader({
     <header className="overflow-hidden rounded-xl bg-navy text-white">
       <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-4">
         <div className="flex min-w-0 items-center gap-4">
-          <OrganizationLogo name={name} type={organizationType} logoUrl={brandLogoUrl} className="h-14 w-14 rounded-xl ring-1 ring-white/20" />
+          <OrganizationLogo
+            name={name}
+            type={organizationType}
+            logoUrl={brandLogoUrl}
+            className="h-14 w-14 rounded-xl ring-1 ring-white/20"
+          />
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-xs font-medium tracking-wide text-white/70 uppercase">{title}</p>
             <h1 className="truncate text-2xl font-semibold tracking-tight">{name}</h1>
