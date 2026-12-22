@@ -390,9 +390,23 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
           .send(body);
       await review(luis.auth, { rating: 5 }).expect(409);
       const [original] = await db.select().from(bookings).where(eq(bookings.id, rebooked.id));
+      const problem = (auth: string, body: object) =>
+        http()
+          .post(`/api/v1/me/bookings/${rebooked.id}/problem-report`)
+          .set('Authorization', auth)
+          .send(body);
       await db
         .update(bookings)
-        .set({ status: 'confirmed', departsAt: sql`now() - interval '2 hours'` })
+        .set({ status: 'confirmed' })
+        .where(eq(bookings.id, rebooked.id));
+      const tooEarly = await problem(luis.auth, { kind: 'overcharged' }).expect(409);
+      expect(tooEarly.body.error.reason).toBe('PROBLEM_TOO_EARLY');
+      await db
+        .update(bookings)
+        .set({
+          departsAt: sql`now() - interval '2 hours'`,
+          arrivesAt: sql`now() - interval '1 hour'`,
+        })
         .where(eq(bookings.id, rebooked.id));
       expect(
         (
@@ -410,9 +424,35 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       expect((await review(luis.auth, { rating: 1 }).expect(409)).body.error).toMatchObject({
         reason: 'REVIEW_ALREADY_SENT',
       });
+      // --- Problem reports (ADR-059): ownership, timing, required comment and one report per booking.
+      await problem(ana.auth, { kind: 'overcharged' }).expect(404);
+      await problem(luis.auth, { kind: 'other' }).expect(400);
+      const createdReport = await problem(luis.auth, {
+        kind: 'overcharged',
+        comment: 'La tarifa cobrada fue mayor a la indicada.',
+      }).expect(201);
+      expect(createdReport.body).toMatchObject({
+        kind: 'overcharged',
+        status: 'open',
+        resolution: null,
+      });
+      expect(
+        (
+          await http()
+            .get(`/api/v1/me/bookings/${rebooked.id}/problem-report`)
+            .set('Authorization', luis.auth)
+            .expect(200)
+        ).body,
+      ).toMatchObject({ kind: 'overcharged', status: 'open' });
+      const duplicateReport = await problem(luis.auth, { kind: 'did_not_leave' }).expect(409);
+      expect(duplicateReport.body.error.reason).toBe('PROBLEM_ALREADY_REPORTED');
       await db
         .update(bookings)
-        .set({ status: original!.status, departsAt: original!.departsAt })
+        .set({
+          status: original!.status,
+          departsAt: original!.departsAt,
+          arrivesAt: original!.arrivesAt,
+        })
         .where(eq(bookings.id, rebooked.id));
 
       // --- Cancelling.
