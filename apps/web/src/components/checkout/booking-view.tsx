@@ -14,6 +14,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
+import { OrganizationLogo } from '@/components/site/organization-logo';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
 import { Money, RateNote } from '@/components/checkout/money';
