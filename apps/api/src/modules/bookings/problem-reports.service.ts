@@ -9,7 +9,7 @@ import {
   type ProblemStatus,
   type ResolveProblemReportRequest,
 } from '@vtp/shared-types';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -19,7 +19,13 @@ import { routes } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
-import { bookings, problemReports, trips, type ProblemReportRow } from './bookings.schema.js';
+import {
+  bookings,
+  problemReports,
+  tripDeviations,
+  trips,
+  type ProblemReportRow,
+} from './bookings.schema.js';
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -134,6 +140,45 @@ export class ProblemReportsService {
       )
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
+    const tripIds = [...new Set(rows.map((row) => row.tripId))];
+    const deviationRows = tripIds.length
+      ? await this.database.db
+          .select({
+            tripId: tripDeviations.tripId,
+            startedAt: tripDeviations.startedAt,
+            lastSeenAt: tripDeviations.lastSeenAt,
+            endedAt: tripDeviations.endedAt,
+            maxMeters: tripDeviations.maxMeters,
+          })
+          .from(tripDeviations)
+          .where(inArray(tripDeviations.tripId, tripIds))
+          .orderBy(desc(tripDeviations.startedAt))
+      : [];
+    const deviationsByTrip = new Map<
+      string,
+      {
+        episodes: number;
+        maxMeters: number;
+        latest: { startedAt: string; lastSeenAt: string; endedAt: string | null } | null;
+      }
+    >();
+    for (const deviation of deviationRows) {
+      const summary = deviationsByTrip.get(deviation.tripId) ?? {
+        episodes: 0,
+        maxMeters: 0,
+        latest: null,
+      };
+      summary.episodes += 1;
+      summary.maxMeters = Math.max(summary.maxMeters, deviation.maxMeters);
+      if (!summary.latest) {
+        summary.latest = {
+          startedAt: deviation.startedAt.toISOString(),
+          lastSeenAt: deviation.lastSeenAt.toISOString(),
+          endedAt: deviation.endedAt?.toISOString() ?? null,
+        };
+      }
+      deviationsByTrip.set(deviation.tripId, summary);
+    }
     return rows.map((r) => ({
       ...mine(r.report),
       bookingCode: r.bookingCode,
@@ -188,6 +233,7 @@ export class ProblemReportsService {
       route: r.route,
       serviceDate: r.serviceDate,
       tripId: r.tripId,
+      routeDeviation: deviationsByTrip.get(r.tripId) ?? null,
       tripStatus: {
         status: r.tripStatus.status,
         departedAt: r.tripStatus.departedAt?.toISOString() ?? null,
@@ -199,7 +245,7 @@ export class ProblemReportsService {
       },
       comment: r.report.comment,
       driverName: [r.driverFirstName, r.driverLastName].filter(Boolean).join(' ') || null,
-      vehicle: r.vehicle.id
+      vehicle: r.vehicle?.id
         ? { id: r.vehicle.id, plate: r.vehicle.plate, label: r.vehicle.label }
         : null,
       organization: {
