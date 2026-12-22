@@ -45,12 +45,22 @@ export class OrganizationBrandLogosService {
   ): Promise<{ brandLogoUrl: string }> {
     if (!file || file.size === 0) throw invalidLogo();
     if (file.size > Math.min(this.config.get('FILE_UPLOAD_MAX_BYTES'), 2 * 1024 * 1024)) {
-      throw new ApiException('PAYLOAD_TOO_LARGE', 'El logo supera el límite de 2 MB.', HttpStatus.PAYLOAD_TOO_LARGE);
+      throw new ApiException(
+        'PAYLOAD_TOO_LARGE',
+        'El logo supera el límite de 2 MB.',
+        HttpStatus.PAYLOAD_TOO_LARGE,
+      );
     }
     const contentType = detectDocumentType(file.buffer);
     if (contentType !== 'image/jpeg' && contentType !== 'image/png') throw invalidLogo();
 
-    const key = 'organization-brand-logos/' + organizationId + '/' + randomUUID() + '.' + EXTENSION_FOR[contentType];
+    const key =
+      'organization-brand-logos/' +
+      organizationId +
+      '/' +
+      randomUUID() +
+      '.' +
+      EXTENSION_FOR[contentType];
     await this.storage.put(key, file.buffer, contentType);
     const [previous] = await this.database.db
       .select({ key: organizations.brandLogoKey })
@@ -59,7 +69,11 @@ export class OrganizationBrandLogosService {
       .limit(1);
     const [updated] = await this.database.db
       .update(organizations)
-      .set({ brandLogoKey: key, brandLogoContentType: contentType, brandLogoUpdatedAt: new Date() })
+      .set({
+        brandLogoKey: key,
+        brandLogoContentType: contentType,
+        brandLogoUpdatedAt: new Date(),
+      })
       .where(eq(organizations.id, organizationId))
       .returning({ id: organizations.id });
     if (!updated) {
@@ -77,7 +91,11 @@ export class OrganizationBrandLogosService {
     return { brandLogoUrl: `/api/v1/organizations/${organizationId}/brand-logo/file` };
   }
 
-  async remove(organizationId: string, actor: Authenticated, meta: RequestMeta): Promise<{ brandLogoUrl: null }> {
+  async remove(
+    organizationId: string,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<{ brandLogoUrl: null }> {
     const [previous] = await this.database.db
       .select({ key: organizations.brandLogoKey })
       .from(organizations)
@@ -111,12 +129,16 @@ export class OrganizationBrandLogosService {
       .where(eq(organizations.id, organizationId))
       .limit(1);
     if (
-      !organization || !['active', 'pending_review'].includes(organization.status) ||
+      !organization ||
+      !['active', 'pending_review'].includes(organization.status) ||
       !organization.key ||
       (organization.contentType !== 'image/jpeg' && organization.contentType !== 'image/png')
     ) {
       throw new ApiException('NOT_FOUND', 'Logo no encontrado.', HttpStatus.NOT_FOUND);
     }
-    return { stream: await this.storage.read(organization.key), contentType: organization.contentType };
+    return {
+      stream: await this.storage.read(organization.key),
+      contentType: organization.contentType,
+    };
   }
 }
