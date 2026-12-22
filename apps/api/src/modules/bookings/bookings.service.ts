@@ -469,10 +469,8 @@ export class BookingsService {
       prior.booking.expiresAt.getTime() > Date.now();
     if (prior.booking.status !== 'confirmed' && !activeHold) {
       // Release passengers and seats using the same expiry path as normal booking reads.
-      const unchangedExpiry =
-        prior.booking.status === 'held' && prior.booking.expiresAt
-          ? eq(bookings.expiresAt, prior.booking.expiresAt)
-          : undefined;
+      const stillExpired =
+        prior.booking.status === 'held' ? lte(bookings.expiresAt, sql`now()`) : undefined;
       await this.database.db.transaction(async (tx) => {
         if (prior.booking.status === 'held') {
           await expireHolds(tx, { tripId: prior.booking.tripId });
@@ -489,7 +487,7 @@ export class BookingsService {
                 bookings.status,
                 prior.booking.status === 'held' ? 'expired' : prior.booking.status,
               ),
-              unchangedExpiry,
+              stillExpired,
             ),
           );
       });
