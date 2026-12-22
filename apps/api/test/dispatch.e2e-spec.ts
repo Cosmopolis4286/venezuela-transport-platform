@@ -255,6 +255,14 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       ).body as FleetVehicle;
       const spare = (await addVehicle(owner.auth, { plate: 'SP001AA' }).expect(201))
         .body as FleetVehicle;
+      // Keep the other test vehicles valid so their intended layout/mode/busy errors take priority.
+      for (const vehicleId of [coachBus.id, spare.id]) {
+        await http()
+          .put(`${org}/vehicles/${vehicleId}/documents/insurance`)
+          .set('Authorization', owner.auth)
+          .send({ number: `RCV-${vehicleId.slice(0, 8)}`, expiresOn: addDays(today, 30) })
+          .expect(200);
+      }
       await addVehicle(owner.auth, { plate: 'ZZ111ZZ', seatLayoutId: randomUUID() }).expect(404);
       // A bus company only runs buses (ADR-028).
       expect(
@@ -775,7 +783,10 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .set('Authorization', auth)
           .send(body);
       // A road vehicle cannot be dispatched without a registered RCV policy.
-      await assign(morning, coachBus.id, null)
+      const uninsuredBus = (
+        await addVehicle(owner.auth, { plate: 'UN123XX', seatLayoutId: sleeper.id }).expect(201)
+      ).body as FleetVehicle;
+      await assign(morning, uninsuredBus.id, null)
         .expect(409)
         .expect((res) => expect(res.body.error.reason).toBe('VEHICLE_INSURANCE_MISSING'));
       await doc('passport', { number: 'X', expiresOn: '2030-01-01' }).expect(400);
