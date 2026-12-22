@@ -78,7 +78,9 @@ async function Reports({
             <Button asChild size="sm" variant="outline">
               <Link
                 href={
-                  status === 'open' ? '/admin/problem-reports?status=resolved' : '/admin/problem-reports'
+                  status === 'open'
+                    ? '/admin/problem-reports?status=resolved'
+                    : '/admin/problem-reports'
                 }
               >
                 {status === 'open' ? 'Ver respondidos' : 'Ver pendientes'}
@@ -155,8 +157,10 @@ async function Reports({
                           </p>
                           {report.routeDeviation.latest ? (
                             <p className="mt-1 text-xs text-muted-foreground">
-                              Episodio más reciente: {formatDateTime(report.routeDeviation.latest.startedAt)}
-                              {' · '}último registro: {formatDateTime(report.routeDeviation.latest.lastSeenAt)}
+                              Episodio más reciente:{' '}
+                              {formatDateTime(report.routeDeviation.latest.startedAt)}
+                              {' · '}último registro:{' '}
+                              {formatDateTime(report.routeDeviation.latest.lastSeenAt)}
                               {report.routeDeviation.latest.endedAt
                                 ? ` · volvió a la ruta: ${formatDateTime(report.routeDeviation.latest.endedAt)}`
                                 : ' · sin regreso registrado'}
@@ -167,9 +171,9 @@ async function Reports({
                         <p>No hay episodios de desvío registrados para este viaje.</p>
                       )}
                       <p className="mt-2 text-xs text-muted-foreground">
-                        El registro depende de que el conductor comparta GPS y la ruta tenga coordenadas.
-                        Un desvío no demuestra conducción peligrosa; la ausencia de registros tampoco
-                        confirma que el recorrido se haya completado correctamente.
+                        El registro depende de que el conductor comparta GPS y la ruta tenga
+                        coordenadas. Un desvío no demuestra conducción peligrosa; la ausencia de
+                        registros tampoco confirma que el recorrido se haya completado correctamente.
                       </p>
                     </div>
                   ) : null}
