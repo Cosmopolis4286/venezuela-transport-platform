@@ -138,6 +138,11 @@ export function organizationNavGroups(membership: OrganizationMembershipSummary)
         routes && can('finance.view') && { href: `${base}/payments`, label: 'Cobros' },
         routes && can('finance.view') && { href: `${base}/settlement`, label: 'Saldo' },
         routes && can('reports.view') && { href: `${base}/reports`, label: 'Reportes' },
+        routes &&
+          can('finance.view') && {
+            href: `${base}/profitability`,
+            label: 'Rentabilidad por salida',
+          },
       ]),
     },
     {

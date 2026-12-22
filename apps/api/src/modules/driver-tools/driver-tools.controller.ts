@@ -14,6 +14,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
   DriverExpense,
+  ExpenseTrip,
   MaintenanceItem,
   MaintenanceOverview,
   OwnRide,
@@ -23,6 +24,7 @@ import { CurrentAuth } from '../identity/auth.decorators.js';
 import type { Authenticated } from '../identity/sessions.service.js';
 import {
   CreateExpenseDto,
+  SetExpenseSharingDto,
   CreateMaintenanceDto,
   CreateOwnRideDto,
   MaintenanceDoneDto,
@@ -52,6 +54,22 @@ export class DriverToolsController {
     @Body() body: CreateExpenseDto,
   ): Promise<DriverExpense> {
     return this.tools.addExpense(auth.user.id, body);
+  }
+
+  /** The driver's recent departures, to attach a cost to (ADR-199). */
+  @Get('expenses/trips')
+  expenseTrips(@CurrentAuth() auth: Authenticated): Promise<ExpenseTrip[]> {
+    return this.tools.expenseTrips(auth.user.id);
+  }
+
+  /** Show or hide a cost from the organization that runs its departure (ADR-199). */
+  @Put('expenses/:expenseId/sharing')
+  setSharing(
+    @CurrentAuth() auth: Authenticated,
+    @Param('expenseId', ParseUUIDPipe) expenseId: string,
+    @Body() body: SetExpenseSharingDto,
+  ): Promise<DriverExpense> {
+    return this.tools.setSharing(auth.user.id, expenseId, body.shared);
   }
 
   /** A ride or sale done outside the platform: private to the driver (ADR-198). */

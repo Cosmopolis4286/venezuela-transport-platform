@@ -2,8 +2,10 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { OrganizationReliability } from '@vtp/shared-types';
 import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import {
+  addAmounts,
   CURRENCIES,
   MAX_REPORT_DAYS,
+  negateAmount,
   NETWORK_TIME_ZONE,
   NETWORK_UTC_OFFSET,
   toNetworkIso,
@@ -13,6 +15,7 @@ import {
   ORGANIZATION_TYPES,
   type OrganizationType,
   type PlatformMetrics,
+  type ProfitabilityReport,
   type ProblemReportMetrics,
   PROBLEM_KINDS,
   PUNCTUAL_TOLERANCE_MINUTES,
@@ -28,6 +31,7 @@ import {
   type SalesReport,
   TRANSPORT_MODE_LABELS,
   type TripPackMetrics,
+  type TripProfitability,
 } from '@vtp/shared-types';
 import {
   and,
@@ -60,6 +64,7 @@ import {
 } from '../bookings/bookings.schema.js';
 import { cashSales } from '../cash-sales/cash-sales.schema.js';
 import { totals as cashTotals } from '../cash-sales/cash-sales.service.js';
+import { driverExpenses } from '../driver-tools/driver-tools.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { addDays } from '../network/departures.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
@@ -357,6 +362,104 @@ export class ReportsService {
         ),
         byRoute: cashRows,
       },
+    };
+  }
+
+  /**
+   * What each departure of the range earned for the organization against the costs the driver
+   * chose to share (ADR-199). Costs a driver kept private never appear, and earnings are the
+   * organization's own ledger lines (net of commission and refunds): cash sold by the driver
+   * outside the ledger is not counted, so a departure with only shared costs can look worse than
+   * it was.
+   */
+  async profitability(organizationId: string, range: ReportRange): Promise<ProfitabilityReport> {
+    const db = this.database.db;
+    const inRange = and(
+      eq(trips.organizationId, organizationId),
+      gte(trips.serviceDate, range.from),
+      lte(trips.serviceDate, range.to),
+    );
+    const earnedRows = await db
+      .select({
+        tripId: bookings.tripId,
+        currency: settlementEntries.currency,
+        amount: money(sql`sum(${settlementEntries.earned})`),
+      })
+      .from(settlementEntries)
+      .innerJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .where(
+        and(
+          eq(settlementEntries.organizationId, organizationId),
+          eq(settlementEntries.payee, 'organization'),
+          inRange,
+        ),
+      )
+      .groupBy(bookings.tripId, settlementEntries.currency);
+    const costRows = await db
+      .select({
+        tripId: driverExpenses.tripId,
+        currency: driverExpenses.currency,
+        amount: money(sql`sum(${driverExpenses.amount})`),
+      })
+      .from(driverExpenses)
+      .innerJoin(trips, eq(trips.id, driverExpenses.tripId))
+      .where(and(eq(driverExpenses.sharedWithOrganization, true), inRange))
+      .groupBy(driverExpenses.tripId, driverExpenses.currency);
+
+    const ids = [...new Set([...earnedRows, ...costRows].map((r) => r.tripId!))];
+    if (ids.length === 0) return { from: range.from, to: range.to, trips: [], withCosts: 0 };
+    const details = await db
+      .select({
+        id: trips.id,
+        routeName: routes.name,
+        serviceDate: trips.serviceDate,
+        departsAt: trips.departsAt,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(trips)
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .leftJoin(users, eq(users.id, trips.driverUserId))
+      .where(inArray(trips.id, ids));
+
+    const rows: TripProfitability[] = details.map((trip) => {
+      const earned = earnedRows
+        .filter((r) => r.tripId === trip.id)
+        .map((r) => ({ currency: r.currency as Currency, amount: r.amount }));
+      const sharedCosts = costRows
+        .filter((r) => r.tripId === trip.id)
+        .map((r) => ({ currency: r.currency as Currency, amount: r.amount }));
+      const net = sharedCosts.map((cost) => ({
+        currency: cost.currency,
+        amount: addAmounts(
+          earned.find((e) => e.currency === cost.currency)?.amount ?? '0.00',
+          negateAmount(cost.amount),
+        ),
+      }));
+      return {
+        tripId: trip.id,
+        routeName: trip.routeName,
+        serviceDate: trip.serviceDate,
+        departsAt: toNetworkIso(trip.departsAt),
+        driver:
+          trip.firstName || trip.lastName
+            ? { firstName: trip.firstName, lastName: trip.lastName }
+            : null,
+        earned,
+        sharedCosts,
+        net,
+        atLoss: net.some((n) => Number(n.amount) < 0),
+      };
+    });
+    rows.sort(
+      (a, b) => Number(b.atLoss) - Number(a.atLoss) || b.departsAt.localeCompare(a.departsAt),
+    );
+    return {
+      from: range.from,
+      to: range.to,
+      trips: rows,
+      withCosts: rows.filter((r) => r.sharedCosts.length > 0).length,
     };
   }
 

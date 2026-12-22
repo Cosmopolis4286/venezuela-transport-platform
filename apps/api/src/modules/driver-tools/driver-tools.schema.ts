@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   index,
@@ -19,6 +20,7 @@ import {
   type OwnRideMethod,
   type OwnRideMode,
 } from '@vtp/shared-types';
+import { trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { currency } from '../network/network.schema.js';
 
@@ -39,10 +41,19 @@ export const driverExpenses = pgTable(
     /** Venezuelan calendar day. */
     spentOn: date({ mode: 'string' }).notNull(),
     note: text(),
+    /** The departure this cost belongs to; set by the driver when writing it (ADR-199). */
+    tripId: uuid().references(() => trips.id, { onDelete: 'set null' }),
+    /** The driver chose to show this cost to the organization of `tripId`; private by default. */
+    sharedWithOrganization: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check('driver_expenses_amount_check', sql`${t.amount} > 0`),
+    check(
+      'driver_expenses_shared_trip_check',
+      sql`${t.sharedWithOrganization} = false or ${t.tripId} is not null`,
+    ),
+    index('driver_expenses_trip_idx').on(t.tripId),
     index('driver_expenses_user_date_idx').on(t.userId, t.spentOn),
   ],
 );

@@ -13,6 +13,7 @@ import {
   type CreateOwnRideRequest,
   type Currency,
   type ExpenseKind,
+  type SetExpenseSharingRequest,
   type MaintenanceDoneRequest,
   type MaintenanceKind,
   type OwnRideMethod,
@@ -20,6 +21,7 @@ import {
   type SetOdometerRequest,
 } from '@vtp/shared-types';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -58,6 +60,22 @@ export class CreateExpenseDto implements CreateExpenseRequest {
   @IsString()
   @MaxLength(MAX_EXPENSE_NOTE_LENGTH)
   note?: string;
+
+  @ApiPropertyOptional({ description: 'One of GET /me/expenses/trips' })
+  @IsOptional()
+  @IsUUID()
+  tripId?: string;
+
+  @ApiPropertyOptional({ description: 'Needs tripId; the trip’s organization sees the cost' })
+  @IsOptional()
+  @IsBoolean()
+  shareWithOrganization?: boolean;
+}
+
+export class SetExpenseSharingDto implements SetExpenseSharingRequest {
+  @ApiProperty()
+  @IsBoolean()
+  shared!: boolean;
 }
 
 export class ProfitQueryDto {

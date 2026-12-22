@@ -4,6 +4,7 @@ import type {
   OccupancyReport,
   OrganizationReliability,
   PlatformMetrics,
+  ProfitabilityReport,
   PunctualityReport,
   SalesReport,
 } from '@vtp/shared-types';
@@ -46,6 +47,16 @@ export class OrganizationReportsController {
     @Query() query: ReportRangeQueryDto,
   ): Promise<PunctualityReport> {
     return this.reports.punctuality(access.organization.id, reportRange(query.from, query.to));
+  }
+
+  /** Earnings against the costs drivers chose to share, departure by departure (ADR-199). */
+  @Get('profitability')
+  @RequireOrganizationAccess('finance.view')
+  profitability(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() query: ReportRangeQueryDto,
+  ): Promise<ProfitabilityReport> {
+    return this.reports.profitability(access.organization.id, reportRange(query.from, query.to));
   }
 
   @Get('occupancy')

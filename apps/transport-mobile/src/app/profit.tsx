@@ -27,12 +27,14 @@ import {
   todayInVenezuela,
   type Currency,
   type ExpenseKind,
+  type ExpenseTrip,
   type OwnRideMethod,
   type OwnRideMode,
   type ProfitSummary,
 } from '@vtp/shared-types';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
+import { costsByTrip, tripPickerLabel } from '@/lib/trip-costs';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { newClientId } from '@/lib/outbox';
 import { enqueue, useOutbox } from '@/lib/outbox-store';
@@ -49,13 +51,20 @@ export default function Profit() {
   const to = todayInVenezuela();
   const from = addDaysIso(to, period === 'week' ? -6 : -29);
   const profit = useApi<ProfitSummary>(`/me/profit?from=${from}&to=${to}`);
+  const trips = useApi<ExpenseTrip[]>('/me/expenses/trips');
   const { reload } = profit;
-  useRefreshOnFocus(reload);
+  const reloadTrips = trips.reload;
+  useRefreshOnFocus(async () => {
+    await Promise.all([reload(), reloadTrips()]);
+  });
 
   const [kind, setKind] = useState<ExpenseKind>('fuel');
   const [currency, setCurrency] = useState<Currency>('USD');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  // The departure this cost belongs to ('none' = just mine) and whether the company sees it.
+  const [tripId, setTripId] = useState<string>('none');
+  const [share, setShare] = useState<'no' | 'yes'>('no');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,10 +79,15 @@ export default function Profit() {
           currency,
           amount: amount.trim().replace(',', '.'),
           ...(note.trim() ? { note: note.trim() } : {}),
+          ...(tripId !== 'none'
+            ? { tripId, ...(share === 'yes' ? { shareWithOrganization: true } : {}) }
+            : {}),
         },
       });
       setAmount('');
       setNote('');
+      setTripId('none');
+      setShare('no');
       await reload();
     } catch (e) {
       setError(userMessage(e));
@@ -156,7 +170,17 @@ export default function Profit() {
     }
   };
 
+  const setSharing = async (id: string, shared: boolean) => {
+    try {
+      await api.request(`/me/expenses/${id}/sharing`, { method: 'PUT', body: { shared } });
+      await reload();
+    } catch (e) {
+      setError(userMessage(e));
+    }
+  };
+
   const data = profit.data;
+  const tripCosts = costsByTrip(data?.expenses ?? []);
   const validAmount =
     /^\d{1,10}([.,]\d{1,2})?$/.test(amount.trim()) && Number(amount.replace(',', '.')) > 0;
   return (
@@ -196,6 +220,19 @@ export default function Profit() {
           {data!.expensesByKind.map((e) => (
             <Body key={`${e.kind}:${e.currency}`}>
               {EXPENSE_KIND_LABELS[e.kind]}: {formatPaymentAmount(e.amount, e.currency)}
+            </Body>
+          ))}
+        </Card>
+      ) : null}
+
+      {tripCosts.length ? (
+        <Card>
+          <Subheading>Lo que te costó cada viaje</Subheading>
+          {tripCosts.map((cost) => (
+            <Body key={cost.trip.id}>
+              {tripPickerLabel(cost.trip)}:{' '}
+              {cost.totals.map((t) => formatPaymentAmount(t.amount, t.currency)).join(' + ')}
+              {cost.shared ? ' · la empresa ve parte de esto' : ''}
             </Body>
           ))}
         </Card>
@@ -307,6 +344,36 @@ export default function Profit() {
           placeholder="0.00"
         />
         <Field label="Nota (opcional)" value={note} onChangeText={setNote} maxLength={120} />
+        {(trips.data ?? []).length ? (
+          <>
+            <Segmented
+              label="¿De qué viaje es? (opcional)"
+              options={[
+                { value: 'none', label: 'Ninguno' },
+                ...(trips.data ?? []).map((t) => ({ value: t.id, label: tripPickerLabel(t) })),
+              ]}
+              value={tripId}
+              onChange={setTripId}
+            />
+            {tripId !== 'none' ? (
+              <>
+                <Segmented
+                  label="¿Lo ve tu empresa?"
+                  options={[
+                    { value: 'no', label: 'No, solo yo' },
+                    { value: 'yes', label: 'Sí, compartirlo' },
+                  ]}
+                  value={share}
+                  onChange={setShare}
+                />
+                <Body muted>
+                  Si lo compartes, la empresa de ese viaje ve este gasto para saber cuánto cuesta el
+                  viaje. Tú decides gasto por gasto y puedes dejar de compartirlo después.
+                </Body>
+              </>
+            ) : null}
+          </>
+        ) : null}
         {error ? <Banner tone="error">{error}</Banner> : null}
         <Button
           title="Guardar gasto"
@@ -328,6 +395,21 @@ export default function Profit() {
                 {e.spentOn}
                 {e.note ? ` · ${e.note}` : ''}
               </Body>
+              {e.trip ? (
+                <Body muted>
+                  {tripPickerLabel(e.trip)} ·{' '}
+                  {e.sharedWithOrganization ? 'Lo ve tu empresa' : 'Solo tú lo ves'}
+                </Body>
+              ) : null}
+              {e.trip ? (
+                <Button
+                  variant="link"
+                  title={
+                    e.sharedWithOrganization ? 'Dejar de compartir' : 'Compartir con mi empresa'
+                  }
+                  onPress={() => void setSharing(e.id, !e.sharedWithOrganization)}
+                />
+              ) : null}
               <Button variant="link" title="Borrar" onPress={() => void remove(e.id)} />
             </Card>
           ))}
