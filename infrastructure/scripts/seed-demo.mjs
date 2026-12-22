@@ -1809,7 +1809,10 @@ async function ensureCasacoimaTucupita(admin) {
     id: found.id,
     url: `/organizations/${found.id}`,
   };
-  const knownStops = await call('GET', '/stops', { what: 'buscar paradas del corredor' });
+  const knownStops = await call('GET', '/admin/stops', {
+    auth: admin,
+    what: 'buscar todas las paradas del corredor',
+  });
   const ensureStop = async (name, city, latitude, longitude) => {
     const existing = knownStops.find((item) => item.name === name);
     if (existing) return existing;
