@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { MulterModule } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { AuditModule } from '../audit/audit.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import {
@@ -19,7 +21,14 @@ import { OrganizationBrandLogosService } from './organization-brand-logos.servic
  * their routes with RequireOrganizationAccess(permission) from organization-access.ts.
  */
 @Module({
-  imports: [IdentityModule, AuditModule],
+  imports: [
+    IdentityModule,
+    AuditModule,
+    MulterModule.register({
+      storage: memoryStorage(),
+      limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 2, parts: 3 },
+    }),
+  ],
   controllers: [
     OrganizationsController,
     MeOrganizationsController,
