@@ -39,7 +39,9 @@ function ReportHistory({ history }: { history: ProblemReportHistoryEntry[] }) {
               Responsable: {entry.actorName ?? 'No disponible en el registro histórico'}
               {' · Estado: '}{entry.previousStatus ?? '—'}{' → '}{entry.newStatus}
             </p>
-            {entry.details ? <p className="mt-1">Respuesta registrada: {entry.details}</p> : null}
+            {entry.details ? (
+              <p className="mt-1">Respuesta registrada: {entry.details}</p>
+            ) : null}
           </li>
         ))}
       </ol>
