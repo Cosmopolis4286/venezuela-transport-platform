@@ -74,9 +74,9 @@ async function Bookings({
       ? params.before
       : undefined;
   // Fetch one extra row so the "older trips" link is shown only when another page exists.
-  const fetched = await apiRequest<Booking[]>(
-    `/me/bookings?limit=${pageSize + 1}${before ? `&before=${encodeURIComponent(before)}` : ''}`,
-  );
+  const pageQuery = new URLSearchParams({ limit: String(pageSize + 1) });
+  if (before) pageQuery.set('before', before);
+  const fetched = await apiRequest<Booking[]>(`/me/bookings?${pageQuery.toString()}`);
   const hasMore = fetched.length > pageSize;
   const bookings = fetched.slice(0, pageSize);
   const now = currentTime();
