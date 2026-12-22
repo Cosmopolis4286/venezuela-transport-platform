@@ -461,7 +461,7 @@ export class BookingsService {
       })
       .from(bookings)
       .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .where(and(eq(bookings.userId, userId), eq(bookings.idempotencyKey, input.idempotencyKey)))
+      .where(and(eq(bookings.userId, userId), eq(bookings.idempotencyKey, key)))
       .limit(1);
     if (!prior) return null;
     const activeHold =
