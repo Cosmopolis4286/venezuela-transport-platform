@@ -13,6 +13,7 @@ import {
 import {
   PROBLEM_KINDS,
   PROBLEM_TEXT_MAX,
+  PROBLEM_WINDOW_DAYS,
   type Booking,
   type MyProblemReport,
   type ProblemKind,
@@ -36,8 +37,11 @@ export function ProblemReport({ booking }: { booking: Booking }) {
 
   // Only once the trip left (the API checks it too) and while the booking is paid.
   const started = Date.parse(booking.trip.departsAt) <= now;
+  const reportingDeadline = Date.parse(booking.trip.arrivesAt) + PROBLEM_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   if (booking.status !== 'confirmed' || booking.trip.cancellation || !started) return null;
   if (report.data === undefined) return null;
+  // Keep an existing report visible forever, but don't offer a form the API will reject.
+  if (!report.data && now > reportingDeadline) return null;
 
   if (report.data) {
     return (
