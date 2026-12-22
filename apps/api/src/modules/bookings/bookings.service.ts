@@ -507,11 +507,6 @@ export class BookingsService {
       );
     }
 
-    const destinationArrivals = await this.database.db
-      .select({ tripId: tripStopArrivals.tripId, stopId: tripStopArrivals.stopId, arrivedAt: tripStopArrivals.arrivedAt })
-      .from(tripStopArrivals)
-      .where(inArray(tripStopArrivals.tripId, [...new Set(rows.map((b) => b.tripId))]));
-    const destinationArrivalByKey = new Map(destinationArrivals.map((arrival) => [`${arrival.tripId}:${arrival.stopId}`, arrival.arrivedAt]));
     const passengers = await this.database.db
       .select()
       .from(bookingPassengers)
@@ -1589,6 +1584,20 @@ export class BookingsService {
         : [],
     );
     const ratings = await driverRatings(this.database.db, driverIds);
+    const destinationArrivals = await this.database.db
+      .select({
+        tripId: tripStopArrivals.tripId,
+        stopId: tripStopArrivals.stopId,
+        arrivedAt: tripStopArrivals.arrivedAt,
+      })
+      .from(tripStopArrivals)
+      .where(inArray(tripStopArrivals.tripId, [...new Set(rows.map((b) => b.tripId))]));
+    const destinationArrivalByKey = new Map(
+      destinationArrivals.map((arrival) => [
+        `${arrival.tripId}:${arrival.stopId}`,
+        arrival.arrivedAt,
+      ]),
+    );
     const passengers = await this.database.db
       .select()
       .from(bookingPassengers)
