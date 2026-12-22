@@ -782,7 +782,11 @@ export class DispatchService {
     }
     const transition = await this.database.db.transaction(async (tx) => {
       const [lockedTrip] = await tx
-        .select({ driverUserId: trips.driverUserId, status: trips.status, arrivedAt: trips.arrivedAt })
+        .select({
+          driverUserId: trips.driverUserId,
+          status: trips.status,
+          arrivedAt: trips.arrivedAt,
+        })
         .from(trips)
         .where(eq(trips.id, tripId))
         .for('update');
@@ -802,7 +806,7 @@ export class DispatchService {
       if (arrivedStops.has(stopId)) return null;
       const previousStops = orderedStops.slice(0, stopIndex);
       if (previousStops.some((stop) => !arrivedStops.has(stop.stopId))) {
-        throw conflict('Mark the previous stop before this one', 'TRIP_STOP_OUT_OF_SEQUENCE');
+        throw conflict('Mark the previous stop before this one', 'TRIP_WRONG_STEP');
       }
       const [arrival] = await tx
         .insert(tripStopArrivals)
