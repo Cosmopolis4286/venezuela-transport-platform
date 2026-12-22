@@ -36,8 +36,8 @@ export function OrganizationLogo({
         className,
       )}
     >
-      {logoUrl ? (
-        <Image src={logoUrl} alt="" width={64} height={64} unoptimized className="h-full w-full bg-white object-contain p-0.5" />
+      {imageSrc ? (
+        <Image src={imageSrc} alt="" width={64} height={64} unoptimized className="h-full w-full bg-white object-contain p-0.5" />
       ) : (
         <Icon aria-hidden className="h-5 w-5" />
       )}
