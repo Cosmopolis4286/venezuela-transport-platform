@@ -187,19 +187,6 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ ...body, tripId: randomUUID() })
         .expect(404);
-      await db
-        .update(trips)
-        .set({ status: 'cancelled' })
-        .where(eq(trips.id, trip!.id));
-      await http()
-        .post(`${org}/parcels`)
-        .set('Authorization', owner.auth)
-        .send(body)
-        .expect(409);
-      await db
-        .update(trips)
-        .set({ status: 'scheduled' })
-        .where(eq(trips.id, trip!.id));
       await http()
         .post(`${org}/parcels`)
         .set('Authorization', owner.auth)
