@@ -541,6 +541,11 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         .post(`/api/v1/me/bookings/${attemptId}/cancel`)
         .set('Authorization', bia.auth)
         .expect(200);
+      // Other holds created earlier in this scenario must not mask the idempotency-key reuse.
+      await db
+        .update(bookings)
+        .set({ expiresAt: sql`now() - interval '1 minute'` })
+        .where(and(eq(bookings.userId, bia.user.id), eq(bookings.status, 'held')));
       const again = (await book(bia.auth, ['22'], { idempotencyKey: attempt }).expect(201))
         .body as Booking;
       expect(again.id).not.toBe(attemptId);
