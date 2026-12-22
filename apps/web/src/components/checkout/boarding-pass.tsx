@@ -6,12 +6,13 @@ import {
   type BookingPassenger,
   type Locale,
 } from '@vtp/shared-types';
-import { Bus, Clock, MapPin, UserRound } from 'lucide-react';
+import { Clock, MapPin, UserRound } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { fill } from '@/lib/checkout';
 import type { Messages } from '@/i18n/messages';
 import { maskDocument } from '@/lib/ticket';
 import { qrSvg } from '@/lib/qr-svg';
+import { OrganizationLogo } from '@/components/organizations/organization-logo';
 
 /**
  * One passenger's boarding pass: where and when, who, the seat, the QR and the PIN, and what the
@@ -45,7 +46,7 @@ export function BoardingPass({
     >
       <header className="flex flex-wrap items-center justify-between gap-2 bg-navy px-5 py-3 text-white">
         <div className="flex items-center gap-2">
-          <Bus className="h-4 w-4" aria-hidden />
+          <OrganizationLogo name={operator} type={booking.operator.type} logoUrl={booking.operator.brandLogoUrl} className="h-8 w-8 rounded-md" />
           <span className="font-semibold">{operator}</span>
           <span className="text-xs text-white/70">· {classLabel}</span>
         </div>
