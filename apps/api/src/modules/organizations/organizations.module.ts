@@ -12,6 +12,7 @@ import { MeOrganizationsController } from './me-organizations.controller.js';
 import { OrganizationAccessGuard } from './organization-access.js';
 import { AccessCodeAuthController, OrganizationsController } from './organizations.controller.js';
 import { OrganizationsService } from './organizations.service.js';
+import { OrganizationBrandLogosService } from './organization-brand-logos.service.js';
 
 /**
  * Bus companies, taxi lines and terminals, their members and invitations. Other modules guard
@@ -29,6 +30,7 @@ import { OrganizationsService } from './organizations.service.js';
   ],
   providers: [
     OrganizationsService,
+    OrganizationBrandLogosService,
     InvitationsService,
     AccessCodesService,
     OrganizationAccessGuard,
