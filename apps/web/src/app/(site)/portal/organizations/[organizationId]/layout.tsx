@@ -1,8 +1,9 @@
 import { ORGANIZATION_ROLE_LABELS, ORGANIZATION_TYPE_LABELS } from '@vtp/shared-types';
-import { Building2, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { Suspense } from 'react';
 import { BrandedDashboardShell } from '@/components/layout/branded-shell';
 import { UserMenu } from '@/components/layout/user-card';
+import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { TermsNotice } from '@/components/portal/terms-notice';
 import { Button } from '@/components/ui/button';
 import { logout } from '@/app/(site)/portal/actions';
@@ -33,9 +34,12 @@ async function OrganizationShell({
       sidebarFooter={
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3 p-2">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal/10 text-teal">
-              <Building2 className="h-5 w-5" />
-            </span>
+            <OrganizationLogo
+              name={name}
+              type={organization.type}
+              logoUrl={organization.brandLogoUrl}
+              className="h-10 w-10 rounded-lg"
+            />
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium text-navy dark:text-foreground">
                 {name}

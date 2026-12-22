@@ -9,6 +9,7 @@ import {
   type ParcelStatus,
   type Route,
   type RouteSummary,
+  todayInVenezuela,
 } from '@vtp/shared-types';
 import { Package, PackageCheck, Truck } from 'lucide-react';
 import Link from 'next/link';
@@ -67,14 +68,29 @@ async function Parcels({
   const routes = await Promise.all(
     active.map((route) => apiFetch<Route>(`${base}/routes/${route.id}`)),
   );
-  // One option per stretch (from a stop to a later one) of each published route.
-  const stretches = routes.flatMap((route) => {
+  const today = todayInVenezuela();
+  const tomorrow = new Date(`${today}T12:00:00-04:00`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const defaultServiceDate = tomorrow.toISOString().slice(0, 10);
+  // Only fixed departures can be assigned to one vehicle manifest.
+  const departures = routes.flatMap((route) => {
     const stops = [...route.stops].sort((a, b) => a.sequence - b.sequence);
+    const schedules = route.serviceNotice
+      ? []
+      : route.schedules.filter(
+          (schedule) =>
+            schedule.active &&
+            !schedule.headwayMinutes &&
+            !schedule.lastDepartureTime &&
+            !schedule.minPassengers,
+        );
     return stops.flatMap((from, i) =>
-      stops.slice(i + 1).map((to) => ({
-        value: `${route.id}|${from.stop.id}|${to.stop.id}`,
-        label: `${route.name}: ${from.stop.name} → ${to.stop.name}`,
-      })),
+      stops.slice(i + 1).flatMap((to) =>
+        schedules.map((schedule) => ({
+          value: `${route.id}|${schedule.id}|${from.stop.id}|${to.stop.id}`,
+          label: `${route.name} · ${schedule.departureTime} · ${from.stop.name} → ${to.stop.name}`,
+        })),
+      ),
     );
   });
   const count = (value: ParcelStatus) => parcels.filter((p) => p.status === value).length;
@@ -90,9 +106,9 @@ async function Parcels({
         </Link>
         <PageTitle>Encomiendas</PageTitle>
         <p className="text-sm text-muted-foreground">
-          Paquetes y cargas que viajan en tus rutas. Al recibir uno le das al remitente su código de
-          seguimiento (lo ve en la web, sin cuenta); al entregarlo, el destinatario te dice su PIN.
-          El cobro es en efectivo y queda registrado.
+          Paquetes y cargas que viajan en una salida concreta. Al recibir uno le das al remitente su
+          código de seguimiento (lo ve en la web, sin cuenta); al entregarlo, el destinatario te
+          dice su PIN.
         </p>
       </div>
       <PortalStats>
@@ -113,22 +129,33 @@ async function Parcels({
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <CardTitle>Registrar una encomienda</CardTitle>
-          {stretches.length === 0 ? (
+          {departures.length === 0 ? (
             <CardDescription>
-              Necesitas al menos una ruta publicada para recibir encomiendas.
+              Necesitas una ruta publicada con al menos una salida fija activa. Las salidas por
+              frecuencia todavía no admiten manifiesto individual.
             </CardDescription>
           ) : (
             <ActionForm action={createParcel} hidden={{ organizationId }} resetOnSuccess>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-                  Tramo
-                  <Select name="stretch" required>
-                    {stretches.map((s) => (
+                  Salida y tramo
+                  <Select name="departure" required>
+                    {departures.map((s) => (
                       <option key={s.value} value={s.value}>
                         {s.label}
                       </option>
                     ))}
                   </Select>
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Fecha del viaje
+                  <Input
+                    name="serviceDate"
+                    type="date"
+                    min={today}
+                    defaultValue={defaultServiceDate}
+                    required
+                  />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
                   Remitente
@@ -220,7 +247,10 @@ async function Parcels({
                     <span className="font-mono font-semibold">{parcel.code}</span>
                     <span className="text-sm text-muted-foreground">
                       {parcel.from.name} → {parcel.to.name} ·{' '}
-                      {PARCEL_SIZE_LABELS[parcel.size].split(' (')[0]} · {parcel.amount}{' '}
+                      {parcel.trip
+                        ? `salida ${formatDateTime(parcel.trip.departsAt)}`
+                        : 'sin salida asignada'}{' '}
+                      · {PARCEL_SIZE_LABELS[parcel.size].split(' (')[0]} · {parcel.amount}{' '}
                       {parcel.currency} ·{' '}
                       {parcel.payer === 'sender' ? 'paga el remitente' : 'paga el destinatario'}
                     </span>
