@@ -2,6 +2,7 @@ import {
   PROBLEM_KIND_LABELS,
   type OrganizationMembershipSummary,
   type ProblemReport,
+  type ProblemReportHistoryEntry,
   type ProblemStatus,
 } from '@vtp/shared-types';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
@@ -18,6 +19,33 @@ import { formatDate, formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { resolveProblem } from './actions';
+
+function ReportHistory({ history }: { history: ProblemReportHistoryEntry[] }) {
+  return (
+    <div className="rounded-md border bg-muted/20 p-3">
+      <p className="mb-2 text-sm font-medium">Historial de acciones registradas</p>
+      <ol className="flex flex-col gap-3">
+        {history.map((entry, index) => (
+          <li key={`${entry.action}-${entry.occurredAt}-${index}`} className="text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium">
+                {entry.action === 'created' ? 'Reporte recibido' : 'Empresa respondió y cerró'}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {formatDateTime(entry.occurredAt)}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Responsable: {entry.actorName ?? 'No disponible en el registro histórico'}
+              {' · Estado: '}{entry.previousStatus ?? '—'}{' → '}{entry.newStatus}
+            </p>
+            {entry.details ? <p className="mt-1">Respuesta registrada: {entry.details}</p> : null}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 export default function ProblemsPage({
   params,
@@ -148,6 +176,7 @@ async function Problems({
                   {report.contactPhone ? (
                     <p className="text-sm text-muted-foreground">Contacto: {report.contactPhone}</p>
                   ) : null}
+                  <ReportHistory history={report.history} />
                   {report.status === 'resolved' ? (
                     <p className="text-sm text-muted-foreground">
                       Respuesta ({formatDate(report.resolvedAt!)}): {report.resolution}
