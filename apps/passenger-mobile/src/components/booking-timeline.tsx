@@ -18,6 +18,9 @@ const copy: Record<
     actual: string;
     arrived: string;
     note: string;
+    delay: string;
+    delayBadge: string;
+    delayDetail: (minutes: number, reason: string | null) => string;
   }
 > = {
   es: {
@@ -33,9 +36,10 @@ const copy: Record<
     expected: 'Prevista',
     actual: 'Real',
     arrived: 'Llegada registrada',
-    note:
-      'La salida y la llegada son horarios previstos. ' +
-      'El abordaje se marca cuando el boleto se valida.',
+    note: 'La salida y la llegada son horarios previstos. El aviso de demora no implica que la hora de llegada ya haya sido recalculada.',
+    delay: 'Demora anunciada',
+    delayBadge: 'Demora',
+    delayDetail: (minutes, reason) => `+${minutes} min${reason ? ` · ${reason}` : ''}`,
   },
   en: {
     title: 'Your trip, step by step',
@@ -50,9 +54,10 @@ const copy: Record<
     expected: 'Expected',
     actual: 'Actual',
     arrived: 'Arrival recorded',
-    note:
-      'Departure and arrival are scheduled times. ' +
-      'Boarding is recorded when the ticket is validated.',
+    note: 'Departure and arrival are scheduled times. A delay notice does not mean the arrival time has been recalculated.',
+    delay: 'Announced delay',
+    delayBadge: 'Delayed',
+    delayDetail: (minutes, reason) => `+${minutes} min${reason ? ` · ${reason}` : ''}`,
   },
   'pt-BR': {
     title: 'Sua viagem, passo a passo',
@@ -67,9 +72,10 @@ const copy: Record<
     expected: 'Prevista',
     actual: 'Real',
     arrived: 'Chegada registrada',
-    note:
-      'A saída e a chegada são horários previstos. ' +
-      'O embarque é registrado quando o bilhete é validado.',
+    note: 'A saída e a chegada são horários previstos. O aviso de atraso não significa que o horário de chegada já foi recalculado.',
+    delay: 'Atraso anunciado',
+    delayBadge: 'Atraso',
+    delayDetail: (minutes, reason) => `+${minutes} min${reason ? ` · ${reason}` : ''}`,
   },
 };
 
@@ -123,6 +129,14 @@ export function BookingTimeline({ booking, locale }: { booking: Booking; locale:
             tone={passenger.ticket?.boardedAt ? 'success' : 'warning'}
           />
         ))}
+        {booking.trip.delay ? (
+          <Event
+            title={t.delay}
+            date={`${t.delayDetail(booking.trip.delay.minutes, booking.trip.delay.reason)} · ${format(booking.trip.delay.at)}`}
+            status={t.delayBadge}
+            tone="warning"
+          />
+        ) : null}
         <Event
           title={t.departure}
           date={format(tripEvents.departedAt ?? booking.trip.departsAt)}
