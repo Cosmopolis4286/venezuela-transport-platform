@@ -128,7 +128,7 @@ async function Bookings({
     if (nextTab !== 'proximos') query.set('tab', nextTab);
     const nextQ = next.q ?? q;
     if (nextQ) query.set('q', nextQ);
-    const nextBefore = next.before ?? (next.tab || next.q !== undefined ? '' : before ?? '');
+    const nextBefore = next.before ?? (next.tab || next.q !== undefined ? '' : (before ?? ''));
     if (nextBefore) query.set('before', nextBefore);
     const text = query.toString();
     return `/portal/bookings${text ? `?${text}` : ''}`;
