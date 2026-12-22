@@ -37,6 +37,15 @@ jobs:
         run: |
           corepack enable
           pnpm install --frozen-lockfile
+      - name: Temporary Prettier format probe
+        run: |
+          pnpm exec prettier --write 'apps/web/src/app/(site)/portal/organizations/[organizationId]/parcels/page.tsx'
+          sed -n '1,45p' 'apps/web/src/app/(site)/portal/organizations/[organizationId]/parcels/page.tsx'
+          page='apps/web/src/app/(site)/portal/organizations/[organizationId]/parcels/page.tsx'
+          for term in 'const today =' 'Paquetes y cargas' 'Registrar una encomienda' 'parcel.trip'; do
+            line=$(grep -n "$term" "$page" | head -1 | cut -d: -f1)
+            sed -n "$((line - 3)),$((line + 35))p" "$page"
+          done
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
