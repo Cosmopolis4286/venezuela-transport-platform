@@ -10,7 +10,7 @@
 // - Casacoima – El Triunfo – Tucupita: illustrative interurban routes in both directions.
 // - Activity: paid tickets, a reservation waiting for payment, a Pago Móvil payment waiting for
 //   review, a cancelled ticket in the refund queue, trips assigned to a bus and driver, cash sales,
-//   taxi and motorcycle rides (one finished and rated), a WhatsApp ride, trip packs, and an
+//   taxi and motorcycle rides (one finished and rated), sample parcels, a WhatsApp ride, trip packs, and an
 //   operator waiting for approval.
 // - Drivers' money, quality and safety (stage 3): a 10 % commission with a raise to 12 % announced,
 //   rated rides of the independents, a weekly payout, a driver suspended for low ratings who
