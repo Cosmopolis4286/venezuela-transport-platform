@@ -141,21 +141,6 @@ export class ProblemReportsService {
       )
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
-    const tripIds = [...new Set(rows.map((row) => row.tripId))];
-    const deviationRows = tripIds.length
-      ? await this.database.db
-          .select({
-            tripId: tripDeviations.tripId,
-            startedAt: tripDeviations.startedAt,
-            lastSeenAt: tripDeviations.lastSeenAt,
-            endedAt: tripDeviations.endedAt,
-            maxMeters: tripDeviations.maxMeters,
-          })
-          .from(tripDeviations)
-          .where(inArray(tripDeviations.tripId, tripIds))
-          .orderBy(desc(tripDeviations.startedAt))
-      : [];
-    const deviationsByTrip = summarizeRouteDeviations(deviationRows);
     return rows.map((r) => ({
       ...mine(r.report),
       bookingCode: r.bookingCode,
@@ -204,6 +189,21 @@ export class ProblemReportsService {
       .where(eq(problemReports.status, status))
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
+    const tripIds = [...new Set(rows.map((row) => row.tripId))];
+    const deviationRows = tripIds.length
+      ? await this.database.db
+          .select({
+            tripId: tripDeviations.tripId,
+            startedAt: tripDeviations.startedAt,
+            lastSeenAt: tripDeviations.lastSeenAt,
+            endedAt: tripDeviations.endedAt,
+            maxMeters: tripDeviations.maxMeters,
+          })
+          .from(tripDeviations)
+          .where(inArray(tripDeviations.tripId, tripIds))
+          .orderBy(desc(tripDeviations.startedAt))
+      : [];
+    const deviationsByTrip = summarizeRouteDeviations(deviationRows);
     return rows.map((r) => ({
       ...mine(r.report),
       bookingCode: r.bookingCode,
