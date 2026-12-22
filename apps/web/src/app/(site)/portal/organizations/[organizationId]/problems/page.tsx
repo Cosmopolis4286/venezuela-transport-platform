@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/input';
-import { formatDate } from '@/lib/labels';
+import { formatDate, formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { resolveProblem } from './actions';
@@ -103,6 +103,45 @@ async function Problems({
                       {report.driverName ? ` · conductor ${report.driverName}` : ''}
                     </span>
                   </div>
+                  {report.kind === 'unsafe_driving' ? (
+                    <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+                      <p className="font-medium">Contraste con el seguimiento GPS</p>
+                      {report.routeDeviation ? (
+                        <>
+                          <p>
+                            {report.routeDeviation.episodes}{' '}
+                            {report.routeDeviation.episodes === 1
+                              ? 'episodio de desvío registrado'
+                              : 'episodios de desvío registrados'}
+                            {' · '}máxima distancia: {report.routeDeviation.maxMeters} m
+                          </p>
+                          {report.routeDeviation.latest ? (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Episodio más reciente:{' '}
+                              {formatDateTime(report.routeDeviation.latest.startedAt)}
+                              {' · '}último registro:{' '}
+                              {formatDateTime(report.routeDeviation.latest.lastSeenAt)}
+                              {report.routeDeviation.latest.endedAt ? (
+                                <span>
+                                  {' · volvió a la ruta: '}
+                                  {formatDateTime(report.routeDeviation.latest.endedAt)}
+                                </span>
+                              ) : (
+                                ' · sin regreso registrado'
+                              )}
+                            </p>
+                          ) : null}
+                        </>
+                      ) : (
+                        <p>No hay episodios de desvío registrados para este viaje.</p>
+                      )}
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        El GPS solo aporta contexto cuando el conductor comparte ubicación y la ruta
+                        tiene coordenadas. Un desvío no demuestra conducción peligrosa y no genera
+                        sanciones automáticas.
+                      </p>
+                    </div>
+                  ) : null}
                   {report.comment ? <p className="text-sm">«{report.comment}»</p> : null}
                   {report.contactPhone ? (
                     <p className="text-sm text-muted-foreground">Contacto: {report.contactPhone}</p>
