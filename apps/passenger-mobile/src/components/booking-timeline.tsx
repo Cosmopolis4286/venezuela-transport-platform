@@ -82,7 +82,7 @@ function Event({
   title: string;
   date: string;
   status: string;
-  tone: 'success' | 'info' | 'warning';
+  tone: 'success' | 'neutral' | 'warning';
 }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -127,13 +127,13 @@ export function BookingTimeline({ booking, locale }: { booking: Booking; locale:
           title={t.departure}
           date={format(tripEvents.departedAt ?? booking.trip.departsAt)}
           status={tripEvents.departedAt ? t.actual : t.scheduled}
-          tone={tripEvents.departedAt ? 'success' : 'info'}
+          tone={tripEvents.departedAt ? 'success' : 'neutral'}
         />
         <Event
           title={t.arrival}
           date={format(tripEvents.destinationArrivedAt ?? booking.trip.arrivesAt)}
           status={tripEvents.destinationArrivedAt ? t.arrived : t.expected}
-          tone={tripEvents.destinationArrivedAt ? 'success' : 'info'}
+          tone={tripEvents.destinationArrivedAt ? 'success' : 'neutral'}
         />
       </View>
       <Body muted>{t.note}</Body>
