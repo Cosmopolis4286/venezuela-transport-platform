@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import type { OrganizationType, TransportMode } from '@vtp/shared-types';
+import type { OrganizationType } from '@vtp/shared-types';
 import { cn } from '@/lib/utils';
 
 export function organizationTypeForMode(mode: string): OrganizationType {\n  if (mode === 'car') return 'taxi_line';\n  if (mode === 'motorcycle') return 'moto_line';\n  return 'bus_company';\n}\n\nconst LOGOS: Partial<Record<OrganizationType, { src: string; label: string }>> = {
