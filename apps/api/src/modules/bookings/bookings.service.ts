@@ -83,6 +83,7 @@ import {
   bookings,
   seatPicks,
   trips,
+  tripStopArrivals,
   type BookingPassengerRow,
   type BookingRow,
   type TripRow,
@@ -506,6 +507,11 @@ export class BookingsService {
       );
     }
 
+    const destinationArrivals = await this.database.db
+      .select({ tripId: tripStopArrivals.tripId, stopId: tripStopArrivals.stopId, arrivedAt: tripStopArrivals.arrivedAt })
+      .from(tripStopArrivals)
+      .where(inArray(tripStopArrivals.tripId, [...new Set(rows.map((b) => b.tripId))]));
+    const destinationArrivalByKey = new Map(destinationArrivals.map((arrival) => [`${arrival.tripId}:${arrival.stopId}`, arrival.arrivedAt]));
     const passengers = await this.database.db
       .select()
       .from(bookingPassengers)
@@ -1665,6 +1671,8 @@ export class BookingsService {
           serviceDate: trip.trip.serviceDate,
           departsAt: toNetworkIso(booking.departsAt),
           arrivesAt: toNetworkIso(booking.arrivesAt),
+          departedAt: trip.trip.departedAt?.toISOString() ?? null,
+          destinationArrivedAt: (destinationArrivalByKey.get(`${booking.tripId}:${booking.toStopId}`) ?? trip.trip.arrivedAt)?.toISOString() ?? null,
           serviceClass: trip.serviceClass,
           headwayMinutes: trip.headwayMinutes,
           // Only to whoever paid: who drives and in what ("Vecino verificado", ADR-053).
