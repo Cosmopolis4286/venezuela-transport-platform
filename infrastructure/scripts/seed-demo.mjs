@@ -1836,12 +1836,13 @@ async function ensureCasacoimaTucupita(admin) {
   const middle = await ensureStop('Parada El Triunfo', 'El Triunfo', 8.58, -62.27);
   const destination = await ensureStop('Terminal de Tucupita', 'Tucupita', 9.06, -62.05);
 
-  // The older suburban seed created Casacoima with Bolívar as its state. Correct the demo record.
-  if (origin.state !== 'Delta Amacuro') {
-    await call('PATCH', `/admin/stops/${origin.id}`, {
+  // Correct legacy sample stops whose state was inherited from the old hard-coded Bolívar value.
+  for (const stopRow of [origin, middle, destination]) {
+    if (stopRow.state === 'Delta Amacuro') continue;
+    await call('PATCH', `/admin/stops/${stopRow.id}`, {
       auth: admin,
       body: { state: 'Delta Amacuro' },
-      what: 'corregir el estado de la parada Casacoima',
+      what: `corregir el estado de ${stopRow.name}`,
     });
   }
 
