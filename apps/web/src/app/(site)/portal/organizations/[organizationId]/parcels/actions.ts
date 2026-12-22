@@ -39,6 +39,7 @@ export async function createParcel(_: FormState, form: FormData): Promise<FormSt
   } catch (error) {
     return failure(error, {
       ...MESSAGES,
+      NOT_FOUND: 'No encontramos esa salida. Verifica que el horario opere en la fecha elegida.',
       CONFLICT: 'La salida ya pasó o no está disponible. Selecciona otra fecha u horario.',
     });
   }
