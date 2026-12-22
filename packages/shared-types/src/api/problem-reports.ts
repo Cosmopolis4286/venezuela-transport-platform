@@ -73,3 +73,8 @@ export interface ProblemReportMetrics {
   /** Companies with the most reports opened in the range (up to 10). */
   byOrganization: { organization: { id: string; name: string }; opened: number; open: number }[];
 }
+
+/** Platform support view: organization context, without exposing the passenger's phone number. */
+export interface PlatformProblemReport extends Omit<ProblemReport, 'contactPhone'> {
+  organization: { id: string; name: string };
+}
