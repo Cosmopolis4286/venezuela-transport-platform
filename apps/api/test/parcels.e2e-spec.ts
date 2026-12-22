@@ -15,6 +15,8 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { trips } from '../src/modules/bookings/bookings.schema.js';
+import { routeSchedules } from '../src/modules/network/network.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -148,8 +150,25 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .send({ status: 'active' })
         .expect(200);
 
+      const [schedule] = await db
+        .select()
+        .from(routeSchedules)
+        .where(eq(routeSchedules.routeId, route.id));
+      const [trip] = await db
+        .insert(trips)
+        .values({
+          scheduleId: schedule!.id,
+          routeId: route.id,
+          organizationId: organization.id,
+          serviceDate: todayInVenezuela(),
+          departsAt: new Date(Date.now() + 60 * 60 * 1000),
+          capacity: 40,
+        })
+        .returning();
+
       const body = {
         routeId: route.id,
+        tripId: trip!.id,
         fromStopId: triunfo.id,
         toStopId: tucupita.id,
         senderName: 'María Pérez',
@@ -162,7 +181,12 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         currency: 'USD',
         payer: 'sender',
       };
-      // Wrong direction and a stranger are refused.
+      // Wrong direction, unknown departure and a stranger are refused.
+      await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send({ ...body, tripId: randomUUID() })
+        .expect(404);
       await http()
         .post(`${org}/parcels`)
         .set('Authorization', owner.auth)
@@ -179,6 +203,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         await http().post(`${org}/parcels`).set('Authorization', owner.auth).send(body).expect(201)
       ).body as Parcel;
       expect(parcel.status).toBe('registered');
+      expect(parcel.tripId).toBe(trip!.id);
       expect(parcel.amount).toBe('3.50');
       expect(parcel.code).toMatch(/^[A-Z2-9]{8}$/);
       expect(parcel.pin).toMatch(/^\d{4}$/);
