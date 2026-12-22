@@ -39,8 +39,9 @@ jobs:
           pnpm install --frozen-lockfile
       - name: Temporary Prettier probe for demo seed
         run: |
+          cp infrastructure/scripts/seed-demo.mjs /tmp/seed-demo.before
           pnpm exec prettier --write infrastructure/scripts/seed-demo.mjs
-          git diff HEAD -- infrastructure/scripts/seed-demo.mjs || true
+          diff -u /tmp/seed-demo.before infrastructure/scripts/seed-demo.mjs || true
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
