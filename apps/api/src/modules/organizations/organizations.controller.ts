@@ -9,8 +9,15 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import type {
   AccessCode,
   AuthResponse,
@@ -38,6 +45,7 @@ import {
   UseAccessCodeDto,
 } from './organizations.dto.js';
 import { OrganizationsService } from './organizations.service.js';
+import { OrganizationBrandLogosService, type OrganizationBrandLogoFile } from './organization-brand-logos.service.js';
 
 @ApiTags('organizations')
 @ApiBearerAuth()
@@ -47,6 +55,7 @@ export class OrganizationsController {
     private readonly organizations: OrganizationsService,
     private readonly invitations: InvitationsService,
     private readonly accessCodes: AccessCodesService,
+    private readonly brandLogos: OrganizationBrandLogosService,
   ) {}
 
   /** Registers a bus company, taxi line or terminal. The caller becomes its owner. */
@@ -74,6 +83,41 @@ export class OrganizationsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<Organization> {
     return this.organizations.update(access, body, auth, meta);
+  }
+
+  @Put(':organizationId/brand-logo')
+  @RequireOrganizationAccess('organization.manage')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } } })
+  uploadBrandLogo(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @UploadedFile() file: { buffer: Buffer; size: number } | undefined,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ brandLogoUrl: string }> {
+    return this.brandLogos.upload(access.organization.id, auth, file, meta);
+  }
+
+  @Delete(':organizationId/brand-logo')
+  @RequireOrganizationAccess('organization.manage')
+  removeBrandLogo(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<{ brandLogoUrl: null }> {
+    return this.brandLogos.remove(access.organization.id, auth, meta);
+  }
+
+  @Get(':organizationId/brand-logo/file')
+  @Public()
+  async brandLogoFile(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file: OrganizationBrandLogoFile = await this.brandLogos.file(organizationId);
+    res.set({ 'Content-Type': file.contentType, 'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600', 'X-Content-Type-Options': 'nosniff' });
+    return new StreamableFile(file.stream);
   }
 
   @Get(':organizationId/members')
