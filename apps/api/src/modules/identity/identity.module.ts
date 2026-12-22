@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
+import { MulterModule } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { APP_GUARD } from '@nestjs/core';
 import { AppConfigService } from '../../config/app-config.service.js';
+import { ProfilePhotosController } from './profile-photos.controller.js';
+import { ProfilePhotosService } from './profile-photos.service.js';
 import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { AccountDeletionService } from './account-deletion.service.js';
@@ -18,13 +22,23 @@ import { UsersService } from './users.service.js';
 
 /** Users, sessions and sign-in. Exports UsersService/SessionsService for other modules. */
 @Module({
-  imports: [AuditModule],
-  controllers: [AuthController, MeController],
+  imports: [
+    AuditModule,
+    MulterModule.registerAsync({
+      inject: [AppConfigService],
+      useFactory: (config: AppConfigService) => ({
+        storage: memoryStorage(),
+        limits: { fileSize: config.get('FILE_UPLOAD_MAX_BYTES'), files: 1, fields: 2, parts: 3 },
+      }),
+    }),
+  ],
+  controllers: [AuthController, MeController, ProfilePhotosController],
   providers: [
     AccountDeletionService,
     AuthService,
     GuestService,
     UsersService,
+    ProfilePhotosService,
     SessionsService,
     OtpService,
     TokenService,

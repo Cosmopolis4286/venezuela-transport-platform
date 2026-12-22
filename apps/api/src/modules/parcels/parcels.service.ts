@@ -115,38 +115,42 @@ export class ParcelsService {
       }
       if (!trip) trip = await this.tripsService.ensure(organizationId, scheduleId, serviceDate);
     }
-    if (trip) {
-      if (trip.status !== 'scheduled' || trip.departedAt || trip.arrivedAt) {
-        throw ApiException.conflict('The selected departure is no longer available');
-      }
-    }
     const tripId = trip?.id ?? null;
 
-    // A code taken by chance is tried again; eight characters make that very rare.
+    // Serialize registration with departure cancellation. If registration wins, cancellation
+    // sees and cancels the parcel; if cancellation wins, registration sees the cancelled trip.
     for (let attempt = 0; attempt < 5; attempt++) {
-      const [row] = await this.database.db
-        .insert(parcels)
-        .values({
-          code: newCode(),
-          pin: newPin(),
-          organizationId,
-          routeId: route.id,
-          tripId,
-          fromStopId: input.fromStopId,
-          toStopId: input.toStopId,
-          senderName: input.senderName.trim(),
-          senderPhone: input.senderPhone.trim(),
-          receiverName: input.receiverName.trim(),
-          receiverPhone: input.receiverPhone.trim(),
-          description: input.description.trim(),
-          size: input.size,
-          amount: amount.toFixed(2),
-          currency: input.currency,
-          payer: input.payer,
-          registeredByUserId: actor.user.id,
-        })
-        .onConflictDoNothing({ target: parcels.code })
-        .returning();
+      const [row] = await this.database.db.transaction(async (tx) => {
+        if (tripId) {
+          const [locked] = await tx.select().from(trips).where(eq(trips.id, tripId)).for('update');
+          if (!locked || locked.status !== 'scheduled' || locked.departedAt || locked.arrivedAt) {
+            throw ApiException.conflict('The selected departure is no longer available');
+          }
+        }
+        return tx
+          .insert(parcels)
+          .values({
+            code: newCode(),
+            pin: newPin(),
+            organizationId,
+            routeId: route.id,
+            tripId,
+            fromStopId: input.fromStopId,
+            toStopId: input.toStopId,
+            senderName: input.senderName.trim(),
+            senderPhone: input.senderPhone.trim(),
+            receiverName: input.receiverName.trim(),
+            receiverPhone: input.receiverPhone.trim(),
+            description: input.description.trim(),
+            size: input.size,
+            amount: amount.toFixed(2),
+            currency: input.currency,
+            payer: input.payer,
+            registeredByUserId: actor.user.id,
+          })
+          .onConflictDoNothing({ target: parcels.code })
+          .returning();
+      });
       if (!row) continue;
       await this.record('parcel.registered', row.id, actor, meta, {
         organizationId,
@@ -336,7 +340,11 @@ export class ParcelsService {
       .select({
         id: parcels.id,
         route: { id: routes.id, name: routes.name },
-        trip: { id: trips.id, serviceDate: trips.serviceDate, departsAt: trips.departsAt },
+        trip: {
+          id: trips.id,
+          serviceDate: trips.serviceDate,
+          departsAt: trips.departsAt,
+        },
         from: { id: from.id, name: from.name, city: from.city },
         to: { id: to.id, name: to.name, city: to.city },
       })

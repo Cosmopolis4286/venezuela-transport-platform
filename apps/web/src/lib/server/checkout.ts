@@ -9,6 +9,7 @@ import {
   type CancellationQuote,
   type Locale,
   type PaymentOption,
+  type MyProblemReport,
   type TripAvailability,
   type UserProfile,
   type VesRate,
@@ -159,6 +160,17 @@ export async function loadBooking(id: string): Promise<Booking | null> {
   if (!isUuid(id)) return null;
   try {
     return await apiRequest<Booking>(`/me/bookings/${id}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status < 500) return null;
+    throw error;
+  }
+}
+
+/** The passenger's incident report for this booking, if one has already been filed. */
+export async function loadBookingProblemReport(id: string): Promise<MyProblemReport | null> {
+  if (!isUuid(id)) return null;
+  try {
+    return await apiRequest<MyProblemReport | null>(`/me/bookings/${id}/problem-report`);
   } catch (error) {
     if (error instanceof ApiError && error.status < 500) return null;
     throw error;

@@ -146,3 +146,34 @@ export async function setNoticePreference(
     return { ok: false };
   }
 }
+
+/** Stores the authenticated user's private profile photo. */
+export async function uploadProfilePhoto(_: FormState, form: FormData): Promise<FormState> {
+  const file = form.get('file');
+  if (!(file instanceof File) || file.size === 0)
+    return { error: 'Selecciona una foto JPG o PNG.' };
+  if (file.size > 10 * 1024 * 1024) return { error: 'La foto no puede superar 10 MB.' };
+  const upload = new FormData();
+  upload.append('file', file, file.name);
+  try {
+    await apiRequest('/me/profile-photo', { method: 'PUT', body: upload });
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED: 'La imagen debe ser JPG o PNG.',
+      PAYLOAD_TOO_LARGE: 'La foto supera el tamaño permitido.',
+    });
+  }
+  refresh();
+  return { success: 'Foto de perfil actualizada.' };
+}
+
+/** Removes the current profile photo. */
+export async function removeProfilePhoto(_: FormState, _form: FormData): Promise<FormState> {
+  try {
+    await apiRequest('/me/profile-photo', { method: 'DELETE' });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Foto de perfil eliminada.' };
+}

@@ -7,11 +7,18 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { EXPENSE_KINDS, MAINTENANCE_KINDS } from '@vtp/shared-types';
+import {
+  EXPENSE_KINDS,
+  MAINTENANCE_KINDS,
+  type OwnRideMethod,
+  type OwnRideMode,
+} from '@vtp/shared-types';
 import { users } from '../identity/identity.schema.js';
 import { currency } from '../network/network.schema.js';
 
@@ -77,3 +84,35 @@ export const driverOdometers = pgTable('driver_odometers', {
 });
 
 export type MaintenanceRow = typeof maintenanceItems.$inferSelect;
+
+/**
+ * Rides and sales the driver did on their own, outside the platform (ADR-198). Private: only
+ * their own profit report reads it. `ves_per_usd` is the BCV rate of `occurred_on`, filled by the
+ * database. Voided, never edited, so a retry of the same `client_id` stays one ride.
+ */
+export const driverOwnRides = pgTable(
+  'driver_own_rides',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    clientId: uuid().notNull(),
+    mode: text().$type<OwnRideMode>().notNull(),
+    amount: numeric({ precision: 12, scale: 2 }).notNull(),
+    currency: currency().notNull(),
+    passengers: smallint().notNull().default(1),
+    paymentMethod: text().$type<OwnRideMethod>().notNull(),
+    occurredOn: date({ mode: 'string' }).notNull(),
+    note: text(),
+    vesPerUsd: numeric({ precision: 18, scale: 6 }),
+    voidedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('driver_own_rides_amount_check', sql`${t.amount} > 0`),
+    check('driver_own_rides_passengers_check', sql`${t.passengers} between 1 and 60`),
+    uniqueIndex('driver_own_rides_client_key').on(t.userId, t.clientId),
+    index('driver_own_rides_user_date_idx').on(t.userId, t.occurredOn),
+  ],
+);

@@ -173,6 +173,7 @@ export class UsersService {
       phoneVerified: user.phoneVerifiedAt !== null,
       firstName: user.firstName,
       lastName: user.lastName,
+      profilePhotoUpdatedAt: user.profilePhotoUpdatedAt?.toISOString() ?? null,
       status: user.status,
       identityVerified: user.identityVerifiedAt !== null,
       platformRole: user.platformRole,

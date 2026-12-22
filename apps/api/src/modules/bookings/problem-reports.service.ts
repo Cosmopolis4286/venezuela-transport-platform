@@ -18,7 +18,13 @@ import type { Authenticated, RequestMeta } from '../identity/sessions.service.js
 import { routes } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
-import { bookings, problemReports, trips, type ProblemReportRow } from './bookings.schema.js';
+import {
+  bookings,
+  problemReports,
+  tripStopArrivals,
+  trips,
+  type ProblemReportRow,
+} from './bookings.schema.js';
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -68,18 +74,37 @@ export class ProblemReportsService {
     }
     if (input.kind === 'other' && !comment) throw invalid('Tell us what happened');
     const [booking] = await this.database.db
-      .select({ booking: bookings, organizationId: trips.organizationId })
+      .select({
+        booking: bookings,
+        organizationId: trips.organizationId,
+        tripDepartedAt: trips.departedAt,
+        tripArrivedAt: trips.arrivedAt,
+        destinationArrivedAt: tripStopArrivals.arrivedAt,
+      })
       .from(bookings)
       .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .leftJoin(
+        tripStopArrivals,
+        and(eq(tripStopArrivals.tripId, trips.id), eq(tripStopArrivals.stopId, bookings.toStopId)),
+      )
       .where(and(eq(bookings.id, bookingId), eq(bookings.userId, auth.user.id)));
     if (!booking || booking.booking.status !== 'confirmed') {
       throw new ApiException('NOT_FOUND', 'Booking not found', HttpStatus.NOT_FOUND);
     }
     const { departsAt, arrivesAt } = booking.booking;
-    if (+departsAt > +now) {
+    // Keep the reporting window aligned with the actual journey when the operator records it.
+    // A late arrival must not shorten the passenger's seven-day window; scheduled times remain
+    // the fallback for trips whose departure/arrival events were never recorded.
+    const reportStartsAt =
+      booking.tripDepartedAt && booking.tripDepartedAt < departsAt
+        ? booking.tripDepartedAt
+        : departsAt;
+    const reportEndsAt = booking.destinationArrivedAt ?? booking.tripArrivedAt ?? arrivesAt;
+    if (+reportStartsAt > +now) {
       throw ApiException.conflict('The trip has not departed yet', 'PROBLEM_TOO_EARLY');
     }
-    if (+arrivesAt + PROBLEM_WINDOW_DAYS * DAY_MS < +now) {
+    // The exact seven-day boundary remains valid; close only after the full window elapsed.
+    if (+reportEndsAt + PROBLEM_WINDOW_DAYS * DAY_MS < +now) {
       throw ApiException.conflict('The time to report has passed', 'PROBLEM_WINDOW_CLOSED');
     }
     const [row] = await this.database.db

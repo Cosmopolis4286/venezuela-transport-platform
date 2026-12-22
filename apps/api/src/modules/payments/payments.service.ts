@@ -928,31 +928,37 @@ export class PaymentsService {
     const problem = paymentAccountProblem(method, fields);
     if (problem) throw new ApiException('VALIDATION_FAILED', problem, HttpStatus.BAD_REQUEST);
     const values = { fields, active: input.active, updatedByUserId: auth.user.id };
-    const [existing] = await this.database.db
-      .select()
-      .from(paymentAccounts)
-      .where(and(accountOwner(owner), eq(paymentAccounts.method, method)));
-    const [row] = existing
-      ? await this.database.db
-          .update(paymentAccounts)
-          .set(values)
-          .where(eq(paymentAccounts.id, existing.id))
-          .returning()
-      : await this.database.db
-          .insert(paymentAccounts)
-          .values({ organizationId: owner, method, ...values })
-          .returning();
-    await recordChanges(this.database.db, {
-      entity: 'payment_account',
-      organizationId: owner,
-      userId: auth.user.id,
-      changes: [
-        {
-          key: method,
-          from: existing ? { fields: existing.fields, active: existing.active } : null,
-          to: { fields, active: input.active },
-        },
-      ],
+    const { row } = await this.database.db.transaction(async (tx) => {
+      // Serialize writes for this owner/method so concurrent first-time saves have one
+      // consistent before/after audit record instead of racing into a unique-key 500.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`${owner ?? 'platform'}:${method}`}))`,
+      );
+      const [before] = await tx
+        .select()
+        .from(paymentAccounts)
+        .where(and(accountOwner(owner), eq(paymentAccounts.method, method)));
+      const [saved] = await tx
+        .insert(paymentAccounts)
+        .values({ organizationId: owner, method, ...values })
+        .onConflictDoUpdate({
+          target: [paymentAccounts.organizationId, paymentAccounts.method],
+          set: { ...values, updatedAt: new Date() },
+        })
+        .returning();
+      await recordChanges(tx, {
+        entity: 'payment_account',
+        organizationId: owner,
+        userId: auth.user.id,
+        changes: [
+          {
+            key: method,
+            from: before ? { fields: before.fields, active: before.active } : null,
+            to: { fields, active: input.active },
+          },
+        ],
+      });
+      return { row: saved! };
     });
     await this.audit.record({
       action: 'payment_account.saved',

@@ -37,6 +37,40 @@ export const ORGANIZATION_ROLE_LABELS: Record<OrganizationRole, string> = {
   supervisor: 'Supervisor',
 };
 
+export const ORGANIZATION_ROLE_DESCRIPTIONS: Record<OrganizationRole, string> = {
+  owner:
+    'Responsable legal y máximo responsable de la organización. Administra miembros, operaciones, flota y finanzas.',
+  admin:
+    'Administra la organización y su operación diaria. No asume automáticamente las funciones de conducción.',
+  dispatcher: 'Coordina despachos, viajes, reservas y seguimiento operativo.',
+  ticket_agent: 'Atiende pasajeros y vende boletos; no administra la organización ni sus finanzas.',
+  driver: 'Conduce los viajes asignados y realiza las validaciones de campo habilitadas.',
+  inspector: 'Verifica boletos, credenciales y vehículos; registra inspecciones.',
+  accountant:
+    'Gestiona cobros, conciliaciones, reembolsos e informes financieros sin dirigir despachos.',
+  supervisor:
+    'Supervisa personal y operaciones en terminal, sin acceso a la administración financiera.',
+};
+
+/** Agrupa responsabilidades; no implica que un rol herede los permisos del grupo superior. */
+export const ORGANIZATION_ROLE_GROUPS = [
+  {
+    label: 'Dirección',
+    roles: ['owner', 'admin'] as const,
+    description: 'Gobierno y administración de la organización.',
+  },
+  {
+    label: 'Coordinación y control',
+    roles: ['supervisor', 'dispatcher', 'accountant'] as const,
+    description: 'Supervisión, despacho o gestión financiera con permisos separados.',
+  },
+  {
+    label: 'Atención y campo',
+    roles: ['ticket_agent', 'driver', 'inspector'] as const,
+    description: 'Atención al pasajero y tareas operativas específicas.',
+  },
+] as const;
+
 export const ORGANIZATION_TYPE_LABELS: Record<OrganizationType, string> =
   SHARED_MESSAGES.es.organizationType;
 
@@ -90,6 +124,26 @@ export const ORGANIZATION_PERMISSIONS = [
   'parcels.handle',
 ] as const;
 export type OrganizationPermission = (typeof ORGANIZATION_PERMISSIONS)[number];
+
+export const ORGANIZATION_PERMISSION_LABELS: Record<OrganizationPermission, string> = {
+  'organization.manage': 'Administrar la organización',
+  'members.view': 'Consultar miembros',
+  'members.manage': 'Invitar y administrar miembros',
+  'operations.dispatch': 'Coordinar despachos',
+  'routes.manage': 'Administrar rutas',
+  'fleet.manage': 'Administrar flota y vehículos',
+  'bookings.view': 'Consultar reservas',
+  'tickets.sell': 'Vender boletos',
+  'tickets.validate': 'Validar boletos',
+  'trips.drive': 'Conducir viajes asignados',
+  'finance.view': 'Consultar finanzas',
+  'reports.view': 'Consultar informes operativos',
+  'finance.manage': 'Gestionar cobros y liquidaciones',
+  'credentials.verify': 'Verificar credenciales del personal',
+  'vehicles.verify': 'Verificar identificación de vehículos',
+  'vehicles.inspect': 'Registrar inspecciones de vehículos',
+  'parcels.handle': 'Recibir y entregar encomiendas',
+};
 
 export const ROLE_PERMISSIONS: Record<OrganizationRole, readonly OrganizationPermission[]> = {
   owner: ORGANIZATION_PERMISSIONS,
@@ -221,6 +275,13 @@ export const PLATFORM_PERMISSIONS = [
   'roads.moderate',
 ] as const;
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
+
+export const PLATFORM_ROLE_DESCRIPTIONS: Record<PlatformRole, string> = {
+  admin: 'Administración global de VTP. Gestiona la plataforma y asigna roles internos.',
+  reviewer: 'Revisa organizaciones, solicitudes, documentación y asuntos de red.',
+  finance: 'Gestiona pagos, tarifas, liquidaciones e indicadores financieros de VTP.',
+  support: 'Atiende incidencias, cuentas, seguridad y soporte operativo.',
+};
 
 export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPermission[]> = {
   admin: PLATFORM_PERMISSIONS,
@@ -364,6 +425,8 @@ export interface Organization {
   type: OrganizationType;
   legalName: string;
   tradeName: string | null;
+  /** Null means the client must show its bus/taxi/mototaxi default mark. */
+  brandLogoUrl?: string | null;
   /** Venezuelan tax id, normalized as `J-12345678-9`. */
   rif: string;
   status: OrganizationStatus;
