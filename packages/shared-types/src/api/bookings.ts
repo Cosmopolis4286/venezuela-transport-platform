@@ -59,7 +59,7 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> =
 export interface TripAvailability {
   scheduleId: string;
   serviceDate: string;
-  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'>;
+  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName' | 'brandLogoUrl'>;
   route: { id: string; name: string };
   from: StopSummary;
   to: StopSummary;
@@ -205,6 +205,10 @@ export interface Booking {
     serviceDate: string;
     departsAt: string;
     arrivesAt: string;
+    /** Actual departure recorded by the assigned driver; null until marked. */
+    departedAt: string | null;
+    /** Actual arrival at this booking's destination stop, falling back to the trip's final arrival. */
+    destinationArrivedAt: string | null;
     serviceClass: ServiceClass;
     /** Set when the operator cancelled the whole departure (every passenger is refunded in full). */
     cancellation: { reason: string } | null;
@@ -224,7 +228,7 @@ export interface Booking {
     driver: { name: string; photo: boolean; rating: Rating } | null;
     vehicle: { plate: string; label: string | null } | null;
   };
-  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'>;
+  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName' | 'brandLogoUrl'>;
   route: { id: string; name: string };
   from: StopSummary;
   to: StopSummary;

@@ -285,13 +285,45 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
         await http()
           .post(`${org}/cash-sales`)
           .set('Authorization', owner.auth)
-          .send({ routeId: route.id, fromStopId: valencia.id, toStopId: merida.id, passengers: 2 })
+          .send({
+            routeId: route.id,
+            fromStopId: valencia.id,
+            toStopId: merida.id,
+            passengers: 2,
+            clientId: randomUUID(),
+          })
           .expect(201)
       ).body as { id: string };
+      const saleInput = {
+        routeId: route.id,
+        fromStopId: valencia.id,
+        toStopId: merida.id,
+        passengers: 2,
+      };
+      // A network retry with the same client ID returns the original sale; changing its
+      // contents with that ID is rejected instead of silently hiding a second sale.
+      const saleClientId = (await db.select().from(cashSales).where(eq(cashSales.id, sale.id)))[0]!
+        .clientId!;
+      const replay = await http()
+        .post(`${org}/cash-sales`)
+        .set('Authorization', owner.auth)
+        .send({ ...saleInput, clientId: saleClientId })
+        .expect(201);
+      expect(replay.body.id).toBe(sale.id);
+      await http()
+        .post(`${org}/cash-sales`)
+        .set('Authorization', owner.auth)
+        .send({ ...saleInput, passengers: 3, clientId: saleClientId })
+        .expect(409);
       const [saleRow] = await db.select().from(cashSales).where(eq(cashSales.id, sale.id));
       expect(saleRow!.tripId).toBe(tripId);
       // The sale is valued with the BCV rate of the day it was recorded (ADR-194).
       expect(saleRow!.vesPerUsd).not.toBeNull();
+      // The vehicle reached its destination; now the cash close can be finalized.
+      await db
+        .update(tripRows)
+        .set({ arrivedAt: sql`now()` })
+        .where(eq(tripRows.id, tripId));
       const cashEntry = (await earningsOf(first.id))[0];
       expect(cashEntry).toMatchObject({ paymentMethod: 'cash' });
       expect(cashEntry!.vesPerUsd).not.toBeNull();

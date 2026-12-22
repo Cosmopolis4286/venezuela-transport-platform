@@ -8,7 +8,7 @@ import {
   type CashTotal,
   type CreateCashSaleRequest,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -54,6 +54,21 @@ export class CashSalesService {
         );
       if (again) {
         if (again.organizationId !== organizationId) throw notFound();
+        // A client ID is an idempotency key, not permission to overwrite a different sale.
+        const same =
+          again.routeId === input.routeId &&
+          again.fromStopId === input.fromStopId &&
+          again.toStopId === input.toStopId &&
+          again.passengers === input.passengers &&
+          (!input.soldAt ||
+            again.serviceDate ===
+              todayInVenezuela(new Date(offlineTime(input.soldAt, Date.now()))));
+        if (!same) {
+          throw ApiException.conflict(
+            'This offline sale ID was already used for a different sale',
+            'CASH_SALE_IDEMPOTENCY_CONFLICT',
+          );
+        }
         return (await this.view([again]))[0]!;
       }
     }
@@ -90,9 +105,9 @@ export class CashSalesService {
     if (!fare) throw invalid('This segment has no published fare');
     const soldAt = new Date(offlineTime(input.soldAt, Date.now()));
     const serviceDate = todayInVenezuela(soldAt);
-    // The trip being run: this route, assigned to the driver, already left and not yet arrived
-    // (an overnight trip started the day before still counts).
-    const [running] = await this.database.db
+    // Resolve offline sales by when they happened, not when they reached the API. A delayed
+    // sync must never attach a sale from a finished trip to the driver's next trip.
+    const matchingTrips = await this.database.db
       .select({ id: trips.id })
       .from(trips)
       .where(
@@ -101,11 +116,14 @@ export class CashSalesService {
           eq(trips.routeId, route.id),
           eq(trips.driverUserId, actor.user.id),
           isNotNull(trips.departedAt),
-          isNull(trips.arrivedAt),
+          lte(trips.departedAt, soldAt),
+          or(isNull(trips.arrivedAt), gte(trips.arrivedAt, soldAt)),
         ),
       )
       .orderBy(desc(trips.departedAt))
-      .limit(1);
+      .limit(2);
+    // Overlapping/ambiguous trip intervals remain unassigned for manual reconciliation.
+    const tripId = matchingTrips.length === 1 ? matchingTrips[0]!.id : null;
     const [row] = await this.database.db
       .insert(cashSales)
       .values({
@@ -118,7 +136,7 @@ export class CashSalesService {
         currency: fare.currency,
         serviceDate,
         driverUserId: actor.user.id,
-        tripId: running?.id ?? null,
+        tripId,
         clientId: input.clientId ?? null,
         createdAt: soldAt,
       })

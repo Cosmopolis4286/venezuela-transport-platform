@@ -22,6 +22,8 @@ import {
   VEHICLE_DOCUMENT_KINDS,
   type FleetSummary,
   type FleetVehicle,
+  type OutOfServiceReport,
+  type VehicleImportResult,
   type VehicleAvailabilityEntry,
   type VehicleDocumentKind,
 } from '@vtp/shared-types';
@@ -34,7 +36,9 @@ import {
 } from '../organizations/organization-access.js';
 import {
   SetVehicleAvailabilityDto,
+  OutOfServiceQueryDto,
   UpdateVehicleDto,
+  VehicleImportDto,
   VehicleListQueryDto,
   VehicleDocumentDto,
   VehicleDto,
@@ -66,6 +70,28 @@ export class VehiclesController {
   @RequireOrganizationAccess()
   summary(@CurrentOrganization() access: OrganizationAccess): Promise<FleetSummary> {
     return this.vehicles.summary(access.organization.id, needsPolicy(access));
+  }
+
+  /** Days out of service per vehicle in a month (ADR-196). */
+  @Get('out-of-service')
+  @RequireOrganizationAccess('operations.dispatch')
+  outOfService(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() query: OutOfServiceQueryDto,
+  ): Promise<OutOfServiceReport> {
+    return this.vehicles.outOfService(access.organization.id, query.month);
+  }
+
+  /** Registers many vehicles at once; each line succeeds or is reported on its own (ADR-196). */
+  @Post('import')
+  @RequireOrganizationAccess('fleet.manage')
+  importMany(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Body() body: VehicleImportDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<VehicleImportResult> {
+    return this.vehicles.importMany(access, body.rows, auth, meta);
   }
 
   @Get(':vehicleId')

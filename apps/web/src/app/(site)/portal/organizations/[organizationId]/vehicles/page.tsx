@@ -22,8 +22,8 @@ import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
-import { createVehicle } from './actions';
-import { AvailabilityChip, DocumentChips } from './vehicle-bits';
+import { createVehicle, importVehicles } from './actions';
+import { AvailabilityChip, DocumentChips, SpecFields, vehicleSpec } from './vehicle-bits';
 
 export default function VehiclesPage({
   params,
@@ -61,6 +61,7 @@ async function Vehicles({
   // Boats are offered only while an administrator has river transport on (ADR-179).
   const modes = modesFor(organization.type).filter((mode) => mode !== 'boat' || river.enabled);
   const canManage = permissions.includes('fleet.manage');
+  const canDispatch = permissions.includes('operations.dispatch');
   // A motorcycle carries one passenger and has no seat map.
   const motorcycles = organization.type === 'moto_line';
   const needsPolicy = organization.type === 'taxi_line' || motorcycles;
@@ -130,6 +131,13 @@ async function Vehicles({
           />
         </Link>
       </PortalStats>
+      {canDispatch ? (
+        <p className="text-sm">
+          <Link href={`${root}/out-of-service`} className="text-primary hover:underline">
+            Ver días sin servicio por vehículo →
+          </Link>
+        </p>
+      ) : null}
       {needsPolicy && summary.withoutPolicy > 0 ? (
         <p className="rounded-md border border-warning/50 px-3 py-2 text-sm">
           {summary.withoutPolicy === 1
@@ -191,9 +199,51 @@ async function Vehicles({
                     </Select>
                   </Field>
                 ) : null}
+                <SpecFields />
               </div>
               <div>
                 <SubmitButton>Agregar</SubmitButton>
+              </div>
+            </ActionForm>
+          </div>
+        </details>
+      ) : null}
+
+      {canManage ? (
+        <details className="rounded-xl border bg-card">
+          <summary className="cursor-pointer px-6 py-4 text-sm font-semibold">
+            Agregar varios desde una hoja de cálculo (CSV)
+          </summary>
+          <div className="flex flex-col gap-4 px-6 pb-6">
+            <p className="text-sm text-muted-foreground">
+              En Excel o Google Sheets arma una tabla con la primera fila{' '}
+              <code>placa, nombre, marca, modelo, color, año</code> (solo <code>placa</code> es
+              obligatoria), guárdala como CSV y súbela aquí, o pega las filas. Hasta 200 por vez;
+              las placas que ya existen se saltan y se te dice cuáles.
+            </p>
+            <ActionForm
+              action={importVehicles}
+              hidden={{ organizationId: organization.id }}
+              resetOnSuccess
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Archivo CSV" htmlFor="csv-file">
+                  <Input id="csv-file" name="file" type="file" accept=".csv,text/csv,text/plain" />
+                </Field>
+                <Field label="O pega la lista" htmlFor="csv-text">
+                  <textarea
+                    id="csv-text"
+                    name="csv"
+                    rows={4}
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    placeholder={
+                      'placa,nombre,marca,modelo,año\nAB123CD,Unidad 1,Encava,E-610,2018'
+                    }
+                  />
+                </Field>
+              </div>
+              <div>
+                <SubmitButton variant="outline">Importar</SubmitButton>
               </div>
             </ActionForm>
           </div>
@@ -276,6 +326,7 @@ async function Vehicles({
                       {vehicle.label ?? TRANSPORT_MODE_LABELS[vehicle.mode]}
                     </span>
                     <span className="text-muted-foreground">
+                      {vehicleSpec(vehicle) ? `${vehicleSpec(vehicle)} · ` : ''}
                       {TRANSPORT_MODE_LABELS[vehicle.mode]}
                       {motorcycles ? '' : ` · ${vehicle.seatLayout?.name ?? 'Sin mapa de puestos'}`}
                       {vehicle.owner

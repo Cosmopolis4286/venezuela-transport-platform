@@ -26,6 +26,8 @@ export interface UserProfile {
   phoneVerified: boolean;
   firstName: string | null;
   lastName: string | null;
+  /** Timestamp used to refresh the authenticated profile photo in clients. */
+  profilePhotoUpdatedAt?: string | null;
   status: UserStatus;
   /** True once a platform reviewer approved the user's KYC application. */
   identityVerified: boolean;

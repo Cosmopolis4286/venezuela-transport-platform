@@ -7,7 +7,7 @@ import {
   type TripClosure,
   type TripClosureDiscrepancy,
 } from '@vtp/shared-types';
-import { and, desc, eq, gte, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -102,6 +102,10 @@ export class TripClosuresService {
       if (!trip.departedAt) {
         throw ApiException.conflict('The trip has not left yet', 'TRIP_NOT_DEPARTED');
       }
+      // Freeze the manifest and cash only after the vehicle has reached its destination.
+      if (!trip.arrivedAt) {
+        throw ApiException.conflict('The trip has not arrived yet');
+      }
       const [existing] = await tx
         .select({ id: tripClosures.id })
         .from(tripClosures)
@@ -152,17 +156,10 @@ export class TripClosuresService {
           and(
             eq(cashSales.organizationId, organizationId),
             isNull(cashSales.voidedAt),
-            or(
-              // Sold while running this trip (ADR-190)...
-              eq(cashSales.tripId, tripId),
-              // ...or, when it could not be told, by this driver on this route and day.
-              and(
-                isNull(cashSales.tripId),
-                eq(cashSales.routeId, trip.routeId),
-                eq(cashSales.serviceDate, trip.serviceDate),
-                eq(cashSales.driverUserId, auth.user.id),
-              ),
-            ),
+            // Only sales explicitly resolved to this trip are included. Unassigned offline
+            // sales are intentionally excluded here: guessing by driver/route/day can count the
+            // same sale in multiple closures when a driver runs the route more than once.
+            eq(cashSales.tripId, tripId),
           ),
         );
       const expected = totals([...collected, ...recorded]);

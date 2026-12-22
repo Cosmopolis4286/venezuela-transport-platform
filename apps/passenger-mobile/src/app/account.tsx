@@ -25,6 +25,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
 import { TicketLockToggle } from '@/components/ticket-lock-toggle';
+import { ProfilePhotoCard } from '@/components/profile-photo-card';
 import { useT } from '@/i18n/use-t';
 
 export default function Account() {
@@ -40,6 +41,7 @@ export default function Account() {
     <Screen>
       <Hero title={t.account.hello(name ? user.firstName : null)} />
       <TermsPrompt />
+      <ProfilePhotoCard />
       <Card>
         <Subheading>{t.account.yourAccount}</Subheading>
         {name ? <Body>{name}</Body> : null}

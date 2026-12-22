@@ -7,11 +7,16 @@ import {
   plateProblem,
   runsRoutes,
   todayInVenezuela,
+  VEHICLE_YEAR_MIN,
   VEHICLE_DOCUMENT_KINDS,
   vehicleDocumentStatus,
   worstDocumentStatus,
   type FleetSummary,
   type FleetVehicle,
+  type OutOfServiceReport,
+  type VehicleImportLine,
+  type VehicleImportResult,
+  type VehicleImportRow,
   type SetVehicleAvailabilityRequest,
   type VehicleListQuery,
   type VehicleAvailabilityEntry,
@@ -19,7 +24,7 @@ import {
   type VehicleDocumentKind,
   type VehicleInput,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt, ne } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -41,6 +46,7 @@ import {
 } from './fleet.schema.js';
 import { assertRiverTransportEnabled } from '../network/river-transport.js';
 import { FleetService } from './fleet.service.js';
+import { downtimeBetween, monthBounds, toDays } from './out-of-service.js';
 
 const notFound = () => new ApiException('NOT_FOUND', 'Vehicle not found', HttpStatus.NOT_FOUND);
 const motorcycleWithLayout = () =>
@@ -105,6 +111,8 @@ export class VehiclesService {
     const all = await this.list(organizationId);
     const term = query.q?.trim().toLowerCase();
     return all.filter((vehicle) => {
+      // Archived vehicles only appear when asked for (ADR-197).
+      if (vehicle.archived !== (query.filter === 'archived')) return false;
       if (term) {
         const haystack = [
           vehicle.plate,
@@ -138,10 +146,12 @@ export class VehiclesService {
 
   /** The counters on top of the fleet page. */
   async summary(organizationId: string, needsPolicy: boolean): Promise<FleetSummary> {
-    const all = await this.list(organizationId);
+    const everything = await this.list(organizationId);
+    const all = everything.filter((v) => !v.archived);
     const active = all.filter((v) => v.active);
     return {
       total: all.length,
+      archived: everything.length - all.length,
       available: active.filter((v) => v.availability === 'available').length,
       breakdown: active.filter((v) => v.availability === 'breakdown').length,
       maintenance: active.filter((v) => v.availability === 'maintenance').length,
@@ -150,6 +160,121 @@ export class VehiclesService {
       documentsExpiring: active.filter((v) => v.documentAlert === 'expiring').length,
       withoutPolicy: all.filter((v) => lacksPolicy(v, needsPolicy)).length,
     };
+  }
+
+  /**
+   * Days each vehicle spent broken down or in maintenance during `month` (`YYYY-MM`, Venezuelan
+   * time; this month by default), from the log of state changes (ADR-197). The current month is
+   * counted up to now.
+   */
+  async outOfService(organizationId: string, month?: string): Promise<OutOfServiceReport> {
+    const wanted = month ?? todayInVenezuela().slice(0, 7);
+    const bounds = monthBounds(wanted);
+    const now = new Date();
+    const end = bounds.end < now ? bounds.end : now;
+    const elapsedDays =
+      end <= bounds.start ? 0 : Math.ceil((end.getTime() - bounds.start.getTime()) / 86_400_000);
+    const fleet = await this.database.db
+      .select({ id: vehicles.id, plate: vehicles.plate, label: vehicles.label })
+      .from(vehicles)
+      .where(eq(vehicles.organizationId, organizationId))
+      .orderBy(asc(vehicles.plate));
+    const log =
+      fleet.length && elapsedDays > 0
+        ? await this.database.db
+            .select({
+              vehicleId: vehicleAvailabilityLog.vehicleId,
+              availability: vehicleAvailabilityLog.availability,
+              at: vehicleAvailabilityLog.createdAt,
+            })
+            .from(vehicleAvailabilityLog)
+            .where(
+              and(
+                inArray(
+                  vehicleAvailabilityLog.vehicleId,
+                  fleet.map((v) => v.id),
+                ),
+                lt(vehicleAvailabilityLog.createdAt, end),
+              ),
+            )
+            .orderBy(asc(vehicleAvailabilityLog.createdAt))
+        : [];
+    const rows = fleet
+      .map((vehicle) => {
+        const points = log.filter((entry) => entry.vehicleId === vehicle.id);
+        const down = downtimeBetween(points, bounds.start, end);
+        return {
+          vehicleId: vehicle.id,
+          plate: vehicle.plate,
+          label: vehicle.label,
+          breakdownDays: toDays(down.breakdownMs),
+          maintenanceDays: toDays(down.maintenanceMs),
+          totalDays: toDays(down.breakdownMs + down.maintenanceMs),
+          stops: down.stops,
+        };
+      })
+      .filter((row) => row.totalDays > 0 || row.stops > 0)
+      .sort((a, b) => b.totalDays - a.totalDays || a.plate.localeCompare(b.plate));
+    return {
+      month: wanted,
+      elapsedDays,
+      vehicles: rows,
+      totalDays: Math.round(rows.reduce((sum, r) => sum + r.totalDays, 0) * 10) / 10,
+    };
+  }
+
+  /**
+   * Registers many vehicles at once (a fleet that arrives as a spreadsheet). Each line is
+   * independent: a repeated plate or a bad line is reported and the rest are created (ADR-197).
+   */
+  async importMany(
+    access: OrganizationAccess,
+    rows: VehicleImportRow[],
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<VehicleImportResult> {
+    const lines: VehicleImportLine[] = [];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const plate = normalizePlate(row.plate ?? '');
+      const problem = plateProblem(plate) ?? this.importProblem(row);
+      if (problem) {
+        lines.push({ plate: row.plate, status: 'invalid', message: problem });
+      } else if (seen.has(plate)) {
+        lines.push({
+          plate,
+          status: 'duplicate',
+          message: 'La placa está repetida en la lista.',
+        });
+      } else {
+        seen.add(plate);
+        try {
+          await this.create(access, { ...row, plate }, actor, meta);
+          lines.push({ plate, status: 'created', message: null });
+        } catch (error) {
+          if (error instanceof ApiException && error.reason === 'VEHICLE_PLATE_TAKEN') {
+            lines.push({
+              plate,
+              status: 'duplicate',
+              message: 'Ya hay un vehículo con esa placa.',
+            });
+          } else {
+            throw error;
+          }
+        }
+      }
+    }
+    return { created: lines.filter((l) => l.status === 'created').length, lines };
+  }
+
+  private importProblem(row: VehicleImportRow): string | null {
+    if (
+      row.year !== undefined &&
+      row.year !== null &&
+      (row.year < VEHICLE_YEAR_MIN || row.year > new Date().getFullYear() + 1)
+    )
+      return 'El año no es válido.';
+    return null;
   }
 
   /** One vehicle of the organization, or 404. */
@@ -478,7 +603,20 @@ export class VehiclesService {
 
   /** Validated column values for the fields present in `input`. */
   private async values(organizationId: string, input: Partial<Omit<VehicleInput, 'mode'>>) {
-    const values: Partial<Pick<VehicleRow, 'plate' | 'label' | 'seatLayoutId' | 'active'>> = {};
+    const values: Partial<
+      Pick<
+        VehicleRow,
+        | 'plate'
+        | 'label'
+        | 'seatLayoutId'
+        | 'active'
+        | 'brand'
+        | 'model'
+        | 'color'
+        | 'year'
+        | 'archivedAt'
+      >
+    > = {};
     if (input.plate !== undefined) {
       const problem = plateProblem(input.plate);
       if (problem) throw new ApiException('VALIDATION_FAILED', problem, HttpStatus.BAD_REQUEST);
@@ -490,6 +628,24 @@ export class VehiclesService {
       values.seatLayoutId = input.seatLayoutId;
     }
     if (input.active !== undefined) values.active = input.active;
+    if (input.brand !== undefined) values.brand = input.brand?.trim() || null;
+    if (input.model !== undefined) values.model = input.model?.trim() || null;
+    if (input.color !== undefined) values.color = input.color?.trim() || null;
+    if (input.year !== undefined) {
+      if (
+        input.year !== undefined &&
+        input.year !== null &&
+        this.importProblem({ plate: '', year: input.year })
+      ) {
+        throw new ApiException('VALIDATION_FAILED', 'El año no es válido.', HttpStatus.BAD_REQUEST);
+      }
+      values.year = input.year;
+    }
+    if (input.archived !== undefined) {
+      values.archivedAt = input.archived ? new Date() : null;
+      // Archiving retires the vehicle; bringing it back leaves it inactive until someone reactivates it.
+      if (input.archived) values.active = false;
+    }
     return values;
   }
 
@@ -581,6 +737,11 @@ function toVehicle(
     availabilitySince: row.availabilitySince?.toISOString() ?? null,
     availabilityNote: row.availabilityNote,
     owner,
+    brand: row.brand,
+    model: row.model,
+    color: row.color,
+    year: row.year,
+    archived: row.archivedAt !== null,
     documents,
     documentAlert: worstDocumentStatus(documents.map((d) => d.status)),
     createdAt: row.createdAt.toISOString(),

@@ -22,12 +22,19 @@ import { Field } from '@/components/ui/label';
 import { formatDate, formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import {
+  archiveVehicle,
   removeVehicleDocument,
   saveVehiclePaper,
   setVehicleAvailability,
   updateVehicle,
 } from '../actions';
-import { AvailabilityChip, DOCUMENT_BADGE, expiryText } from '../vehicle-bits';
+import {
+  AvailabilityChip,
+  DOCUMENT_BADGE,
+  expiryText,
+  SpecFields,
+  vehicleSpec,
+} from '../vehicle-bits';
 
 export default function VehiclePage({
   params,
@@ -77,6 +84,7 @@ async function Vehicle({
           <div className="flex flex-col">
             <PageTitle>{vehicle.label ?? TRANSPORT_MODE_LABELS[vehicle.mode]}</PageTitle>
             <span className="text-sm text-muted-foreground">
+              {vehicleSpec(vehicle) ? `${vehicleSpec(vehicle)} · ` : ''}
               {TRANSPORT_MODE_LABELS[vehicle.mode]}
               {motorcycles ? '' : ` · ${vehicle.seatLayout?.name ?? 'Sin mapa de puestos'}`}
               {vehicle.owner
@@ -106,7 +114,7 @@ async function Vehicle({
           <CardContent className="flex flex-col gap-4 p-6">
             <CardTitle>Datos del vehículo</CardTitle>
             <ActionForm action={updateVehicle} hidden={hidden}>
-              <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
+              <div className="grid items-end gap-3 sm:grid-cols-2">
                 <Field label="Nombre interno" htmlFor="label">
                   <Input
                     id="label"
@@ -133,6 +141,11 @@ async function Vehicle({
                     </Select>
                   </Field>
                 )}
+              </div>
+              <div className="grid items-end gap-3 sm:grid-cols-4">
+                <SpecFields vehicle={vehicle} />
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
                 <label className="flex h-9 items-center gap-2 text-sm">
                   <input type="checkbox" name="active" defaultChecked={vehicle.active} />
                   Activo
@@ -142,6 +155,23 @@ async function Vehicle({
                 </SubmitButton>
               </div>
             </ActionForm>
+            <div className="flex flex-col gap-2 border-t pt-4 text-sm">
+              <ActionForm
+                action={archiveVehicle}
+                hidden={{ ...hidden, archived: vehicle.archived ? 'false' : 'true' }}
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <SubmitButton size="sm" variant={vehicle.archived ? 'outline' : 'ghost'}>
+                    {vehicle.archived ? 'Restaurar a la flota' : 'Archivar vehículo'}
+                  </SubmitButton>
+                  <span className="text-muted-foreground">
+                    {vehicle.archived
+                      ? 'Está archivado: no sale en la lista ni se asigna a salidas.'
+                      : 'Para una unidad que ya no está en la flota: sale de la lista y se conserva su historial.'}
+                  </span>
+                </div>
+              </ActionForm>
+            </div>
           </CardContent>
         </Card>
       ) : null}

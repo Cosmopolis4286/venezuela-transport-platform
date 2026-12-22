@@ -13,6 +13,7 @@ import { PARCEL_PAYERS, PARCEL_SIZES, PARCEL_STATUSES } from '@vtp/shared-types'
 import { users } from '../identity/identity.schema.js';
 import { currency, routes, stops } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { trips } from '../bookings/bookings.schema.js';
 
 /**
  * Parcels (ADR-126): a bulk sent on a route of an operator. The operator charges in cash; nothing is
@@ -32,6 +33,8 @@ export const parcels = pgTable(
     routeId: uuid()
       .notNull()
       .references(() => routes.id, { onDelete: 'restrict' }),
+    /** Concrete departure; null is kept for parcels created before trip assignment was added. */
+    tripId: uuid().references(() => trips.id, { onDelete: 'restrict' }),
     fromStopId: uuid()
       .notNull()
       .references(() => stops.id, { onDelete: 'restrict' }),
@@ -62,6 +65,7 @@ export const parcels = pgTable(
   (t) => [
     uniqueIndex('parcels_code_idx').on(t.code),
     index('parcels_organization_status_idx').on(t.organizationId, t.status, t.createdAt),
+    index('parcels_trip_status_idx').on(t.tripId, t.status),
     check('parcels_amount_check', sql`${t.amount} > 0`),
   ],
 );

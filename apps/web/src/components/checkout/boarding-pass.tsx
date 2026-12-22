@@ -6,12 +6,13 @@ import {
   type BookingPassenger,
   type Locale,
 } from '@vtp/shared-types';
-import { Bus, Clock, MapPin, UserRound } from 'lucide-react';
+import { Clock, MapPin, UserRound } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { fill } from '@/lib/checkout';
 import type { Messages } from '@/i18n/messages';
 import { maskDocument } from '@/lib/ticket';
 import { qrSvg } from '@/lib/qr-svg';
+import { OrganizationLogo } from '@/components/organizations/organization-logo';
 
 /**
  * One passenger's boarding pass: where and when, who, the seat, the QR and the PIN, and what the
@@ -33,7 +34,7 @@ export function BoardingPass({
 }) {
   const { ticket } = person;
   if (!ticket) return null;
-  const qr = qrSvg(ticket.qr);
+  const qr = booking.trip.destinationArrivedAt ? null : qrSvg(ticket.qr);
   const open = booking.trip.headwayMinutes !== null;
   const operator = booking.operator.tradeName ?? booking.operator.legalName;
   const fullName = `${person.firstName} ${person.lastName}`;
@@ -45,7 +46,12 @@ export function BoardingPass({
     >
       <header className="flex flex-wrap items-center justify-between gap-2 bg-navy px-5 py-3 text-white">
         <div className="flex items-center gap-2">
-          <Bus className="h-4 w-4" aria-hidden />
+          <OrganizationLogo
+            name={operator}
+            type={booking.operator.type}
+            logoUrl={booking.operator.brandLogoUrl}
+            className="h-8 w-8 rounded-md"
+          />
           <span className="font-semibold">{operator}</span>
           <span className="text-xs text-white/70">· {classLabel}</span>
         </div>
@@ -118,16 +124,22 @@ export function BoardingPass({
         </div>
 
         <div className="flex flex-col items-center gap-2 border-t pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
-          <svg
-            viewBox={`0 0 ${qr.size} ${qr.size}`}
-            className="h-44 w-44 rounded-md border bg-white"
-            role="img"
-            aria-label={fill(t.ticketOf, { name: person.firstName })}
-            shapeRendering="crispEdges"
-          >
-            <path d={qr.path} fill="#000" />
-          </svg>
-          {ticket.pin ? (
+          {qr ? (
+            <svg
+              viewBox={`0 0 ${qr.size} ${qr.size}`}
+              className="h-44 w-44 rounded-md border bg-white"
+              role="img"
+              aria-label={fill(t.ticketOf, { name: person.firstName })}
+              shapeRendering="crispEdges"
+            >
+              <path d={qr.path} fill="#000" />
+            </svg>
+          ) : (
+            <p className="text-center text-sm text-muted-foreground">
+              Viaje finalizado · boleto de consulta
+            </p>
+          )}
+          {!booking.trip.destinationArrivedAt && ticket.pin ? (
             <p className="flex items-center gap-2 text-sm">
               <span className="text-muted-foreground">PIN</span>
               <span className="rounded-md border bg-muted px-2 py-1 font-mono text-xl font-bold tracking-[0.3em]">
