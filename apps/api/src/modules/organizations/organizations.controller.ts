@@ -127,7 +127,7 @@ export class OrganizationsController {
     const file: OrganizationBrandLogoFile = await this.brandLogos.file(organizationId);
     res.set({
       'Content-Type': file.contentType,
-      'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+      'Cache-Control': 'public, max-age=0, must-revalidate',
       'X-Content-Type-Options': 'nosniff',
     });
     return new StreamableFile(file.stream);
