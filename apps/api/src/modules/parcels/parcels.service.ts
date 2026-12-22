@@ -19,6 +19,7 @@ import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
 import { trips } from '../bookings/bookings.schema.js';
+import { TripsService } from '../bookings/trips.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { parcels, type ParcelRow } from './parcels.schema.js';
@@ -42,6 +43,7 @@ export class ParcelsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly tripsService: TripsService,
   ) {}
 
   async create(
@@ -57,29 +59,12 @@ export class ParcelsService {
       .where(and(eq(routes.id, input.routeId), eq(routes.organizationId, organizationId)));
     if (!route) throw new ApiException('NOT_FOUND', 'Route not found', HttpStatus.NOT_FOUND);
     if (route.status !== 'active') throw invalid('The route is not published');
-    if (input.tripId) {
-      const [trip] = await this.database.db
-        .select({
-          routeId: trips.routeId,
-          status: trips.status,
-          departsAt: trips.departsAt,
-          departedAt: trips.departedAt,
-          arrivedAt: trips.arrivedAt,
-        })
-        .from(trips)
-        .where(and(eq(trips.id, input.tripId), eq(trips.organizationId, organizationId)));
-      if (!trip) throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
-      if (trip.routeId !== route.id) {
-        throw invalid('The selected departure does not belong to this route');
-      }
-      if (
-        trip.status !== 'scheduled' ||
-        trip.departsAt <= new Date() ||
-        trip.departedAt ||
-        trip.arrivedAt
-      ) {
-        throw ApiException.conflict('The selected departure is no longer available');
-      }
+    const hasSchedule = input.scheduleId !== undefined || input.serviceDate !== undefined;
+    if (input.tripId && hasSchedule) {
+      throw invalid('Choose an existing departure or a schedule and date, not both');
+    }
+    if (hasSchedule && (!input.scheduleId || !input.serviceDate)) {
+      throw invalid('Schedule and service date must be provided together');
     }
     const onRoute = await this.database.db
       .select({ stopId: routeStops.stopId, sequence: routeStops.sequence })
@@ -97,6 +82,38 @@ export class ParcelsService {
     }
     const amount = Number(input.amount.replace(',', '.'));
     if (!Number.isFinite(amount) || amount <= 0) throw invalid('The amount must be more than zero');
+
+    let tripId = input.tripId ?? null;
+    if (input.scheduleId && input.serviceDate) {
+      tripId = (
+        await this.tripsService.ensure(organizationId, input.scheduleId, input.serviceDate)
+      ).id;
+    }
+    if (tripId) {
+      const [trip] = await this.database.db
+        .select({
+          routeId: trips.routeId,
+          status: trips.status,
+          departsAt: trips.departsAt,
+          departedAt: trips.departedAt,
+          arrivedAt: trips.arrivedAt,
+        })
+        .from(trips)
+        .where(and(eq(trips.id, tripId), eq(trips.organizationId, organizationId)));
+      if (!trip) throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
+      if (trip.routeId !== route.id) {
+        throw invalid('The selected departure does not belong to this route');
+      }
+      if (
+        trip.status !== 'scheduled' ||
+        trip.departsAt <= new Date() ||
+        trip.departedAt ||
+        trip.arrivedAt
+      ) {
+        throw ApiException.conflict('The selected departure is no longer available');
+      }
+    }
+
     // A code taken by chance is tried again; eight characters make that very rare.
     for (let attempt = 0; attempt < 5; attempt++) {
       const [row] = await this.database.db
@@ -106,7 +123,7 @@ export class ParcelsService {
           pin: newPin(),
           organizationId,
           routeId: route.id,
-          tripId: input.tripId ?? null,
+          tripId,
           fromStopId: input.fromStopId,
           toStopId: input.toStopId,
           senderName: input.senderName.trim(),
