@@ -16,6 +16,7 @@ import type {
   DriverExpense,
   MaintenanceItem,
   MaintenanceOverview,
+  OwnRide,
   ProfitSummary,
 } from '@vtp/shared-types';
 import { CurrentAuth } from '../identity/auth.decorators.js';
@@ -23,6 +24,7 @@ import type { Authenticated } from '../identity/sessions.service.js';
 import {
   CreateExpenseDto,
   CreateMaintenanceDto,
+  CreateOwnRideDto,
   MaintenanceDoneDto,
   ProfitQueryDto,
   SetOdometerDto,
@@ -50,6 +52,22 @@ export class DriverToolsController {
     @Body() body: CreateExpenseDto,
   ): Promise<DriverExpense> {
     return this.tools.addExpense(auth.user.id, body);
+  }
+
+  /** A ride or sale done outside the platform: private to the driver (ADR-198). */
+  @Post('own-rides')
+  @HttpCode(HttpStatus.OK)
+  addOwnRide(@CurrentAuth() auth: Authenticated, @Body() body: CreateOwnRideDto): Promise<OwnRide> {
+    return this.tools.addOwnRide(auth.user.id, body);
+  }
+
+  @Delete('own-rides/:rideId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  voidOwnRide(
+    @CurrentAuth() auth: Authenticated,
+    @Param('rideId', ParseUUIDPipe) rideId: string,
+  ): Promise<void> {
+    return this.tools.voidOwnRide(auth.user.id, rideId);
   }
 
   @Delete('expenses/:expenseId')
