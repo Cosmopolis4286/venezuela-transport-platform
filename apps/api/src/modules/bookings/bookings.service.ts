@@ -29,7 +29,7 @@ import {
   type BookWeekRequest,
   type BookWeekResult,
 } from '@vtp/shared-types';
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { HistoryPageQuery } from '../../common/pagination.dto.js';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -451,7 +451,8 @@ export class BookingsService {
    * (expired or cancelled) frees its key, so going back and trying again buys normally.
    */
   private async replayOf(userId: string, input: CreateBookingRequest): Promise<Booking | null> {
-    if (!input.idempotencyKey) return null;
+    const key = input.idempotencyKey;
+    if (!key) return null;
     const [prior] = await this.database.db
       .select({
         booking: bookings,
@@ -460,12 +461,7 @@ export class BookingsService {
       })
       .from(bookings)
       .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .where(
-        and(
-          eq(bookings.userId, userId),
-          eq(bookings.idempotencyKey, input.idempotencyKey),
-        ),
-      )
+      .where(and(eq(bookings.userId, userId), eq(bookings.idempotencyKey, key)))
       .limit(1);
     if (!prior) return null;
     const activeHold =
@@ -473,20 +469,29 @@ export class BookingsService {
       prior.booking.expiresAt !== null &&
       prior.booking.expiresAt.getTime() > Date.now();
     if (prior.booking.status !== 'confirmed' && !activeHold) {
-      // Clear only the version we inspected: a concurrent payment/hold extension must win.
-      await this.database.db
-        .update(bookings)
-        .set({ idempotencyKey: null })
-        .where(
-          and(
-            eq(bookings.id, prior.booking.id),
-            eq(bookings.idempotencyKey, input.idempotencyKey),
-            eq(bookings.status, prior.booking.status),
-            ...(prior.booking.status === 'held' && prior.booking.expiresAt
-              ? [eq(bookings.expiresAt, prior.booking.expiresAt)]
-              : []),
-          ),
-        );
+      // Release passengers and seats using the same expiry path as normal booking reads.
+      const stillExpired =
+        prior.booking.status === 'held' ? lte(bookings.expiresAt, sql`now()`) : undefined;
+      await this.database.db.transaction(async (tx) => {
+        if (prior.booking.status === 'held') {
+          await expireHolds(tx, { tripId: prior.booking.tripId });
+        }
+        // Clear only the version we inspected: a concurrent payment/hold extension must win.
+        await tx
+          .update(bookings)
+          .set({ idempotencyKey: null })
+          .where(
+            and(
+              eq(bookings.id, prior.booking.id),
+              eq(bookings.idempotencyKey, key),
+              eq(
+                bookings.status,
+                prior.booking.status === 'held' ? 'expired' : prior.booking.status,
+              ),
+              stillExpired,
+            ),
+          );
+      });
       return null;
     }
 
@@ -501,9 +506,7 @@ export class BookingsService {
       prior.booking.pickupLatitude === (input.pickup?.latitude ?? null) &&
       prior.booking.pickupLongitude === (input.pickup?.longitude ?? null);
     if (!same) {
-      throw ApiException.conflict(
-        'This idempotency key was already used for a different purchase',
-      );
+      throw ApiException.conflict('This idempotency key was already used for a different purchase');
     }
 
     const passengers = await this.database.db
