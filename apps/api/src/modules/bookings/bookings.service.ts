@@ -1681,7 +1681,9 @@ export class BookingsService {
           departsAt: toNetworkIso(booking.departsAt),
           arrivesAt: toNetworkIso(booking.arrivesAt),
           departedAt: trip.trip.departedAt?.toISOString() ?? null,
-          destinationArrivedAt: (destinationArrivalByKey.get(`${booking.tripId}:${booking.toStopId}`) ?? trip.trip.arrivedAt)?.toISOString() ?? null,
+          destinationArrivedAt:
+            (destinationArrivalByKey.get(`${booking.tripId}:${booking.toStopId}`) ??
+              trip.trip.arrivedAt)?.toISOString() ?? null,
           serviceClass: trip.serviceClass,
           headwayMinutes: trip.headwayMinutes,
           // Only to whoever paid: who drives and in what ("Vecino verificado", ADR-053).
