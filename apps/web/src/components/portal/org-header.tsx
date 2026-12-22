@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 type Tone = 'success' | 'warning' | 'destructive' | 'secondary';
@@ -46,6 +47,7 @@ export function OrgHeader({
   rif,
   city,
   roleLabel,
+  brandLogoUrl,
 }: {
   /** The panel's name: "Panel de transporte" for lines, the organization's name otherwise. */
   title: string;
@@ -59,6 +61,7 @@ export function OrgHeader({
   rif: string;
   city: string | null;
   roleLabel: string;
+  brandLogoUrl?: string | null;
 }) {
   const initial = name.trim().charAt(0).toUpperCase() || '·';
   const facts: { icon: LucideIcon; text: string; title: string }[] = [
@@ -75,7 +78,9 @@ export function OrgHeader({
             aria-hidden
             className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/10 text-2xl font-semibold ring-1 ring-white/20"
           >
-            {initial}
+            {brandLogoUrl ? (
+              <Image src={brandLogoUrl} alt={`Logo de ${name}`} width={56} height={56} unoptimized className="h-full w-full object-contain p-1" />
+            ) : initial}
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-xs font-medium tracking-wide text-white/70 uppercase">{title}</p>
