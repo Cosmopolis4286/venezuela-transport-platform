@@ -39,8 +39,13 @@ jobs:
           pnpm install --frozen-lockfile
       - name: Temporary Prettier probe for parcel manifest
         run: |
+          cp 'apps/api/src/modules/parcels/parcels.module.ts' '/tmp/parcels-module.before'
+          cp 'apps/transport-mobile/src/app/trip/[tripId].tsx' '/tmp/driver-trip.before'
+          cp 'packages/shared-types/src/api/parcels.ts' '/tmp/shared-parcels.before'
           pnpm exec prettier --write 'apps/api/src/modules/parcels/parcels.module.ts' 'apps/transport-mobile/src/app/trip/[tripId].tsx' 'packages/shared-types/src/api/parcels.ts'
-          git diff HEAD -- 'apps/api/src/modules/parcels/parcels.module.ts' 'apps/transport-mobile/src/app/trip/[tripId].tsx' 'packages/shared-types/src/api/parcels.ts' || true
+          diff -u '/tmp/parcels-module.before' 'apps/api/src/modules/parcels/parcels.module.ts' || true
+          diff -u '/tmp/driver-trip.before' 'apps/transport-mobile/src/app/trip/[tripId].tsx' || true
+          diff -u '/tmp/shared-parcels.before' 'packages/shared-types/src/api/parcels.ts' || true
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
