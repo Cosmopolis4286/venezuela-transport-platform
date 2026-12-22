@@ -134,7 +134,6 @@ export function normalizeParcelCode(value: string): string {
   return value.replace(/[\s-]/g, '').toUpperCase();
 }
 
-
 /** Minimal cargo manifest visible only to the driver assigned to a concrete trip. */
 export interface DriverParcel {
   id: string;
