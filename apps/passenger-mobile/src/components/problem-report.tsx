@@ -36,9 +36,18 @@ export function ProblemReport({ booking }: { booking: Booking }) {
   const [now] = useState(() => Date.now());
 
   // Only once the trip left (the API checks it too) and while the booking is paid.
-  const started = Date.parse(booking.trip.departsAt) <= now;
-  const reportingDeadline =
-    Date.parse(booking.trip.arrivesAt) + PROBLEM_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const tripEvents = booking.trip as Booking['trip'] & {
+    departedAt?: string | null;
+    destinationArrivedAt?: string | null;
+  };
+  const reportStartsAt = tripEvents.departedAt
+    ? Math.min(Date.parse(booking.trip.departsAt), Date.parse(tripEvents.departedAt))
+    : Date.parse(booking.trip.departsAt);
+  const reportEndsAt = tripEvents.destinationArrivedAt
+    ? Date.parse(tripEvents.destinationArrivedAt)
+    : Date.parse(booking.trip.arrivesAt);
+  const started = reportStartsAt <= now;
+  const reportingDeadline = reportEndsAt + PROBLEM_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   if (booking.status !== 'confirmed' || booking.trip.cancellation || !started) return null;
   if (report.data === undefined) return null;
   // Keep an existing report visible forever, but don't offer a form the API will reject.
