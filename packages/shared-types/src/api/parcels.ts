@@ -96,6 +96,8 @@ export interface Parcel {
   loadedAt: string | null;
   arrivedAt: string | null;
   deliveredAt: string | null;
+  /** Actual cash collection, independent of delivery and payer. */
+  collectedAt: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
 }
