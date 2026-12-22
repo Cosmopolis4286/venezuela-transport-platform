@@ -83,10 +83,7 @@ export class ProblemReportsService {
       .innerJoin(trips, eq(trips.id, bookings.tripId))
       .leftJoin(
         tripStopArrivals,
-        and(
-          eq(tripStopArrivals.tripId, trips.id),
-          eq(tripStopArrivals.stopId, bookings.toStopId),
-        ),
+        and(eq(tripStopArrivals.tripId, trips.id), eq(tripStopArrivals.stopId, bookings.toStopId)),
       )
       .where(and(eq(bookings.id, bookingId), eq(bookings.userId, auth.user.id)));
     if (!booking || booking.booking.status !== 'confirmed') {
@@ -100,8 +97,7 @@ export class ProblemReportsService {
       booking.tripDepartedAt && booking.tripDepartedAt < departsAt
         ? booking.tripDepartedAt
         : departsAt;
-    const reportEndsAt =
-      booking.destinationArrivedAt ?? booking.tripArrivedAt ?? arrivesAt;
+    const reportEndsAt = booking.destinationArrivedAt ?? booking.tripArrivedAt ?? arrivesAt;
     if (+reportStartsAt > +now) {
       throw ApiException.conflict('The trip has not departed yet', 'PROBLEM_TOO_EARLY');
     }

@@ -396,10 +396,7 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
           .post(`/api/v1/me/bookings/${rebooked.id}/problem-report`)
           .set('Authorization', auth)
           .send(body);
-      await db
-        .update(bookings)
-        .set({ status: 'confirmed' })
-        .where(eq(bookings.id, rebooked.id));
+      await db.update(bookings).set({ status: 'confirmed' }).where(eq(bookings.id, rebooked.id));
       const tooEarly = await problem(luis.auth, { kind: 'overcharged' }).expect(409);
       expect(tooEarly.body.error.reason).toBe('PROBLEM_TOO_EARLY');
       await db
