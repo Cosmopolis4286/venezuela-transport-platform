@@ -465,6 +465,8 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         });
       const holderA = randomUUID();
       const holderB = randomUUID();
+      // Duplicate values must be rejected, not silently collapsed into a single seat.
+      await pick(holderA, ['20', '20']).expect(400);
       const picked = (await pick(holderA, ['20', '21']).expect(200)).body as SeatPickResult;
       expect(picked.seats).toEqual(['20', '21']);
       expect(Date.parse(picked.expiresAt!)).toBeGreaterThan(Date.now());
