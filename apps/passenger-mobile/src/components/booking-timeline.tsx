@@ -3,26 +3,26 @@ import { longDate, localTime, type Booking, type Locale } from '@vtp/shared-type
 import { View } from 'react-native';
 
 const copy: Record<Locale, {
-  title: string; created: string; confirmed: string; departure: string; arrival: string;
+  title: string; created: string; recorded: string; departure: string; arrival: string;
   boarding: (seat: string) => string; boarded: string; pending: string;
   scheduled: string; expected: string; note: string;
 }> = {
   es: {
-    title: 'Tu viaje, paso a paso', created: 'Reserva confirmada', confirmed: 'Confirmada',
+    title: 'Tu viaje, paso a paso', created: 'Reserva creada', recorded: 'Registrada',
     departure: 'Salida programada', arrival: 'Llegada prevista',
     boarding: (seat) => `Abordaje · ${seat}`, boarded: 'Validado',
     pending: 'Pendiente', scheduled: 'Programada', expected: 'Prevista',
     note: 'La salida y la llegada son horarios previstos. El abordaje se marca cuando el boleto se valida.',
   },
   en: {
-    title: 'Your trip, step by step', created: 'Booking confirmed', confirmed: 'Confirmed',
+    title: 'Your trip, step by step', created: 'Booking created', recorded: 'Recorded',
     departure: 'Scheduled departure', arrival: 'Expected arrival',
     boarding: (seat) => `Boarding · ${seat}`, boarded: 'Validated',
     pending: 'Pending', scheduled: 'Scheduled', expected: 'Expected',
     note: 'Departure and arrival are scheduled times. Boarding is recorded when the ticket is validated.',
   },
   'pt-BR': {
-    title: 'Sua viagem, passo a passo', created: 'Reserva confirmada', confirmed: 'Confirmada',
+    title: 'Sua viagem, passo a passo', created: 'Reserva criada', recorded: 'Registrada',
     departure: 'Saída programada', arrival: 'Chegada prevista',
     boarding: (seat) => `Embarque · ${seat}`, boarded: 'Validado',
     pending: 'Pendente', scheduled: 'Programada', expected: 'Prevista',
@@ -69,14 +69,8 @@ export function BookingTimeline({
         <Event
           title={t.created}
           date={format(booking.createdAt)}
-          status={t.confirmed}
+          status={t.recorded}
           tone="success"
-        />
-        <Event
-          title={t.departure}
-          date={format(booking.trip.departsAt)}
-          status={t.scheduled}
-          tone="info"
         />
         {booking.passengers.map((passenger) => (
           <Event
@@ -87,6 +81,12 @@ export function BookingTimeline({
             tone={passenger.ticket?.boardedAt ? 'success' : 'warning'}
           />
         ))}
+        <Event
+          title={t.departure}
+          date={format(booking.trip.departsAt)}
+          status={t.scheduled}
+          tone="info"
+        />
         <Event
           title={t.arrival}
           date={format(booking.trip.arrivesAt)}
