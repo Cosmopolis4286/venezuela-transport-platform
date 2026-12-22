@@ -332,6 +332,42 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       const all = (await http().get(`${org}/parcels`).set('Authorization', owner.auth).expect(200))
         .body as Parcel[];
       expect(all).toHaveLength(3);
+
+      // Cancelling a departure must cancel its undelivered parcels atomically.
+      const departureParcel = (
+        await http()
+          .post(`${org}/parcels`)
+          .set('Authorization', owner.auth)
+          .send({ ...body, serviceDate: new Date(Date.now() + 96 * 60 * 60 * 1000).toISOString().slice(0, 10) })
+          .expect(201)
+      ).body as Parcel;
+      expect(departureParcel.tripId).toBeTruthy();
+      const departureDate = departureParcel.trip!.serviceDate;
+      const cancelledDeparture = await http()
+        .post(`${org}/dispatch/cancel`)
+        .set('Authorization', owner.auth)
+        .send({
+          scheduleId: schedule!.id,
+          serviceDate: departureDate,
+          reason: 'La unidad presentó una falla mecánica',
+        })
+        .expect(200);
+      expect(cancelledDeparture.body.tripId).toBe(departureParcel.tripId);
+      const cancelledByTrip = (
+        await http()
+          .get(`${org}/parcels?status=cancelled`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as Parcel[];
+      const cancelledWithDeparture = cancelledByTrip.find((p) => p.id === departureParcel.id);
+      expect(cancelledWithDeparture).toMatchObject({
+        status: 'cancelled',
+        cancelReason: 'La unidad presentó una falla mecánica',
+      });
+      const publicCancelled = (
+        await http().get(`/api/v1/parcels/track/${departureParcel.code}`).expect(200)
+      ).body as ParcelTracking;
+      expect(publicCancelled.status).toBe('cancelled');
     },
   );
 });
