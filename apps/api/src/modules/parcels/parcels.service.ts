@@ -18,7 +18,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
-import { trips } from '../bookings/bookings.schema.js';
+import { trips, type TripRow } from '../bookings/bookings.schema.js';
 import { TripsService } from '../bookings/trips.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -83,36 +83,43 @@ export class ParcelsService {
     const amount = Number(input.amount.replace(',', '.'));
     if (!Number.isFinite(amount) || amount <= 0) throw invalid('The amount must be more than zero');
 
-    let tripId = input.tripId ?? null;
-    if (input.scheduleId && input.serviceDate) {
-      tripId = (
-        await this.tripsService.ensure(organizationId, input.scheduleId, input.serviceDate)
-      ).id;
-    }
-    if (tripId) {
-      const [trip] = await this.database.db
-        .select({
-          routeId: trips.routeId,
-          status: trips.status,
-          departsAt: trips.departsAt,
-          departedAt: trips.departedAt,
-          arrivedAt: trips.arrivedAt,
-        })
+    let trip: TripRow | undefined;
+    let scheduleId = input.scheduleId;
+    let serviceDate = input.serviceDate;
+    if (input.tripId) {
+      const [existing] = await this.database.db
+        .select()
         .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.organizationId, organizationId)));
-      if (!trip) throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
-      if (trip.routeId !== route.id) {
+        .where(and(eq(trips.id, input.tripId), eq(trips.organizationId, organizationId)));
+      if (!existing) throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
+      if (existing.routeId !== route.id) {
         throw invalid('The selected departure does not belong to this route');
       }
-      if (
-        trip.status !== 'scheduled' ||
-        trip.departsAt <= new Date() ||
-        trip.departedAt ||
-        trip.arrivedAt
-      ) {
+      trip = existing;
+      scheduleId = existing.scheduleId;
+      serviceDate = existing.serviceDate;
+    }
+    if (scheduleId && serviceDate) {
+      const departure = await this.tripsService.resolve(
+        scheduleId,
+        serviceDate,
+        input.fromStopId,
+        input.toStopId,
+      );
+      if (departure.route.id !== route.id) {
+        throw invalid('The selected departure does not belong to this route');
+      }
+      if (Date.parse(departure.occurrence.departsAt) <= Date.now()) {
+        throw ApiException.conflict('The selected departure has already passed this parcel stop');
+      }
+      if (!trip) trip = await this.tripsService.ensure(organizationId, scheduleId, serviceDate);
+    }
+    if (trip) {
+      if (trip.status !== 'scheduled' || trip.departedAt || trip.arrivedAt) {
         throw ApiException.conflict('The selected departure is no longer available');
       }
     }
+    const tripId = trip?.id ?? null;
 
     // A code taken by chance is tried again; eight characters make that very rare.
     for (let attempt = 0; attempt < 5; attempt++) {
