@@ -56,9 +56,7 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">
-                Reportes por responder (vista actual)
-              </p>
+              <p className="text-sm text-muted-foreground">Reportes por responder (vista actual)</p>
               <p className="text-2xl font-semibold">
                 {status === 'open' ? reports.length : '—'}
               </p>
@@ -69,9 +67,7 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <CircleCheck className="h-5 w-5 text-emerald-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">
-                Reportes respondidos (vista actual)
-              </p>
+              <p className="text-sm text-muted-foreground">Reportes respondidos (vista actual)</p>
               <p className="text-2xl font-semibold">
                 {status === 'resolved' ? reports.length : '—'}
               </p>
@@ -82,9 +78,7 @@ async function Reports({
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>
-              {status === 'open' ? 'Pendientes de respuesta' : 'Respondidos'}
-            </CardTitle>
+            <CardTitle>{status === 'open' ? 'Pendientes de respuesta' : 'Respondidos'}</CardTitle>
             <Button asChild size="sm" variant="outline">
               <Link
                 href={
