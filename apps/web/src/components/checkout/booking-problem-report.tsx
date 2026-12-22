@@ -111,7 +111,7 @@ export function BookingProblemReport({
           <Alert>{report.status === 'resolved' ? t.resolved : t.open}</Alert>
           <p className="font-medium">{labels[locale][report.kind]}</p>
           <p className="text-xs text-muted-foreground">
-            {t.sentAt}: {new Date(report.createdAt).toLocaleString(locale)}
+            {t.sentAt}: {new Intl.DateTimeFormat(locale).format(Date.parse(report.createdAt))}
           </p>
           {report.resolution ? (
             <div className="rounded-md bg-muted/50 p-3">
