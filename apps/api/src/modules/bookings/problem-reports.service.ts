@@ -154,31 +154,7 @@ export class ProblemReportsService {
           .where(inArray(tripDeviations.tripId, tripIds))
           .orderBy(desc(tripDeviations.startedAt))
       : [];
-    const deviationsByTrip = new Map<
-      string,
-      {
-        episodes: number;
-        maxMeters: number;
-        latest: { startedAt: string; lastSeenAt: string; endedAt: string | null } | null;
-      }
-    >();
-    for (const deviation of deviationRows) {
-      const summary = deviationsByTrip.get(deviation.tripId) ?? {
-        episodes: 0,
-        maxMeters: 0,
-        latest: null,
-      };
-      summary.episodes += 1;
-      summary.maxMeters = Math.max(summary.maxMeters, deviation.maxMeters);
-      if (!summary.latest) {
-        summary.latest = {
-          startedAt: deviation.startedAt.toISOString(),
-          lastSeenAt: deviation.lastSeenAt.toISOString(),
-          endedAt: deviation.endedAt?.toISOString() ?? null,
-        };
-      }
-      deviationsByTrip.set(deviation.tripId, summary);
-    }
+    const deviationsByTrip = summarizeRouteDeviations(deviationRows);
     return rows.map((r) => ({
       ...mine(r.report),
       bookingCode: r.bookingCode,
