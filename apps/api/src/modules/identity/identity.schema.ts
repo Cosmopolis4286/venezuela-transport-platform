@@ -41,6 +41,10 @@ export const users = pgTable(
     passwordHash: text(),
     firstName: text(),
     lastName: text(),
+    /** Private profile photo stored through FILE_STORAGE; never a public URL. */
+    profilePhotoKey: text(),
+    profilePhotoContentType: text(),
+    profilePhotoUpdatedAt: timestamp({ withTimezone: true }),
     status: userStatus().notNull().default('active'),
     /** Set when a platform reviewer approves the user's KYC application. */
     identityVerifiedAt: timestamp({ withTimezone: true }),
