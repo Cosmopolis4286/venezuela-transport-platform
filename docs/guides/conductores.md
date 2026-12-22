@@ -293,7 +293,7 @@ En la pantalla principal, «Estado de las vías» muestra lo que reportan otras 
 
 ## Tu panel en la web
 
-Si tienes el rol **Conductor** de una empresa (o conduces con VTP), al iniciar sesión en la web entras a **tu panel** (`/portal`): tus próximas salidas, el resumen de los últimos 7 días, **Mis salidas** y, en cada una, la **lista de pasajeros** (puesto, dónde sube y baja, si se recoge en su puerta y si ya abordó). Es para preparar el viaje: **«Salí», «Llegué», el escáner de boletos y tu ubicación se manejan en la app VTP Transportistas**. El portal de la empresa (despacho, flota, finanzas) es solo para quienes la administran.
+Si tienes el rol **Conductor** de una empresa (o conduces con VTP), al iniciar sesión en la web entras a **tu panel** (`/portal`): tus próximas salidas, el resumen de los últimos 7 días, **Mis salidas** y, en cada una, la **lista de pasajeros**, y **Mi ganancia** (tus cuentas con las carreras por tu cuenta, igual que en la app) (puesto, dónde sube y baja, si se recoge en su puerta y si ya abordó). Es para preparar el viaje: **«Salí», «Llegué», el escáner de boletos y tu ubicación se manejan en la app VTP Transportistas**. El portal de la empresa (despacho, flota, finanzas) es solo para quienes la administran.
 
 ### Cambiar de teléfono
 
