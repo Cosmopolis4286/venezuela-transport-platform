@@ -15,7 +15,6 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
-import { trips } from '../src/modules/bookings/bookings.schema.js';
 import { routeSchedules } from '../src/modules/network/network.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
@@ -154,21 +153,11 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .select()
         .from(routeSchedules)
         .where(eq(routeSchedules.routeId, route.id));
-      const [trip] = await db
-        .insert(trips)
-        .values({
-          scheduleId: schedule!.id,
-          routeId: route.id,
-          organizationId: organization.id,
-          serviceDate: todayInVenezuela(),
-          departsAt: new Date(Date.now() + 60 * 60 * 1000),
-          capacity: 40,
-        })
-        .returning();
-
+      const serviceDate = new Date(Date.now() + 36 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const body = {
         routeId: route.id,
-        tripId: trip!.id,
+        scheduleId: schedule!.id,
+        serviceDate,
         fromStopId: triunfo.id,
         toStopId: tucupita.id,
         senderName: 'María Pérez',
@@ -185,7 +174,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       await http()
         .post(`${org}/parcels`)
         .set('Authorization', owner.auth)
-        .send({ ...body, tripId: randomUUID() })
+        .send({ ...body, scheduleId: undefined, serviceDate: undefined, tripId: randomUUID() })
         .expect(404);
       await http()
         .post(`${org}/parcels`)
@@ -203,7 +192,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         await http().post(`${org}/parcels`).set('Authorization', owner.auth).send(body).expect(201)
       ).body as Parcel;
       expect(parcel.status).toBe('registered');
-      expect(parcel.tripId).toBe(trip!.id);
+      expect(parcel.tripId).toBeTruthy();
       expect(parcel.amount).toBe('3.50');
       expect(parcel.code).toMatch(/^[A-Z2-9]{8}$/);
       expect(parcel.pin).toMatch(/^\d{4}$/);
@@ -260,7 +249,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         await http()
           .post(`${org}/parcels`)
           .set('Authorization', owner.auth)
-          .send({ ...body, tripId: undefined })
+          .send({ ...body, scheduleId: undefined, serviceDate: undefined })
           .expect(201)
       ).body as Parcel;
       expect(second.tripId).toBeNull();
