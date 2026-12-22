@@ -56,7 +56,9 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">Reportes por responder (vista actual)</p>
+              <p className="text-sm text-muted-foreground">
+                Reportes por responder (vista actual)
+              </p>
               <p className="text-2xl font-semibold">
                 {status === 'open' ? reports.length : '—'}
               </p>
@@ -67,7 +69,9 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <CircleCheck className="h-5 w-5 text-emerald-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">Reportes respondidos (vista actual)</p>
+              <p className="text-sm text-muted-foreground">
+                Reportes respondidos (vista actual)
+              </p>
               <p className="text-2xl font-semibold">
                 {status === 'resolved' ? reports.length : '—'}
               </p>
@@ -107,8 +111,7 @@ async function Reports({
                     </Badge>
                     <span className="font-medium">{report.organization.name}</span>
                     <span className="text-sm text-muted-foreground">
-                      {report.route.name} · {report.serviceDate} · reserva{' '}
-                      {report.bookingCode}
+                      {report.route.name} · {report.serviceDate} · reserva {report.bookingCode}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -136,9 +139,8 @@ async function Reports({
             </ul>
           )}
           <p className="text-xs text-muted-foreground">
-            Se muestran como máximo 200 reportes por estado, ordenados del más reciente
-            al más antiguo.
-            No se exponen teléfonos ni documentos de pasajeros en esta vista.
+            Se muestran como máximo 200 reportes por estado, ordenados del más reciente al más
+            antiguo. No se exponen teléfonos ni documentos de pasajeros en esta vista.
           </p>
         </CardContent>
       </Card>
