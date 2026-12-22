@@ -129,7 +129,6 @@ export class ProblemReportsService {
         bookingId: auditEvents.targetId,
         action: auditEvents.action,
         createdAt: auditEvents.createdAt,
-        metadata: auditEvents.metadata,
         firstName: users.firstName,
         lastName: users.lastName,
       })
@@ -147,21 +146,13 @@ export class ProblemReportsService {
     for (const event of events) {
       if (!event.bookingId) continue;
       const created = event.action === 'problem_report.created';
-      const metadata = event.metadata;
-      const details =
-        metadata &&
-        typeof metadata === 'object' &&
-        'resolution' in metadata &&
-        typeof metadata.resolution === 'string'
-          ? metadata.resolution
-          : null;
       const entry: ProblemReportHistoryEntry = {
         action: created ? 'created' : 'resolved',
         actorName: [event.firstName, event.lastName].filter(Boolean).join(' ') || null,
         occurredAt: event.createdAt.toISOString(),
         previousStatus: created ? null : 'open',
         newStatus: created ? 'open' : 'resolved',
-        details,
+        details: null,
       };
       const entries = grouped.get(event.bookingId) ?? [];
       entries.push(entry);
@@ -186,7 +177,9 @@ export class ProblemReportsService {
         details: null,
       });
     }
-    if (report.status === 'resolved' && !entries.some((entry) => entry.action === 'resolved')) {
+    const resolvedEntry = entries.find((entry) => entry.action === 'resolved');
+    if (resolvedEntry && !resolvedEntry.details) resolvedEntry.details = report.resolution;
+    if (report.status === 'resolved' && !resolvedEntry) {
       entries.push({
         action: 'resolved',
         actorName: null,
@@ -377,7 +370,7 @@ export class ProblemReportsService {
       targetType: 'booking',
       targetId: row!.bookingId,
       ip: meta.ip,
-      metadata: { organizationId: access.organization.id, resolution },
+      metadata: { organizationId: access.organization.id },
     });
     return mine(row!);
   }
