@@ -10,14 +10,17 @@ import {
   type ParcelMoveRequest,
   type ParcelStatus,
   type ParcelTracking,
+  type DriverParcel,
 } from '@vtp/shared-types';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
+import { trips, type TripRow } from '../bookings/bookings.schema.js';
+import { TripsService } from '../bookings/trips.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { parcels, type ParcelRow } from './parcels.schema.js';
@@ -41,6 +44,7 @@ export class ParcelsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly tripsService: TripsService,
   ) {}
 
   async create(
@@ -56,6 +60,13 @@ export class ParcelsService {
       .where(and(eq(routes.id, input.routeId), eq(routes.organizationId, organizationId)));
     if (!route) throw new ApiException('NOT_FOUND', 'Route not found', HttpStatus.NOT_FOUND);
     if (route.status !== 'active') throw invalid('The route is not published');
+    const hasSchedule = input.scheduleId !== undefined || input.serviceDate !== undefined;
+    if (input.tripId && hasSchedule) {
+      throw invalid('Choose an existing departure or a schedule and date, not both');
+    }
+    if (hasSchedule && (!input.scheduleId || !input.serviceDate)) {
+      throw invalid('Schedule and service date must be provided together');
+    }
     const onRoute = await this.database.db
       .select({ stopId: routeStops.stopId, sequence: routeStops.sequence })
       .from(routeStops)
@@ -72,6 +83,45 @@ export class ParcelsService {
     }
     const amount = Number(input.amount.replace(',', '.'));
     if (!Number.isFinite(amount) || amount <= 0) throw invalid('The amount must be more than zero');
+
+    let trip: TripRow | undefined;
+    let scheduleId = input.scheduleId;
+    let serviceDate = input.serviceDate;
+    if (input.tripId) {
+      const [existing] = await this.database.db
+        .select()
+        .from(trips)
+        .where(and(eq(trips.id, input.tripId), eq(trips.organizationId, organizationId)));
+      if (!existing) throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
+      if (existing.routeId !== route.id) {
+        throw invalid('The selected departure does not belong to this route');
+      }
+      trip = existing;
+      scheduleId = existing.scheduleId;
+      serviceDate = existing.serviceDate;
+    }
+    if (scheduleId && serviceDate) {
+      const departure = await this.tripsService.resolve(
+        scheduleId,
+        serviceDate,
+        input.fromStopId,
+        input.toStopId,
+      );
+      if (departure.route.id !== route.id) {
+        throw invalid('The selected departure does not belong to this route');
+      }
+      if (Date.parse(departure.occurrence.departsAt) <= Date.now()) {
+        throw ApiException.conflict('The selected departure has already passed this parcel stop');
+      }
+      if (!trip) trip = await this.tripsService.ensure(organizationId, scheduleId, serviceDate);
+    }
+    if (trip) {
+      if (trip.status !== 'scheduled' || trip.departedAt || trip.arrivedAt) {
+        throw ApiException.conflict('The selected departure is no longer available');
+      }
+    }
+    const tripId = trip?.id ?? null;
+
     // A code taken by chance is tried again; eight characters make that very rare.
     for (let attempt = 0; attempt < 5; attempt++) {
       const [row] = await this.database.db
@@ -81,6 +131,7 @@ export class ParcelsService {
           pin: newPin(),
           organizationId,
           routeId: route.id,
+          tripId,
           fromStopId: input.fromStopId,
           toStopId: input.toStopId,
           senderName: input.senderName.trim(),
@@ -105,6 +156,49 @@ export class ParcelsService {
       return (await this.view([row]))[0]!;
     }
     throw ApiException.conflict('Try again');
+  }
+
+  /** Only the driver assigned to this departure can see its cargo manifest. */
+  async driverManifest(userId: string, tripId: string): Promise<DriverParcel[]> {
+    const [assigned] = await this.database.db
+      .select({ id: trips.id })
+      .from(trips)
+      .where(and(eq(trips.id, tripId), eq(trips.driverUserId, userId)));
+    if (!assigned) {
+      throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
+    }
+
+    const from = alias(stops, 'parcel_from_stop');
+    const to = alias(stops, 'parcel_to_stop');
+    const rows = await this.database.db
+      .select({
+        id: parcels.id,
+        code: parcels.code,
+        description: parcels.description,
+        size: parcels.size,
+        status: parcels.status,
+        from: { id: from.id, name: from.name, city: from.city },
+        to: { id: to.id, name: to.name, city: to.city },
+        loadedAt: parcels.loadedAt,
+        arrivedAt: parcels.arrivedAt,
+        createdAt: parcels.createdAt,
+      })
+      .from(parcels)
+      .innerJoin(from, eq(from.id, parcels.fromStopId))
+      .innerJoin(to, eq(to.id, parcels.toStopId))
+      .where(eq(parcels.tripId, tripId))
+      .orderBy(asc(parcels.createdAt));
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      description: row.description,
+      size: row.size,
+      status: row.status,
+      from: row.from,
+      to: row.to,
+      loadedAt: row.loadedAt?.toISOString() ?? null,
+      arrivedAt: row.arrivedAt?.toISOString() ?? null,
+    }));
   }
 
   async list(access: OrganizationAccess, status?: ParcelStatus): Promise<Parcel[]> {
@@ -242,11 +336,17 @@ export class ParcelsService {
       .select({
         id: parcels.id,
         route: { id: routes.id, name: routes.name },
+        trip: {
+          id: trips.id,
+          serviceDate: trips.serviceDate,
+          departsAt: trips.departsAt,
+        },
         from: { id: from.id, name: from.name, city: from.city },
         to: { id: to.id, name: to.name, city: to.city },
       })
       .from(parcels)
       .innerJoin(routes, eq(routes.id, parcels.routeId))
+      .leftJoin(trips, eq(trips.id, parcels.tripId))
       .innerJoin(from, eq(from.id, parcels.fromStopId))
       .innerJoin(to, eq(to.id, parcels.toStopId))
       .where(
@@ -263,6 +363,14 @@ export class ParcelsService {
         code: row.code,
         pin: row.pin,
         status: row.status,
+        tripId: row.tripId,
+        trip: d.trip
+          ? {
+              id: d.trip.id,
+              serviceDate: d.trip.serviceDate,
+              departsAt: d.trip.departsAt.toISOString(),
+            }
+          : null,
         route: d.route,
         from: d.from,
         to: d.to,
