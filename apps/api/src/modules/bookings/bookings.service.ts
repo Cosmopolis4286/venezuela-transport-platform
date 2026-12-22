@@ -1561,6 +1561,7 @@ export class BookingsService {
           type: organizations.type,
           legalName: organizations.legalName,
           tradeName: organizations.tradeName,
+          brandLogoKey: organizations.brandLogoKey,
         },
         ...assignmentColumns,
       })
@@ -1689,7 +1690,15 @@ export class BookingsService {
               : null,
           delay: delayOf(trip.trip),
         },
-        operator: trip.operator,
+        operator: {
+          id: trip.operator.id,
+          type: trip.operator.type,
+          legalName: trip.operator.legalName,
+          tradeName: trip.operator.tradeName,
+          brandLogoUrl: trip.operator.brandLogoKey
+            ? `/api/v1/organizations/${trip.operator.id}/brand-logo/file`
+            : null,
+        },
         route: trip.route,
         from: stops.get(booking.fromStopId)!,
         to: stops.get(booking.toStopId)!,
