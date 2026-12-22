@@ -536,8 +536,9 @@ async function JourneyCard({ journey }: { journey: Journey }) {
                 size="sm"
               />
               <p className="text-xs font-medium text-muted-foreground">
-                {t.results.journeyLeg(index + 1)} · {leg.operator.tradeName ?? leg.operator.legalName}{' '}
-                · {shared.transportMode[leg.mode]}
+                {t.results.journeyLeg(index + 1)} ·{' '}
+                {leg.operator.tradeName ?? leg.operator.legalName} ·{' '}
+                {shared.transportMode[leg.mode]}
               </p>
             </div>
             <p className="text-sm">
