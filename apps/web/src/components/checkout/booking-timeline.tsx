@@ -30,7 +30,9 @@ const copy: Record<
     expectedArrival: 'Llegada prevista',
     actualArrival: 'Llegada registrada',
     pending: 'Pendiente de registrar',
-    note: 'Los horarios programados son estimaciones. Los eventos reales aparecen cuando el conductor o el operador los registra.',
+    note:
+      'Los horarios programados son estimaciones. ' +
+      'Los eventos reales aparecen cuando el conductor o el operador los registra.',
   },
   en: {
     title: 'Your trip progress',
@@ -44,7 +46,9 @@ const copy: Record<
     expectedArrival: 'Expected arrival',
     actualArrival: 'Arrival recorded',
     pending: 'Not recorded yet',
-    note: 'Scheduled times are estimates. Actual events appear when the driver or operator records them.',
+    note:
+      'Scheduled times are estimates. ' +
+      'Actual events appear when the driver or operator records them.',
   },
   'pt-BR': {
     title: 'Acompanhe sua viagem',
@@ -58,7 +62,9 @@ const copy: Record<
     expectedArrival: 'Chegada prevista',
     actualArrival: 'Chegada registrada',
     pending: 'Ainda não registrada',
-    note: 'Os horários programados são estimativas. Os eventos reais aparecem quando o motorista ou operador os registra.',
+    note:
+      'Os horários programados são estimativas. ' +
+      'Os eventos reais aparecem quando o motorista ou operador os registra.',
   },
 };
 
