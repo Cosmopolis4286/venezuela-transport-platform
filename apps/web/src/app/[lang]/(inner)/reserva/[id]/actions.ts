@@ -4,8 +4,11 @@ import {
   PAYMENT_METHODS,
   PASSWORD_MIN_LENGTH,
   localeSegment,
+  PROBLEM_KINDS,
+  type ProblemKind,
   type PaymentMethod,
 } from '@vtp/shared-types';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { MESSAGES } from '@/i18n/messages';
 import type { FormState } from '@/lib/form-state';
@@ -126,4 +129,37 @@ export async function emailTickets(_state: FormState, form: FormData): Promise<F
     return checkoutFailure(error, locale, { failed: t.failed, expired: t.sessionExpired });
   }
   return { success: t.emailSent };
+}
+
+/** Sends one incident report for a confirmed booking (ADR-059). */
+export async function reportBookingProblem(_state: FormState, form: FormData): Promise<FormState> {
+  const locale = formLocale(form);
+  const t = MESSAGES[locale].checkout;
+  const bookingId = text(form, 'bookingId');
+  const kind = text(form, 'kind') as ProblemKind;
+  const comment = text(form, 'comment').trim();
+  if (!isUuid(bookingId) || !PROBLEM_KINDS.includes(kind) || comment.length > 500) {
+    return { error: t.failed };
+  }
+  try {
+    await apiRequest(`/me/bookings/${bookingId}/problem-report`, {
+      method: 'POST',
+      body: { kind, ...(comment ? { comment } : {}) },
+    });
+  } catch (error) {
+    return checkoutFailure(error, locale, { failed: t.failed, expired: t.sessionExpired });
+  }
+  const path =
+    form.get('portal') === '1'
+      ? `/portal/bookings/${bookingId}`
+      : `/${localeSegment(locale)}/reserva/${bookingId}`;
+  revalidatePath(path);
+  return {
+    success:
+      locale === 'en'
+        ? 'Your report was sent.'
+        : locale === 'pt-BR'
+          ? 'Seu relato foi enviado.'
+          : 'Tu reporte fue enviado.',
+  };
 }
