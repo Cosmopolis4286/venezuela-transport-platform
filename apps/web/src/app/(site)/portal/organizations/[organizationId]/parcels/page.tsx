@@ -249,7 +249,7 @@ async function Parcels({
                       {parcel.from.name} → {parcel.to.name} ·{' '}
                       {parcel.trip
                         ? `salida ${formatDateTime(parcel.trip.departsAt)}`
-                         : 'sin salida asignada'}{' '}
+                        : 'sin salida asignada'}{' '}
                       · {PARCEL_SIZE_LABELS[parcel.size].split(' (')[0]} · {parcel.amount}{' '}
                       {parcel.currency} ·{' '}
                       {parcel.payer === 'sender' ? 'paga el remitente' : 'paga el destinatario'}
