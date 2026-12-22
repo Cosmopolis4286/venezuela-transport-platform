@@ -33,7 +33,7 @@ export function BoardingPass({
 }) {
   const { ticket } = person;
   if (!ticket) return null;
-  const qr = qrSvg(ticket.qr);
+  const qr = booking.trip.destinationArrivedAt ? null : qrSvg(ticket.qr);
   const open = booking.trip.headwayMinutes !== null;
   const operator = booking.operator.tradeName ?? booking.operator.legalName;
   const fullName = `${person.firstName} ${person.lastName}`;
@@ -118,7 +118,7 @@ export function BoardingPass({
         </div>
 
         <div className="flex flex-col items-center gap-2 border-t pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
-          <svg
+          {qr ? <svg
             viewBox={`0 0 ${qr.size} ${qr.size}`}
             className="h-44 w-44 rounded-md border bg-white"
             role="img"
@@ -126,8 +126,8 @@ export function BoardingPass({
             shapeRendering="crispEdges"
           >
             <path d={qr.path} fill="#000" />
-          </svg>
-          {ticket.pin ? (
+          </svg> : <p className="text-center text-sm text-muted-foreground">Viaje finalizado · boleto de consulta</p>}
+          {!booking.trip.destinationArrivedAt && ticket.pin ? (
             <p className="flex items-center gap-2 text-sm">
               <span className="text-muted-foreground">PIN</span>
               <span className="rounded-md border bg-muted px-2 py-1 font-mono text-xl font-bold tracking-[0.3em]">
