@@ -62,6 +62,7 @@ export class ParcelsService {
         .select({
           routeId: trips.routeId,
           status: trips.status,
+          departsAt: trips.departsAt,
           departedAt: trips.departedAt,
           arrivedAt: trips.arrivedAt,
         })
@@ -71,7 +72,12 @@ export class ParcelsService {
       if (trip.routeId !== route.id) {
         throw invalid('The selected departure does not belong to this route');
       }
-      if (trip.status !== 'scheduled' || trip.departedAt || trip.arrivedAt) {
+      if (
+        trip.status !== 'scheduled' ||
+        trip.departsAt <= new Date() ||
+        trip.departedAt ||
+        trip.arrivedAt
+      ) {
         throw ApiException.conflict(
           'The selected departure is no longer available',
           'TRIP_NOT_AVAILABLE',
