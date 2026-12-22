@@ -88,3 +88,20 @@ export async function deliverParcel(_: FormState, form: FormData): Promise<FormS
   refresh();
   return { success: 'Entregada. Si el destinatario paga, cóbrale ahora.' };
 }
+
+/** Records the actual collection of the parcel charge. */
+export async function collectParcel(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`${base(form)}/${encodeURIComponent(text(form, 'parcelId'))}/collect`, {
+      method: 'POST',
+      body: {},
+    });
+  } catch (error) {
+    return failure(error, {
+      ...MESSAGES,
+      CONFLICT: 'El cobro ya fue registrado o la encomienda fue cancelada. Actualiza la lista.',
+    });
+  }
+  refresh();
+  return { success: 'Cobro registrado.' };
+}
