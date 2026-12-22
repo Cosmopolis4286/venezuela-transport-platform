@@ -37,7 +37,7 @@ export class CreateParcelDto implements CreateParcelRequest {
 
   @ApiProperty({ required: false, example: '2026-12-23' })
   @IsOptional()
-  @Matches(/^\\d{4}-\\d{2}-\\d{2}$/)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
   serviceDate?: string;
 
   @ApiProperty()
