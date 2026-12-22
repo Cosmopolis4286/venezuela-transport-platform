@@ -42,6 +42,7 @@ import { AppLockToggle } from '@/components/app-lock-toggle';
 import { DriverLevelCard } from '@/components/driver-level-card';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
 import { DriverSummaryCard } from '@/components/driver-summary-card';
+import { ProfilePhotoCard } from '@/components/profile-photo-card';
 import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
 import { unsentWork } from '@/lib/local-data';
 import { dismissFailed, useOutbox } from '@/lib/outbox-store';
@@ -120,6 +121,7 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void reloadAll()} />}
     >
       <Hero title={user.firstName ? `Hola, ${user.firstName}` : 'Hola'} />
+      <ProfilePhotoCard />
       <TermsPrompt />
       {offline ? (
         <Banner tone="warning">

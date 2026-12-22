@@ -271,6 +271,7 @@ const es: SharedMessages = {
     PAYMENT_NOT_REFUND_DUE: 'Este pago no está pendiente de reembolso.',
     BOOKING_NOT_CANCELLABLE: 'Esta reserva ya no se puede cancelar: el viaje salió o ya abordaste.',
     BOOKING_NOT_CONFIRMED: 'Solo una reserva pagada tiene boletos para enviar.',
+    BOOKING_SHARING_CLOSED: 'El viaje ya llegó a tu destino: compartir el boleto está cerrado.',
     TICKET_EMAIL_LIMIT:
       'Ya enviaste este boleto varias veces hoy. Inténtalo mañana o compártelo por WhatsApp.',
     EMAIL_UNAVAILABLE: 'El envío de correos no está disponible ahora. Compártelo por WhatsApp.',
@@ -563,6 +564,7 @@ const en: SharedMessages = {
     BOOKING_NOT_CANCELLABLE:
       'This booking can no longer be cancelled: the bus left or you boarded.',
     BOOKING_NOT_CONFIRMED: 'Only a paid booking has tickets to send.',
+    BOOKING_SHARING_CLOSED: 'The trip has reached your destination; ticket sharing is closed.',
     TICKET_EMAIL_LIMIT:
       'You already sent this ticket several times today. Try again tomorrow or share it on WhatsApp.',
     EMAIL_UNAVAILABLE: 'E-mail sending is not available right now. Share it on WhatsApp.',
@@ -851,6 +853,8 @@ const ptBR: SharedMessages = {
     BOOKING_NOT_CANCELLABLE:
       'Esta reserva não pode mais ser cancelada: o ônibus partiu ou você embarcou.',
     BOOKING_NOT_CONFIRMED: 'Só uma reserva paga tem bilhetes para enviar.',
+    BOOKING_SHARING_CLOSED:
+      'A viagem chegou ao seu destino; o compartilhamento do bilhete foi encerrado.',
     TICKET_EMAIL_LIMIT:
       'Você já enviou este bilhete várias vezes hoje. Tente amanhã ou compartilhe pelo WhatsApp.',
     EMAIL_UNAVAILABLE: 'O envio de e-mails não está disponível agora. Compartilhe pelo WhatsApp.',

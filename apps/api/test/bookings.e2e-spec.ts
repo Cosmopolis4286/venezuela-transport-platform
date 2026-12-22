@@ -465,6 +465,8 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         });
       const holderA = randomUUID();
       const holderB = randomUUID();
+      // Duplicate values must be rejected, not silently collapsed into a single seat.
+      await pick(holderA, ['20', '20']).expect(400);
       const picked = (await pick(holderA, ['20', '21']).expect(200)).body as SeatPickResult;
       expect(picked.seats).toEqual(['20', '21']);
       expect(Date.parse(picked.expiresAt!)).toBeGreaterThan(Date.now());
@@ -537,6 +539,11 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         .post(`/api/v1/me/bookings/${attemptId}/cancel`)
         .set('Authorization', bia.auth)
         .expect(200);
+      // Other holds created earlier in this scenario must not mask the idempotency-key reuse.
+      await db
+        .update(bookings)
+        .set({ expiresAt: sql`now() - interval '1 minute'` })
+        .where(and(eq(bookings.userId, bia.user.id), eq(bookings.status, 'held')));
       const again = (await book(bia.auth, ['22'], { idempotencyKey: attempt }).expect(201))
         .body as Booking;
       expect(again.id).not.toBe(attemptId);

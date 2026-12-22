@@ -7,10 +7,11 @@
 //   motorcycle taxis and taxis per stretch, taxis at terminals and trip packs.
 // - Interurban network: two bus companies with staff (dispatcher, ticket agent, driver,
 //   inspector), seat maps, buses, routes with intermediate stops, fares and daily departures.
+// - Casacoima – El Triunfo – Tucupita: illustrative interurban routes in both directions.
 // - Activity: paid tickets, a reservation waiting for payment, a Pago Móvil payment waiting for
 //   review, a cancelled ticket in the refund queue, trips assigned to a bus and driver, cash sales,
-//   taxi and motorcycle rides (one finished and rated), a WhatsApp ride, trip packs, and an
-//   operator waiting for approval.
+//   taxi and motorcycle rides (one finished and rated), sample parcels, a WhatsApp ride,
+//   trip packs, and an operator waiting for approval.
 // - Drivers' money, quality and safety (stage 3): a 10 % commission with a raise to 12 % announced,
 //   rated rides of the independents, a weekly payout, a driver suspended for low ratings who
 //   reported paying his commission debt, a licence about to expire, and two emergency alerts.
@@ -441,18 +442,33 @@ async function suburban(admin) {
     },
     what: 'crear la zona',
   });
-  const stop = (kind, name, city, latitude, longitude) =>
+  const stop = (kind, name, city, state, latitude, longitude) =>
     call('POST', '/admin/stops', {
       auth: admin,
-      body: { kind, name, city, state: 'Bolívar', latitude, longitude },
+      body: { kind, name, city, state, latitude, longitude },
       what: `crear la parada ${name}`,
     });
-  const casacoima = await stop('stop', 'Parada Casacoima', 'Casacoima', 8.4, -62.3);
-  const sanFelix = await stop('terminal', 'Terminal de San Félix', 'San Félix', 8.3725, -62.642);
+  const casacoima = await stop(
+    'stop',
+    'Parada Casacoima',
+    'Casacoima',
+    'Delta Amacuro',
+    8.4,
+    -62.3,
+  );
+  const sanFelix = await stop(
+    'terminal',
+    'Terminal de San Félix',
+    'San Félix',
+    'Bolívar',
+    8.3725,
+    -62.642,
+  );
   const puertoOrdaz = await stop(
     'terminal',
     'Terminal de Puerto Ordaz',
     'Puerto Ordaz',
+    'Bolívar',
     8.29,
     -62.73,
   );
@@ -1775,6 +1791,205 @@ async function stageThree() {
   console.log(`  ✔ Etapa 3: ${done.join(', ')}`);
 }
 
+/**
+ * Adds the Casacoima – El Triunfo – Tucupita interurban corridor to both fresh and existing
+ * demo databases. Names and schedules are illustrative; coordinates are approximate demo pins,
+ * and fares/times must be replaced with field-verified operating data before a real launch.
+ */
+async function ensureCasacoimaTucupita(admin) {
+  const organizations = await call('GET', '/admin/organizations?status=active', {
+    auth: admin,
+    what: 'buscar la empresa interurbana de ejemplo',
+  });
+  const found = organizations.find((item) => item.legalName === INTERURBAN_MARK);
+  if (!found) throw new Error('No existe Expresos Los Llanos (ejemplo) para cargar el corredor');
+
+  const org = {
+    auth: await account('llanos'),
+    id: found.id,
+    url: `/organizations/${found.id}`,
+  };
+  const knownStops = await call('GET', '/admin/stops', {
+    auth: admin,
+    what: 'buscar todas las paradas del corredor',
+  });
+  const ensureStop = async (name, city, latitude, longitude) => {
+    const existing = knownStops.find((item) => item.name === name);
+    if (existing) return existing;
+    const created = await call('POST', '/admin/stops', {
+      auth: admin,
+      body: {
+        kind: name.includes('Terminal') ? 'terminal' : 'stop',
+        name,
+        city,
+        state: 'Delta Amacuro',
+        latitude,
+        longitude,
+      },
+      what: `crear la parada demo ${name}`,
+    });
+    knownStops.push(created);
+    return created;
+  };
+
+  const origin = await ensureStop('Parada Casacoima', 'Casacoima', 8.4, -62.3);
+  const middle = await ensureStop('Parada El Triunfo', 'El Triunfo', 8.58, -62.27);
+  const destination = await ensureStop('Terminal de Tucupita', 'Tucupita', 9.06, -62.05);
+
+  // Correct legacy sample stops whose state was inherited from the old hard-coded Bolívar value.
+  for (const stopRow of [origin, middle, destination]) {
+    if (stopRow.state === 'Delta Amacuro') continue;
+    await call('PATCH', `/admin/stops/${stopRow.id}`, {
+      auth: admin,
+      body: { state: 'Delta Amacuro' },
+      what: `corregir el estado de ${stopRow.name}`,
+    });
+  }
+
+  const existingRoutes = await call('GET', `${org.url}/routes`, { auth: org.auth });
+  const layoutRows = await call('GET', `${org.url}/seat-layouts`, { auth: org.auth });
+  const layout =
+    layoutRows.find((item) => item.name === COACH.name) ??
+    layoutRows[0] ??
+    (await call('POST', `${org.url}/seat-layouts`, {
+      auth: org.auth,
+      body: COACH,
+      what: 'crear el mapa de asientos para el corredor',
+    }));
+
+  const today = dayInVenezuela();
+  const definitions = [
+    {
+      name: 'Casacoima – El Triunfo – Tucupita (demo)',
+      stops: [
+        [origin, 0],
+        [middle, 45],
+        [destination, 120],
+      ],
+      fares: [
+        [0, 1, '2.00'],
+        [0, 2, '5.00'],
+        [1, 2, '3.00'],
+      ],
+      departures: ['06:30', '14:00'],
+    },
+    {
+      name: 'Tucupita – El Triunfo – Casacoima (demo)',
+      stops: [
+        [destination, 0],
+        [middle, 75],
+        [origin, 120],
+      ],
+      fares: [
+        [0, 1, '3.00'],
+        [0, 2, '5.00'],
+        [1, 2, '2.00'],
+      ],
+      departures: ['08:30', '16:00'],
+    },
+  ];
+
+  let createdCount = 0;
+  for (const definition of definitions) {
+    if (existingRoutes.some((item) => item.name === definition.name)) continue;
+    const route = await call('POST', `${org.url}/routes`, {
+      auth: org.auth,
+      body: {
+        name: definition.name,
+        scope: 'interurban',
+        mode: 'bus',
+        stops: definition.stops.map(([stopRow, minutesFromOrigin]) => ({
+          stopId: stopRow.id,
+          minutesFromOrigin,
+        })),
+      },
+      what: `crear ${definition.name}`,
+    });
+    await call('PUT', `${org.url}/routes/${route.id}/fares`, {
+      auth: org.auth,
+      body: {
+        fares: definition.fares.map(([from, to, amount]) => ({
+          fromStopId: definition.stops[from][0].id,
+          toStopId: definition.stops[to][0].id,
+          amount,
+          currency: 'USD',
+        })),
+      },
+      what: `cargar tarifas demo de ${definition.name}`,
+    });
+    for (const departureTime of definition.departures) {
+      await call('POST', `${org.url}/routes/${route.id}/schedules`, {
+        auth: org.auth,
+        body: {
+          departureTime,
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          validFrom: today,
+          serviceClass: 'standard',
+          seatLayoutId: layout.id,
+        },
+        what: `crear salida demo ${departureTime} de ${definition.name}`,
+      });
+    }
+    await call('POST', `${org.url}/routes/${route.id}/status`, {
+      auth: org.auth,
+      body: { status: 'active' },
+      what: `publicar ${definition.name}`,
+    });
+    createdCount++;
+  }
+
+  const corridorRoutes = await call('GET', `${org.url}/routes`, { auth: org.auth });
+  const outbound = corridorRoutes.find(
+    (item) => item.name === 'Casacoima – El Triunfo – Tucupita (demo)',
+  );
+  let parcelCount = 0;
+  if (outbound) {
+    const parcels = await call('GET', `${org.url}/parcels`, { auth: org.auth });
+    const samples = [
+      {
+        description: 'Caja de repuestos (demo)',
+        fromStopId: origin.id,
+        toStopId: destination.id,
+        senderName: 'María Remitente (demo)',
+        senderPhone: '04140000001',
+        receiverName: 'José Destinatario (demo)',
+        receiverPhone: '04240000002',
+        size: 'medium',
+        amount: '5.00',
+        currency: 'USD',
+        payer: 'receiver',
+      },
+      {
+        description: 'Sobre con documentos (demo)',
+        fromStopId: middle.id,
+        toStopId: destination.id,
+        senderName: 'Ana Remitente (demo)',
+        senderPhone: '04140000003',
+        receiverName: 'Luis Destinatario (demo)',
+        receiverPhone: '04240000004',
+        size: 'small',
+        amount: '3.00',
+        currency: 'USD',
+        payer: 'sender',
+      },
+    ];
+    for (const sample of samples) {
+      const exists = parcels.some(
+        (parcel) => parcel.route.id === outbound.id && parcel.description === sample.description,
+      );
+      if (exists) continue;
+      await call('POST', `${org.url}/parcels`, {
+        auth: org.auth,
+        body: { routeId: outbound.id, ...sample },
+        what: `crear encomienda demo: ${sample.description}`,
+      });
+      parcelCount++;
+    }
+  }
+
+  console.log(`  ✔ Corredor demo: ${createdCount} rutas, ${parcelCount} encomiendas nuevas`);
+}
+
 function printAccounts() {
   console.log(`\nCuentas de ejemplo (contraseña para todas: ${PASSWORD}):`);
   let group;
@@ -1821,7 +2036,9 @@ async function main() {
       'buscar los roles nuevos',
     ) === '2';
   if (hasCore && hasRoles && hasLatest) {
-    console.log('  · Los datos de ejemplo ya estaban cargados: no se cambia nada.');
+    console.log(
+      '  · Los datos base ya estaban cargados; se comprobarán las ampliaciones incrementales.',
+    );
   }
   if (!hasCore) {
     const zones = await call('GET', '/admin/zones', { auth: admin, what: 'listar zonas' });
@@ -1836,6 +2053,9 @@ async function main() {
     const net = await interurban(admin, sub);
     await activity(admin, sub, net);
   }
+  // Also upgrades databases that already had the original demo network.
+  await attempt('corredor interurbano Casacoima–Tucupita', () => ensureCasacoimaTucupita(admin));
+
   if (!hasRoles) {
     if (hasCore) console.log('  · Se agregan las cuentas de los roles que faltaban.');
     await everyRole(admin);

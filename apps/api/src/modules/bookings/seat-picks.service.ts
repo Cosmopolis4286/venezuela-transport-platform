@@ -33,7 +33,10 @@ export class SeatPicksService {
   ) {}
 
   async pick(input: SeatPickRequest, meta: RequestMeta): Promise<SeatPickResult> {
-    const wanted = [...new Set(input.seats.map((s) => s.trim().toUpperCase()))];
+    const wanted = input.seats.map((s) => s.trim().toUpperCase());
+    if (new Set(wanted).size !== wanted.length) {
+      throw invalid('Choose each seat only once');
+    }
     if (wanted.length > MAX_SEATS_PER_BOOKING) {
       throw invalid(`Pick up to ${MAX_SEATS_PER_BOOKING} seats`);
     }
