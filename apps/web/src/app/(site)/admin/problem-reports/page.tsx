@@ -66,7 +66,9 @@ async function Reports({
             <CircleCheck className="h-5 w-5 text-emerald-600" aria-hidden />
             <div>
               <p className="text-sm text-muted-foreground">Reportes respondidos (vista actual)</p>
-              <p className="text-2xl font-semibold">{status === 'resolved' ? reports.length : '—'}</p>
+              <p className="text-2xl font-semibold">
+                {status === 'resolved' ? reports.length : '—'}
+              </p>
             </div>
           </CardContent>
         </Card>
