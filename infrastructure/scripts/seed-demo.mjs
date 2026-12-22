@@ -1427,18 +1427,26 @@ async function independents() {
     );
     if (sent) done.push('un taxista aspirante esperando revisión');
   }
-  if (!hasApplication('independienteTaxi')) {
-    const joined = await attempt('taxista independiente aprobado', async () => {
-      const application = await applyAsIndependent('independienteTaxi', 'car', 'V-20987654', {
-        plate: 'TAX888V',
-        make: 'Toyota',
-        model: 'Yaris',
-        year: 2015,
-        color: 'Gris',
-      });
-      const reviewer = await account('revisor');
-      const full = await call('GET', `/admin/applications/${application.id}`, { auth: reviewer });
-      await call('POST', `/admin/applications/${application.id}/review`, {
+  const taxiApplicationId = sqlValue(
+    `select a.id::text from provider_applications a join users u on u.id = a.user_id where u.email = '${ACCOUNTS.independienteTaxi.email}'`,
+    'buscar la solicitud del taxista independiente',
+  );
+  const joined = await attempt('taxista independiente aprobado', async () => {
+    const applicationId =
+      taxiApplicationId ||
+      (
+        await applyAsIndependent('independienteTaxi', 'car', 'V-20987654', {
+          plate: 'TAX888V',
+          make: 'Toyota',
+          model: 'Yaris',
+          year: 2015,
+          color: 'Gris',
+        })
+      ).id;
+    const reviewer = await account('revisor');
+    const full = await call('GET', `/admin/applications/${applicationId}`, { auth: reviewer });
+    if (full.status !== 'approved') {
+      await call('POST', `/admin/applications/${applicationId}/review`, {
         auth: reviewer,
         body: {
           decision: 'approve',
@@ -1446,10 +1454,10 @@ async function independents() {
         },
         what: 'aprobar al taxista independiente del corredor',
       });
-      return true;
-    });
-    if (joined) done.push('un taxista independiente aprobado con vehículo propio');
-  }
+    }
+    return true;
+  });
+  if (joined) done.push('un taxista independiente aprobado con vehículo propio');
   if (done.length) console.log(`  ✔ Independientes: ${done.join(', ')}`);
 }
 
@@ -2241,7 +2249,11 @@ async function main() {
     sqlValue(
       `select count(*) from provider_applications a join users u on u.id = a.user_id where u.email in ('independiente@vtp.test', 'aspirante@vtp.test', 'taxista.independiente@vtp.test')`,
       'buscar las solicitudes de ejemplo',
-    ) === '3';
+    ) === '3' &&
+    sqlValue(
+      `select count(*) from provider_applications a join users u on u.id = a.user_id where u.email = '${ACCOUNTS.independienteTaxi.email}' and a.status = 'approved'`,
+      'verificar la aprobación del taxista independiente',
+    ) === '1';
   if (!independentsReady) await attempt('independientes', () => independents());
   await attempt('rutas de taxis interurbanos Casacoima–Tucupita', () =>
     ensureTaxiCorridorRoutes(admin),
