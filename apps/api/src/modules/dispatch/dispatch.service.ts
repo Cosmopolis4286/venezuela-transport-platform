@@ -225,6 +225,12 @@ export class DispatchService {
         .where(
           and(eq(vehicleDocuments.vehicleId, vehicle.id), eq(vehicleDocuments.kind, 'insurance')),
         );
+      if (!insurance && vehicle.mode !== 'boat') {
+        throw conflict(
+          'The vehicle has no registered liability insurance (RCV)',
+          'VEHICLE_INSURANCE_MISSING',
+        );
+      }
       if (insurance && insurance.expiresOn < input.serviceDate) {
         throw conflict(
           'The vehicle liability insurance (RCV) is expired on that date',
