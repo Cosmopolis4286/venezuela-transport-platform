@@ -54,6 +54,7 @@ export class CashSalesService {
         );
       if (again) {
         if (again.organizationId !== organizationId) throw notFound();
+        // A client ID is an idempotency key, not permission to overwrite a different sale.
         const same =
           again.routeId === input.routeId &&
           again.fromStopId === input.fromStopId &&
