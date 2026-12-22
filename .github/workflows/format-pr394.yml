@@ -1,0 +1,34 @@
+name: Temporary PR 394 formatter
+on:
+  push:
+    branches:
+      - fix/ventas-efectivo-idempotencia-contenido
+permissions:
+  contents: write
+jobs:
+  format:
+    if: ${{ !contains(github.event.head_commit.message, '[skip-format-bot]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --write apps/api/src/modules/bookings/bookings.service.ts apps/api/test/bookings.e2e-spec.ts apps/api/src/modules/cash-sales/cash-sales.service.ts apps/api/test/suburban.e2e-spec.ts
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/api/src/modules/bookings/bookings.service.ts apps/api/test/bookings.e2e-spec.ts apps/api/src/modules/cash-sales/cash-sales.service.ts apps/api/test/suburban.e2e-spec.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: format PR 394 fixes [skip-format-bot]"
+            git push
+          fi
