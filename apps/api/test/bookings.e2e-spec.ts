@@ -531,10 +531,8 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       expect(
         await db.select().from(bookings).where(eq(bookings.idempotencyKey, attempt)),
       ).toHaveLength(1);
-      expect(
-        ((await book(bia.auth, ['22'], { idempotencyKey: attempt }).expect(201)).body as Booking)
-          .id,
-      ).toBe(attemptId);
+      const replay = (await sameAttempt().expect(201)).body as Booking;
+      expect(replay.id).toBe(attemptId);
       await http()
         .post(`/api/v1/me/bookings/${attemptId}/cancel`)
         .set('Authorization', bia.auth)
