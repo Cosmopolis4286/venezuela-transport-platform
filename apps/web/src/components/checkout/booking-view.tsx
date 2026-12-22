@@ -11,6 +11,7 @@ import {
   type Locale,
   type Payment,
   type PaymentOption,
+  PROBLEM_WINDOW_DAYS,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
@@ -107,7 +108,7 @@ export async function BookingView({
   const canReportProblem =
     booking.status === 'confirmed' &&
     Date.now() >= reportStartsAt &&
-    Date.now() <= reportEndsAt + 7 * 24 * 60 * 60 * 1000;
+    Date.now() <= reportEndsAt + PROBLEM_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   const payment = booking.payment;
   const held = booking.status === 'held';
   const waiting = held && (payment?.status === 'pending' || payment?.status === 'reported');
