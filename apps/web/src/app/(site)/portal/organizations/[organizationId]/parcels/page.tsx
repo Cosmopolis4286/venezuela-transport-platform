@@ -72,7 +72,7 @@ async function Parcels({
   const tomorrow = new Date(`${today}T12:00:00-04:00`);
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const defaultServiceDate = tomorrow.toISOString().slice(0, 10);
-  // One option per fixed departure and stretch; frequency services cannot map to one vehicle trip.
+  // Only fixed departures can be assigned to one vehicle manifest.
   const departures = routes.flatMap((route) => {
     const stops = [...route.stops].sort((a, b) => a.sequence - b.sequence);
     const schedules = route.serviceNotice
@@ -107,7 +107,8 @@ async function Parcels({
         <PageTitle>Encomiendas</PageTitle>
         <p className="text-sm text-muted-foreground">
           Paquetes y cargas que viajan en una salida concreta. Al recibir uno le das al remitente su
-          código de seguimiento (lo ve en la web, sin cuenta); al entregarlo, el destinatario te dice su PIN.
+          código de seguimiento (lo ve en la web, sin cuenta); al entregarlo, el destinatario te dice
+          su PIN.
         </p>
       </div>
       <PortalStats>
