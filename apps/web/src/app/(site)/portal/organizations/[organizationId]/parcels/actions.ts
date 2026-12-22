@@ -43,7 +43,9 @@ export async function createParcel(_: FormState, form: FormData): Promise<FormSt
     });
   }
   refresh();
-  return { success: 'Encomienda vinculada a la salida. Dale al remitente el código de seguimiento.' };
+  return {
+    success: 'Encomienda vinculada a la salida. Dale al remitente el código de seguimiento.',
+  };
 }
 
 export async function moveParcel(_: FormState, form: FormData): Promise<FormState> {
