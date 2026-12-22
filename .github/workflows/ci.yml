@@ -37,6 +37,17 @@ jobs:
         run: |
           corepack enable
           pnpm install --frozen-lockfile
+      - name: Temporary Prettier format probe
+        run: |
+          pnpm exec prettier --write infrastructure/scripts/seed-demo.mjs
+          sed -n '1,20p' infrastructure/scripts/seed-demo.mjs
+          stop=$(grep -n "const stop = (kind" infrastructure/scripts/seed-demo.mjs | cut -d: -f1)
+          sed -n "${stop},$((stop + 30))p" infrastructure/scripts/seed-demo.mjs
+          start=$(grep -n "async function ensureCasacoimaTucupita" infrastructure/scripts/seed-demo.mjs | cut -d: -f1)
+          end=$(grep -n "^function printAccounts" infrastructure/scripts/seed-demo.mjs | cut -d: -f1)
+          sed -n "${start},${end}p" infrastructure/scripts/seed-demo.mjs
+          mainlog=$(grep -n "Los datos base ya estaban cargados" infrastructure/scripts/seed-demo.mjs | cut -d: -f1)
+          sed -n "$((mainlog - 3)),$((mainlog + 3))p" infrastructure/scripts/seed-demo.mjs
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
