@@ -205,6 +205,10 @@ export interface Booking {
     serviceDate: string;
     departsAt: string;
     arrivesAt: string;
+    /** Actual departure recorded by the assigned driver; null until marked. */
+    departedAt: string | null;
+    /** Actual arrival at this booking's destination stop, falling back to the trip's final arrival. */
+    destinationArrivedAt: string | null;
     serviceClass: ServiceClass;
     /** Set when the operator cancelled the whole departure (every passenger is refunded in full). */
     cancellation: { reason: string } | null;
