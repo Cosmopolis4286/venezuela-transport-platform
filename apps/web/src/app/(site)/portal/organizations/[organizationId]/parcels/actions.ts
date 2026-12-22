@@ -10,17 +10,19 @@ const base = (form: FormData) =>
 
 const MESSAGES = {
   VALIDATION_FAILED: 'Revisa los datos: nombres, teléfonos, descripción y un monto mayor que cero.',
-  CONFLICT: 'La encomienda ya cambió de estado: actualiza la lista.',
+  CONFLICT: 'La salida ya pasó o no está disponible. Selecciona otra fecha u horario.',
 };
 
 /** Registers a parcel; the API checks `parcels.handle` and that the stretch belongs to the route. */
 export async function createParcel(_: FormState, form: FormData): Promise<FormState> {
-  const [routeId, fromStopId, toStopId] = text(form, 'stretch').split('|');
+  const [routeId, scheduleId, fromStopId, toStopId] = text(form, 'departure').split('|');
   try {
     await apiRequest(base(form), {
       method: 'POST',
       body: {
         routeId,
+        scheduleId,
+        serviceDate: text(form, 'serviceDate'),
         fromStopId,
         toStopId,
         senderName: text(form, 'senderName'),
@@ -38,7 +40,7 @@ export async function createParcel(_: FormState, form: FormData): Promise<FormSt
     return failure(error, MESSAGES);
   }
   refresh();
-  return { success: 'Encomienda registrada. Dale al remitente el código de seguimiento.' };
+  return { success: 'Encomienda vinculada a la salida. Dale al remitente el código de seguimiento.' };
 }
 
 export async function moveParcel(_: FormState, form: FormData): Promise<FormState> {
