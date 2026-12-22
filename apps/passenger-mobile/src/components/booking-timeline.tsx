@@ -93,13 +93,7 @@ function Event({
 }
 
 /** A passenger-facing timeline; scheduled times are never presented as actual trip events. */
-export function BookingTimeline({
-  booking,
-  locale,
-}: {
-  booking: Booking;
-  locale: Locale;
-}) {
+export function BookingTimeline({ booking, locale }: { booking: Booking; locale: Locale }) {
   const t = copy[locale];
   const tripEvents = booking.trip as Booking['trip'] & {
     departedAt?: string | null;
