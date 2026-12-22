@@ -66,7 +66,9 @@ async function Reports({
             <CircleCheck className="h-5 w-5 text-emerald-600" aria-hidden />
             <div>
               <p className="text-sm text-muted-foreground">Reportes respondidos (vista actual)</p>
-              <p className="text-2xl font-semibold">{status === 'resolved' ? reports.length : '—'}</p>
+              <p className="text-2xl font-semibold">
+                {status === 'resolved' ? reports.length : '—'}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -111,9 +113,15 @@ async function Reports({
                     {report.driverName
                       ? ` · Conductor: ${report.driverName}`
                       : ' · Sin conductor asignado'}
-                    {report.vehicle
-                      ? ` · Unidad: ${report.vehicle.label ? `${report.vehicle.label} · ` : ''}${report.vehicle.plate}`
-                      : ' · Sin unidad asignada'}
+                    {report.vehicle ? (
+                      <span>
+                        {' · Unidad: '}
+                        {report.vehicle.label ? `${report.vehicle.label} · ` : ''}
+                        {report.vehicle.plate}
+                      </span>
+                    ) : (
+                      ' · Sin unidad asignada'
+                    )}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span>
@@ -144,7 +152,9 @@ async function Reports({
                     ) : null}
                   </div>
                   {report.kind === 'unsafe_driving' ? (
-                    <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+                    <div
+                      className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm"
+                    >
                       <p className="font-medium">Contraste con el seguimiento GPS</p>
                       {report.routeDeviation ? (
                         <>
@@ -161,9 +171,14 @@ async function Reports({
                               {formatDateTime(report.routeDeviation.latest.startedAt)}
                               {' · '}último registro:{' '}
                               {formatDateTime(report.routeDeviation.latest.lastSeenAt)}
-                              {report.routeDeviation.latest.endedAt
-                                ? ` · volvió a la ruta: ${formatDateTime(report.routeDeviation.latest.endedAt)}`
-                                : ' · sin regreso registrado'}
+                              {report.routeDeviation.latest.endedAt ? (
+                                <span>
+                                  {' · volvió a la ruta: '}
+                                  {formatDateTime(report.routeDeviation.latest.endedAt)}
+                                </span>
+                              ) : (
+                                ' · sin regreso registrado'
+                              )}
                             </p>
                           ) : null}
                         </>
