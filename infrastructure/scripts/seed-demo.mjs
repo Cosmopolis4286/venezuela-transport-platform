@@ -1937,8 +1937,58 @@ async function ensureCasacoimaTucupita(admin) {
     createdCount++;
   }
 
+  const corridorRoutes = await call('GET', `${org.url}/routes`, { auth: org.auth });
+  const outbound = corridorRoutes.find(
+    (item) => item.name === 'Casacoima – El Triunfo – Tucupita (demo)',
+  );
+  let parcelCount = 0;
+  if (outbound) {
+    const parcels = await call('GET', `${org.url}/parcels`, { auth: org.auth });
+    const samples = [
+      {
+        description: 'Caja de repuestos (demo)',
+        fromStopId: origin.id,
+        toStopId: destination.id,
+        senderName: 'María Remitente (demo)',
+        senderPhone: '04140000001',
+        receiverName: 'José Destinatario (demo)',
+        receiverPhone: '04240000002',
+        size: 'medium',
+        amount: '5.00',
+        currency: 'USD',
+        payer: 'receiver',
+      },
+      {
+        description: 'Sobre con documentos (demo)',
+        fromStopId: middle.id,
+        toStopId: destination.id,
+        senderName: 'Ana Remitente (demo)',
+        senderPhone: '04140000003',
+        receiverName: 'Luis Destinatario (demo)',
+        receiverPhone: '04240000004',
+        size: 'small',
+        amount: '3.00',
+        currency: 'USD',
+        payer: 'sender',
+      },
+    ];
+    for (const sample of samples) {
+      const exists = parcels.some(
+        (parcel) =>
+          parcel.route.id === outbound.id && parcel.description === sample.description,
+      );
+      if (exists) continue;
+      await call('POST', `${org.url}/parcels`, {
+        auth: org.auth,
+        body: { routeId: outbound.id, ...sample },
+        what: `crear encomienda demo: ${sample.description}`,
+      });
+      parcelCount++;
+    }
+  }
+
   console.log(
-    `  ✔ Corredor demo Casacoima–El Triunfo–Tucupita: 3 paradas, ${createdCount} rutas nuevas (ida y vuelta)`,
+    `  ✔ Corredor demo Casacoima–El Triunfo–Tucupita: 3 paradas, ${createdCount} rutas nuevas (ida y vuelta), ${parcelCount} encomiendas nuevas`,
   );
 }
 
