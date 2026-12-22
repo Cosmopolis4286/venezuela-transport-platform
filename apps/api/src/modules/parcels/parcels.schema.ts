@@ -58,6 +58,9 @@ export const parcels = pgTable(
     arrivedAt: timestamp({ withTimezone: true }),
     deliveredAt: timestamp({ withTimezone: true }),
     deliveredByUserId: uuid().references(() => users.id, { onDelete: 'restrict' }),
+    /** When the operator actually received the parcel charge; null until collected. */
+    collectedAt: timestamp({ withTimezone: true }),
+    collectedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     cancelledAt: timestamp({ withTimezone: true }),
     cancelReason: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
