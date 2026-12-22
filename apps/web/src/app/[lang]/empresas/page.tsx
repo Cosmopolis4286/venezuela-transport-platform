@@ -39,7 +39,10 @@ async function Companies() {
             <Card className="h-full">
               <CardContent className="flex h-full flex-col gap-3 p-4">
                 <div className="flex items-center gap-3">
-                  <OrganizationLogo type={company.type as "bus_company" | "taxi_line" | "moto_line"} name={company.name} />
+                  <OrganizationLogo
+                    type={company.type as 'bus_company' | 'taxi_line' | 'moto_line'}
+                    name={company.name}
+                  />
                   <p className="font-semibold">{company.name}</p>
                 </div>
                 <p className="text-sm text-muted-foreground">

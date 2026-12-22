@@ -42,10 +42,14 @@ async function Route({ params }: { params: Promise<{ routeId: string }> }) {
       </Link>
       <header className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <OrganizationLogo type={organizationTypeForMode(route.mode)} name={route.organizationName} size="lg" />
+          <OrganizationLogo
+            type={organizationTypeForMode(route.mode)}
+            name={route.organizationName}
+            size="lg"
+          />
           <h1 className="flex flex-wrap items-center gap-2 text-3xl font-bold tracking-tight">
-          {route.originCity} <ArrowRight className="h-6 w-6 text-muted-foreground" />{' '}
-          {route.destinationCity}
+            {route.originCity} <ArrowRight className="h-6 w-6 text-muted-foreground" />{' '}
+            {route.destinationCity}
           </h1>
         </div>
         <p className="text-muted-foreground">

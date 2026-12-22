@@ -290,7 +290,12 @@ function DepartureCard({ departure }: { departure: Departure }) {
             width: 40,
             height: 40,
             borderRadius: 12,
-            backgroundColor: departure.mode === 'car' ? '#FFF1CC' : departure.mode === 'motorcycle' ? '#DDF5EE' : '#DDEBFA',
+            backgroundColor:
+              departure.mode === 'car'
+                ? '#FFF1CC'
+                : departure.mode === 'motorcycle'
+                  ? '#DDF5EE'
+                  : '#DDEBFA',
             alignItems: 'center',
             justifyContent: 'center',
           }}

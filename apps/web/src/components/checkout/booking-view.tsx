@@ -115,15 +115,19 @@ export async function BookingView({
       ) : null}
       <header className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <OrganizationLogo type={booking.operator.type} name={booking.operator.tradeName ?? booking.operator.legalName} size="lg" />
+          <OrganizationLogo
+            type={booking.operator.type}
+            name={booking.operator.tradeName ?? booking.operator.legalName}
+            size="lg"
+          />
           <h1 className="text-3xl font-semibold tracking-tight">
-          {booking.status === 'confirmed'
-            ? c.confirmedTitle
-            : booking.status === 'expired'
-              ? c.expiredTitle
-              : booking.status === 'cancelled'
-                ? c.cancelledTitle
-                : c.bookingTitle}
+            {booking.status === 'confirmed'
+              ? c.confirmedTitle
+              : booking.status === 'expired'
+                ? c.expiredTitle
+                : booking.status === 'cancelled'
+                  ? c.cancelledTitle
+                  : c.bookingTitle}
           </h1>
         </div>
         <p className="text-muted-foreground">

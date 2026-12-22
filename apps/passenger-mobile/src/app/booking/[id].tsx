@@ -93,7 +93,8 @@ export default function BookingScreen() {
   // A cancelled booking whose payment had confirmed it: the passenger cancelled a paid trip.
   const cancelledPaid = status === 'cancelled' && Boolean(data.payment?.confirmedAt);
   const operatorCancelled = Boolean(data.trip.cancellation);
-  const lineMark = data.operator.type === 'taxi_line' ? '🚕' : data.operator.type === 'moto_line' ? '🏍️' : '🚌';
+  const lineMark =
+    data.operator.type === 'taxi_line' ? '🚕' : data.operator.type === 'moto_line' ? '🏍️' : '🚌';
   const refundDue =
     data.payment?.status === 'refund_due' &&
     status !== 'held' &&
