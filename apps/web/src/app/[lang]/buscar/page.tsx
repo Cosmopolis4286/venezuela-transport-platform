@@ -20,6 +20,7 @@ import { Suspense } from 'react';
 import { SearchForm } from '@/components/search/search-form';
 import { Alert } from '@/components/ui/alert';
 import { ReliabilityBadge } from '@/components/site/reliability-badge';
+import { OrganizationLogo } from '@/components/site/organization-logo';
 import { Badge } from '@/components/ui/badge';
 import { getMessages } from '@/i18n/locale';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
@@ -362,12 +363,7 @@ async function DepartureCard({ departure }: { departure: Departure }) {
     <li className="grid overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md sm:grid-cols-[1fr_14rem]">
       <div className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            aria-hidden
-            className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-sm font-bold text-navy dark:text-foreground"
-          >
-            {operator.charAt(0).toUpperCase()}
-          </span>
+          <OrganizationLogo type={departure.operator.type} name={operator} size="sm" />
           <p className="font-medium">{operator}</p>
           <Badge variant="outline">{shared.serviceClass[departure.serviceClass]}</Badge>
           <Badge variant="secondary">{shared.transportMode[departure.mode]}</Badge>
