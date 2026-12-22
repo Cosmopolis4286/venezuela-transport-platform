@@ -66,7 +66,9 @@ export async function BookingView({
   id: string;
   query: Record<string, string | string[] | undefined>;
   locale: Locale;
-  /** URL of this booking page: where its links and actions return to (`/es/reserva/<id>` or the portal's). */
+  /**
+   * URL of this booking page: where its links and actions return to (`/es/reserva/<id>` or the portal's).
+   */
   base: string;
 }) {
   const change = query.cambiar !== undefined;
