@@ -29,6 +29,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { DriverCard } from '@/components/driver-card';
+import { BookingTimeline } from '@/components/booking-timeline';
 import { LiveCar } from '@/components/live-car';
 import { InvoicePanel } from '@/components/invoice-panel';
 import { PriceBreakdown } from '@/components/price-breakdown';
@@ -198,6 +199,7 @@ export default function BookingScreen() {
         </Body>
       </Card>
 
+      {status === 'confirmed' ? <BookingTimeline booking={data} locale={locale} /> : null}
       {data.tripPack && status === 'cancelled' && !operatorCancelled ? (
         <Banner tone="info">{t.booking.cancelledPack(data.tripPack.code)}</Banner>
       ) : null}
