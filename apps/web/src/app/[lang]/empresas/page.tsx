@@ -1,5 +1,4 @@
 import { localeSegment } from '@vtp/shared-types';
-import { Building2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
