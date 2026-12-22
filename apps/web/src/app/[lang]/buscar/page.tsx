@@ -16,6 +16,7 @@ import {
 import { ArrowRight, CalendarDays, SlidersHorizontal, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { Suspense } from 'react';
 import { SearchForm } from '@/components/search/search-form';
 import { Alert } from '@/components/ui/alert';
@@ -362,12 +363,12 @@ async function DepartureCard({ departure }: { departure: Departure }) {
     <li className="grid overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md sm:grid-cols-[1fr_14rem]">
       <div className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            aria-hidden
-            className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-sm font-bold text-navy dark:text-foreground"
-          >
-            {operator.charAt(0).toUpperCase()}
-          </span>
+          <OrganizationLogo
+            name={operator}
+            type={departure.operator.type}
+            logoUrl={departure.operator.brandLogoUrl}
+            className="h-8 w-8 rounded-md"
+          />
           <p className="font-medium">{operator}</p>
           <Badge variant="outline">{shared.serviceClass[departure.serviceClass]}</Badge>
           <Badge variant="secondary">{shared.transportMode[departure.mode]}</Badge>
