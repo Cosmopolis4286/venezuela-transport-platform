@@ -42,7 +42,13 @@ export default async function OrganizationBrandPage({
           <label htmlFor="brand-logo-file" className="text-sm font-medium">
             Seleccionar nuevo logo
           </label>
-          <Input id="brand-logo-file" name="file" type="file" accept="image/jpeg,image/png" required />
+          <Input
+            id="brand-logo-file"
+            name="file"
+            type="file"
+            accept="image/jpeg,image/png"
+            required
+          />
           <p className="text-xs text-muted-foreground">
             Recomendado: imagen cuadrada, fondo transparente en PNG y buena resolución.
           </p>
