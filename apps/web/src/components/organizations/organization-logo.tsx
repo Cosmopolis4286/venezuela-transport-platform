@@ -11,7 +11,9 @@ const DEFAULT_MARK = {
   terminal: { Icon: Bus, style: 'bg-slate-100 text-slate-700' },
 } satisfies Record<OrganizationType, { Icon: LucideIcon; style: string }>;
 
-/** Organization mark: custom image when uploaded, otherwise the built-in mark for its transport type. */
+/**
+ * Organization mark: custom image when uploaded, otherwise the built-in mark for its transport type.
+ */
 export function OrganizationLogo({
   name,
   type,
@@ -25,7 +27,11 @@ export function OrganizationLogo({
 }) {
   const { Icon, style } = DEFAULT_MARK[type];
   const apiOrigin = publicEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/api\/v1\/?$/, '');
-  const imageSrc = logoUrl?.startsWith('http') ? logoUrl : logoUrl ? `${apiOrigin}${logoUrl}` : null;
+  const imageSrc = logoUrl?.startsWith('http')
+    ? logoUrl
+    : logoUrl
+      ? `${apiOrigin}${logoUrl}`
+      : null;
   return (
     <span
       aria-label={`Logo de ${name}`}
@@ -37,7 +43,14 @@ export function OrganizationLogo({
       )}
     >
       {imageSrc ? (
-        <Image src={imageSrc} alt="" width={64} height={64} unoptimized className="h-full w-full bg-white object-contain p-0.5" />
+        <Image
+          src={imageSrc}
+          alt=""
+          width={64}
+          height={64}
+          unoptimized
+          className="h-full w-full bg-white object-contain p-0.5"
+        />
       ) : (
         <Icon aria-hidden className="h-5 w-5" />
       )}
