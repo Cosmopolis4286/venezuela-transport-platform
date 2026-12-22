@@ -17,8 +17,8 @@ export default async function OrganizationBrandPage({
         <div className="flex flex-col gap-1">
           <CardTitle>Identidad comercial</CardTitle>
           <CardDescription>
-            Carga el logo oficial de tu línea. Se mostrará en búsquedas, viajes y reservas cuando corresponda.
-            Usa una imagen JPG o PNG de hasta 2 MB.
+            Carga el logo oficial de tu línea. Se mostrará en búsquedas, viajes y reservas cuando
+            corresponda. Usa una imagen JPG o PNG de hasta 2 MB.
           </CardDescription>
         </div>
         <div className="flex items-center gap-4">
@@ -31,21 +31,31 @@ export default async function OrganizationBrandPage({
           <div className="flex flex-col gap-1">
             <p className="font-medium">{organization.tradeName ?? organization.legalName}</p>
             <p className="text-sm text-muted-foreground">
-              {organization.brandLogoUrl ? 'Logo personalizado activo' : 'Se utiliza el diseño predeterminado de VTP'}
+              {organization.brandLogoUrl
+                ? 'Logo personalizado activo'
+                : 'Se utiliza el diseño predeterminado de VTP'}
             </p>
           </div>
         </div>
         <form action={uploadOrganizationBrandLogo} className="flex max-w-xl flex-col gap-3">
           <input type="hidden" name="organizationId" value={organizationId} />
-          <label htmlFor="brand-logo-file" className="text-sm font-medium">Seleccionar nuevo logo</label>
+          <label htmlFor="brand-logo-file" className="text-sm font-medium">
+            Seleccionar nuevo logo
+          </label>
           <Input id="brand-logo-file" name="file" type="file" accept="image/jpeg,image/png" required />
-          <p className="text-xs text-muted-foreground">Recomendado: imagen cuadrada, fondo transparente en PNG y buena resolución.</p>
-          <div><Button type="submit">Guardar logo</Button></div>
+          <p className="text-xs text-muted-foreground">
+            Recomendado: imagen cuadrada, fondo transparente en PNG y buena resolución.
+          </p>
+          <div>
+            <Button type="submit">Guardar logo</Button>
+          </div>
         </form>
         {organization.brandLogoUrl ? (
           <form action={removeOrganizationBrandLogo}>
             <input type="hidden" name="organizationId" value={organizationId} />
-            <Button type="submit" variant="outline">Restablecer diseño predeterminado</Button>
+            <Button type="submit" variant="outline">
+              Restablecer diseño predeterminado
+            </Button>
           </form>
         ) : null}
       </CardContent>
