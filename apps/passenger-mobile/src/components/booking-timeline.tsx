@@ -34,7 +34,8 @@ const copy: Record<
     actual: 'Real',
     arrived: 'Llegada registrada',
     note:
-      'La salida y la llegada son horarios previstos. El abordaje se marca cuando el boleto se valida.',
+      'La salida y la llegada son horarios previstos. ' +
+      'El abordaje se marca cuando el boleto se valida.',
   },
   en: {
     title: 'Your trip, step by step',
@@ -50,7 +51,8 @@ const copy: Record<
     actual: 'Actual',
     arrived: 'Arrival recorded',
     note:
-      'Departure and arrival are scheduled times. Boarding is recorded when the ticket is validated.',
+      'Departure and arrival are scheduled times. ' +
+      'Boarding is recorded when the ticket is validated.',
   },
   'pt-BR': {
     title: 'Sua viagem, passo a passo',
@@ -66,7 +68,8 @@ const copy: Record<
     actual: 'Real',
     arrived: 'Chegada registrada',
     note:
-      'A saída e a chegada são horários previstos. O embarque é registrado quando o bilhete é validado.',
+      'A saída e a chegada são horários previstos. ' +
+      'O embarque é registrado quando o bilhete é validado.',
   },
 };
 
