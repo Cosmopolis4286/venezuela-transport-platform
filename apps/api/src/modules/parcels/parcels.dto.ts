@@ -30,6 +30,16 @@ export class CreateParcelDto implements CreateParcelRequest {
   @IsUUID()
   tripId?: string;
 
+  @ApiProperty({ required: false, format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  scheduleId?: string;
+
+  @ApiProperty({ required: false, example: '2026-12-23' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  serviceDate?: string;
+
   @ApiProperty()
   @IsUUID()
   fromStopId!: string;

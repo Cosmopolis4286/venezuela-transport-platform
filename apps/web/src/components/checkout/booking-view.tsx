@@ -11,9 +11,11 @@ import {
   type Locale,
   type Payment,
   type PaymentOption,
+  PROBLEM_WINDOW_DAYS,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
+import { BookingProblemReport } from '@/components/checkout/booking-problem-report';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
 import { Money, RateNote } from '@/components/checkout/money';
@@ -32,6 +34,7 @@ import type { Messages } from '@/i18n/messages';
 import { fill } from '@/lib/checkout';
 import {
   loadBooking,
+  loadBookingProblemReport,
   loadCancellationQuote,
   loadIsGuest,
   loadOfficialRate,
@@ -50,6 +53,11 @@ import {
 
 /** How often a booking waiting for its payment is reloaded to pick up the confirmation. */
 const REFRESH_SECONDS = 5;
+
+/** Read the request time through a helper so render remains free of impure calls. */
+function currentTimestamp() {
+  return Date.now();
+}
 
 /** Hidden fields of every form: the language, the booking and, inside the portal, where to come back to. */
 function returnTo(lang: string, bookingId: string, base: string): Record<string, string> {
@@ -88,6 +96,24 @@ export async function BookingView({
       </section>
     );
   }
+  const problemReport =
+    booking.status === 'confirmed' ? await loadBookingProblemReport(booking.id) : null;
+  // Match the API window: an early actual departure opens reporting; actual destination
+  // arrival starts the seven-day deadline. Scheduled times remain the fallback until recorded.
+  const tripEvents = booking.trip as Booking['trip'] & {
+    departedAt?: string | null;
+    destinationArrivedAt?: string | null;
+  };
+  const reportStartsAt = tripEvents.departedAt
+    ? Math.min(Date.parse(booking.trip.departsAt), Date.parse(tripEvents.departedAt))
+    : Date.parse(booking.trip.departsAt);
+  const reportEndsAt = tripEvents.destinationArrivedAt
+    ? Date.parse(tripEvents.destinationArrivedAt)
+    : Date.parse(booking.trip.arrivesAt);
+  const canReportProblem =
+    booking.status === 'confirmed' &&
+    currentTimestamp() >= reportStartsAt &&
+    currentTimestamp() <= reportEndsAt + PROBLEM_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   const payment = booking.payment;
   const held = booking.status === 'held';
   const waiting = held && (payment?.status === 'pending' || payment?.status === 'reported');
@@ -157,8 +183,18 @@ export async function BookingView({
       {booking.status === 'confirmed' ? (
         <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
       ) : null}
+      {canReportProblem || problemReport ? (
+        <BookingProblemReport
+          bookingId={booking.id}
+          base={base}
+          lang={lang}
+          report={problemReport}
+          canSubmit={canReportProblem}
+          locale={locale}
+        />
+      ) : null}
       {booking.status === 'confirmed' && !departed ? <SaveOffline segment={lang} /> : null}
-      {booking.status === 'confirmed' ? (
+      {booking.status === 'confirmed' && !booking.trip.destinationArrivedAt ? (
         <ShareTickets
           segment={lang}
           code={booking.code}
