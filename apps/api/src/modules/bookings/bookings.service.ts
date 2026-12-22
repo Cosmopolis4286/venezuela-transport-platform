@@ -485,7 +485,10 @@ export class BookingsService {
             and(
               eq(bookings.id, prior.booking.id),
               eq(bookings.idempotencyKey, input.idempotencyKey),
-              eq(bookings.status, prior.booking.status === 'held' ? 'expired' : prior.booking.status),
+              eq(
+                bookings.status,
+                prior.booking.status === 'held' ? 'expired' : prior.booking.status,
+              ),
               unchangedExpiry,
             ),
           );
