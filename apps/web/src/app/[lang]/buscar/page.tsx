@@ -529,10 +529,17 @@ async function JourneyCard({ journey }: { journey: Journey }) {
       <ol className="flex flex-col gap-2">
         {journey.legs.map((leg, index) => (
           <li key={leg.scheduleId} className="flex flex-col gap-1 rounded-lg bg-muted/40 p-3">
-            <p className="text-xs font-medium text-muted-foreground">
-              {t.results.journeyLeg(index + 1)} · {leg.operator.tradeName ?? leg.operator.legalName}{' '}
-              · {shared.transportMode[leg.mode]}
-            </p>
+            <div className="flex items-center gap-2">
+              <OrganizationLogo
+                type={leg.operator.type}
+                name={leg.operator.tradeName ?? leg.operator.legalName}
+                size="sm"
+              />
+              <p className="text-xs font-medium text-muted-foreground">
+                {t.results.journeyLeg(index + 1)} · {leg.operator.tradeName ?? leg.operator.legalName}{' '}
+                · {shared.transportMode[leg.mode]}
+              </p>
+            </div>
             <p className="text-sm">
               <time dateTime={leg.departsAt} className="font-bold tabular-nums">
                 {localTime(leg.departsAt)}
