@@ -323,6 +323,11 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           locale: 'es',
         })
         .expect(204);
+      await http()
+        .put(`${org}/vehicles/${bus.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({ number: 'RCV-INICIAL', expiresOn: addDays(today, 30) })
+        .expect(200);
       const assigned = (await assign(morning, bus.id, driver.user.id).expect(200))
         .body as DispatchDeparture;
       await app.get(NotificationsService).settled();
