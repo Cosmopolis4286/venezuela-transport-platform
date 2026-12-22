@@ -474,6 +474,10 @@ export class BookingsService {
       prior.booking.expiresAt.getTime() > Date.now();
     if (prior.booking.status !== 'confirmed' && !activeHold) {
       // Clear only the version we inspected: a concurrent payment/hold extension must win.
+      const unchangedExpiry =
+        prior.booking.status === 'held' && prior.booking.expiresAt
+          ? eq(bookings.expiresAt, prior.booking.expiresAt)
+          : undefined;
       await this.database.db
         .update(bookings)
         .set({ idempotencyKey: null })
@@ -482,9 +486,7 @@ export class BookingsService {
             eq(bookings.id, prior.booking.id),
             eq(bookings.idempotencyKey, input.idempotencyKey),
             eq(bookings.status, prior.booking.status),
-            ...(prior.booking.status === 'held' && prior.booking.expiresAt
-              ? [eq(bookings.expiresAt, prior.booking.expiresAt)]
-              : []),
+            unchangedExpiry,
           ),
         );
       return null;

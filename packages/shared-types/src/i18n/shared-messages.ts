@@ -191,6 +191,7 @@ const es: SharedMessages = {
       'Hay horarios usando este mapa de puestos. Cámbialos a otro antes de eliminarlo.',
     VEHICLE_INSURANCE_EXPIRED:
       'La póliza RCV de este vehículo está vencida o no está registrada. Cárgala en Vehículos (o pídele a tu línea que lo haga) o elige otro vehículo.',
+    VEHICLE_INSURANCE_MISSING: 'El vehículo terrestre no tiene una póliza RCV registrada. Cárgala en Vehículos o elige otra unidad.',
     ACCOUNT_HAS_TRIPS:
       'Tienes viajes pagados o un taxi pendiente: cancélalos o espera a viajar antes de borrar la cuenta.',
     ACCOUNT_HAS_REFUNDS:
@@ -211,6 +212,7 @@ const es: SharedMessages = {
     OPERATION_NUMBER_USED: 'Ese número de operación ya se usó en otro pago. Revisa el comprobante.',
     CASH_RESERVATION_LIMIT:
       'Ya tienes 2 reservas para pagar en efectivo sin abordar. Aborda o cancela una para reservar otra.',
+    CASH_SALE_IDEMPOTENCY_CONFLICT: 'Ese identificador de venta offline ya se usó con datos distintos.',
     CASH_RESERVATION_BLOCKED:
       'No puedes reservar para pagar en efectivo por ahora porque no abordaste dos reservas. Paga por adelantado.',
     CASH_RESERVATION_TOO_LATE:
@@ -477,6 +479,7 @@ const en: SharedMessages = {
     LAYOUT_IN_USE: 'Schedules use this seat map. Move them to another one before deleting it.',
     VEHICLE_INSURANCE_EXPIRED:
       "This vehicle's liability insurance (RCV) is expired or not on record. Add it under Vehicles (or ask your line to) or choose another vehicle.",
+    VEHICLE_INSURANCE_MISSING: 'This road vehicle has no registered RCV liability policy. Add it under Vehicles or choose another vehicle.',
     ACCOUNT_HAS_TRIPS:
       'You have paid trips or a pending taxi: cancel them or travel first, then delete the account.',
     ACCOUNT_HAS_REFUNDS:
@@ -498,6 +501,7 @@ const en: SharedMessages = {
       'That operation number was already used for another payment. Check your receipt.',
     CASH_RESERVATION_LIMIT:
       'You already have 2 cash reservations you have not boarded. Board or cancel one to reserve another.',
+    CASH_SALE_IDEMPOTENCY_CONFLICT: 'This offline sale ID was already used with different sale details.',
     CASH_RESERVATION_BLOCKED:
       'You cannot reserve to pay in cash for now because you did not board two reservations. Pay in advance.',
     CASH_RESERVATION_TOO_LATE: 'The departure is in less than 2 hours: pay in advance to book it.',
@@ -759,6 +763,7 @@ const ptBR: SharedMessages = {
     LAYOUT_IN_USE: 'Há horários usando este mapa de assentos. Troque-os antes de excluí-lo.',
     VEHICLE_INSURANCE_EXPIRED:
       'O seguro RCV deste veículo está vencido ou não está registrado. Cadastre-o em Veículos (ou peça à sua linha) ou escolha outro veículo.',
+    VEHICLE_INSURANCE_MISSING: 'Este veículo terrestre não tem uma apólice RCV registrada. Cadastre-a em Veículos ou escolha outro veículo.',
     ACCOUNT_HAS_TRIPS:
       'Você tem viagens pagas ou um táxi pendente: cancele ou viaje antes de excluir a conta.',
     ACCOUNT_HAS_REFUNDS:
@@ -781,6 +786,7 @@ const ptBR: SharedMessages = {
       'Esse número de operação já foi usado em outro pagamento. Confira o comprovante.',
     CASH_RESERVATION_LIMIT:
       'Você já tem 2 reservas para pagar em dinheiro sem embarcar. Embarque ou cancele uma para reservar outra.',
+    CASH_SALE_IDEMPOTENCY_CONFLICT: 'Esse ID de venda offline já foi usado com dados diferentes.',
     CASH_RESERVATION_BLOCKED:
       'Você não pode reservar para pagar em dinheiro por enquanto, porque não embarcou em duas reservas. Pague antecipado.',
     CASH_RESERVATION_TOO_LATE:
