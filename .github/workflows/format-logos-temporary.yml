@@ -1,0 +1,32 @@
+name: Format transport logo documentation
+
+on:
+  push:
+    branches:
+      - feat/logos-lineas-transporte
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feat/logos-lineas-transporte
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --write "docs/identidad-visual-lineas-transporte.md"
+      - name: Commit formatted documentation
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "docs/identidad-visual-lineas-transporte.md"
+          if ! git diff --cached --quiet; then
+            git commit -m "Format transport logos documentation"
+            git push origin HEAD:feat/logos-lineas-transporte
+          fi
