@@ -158,7 +158,7 @@ export async function BookingView({
         <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
       ) : null}
       {booking.status === 'confirmed' && !departed ? <SaveOffline segment={lang} /> : null}
-      {booking.status === 'confirmed' ? (
+      {booking.status === 'confirmed' && !booking.trip.destinationArrivedAt ? (
         <ShareTickets
           segment={lang}
           code={booking.code}
