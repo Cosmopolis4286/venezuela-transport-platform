@@ -14,6 +14,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
+import { BookingTimeline } from '@/components/checkout/booking-timeline';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
 import { Money, RateNote } from '@/components/checkout/money';
@@ -157,6 +158,7 @@ export async function BookingView({
       {booking.status === 'confirmed' ? (
         <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
       ) : null}
+      {booking.status === 'confirmed' ? <BookingTimeline booking={booking} locale={locale} /> : null}
       {booking.status === 'confirmed' && !departed ? <SaveOffline segment={lang} /> : null}
       {booking.status === 'confirmed' && !booking.trip.destinationArrivedAt ? (
         <ShareTickets
