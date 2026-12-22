@@ -2111,7 +2111,7 @@ async function ensureTaxiCorridorRoutes(admin) {
         what: `actualizar tarifas de ${routeName}`,
       });
       const full = await call('GET', `${base}/routes/${route.id}`, { auth: operator.auth });
-      const existingTimes = new Set((full.schedules ?? []).map((schedule) => schedule.departureTime.slice(0, 5)));
+      const existingTimes = new Set((full.schedules ?? []).map((schedule) => schedule.time.slice(0, 5)));
       for (const departureTime of definition.departures) {
         if (existingTimes.has(departureTime)) continue;
         await call('POST', `${base}/routes/${route.id}/schedules`, {
