@@ -16,6 +16,7 @@ import {
 import { ArrowRight, CalendarDays, SlidersHorizontal, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Suspense } from 'react';
 import { SearchForm } from '@/components/search/search-form';
 import { Alert } from '@/components/ui/alert';
@@ -366,7 +367,9 @@ async function DepartureCard({ departure }: { departure: Departure }) {
             aria-hidden
             className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-sm font-bold text-navy dark:text-foreground"
           >
-            {operator.charAt(0).toUpperCase()}
+            {departure.operator.brandLogoUrl ? (
+              <Image src={departure.operator.brandLogoUrl} alt={`Logo de ${operator}`} width={32} height={32} unoptimized className="h-full w-full object-contain p-0.5" />
+            ) : operator.charAt(0).toUpperCase()}
           </span>
           <p className="font-medium">{operator}</p>
           <Badge variant="outline">{shared.serviceClass[departure.serviceClass]}</Badge>
