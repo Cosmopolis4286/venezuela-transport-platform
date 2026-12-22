@@ -61,8 +61,8 @@ export class CashSalesService {
           again.toStopId === input.toStopId &&
           again.passengers === input.passengers &&
           (!input.soldAt ||
-            again.createdAt.getTime() ===
-              new Date(offlineTime(input.soldAt, Date.now())).getTime());
+            again.serviceDate ===
+              todayInVenezuela(new Date(offlineTime(input.soldAt, Date.now()))));
         if (!same) {
           throw ApiException.conflict(
             'This offline sale ID was already used for a different sale',
