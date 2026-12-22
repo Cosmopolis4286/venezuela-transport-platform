@@ -336,11 +336,7 @@ export class ParcelsService {
       .select({
         id: parcels.id,
         route: { id: routes.id, name: routes.name },
-        trip: {
-          id: trips.id,
-          serviceDate: trips.serviceDate,
-          departsAt: trips.departsAt,
-        },
+        trip: { id: trips.id, serviceDate: trips.serviceDate, departsAt: trips.departsAt },
         from: { id: from.id, name: from.name, city: from.city },
         to: { id: to.id, name: to.name, city: to.city },
       })
