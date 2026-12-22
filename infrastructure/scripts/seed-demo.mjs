@@ -1987,9 +1987,7 @@ async function ensureCasacoimaTucupita(admin) {
     }
   }
 
-  console.log(
-    `  ✔ Corredor demo: ${createdCount} rutas, ${parcelCount} encomiendas nuevas`,
-  );
+  console.log(`  ✔ Corredor demo: ${createdCount} rutas, ${parcelCount} encomiendas nuevas`);
 }
 
 function printAccounts() {
