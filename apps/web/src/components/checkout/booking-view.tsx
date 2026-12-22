@@ -164,17 +164,12 @@ export async function BookingView({
                     : c.bookingTitle}
             </h1>
             <p className="text-muted-foreground">
-              {booking.from.name} → {booking.to.name} ·{' '}
-              {longDate(booking.trip.departsAt, locale)}, {localTime(booking.trip.departsAt)}
+              {booking.from.name} → {booking.to.name} · {longDate(booking.trip.departsAt, locale)},{' '}
+              {localTime(booking.trip.departsAt)}
             </p>
             <p className="text-sm">
               {c.code}: <span className="font-mono font-semibold">{booking.code}</span>{' '}
-              <CopyButton
-                value={booking.code}
-                label={c.copy}
-                copied={c.copied}
-                aria={c.copyCode}
-              />{' '}
+              <CopyButton value={booking.code} label={c.copy} copied={c.copied} aria={c.copyCode} />{' '}
               · {shared.bookingStatus[booking.status]}
             </p>
           </div>
@@ -281,9 +276,7 @@ export async function BookingView({
         />
       ) : null}
 
-      <section
-        className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4 text-sm print:hidden"
-      >
+      <section className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4 text-sm print:hidden">
         {booking.passengers.map((person) => (
           <p key={person.seatNumber}>
             {person.firstName} {person.lastName} · {fill(c.seatOf, { seat: person.seatNumber })}
@@ -661,3 +654,12 @@ function Instructions({
     </div>
   );
 }
+##[group]Run pnpm format:check
+[36;1mpnpm format:check[0m
+shell: sh -e {0}
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  TURBO_TELEMETRY_DISABLED: 1
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+  NEXT_PUBLIC_API_BASE_URL: https://api.example.invalid/api/v1
+  EXPO_PUBLIC_API_BASE_URL: https://api.example.invalid/api/v1
