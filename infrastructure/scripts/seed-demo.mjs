@@ -1975,8 +1975,7 @@ async function ensureCasacoimaTucupita(admin) {
     ];
     for (const sample of samples) {
       const exists = parcels.some(
-        (parcel) =>
-          parcel.route.id === outbound.id && parcel.description === sample.description,
+        (parcel) => parcel.route.id === outbound.id && parcel.description === sample.description,
       );
       if (exists) continue;
       await call('POST', `${org.url}/parcels`, {
@@ -1989,7 +1988,8 @@ async function ensureCasacoimaTucupita(admin) {
   }
 
   console.log(
-    `  ✔ Corredor demo Casacoima–El Triunfo–Tucupita: 3 paradas, ${createdCount} rutas nuevas (ida y vuelta), ${parcelCount} encomiendas nuevas`,
+    `  ✔ Corredor demo Casacoima–El Triunfo–Tucupita: 3 paradas, ${createdCount} rutas nuevas (ida y vuelta), ` +
+      `${parcelCount} encomiendas nuevas`,
   );
 }
 
