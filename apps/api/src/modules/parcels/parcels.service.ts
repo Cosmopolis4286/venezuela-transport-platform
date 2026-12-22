@@ -66,18 +66,16 @@ export class ParcelsService {
           arrivedAt: trips.arrivedAt,
         })
         .from(trips)
-        .where(
-          and(
-            eq(trips.id, input.tripId),
-            eq(trips.organizationId, organizationId),
-          ),
-        );
+        .where(and(eq(trips.id, input.tripId), eq(trips.organizationId, organizationId)));
       if (!trip) throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
       if (trip.routeId !== route.id) {
         throw invalid('The selected departure does not belong to this route');
       }
       if (trip.status !== 'scheduled' || trip.departedAt || trip.arrivedAt) {
-        throw ApiException.conflict('The selected departure is no longer available', 'TRIP_NOT_AVAILABLE');
+        throw ApiException.conflict(
+          'The selected departure is no longer available',
+          'TRIP_NOT_AVAILABLE',
+        );
       }
     }
     const onRoute = await this.database.db
