@@ -106,8 +106,10 @@ async function Reports({
                   </div>
                   <p className="text-xs text-muted-foreground">
                     Recibido {formatDateTime(report.createdAt)}
-                    {report.driverName ? ` · Conductor: ${report.driverName}` : ''}
+                    {report.driverName ? ` · Conductor: ${report.driverName}` : ' · Sin conductor asignado'}
+                    {report.vehicle ? ` · Unidad: ${report.vehicle.label ? `${report.vehicle.label} · ` : ''}${report.vehicle.plate}` : ' · Sin unidad asignada'}
                   </p>
+                  <p className="text-xs text-muted-foreground">Viaje: {report.tripId}</p>
                   {report.comment ? <p className="text-sm">«{report.comment}»</p> : null}
                   {report.status === 'resolved' ? (
                     <div className="rounded-md bg-muted/50 p-3 text-sm">
