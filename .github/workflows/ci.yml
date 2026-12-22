@@ -40,7 +40,7 @@ jobs:
       - name: Temporary Prettier probe for demo seed
         run: |
           pnpm exec prettier --write infrastructure/scripts/seed-demo.mjs
-          git diff -- infrastructure/scripts/seed-demo.mjs
+          git diff HEAD -- infrastructure/scripts/seed-demo.mjs || true
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
