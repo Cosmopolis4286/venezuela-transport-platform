@@ -26,6 +26,7 @@ import {
   trips,
   type ProblemReportRow,
 } from './bookings.schema.js';
+import { summarizeRouteDeviations } from './route-deviation-summary.js';
 
 const DAY_MS = 24 * 3_600_000;
 
