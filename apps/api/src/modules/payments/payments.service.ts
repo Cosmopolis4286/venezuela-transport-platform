@@ -928,7 +928,7 @@ export class PaymentsService {
     const problem = paymentAccountProblem(method, fields);
     if (problem) throw new ApiException('VALIDATION_FAILED', problem, HttpStatus.BAD_REQUEST);
     const values = { fields, active: input.active, updatedByUserId: auth.user.id };
-    const { row, existing } = await this.database.db.transaction(async (tx) => {
+    const { row } = await this.database.db.transaction(async (tx) => {
       // Serialize writes for this owner/method so concurrent first-time saves have one
       // consistent before/after audit record instead of racing into a unique-key 500.
       await tx.execute(
@@ -958,7 +958,7 @@ export class PaymentsService {
           },
         ],
       });
-      return { row: saved!, existing: before };
+      return { row: saved! };
     });
     await this.audit.record({
       action: 'payment_account.saved',
