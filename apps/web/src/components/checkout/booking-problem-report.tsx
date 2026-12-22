@@ -1,0 +1,172 @@
+import {
+  PROBLEM_KIND_LABELS,
+  PROBLEM_KINDS,
+  type Locale,
+  type MyProblemReport,
+  type ProblemKind,
+} from '@vtp/shared-types';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { Alert } from '@/components/ui/alert';
+import { Field } from '@/components/ui/label';
+import { reportBookingProblem } from '@/app/[lang]/(inner)/reserva/[id]/actions';
+
+const copy: Record<
+  Locale,
+  {
+    title: string;
+    intro: string;
+    kind: string;
+    comment: string;
+    commentHint: string;
+    send: string;
+    open: string;
+    resolved: string;
+    sentAt: string;
+    answer: string;
+    closed: string;
+  }
+> = {
+  es: {
+    title: '¿Tuviste algún problema durante el viaje?',
+    intro: 'Puedes informar a la empresa desde aquí. Tienes hasta 7 días después de la llegada.',
+    kind: '¿Qué ocurrió?',
+    comment: 'Detalles (opcional)',
+    commentHint: 'Incluye datos útiles, sin compartir información bancaria o contraseñas.',
+    send: 'Enviar reporte',
+    open: 'Tu reporte está en revisión por la empresa.',
+    resolved: 'La empresa respondió a tu reporte.',
+    sentAt: 'Enviado',
+    answer: 'Respuesta de la empresa',
+    closed: 'El plazo para reportar este viaje ya terminó.',
+  },
+  en: {
+    title: 'Did something go wrong during your trip?',
+    intro: 'You can report it to the operator here, up to 7 days after arrival.',
+    kind: 'What happened?',
+    comment: 'Details (optional)',
+    commentHint: 'Add useful context. Do not include bank details or passwords.',
+    send: 'Send report',
+    open: 'Your report is being reviewed by the operator.',
+    resolved: 'The operator replied to your report.',
+    sentAt: 'Submitted',
+    answer: 'Operator response',
+    closed: 'The reporting window for this trip has ended.',
+  },
+  'pt-BR': {
+    title: 'Ocorreu algum problema durante a viagem?',
+    intro: 'Você pode informar a empresa por aqui, até 7 dias após a chegada.',
+    kind: 'O que aconteceu?',
+    comment: 'Detalhes (opcional)',
+    commentHint: 'Inclua informações úteis, sem compartilhar dados bancários ou senhas.',
+    send: 'Enviar relato',
+    open: 'Seu relato está sendo analisado pela empresa.',
+    resolved: 'A empresa respondeu ao seu relato.',
+    sentAt: 'Enviado',
+    answer: 'Resposta da empresa',
+    closed: 'O prazo para relatar esta viagem terminou.',
+  },
+};
+
+const labels: Record<Locale, Record<ProblemKind, string>> = {
+  es: PROBLEM_KIND_LABELS,
+  en: {
+    overcharged: 'I was overcharged',
+    incomplete_route: 'The route was not completed',
+    did_not_leave: 'The trip did not depart',
+    unsafe_driving: 'Unsafe driving',
+    other: 'Other problem',
+  },
+  'pt-BR': {
+    overcharged: 'Cobrança acima do valor',
+    incomplete_route: 'O trajeto não foi concluído',
+    did_not_leave: 'A viagem não saiu',
+    unsafe_driving: 'Condução perigosa',
+    other: 'Outro problema',
+  },
+};
+
+export function BookingProblemReport({
+  bookingId,
+  base,
+  lang,
+  report,
+  canSubmit,
+  locale,
+}: {
+  bookingId: string;
+  base: string;
+  lang: string;
+  report: MyProblemReport | null;
+  canSubmit: boolean;
+  locale: Locale;
+}) {
+  const t = copy[locale];
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-lg border p-4"
+      aria-labelledby="problem-report-title"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id="problem-report-title" className="font-semibold">
+          {t.title}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t.intro}</p>
+      </div>
+      {report ? (
+        <div className="flex flex-col gap-2 text-sm">
+          <Alert>{report.status === 'resolved' ? t.resolved : t.open}</Alert>
+          <p className="font-medium">{labels[locale][report.kind]}</p>
+          <p className="text-xs text-muted-foreground">
+            {t.sentAt}: {new Intl.DateTimeFormat(locale).format(Date.parse(report.createdAt))}
+          </p>
+          {report.resolution ? (
+            <div className="rounded-md bg-muted/50 p-3">
+              <p className="mb-1 font-medium">{t.answer}</p>
+              <p>{report.resolution}</p>
+            </div>
+          ) : null}
+        </div>
+      ) : canSubmit ? (
+        <ActionForm
+          action={reportBookingProblem}
+          hidden={{
+            bookingId,
+            lang,
+            ...(base.startsWith('/portal/') ? { portal: '1' } : {}),
+          }}
+        >
+          <Field label={t.kind} htmlFor="problemKind">
+            <select
+              id="problemKind"
+              name="kind"
+              required
+              defaultValue=""
+              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="" disabled>
+                —
+              </option>
+              {PROBLEM_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {labels[locale][kind]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t.comment} htmlFor="problemComment" hint={t.commentHint}>
+            <textarea
+              id="problemComment"
+              name="comment"
+              rows={3}
+              maxLength={500}
+              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+            />
+          </Field>
+          <SubmitButton>{t.send}</SubmitButton>
+        </ActionForm>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t.closed}</p>
+      )}
+    </section>
+  );
+}
