@@ -351,23 +351,42 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .send({ to: 'in_transit' })
         .expect(200);
       const departureDate = departureParcel.trip!.serviceDate;
-      const cancelledDeparture = await http()
-        .post(`${org}/dispatch/cancel`)
-        .set('Authorization', owner.auth)
-        .send({
-          scheduleId: schedule!.id,
-          serviceDate: departureDate,
-          reason: 'La unidad presentó una falla mecánica',
-        })
-        .expect(200);
+      const [concurrentCreation, cancelledDeparture] = await Promise.all([
+        http()
+          .post(`${org}/parcels`)
+          .set('Authorization', owner.auth)
+          .send({ ...body, serviceDate: departureDate }),
+        http()
+          .post(`${org}/dispatch/cancel`)
+          .set('Authorization', owner.auth)
+          .send({
+            scheduleId: schedule!.id,
+            serviceDate: departureDate,
+            reason: 'La unidad presentó una falla mecánica',
+          })
+          .expect(200),
+      ]);
+      expect([201, 409]).toContain(concurrentCreation.status);
       expect(cancelledDeparture.body.tripId).toBe(departureParcel.tripId);
+      if (concurrentCreation.status === 201) {
+        expect(concurrentCreation.body.tripId).toBe(departureParcel.tripId);
+      }
       const cancelledByTrip = (
         await http()
           .get(`${org}/parcels?status=cancelled`)
           .set('Authorization', owner.auth)
           .expect(200)
       ).body as Parcel[];
-      const cancelledWithDeparture = cancelledByTrip.find((p) => p.id === departureParcel.id);
+      const tripParcels = cancelledByTrip.filter((p) => p.tripId === departureParcel.tripId);
+      expect(tripParcels.length).toBe(concurrentCreation.status === 201 ? 2 : 1);
+      expect(
+        tripParcels.every(
+          (p) =>
+            p.status === 'cancelled' &&
+            p.cancelReason === 'La unidad presentó una falla mecánica',
+        ),
+      ).toBe(true);
+      const cancelledWithDeparture = tripParcels.find((p) => p.id === departureParcel.id);
       expect(cancelledWithDeparture).toMatchObject({
         status: 'cancelled',
         cancelReason: 'La unidad presentó una falla mecánica',
