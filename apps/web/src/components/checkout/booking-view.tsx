@@ -654,12 +654,3 @@ function Instructions({
     </div>
   );
 }
-##[group]Run pnpm format:check
-[36;1mpnpm format:check[0m
-shell: sh -e {0}
-env:
-  NEXT_TELEMETRY_DISABLED: 1
-  TURBO_TELEMETRY_DISABLED: 1
-  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
-  NEXT_PUBLIC_API_BASE_URL: https://api.example.invalid/api/v1
-  EXPO_PUBLIC_API_BASE_URL: https://api.example.invalid/api/v1
