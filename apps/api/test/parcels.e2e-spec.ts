@@ -174,7 +174,22 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       await http()
         .post(`${org}/parcels`)
         .set('Authorization', owner.auth)
-        .send({ ...body, scheduleId: undefined, serviceDate: undefined, tripId: randomUUID() })
+        .send({ ...body, serviceDate: undefined })
+        .expect(400);
+      await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send({ ...body, tripId: randomUUID() })
+        .expect(400);
+      await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send({
+          ...body,
+          scheduleId: undefined,
+          serviceDate: undefined,
+          tripId: randomUUID(),
+        })
         .expect(404);
       await http()
         .post(`${org}/parcels`)
