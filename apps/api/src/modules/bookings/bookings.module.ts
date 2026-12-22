@@ -8,6 +8,7 @@ import { ReferralsModule } from '../referrals/referrals.module.js';
 import { TripPacksModule } from '../trip-packs/trip-packs.module.js';
 import {
   AdminBookingsController,
+  AdminProblemReportsController,
   AdminOfflineBoardingIncidentsController,
   BookingsController,
   OrganizationTicketsController,
@@ -38,6 +39,7 @@ import { TripsService } from './trips.service.js';
     OrganizationTripsController,
     OrganizationTicketsController,
     AdminBookingsController,
+    AdminProblemReportsController,
     AdminOfflineBoardingIncidentsController,
     OrganizationProblemReportsController,
   ],
