@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { Bike, Bus, CarFront, type LucideIcon } from 'lucide-react';
 import type { OrganizationType } from '@vtp/shared-types';
 import { cn } from '@/lib/utils';
+import { publicEnv } from '@/lib/env';
 
 const DEFAULT_MARK = {
   bus_company: { Icon: Bus, style: 'bg-blue-50 text-blue-800' },
@@ -23,6 +24,8 @@ export function OrganizationLogo({
   className?: string;
 }) {
   const { Icon, style } = DEFAULT_MARK[type];
+  const apiOrigin = publicEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\\/api\\/v1\\/?$/, '');
+  const imageSrc = logoUrl?.startsWith('http') ? logoUrl : logoUrl ? `${apiOrigin}${logoUrl}` : null;
   return (
     <span
       aria-label={`Logo de ${name}`}
