@@ -244,7 +244,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
           .expect(200)
       ).body as import('@vtp/shared-types').DriverParcel[];
       expect(driverManifest).toHaveLength(2);
-      expect(driverManifest[0]).toMatchObject({
+      expect(driverManifest.find((item) => item.id === parcel.id)).toMatchObject({
         id: parcel.id,
         code: parcel.code,
         description: 'Caja con repuestos',
