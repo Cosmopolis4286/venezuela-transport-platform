@@ -56,8 +56,12 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">Reportes por responder (vista actual)</p>
-              <p className="text-2xl font-semibold">{status === 'open' ? reports.length : '—'}</p>
+              <p className="text-sm text-muted-foreground">
+                Reportes por responder (vista actual)
+              </p>
+              <p className="text-2xl font-semibold">
+                {status === 'open' ? reports.length : '—'}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -65,7 +69,9 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <CircleCheck className="h-5 w-5 text-emerald-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">Reportes respondidos (vista actual)</p>
+              <p className="text-sm text-muted-foreground">
+                Reportes respondidos (vista actual)
+              </p>
               <p className="text-2xl font-semibold">
                 {status === 'resolved' ? reports.length : '—'}
               </p>
@@ -76,7 +82,9 @@ async function Reports({
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>{status === 'open' ? 'Pendientes de respuesta' : 'Respondidos'}</CardTitle>
+            <CardTitle>
+              {status === 'open' ? 'Pendientes de respuesta' : 'Respondidos'}
+            </CardTitle>
             <Button asChild size="sm" variant="outline">
               <Link
                 href={
@@ -105,7 +113,8 @@ async function Reports({
                     </Badge>
                     <span className="font-medium">{report.organization.name}</span>
                     <span className="text-sm text-muted-foreground">
-                      {report.route.name} · {report.serviceDate} · reserva {report.bookingCode}
+                      {report.route.name} · {report.serviceDate} · reserva{' '}
+                      {report.bookingCode}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -152,7 +161,9 @@ async function Reports({
                     ) : null}
                   </div>
                   <p className="text-xs text-muted-foreground">ID del viaje: {report.tripId}</p>
-                  {report.comment ? <p className="text-sm">«{report.comment}»</p> : null}
+                  {report.comment ? (
+                    <p className="text-sm">«{report.comment}»</p>
+                  ) : null}
                   {report.status === 'resolved' ? (
                     <div className="rounded-md bg-muted/50 p-3 text-sm">
                       <p className="font-medium">Respuesta de la empresa</p>
@@ -163,7 +174,8 @@ async function Reports({
                     </div>
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      Pendiente: la empresa debe responder desde su bandeja de incidencias.
+                      Pendiente: la empresa debe responder desde su bandeja de
+                      incidencias.
                     </p>
                   )}
                 </li>
@@ -171,8 +183,8 @@ async function Reports({
             </ul>
           )}
           <p className="text-xs text-muted-foreground">
-            Se muestran como máximo 200 reportes por estado, ordenados del más reciente al más
-            antiguo.
+            Se muestran como máximo 200 reportes por estado, ordenados del más reciente al
+            más antiguo.
             No se exponen teléfonos ni documentos de pasajeros en esta vista.
           </p>
         </CardContent>
