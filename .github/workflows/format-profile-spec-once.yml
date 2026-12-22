@@ -1,0 +1,32 @@
+name: One-time profile spec formatter
+on:
+  push:
+    branches:
+      - feat/fotos-perfil-portal-apps-jerarquia
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --write apps/api/src/modules/identity/profile-photos.service.spec.ts
+      - name: Commit and clean up
+        run: |
+          git rm .github/workflows/format-profile-photo.yml .github/workflows/format-profile-photo-once.yml .github/workflows/format-profile-spec-once.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "chore: format profile photo service tests [skip-profile-format]"
+          git push
