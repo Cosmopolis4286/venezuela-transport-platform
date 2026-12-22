@@ -76,14 +76,135 @@ describe.runIf(expectDatabase)('Driver tools (e2e)', () => {
       await http().get('/api/v1/me/profit').set('Authorization', driver.auth).expect(200)
     ).body as ProfitSummary;
     expect(profit.byCurrency).toEqual([
-      { currency: 'USD', appEarned: '0.00', cash: '0.00', expenses: '15.00', net: '-15.00' },
-      { currency: 'VES', appEarned: '0.00', cash: '0.00', expenses: '300.00', net: '-300.00' },
+      {
+        currency: 'USD',
+        appEarned: '0.00',
+        cash: '0.00',
+        own: '0.00',
+        expenses: '15.00',
+        net: '-15.00',
+      },
+      {
+        currency: 'VES',
+        appEarned: '0.00',
+        cash: '0.00',
+        own: '0.00',
+        expenses: '300.00',
+        net: '-300.00',
+      },
     ]);
     expect(profit.expensesByKind).toEqual([
       { kind: 'food', currency: 'VES', amount: '300.00' },
       { kind: 'fuel', currency: 'USD', amount: '15.00' },
     ]);
     expect(profit.expenses).toHaveLength(3);
+
+    // --- Rides done outside the platform (ADR-197): any service, any payment method, private to
+    // the driver, one ride however many times the phone sends it, and in their profit.
+    const clientId = randomUUID();
+    const ownRide = (body: object, who = driver) =>
+      http().post('/api/v1/me/own-rides').set('Authorization', who.auth).send(body);
+    const first = (
+      await ownRide({
+        clientId,
+        mode: 'taxi',
+        amount: '8.00',
+        currency: 'USD',
+        paymentMethod: 'cash',
+        passengers: 2,
+      }).expect(200)
+    ).body as { id: string };
+    const again = (
+      await ownRide({
+        clientId,
+        mode: 'taxi',
+        amount: '8.00',
+        currency: 'USD',
+        paymentMethod: 'cash',
+        passengers: 2,
+      }).expect(200)
+    ).body as { id: string };
+    expect(again.id).toBe(first.id);
+    await ownRide({
+      clientId: randomUUID(),
+      mode: 'bus',
+      amount: '400',
+      currency: 'VES',
+      paymentMethod: 'pago_movil',
+    }).expect(200);
+    await ownRide({
+      clientId: randomUUID(),
+      mode: 'moto',
+      amount: '0',
+      currency: 'USD',
+      paymentMethod: 'cash',
+    }).expect(400);
+    await ownRide({
+      clientId: randomUUID(),
+      mode: 'boat',
+      amount: '1',
+      currency: 'USD',
+      paymentMethod: 'cash',
+    }).expect(400);
+    await ownRide({
+      clientId: randomUUID(),
+      mode: 'taxi',
+      amount: '1',
+      currency: 'USD',
+      paymentMethod: 'cheque',
+    }).expect(400);
+    await ownRide({
+      clientId: randomUUID(),
+      mode: 'taxi',
+      amount: '1',
+      currency: 'USD',
+      paymentMethod: 'cash',
+      occurredOn: '2999-01-01',
+    }).expect(400);
+    const withOwn = (
+      await http().get('/api/v1/me/profit').set('Authorization', driver.auth).expect(200)
+    ).body as ProfitSummary;
+    expect(withOwn.byCurrency).toEqual([
+      expect.objectContaining({ currency: 'USD', own: '8.00', net: '-7.00' }),
+      expect.objectContaining({ currency: 'VES', own: '400.00', net: '100.00' }),
+    ]);
+    expect(withOwn.ownByMethod).toEqual([
+      { method: 'cash', currency: 'USD', count: 1, amount: '8.00' },
+      { method: 'pago_movil', currency: 'VES', count: 1, amount: '400.00' },
+    ]);
+    expect(withOwn.ownRides).toHaveLength(2);
+    // Nobody else sees them or voids them; voiding takes it out, and a resend does not bring it back.
+    expect(
+      (
+        (await http().get('/api/v1/me/profit').set('Authorization', other.auth).expect(200))
+          .body as ProfitSummary
+      ).ownRides,
+    ).toEqual([]);
+    await http()
+      .delete(`/api/v1/me/own-rides/${first.id}`)
+      .set('Authorization', other.auth)
+      .expect(404);
+    await http()
+      .delete(`/api/v1/me/own-rides/${first.id}`)
+      .set('Authorization', driver.auth)
+      .expect(204);
+    await http()
+      .delete(`/api/v1/me/own-rides/${first.id}`)
+      .set('Authorization', driver.auth)
+      .expect(404);
+    await ownRide({
+      clientId,
+      mode: 'taxi',
+      amount: '8.00',
+      currency: 'USD',
+      paymentMethod: 'cash',
+    }).expect(200);
+    expect(
+      (
+        (await http().get('/api/v1/me/profit').set('Authorization', driver.auth).expect(200))
+          .body as ProfitSummary
+      ).ownRides,
+    ).toHaveLength(1);
 
     // Nobody else sees them, and a range outside them is empty.
     const theirs = (

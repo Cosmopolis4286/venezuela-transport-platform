@@ -1,4 +1,4 @@
-import type { CreateCashSaleRequest } from '@vtp/shared-types';
+import type { CreateCashSaleRequest, CreateOwnRideRequest } from '@vtp/shared-types';
 
 /**
  * Work done without signal and sent when it comes back (ADR-051): cash sales, departures and
@@ -12,6 +12,13 @@ export type OutboxItem =
       organizationId: string;
       body: CreateCashSaleRequest & { clientId: string; soldAt: string };
       /** What the driver sees in the list, e.g. "3 × Centro → Turmero, 1,50 US$". */
+      label: string;
+    }
+  | {
+      id: string;
+      /** A ride the driver did outside the platform (ADR-197): private, sent to their own books. */
+      kind: 'own';
+      body: CreateOwnRideRequest;
       label: string;
     }
   | { id: string; kind: 'depart' | 'arrive'; tripId: string; at: string; label: string };
@@ -34,6 +41,7 @@ export function requestOf(item: OutboxItem): { path: string; body: object } {
       body: item.body,
     };
   }
+  if (item.kind === 'own') return { path: '/me/own-rides', body: item.body };
   return {
     path: `/me/driving/${encodeURIComponent(item.tripId)}/${item.kind}`,
     body: { at: item.at },
@@ -76,7 +84,7 @@ export function tripWithPending<
 >(trip: T, pending: OutboxItem[]): T & { pendingStep: boolean } {
   let { departedAt, arrivedAt } = trip;
   for (const item of pending) {
-    if (item.kind === 'cash' || item.tripId !== trip.id) continue;
+    if (item.kind === 'cash' || item.kind === 'own' || item.tripId !== trip.id) continue;
     if (item.kind === 'depart') departedAt ??= item.at;
     else arrivedAt ??= item.at;
   }

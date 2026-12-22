@@ -36,6 +36,71 @@ export interface CreateExpenseRequest {
 
 export const MAX_EXPENSE_NOTE_LENGTH = 120;
 
+/**
+ * Rides and sales the driver did on their own, outside the platform (ADR-197): a private ledger so
+ * the app is also their own books, whatever the service (taxi, moto, bus) and however they were
+ * paid. It never reaches the line, the platform's reports, the driver's level, reputation or
+ * financing: those only read what happened through the platform.
+ */
+export const OWN_RIDE_MODES = ['taxi', 'moto', 'bus', 'other'] as const;
+export type OwnRideMode = (typeof OWN_RIDE_MODES)[number];
+export const OWN_RIDE_MODE_LABELS: Record<OwnRideMode, string> = {
+  taxi: 'Taxi',
+  moto: 'Mototaxi',
+  bus: 'Autobús',
+  other: 'Otro',
+};
+
+export const OWN_RIDE_METHODS = [
+  'cash',
+  'pago_movil',
+  'bank_transfer',
+  'pix',
+  'usdt',
+  'other',
+] as const;
+export type OwnRideMethod = (typeof OWN_RIDE_METHODS)[number];
+export const OWN_RIDE_METHOD_LABELS: Record<OwnRideMethod, string> = {
+  cash: 'Efectivo',
+  pago_movil: 'Pago móvil',
+  bank_transfer: 'Transferencia',
+  pix: 'PIX',
+  usdt: 'USDT',
+  other: 'Otro',
+};
+
+export const MAX_OWN_RIDE_PASSENGERS = 60;
+
+export interface OwnRide {
+  id: string;
+  mode: OwnRideMode;
+  /** What the driver charged in total, in `currency`. */
+  amount: string;
+  currency: Currency;
+  passengers: number;
+  paymentMethod: OwnRideMethod;
+  /** Venezuelan calendar day. */
+  occurredOn: string;
+  note: string | null;
+  /** BCV bolívares per dollar of that day (null: none on record). */
+  vesPerUsd: string | null;
+}
+
+/**
+ * `POST /me/own-rides`. `clientId` is chosen by the phone: sent twice (no signal, a lost answer),
+ * it is still one ride. `occurredOn` defaults to today.
+ */
+export interface CreateOwnRideRequest {
+  clientId: string;
+  mode: OwnRideMode;
+  amount: string;
+  currency: Currency;
+  passengers?: number;
+  paymentMethod: OwnRideMethod;
+  occurredOn?: string;
+  note?: string;
+}
+
 /** What one currency left the driver in a period. All amounts have two decimals. */
 export interface ProfitFigures {
   currency: Currency;
@@ -46,8 +111,10 @@ export interface ProfitFigures {
   appEarned: string;
   /** Cash fares the driver recorded themselves (ADR-033), private to them. */
   cash: string;
+  /** Rides and sales done outside the platform, any payment method (ADR-197). */
+  own: string;
   expenses: string;
-  /** `appEarned + cash − expenses`; negative when the period cost more than it earned. */
+  /** `appEarned + cash + own − expenses`; negative when the period cost more than it earned. */
   net: string;
 }
 
@@ -56,6 +123,9 @@ export interface ProfitSummary {
   from: string;
   to: string;
   byCurrency: ProfitFigures[];
+  /** The driver's own rides of the range by payment method, in the currency they charged. */
+  ownByMethod: { method: OwnRideMethod; currency: Currency; count: number; amount: string }[];
+  ownRides: OwnRide[];
   expensesByKind: { kind: ExpenseKind; currency: Currency; amount: string }[];
   expenses: DriverExpense[];
 }
