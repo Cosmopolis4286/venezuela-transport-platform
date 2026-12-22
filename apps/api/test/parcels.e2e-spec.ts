@@ -212,6 +212,20 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       expect(parcel.code).toMatch(/^[A-Z2-9]{8}$/);
       expect(parcel.pin).toMatch(/^\d{4}$/);
 
+      const explicitlyAssigned = (
+        await http()
+          .post(`${org}/parcels`)
+          .set('Authorization', owner.auth)
+          .send({
+            ...body,
+            scheduleId: undefined,
+            serviceDate: undefined,
+            tripId: parcel.tripId!,
+          })
+          .expect(201)
+      ).body as Parcel;
+      expect(explicitlyAssigned.tripId).toBe(parcel.tripId);
+
       // Cannot arrive before it was loaded, nor be delivered.
       await http()
         .post(`${org}/parcels/${parcel.id}/move`)
@@ -287,7 +301,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       expect(cancelled.map((p) => p.id)).toEqual([second.id]);
       const all = (await http().get(`${org}/parcels`).set('Authorization', owner.auth).expect(200))
         .body as Parcel[];
-      expect(all).toHaveLength(2);
+      expect(all).toHaveLength(3);
     },
   );
 });
