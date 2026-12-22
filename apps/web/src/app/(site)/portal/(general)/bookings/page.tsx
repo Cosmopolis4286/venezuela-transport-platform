@@ -68,7 +68,17 @@ async function Bookings({
   const params = await searchParams;
   const q = (typeof params.q === 'string' ? params.q : '').trim().toLowerCase();
   const tab: TabId = TABS.find((t) => t.id === params.tab)?.id ?? 'proximos';
-  const bookings = await apiRequest<Booking[]>('/me/bookings?limit=50');
+  const pageSize = 50;
+  const before =
+    typeof params.before === 'string' && !Number.isNaN(Date.parse(params.before))
+      ? params.before
+      : undefined;
+  // Fetch one extra row so the "older trips" link is shown only when another page exists.
+  const fetched = await apiRequest<Booking[]>(
+    `/me/bookings?limit=${pageSize + 1}${before ? `&before=${encodeURIComponent(before)}` : ''}`,
+  );
+  const hasMore = fetched.length > pageSize;
+  const bookings = fetched.slice(0, pageSize);
   const now = currentTime();
 
   if (bookings.length === 0) {
@@ -112,12 +122,14 @@ async function Bookings({
   const minutesLeft = Number.isFinite(soonest)
     ? Math.max(1, Math.ceil((soonest - now) / 60_000))
     : 0;
-  const href = (next: Partial<{ tab: TabId; q: string }>) => {
+  const href = (next: Partial<{ tab: TabId; q: string; before: string }>) => {
     const query = new URLSearchParams();
     const nextTab = next.tab ?? tab;
     if (nextTab !== 'proximos') query.set('tab', nextTab);
     const nextQ = next.q ?? q;
     if (nextQ) query.set('q', nextQ);
+    const nextBefore = next.before ?? (next.tab || next.q !== undefined ? '' : before ?? '');
+    if (nextBefore) query.set('before', nextBefore);
     const text = query.toString();
     return `/portal/bookings${text ? `?${text}` : ''}`;
   };
@@ -242,6 +254,15 @@ async function Bookings({
           ))}
         </ul>
       )}
+      {hasMore && bookings.length > 0 ? (
+        <div className="flex justify-center">
+          <Button asChild variant="outline">
+            <Link href={href({ before: bookings[bookings.length - 1]!.createdAt })}>
+              Ver viajes anteriores
+            </Link>
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 }
