@@ -214,6 +214,21 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       expect(parcel.code).toMatch(/^[A-Z2-9]{8}$/);
       expect(parcel.pin).toMatch(/^\d{4}$/);
 
+      expect(parcel.collectedAt).toBeNull();
+      const collected = (
+        await http()
+          .post(`${org}/parcels/${parcel.id}/collect`)
+          .set('Authorization', owner.auth)
+          .send({})
+          .expect(200)
+      ).body as Parcel;
+      expect(collected.collectedAt).toBeTruthy();
+      await http()
+        .post(`${org}/parcels/${parcel.id}/collect`)
+        .set('Authorization', owner.auth)
+        .send({})
+        .expect(409);
+
       const explicitlyAssigned = (
         await http()
           .post(`${org}/parcels`)
@@ -322,6 +337,11 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ to: 'cancelled', reason: 'El cliente se arrepintió' })
         .expect(200);
+      await http()
+        .post(`${org}/parcels/${second.id}/collect`)
+        .set('Authorization', owner.auth)
+        .send({})
+        .expect(409);
       const cancelled = (
         await http()
           .get(`${org}/parcels?status=cancelled`)
