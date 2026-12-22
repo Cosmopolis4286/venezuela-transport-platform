@@ -45,7 +45,10 @@ import {
   UseAccessCodeDto,
 } from './organizations.dto.js';
 import { OrganizationsService } from './organizations.service.js';
-import { OrganizationBrandLogosService, type OrganizationBrandLogoFile } from './organization-brand-logos.service.js';
+import {
+  OrganizationBrandLogosService,
+  type OrganizationBrandLogoFile,
+} from './organization-brand-logos.service.js';
 
 @ApiTags('organizations')
 @ApiBearerAuth()
@@ -89,7 +92,13 @@ export class OrganizationsController {
   @RequireOrganizationAccess('organization.manage')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } } })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
   uploadBrandLogo(
     @CurrentOrganization() access: OrganizationAccess,
     @CurrentAuth() auth: Authenticated,
@@ -116,7 +125,11 @@ export class OrganizationsController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
     const file: OrganizationBrandLogoFile = await this.brandLogos.file(organizationId);
-    res.set({ 'Content-Type': file.contentType, 'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600', 'X-Content-Type-Options': 'nosniff' });
+    res.set({
+      'Content-Type': file.contentType,
+      'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+      'X-Content-Type-Options': 'nosniff',
+    });
     return new StreamableFile(file.stream);
   }
 
