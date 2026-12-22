@@ -75,9 +75,15 @@ async function Parcels({
   // One option per fixed departure and stretch; frequency services cannot map to one vehicle trip.
   const departures = routes.flatMap((route) => {
     const stops = [...route.stops].sort((a, b) => a.sequence - b.sequence);
-    const schedules = route.schedules.filter(
-      (schedule) => schedule.active && !schedule.headwayMinutes && !schedule.lastDepartureTime,
-    );
+    const schedules = route.serviceNotice
+      ? []
+      : route.schedules.filter(
+          (schedule) =>
+            schedule.active &&
+            !schedule.headwayMinutes &&
+            !schedule.lastDepartureTime &&
+            !schedule.minPassengers,
+        );
     return stops.flatMap((from, i) =>
       stops.slice(i + 1).flatMap((to) =>
         schedules.map((schedule) => ({
