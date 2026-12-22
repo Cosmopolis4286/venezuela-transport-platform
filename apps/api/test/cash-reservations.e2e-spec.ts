@@ -292,6 +292,8 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
       expect(saleRow!.tripId).toBe(tripId);
       // The sale is valued with the BCV rate of the day it was recorded (ADR-194).
       expect(saleRow!.vesPerUsd).not.toBeNull();
+      // The vehicle has now reached its destination; only then can the cash close be finalized.
+      await db.update(tripRows).set({ arrivedAt: sql`now()` }).where(eq(tripRows.id, tripId));
       const cashEntry = (await earningsOf(first.id))[0];
       expect(cashEntry).toMatchObject({ paymentMethod: 'cash' });
       expect(cashEntry!.vesPerUsd).not.toBeNull();
