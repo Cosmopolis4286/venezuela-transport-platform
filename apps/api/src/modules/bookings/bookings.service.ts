@@ -460,12 +460,7 @@ export class BookingsService {
       })
       .from(bookings)
       .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .where(
-        and(
-          eq(bookings.userId, userId),
-          eq(bookings.idempotencyKey, input.idempotencyKey),
-        ),
-      )
+      .where(and(eq(bookings.userId, userId), eq(bookings.idempotencyKey, input.idempotencyKey)))
       .limit(1);
     if (!prior) return null;
     const activeHold =
@@ -503,9 +498,7 @@ export class BookingsService {
       prior.booking.pickupLatitude === (input.pickup?.latitude ?? null) &&
       prior.booking.pickupLongitude === (input.pickup?.longitude ?? null);
     if (!same) {
-      throw ApiException.conflict(
-        'This idempotency key was already used for a different purchase',
-      );
+      throw ApiException.conflict('This idempotency key was already used for a different purchase');
     }
 
     const passengers = await this.database.db

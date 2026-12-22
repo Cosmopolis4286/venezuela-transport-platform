@@ -791,8 +791,7 @@ const ptBR: SharedMessages = {
       'Esse número de operação já foi usado em outro pagamento. Confira o comprovante.',
     CASH_RESERVATION_LIMIT:
       'Você já tem 2 reservas para pagar em dinheiro sem embarcar. Embarque ou cancele uma para reservar outra.',
-    CASH_SALE_IDEMPOTENCY_CONFLICT:
-      'Esse ID de venda offline já foi usado com dados diferentes.',
+    CASH_SALE_IDEMPOTENCY_CONFLICT: 'Esse ID de venda offline já foi usado com dados diferentes.',
     CASH_RESERVATION_BLOCKED:
       'Você não pode reservar para pagar em dinheiro por enquanto, porque não embarcou em duas reservas. Pague antecipado.',
     CASH_RESERVATION_TOO_LATE:
