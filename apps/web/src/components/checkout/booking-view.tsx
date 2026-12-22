@@ -92,8 +92,22 @@ export async function BookingView({
   }
   const problemReport =
     booking.status === 'confirmed' ? await loadBookingProblemReport(booking.id) : null;
-  // The API remains authoritative for ownership, departure timing and the seven-day window.
-  const canReportProblem = booking.status === 'confirmed';
+  // Match the API window: an early actual departure opens reporting; actual destination
+  // arrival starts the seven-day deadline. Scheduled times remain the fallback until recorded.
+  const tripEvents = booking.trip as Booking['trip'] & {
+    departedAt?: string | null;
+    destinationArrivedAt?: string | null;
+  };
+  const reportStartsAt = tripEvents.departedAt
+    ? Math.min(Date.parse(booking.trip.departsAt), Date.parse(tripEvents.departedAt))
+    : Date.parse(booking.trip.departsAt);
+  const reportEndsAt = tripEvents.destinationArrivedAt
+    ? Date.parse(tripEvents.destinationArrivedAt)
+    : Date.parse(booking.trip.arrivesAt);
+  const canReportProblem =
+    booking.status === 'confirmed' &&
+    Date.now() >= reportStartsAt &&
+    Date.now() <= reportEndsAt + 7 * 24 * 60 * 60 * 1000;
   const payment = booking.payment;
   const held = booking.status === 'held';
   const waiting = held && (payment?.status === 'pending' || payment?.status === 'reported');
@@ -169,6 +183,7 @@ export async function BookingView({
           base={base}
           lang={lang}
           report={problemReport}
+          canSubmit={canReportProblem}
           locale={locale}
         />
       ) : null}
