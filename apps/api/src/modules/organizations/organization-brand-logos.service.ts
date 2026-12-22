@@ -51,6 +51,7 @@ export class OrganizationBrandLogosService {
         HttpStatus.PAYLOAD_TOO_LARGE,
       );
     }
+    // Trust the detected file signature, never the client-provided MIME type or filename.
     const contentType = detectDocumentType(file.buffer);
     if (contentType !== 'image/jpeg' && contentType !== 'image/png') throw invalidLogo();
 
