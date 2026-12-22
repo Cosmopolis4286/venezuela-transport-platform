@@ -463,6 +463,15 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         );
       const closedWindow = await problem(luis.auth, { kind: 'did_not_leave' }).expect(409);
       expect(closedWindow.body.error.reason).toBe('PROBLEM_WINDOW_CLOSED');
+      await db
+        .update(tripStopArrivals)
+        .set({ arrivedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000) })
+        .where(
+          and(
+            eq(tripStopArrivals.tripId, original!.tripId),
+            eq(tripStopArrivals.stopId, original!.toStopId),
+          ),
+        );
       const duplicateReport = await problem(luis.auth, { kind: 'did_not_leave' }).expect(409);
       expect(duplicateReport.body.error.reason).toBe('PROBLEM_ALREADY_REPORTED');
       await db
