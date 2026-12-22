@@ -51,8 +51,11 @@ export const PARCEL_MOVE_FROM: Record<ParcelMove, readonly ParcelStatus[]> = {
 /** `POST /organizations/:id/parcels` */
 export interface CreateParcelRequest {
   routeId: string;
-  /** Optional until the operator assigns a concrete departure. */
+  /** Existing departure, or create/find one from scheduleId + serviceDate. */
   tripId?: string;
+  /** Select a published departure even if no passenger has booked it yet. */
+  scheduleId?: string;
+  serviceDate?: string;
   fromStopId: string;
   toStopId: string;
   senderName: string;
