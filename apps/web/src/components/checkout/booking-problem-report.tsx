@@ -23,6 +23,7 @@ const copy: Record<
     resolved: string;
     sentAt: string;
     answer: string;
+    closed: string;
   }
 > = {
   es: {
@@ -36,6 +37,7 @@ const copy: Record<
     resolved: 'La empresa respondió a tu reporte.',
     sentAt: 'Enviado',
     answer: 'Respuesta de la empresa',
+    closed: 'El plazo para reportar este viaje ya terminó.',
   },
   en: {
     title: 'Did something go wrong during your trip?',
@@ -48,6 +50,7 @@ const copy: Record<
     resolved: 'The operator replied to your report.',
     sentAt: 'Submitted',
     answer: 'Operator response',
+    closed: 'The reporting window for this trip has ended.',
   },
   'pt-BR': {
     title: 'Ocorreu algum problema durante a viagem?',
@@ -60,6 +63,7 @@ const copy: Record<
     resolved: 'A empresa respondeu ao seu relato.',
     sentAt: 'Enviado',
     answer: 'Resposta da empresa',
+    closed: 'O prazo para relatar esta viagem terminou.',
   },
 };
 
@@ -86,12 +90,14 @@ export function BookingProblemReport({
   base,
   lang,
   report,
+  canSubmit,
   locale,
 }: {
   bookingId: string;
   base: string;
   lang: string;
   report: MyProblemReport | null;
+  canSubmit: boolean;
   locale: Locale;
 }) {
   const t = copy[locale];
@@ -120,7 +126,7 @@ export function BookingProblemReport({
             </div>
           ) : null}
         </div>
-      ) : (
+      ) : canSubmit ? (
         <ActionForm
           action={reportBookingProblem}
           hidden={{
@@ -158,6 +164,8 @@ export function BookingProblemReport({
           </Field>
           <SubmitButton>{t.send}</SubmitButton>
         </ActionForm>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t.closed}</p>
       )}
     </section>
   );
