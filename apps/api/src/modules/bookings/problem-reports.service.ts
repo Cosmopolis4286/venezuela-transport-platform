@@ -16,9 +16,9 @@ import { AuditService } from '../audit/audit.service.js';
 import { drivers } from './bookings.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
+import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { bookings, problemReports, trips, type ProblemReportRow } from './bookings.schema.js';
-import { organizations } from '../organizations/organizations.schema.js';
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -154,7 +154,11 @@ export class ProblemReportsService {
         route: { id: routes.id, name: routes.name },
         driverFirstName: drivers.firstName,
         driverLastName: drivers.lastName,
-        organization: { id: organizations.id, legalName: organizations.legalName, tradeName: organizations.tradeName },
+        organization: {
+          id: organizations.id,
+          legalName: organizations.legalName,
+          tradeName: organizations.tradeName,
+        },
       })
       .from(problemReports)
       .innerJoin(bookings, eq(bookings.id, problemReports.bookingId))
