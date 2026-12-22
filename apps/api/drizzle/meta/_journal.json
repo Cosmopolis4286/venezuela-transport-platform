@@ -925,6 +925,13 @@
       "when": 1797956100000,
       "tag": "0131_organization_brand_logos",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1797982447843,
+      "tag": "0132_expense_trip_sharing",
+      "breakpoints": true
     }
   ]
 }

@@ -23,6 +23,18 @@ export interface DriverExpense {
   /** Venezuelan calendar day. */
   spentOn: string;
   note: string | null;
+  /** The departure this cost belongs to, when the driver picked one (ADR-198). */
+  trip: ExpenseTrip | null;
+  /** The driver showed this cost to the organization that runs `trip`; private otherwise. */
+  sharedWithOrganization: boolean;
+}
+
+/** A departure the driver can attach a cost to: one they drove (or are assigned) recently. */
+export interface ExpenseTrip {
+  id: string;
+  /** "Caracas → Mérida", as the route is named. */
+  label: string;
+  departsAt: string;
 }
 
 /** `POST /me/expenses`. `spentOn` defaults to today (Venezuela). */
@@ -32,6 +44,45 @@ export interface CreateExpenseRequest {
   currency: Currency;
   spentOn?: string;
   note?: string;
+  /** One of the driver's departures (`GET /me/expenses/trips`). */
+  tripId?: string;
+  /** Needs `tripId`. The organization of that departure sees the cost in its profitability report. */
+  shareWithOrganization?: boolean;
+}
+
+/** `PUT /me/expenses/:id/sharing`: show or hide an expense from the organization of its trip. */
+export interface SetExpenseSharingRequest {
+  shared: boolean;
+}
+
+/** Days back from today a departure can still be picked for an expense. */
+export const EXPENSE_TRIP_WINDOW_DAYS = 14;
+
+/** One departure in `GET /organizations/:id/reports/profitability` (ADR-198). */
+export interface TripProfitability {
+  tripId: string;
+  routeName: string;
+  serviceDate: string;
+  departsAt: string;
+  /** Null when no driver is assigned. */
+  driver: { firstName: string | null; lastName: string | null } | null;
+  /** Money the departure earned for the organization (ledger, net of commission and refunds). */
+  earned: { currency: Currency; amount: string }[];
+  /** Costs the driver chose to share; none when the driver shared nothing. */
+  sharedCosts: { currency: Currency; amount: string }[];
+  /** `earned − sharedCosts` per currency, only for currencies with a shared cost. */
+  net: { currency: Currency; amount: string }[];
+  /** At least one currency where the shared costs exceed what the departure earned. */
+  atLoss: boolean;
+}
+
+export interface ProfitabilityReport {
+  from: string;
+  to: string;
+  /** Departures with earnings or shared costs in the range, worst first. */
+  trips: TripProfitability[];
+  /** Departures of the range that have at least one shared cost. */
+  withCosts: number;
 }
 
 export const MAX_EXPENSE_NOTE_LENGTH = 120;

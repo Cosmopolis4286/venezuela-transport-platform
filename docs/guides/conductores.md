@@ -272,6 +272,11 @@ plataforma, el efectivo que anotaste y tus gastos, y abajo **Te quedó**. Para a
 el tipo (gasolina, repuestos, mantenimiento, comida u otro), la moneda y el monto, y toca **Guardar
 gasto**; si te equivocas, **Borrar**. Solo tú ves tus gastos.
 
+Si el gasto es de un viaje (los tuyos de los últimos 14 días), elígelo en «¿De qué viaje es?» y
+verás abajo **Lo que te costó cada viaje**. Además puedes **compartirlo con tu empresa** para que
+sepa cuánto cuesta ese viaje: lo decides gasto por gasto, empieza apagado y lo puedes dejar de
+compartir cuando quieras con **Dejar de compartir**.
+
 **Mi carro** te avisa antes de que algo toque. Escribe el kilometraje del tablero (actualízalo de
 vez en cuando) y agrega avisos: aceite, cauchos, frenos, batería, revisión u otro. Cada uno trae un
 intervalo sugerido (por días y por kilómetros) que puedes cambiar. La tarjeta dice **Al día**, **Ya

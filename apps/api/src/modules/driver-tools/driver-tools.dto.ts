@@ -9,11 +9,23 @@ import {
   type CreateMaintenanceRequest,
   type Currency,
   type ExpenseKind,
+  type SetExpenseSharingRequest,
   type MaintenanceDoneRequest,
   type MaintenanceKind,
   type SetOdometerRequest,
 } from '@vtp/shared-types';
-import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 const AMOUNT = /^\d{1,10}(\.\d{1,2})?$/;
@@ -42,6 +54,22 @@ export class CreateExpenseDto implements CreateExpenseRequest {
   @IsString()
   @MaxLength(MAX_EXPENSE_NOTE_LENGTH)
   note?: string;
+
+  @ApiPropertyOptional({ description: 'One of GET /me/expenses/trips' })
+  @IsOptional()
+  @IsUUID()
+  tripId?: string;
+
+  @ApiPropertyOptional({ description: 'Needs tripId; the trip’s organization sees the cost' })
+  @IsOptional()
+  @IsBoolean()
+  shareWithOrganization?: boolean;
+}
+
+export class SetExpenseSharingDto implements SetExpenseSharingRequest {
+  @ApiProperty()
+  @IsBoolean()
+  shared!: boolean;
 }
 
 export class ProfitQueryDto {

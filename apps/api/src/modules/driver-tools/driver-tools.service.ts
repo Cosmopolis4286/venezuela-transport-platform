@@ -7,7 +7,9 @@ import {
 } from '@nestjs/common';
 import {
   addAmounts,
+  addDaysIso,
   CURRENCIES,
+  EXPENSE_TRIP_WINDOW_DAYS,
   longDate,
   MAINTENANCE_DEFAULTS,
   MAINTENANCE_KIND_LABELS,
@@ -19,6 +21,7 @@ import {
   type CreateMaintenanceRequest,
   type Currency,
   type DriverExpense,
+  type ExpenseTrip,
   type MaintenanceDoneRequest,
   type MaintenanceItem,
   type MaintenanceOverview,
@@ -34,6 +37,7 @@ import { cashSales } from '../cash-sales/cash-sales.schema.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { reportRange } from '../reports/reports.service.js';
 import { settlementEntries } from '../settlements/settlements.schema.js';
+import { routes } from '../network/network.schema.js';
 import { taxiRides } from '../taxi/taxi.schema.js';
 import {
   driverExpenses,
@@ -88,6 +92,10 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
     const spentOn = input.spentOn ?? today;
     if (spentOn > today) throw invalid('The expense date cannot be in the future');
     if (Number(input.amount) <= 0) throw invalid('The amount must be greater than zero');
+    if (input.shareWithOrganization && !input.tripId) {
+      throw invalid('Choose the departure before sharing the cost with the organization');
+    }
+    if (input.tripId) await this.requireOwnTrip(userId, input.tripId);
     const [row] = await this.database.db
       .insert(driverExpenses)
       .values({
@@ -97,9 +105,66 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
         currency: input.currency,
         spentOn,
         note: input.note?.trim() || null,
+        tripId: input.tripId ?? null,
+        sharedWithOrganization: Boolean(input.shareWithOrganization),
       })
       .returning();
-    return toExpense(row!);
+    return (await this.expenseById(userId, row!.id))!;
+  }
+
+  /** Show or hide an expense from the organization of its departure (ADR-198). */
+  async setSharing(userId: string, expenseId: string, shared: boolean): Promise<DriverExpense> {
+    const current = await this.expenseById(userId, expenseId);
+    if (!current) throw notFound('Expense');
+    if (shared && !current.trip) {
+      throw invalid('Choose the departure before sharing the cost with the organization');
+    }
+    await this.database.db
+      .update(driverExpenses)
+      .set({ sharedWithOrganization: shared })
+      .where(and(eq(driverExpenses.id, expenseId), eq(driverExpenses.userId, userId)));
+    return (await this.expenseById(userId, expenseId))!;
+  }
+
+  /** Recent departures assigned to the driver, to attach a cost to (ADR-198). */
+  async expenseTrips(userId: string): Promise<ExpenseTrip[]> {
+    const today = todayInVenezuela();
+    const rows = await this.database.db
+      .select({ id: trips.id, label: routes.name, departsAt: trips.departsAt })
+      .from(trips)
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .where(
+        and(
+          eq(trips.driverUserId, userId),
+          ne(trips.status, 'cancelled'),
+          gte(trips.serviceDate, addDaysIso(today, -EXPENSE_TRIP_WINDOW_DAYS)),
+          lte(trips.serviceDate, addDaysIso(today, 1)),
+        ),
+      )
+      .orderBy(desc(trips.departsAt))
+      .limit(40);
+    return rows.map((r) => ({ id: r.id, label: r.label, departsAt: r.departsAt.toISOString() }));
+  }
+
+  /** A departure assigned to this driver, or a validation error (nobody else's trip, ever). */
+  private async requireOwnTrip(userId: string, tripId: string): Promise<void> {
+    const [trip] = await this.database.db
+      .select({ driverUserId: trips.driverUserId })
+      .from(trips)
+      .where(eq(trips.id, tripId));
+    if (!trip || trip.driverUserId !== userId) {
+      throw invalid('That departure is not assigned to you');
+    }
+  }
+
+  private async expenseById(userId: string, expenseId: string): Promise<DriverExpense | null> {
+    const [row] = await this.database.db
+      .select(expenseColumns)
+      .from(driverExpenses)
+      .leftJoin(trips, eq(trips.id, driverExpenses.tripId))
+      .leftJoin(routes, eq(routes.id, trips.routeId))
+      .where(and(eq(driverExpenses.id, expenseId), eq(driverExpenses.userId, userId)));
+    return row ? toExpense(row) : null;
   }
 
   async deleteExpense(userId: string, expenseId: string): Promise<void> {
@@ -187,8 +252,10 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
     for (const row of cashRows) sumOf(cash, row.currency, row.amount);
 
     const expenseRows = await db
-      .select()
+      .select(expenseColumns)
       .from(driverExpenses)
+      .leftJoin(trips, eq(trips.id, driverExpenses.tripId))
+      .leftJoin(routes, eq(routes.id, trips.routeId))
       .where(
         and(
           eq(driverExpenses.userId, userId),
@@ -381,7 +448,31 @@ function whenText(item: MaintenanceItem, locale: Parameters<typeof longDate>[1])
 const rank = (item: MaintenanceItem) =>
   item.status === 'overdue' ? 0 : item.status === 'soon' ? 1 : 2;
 
-function toExpense(row: typeof driverExpenses.$inferSelect): DriverExpense {
+const expenseColumns = {
+  id: driverExpenses.id,
+  kind: driverExpenses.kind,
+  amount: driverExpenses.amount,
+  currency: driverExpenses.currency,
+  spentOn: driverExpenses.spentOn,
+  note: driverExpenses.note,
+  sharedWithOrganization: driverExpenses.sharedWithOrganization,
+  tripId: trips.id,
+  routeName: routes.name,
+  departsAt: trips.departsAt,
+};
+
+function toExpense(row: {
+  id: string;
+  kind: DriverExpense['kind'];
+  amount: string;
+  currency: Currency;
+  spentOn: string;
+  note: string | null;
+  sharedWithOrganization: boolean;
+  tripId: string | null;
+  routeName: string | null;
+  departsAt: Date | null;
+}): DriverExpense {
   return {
     id: row.id,
     kind: row.kind,
@@ -389,6 +480,11 @@ function toExpense(row: typeof driverExpenses.$inferSelect): DriverExpense {
     currency: row.currency,
     spentOn: row.spentOn,
     note: row.note,
+    trip:
+      row.tripId && row.routeName && row.departsAt
+        ? { id: row.tripId, label: row.routeName, departsAt: row.departsAt.toISOString() }
+        : null,
+    sharedWithOrganization: row.sharedWithOrganization,
   };
 }
 

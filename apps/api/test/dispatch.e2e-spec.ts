@@ -6,6 +6,9 @@ import {
   type AuthResponse,
   type DispatchBoard,
   type DispatchDeparture,
+  type DriverExpense,
+  type ExpenseTrip,
+  type ProfitabilityReport,
   type DriverManifest,
   type DriverSummary,
   type DriverTrip,
@@ -351,6 +354,62 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         driver: { userId: driver.user.id },
         soldSeats: 0,
       });
+      // --- Costs the driver shares with the organization (ADR-198): private until they choose.
+      const expenses = '/api/v1/me/expenses';
+      const spend = (auth: string, body: object) =>
+        http().post(expenses).set('Authorization', auth).send(body);
+      const myTrips = (
+        await http().get(`${expenses}/trips`).set('Authorization', driver.auth).expect(200)
+      ).body as ExpenseTrip[];
+      expect(myTrips.map((t) => t.id)).toEqual([assigned.tripId]);
+      const fuel = { kind: 'fuel', amount: '12.50', currency: 'USD', tripId: assigned.tripId };
+      // Someone else's departure, or sharing without a departure, is refused.
+      await spend(owner.auth, fuel).expect(400);
+      await spend(driver.auth, {
+        kind: 'fuel',
+        amount: '5',
+        currency: 'USD',
+        shareWithOrganization: true,
+      }).expect(400);
+      const shared = (
+        await spend(driver.auth, { ...fuel, shareWithOrganization: true }).expect(201)
+      ).body as DriverExpense;
+      expect(shared).toMatchObject({ sharedWithOrganization: true, trip: { id: assigned.tripId } });
+      await spend(driver.auth, {
+        kind: 'food',
+        amount: '4',
+        currency: 'USD',
+        tripId: assigned.tripId,
+      }).expect(201);
+      const profitability = (auth = owner.auth) =>
+        http()
+          .get(`${org}/reports/profitability`)
+          .query({ from: today, to: addDays(today, 2) })
+          .set('Authorization', auth);
+      // The company sees only the shared cost, not the private meal; no earnings yet: a loss.
+      const seen = (await profitability().expect(200)).body as ProfitabilityReport;
+      expect(seen.withCosts).toBe(1);
+      expect(seen.trips).toHaveLength(1);
+      expect(seen.trips[0]).toMatchObject({
+        tripId: assigned.tripId,
+        sharedCosts: [{ currency: 'USD', amount: '12.50' }],
+        net: [{ currency: 'USD', amount: '-12.50' }],
+        atLoss: true,
+      });
+      // Staff without finance access do not see it; hiding the cost removes it again.
+      await profitability(dispatcher.auth).expect(403);
+      await http()
+        .put(`${expenses}/${shared.id}/sharing`)
+        .set('Authorization', driver.auth)
+        .send({ shared: false })
+        .expect(200);
+      expect(((await profitability().expect(200)).body as ProfitabilityReport).trips).toEqual([]);
+      await http()
+        .put(`${expenses}/${shared.id}/sharing`)
+        .set('Authorization', owner.auth)
+        .send({ shared: true })
+        .expect(404);
+
       const conflictMessage = async (res: Promise<request.Response>) =>
         ((await res).body as { error: { message: string } }).error.message;
       const reason = async (res: Promise<request.Response>) =>

@@ -211,6 +211,11 @@ de la tarifa. En **Liquidaciones** (dueño y administrador) ves:
 
 ## 7. Reportes
 
+**Rentabilidad por salida** (menú Finanzas, dueño y contador): por salida, lo que ganó la empresa
+contra los costos que el conductor decidió compartir, con las pérdidas primero. Un conductor que no
+comparte sus gastos deja esa salida sin costos: no significa que no los tuviera. No incluye el
+efectivo que el conductor vendió por su cuenta.
+
 En **Reportes** (empresas de autobuses) eliges un rango de días y ves:
 
 - **Ventas** (dueño y administrador): lo vendido, la comisión y lo que gana la empresa, por ruta y
