@@ -54,6 +54,21 @@ export class CashSalesService {
         );
       if (again) {
         if (again.organizationId !== organizationId) throw notFound();
+        // A client ID is an idempotency key, not permission to overwrite a different sale.
+        const same =
+          again.routeId === input.routeId &&
+          again.fromStopId === input.fromStopId &&
+          again.toStopId === input.toStopId &&
+          again.passengers === input.passengers &&
+          (!input.soldAt ||
+            again.serviceDate ===
+              todayInVenezuela(new Date(offlineTime(input.soldAt, Date.now()))));
+        if (!same) {
+          throw ApiException.conflict(
+            'This offline sale ID was already used for a different sale',
+            'CASH_SALE_IDEMPOTENCY_CONFLICT',
+          );
+        }
         return (await this.view([again]))[0]!;
       }
     }
