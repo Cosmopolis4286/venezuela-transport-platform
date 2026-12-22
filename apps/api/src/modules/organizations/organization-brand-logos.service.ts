@@ -111,7 +111,7 @@ export class OrganizationBrandLogosService {
       .where(eq(organizations.id, organizationId))
       .limit(1);
     if (
-      organization?.status !== 'active' ||
+      !organization || !['active', 'pending_review'].includes(organization.status) ||
       !organization.key ||
       (organization.contentType !== 'image/jpeg' && organization.contentType !== 'image/png')
     ) {
