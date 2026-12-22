@@ -128,8 +128,7 @@ async function Reports({
                     </div>
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      Pendiente: la empresa debe responder desde su bandeja de
-                      incidencias.
+                      Pendiente: la empresa debe responder desde su bandeja de incidencias.
                     </p>
                   )}
                 </li>
@@ -137,8 +136,7 @@ async function Reports({
             </ul>
           )}
           <p className="text-xs text-muted-foreground">
-            Se muestran como máximo 200 reportes por estado, ordenados del más reciente al
-            más antiguo.
+            Se muestran como máximo 200 reportes por estado, ordenados del más reciente al más antiguo.
             No se exponen teléfonos ni documentos de pasajeros en esta vista.
           </p>
         </CardContent>
