@@ -24,7 +24,7 @@ export function OrganizationLogo({
   className?: string;
 }) {
   const { Icon, style } = DEFAULT_MARK[type];
-  const apiOrigin = publicEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\\/api\\/v1\\/?$/, '');
+  const apiOrigin = publicEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/api\/v1\/?$/, '');
   const imageSrc = logoUrl?.startsWith('http') ? logoUrl : logoUrl ? `${apiOrigin}${logoUrl}` : null;
   return (
     <span
