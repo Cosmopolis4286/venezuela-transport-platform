@@ -76,5 +76,9 @@ export interface ProblemReportMetrics {
 
 /** Platform support view: organization context, without exposing the passenger's phone number. */
 export interface PlatformProblemReport extends Omit<ProblemReport, 'contactPhone'> {
+  /** Operational assignment captured from the trip; null when no vehicle was assigned. */
+  vehicle: { id: string; plate: string; label: string | null } | null;
+  /** Stable trip reference for cross-checking dispatch and audit records. */
+  tripId: string;
   organization: { id: string; name: string };
 }
