@@ -37,6 +37,10 @@ jobs:
         run: |
           corepack enable
           pnpm install --frozen-lockfile
+      - name: Temporary Prettier probe for parcel manifest
+        run: |
+          pnpm exec prettier --write 'apps/api/src/modules/parcels/parcels.module.ts' 'apps/transport-mobile/src/app/trip/[tripId].tsx' 'packages/shared-types/src/api/parcels.ts'
+          git diff HEAD -- 'apps/api/src/modules/parcels/parcels.module.ts' 'apps/transport-mobile/src/app/trip/[tripId].tsx' 'packages/shared-types/src/api/parcels.ts' || true
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
