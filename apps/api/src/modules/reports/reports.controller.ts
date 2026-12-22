@@ -49,7 +49,7 @@ export class OrganizationReportsController {
     return this.reports.punctuality(access.organization.id, reportRange(query.from, query.to));
   }
 
-  /** Earnings against the costs drivers chose to share, departure by departure (ADR-198). */
+  /** Earnings against the costs drivers chose to share, departure by departure (ADR-199). */
   @Get('profitability')
   @RequireOrganizationAccess('finance.view')
   profitability(

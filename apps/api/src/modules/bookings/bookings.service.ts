@@ -54,6 +54,7 @@ import { holdMinutesFor } from '../network/hold-time.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
 import { auditEvents } from '../audit/audit.schema.js';
+import { parcels } from '../parcels/parcels.schema.js';
 import {
   DISPATCH_ACTIONS_WINDOW_MS,
   DISPATCH_PACE_ACTIONS,
@@ -1156,6 +1157,7 @@ export class BookingsService {
     const reason = input.reason.trim();
     const trip = await this.trips.ensure(organizationId, input.scheduleId, input.serviceDate);
     const affected: { bookingId: string; userId: string; paid: boolean }[] = [];
+    let cancelledParcels: { id: string }[] = [];
     await this.database.db.transaction(async (tx) => {
       const [locked] = await tx.select().from(trips).where(eq(trips.id, trip.id)).for('update');
       if (locked!.status === 'cancelled')
@@ -1172,6 +1174,18 @@ export class BookingsService {
           cancelledByUserId: auth.user.id,
         })
         .where(eq(trips.id, trip.id));
+      // A cancelled departure cannot keep cargo in an active transport state. Keep terminal
+      // deliveries untouched; every other parcel receives the same cancellation reason.
+      cancelledParcels = await tx
+        .update(parcels)
+        .set({ status: 'cancelled', cancelledAt: new Date(), cancelReason: reason })
+        .where(
+          and(
+            eq(parcels.tripId, trip.id),
+            inArray(parcels.status, ['registered', 'in_transit', 'arrived']),
+          ),
+        )
+        .returning({ id: parcels.id });
       const open = await tx
         .select()
         .from(bookings)
@@ -1234,8 +1248,25 @@ export class BookingsService {
       targetType: 'trip',
       targetId: trip.id,
       ip: meta.ip,
-      metadata: { organizationId, reason, bookings: affected.length },
+      metadata: {
+        organizationId,
+        reason,
+        bookings: affected.length,
+        parcels: cancelledParcels.length,
+      },
     });
+    await Promise.all(
+      cancelledParcels.map(({ id }) =>
+        this.audit.record({
+          action: 'parcel.cancelled',
+          actorUserId: auth.user.id,
+          targetType: 'parcel',
+          targetId: id,
+          ip: meta.ip,
+          metadata: { organizationId, tripId: trip.id, reason },
+        }),
+      ),
+    );
     // The owners and admins hear of it, so a cancellation they did not make is noticed (ADR-096).
     if (affected.length > 0) {
       const refunds = affected.filter((a) => a.paid).length;

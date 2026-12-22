@@ -25,6 +25,7 @@ import {
   bookingPassengers,
   bookings,
   seatPicks,
+  tripStopArrivals,
   trips as tripRows,
 } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
@@ -390,10 +391,26 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
           .send(body);
       await review(luis.auth, { rating: 5 }).expect(409);
       const [original] = await db.select().from(bookings).where(eq(bookings.id, rebooked.id));
+      const problem = (auth: string, body: object) =>
+        http()
+          .post(`/api/v1/me/bookings/${rebooked.id}/problem-report`)
+          .set('Authorization', auth)
+          .send(body);
+      await db.update(bookings).set({ status: 'confirmed' }).where(eq(bookings.id, rebooked.id));
+      const tooEarly = await problem(luis.auth, { kind: 'overcharged' }).expect(409);
+      expect(tooEarly.body.error.reason).toBe('PROBLEM_TOO_EARLY');
       await db
         .update(bookings)
-        .set({ status: 'confirmed', departsAt: sql`now() - interval '2 hours'` })
+        .set({
+          departsAt: sql`now() - interval '9 days'`,
+          arrivesAt: sql`now() - interval '8 days'`,
+        })
         .where(eq(bookings.id, rebooked.id));
+      await db.insert(tripStopArrivals).values({
+        tripId: original!.tripId,
+        stopId: original!.toStopId,
+        arrivedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
+      });
       expect(
         (
           (
@@ -410,9 +427,63 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       expect((await review(luis.auth, { rating: 1 }).expect(409)).body.error).toMatchObject({
         reason: 'REVIEW_ALREADY_SENT',
       });
+      await problem(ana.auth, { kind: 'overcharged' }).expect(404);
+      await problem(luis.auth, { kind: 'other' }).expect(400);
+      const createdReport = await problem(luis.auth, {
+        kind: 'overcharged',
+        comment: 'La tarifa cobrada fue mayor a la indicada.',
+      }).expect(201);
+      expect(createdReport.body).toMatchObject({
+        kind: 'overcharged',
+        status: 'open',
+        resolution: null,
+      });
+      expect(
+        (
+          await http()
+            .get(`/api/v1/me/bookings/${rebooked.id}/problem-report`)
+            .set('Authorization', luis.auth)
+            .expect(200)
+        ).body,
+      ).toMatchObject({ kind: 'overcharged', status: 'open' });
+      // Scheduled arrival was eight days ago, but actual destination arrival was six days ago.
+      await db
+        .update(tripStopArrivals)
+        .set({ arrivedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
+        .where(
+          and(
+            eq(tripStopArrivals.tripId, original!.tripId),
+            eq(tripStopArrivals.stopId, original!.toStopId),
+          ),
+        );
+      const closedWindow = await problem(luis.auth, { kind: 'did_not_leave' }).expect(409);
+      expect(closedWindow.body.error.reason).toBe('PROBLEM_WINDOW_CLOSED');
+      await db
+        .update(tripStopArrivals)
+        .set({ arrivedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000) })
+        .where(
+          and(
+            eq(tripStopArrivals.tripId, original!.tripId),
+            eq(tripStopArrivals.stopId, original!.toStopId),
+          ),
+        );
+      const duplicateReport = await problem(luis.auth, { kind: 'did_not_leave' }).expect(409);
+      expect(duplicateReport.body.error.reason).toBe('PROBLEM_ALREADY_REPORTED');
+      await db
+        .delete(tripStopArrivals)
+        .where(
+          and(
+            eq(tripStopArrivals.tripId, original!.tripId),
+            eq(tripStopArrivals.stopId, original!.toStopId),
+          ),
+        );
       await db
         .update(bookings)
-        .set({ status: original!.status, departsAt: original!.departsAt })
+        .set({
+          status: original!.status,
+          departsAt: original!.departsAt,
+          arrivesAt: original!.arrivesAt,
+        })
         .where(eq(bookings.id, rebooked.id));
 
       // --- Cancelling.

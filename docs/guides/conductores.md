@@ -272,6 +272,14 @@ plataforma, el efectivo que anotaste y tus gastos, y abajo **Te quedó**. Para a
 el tipo (gasolina, repuestos, mantenimiento, comida u otro), la moneda y el monto, y toca **Guardar
 gasto**; si te equivocas, **Borrar**. Solo tú ves tus gastos.
 
+**Carreras por mi cuenta.** Si trabajaste por fuera de la plataforma (un pasajero de la calle, una ruta
+tuya), en Mi ganancia toca **Anotar una carrera por mi cuenta**: elige el servicio (taxi, moto, bus u
+otro), cómo te pagaron (efectivo, pago móvil, transferencia, Pix, USDT u otro), la moneda, el total y,
+si quieres, los pasajeros y una nota. Funciona sin señal: se guarda en el teléfono y se envía al volver.
+Esas carreras suman a **Te quedó** y se desglosan por medio de pago, pero son solo tuyas: no salen en
+reportes de ninguna empresa y no cuentan para tu nivel, reputación ni financiamiento. Si te equivocas,
+**Borrar**.
+
 Si el gasto es de un viaje (los tuyos de los últimos 14 días), elígelo en «¿De qué viaje es?» y
 verás abajo **Lo que te costó cada viaje**. Además puedes **compartirlo con tu empresa** para que
 sepa cuánto cuesta ese viaje: lo decides gasto por gasto, empieza apagado y lo puedes dejar de

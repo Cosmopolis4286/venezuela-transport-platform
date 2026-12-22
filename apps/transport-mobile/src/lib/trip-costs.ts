@@ -8,7 +8,7 @@ export interface TripCost {
   shared: boolean;
 }
 
-/** The driver's costs grouped by departure ("cost per trip", ADR-198), newest departure first. */
+/** The driver's costs grouped by departure ("cost per trip", ADR-199), newest departure first. */
 export function costsByTrip(expenses: readonly DriverExpense[]): TripCost[] {
   const byTrip = new Map<string, TripCost>();
   for (const expense of expenses) {

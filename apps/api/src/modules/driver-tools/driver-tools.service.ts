@@ -19,12 +19,15 @@ import {
   todayInVenezuela,
   type CreateExpenseRequest,
   type CreateMaintenanceRequest,
+  type CreateOwnRideRequest,
   type Currency,
   type DriverExpense,
   type ExpenseTrip,
   type MaintenanceDoneRequest,
   type MaintenanceItem,
   type MaintenanceOverview,
+  type OwnRide,
+  type OwnRideMethod,
   type ProfitFigures,
   type ProfitSummary,
 } from '@vtp/shared-types';
@@ -42,6 +45,7 @@ import { taxiRides } from '../taxi/taxi.schema.js';
 import {
   driverExpenses,
   driverOdometers,
+  driverOwnRides,
   maintenanceItems,
   type MaintenanceRow,
 } from './driver-tools.schema.js';
@@ -112,7 +116,7 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
     return (await this.expenseById(userId, row!.id))!;
   }
 
-  /** Show or hide an expense from the organization of its departure (ADR-198). */
+  /** Show or hide an expense from the organization of its departure (ADR-199). */
   async setSharing(userId: string, expenseId: string, shared: boolean): Promise<DriverExpense> {
     const current = await this.expenseById(userId, expenseId);
     if (!current) throw notFound('Expense');
@@ -126,7 +130,7 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
     return (await this.expenseById(userId, expenseId))!;
   }
 
-  /** Recent departures assigned to the driver, to attach a cost to (ADR-198). */
+  /** Recent departures assigned to the driver, to attach a cost to (ADR-199). */
   async expenseTrips(userId: string): Promise<ExpenseTrip[]> {
     const today = todayInVenezuela();
     const rows = await this.database.db
@@ -165,6 +169,54 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       .leftJoin(routes, eq(routes.id, trips.routeId))
       .where(and(eq(driverExpenses.id, expenseId), eq(driverExpenses.userId, userId)));
     return row ? toExpense(row) : null;
+  }
+
+  /**
+   * A ride or sale the driver did outside the platform (ADR-198). Private: it only feeds their own
+   * profit. The same `clientId` sent again (no signal, a lost answer) returns the first one.
+   */
+  async addOwnRide(userId: string, input: CreateOwnRideRequest): Promise<OwnRide> {
+    const today = todayInVenezuela();
+    const occurredOn = input.occurredOn ?? today;
+    if (occurredOn > today) throw invalid('The date cannot be in the future');
+    if (Number(input.amount) <= 0) throw invalid('The amount must be greater than zero');
+    const [created] = await this.database.db
+      .insert(driverOwnRides)
+      .values({
+        userId,
+        clientId: input.clientId,
+        mode: input.mode,
+        amount: Number(input.amount).toFixed(2),
+        currency: input.currency,
+        passengers: input.passengers ?? 1,
+        paymentMethod: input.paymentMethod,
+        occurredOn,
+        note: input.note?.trim() || null,
+      })
+      .onConflictDoNothing({ target: [driverOwnRides.userId, driverOwnRides.clientId] })
+      .returning();
+    if (created) return toOwnRide(created);
+    const [again] = await this.database.db
+      .select()
+      .from(driverOwnRides)
+      .where(and(eq(driverOwnRides.userId, userId), eq(driverOwnRides.clientId, input.clientId)));
+    return toOwnRide(again!);
+  }
+
+  /** Voided, not deleted: the same `clientId` arriving later does not bring it back. */
+  async voidOwnRide(userId: string, rideId: string): Promise<void> {
+    const [row] = await this.database.db
+      .update(driverOwnRides)
+      .set({ voidedAt: new Date() })
+      .where(
+        and(
+          eq(driverOwnRides.id, rideId),
+          eq(driverOwnRides.userId, userId),
+          isNull(driverOwnRides.voidedAt),
+        ),
+      )
+      .returning({ id: driverOwnRides.id });
+    if (!row) throw notFound('Ride');
   }
 
   async deleteExpense(userId: string, expenseId: string): Promise<void> {
@@ -251,6 +303,36 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       .groupBy(cashSales.currency);
     for (const row of cashRows) sumOf(cash, row.currency, row.amount);
 
+    // Rides and sales done outside the platform, any payment method (ADR-198).
+    const ownRows = await db
+      .select()
+      .from(driverOwnRides)
+      .where(
+        and(
+          eq(driverOwnRides.userId, userId),
+          isNull(driverOwnRides.voidedAt),
+          gte(driverOwnRides.occurredOn, range.from),
+          lte(driverOwnRides.occurredOn, range.to),
+        ),
+      )
+      .orderBy(desc(driverOwnRides.occurredOn), desc(driverOwnRides.createdAt));
+    const own = new Map<Currency, string>();
+    const ownMethods = new Map<
+      string,
+      { method: OwnRideMethod; currency: Currency; count: number; amount: string }
+    >();
+    for (const row of ownRows) {
+      sumOf(own, row.currency, row.amount);
+      const key = `${row.paymentMethod}:${row.currency}`;
+      const current = ownMethods.get(key);
+      ownMethods.set(key, {
+        method: row.paymentMethod,
+        currency: row.currency,
+        count: (current?.count ?? 0) + 1,
+        amount: addAmounts(current?.amount ?? '0.00', row.amount),
+      });
+    }
+
     const expenseRows = await db
       .select(expenseColumns)
       .from(driverExpenses)
@@ -280,17 +362,26 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
     }
 
     const byCurrency: ProfitFigures[] = CURRENCIES.flatMap((currency) => {
-      if (!earned.has(currency) && !cash.has(currency) && !spent.has(currency)) return [];
+      if (
+        !earned.has(currency) &&
+        !cash.has(currency) &&
+        !own.has(currency) &&
+        !spent.has(currency)
+      ) {
+        return [];
+      }
       const appEarned = earned.get(currency) ?? '0.00';
       const cashTotal = cash.get(currency) ?? '0.00';
+      const ownTotal = own.get(currency) ?? '0.00';
       const expenses = spent.get(currency) ?? '0.00';
       return [
         {
           currency,
           appEarned,
           cash: cashTotal,
+          own: ownTotal,
           expenses,
-          net: addAmounts(appEarned, cashTotal, negateAmount(expenses)),
+          net: addAmounts(appEarned, cashTotal, ownTotal, negateAmount(expenses)),
         },
       ];
     });
@@ -298,6 +389,10 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       from: range.from,
       to: range.to,
       byCurrency,
+      ownByMethod: [...ownMethods.values()].sort(
+        (a, b) => a.method.localeCompare(b.method) || a.currency.localeCompare(b.currency),
+      ),
+      ownRides: ownRows.map(toOwnRide),
       expensesByKind: [...byKind.values()].sort(
         (a, b) => a.kind.localeCompare(b.kind) || a.currency.localeCompare(b.currency),
       ),
@@ -498,5 +593,19 @@ function toItem(row: MaintenanceRow, today: string, odometerKm: number | null): 
     lastDoneOn: row.lastDoneOn,
     lastDoneKm: row.lastDoneKm,
     ...maintenanceStatus(row, today, odometerKm),
+  };
+}
+
+function toOwnRide(row: typeof driverOwnRides.$inferSelect): OwnRide {
+  return {
+    id: row.id,
+    mode: row.mode,
+    amount: row.amount,
+    currency: row.currency,
+    passengers: row.passengers,
+    paymentMethod: row.paymentMethod,
+    occurredOn: row.occurredOn,
+    note: row.note,
+    vesPerUsd: row.vesPerUsd,
   };
 }

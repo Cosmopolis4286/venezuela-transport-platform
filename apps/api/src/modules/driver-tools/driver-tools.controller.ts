@@ -17,6 +17,7 @@ import type {
   ExpenseTrip,
   MaintenanceItem,
   MaintenanceOverview,
+  OwnRide,
   ProfitSummary,
 } from '@vtp/shared-types';
 import { CurrentAuth } from '../identity/auth.decorators.js';
@@ -25,6 +26,7 @@ import {
   CreateExpenseDto,
   SetExpenseSharingDto,
   CreateMaintenanceDto,
+  CreateOwnRideDto,
   MaintenanceDoneDto,
   ProfitQueryDto,
   SetOdometerDto,
@@ -54,13 +56,13 @@ export class DriverToolsController {
     return this.tools.addExpense(auth.user.id, body);
   }
 
-  /** The driver's recent departures, to attach a cost to (ADR-198). */
+  /** The driver's recent departures, to attach a cost to (ADR-199). */
   @Get('expenses/trips')
   expenseTrips(@CurrentAuth() auth: Authenticated): Promise<ExpenseTrip[]> {
     return this.tools.expenseTrips(auth.user.id);
   }
 
-  /** Show or hide a cost from the organization that runs its departure (ADR-198). */
+  /** Show or hide a cost from the organization that runs its departure (ADR-199). */
   @Put('expenses/:expenseId/sharing')
   setSharing(
     @CurrentAuth() auth: Authenticated,
@@ -68,6 +70,22 @@ export class DriverToolsController {
     @Body() body: SetExpenseSharingDto,
   ): Promise<DriverExpense> {
     return this.tools.setSharing(auth.user.id, expenseId, body.shared);
+  }
+
+  /** A ride or sale done outside the platform: private to the driver (ADR-198). */
+  @Post('own-rides')
+  @HttpCode(HttpStatus.OK)
+  addOwnRide(@CurrentAuth() auth: Authenticated, @Body() body: CreateOwnRideDto): Promise<OwnRide> {
+    return this.tools.addOwnRide(auth.user.id, body);
+  }
+
+  @Delete('own-rides/:rideId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  voidOwnRide(
+    @CurrentAuth() auth: Authenticated,
+    @Param('rideId', ParseUUIDPipe) rideId: string,
+  ): Promise<void> {
+    return this.tools.voidOwnRide(auth.user.id, rideId);
   }
 
   @Delete('expenses/:expenseId')

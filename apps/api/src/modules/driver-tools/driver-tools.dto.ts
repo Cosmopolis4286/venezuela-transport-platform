@@ -5,13 +5,19 @@ import {
   MAINTENANCE_KINDS,
   MAX_EXPENSE_NOTE_LENGTH,
   MAX_ODOMETER_KM,
+  MAX_OWN_RIDE_PASSENGERS,
+  OWN_RIDE_METHODS,
+  OWN_RIDE_MODES,
   type CreateExpenseRequest,
   type CreateMaintenanceRequest,
+  type CreateOwnRideRequest,
   type Currency,
   type ExpenseKind,
   type SetExpenseSharingRequest,
   type MaintenanceDoneRequest,
   type MaintenanceKind,
+  type OwnRideMethod,
+  type OwnRideMode,
   type SetOdometerRequest,
 } from '@vtp/shared-types';
 import {
@@ -142,4 +148,44 @@ export class SetOdometerDto implements SetOdometerRequest {
   @Min(0)
   @Max(MAX_ODOMETER_KM)
   km!: number;
+}
+
+export class CreateOwnRideDto implements CreateOwnRideRequest {
+  @ApiProperty({ description: 'Chosen by the phone: sent twice it is still one ride' })
+  @IsUUID()
+  clientId!: string;
+
+  @ApiProperty({ enum: OWN_RIDE_MODES })
+  @IsIn(OWN_RIDE_MODES)
+  mode!: OwnRideMode;
+
+  @ApiProperty({ example: '12.50' })
+  @Matches(AMOUNT, { message: 'amount must look like 12.50' })
+  amount!: string;
+
+  @ApiProperty({ enum: CURRENCIES })
+  @IsIn(CURRENCIES)
+  currency!: Currency;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: MAX_OWN_RIDE_PASSENGERS })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_OWN_RIDE_PASSENGERS)
+  passengers?: number;
+
+  @ApiProperty({ enum: OWN_RIDE_METHODS })
+  @IsIn(OWN_RIDE_METHODS)
+  paymentMethod!: OwnRideMethod;
+
+  @ApiPropertyOptional({ example: '2026-12-07' })
+  @IsOptional()
+  @IsCalendarDate(dateMessage)
+  occurredOn?: string;
+
+  @ApiPropertyOptional({ maxLength: MAX_EXPENSE_NOTE_LENGTH })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_EXPENSE_NOTE_LENGTH)
+  note?: string;
 }

@@ -11,6 +11,7 @@ import {
   Subheading,
   useApi,
   useAuth,
+  useCurrentUser,
   userMessage,
 } from '@vtp/mobile-core';
 import {
@@ -19,15 +20,24 @@ import {
   EXPENSE_KIND_LABELS,
   EXPENSE_KINDS,
   formatPaymentAmount,
+  OWN_RIDE_METHOD_LABELS,
+  OWN_RIDE_METHODS,
+  OWN_RIDE_MODE_LABELS,
+  OWN_RIDE_MODES,
   todayInVenezuela,
   type Currency,
   type ExpenseKind,
   type ExpenseTrip,
+  type OwnRideMethod,
+  type OwnRideMode,
   type ProfitSummary,
 } from '@vtp/shared-types';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { costsByTrip, tripPickerLabel } from '@/lib/trip-costs';
+import { noSignal, withTimeout } from '@/lib/no-signal';
+import { newClientId } from '@/lib/outbox';
+import { enqueue, useOutbox } from '@/lib/outbox-store';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 type Period = 'week' | 'month';
@@ -35,6 +45,8 @@ type Period = 'week' | 'month';
 /** "My profit" (ADR-075): what the app paid, the cash recorded, minus the driver's own expenses. */
 export default function Profit() {
   const { api } = useAuth();
+  const user = useCurrentUser();
+  const outbox = useOutbox();
   const [period, setPeriod] = useState<Period>('week');
   const to = todayInVenezuela();
   const from = addDaysIso(to, period === 'week' ? -6 : -29);
@@ -84,6 +96,71 @@ export default function Profit() {
     }
   };
 
+  // Rides done outside the platform (ADR-198): private books, also without signal.
+  const [ownMode, setOwnMode] = useState<OwnRideMode>('taxi');
+  const [ownMethod, setOwnMethod] = useState<OwnRideMethod>('cash');
+  const [ownCurrency, setOwnCurrency] = useState<Currency>('USD');
+  const [ownAmount, setOwnAmount] = useState('');
+  const [ownPassengers, setOwnPassengers] = useState('1');
+  const [ownNote, setOwnNote] = useState('');
+  const [ownBusy, setOwnBusy] = useState(false);
+  const [ownMessage, setOwnMessage] = useState<string | null>(null);
+  const validOwn =
+    /^\d{1,10}([.,]\d{1,2})?$/.test(ownAmount.trim()) &&
+    Number(ownAmount.replace(',', '.')) > 0 &&
+    Number(ownPassengers) >= 1;
+  const unsentOwn = outbox.pending.flatMap((item) => (item.kind === 'own' ? [item] : []));
+
+  const addOwn = async () => {
+    if (!user) return;
+    setOwnBusy(true);
+    setOwnMessage(null);
+    const body = {
+      clientId: newClientId(),
+      mode: ownMode,
+      amount: ownAmount.trim().replace(',', '.'),
+      currency: ownCurrency,
+      passengers: Math.min(Math.max(Math.floor(Number(ownPassengers)) || 1, 1), 60),
+      paymentMethod: ownMethod,
+      occurredOn: todayInVenezuela(),
+      ...(ownNote.trim() ? { note: ownNote.trim() } : {}),
+    };
+    try {
+      await withTimeout(api.request('/me/own-rides', { body }));
+      setOwnMessage('Anotada en tus cuentas.');
+      setOwnAmount('');
+      setOwnNote('');
+      setOwnPassengers('1');
+      await reload();
+    } catch (e) {
+      if (noSignal(e)) {
+        enqueue(api, user.id, {
+          id: body.clientId,
+          kind: 'own',
+          body,
+          label: `${OWN_RIDE_MODE_LABELS[ownMode]} · ${formatPaymentAmount(body.amount, ownCurrency)}`,
+        });
+        setOwnMessage('Guardada sin señal. Se enviará sola cuando vuelva.');
+        setOwnAmount('');
+        setOwnNote('');
+        setOwnPassengers('1');
+      } else {
+        setOwnMessage(userMessage(e));
+      }
+    } finally {
+      setOwnBusy(false);
+    }
+  };
+
+  const removeOwn = async (id: string) => {
+    try {
+      await api.request(`/me/own-rides/${id}`, { method: 'DELETE' });
+      await reload();
+    } catch (e) {
+      setOwnMessage(userMessage(e));
+    }
+  };
+
   const remove = async (id: string) => {
     try {
       await api.request(`/me/expenses/${id}`, { method: 'DELETE' });
@@ -130,7 +207,8 @@ export default function Profit() {
           <Subheading>Te quedó ({f.currency})</Subheading>
           <Heading>{formatPaymentAmount(f.net, f.currency)}</Heading>
           <Body muted>
-            Ganado con la app {formatPaymentAmount(f.appEarned, f.currency)} · efectivo{' '}
+            Con la plataforma {formatPaymentAmount(f.appEarned, f.currency)} · por tu cuenta{' '}
+            {formatPaymentAmount(f.own, f.currency)} · efectivo anotado{' '}
             {formatPaymentAmount(f.cash, f.currency)} · gastos{' '}
             {formatPaymentAmount(f.expenses, f.currency)}
           </Body>
@@ -156,6 +234,90 @@ export default function Profit() {
               {cost.totals.map((t) => formatPaymentAmount(t.amount, t.currency)).join(' + ')}
               {cost.shared ? ' · la empresa ve parte de esto' : ''}
             </Body>
+          ))}
+        </Card>
+      ) : null}
+
+      {(data?.ownByMethod ?? []).length ? (
+        <Card>
+          <Subheading>Tus carreras por tu cuenta, según cómo te pagaron</Subheading>
+          {data!.ownByMethod.map((m) => (
+            <Body key={`${m.method}:${m.currency}`}>
+              {OWN_RIDE_METHOD_LABELS[m.method]}: {formatPaymentAmount(m.amount, m.currency)} (
+              {m.count})
+            </Body>
+          ))}
+        </Card>
+      ) : null}
+
+      <Card>
+        <Subheading>Anotar una carrera por mi cuenta</Subheading>
+        <Body muted>
+          Para llevar todas tus cuentas aquí aunque la venta no sea por la plataforma. Es solo tuyo:
+          no cuenta para tu nivel, tu reputación ni lo ve tu línea. Funciona sin señal.
+        </Body>
+        <Segmented
+          label="Servicio"
+          options={OWN_RIDE_MODES.map((m) => ({ value: m, label: OWN_RIDE_MODE_LABELS[m] }))}
+          value={ownMode}
+          onChange={setOwnMode}
+        />
+        <Segmented
+          label="Cómo te pagaron"
+          options={OWN_RIDE_METHODS.map((m) => ({ value: m, label: OWN_RIDE_METHOD_LABELS[m] }))}
+          value={ownMethod}
+          onChange={setOwnMethod}
+        />
+        <Segmented
+          label="Moneda"
+          options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+          value={ownCurrency}
+          onChange={setOwnCurrency}
+        />
+        <Field
+          label="Total cobrado"
+          value={ownAmount}
+          onChangeText={setOwnAmount}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+        />
+        <Field
+          label="Pasajeros"
+          value={ownPassengers}
+          onChangeText={setOwnPassengers}
+          keyboardType="number-pad"
+          maxLength={2}
+        />
+        <Field label="Nota (opcional)" value={ownNote} onChangeText={setOwnNote} maxLength={120} />
+        {ownMessage ? <Banner tone="success">{ownMessage}</Banner> : null}
+        {unsentOwn.length ? (
+          <Banner tone="info">
+            {unsentOwn.length} sin enviar: {unsentOwn.map((i) => i.label).join(' · ')}
+          </Banner>
+        ) : null}
+        <Button
+          title="Guardar carrera"
+          loading={ownBusy}
+          disabled={!validOwn}
+          onPress={() => void addOwn()}
+        />
+      </Card>
+
+      {(data?.ownRides ?? []).length ? (
+        <Card>
+          <Subheading>Mis carreras por mi cuenta</Subheading>
+          {data!.ownRides.map((r) => (
+            <Card key={r.id}>
+              <Body>
+                {OWN_RIDE_MODE_LABELS[r.mode]} · {formatPaymentAmount(r.amount, r.currency)} ·{' '}
+                {OWN_RIDE_METHOD_LABELS[r.paymentMethod]}
+              </Body>
+              <Body muted>
+                {r.occurredOn} · {r.passengers} pasajero{r.passengers === 1 ? '' : 's'}
+                {r.note ? ` · ${r.note}` : ''}
+              </Body>
+              <Button variant="link" title="Borrar" onPress={() => void removeOwn(r.id)} />
+            </Card>
           ))}
         </Card>
       ) : null}

@@ -1,5 +1,6 @@
 import {
   driverExpenses,
+  driverOwnRides,
   driverOdometers,
   maintenanceItems,
 } from '../driver-tools/driver-tools.schema.js';
@@ -186,6 +187,7 @@ export class AccountDeletionService {
       await tx.delete(staffCredentials).where(eq(staffCredentials.userId, userId));
       // A driver's private tools (ADR-076) and their level history (ADR-075).
       await tx.delete(driverExpenses).where(eq(driverExpenses.userId, userId));
+      await tx.delete(driverOwnRides).where(eq(driverOwnRides.userId, userId));
       await tx.delete(maintenanceItems).where(eq(maintenanceItems.userId, userId));
       await tx.delete(driverOdometers).where(eq(driverOdometers.userId, userId));
       await tx.delete(driverLevelStatus).where(eq(driverLevelStatus.userId, userId));

@@ -354,7 +354,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         driver: { userId: driver.user.id },
         soldSeats: 0,
       });
-      // --- Costs the driver shares with the organization (ADR-198): private until they choose.
+      // --- Costs the driver shares with the organization (ADR-199): private until they choose.
       const expenses = '/api/v1/me/expenses';
       const spend = (auth: string, body: object) =>
         http().post(expenses).set('Authorization', auth).send(body);

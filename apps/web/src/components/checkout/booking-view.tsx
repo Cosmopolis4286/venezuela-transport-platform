@@ -16,6 +16,7 @@ import {
 import Link from 'next/link';
 import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
+import { BookingTimeline } from '@/components/checkout/booking-timeline';
 import { BookingProblemReport } from '@/components/checkout/booking-problem-report';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
@@ -199,6 +200,9 @@ export async function BookingView({
 
       {booking.status === 'confirmed' ? (
         <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
+      ) : null}
+      {booking.status === 'confirmed' ? (
+        <BookingTimeline booking={booking} locale={locale} />
       ) : null}
       {canReportProblem || problemReport ? (
         <BookingProblemReport

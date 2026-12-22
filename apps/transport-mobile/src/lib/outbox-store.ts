@@ -85,7 +85,11 @@ export function sendPending(api: ApiClient, userId: string): Promise<void> {
       } catch (e) {
         if (noSignal(e)) return;
         // The step reached the API before (e.g. the answer got lost): nothing left to do.
-        if (e instanceof ApiError && e.reason === 'TRIP_WRONG_STEP' && item.kind !== 'cash') {
+        if (
+          e instanceof ApiError &&
+          e.reason === 'TRIP_WRONG_STEP' &&
+          (item.kind === 'depart' || item.kind === 'arrive')
+        ) {
           update((o) => withSent(o, item.id));
         } else {
           update((o) => withFailed(o, item.id, userMessage(e)));
