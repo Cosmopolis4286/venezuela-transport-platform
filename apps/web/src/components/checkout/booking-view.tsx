@@ -164,13 +164,18 @@ export async function BookingView({
                     : c.bookingTitle}
             </h1>
             <p className="text-muted-foreground">
-              {booking.from.name} → {booking.to.name} · {longDate(booking.trip.departsAt, locale)},{' '}
-              {localTime(booking.trip.departsAt)}
+              {booking.from.name} → {booking.to.name} ·{' '}
+              {longDate(booking.trip.departsAt, locale)}, {localTime(booking.trip.departsAt)}
             </p>
             <p className="text-sm">
               {c.code}: <span className="font-mono font-semibold">{booking.code}</span>{' '}
-              <CopyButton value={booking.code} label={c.copy} copied={c.copied} aria={c.copyCode} /> ·{' '}
-              {shared.bookingStatus[booking.status]}
+              <CopyButton
+                value={booking.code}
+                label={c.copy}
+                copied={c.copied}
+                aria={c.copyCode}
+              />{' '}
+              · {shared.bookingStatus[booking.status]}
             </p>
           </div>
         </div>
