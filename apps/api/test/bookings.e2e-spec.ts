@@ -25,6 +25,7 @@ import {
   bookingPassengers,
   bookings,
   seatPicks,
+  tripStopArrivals,
   trips as tripRows,
 } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
@@ -404,10 +405,15 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       await db
         .update(bookings)
         .set({
-          departsAt: sql`now() - interval '2 hours'`,
-          arrivesAt: sql`now() - interval '1 hour'`,
+          departsAt: sql`now() - interval '9 days'`,
+          arrivesAt: sql`now() - interval '8 days'`,
         })
         .where(eq(bookings.id, rebooked.id));
+      await db.insert(tripStopArrivals).values({
+        tripId: original!.tripId,
+        stopId: original!.toStopId,
+        arrivedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
+      });
       expect(
         (
           (
@@ -444,8 +450,29 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
             .expect(200)
         ).body,
       ).toMatchObject({ kind: 'overcharged', status: 'open' });
+      // Scheduled arrival was eight days ago, but the actual stop arrival was six days ago.
+      // The passenger still has two days to report; the scheduled timestamp must not close it.
+      await db
+        .update(tripStopArrivals)
+        .set({ arrivedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
+        .where(
+          and(
+            eq(tripStopArrivals.tripId, original!.tripId),
+            eq(tripStopArrivals.stopId, original!.toStopId),
+          ),
+        );
+      const closedWindow = await problem(luis.auth, { kind: 'did_not_leave' }).expect(409);
+      expect(closedWindow.body.error.reason).toBe('PROBLEM_WINDOW_CLOSED');
       const duplicateReport = await problem(luis.auth, { kind: 'did_not_leave' }).expect(409);
       expect(duplicateReport.body.error.reason).toBe('PROBLEM_ALREADY_REPORTED');
+      await db
+        .delete(tripStopArrivals)
+        .where(
+          and(
+            eq(tripStopArrivals.tripId, original!.tripId),
+            eq(tripStopArrivals.stopId, original!.toStopId),
+          ),
+        );
       await db
         .update(bookings)
         .set({
