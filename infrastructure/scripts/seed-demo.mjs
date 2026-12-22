@@ -10,7 +10,8 @@
 // - Casacoima – El Triunfo – Tucupita: illustrative interurban routes in both directions.
 // - Activity: paid tickets, a reservation waiting for payment, a Pago Móvil payment waiting for
 //   review, a cancelled ticket in the refund queue, trips assigned to a bus and driver, cash sales,
-//   taxi and motorcycle rides (one finished and rated), sample parcels, a WhatsApp ride, trip packs, and an
+//   taxi and motorcycle rides (one finished and rated), sample parcels, a WhatsApp ride,
+//   trip packs, and an
 //   operator waiting for approval.
 // - Drivers' money, quality and safety (stage 3): a 10 % commission with a raise to 12 % announced,
 //   rated rides of the independents, a weekly payout, a driver suspended for low ratings who
@@ -1988,8 +1989,7 @@ async function ensureCasacoimaTucupita(admin) {
   }
 
   console.log(
-    `  ✔ Corredor demo Casacoima–El Triunfo–Tucupita: 3 paradas, ${createdCount} rutas nuevas (ida y vuelta), ` +
-      `${parcelCount} encomiendas nuevas`,
+    `  ✔ Corredor demo: ${createdCount} rutas, ${parcelCount} encomiendas nuevas`,
   );
 }
 
@@ -2039,7 +2039,9 @@ async function main() {
       'buscar los roles nuevos',
     ) === '2';
   if (hasCore && hasRoles && hasLatest) {
-    console.log('  · Los datos base ya estaban cargados; se comprobarán las ampliaciones incrementales.');
+    console.log(
+      '  · Los datos base ya estaban cargados; se comprobarán las ampliaciones incrementales.',
+    );
   }
   if (!hasCore) {
     const zones = await call('GET', '/admin/zones', { auth: admin, what: 'listar zonas' });
