@@ -960,7 +960,10 @@ export class SettlementsService {
           .from(payments)
           .where(and(eq(payments.id, paymentId), collectedBy(collector)));
         if (!existing) throw notFound('Payment not found');
-        throw ApiException.conflict('This payment is not awaiting a refund', 'PAYMENT_NOT_REFUND_DUE');
+        throw ApiException.conflict(
+          'This payment is not awaiting a refund',
+          'PAYMENT_NOT_REFUND_DUE',
+        );
       }
       return { kind: 'refund' as const, row };
     });
