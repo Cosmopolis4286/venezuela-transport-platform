@@ -58,6 +58,7 @@ import { StopsService } from '../network/stops.service.js';
 import { LiveMapService, sharingNow } from './live-map.service.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { memberships, organizations } from '../organizations/organizations.schema.js';
+import { parcels } from '../parcels/parcels.schema.js';
 
 /** How far back and ahead the board and assignments reach. */
 const PAST_DAYS = 7;
@@ -770,27 +771,88 @@ export class DispatchService {
   ): Promise<DriverManifest['stops']> {
     const [row] = await this.drivenTrips(actor.user.id, null, tripId);
     if (!row) throw tripNotFound();
-    const [onRoute] = await this.database.db
-      .select({ stopId: routeStops.stopId })
+    const orderedStops = await this.database.db
+      .select({ stopId: routeStops.stopId, sequence: routeStops.sequence })
       .from(routeStops)
-      .where(and(eq(routeStops.routeId, row.trip.routeId), eq(routeStops.stopId, stopId)));
-    if (!onRoute) {
+      .where(eq(routeStops.routeId, row.trip.routeId))
+      .orderBy(asc(routeStops.sequence));
+    const stopIndex = orderedStops.findIndex((stop) => stop.stopId === stopId);
+    if (stopIndex < 0) {
       throw new ApiException('NOT_FOUND', 'The stop is not on this route', HttpStatus.NOT_FOUND);
     }
-    const [arrival] = await this.database.db
-      .insert(tripStopArrivals)
-      .values({ tripId, stopId, driverUserId: actor.user.id })
-      .onConflictDoNothing()
-      .returning();
-    if (arrival) {
+    const transition = await this.database.db.transaction(async (tx) => {
+      const arrivals = await tx
+        .select({ stopId: tripStopArrivals.stopId })
+        .from(tripStopArrivals)
+        .where(eq(tripStopArrivals.tripId, tripId));
+      const arrivedStops = new Set(arrivals.map((arrival) => arrival.stopId));
+      if (arrivedStops.has(stopId)) return null;
+      const previousStops = orderedStops.slice(0, stopIndex);
+      if (previousStops.some((stop) => !arrivedStops.has(stop.stopId))) {
+        throw conflict('Mark the previous stop before this one', 'TRIP_STOP_OUT_OF_SEQUENCE');
+      }
+      const [arrival] = await tx
+        .insert(tripStopArrivals)
+        .values({ tripId, stopId, driverUserId: actor.user.id })
+        .onConflictDoNothing()
+        .returning({ stopId: tripStopArrivals.stopId });
+      if (!arrival) return null;
+      const now = new Date();
+      const loaded = await tx
+        .update(parcels)
+        .set({ status: 'in_transit', loadedAt: now })
+        .where(
+          and(
+            eq(parcels.tripId, tripId),
+            eq(parcels.fromStopId, stopId),
+            eq(parcels.status, 'registered'),
+          ),
+        )
+        .returning({ id: parcels.id });
+      const arrived = await tx
+        .update(parcels)
+        .set({ status: 'arrived', arrivedAt: now })
+        .where(
+          and(
+            eq(parcels.tripId, tripId),
+            eq(parcels.toStopId, stopId),
+            eq(parcels.status, 'in_transit'),
+          ),
+        )
+        .returning({ id: parcels.id });
+      return { loaded, arrived };
+    });
+    if (transition) {
       await this.audit.record({
         action: 'trip.arrived_at_stop',
         actorUserId: actor.user.id,
         targetType: 'trip',
         targetId: tripId,
         ip: meta.ip,
-        metadata: { stopId },
+        metadata: { stopId, parcelsLoaded: transition.loaded.length, parcelsArrived: transition.arrived.length },
       });
+      await Promise.all([
+        ...transition.loaded.map(({ id }) =>
+          this.audit.record({
+            action: 'parcel.in_transit',
+            actorUserId: actor.user.id,
+            targetType: 'parcel',
+            targetId: id,
+            ip: meta.ip,
+            metadata: { tripId, stopId, source: 'driver_stop_arrival' },
+          }),
+        ),
+        ...transition.arrived.map(({ id }) =>
+          this.audit.record({
+            action: 'parcel.arrived',
+            actorUserId: actor.user.id,
+            targetType: 'parcel',
+            targetId: id,
+            ip: meta.ip,
+            metadata: { tripId, stopId, source: 'driver_stop_arrival' },
+          }),
+        ),
+      ]);
       const waiting = await this.database.db
         .selectDistinct({ userId: bookings.userId, bookingId: bookings.id })
         .from(bookingPassengers)
