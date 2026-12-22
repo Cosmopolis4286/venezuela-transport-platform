@@ -8,6 +8,7 @@ import {
 } from '@vtp/shared-types';
 import { Bus, Clock, MapPin, UserRound } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { OrganizationLogo } from '@/components/site/organization-logo';
 import { fill } from '@/lib/checkout';
 import type { Messages } from '@/i18n/messages';
 import { maskDocument } from '@/lib/ticket';
