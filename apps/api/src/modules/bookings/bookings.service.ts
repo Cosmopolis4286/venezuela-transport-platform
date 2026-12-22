@@ -475,7 +475,10 @@ export class BookingsService {
           : undefined;
       await this.database.db
         .update(bookings)
-        .set({ idempotencyKey: null })
+        .set({
+          idempotencyKey: null,
+          ...(prior.booking.status === 'held' ? { status: 'expired' as const } : {}),
+        })
         .where(
           and(
             eq(bookings.id, prior.booking.id),
