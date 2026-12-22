@@ -46,7 +46,12 @@ export function BoardingPass({
     >
       <header className="flex flex-wrap items-center justify-between gap-2 bg-navy px-5 py-3 text-white">
         <div className="flex items-center gap-2">
-          <OrganizationLogo name={operator} type={booking.operator.type} logoUrl={booking.operator.brandLogoUrl} className="h-8 w-8 rounded-md" />
+          <OrganizationLogo
+            name={operator}
+            type={booking.operator.type}
+            logoUrl={booking.operator.brandLogoUrl}
+            className="h-8 w-8 rounded-md"
+          />
           <span className="font-semibold">{operator}</span>
           <span className="text-xs text-white/70">· {classLabel}</span>
         </div>
