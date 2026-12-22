@@ -425,6 +425,8 @@ export interface Organization {
   type: OrganizationType;
   legalName: string;
   tradeName: string | null;
+  /** Null means the client must show its bus/taxi/mototaxi default mark. */
+  brandLogoUrl: string | null;
   /** Venezuelan tax id, normalized as `J-12345678-9`. */
   rif: string;
   status: OrganizationStatus;
