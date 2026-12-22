@@ -177,11 +177,7 @@ async function Problems({
                     <p className="text-sm text-muted-foreground">Contacto: {report.contactPhone}</p>
                   ) : null}
                   <ReportHistory history={report.history} />
-                  {report.status === 'resolved' ? (
-                    <p className="text-sm text-muted-foreground">
-                      Respuesta ({formatDate(report.resolvedAt!)}): {report.resolution}
-                    </p>
-                  ) : canAnswer ? (
+                  {report.status === 'resolved' ? null : canAnswer ? (
                     <ActionForm
                       action={resolveProblem}
                       hidden={{ organizationId: organization.id, reportId: report.id }}
