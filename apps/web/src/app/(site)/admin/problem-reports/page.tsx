@@ -1,0 +1,141 @@
+import type { Metadata } from 'next';
+import {
+  PROBLEM_KIND_LABELS,
+  type PlatformProblemReport,
+  type ProblemStatus,
+} from '@vtp/shared-types';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { PageTitle } from '@/components/layout/page-header';
+import { AutoRefresh } from '@/components/portal/auto-refresh';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
+import { formatDateTime } from '@/lib/labels';
+import { apiFetch } from '@/lib/server/api';
+import { requirePlatformPermission } from '@/lib/server/session';
+
+export const metadata: Metadata = { title: 'Incidencias de pasajeros' };
+
+export default function PassengerProblemReportsPage({
+  searchParams,
+}: PageProps<'/admin/problem-reports'>) {
+  return (
+    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <Reports searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Reports({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  await requirePlatformPermission('bookings.search');
+  const query = await searchParams;
+  const status: ProblemStatus = query.status === 'resolved' ? 'resolved' : 'open';
+  const reports = await apiFetch<PlatformProblemReport[]>(
+    `/admin/problem-reports?status=${status}`,
+  );
+
+  return (
+    <>
+      <AutoRefresh seconds={30} />
+      <div className="flex flex-col gap-2">
+        <PageTitle>Incidencias de pasajeros</PageTitle>
+        <p className="text-sm text-muted-foreground">
+          Supervisión transversal de reportes recibidos por las empresas. La empresa conserva la
+          responsabilidad de investigar y responder al pasajero desde su portal. Esta vista es de
+          solo lectura y se actualiza cada 30 segundos mientras la pestaña está abierta.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Card>
+          <CardContent className="flex items-center gap-3 p-4">
+            <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
+            <div>
+              <p className="text-sm text-muted-foreground">Reportes por responder (vista actual)</p>
+              <p className="text-2xl font-semibold">{status === 'open' ? reports.length : '—'}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-3 p-4">
+            <CircleCheck className="h-5 w-5 text-emerald-600" aria-hidden />
+            <div>
+              <p className="text-sm text-muted-foreground">Reportes respondidos (vista actual)</p>
+              <p className="text-2xl font-semibold">
+                {status === 'resolved' ? reports.length : '—'}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>{status === 'open' ? 'Pendientes de respuesta' : 'Respondidos'}</CardTitle>
+            <Button asChild size="sm" variant="outline">
+              <Link
+                href={
+                  status === 'open'
+                    ? '/admin/problem-reports?status=resolved'
+                    : '/admin/problem-reports'
+                }
+              >
+                {status === 'open' ? 'Ver respondidos' : 'Ver pendientes'}
+              </Link>
+            </Button>
+          </div>
+          {reports.length === 0 ? (
+            <CardDescription>
+              {status === 'open'
+                ? 'No hay reportes pendientes.'
+                : 'Todavía no hay reportes respondidos.'}
+            </CardDescription>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {reports.map((report) => (
+                <li key={report.id} className="flex flex-col gap-2 py-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={status === 'open' ? 'warning' : 'success'}>
+                      {PROBLEM_KIND_LABELS[report.kind]}
+                    </Badge>
+                    <span className="font-medium">{report.organization.name}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {report.route.name} · {report.serviceDate} · reserva {report.bookingCode}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Recibido {formatDateTime(report.createdAt)}
+                    {report.driverName ? ` · Conductor: ${report.driverName}` : ''}
+                  </p>
+                  {report.comment ? <p className="text-sm">«{report.comment}»</p> : null}
+                  {report.status === 'resolved' ? (
+                    <div className="rounded-md bg-muted/50 p-3 text-sm">
+                      <p className="font-medium">Respuesta de la empresa</p>
+                      <p>{report.resolution}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {report.resolvedAt ? formatDateTime(report.resolvedAt) : ''}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Pendiente: la empresa debe responder desde su bandeja de incidencias.
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Se muestran como máximo 200 reportes por estado, ordenados del más reciente al más
+            antiguo. No se exponen teléfonos ni documentos de pasajeros en esta vista.
+          </p>
+        </CardContent>
+      </Card>
+    </>
+  );
+}

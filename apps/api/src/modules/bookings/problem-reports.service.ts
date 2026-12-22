@@ -5,6 +5,7 @@ import {
   type CreateProblemReportRequest,
   type MyProblemReport,
   type ProblemReport,
+  type PlatformProblemReport,
   type ProblemStatus,
   type ResolveProblemReportRequest,
 } from '@vtp/shared-types';
@@ -15,6 +16,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { drivers } from './bookings.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
+import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import {
   bookings,
@@ -164,6 +166,45 @@ export class ProblemReportsService {
       comment: r.report.comment,
       driverName: [r.driverFirstName, r.driverLastName].filter(Boolean).join(' ') || null,
       contactPhone: r.contactPhone,
+    }));
+  }
+
+  /** Platform support: cross-company visibility without passenger contact details. */
+  async listForPlatform(status: ProblemStatus = 'open'): Promise<PlatformProblemReport[]> {
+    const rows = await this.database.db
+      .select({
+        report: problemReports,
+        bookingCode: bookings.code,
+        serviceDate: trips.serviceDate,
+        route: { id: routes.id, name: routes.name },
+        driverFirstName: drivers.firstName,
+        driverLastName: drivers.lastName,
+        organization: {
+          id: organizations.id,
+          legalName: organizations.legalName,
+          tradeName: organizations.tradeName,
+        },
+      })
+      .from(problemReports)
+      .innerJoin(bookings, eq(bookings.id, problemReports.bookingId))
+      .innerJoin(trips, eq(trips.id, problemReports.tripId))
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .innerJoin(organizations, eq(organizations.id, problemReports.organizationId))
+      .leftJoin(drivers, eq(drivers.id, trips.driverUserId))
+      .where(eq(problemReports.status, status))
+      .orderBy(desc(problemReports.createdAt))
+      .limit(200);
+    return rows.map((r) => ({
+      ...mine(r.report),
+      bookingCode: r.bookingCode,
+      route: r.route,
+      serviceDate: r.serviceDate,
+      comment: r.report.comment,
+      driverName: [r.driverFirstName, r.driverLastName].filter(Boolean).join(' ') || null,
+      organization: {
+        id: r.organization.id,
+        name: r.organization.tradeName ?? r.organization.legalName,
+      },
     }));
   }
 
