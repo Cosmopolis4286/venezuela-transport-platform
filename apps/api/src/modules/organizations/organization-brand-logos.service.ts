@@ -103,10 +103,16 @@ export class OrganizationBrandLogosService {
       .limit(1);
     const [updated] = await this.database.db
       .update(organizations)
-      .set({ brandLogoKey: null, brandLogoContentType: null, brandLogoUpdatedAt: null })
+      .set({
+        brandLogoKey: null,
+        brandLogoContentType: null,
+        brandLogoUpdatedAt: null,
+      })
       .where(eq(organizations.id, organizationId))
       .returning({ id: organizations.id });
-    if (!updated) throw new ApiException('NOT_FOUND', 'Organización no encontrada.', HttpStatus.NOT_FOUND);
+    if (!updated) {
+      throw new ApiException('NOT_FOUND', 'Organización no encontrada.', HttpStatus.NOT_FOUND);
+    }
     if (previous?.key) await this.storage.delete(previous.key).catch(() => undefined);
     await this.audit.record({
       action: 'organization.brand_logo_removed',
