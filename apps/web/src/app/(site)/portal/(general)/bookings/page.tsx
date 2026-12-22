@@ -281,22 +281,25 @@ function TripCard({
     booking.status === 'held' && booking.expiresAt
       ? Math.max(1, Math.ceil((Date.parse(booking.expiresAt) - now) / 60_000))
       : 0;
-  const finished = booking.status === 'confirmed' && !upcoming;
   const status = booking.trip.cancellation
     ? { text: 'Salida cancelada', variant: 'destructive' as const }
-    : finished
-      ? { text: 'Viaje realizado', variant: 'secondary' as const }
-      : {
-          text: STATUS[booking.status],
-          variant: (
-            {
-              confirmed: 'success',
-              held: 'warning',
-              cancelled: 'secondary',
-              expired: 'destructive',
-            } as const
-          )[booking.status],
-        };
+    : booking.trip.destinationArrivedAt
+      ? { text: 'Viaje finalizado', variant: 'secondary' as const }
+      : booking.trip.departedAt
+        ? { text: 'Viaje en curso', variant: 'success' as const }
+        : booking.status === 'confirmed' && !upcoming
+          ? { text: 'Salida sin confirmar', variant: 'warning' as const }
+          : {
+              text: STATUS[booking.status],
+              variant: (
+                {
+                  confirmed: 'success',
+                  held: 'warning',
+                  cancelled: 'secondary',
+                  expired: 'destructive',
+                } as const
+              )[booking.status],
+            };
   return (
     <Card className="overflow-hidden transition-shadow hover:shadow-md">
       <CardContent className="flex flex-wrap items-stretch gap-4 p-0">
