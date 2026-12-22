@@ -284,6 +284,17 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
         }),
       ]);
       expect(concurrentAccounts.map((r) => r.status)).toEqual([200, 200]);
+      // Restore the canonical account used by the payment-flow assertions below.
+      await asAdmin(http().put('/api/v1/admin/payment-accounts/pago_movil'))
+        .send({
+          fields: {
+            bank: '0102 – Banco de Venezuela',
+            phone: '0414-1234567',
+            document: 'J-12345678-9',
+          },
+          active: true,
+        })
+        .expect(200);
       await asAdmin(http().put('/api/v1/admin/payment-accounts/usdt'))
         .send({ fields: { network: 'TRON (TRC-20)', address: 'TXYZ123' }, active: false })
         .expect(200);
