@@ -3065,6 +3065,8 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Decisión.** Tabla `driver_own_rides` (taxi, moto, bus u otro; monto y moneda; pasajeros; medio de pago: efectivo, pago móvil, transferencia, Pix, USDT u otro; fecha; nota). Se anotan con `POST /me/own-rides` (idempotente por `clientId`, así se puede reenviar desde la cola sin señal, ADR-051) y se anulan con `DELETE /me/own-rides/:id` (no se borran). Valen la tasa BCV del día de la carrera (disparador `fill_own_ride_rate`). «Mi ganancia» las suma como `own` (también por medio de pago) y entran en «Te quedó». Son **privadas**: nunca entran en reportes de empresa ni de plataforma, ni en nivel, reputación o financiamiento (ADR-044, 075, 196). La eliminación de cuenta las borra.
 
+**Consecuencias.** Migración 0132. La app del conductor tiene el formulario «Anotar una carrera por mi cuenta» en Mi ganancia, con cola sin señal. Pruebas: `driver-tools.e2e-spec.ts`. El portal web del conductor tiene la misma pantalla en `/portal/profit` (Mi ganancia).
+
 **Consecuencias.** Migración 0132. La app del conductor tiene el formulario «Anotar una carrera por mi cuenta» en Mi ganancia, con cola sin señal. Pruebas: `driver-tools.e2e-spec.ts`.
 
 ## ADR-199 — Costo por viaje: el conductor decide qué gasto comparte con la empresa

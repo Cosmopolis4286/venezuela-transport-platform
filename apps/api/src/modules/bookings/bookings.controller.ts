@@ -30,6 +30,7 @@ import type {
   BookWeekResult,
   MyProblemReport,
   ProblemReport,
+  PlatformProblemReport,
 } from '@vtp/shared-types';
 import { AuthThrottle, CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -342,6 +343,20 @@ export class OrganizationProblemReportsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<MyProblemReport> {
     return this.problems.resolve(access, reportId, body, auth, meta);
+  }
+}
+
+/** Platform support: read-only cross-company queue of passenger problem reports. */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('bookings.search')
+@Controller({ path: 'admin/problem-reports', version: '1' })
+export class AdminProblemReportsController {
+  constructor(private readonly problems: ProblemReportsService) {}
+
+  @Get()
+  list(@Query() query: ProblemReportsQueryDto): Promise<PlatformProblemReport[]> {
+    return this.problems.listForPlatform(query.status);
   }
 }
 

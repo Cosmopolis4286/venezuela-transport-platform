@@ -9,6 +9,7 @@ import { TripPacksModule } from '../trip-packs/trip-packs.module.js';
 import {
   AdminBookingsController,
   AdminOfflineBoardingIncidentsController,
+  AdminProblemReportsController,
   BookingsController,
   OrganizationTicketsController,
   OrganizationProblemReportsController,
@@ -38,6 +39,7 @@ import { TripsService } from './trips.service.js';
     OrganizationTripsController,
     OrganizationTicketsController,
     AdminBookingsController,
+    AdminProblemReportsController,
     AdminOfflineBoardingIncidentsController,
     OrganizationProblemReportsController,
   ],
