@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { Bike, Bus, CarFront } from 'lucide-react';
+import { Bike, Bus, CarFront, type LucideIcon } from 'lucide-react';
 import type { OrganizationType } from '@vtp/shared-types';
 import { cn } from '@/lib/utils';
 
@@ -8,7 +8,7 @@ const DEFAULT_MARK = {
   taxi_line: { Icon: CarFront, style: 'bg-amber-50 text-amber-800' },
   moto_line: { Icon: Bike, style: 'bg-emerald-50 text-emerald-800' },
   terminal: { Icon: Bus, style: 'bg-slate-100 text-slate-700' },
-} satisfies Record<OrganizationType, { Icon: typeof Bus; style: string }>;
+} satisfies Record<OrganizationType, { Icon: LucideIcon; style: string }>;
 
 /** Organization mark: custom image when uploaded, otherwise the built-in mark for its transport type. */
 export function OrganizationLogo({
