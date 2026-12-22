@@ -92,6 +92,7 @@ async function Organization({
           rif={organization.rif}
           city={organization.city ?? null}
           roleLabel={ORGANIZATION_ROLE_LABELS[role]}
+          brandLogoUrl={organization.brandLogoUrl}
         />
         {denied ? (
           <p role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-sm">
