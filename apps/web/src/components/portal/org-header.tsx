@@ -66,7 +66,6 @@ export function OrgHeader({
   brandLogoUrl?: string | null;
   organizationType: OrganizationType;
 }) {
-  const initial = name.trim().charAt(0).toUpperCase() || '·';
   const facts: { icon: LucideIcon; text: string; title: string }[] = [
     { icon: Route, text: typeLabel, title: 'Tipo de organización' },
     { icon: ShieldCheck, text: `RIF ${rif}`, title: legalName },
