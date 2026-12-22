@@ -375,7 +375,7 @@ export interface Departure {
   scope: RouteScope;
   /** Date the bus leaves the route's origin (may be the day before `departsAt` at an intermediate stop). */
   serviceDate: string;
-  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'> & {
+  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName' | 'brandLogoUrl'> & {
     /** The line's stars from its passengers (ADR-073); null with too few reviews. */
     rating: Rating | null;
     /** How often the line's departures ran in the last 30 days (ADR-131). */
