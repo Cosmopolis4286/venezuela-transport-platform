@@ -137,7 +137,9 @@ export function BookingProblemReport({
               defaultValue=""
               className="h-10 w-full rounded-md border bg-background px-3 text-sm"
             >
-              <option value="" disabled>—</option>
+              <option value="" disabled>
+                —
+              </option>
               {PROBLEM_KINDS.map((kind) => (
                 <option key={kind} value={kind}>
                   {labels[locale][kind]}
