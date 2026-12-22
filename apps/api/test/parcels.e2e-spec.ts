@@ -338,10 +338,18 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         await http()
           .post(`${org}/parcels`)
           .set('Authorization', owner.auth)
-          .send({ ...body, serviceDate: new Date(Date.now() + 96 * 60 * 60 * 1000).toISOString().slice(0, 10) })
+          .send({
+            ...body,
+            serviceDate: new Date(Date.now() + 96 * 60 * 60 * 1000).toISOString().slice(0, 10),
+          })
           .expect(201)
       ).body as Parcel;
       expect(departureParcel.tripId).toBeTruthy();
+      await http()
+        .post(`${org}/parcels/${departureParcel.id}/move`)
+        .set('Authorization', owner.auth)
+        .send({ to: 'in_transit' })
+        .expect(200);
       const departureDate = departureParcel.trip!.serviceDate;
       const cancelledDeparture = await http()
         .post(`${org}/dispatch/cancel`)
