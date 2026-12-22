@@ -123,7 +123,35 @@ async function Reports({
                       ' · Sin unidad asignada'
                     )}
                   </p>
-                  <p className="text-xs text-muted-foreground">Viaje: {report.tripId}</p>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>
+                      Estado operativo:{' '}
+                      {report.tripStatus.status === 'cancelled'
+                        ? 'Cancelado'
+                        : report.tripStatus.arrivedAt
+                          ? 'Llegó al destino'
+                          : report.tripStatus.departedAt
+                            ? 'En ruta'
+                            : 'Sin salida registrada'}
+                    </span>
+                    {report.tripStatus.departedAt ? (
+                      <span>Salida real: {formatDateTime(report.tripStatus.departedAt)}</span>
+                    ) : null}
+                    {report.tripStatus.arrivedAt ? (
+                      <span>Llegada real: {formatDateTime(report.tripStatus.arrivedAt)}</span>
+                    ) : null}
+                    {report.tripStatus.status === 'cancelled' &&
+                    report.tripStatus.cancellationReason ? (
+                      <span>Motivo de cancelación: {report.tripStatus.cancellationReason}</span>
+                    ) : null}
+                    {report.tripStatus.delayMinutes ? (
+                      <span>
+                        Retraso anunciado: {report.tripStatus.delayMinutes} min
+                        {report.tripStatus.delayReason ? ` · ${report.tripStatus.delayReason}` : ''}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="text-xs text-muted-foreground">ID del viaje: {report.tripId}</p>
                   {report.comment ? <p className="text-sm">«{report.comment}»</p> : null}
                   {report.status === 'resolved' ? (
                     <div className="rounded-md bg-muted/50 p-3 text-sm">

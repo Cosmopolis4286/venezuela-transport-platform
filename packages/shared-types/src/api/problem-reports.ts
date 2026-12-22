@@ -80,5 +80,15 @@ export interface PlatformProblemReport extends Omit<ProblemReport, 'contactPhone
   vehicle: { id: string; plate: string; label: string | null } | null;
   /** Stable trip reference for cross-checking dispatch and audit records. */
   tripId: string;
+  /** Operational events recorded by the assigned driver or dispatcher. */
+  tripStatus: {
+    status: 'scheduled' | 'cancelled';
+    departedAt: string | null;
+    arrivedAt: string | null;
+    cancellationReason: string | null;
+    delayMinutes: number | null;
+    delayReason: string | null;
+    delayedAt: string | null;
+  };
   organization: { id: string; name: string };
 }
