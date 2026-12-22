@@ -14,6 +14,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
+import { BookingProblemReport } from '@/components/checkout/booking-problem-report';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
 import { Money, RateNote } from '@/components/checkout/money';
@@ -32,6 +33,7 @@ import type { Messages } from '@/i18n/messages';
 import { fill } from '@/lib/checkout';
 import {
   loadBooking,
+  loadBookingProblemReport,
   loadCancellationQuote,
   loadIsGuest,
   loadOfficialRate,
@@ -88,6 +90,14 @@ export async function BookingView({
       </section>
     );
   }
+  const problemReport =
+    booking.status === 'confirmed' ? await loadBookingProblemReport(booking.id) : null;
+  // The API remains authoritative for ownership and the reporting window.
+  const now = Date.now();
+  const canReportProblem =
+    booking.status === 'confirmed' &&
+    now >= Date.parse(booking.trip.departsAt) &&
+    now <= Date.parse(booking.trip.arrivesAt) + 7 * 24 * 60 * 60 * 1000;
   const payment = booking.payment;
   const held = booking.status === 'held';
   const waiting = held && (payment?.status === 'pending' || payment?.status === 'reported');
@@ -156,6 +166,15 @@ export async function BookingView({
 
       {booking.status === 'confirmed' ? (
         <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
+      ) : null}
+      {canReportProblem || problemReport ? (
+        <BookingProblemReport
+          bookingId={booking.id}
+          base={base}
+          lang={lang}
+          report={problemReport}
+          locale={locale}
+        />
       ) : null}
       {booking.status === 'confirmed' && !departed ? <SaveOffline segment={lang} /> : null}
       {booking.status === 'confirmed' ? (
