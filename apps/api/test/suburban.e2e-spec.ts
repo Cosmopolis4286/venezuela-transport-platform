@@ -414,7 +414,7 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
       expect(again.id).toBe(first.id);
       await cash({
         ...offline,
-        soldAt: new Date(Date.now() - 31 * 24 * 3600_000).toISOString(),
+        soldAt: new Date(Date.now() - 24 * 3600_000).toISOString(),
       }).expect(409);
       expect(first.serviceDate).toBe(todayInVenezuela(new Date(Date.now() - 48 * 3600_000)));
       expect(first.serviceDate).not.toBe(today);
