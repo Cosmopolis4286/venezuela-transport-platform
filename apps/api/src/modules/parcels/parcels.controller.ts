@@ -10,7 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { Parcel, ParcelTracking } from '@vtp/shared-types';
+import type { DriverParcel, Parcel, ParcelTracking } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
@@ -74,6 +74,22 @@ export class ParcelsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<Parcel> {
     return this.parcels.deliver(access, parcelId, body.pin, auth, meta);
+  }
+}
+
+/** The assigned driver sees only the cargo on their own trip. */
+@ApiTags('dispatch')
+@ApiBearerAuth()
+@Controller({ path: 'me/driving', version: '1' })
+export class DriverParcelsController {
+  constructor(private readonly parcels: ParcelsService) {}
+
+  @Get(':tripId/parcels')
+  manifest(
+    @CurrentAuth() auth: Authenticated,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+  ): Promise<DriverParcel[]> {
+    return this.parcels.driverManifest(auth.user.id, tripId);
   }
 }
 
