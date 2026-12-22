@@ -781,6 +781,19 @@ export class DispatchService {
       throw new ApiException('NOT_FOUND', 'The stop is not on this route', HttpStatus.NOT_FOUND);
     }
     const transition = await this.database.db.transaction(async (tx) => {
+      const [lockedTrip] = await tx
+        .select({ driverUserId: trips.driverUserId, status: trips.status, arrivedAt: trips.arrivedAt })
+        .from(trips)
+        .where(eq(trips.id, tripId))
+        .for('update');
+      if (
+        !lockedTrip ||
+        lockedTrip.driverUserId !== actor.user.id ||
+        lockedTrip.status !== 'scheduled' ||
+        lockedTrip.arrivedAt
+      ) {
+        throw tripNotFound();
+      }
       const arrivals = await tx
         .select({ stopId: tripStopArrivals.stopId })
         .from(tripStopArrivals)
@@ -829,7 +842,11 @@ export class DispatchService {
         targetType: 'trip',
         targetId: tripId,
         ip: meta.ip,
-        metadata: { stopId, parcelsLoaded: transition.loaded.length, parcelsArrived: transition.arrived.length },
+        metadata: {
+          stopId,
+          parcelsLoaded: transition.loaded.length,
+          parcelsArrived: transition.arrived.length,
+        },
       });
       await Promise.all([
         ...transition.loaded.map(({ id }) =>
