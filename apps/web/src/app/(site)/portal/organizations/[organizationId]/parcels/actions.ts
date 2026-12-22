@@ -10,10 +10,10 @@ const base = (form: FormData) =>
 
 const MESSAGES = {
   VALIDATION_FAILED: 'Revisa los datos: nombres, teléfonos, descripción y un monto mayor que cero.',
-  CONFLICT: 'La salida ya pasó o no está disponible. Selecciona otra fecha u horario.',
+  CONFLICT: 'La encomienda ya cambió de estado: actualiza la lista.',
 };
 
-/** Registers a parcel; the API checks `parcels.handle` and that the stretch belongs to the route. */
+/** Registers a parcel and creates/links its scheduled departure. */
 export async function createParcel(_: FormState, form: FormData): Promise<FormState> {
   const [routeId, scheduleId, fromStopId, toStopId] = text(form, 'departure').split('|');
   try {
@@ -37,7 +37,10 @@ export async function createParcel(_: FormState, form: FormData): Promise<FormSt
       },
     });
   } catch (error) {
-    return failure(error, MESSAGES);
+    return failure(error, {
+      ...MESSAGES,
+      CONFLICT: 'La salida ya pasó o no está disponible. Selecciona otra fecha u horario.',
+    });
   }
   refresh();
   return { success: 'Encomienda vinculada a la salida. Dale al remitente el código de seguimiento.' };
