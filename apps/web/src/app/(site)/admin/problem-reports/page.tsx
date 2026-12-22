@@ -78,7 +78,9 @@ async function Reports({
             <Button asChild size="sm" variant="outline">
               <Link
                 href={
-                  status === 'open' ? '/admin/problem-reports?status=resolved' : '/admin/problem-reports'
+                  status === 'open'
+                    ? '/admin/problem-reports?status=resolved'
+                    : '/admin/problem-reports'
                 }
               >
                 {status === 'open' ? 'Ver respondidos' : 'Ver pendientes'}
