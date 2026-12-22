@@ -2,30 +2,67 @@ import { Badge, Body, Card, Subheading } from '@vtp/mobile-core';
 import { longDate, localTime, type Booking, type Locale } from '@vtp/shared-types';
 import { View } from 'react-native';
 
-const copy: Record<Locale, {
-  title: string; created: string; recorded: string; departure: string; arrival: string;
-  boarding: (seat: string) => string; boarded: string; pending: string;
-  scheduled: string; expected: string; actual: string; arrived: string; note: string;
-}> = {
+const copy: Record<
+  Locale,
+  {
+    title: string;
+    created: string;
+    recorded: string;
+    departure: string;
+    arrival: string;
+    boarding: (seat: string) => string;
+    boarded: string;
+    pending: string;
+    scheduled: string;
+    expected: string;
+    actual: string;
+    arrived: string;
+    note: string;
+  }
+> = {
   es: {
-    title: 'Tu viaje, paso a paso', created: 'Reserva creada', recorded: 'Registrada',
-    departure: 'Salida programada', arrival: 'Llegada prevista',
-    boarding: (seat) => `Abordaje · ${seat}`, boarded: 'Validado',
-    pending: 'Pendiente', scheduled: 'Programada', expected: 'Prevista', actual: 'Real', arrived: 'Llegada registrada',
+    title: 'Tu viaje, paso a paso',
+    created: 'Reserva creada',
+    recorded: 'Registrada',
+    departure: 'Salida programada',
+    arrival: 'Llegada prevista',
+    boarding: (seat) => `Abordaje · ${seat}`,
+    boarded: 'Validado',
+    pending: 'Pendiente',
+    scheduled: 'Programada',
+    expected: 'Prevista',
+    actual: 'Real',
+    arrived: 'Llegada registrada',
     note: 'La salida y la llegada son horarios previstos. El abordaje se marca cuando el boleto se valida.',
   },
   en: {
-    title: 'Your trip, step by step', created: 'Booking created', recorded: 'Recorded',
-    departure: 'Scheduled departure', arrival: 'Expected arrival',
-    boarding: (seat) => `Boarding · ${seat}`, boarded: 'Validated',
-    pending: 'Pending', scheduled: 'Scheduled', expected: 'Expected', actual: 'Actual', arrived: 'Arrival recorded',
+    title: 'Your trip, step by step',
+    created: 'Booking created',
+    recorded: 'Recorded',
+    departure: 'Scheduled departure',
+    arrival: 'Expected arrival',
+    boarding: (seat) => `Boarding · ${seat}`,
+    boarded: 'Validated',
+    pending: 'Pending',
+    scheduled: 'Scheduled',
+    expected: 'Expected',
+    actual: 'Actual',
+    arrived: 'Arrival recorded',
     note: 'Departure and arrival are scheduled times. Boarding is recorded when the ticket is validated.',
   },
   'pt-BR': {
-    title: 'Sua viagem, passo a passo', created: 'Reserva criada', recorded: 'Registrada',
-    departure: 'Saída programada', arrival: 'Chegada prevista',
-    boarding: (seat) => `Embarque · ${seat}`, boarded: 'Validado',
-    pending: 'Pendente', scheduled: 'Programada', expected: 'Prevista', actual: 'Real', arrived: 'Chegada registrada',
+    title: 'Sua viagem, passo a passo',
+    created: 'Reserva criada',
+    recorded: 'Registrada',
+    departure: 'Saída programada',
+    arrival: 'Chegada prevista',
+    boarding: (seat) => `Embarque · ${seat}`,
+    boarded: 'Validado',
+    pending: 'Pendente',
+    scheduled: 'Programada',
+    expected: 'Prevista',
+    actual: 'Real',
+    arrived: 'Chegada registrada',
     note: 'A saída e a chegada são horários previstos. O embarque é registrado quando o bilhete é validado.',
   },
 };
@@ -66,6 +103,7 @@ export function BookingTimeline({
     destinationArrivedAt?: string | null;
   };
   const format = (iso: string) => `${longDate(iso, locale)} · ${localTime(iso)}`;
+
   return (
     <Card>
       <Subheading>{t.title}</Subheading>
