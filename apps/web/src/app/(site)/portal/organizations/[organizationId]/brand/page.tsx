@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -22,22 +22,12 @@ export default async function OrganizationBrandPage({
           </CardDescription>
         </div>
         <div className="flex items-center gap-4">
-          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted">
-            {organization.brandLogoUrl ? (
-              <Image
-                src={organization.brandLogoUrl}
-                alt={`Logo de ${organization.tradeName ?? organization.legalName}`}
-                width={96}
-                height={96}
-                unoptimized
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              <span className="text-3xl font-semibold text-muted-foreground">
-                {(organization.tradeName ?? organization.legalName).trim().charAt(0).toUpperCase()}
-              </span>
-            )}
-          </div>
+          <OrganizationLogo
+            name={organization.tradeName ?? organization.legalName}
+            type={organization.type}
+            logoUrl={organization.brandLogoUrl}
+            className="h-24 w-24 rounded-xl"
+          />
           <div className="flex flex-col gap-1">
             <p className="font-medium">{organization.tradeName ?? organization.legalName}</p>
             <p className="text-sm text-muted-foreground">
