@@ -225,11 +225,20 @@ export class DispatchService {
         .where(
           and(eq(vehicleDocuments.vehicleId, vehicle.id), eq(vehicleDocuments.kind, 'insurance')),
         );
-      if (insurance && insurance.expiresOn < input.serviceDate) {
-        throw conflict(
-          'The vehicle liability insurance (RCV) is expired on that date',
-          'VEHICLE_INSURANCE_EXPIRED',
-        );
+      // RCV is a road-vehicle requirement; boats are governed by their own river-safety papers.
+      if (vehicle.mode !== 'boat') {
+        if (!insurance) {
+          throw conflict(
+            'The vehicle has no registered liability insurance (RCV)',
+            'VEHICLE_INSURANCE_MISSING',
+          );
+        }
+        if (insurance.expiresOn < input.serviceDate) {
+          throw conflict(
+            'The vehicle liability insurance (RCV) is expired on that date',
+            'VEHICLE_INSURANCE_EXPIRED',
+          );
+        }
       }
     }
     if (
