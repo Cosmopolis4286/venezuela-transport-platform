@@ -248,9 +248,7 @@ export class SearchService {
           type: organizations.type,
           legalName: organizations.legalName,
           tradeName: organizations.tradeName,
-          brandLogoUrl: organizations.brandLogoKey
-            ? sql<string>`'/api/v1/organizations/' || ${organizations.id} || '/brand-logo/file'`
-            : sql<null>`null`,
+          brandLogoKey: organizations.brandLogoKey,
         },
         fromOffset: boarding.minutesFromOrigin,
         toOffset: alighting.minutesFromOrigin,
@@ -382,7 +380,13 @@ export class SearchService {
           scope: row.scope,
           serviceDate: trip.serviceDate,
           operator: {
-            ...row.operator,
+            id: row.operator.id,
+            type: row.operator.type,
+            legalName: row.operator.legalName,
+            tradeName: row.operator.tradeName,
+            brandLogoUrl: row.operator.brandLogoKey
+              ? `/api/v1/organizations/${row.operator.id}/brand-logo/file`
+              : null,
             rating: lines.get(row.operator.id) ?? null,
             reliability: reliability.get(row.operator.id) ?? NO_HISTORY,
           },
