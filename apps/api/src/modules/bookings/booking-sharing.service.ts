@@ -66,6 +66,9 @@ export class BookingSharingService {
       .limit(1);
     if (!row) throw notFound();
     const [booking] = await this.bookings.toBookings([row.booking]);
+    if (booking!.status === 'confirmed' && booking!.trip.destinationArrivedAt) {
+      throw notFound();
+    }
     // The payment (operation numbers, amounts paid) stays with whoever paid.
     return { ...booking!, payment: null };
   }
@@ -80,6 +83,9 @@ export class BookingSharingService {
     const booking = await this.bookings.getMine(userId, bookingId);
     if (booking.status !== 'confirmed') {
       throw ApiException.conflict('Only a paid booking has tickets', 'BOOKING_NOT_CONFIRMED');
+    }
+    if (booking.trip.destinationArrivedAt) {
+      throw ApiException.conflict('The trip has arrived; ticket sharing is closed', 'BOOKING_SHARING_CLOSED');
     }
     if (!this.mailer.enabled) {
       throw ApiException.conflict('E-mail is not available', 'EMAIL_UNAVAILABLE');
