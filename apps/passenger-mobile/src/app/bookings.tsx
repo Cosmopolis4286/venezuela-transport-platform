@@ -94,51 +94,50 @@ export default function MyBookings() {
           <Button title={t.bookings.searchTrip} onPress={() => router.push('/')} />
         </>
       ) : null}
-      {history.items.map((booking) => (
-        <Fragment key={booking.id}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.bookings.a11y(booking.code)}
-            onPress={() => router.push({ pathname: '/booking/[id]', params: { id: booking.id } })}
-          >
-            <Card>
-              <Row>
-                <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>
-                  {booking.from.city} → {booking.to.city}
-                </Text>
-                {(() => {
-                  const tripState = booking.trip.cancellation
-                    ? { label: t.bookings.tripCancelled, tone: 'danger' as const }
-                    : booking.trip.destinationArrivedAt
-                      ? { label: t.bookings.tripCompleted, tone: 'success' as const }
-                      : booking.trip.departedAt
-                        ? { label: t.bookings.tripInProgress, tone: 'warning' as const }
-                        : booking.status === 'confirmed' &&
-                            Date.parse(booking.trip.departsAt) <= Date.now()
-                          ? { label: t.bookings.departureUnconfirmed, tone: 'warning' as const }
-                          : {
-                              label: shared.bookingStatus[booking.status],
-                              tone: BOOKING_TONE[booking.status],
-                            };
-                  return <Badge label={tripState.label} tone={tripState.tone} />;
-                })()}
-              </Row>
-              <Body muted>
-                {longDate(booking.trip.departsAt, locale)} · {localTime(booking.trip.departsAt)} ·{' '}
-                {t.seats(booking.passengers.length)} · {booking.code}
-              </Body>
-            </Card>
-          </Pressable>
-          {booking.status === 'held' ? <HoldLeft expiresAt={booking.expiresAt} /> : null}
-          {booking.status !== 'held' ? (
-            <Button
-              variant="link"
-              title={t.bookings.repeat(booking.from.city, booking.to.city)}
-              onPress={() => repeat(booking)}
-            />
-          ) : null}
-        </Fragment>
-      ))}
+      {history.items.map((booking) => {
+        const tripState = booking.trip.cancellation
+          ? { label: t.bookings.tripCancelled, tone: 'danger' as const }
+          : booking.trip.destinationArrivedAt
+            ? { label: t.bookings.tripCompleted, tone: 'success' as const }
+            : booking.trip.departedAt
+              ? { label: t.bookings.tripInProgress, tone: 'warning' as const }
+              : booking.status === 'confirmed' && Date.parse(booking.trip.departsAt) <= Date.now()
+                ? { label: t.bookings.departureUnconfirmed, tone: 'warning' as const }
+                : {
+                    label: shared.bookingStatus[booking.status],
+                    tone: BOOKING_TONE[booking.status],
+                  };
+        return (
+          <Fragment key={booking.id}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.bookings.a11y(booking.code)}
+              onPress={() => router.push({ pathname: '/booking/[id]', params: { id: booking.id } })}
+            >
+              <Card>
+                <Row>
+                  <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>
+                    {booking.from.city} → {booking.to.city}
+                  </Text>
+                  <Badge label={tripState.label} tone={tripState.tone} />
+                </Row>
+                <Body muted>
+                  {longDate(booking.trip.departsAt, locale)} · {localTime(booking.trip.departsAt)} ·{' '}
+                  {t.seats(booking.passengers.length)} · {booking.code}
+                </Body>
+              </Card>
+            </Pressable>
+            {booking.status === 'held' ? <HoldLeft expiresAt={booking.expiresAt} /> : null}
+            {booking.status !== 'held' ? (
+              <Button
+                variant="link"
+                title={t.bookings.repeat(booking.from.city, booking.to.city)}
+                onPress={() => repeat(booking)}
+              />
+            ) : null}
+          </Fragment>
+        );
+      })}
       {history.error ? <Banner tone="error">{history.error}</Banner> : null}
       {history.canLoadMore ? (
         <Button
