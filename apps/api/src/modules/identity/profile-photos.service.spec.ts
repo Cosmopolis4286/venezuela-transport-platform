@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { detectDocumentType } from '../../storage/file-type.js';
 import { ProfilePhotosService } from './profile-photos.service.js';
 import type { AppConfigService } from '../../config/app-config.service.js';
@@ -7,7 +8,7 @@ import type { AuditService } from '../audit/audit.service.js';
 import type { UsersService } from './users.service.js';
 
 describe('ProfilePhotosService', () => {
-  const config = { get: jest.fn().mockReturnValue(1024) } as unknown as AppConfigService;
+  const config = { get: vi.fn().mockReturnValue(1024) } as unknown as AppConfigService;
   const service = new ProfilePhotosService(
     {} as DatabaseService,
     {} as UsersService,
