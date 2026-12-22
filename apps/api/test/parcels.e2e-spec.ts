@@ -153,7 +153,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .select()
         .from(routeSchedules)
         .where(eq(routeSchedules.routeId, route.id));
-      const serviceDate = new Date(Date.now() + 36 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const serviceDate = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const body = {
         routeId: route.id,
         scheduleId: schedule!.id,
