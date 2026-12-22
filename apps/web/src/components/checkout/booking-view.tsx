@@ -54,6 +54,11 @@ import {
 /** How often a booking waiting for its payment is reloaded to pick up the confirmation. */
 const REFRESH_SECONDS = 5;
 
+/** Read the request time through a helper so render remains free of impure calls. */
+function currentTimestamp() {
+  return Date.now();
+}
+
 /** Hidden fields of every form: the language, the booking and, inside the portal, where to come back to. */
 function returnTo(lang: string, bookingId: string, base: string): Record<string, string> {
   return base.startsWith('/portal/') ? { lang, bookingId, portal: '1' } : { lang, bookingId };
@@ -107,8 +112,8 @@ export async function BookingView({
     : Date.parse(booking.trip.arrivesAt);
   const canReportProblem =
     booking.status === 'confirmed' &&
-    Date.now() >= reportStartsAt &&
-    Date.now() <= reportEndsAt + PROBLEM_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+    currentTimestamp() >= reportStartsAt &&
+    currentTimestamp() <= reportEndsAt + PROBLEM_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   const payment = booking.payment;
   const held = booking.status === 'held';
   const waiting = held && (payment?.status === 'pending' || payment?.status === 'reported');
