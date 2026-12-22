@@ -500,6 +500,10 @@ const es = {
     a11y: (code: string) => `Reserva ${code}`,
     holdLeft: (clock: string) => `Te quedan ${clock} para pagar.`,
     repeat: (from: string, to: string) => `Repetir este viaje (${from} → ${to})`,
+    tripCompleted: 'Viaje finalizado',
+    tripInProgress: 'Viaje en curso',
+    departureUnconfirmed: 'Salida sin confirmar',
+    tripCancelled: 'Salida cancelada',
   },
   waitlist: {
     button: (count: number) => `Mi lista de espera (${count})`,
@@ -1218,6 +1222,10 @@ const en: Messages = {
     a11y: (code) => `Booking ${code}`,
     holdLeft: (clock) => `${clock} left to pay.`,
     repeat: (from, to) => `Book this trip again (${from} → ${to})`,
+    tripCompleted: 'Trip completed',
+    tripInProgress: 'Trip in progress',
+    departureUnconfirmed: 'Departure unconfirmed',
+    tripCancelled: 'Departure cancelled',
   },
   waitlist: {
     button: (count) => `My waitlist (${count})`,
@@ -1937,6 +1945,10 @@ const ptBR: Messages = {
     a11y: (code) => `Reserva ${code}`,
     holdLeft: (clock) => `Faltam ${clock} para pagar.`,
     repeat: (from, to) => `Repetir esta viagem (${from} → ${to})`,
+    tripCompleted: 'Viagem concluída',
+    tripInProgress: 'Viagem em andamento',
+    departureUnconfirmed: 'Saída não confirmada',
+    tripCancelled: 'Saída cancelada',
   },
   waitlist: {
     button: (count) => `Minha lista de espera (${count})`,
