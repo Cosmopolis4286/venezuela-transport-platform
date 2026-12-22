@@ -113,8 +113,10 @@ export async function BookingView({
           labels={[c.stepSeats, c.stepPassengers, c.stepPay, c.stepTicket]}
         />
       ) : null}
-      <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">
+      <header className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <OrganizationLogo type={booking.operator.type} name={booking.operator.tradeName ?? booking.operator.legalName} size="lg" />
+          <h1 className="text-3xl font-semibold tracking-tight">
           {booking.status === 'confirmed'
             ? c.confirmedTitle
             : booking.status === 'expired'
@@ -122,7 +124,8 @@ export async function BookingView({
               : booking.status === 'cancelled'
                 ? c.cancelledTitle
                 : c.bookingTitle}
-        </h1>
+          </h1>
+        </div>
         <p className="text-muted-foreground">
           {booking.from.name} → {booking.to.name} · {longDate(booking.trip.departsAt, locale)},{' '}
           {localTime(booking.trip.departsAt)}
