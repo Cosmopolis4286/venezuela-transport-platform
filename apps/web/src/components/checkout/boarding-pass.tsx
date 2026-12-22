@@ -6,7 +6,7 @@ import {
   type BookingPassenger,
   type Locale,
 } from '@vtp/shared-types';
-import { Bus, Clock, MapPin, UserRound } from 'lucide-react';
+import { Clock, MapPin, UserRound } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { OrganizationLogo } from '@/components/site/organization-logo';
 import { fill } from '@/lib/checkout';
