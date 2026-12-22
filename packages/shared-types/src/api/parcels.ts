@@ -51,6 +51,8 @@ export const PARCEL_MOVE_FROM: Record<ParcelMove, readonly ParcelStatus[]> = {
 /** `POST /organizations/:id/parcels` */
 export interface CreateParcelRequest {
   routeId: string;
+  /** Optional until the operator assigns a concrete departure. */
+  tripId?: string;
   fromStopId: string;
   toStopId: string;
   senderName: string;
@@ -72,6 +74,8 @@ export interface Parcel {
   /** 4 digits the receiver shows to take the parcel; only the operator sees it. */
   pin: string;
   status: ParcelStatus;
+  /** Concrete departure assigned to this parcel; null for legacy/unassigned parcels. */
+  tripId: string | null;
   route: { id: string; name: string };
   from: { id: string; name: string; city: string };
   to: { id: string; name: string; city: string };
