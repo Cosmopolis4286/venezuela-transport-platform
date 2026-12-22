@@ -37,11 +37,11 @@ async function Companies() {
         {companies.map((company) => (
           <li key={company.id}>
             <Card className="h-full">
-              <CardContent className="flex h-full flex-col gap-1 p-4">
-                <p className="flex items-center gap-2 font-semibold">
-                  <Building2 className="h-4 w-4 text-primary" />
-                  {company.name}
-                </p>
+              <CardContent className="flex h-full flex-col gap-3 p-4">
+                <div className="flex items-center gap-3">
+                  <OrganizationLogo type={company.type as "bus_company" | "taxi_line" | "moto_line"} name={company.name} />
+                  <p className="font-semibold">{company.name}</p>
+                </div>
                 <p className="text-sm text-muted-foreground">
                   {[company.city, company.state].filter(Boolean).join(', ')}
                 </p>
