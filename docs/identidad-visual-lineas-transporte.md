@@ -2,11 +2,11 @@
 
 La interfaz utiliza un símbolo vectorial por tipo de organización:
 
-| Tipo | Recurso | Uso |
-| --- | --- | --- |
-| Empresa de autobuses | `apps/web/public/logos/buses.svg` | Líneas de buses |
-| Línea de taxis | `apps/web/public/logos/taxis.svg` | Taxis y por puesto |
-| Línea de mototaxis | `apps/web/public/logos/mototaxis.svg` | Motocicletas |
+| Tipo                 | Recurso                               | Uso                |
+| -------------------- | ------------------------------------- | ------------------ |
+| Empresa de autobuses | `apps/web/public/logos/buses.svg`     | Líneas de buses    |
+| Línea de taxis       | `apps/web/public/logos/taxis.svg`     | Taxis y por puesto |
+| Línea de mototaxis   | `apps/web/public/logos/mototaxis.svg` | Motocicletas       |
 
 ## Integración
 
