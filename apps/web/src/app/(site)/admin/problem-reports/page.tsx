@@ -59,9 +59,7 @@ async function Reports({
               <p className="text-sm text-muted-foreground">
                 Reportes por responder (vista actual)
               </p>
-              <p className="text-2xl font-semibold">
-                {status === 'open' ? reports.length : '—'}
-              </p>
+              <p className="text-2xl font-semibold">{status === 'open' ? reports.length : '—'}</p>
             </div>
           </CardContent>
         </Card>
@@ -72,9 +70,7 @@ async function Reports({
               <p className="text-sm text-muted-foreground">
                 Reportes respondidos (vista actual)
               </p>
-              <p className="text-2xl font-semibold">
-                {status === 'resolved' ? reports.length : '—'}
-              </p>
+              <p className="text-2xl font-semibold">{status === 'resolved' ? reports.length : '—'}</p>
             </div>
           </CardContent>
         </Card>
@@ -118,9 +114,7 @@ async function Reports({
                     Recibido {formatDateTime(report.createdAt)}
                     {report.driverName ? ` · Conductor: ${report.driverName}` : ''}
                   </p>
-                  {report.comment ? (
-                    <p className="text-sm">«{report.comment}»</p>
-                  ) : null}
+                  {report.comment ? <p className="text-sm">«{report.comment}»</p> : null}
                   {report.status === 'resolved' ? (
                     <div className="rounded-md bg-muted/50 p-3 text-sm">
                       <p className="font-medium">Respuesta de la empresa</p>
