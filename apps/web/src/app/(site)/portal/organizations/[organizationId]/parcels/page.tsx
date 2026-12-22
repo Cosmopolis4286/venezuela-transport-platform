@@ -100,8 +100,8 @@ async function Parcels({
         </Link>
         <PageTitle>Encomiendas</PageTitle>
         <p className="text-sm text-muted-foreground">
-          Paquetes y cargas que viajan en una salida concreta. Al recibir uno le das al remitente su código de
-          seguimiento (lo ve en la web, sin cuenta); al entregarlo, el destinatario te dice su PIN.
+          Paquetes y cargas que viajan en una salida concreta. Al recibir uno le das al remitente su
+          código de seguimiento (lo ve en la web, sin cuenta); al entregarlo, el destinatario te dice su PIN.
         </p>
       </div>
       <PortalStats>
@@ -124,7 +124,8 @@ async function Parcels({
           <CardTitle>Registrar una encomienda</CardTitle>
           {departures.length === 0 ? (
             <CardDescription>
-              Necesitas una ruta publicada con al menos una salida fija activa. Las salidas por frecuencia todavía no admiten manifiesto individual.
+              Necesitas una ruta publicada con al menos una salida fija activa. Las salidas por
+              frecuencia todavía no admiten manifiesto individual.
             </CardDescription>
           ) : (
             <ActionForm action={createParcel} hidden={{ organizationId }} resetOnSuccess>
