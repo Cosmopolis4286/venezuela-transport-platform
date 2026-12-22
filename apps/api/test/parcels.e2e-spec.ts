@@ -208,6 +208,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       ).body as Parcel;
       expect(parcel.status).toBe('registered');
       expect(parcel.tripId).toBeTruthy();
+      expect(parcel.trip?.serviceDate).toBe(serviceDate);
       expect(parcel.amount).toBe('3.50');
       expect(parcel.code).toMatch(/^[A-Z2-9]{8}$/);
       expect(parcel.pin).toMatch(/^\d{4}$/);
