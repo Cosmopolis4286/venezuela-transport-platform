@@ -122,24 +122,24 @@ export async function BookingView({
             className="h-12 w-12"
           />
           <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {booking.status === 'confirmed'
-            ? c.confirmedTitle
-            : booking.status === 'expired'
-              ? c.expiredTitle
-              : booking.status === 'cancelled'
-                ? c.cancelledTitle
-                : c.bookingTitle}
-        </h1>
-        <p className="text-muted-foreground">
-          {booking.from.name} → {booking.to.name} · {longDate(booking.trip.departsAt, locale)},{' '}
-          {localTime(booking.trip.departsAt)}
-        </p>
-        <p className="text-sm">
-          {c.code}: <span className="font-mono font-semibold">{booking.code}</span>{' '}
-          <CopyButton value={booking.code} label={c.copy} copied={c.copied} aria={c.copyCode} /> ·{' '}
-          {shared.bookingStatus[booking.status]}
-        </p>
+            <h1 className="text-3xl font-semibold tracking-tight">
+              {booking.status === 'confirmed'
+                ? c.confirmedTitle
+                : booking.status === 'expired'
+                  ? c.expiredTitle
+                  : booking.status === 'cancelled'
+                    ? c.cancelledTitle
+                    : c.bookingTitle}
+            </h1>
+            <p className="text-muted-foreground">
+              {booking.from.name} → {booking.to.name} · {longDate(booking.trip.departsAt, locale)},{' '}
+              {localTime(booking.trip.departsAt)}
+            </p>
+            <p className="text-sm">
+              {c.code}: <span className="font-mono font-semibold">{booking.code}</span>{' '}
+              <CopyButton value={booking.code} label={c.copy} copied={c.copied} aria={c.copyCode} /> ·{' '}
+              {shared.bookingStatus[booking.status]}
+            </p>
           </div>
         </div>
       </header>
