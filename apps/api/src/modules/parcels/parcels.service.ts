@@ -115,7 +115,12 @@ export class ParcelsService {
       if (!trip) trip = await this.tripsService.ensure(organizationId, scheduleId, serviceDate);
     }
     if (trip) {
-      if (trip.status !== 'scheduled' || trip.departsAt <= new Date() || trip.departedAt || trip.arrivedAt) {
+      if (
+        trip.status !== 'scheduled' ||
+        trip.departsAt <= new Date() ||
+        trip.departedAt ||
+        trip.arrivedAt
+      ) {
         throw ApiException.conflict('The selected departure is no longer available');
       }
     }
