@@ -248,6 +248,9 @@ export class SearchService {
           type: organizations.type,
           legalName: organizations.legalName,
           tradeName: organizations.tradeName,
+          brandLogoUrl: organizations.brandLogoKey
+            ? sql<string>`'/api/v1/organizations/' || ${organizations.id} || '/brand-logo/file'`
+            : sql<null>`null`,
         },
         fromOffset: boarding.minutesFromOrigin,
         toOffset: alighting.minutesFromOrigin,
