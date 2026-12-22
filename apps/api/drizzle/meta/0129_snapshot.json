@@ -11658,6 +11658,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "trip_id": {
+          "name": "trip_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "from_stop_id": {
           "name": "from_stop_id",
           "type": "uuid",
@@ -11780,12 +11786,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "trip_id": {
-          "name": "trip_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
