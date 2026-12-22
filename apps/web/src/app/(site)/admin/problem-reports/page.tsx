@@ -82,7 +82,9 @@ async function Reports({
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>{status === 'open' ? 'Pendientes de respuesta' : 'Respondidos'}</CardTitle>
+            <CardTitle>
+              {status === 'open' ? 'Pendientes de respuesta' : 'Respondidos'}
+            </CardTitle>
             <Button asChild size="sm" variant="outline">
               <Link
                 href={
