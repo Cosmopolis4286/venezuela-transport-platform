@@ -297,11 +297,17 @@ export class ParcelsService {
       .select({
         id: parcels.id,
         route: { id: routes.id, name: routes.name },
+        trip: {
+          id: trips.id,
+          serviceDate: trips.serviceDate,
+          departsAt: trips.departsAt,
+        },
         from: { id: from.id, name: from.name, city: from.city },
         to: { id: to.id, name: to.name, city: to.city },
       })
       .from(parcels)
       .innerJoin(routes, eq(routes.id, parcels.routeId))
+      .leftJoin(trips, eq(trips.id, parcels.tripId))
       .innerJoin(from, eq(from.id, parcels.fromStopId))
       .innerJoin(to, eq(to.id, parcels.toStopId))
       .where(
@@ -319,6 +325,13 @@ export class ParcelsService {
         pin: row.pin,
         status: row.status,
         tripId: row.tripId,
+        trip: d.trip
+          ? {
+              id: d.trip.id,
+              serviceDate: d.trip.serviceDate,
+              departsAt: d.trip.departsAt.toISOString(),
+            }
+          : null,
         route: d.route,
         from: d.from,
         to: d.to,
