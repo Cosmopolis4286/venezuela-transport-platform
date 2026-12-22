@@ -107,8 +107,8 @@ async function Parcels({
         <PageTitle>Encomiendas</PageTitle>
         <p className="text-sm text-muted-foreground">
           Paquetes y cargas que viajan en una salida concreta. Al recibir uno le das al remitente su
-          código de seguimiento (lo ve en la web, sin cuenta); al entregarlo, el destinatario te dice
-          su PIN.
+          código de seguimiento (lo ve en la web, sin cuenta); al entregarlo, el destinatario te
+          dice su PIN.
         </p>
       </div>
       <PortalStats>
@@ -249,8 +249,8 @@ async function Parcels({
                       {parcel.from.name} → {parcel.to.name} ·{' '}
                       {parcel.trip
                         ? `salida ${formatDateTime(parcel.trip.departsAt)}`
-                        : 'sin salida asignada'} ·{' '}
-                      {PARCEL_SIZE_LABELS[parcel.size].split(' (')[0]} · {parcel.amount}{' '}
+                         : 'sin salida asignada'}{' '}
+                      · {PARCEL_SIZE_LABELS[parcel.size].split(' (')[0]} · {parcel.amount}{' '}
                       {parcel.currency} ·{' '}
                       {parcel.payer === 'sender' ? 'paga el remitente' : 'paga el destinatario'}
                     </span>
