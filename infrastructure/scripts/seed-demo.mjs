@@ -212,6 +212,14 @@ const ACCOUNTS = {
     role: 'Aspirante a taxista independiente (solicitud enviada)',
     can: 'Ver su solicitud; Revisión la aprueba en Administración y entra solo a conducir con VTP',
   },
+  independienteTaxi: {
+    group: 'Conductores de taxi y moto',
+    email: 'taxista.independiente@vtp.test',
+    firstName: 'Andrés',
+    lastName: 'Taxista Independiente',
+    role: 'Taxista independiente de VTP (app de transportistas)',
+    can: 'Viajes interurbanos con su propio automóvil, asignaciones de la línea VTP y liquidación de comisiones',
+  },
   independiente: {
     group: 'Conductores de taxi y moto',
     email: 'independiente@vtp.test',
@@ -1419,6 +1427,37 @@ async function independents() {
     );
     if (sent) done.push('un taxista aspirante esperando revisión');
   }
+  const taxiApplicationId = sqlValue(
+    `select a.id::text from provider_applications a join users u on u.id = a.user_id where u.email = '${ACCOUNTS.independienteTaxi.email}'`,
+    'buscar la solicitud del taxista independiente',
+  );
+  const joined = await attempt('taxista independiente aprobado', async () => {
+    const applicationId =
+      taxiApplicationId ||
+      (
+        await applyAsIndependent('independienteTaxi', 'car', 'V-20987654', {
+          plate: 'TAX888V',
+          make: 'Toyota',
+          model: 'Yaris',
+          year: 2015,
+          color: 'Gris',
+        })
+      ).id;
+    const reviewer = await account('revisor');
+    const full = await call('GET', `/admin/applications/${applicationId}`, { auth: reviewer });
+    if (full.status !== 'approved') {
+      await call('POST', `/admin/applications/${applicationId}/review`, {
+        auth: reviewer,
+        body: {
+          decision: 'approve',
+          documents: full.documents.map((d) => ({ documentId: d.id, status: 'accepted' })),
+        },
+        what: 'aprobar al taxista independiente del corredor',
+      });
+    }
+    return true;
+  });
+  if (joined) done.push('un taxista independiente aprobado con vehículo propio');
   if (done.length) console.log(`  ✔ Independientes: ${done.join(', ')}`);
 }
 
@@ -1990,6 +2029,141 @@ async function ensureCasacoimaTucupita(admin) {
   console.log(`  ✔ Corredor demo: ${createdCount} rutas, ${parcelCount} encomiendas nuevas`);
 }
 
+/**
+ * Makes the interurban taxi offer visible in the demo. Both the commercial taxi line and VTP's
+ * independent-car line publish scheduled car departures over the same corridor as the buses.
+ * Every value is illustrative; verify prices and times with local operators before launch.
+ */
+async function ensureTaxiCorridorRoutes(admin) {
+  const stops = await call('GET', '/admin/stops', {
+    auth: admin,
+    what: 'buscar las paradas para los taxis interurbanos',
+  });
+  const origin = stops.find((item) => item.name === 'Parada Casacoima');
+  const middle = stops.find((item) => item.name === 'Parada El Triunfo');
+  const destination = stops.find((item) => item.name === 'Terminal de Tucupita');
+  if (!origin || !middle || !destination) {
+    throw new Error('Faltan las paradas demo del corredor para configurar los taxis');
+  }
+
+  const activeOrganizations = await call('GET', '/admin/organizations?status=active', {
+    auth: admin,
+    what: 'buscar la línea de taxis de ejemplo',
+  });
+  const commercial = activeOrganizations.find(
+    (item) => item.legalName === 'Taxis Unidos (ejemplo)',
+  );
+  if (!commercial) throw new Error('No existe Taxis Unidos (ejemplo)');
+
+  const independentLines = await call('GET', '/admin/independent-lines', { auth: admin });
+  const independent = independentLines.find((item) => item.organization.type === 'taxi_line');
+  if (!independent) throw new Error('No existe la línea VTP de taxis independientes');
+
+  const today = dayInVenezuela();
+  const definitions = [
+    {
+      name: 'Casacoima – El Triunfo – Tucupita (taxi interurbano demo)',
+      stops: [
+        [origin, 0],
+        [middle, 45],
+        [destination, 120],
+      ],
+      fares: [
+        ['2.00', 0, 1],
+        ['4.00', 0, 2],
+        ['2.50', 1, 2],
+      ],
+      departures: ['07:00', '15:00'],
+    },
+    {
+      name: 'Tucupita – El Triunfo – Casacoima (taxi interurbano demo)',
+      stops: [
+        [destination, 0],
+        [middle, 75],
+        [origin, 120],
+      ],
+      fares: [
+        ['2.50', 0, 1],
+        ['4.00', 0, 2],
+        ['2.00', 1, 2],
+      ],
+      departures: ['09:00', '17:00'],
+    },
+  ];
+
+  const operators = [
+    { id: commercial.id, auth: await account('taxi'), label: 'Taxis Unidos' },
+    { id: independent.organization.id, auth: admin, label: 'VTP Taxis Independientes' },
+  ];
+  let routesCreated = 0;
+  let schedulesCreated = 0;
+  for (const operator of operators) {
+    const base = `/organizations/${operator.id}`;
+    const existing = await call('GET', `${base}/routes`, { auth: operator.auth });
+    for (const definition of definitions) {
+      const routeName = `${definition.name} · ${operator.label}`;
+      let route = existing.find((item) => item.name === routeName);
+      if (!route) {
+        route = await call('POST', `${base}/routes`, {
+          auth: operator.auth,
+          body: {
+            name: routeName,
+            scope: 'interurban',
+            mode: 'car',
+            stops: definition.stops.map(([stop, minutesFromOrigin]) => ({
+              stopId: stop.id,
+              minutesFromOrigin,
+            })),
+          },
+          what: `crear la ruta ${routeName}`,
+        });
+        routesCreated++;
+      }
+      await call('PUT', `${base}/routes/${route.id}/fares`, {
+        auth: operator.auth,
+        body: {
+          fares: definition.fares.map(([amount, from, to]) => ({
+            fromStopId: definition.stops[from][0].id,
+            toStopId: definition.stops[to][0].id,
+            amount,
+            currency: 'USD',
+          })),
+        },
+        what: `actualizar tarifas de ${routeName}`,
+      });
+      const full = await call('GET', `${base}/routes/${route.id}`, { auth: operator.auth });
+      const existingTimes = new Set(
+        (full.schedules ?? []).map((schedule) => schedule.time.slice(0, 5)),
+      );
+      for (const departureTime of definition.departures) {
+        if (existingTimes.has(departureTime)) continue;
+        await call('POST', `${base}/routes/${route.id}/schedules`, {
+          auth: operator.auth,
+          body: {
+            departureTime,
+            daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+            validFrom: today,
+            serviceClass: 'standard',
+            seats: 4,
+          },
+          what: `crear salida ${departureTime} de ${routeName}`,
+        });
+        schedulesCreated++;
+      }
+      if (route.status !== 'active') {
+        await call('POST', `${base}/routes/${route.id}/status`, {
+          auth: operator.auth,
+          body: { status: 'active' },
+          what: `publicar ${routeName}`,
+        });
+      }
+    }
+  }
+  console.log(
+    `  ✔ Taxis interurbanos demo: ${routesCreated} rutas y ${schedulesCreated} horarios nuevos`,
+  );
+}
+
 function printAccounts() {
   console.log(`\nCuentas de ejemplo (contraseña para todas: ${PASSWORD}):`);
   let group;
@@ -2073,10 +2247,17 @@ async function main() {
       'buscar las líneas de independientes',
     ) === '2' &&
     sqlValue(
-      `select count(*) from provider_applications a join users u on u.id = a.user_id where u.email in ('independiente@vtp.test', 'aspirante@vtp.test')`,
+      `select count(*) from provider_applications a join users u on u.id = a.user_id where u.email in ('independiente@vtp.test', 'aspirante@vtp.test', 'taxista.independiente@vtp.test')`,
       'buscar las solicitudes de ejemplo',
-    ) === '2';
+    ) === '3' &&
+    sqlValue(
+      `select count(*) from provider_applications a join users u on u.id = a.user_id where u.email = '${ACCOUNTS.independienteTaxi.email}' and a.status = 'approved'`,
+      'verificar la aprobación del taxista independiente',
+    ) === '1';
   if (!independentsReady) await attempt('independientes', () => independents());
+  await attempt('rutas de taxis interurbanos Casacoima–Tucupita', () =>
+    ensureTaxiCorridorRoutes(admin),
+  );
   const stageThreeReady =
     sqlValue(
       `select count(*) from provider_applications a join users u on u.id = a.user_id where u.email = '${ACCOUNTS.suspendido.email}' and a.status = 'approved'`,

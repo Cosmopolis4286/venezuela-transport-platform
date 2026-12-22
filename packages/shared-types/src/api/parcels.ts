@@ -133,3 +133,16 @@ export const PARCEL_CODE_LENGTH = 8;
 export function normalizeParcelCode(value: string): string {
   return value.replace(/[\s-]/g, '').toUpperCase();
 }
+
+/** Minimal cargo manifest visible only to the driver assigned to a concrete trip. */
+export interface DriverParcel {
+  id: string;
+  code: string;
+  description: string;
+  size: ParcelSize;
+  status: ParcelStatus;
+  from: { id: string; name: string; city: string };
+  to: { id: string; name: string; city: string };
+  loadedAt: string | null;
+  arrivedAt: string | null;
+}
