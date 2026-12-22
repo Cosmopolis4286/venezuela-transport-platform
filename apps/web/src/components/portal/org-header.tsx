@@ -12,7 +12,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
+import type { OrganizationType } from '@vtp/shared-types';
+import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { cn } from '@/lib/utils';
 
 type Tone = 'success' | 'warning' | 'destructive' | 'secondary';
@@ -48,6 +49,7 @@ export function OrgHeader({
   city,
   roleLabel,
   brandLogoUrl,
+  organizationType,
 }: {
   /** The panel's name: "Panel de transporte" for lines, the organization's name otherwise. */
   title: string;
@@ -62,6 +64,7 @@ export function OrgHeader({
   city: string | null;
   roleLabel: string;
   brandLogoUrl?: string | null;
+  organizationType: OrganizationType;
 }) {
   const initial = name.trim().charAt(0).toUpperCase() || '·';
   const facts: { icon: LucideIcon; text: string; title: string }[] = [
@@ -74,14 +77,7 @@ export function OrgHeader({
     <header className="overflow-hidden rounded-xl bg-navy text-white">
       <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-4">
         <div className="flex min-w-0 items-center gap-4">
-          <div
-            aria-hidden
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/10 text-2xl font-semibold ring-1 ring-white/20"
-          >
-            {brandLogoUrl ? (
-              <Image src={brandLogoUrl} alt={`Logo de ${name}`} width={56} height={56} unoptimized className="h-full w-full object-contain p-1" />
-            ) : initial}
-          </div>
+          <OrganizationLogo name={name} type={organizationType} logoUrl={brandLogoUrl} className="h-14 w-14 rounded-xl ring-1 ring-white/20" />
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-xs font-medium tracking-wide text-white/70 uppercase">{title}</p>
             <h1 className="truncate text-2xl font-semibold tracking-tight">{name}</h1>
