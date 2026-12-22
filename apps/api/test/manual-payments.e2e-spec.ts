@@ -264,6 +264,26 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
           .expect(200)
       ).body as PaymentAccount;
       expect(account.fields.bank).toBe('0102 – Banco de Venezuela');
+      // Concurrent edits to the same method are serialized/upserted, never a duplicate-key 500.
+      const concurrentAccounts = await Promise.all([
+        asAdmin(http().put('/api/v1/admin/payment-accounts/pago_movil')).send({
+          fields: {
+            bank: '0102 – Banco de Venezuela',
+            phone: '0414-1111111',
+            document: 'J-12345678-9',
+          },
+          active: true,
+        }),
+        asAdmin(http().put('/api/v1/admin/payment-accounts/pago_movil')).send({
+          fields: {
+            bank: '0102 – Banco de Venezuela',
+            phone: '0414-2222222',
+            document: 'J-12345678-9',
+          },
+          active: true,
+        }),
+      ]);
+      expect(concurrentAccounts.map((r) => r.status)).toEqual([200, 200]);
       await asAdmin(http().put('/api/v1/admin/payment-accounts/usdt'))
         .send({ fields: { network: 'TRON (TRC-20)', address: 'TXYZ123' }, active: false })
         .expect(200);
