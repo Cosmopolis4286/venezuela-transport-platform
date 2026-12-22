@@ -78,10 +78,7 @@ export class ParcelsService {
         trip.departedAt ||
         trip.arrivedAt
       ) {
-        throw ApiException.conflict(
-          'The selected departure is no longer available',
-          'TRIP_NOT_AVAILABLE',
-        );
+        throw ApiException.conflict('The selected departure is no longer available');
       }
     }
     const onRoute = await this.database.db
