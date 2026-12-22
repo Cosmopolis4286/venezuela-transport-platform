@@ -255,6 +255,14 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       ).body as FleetVehicle;
       const spare = (await addVehicle(owner.auth, { plate: 'SP001AA' }).expect(201))
         .body as FleetVehicle;
+      // Keep the other test vehicles valid so their intended layout/mode/busy errors take priority.
+      for (const vehicleId of [coachBus.id, spare.id]) {
+        await http()
+          .put(`${org}/vehicles/${vehicleId}/documents/insurance`)
+          .set('Authorization', owner.auth)
+          .send({ number: `RCV-${vehicleId.slice(0, 8)}`, expiresOn: addDays(today, 30) })
+          .expect(200);
+      }
       await addVehicle(owner.auth, { plate: 'ZZ111ZZ', seatLayoutId: randomUUID() }).expect(404);
       // A bus company only runs buses (ADR-028).
       expect(
@@ -323,6 +331,11 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           locale: 'es',
         })
         .expect(204);
+      await http()
+        .put(`${org}/vehicles/${bus.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({ number: 'RCV-INICIAL', expiresOn: addDays(today, 30) })
+        .expect(200);
       const assigned = (await assign(morning, bus.id, driver.user.id).expect(200))
         .body as DispatchDeparture;
       await app.get(NotificationsService).settled();
@@ -769,6 +782,13 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .put(`${org}/vehicles/${bus.id}/documents/${kind}`)
           .set('Authorization', auth)
           .send(body);
+      // A road vehicle cannot be dispatched without a registered RCV policy.
+      const uninsuredBus = (
+        await addVehicle(owner.auth, { plate: 'UN123XX', seatLayoutId: sleeper.id }).expect(201)
+      ).body as FleetVehicle;
+      await assign(morning, uninsuredBus.id, null)
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('VEHICLE_INSURANCE_MISSING'));
       await doc('passport', { number: 'X', expiresOn: '2030-01-01' }).expect(400);
       await doc('insurance', { number: 'RCV-1', expiresOn: '31/12/2030' }).expect(400);
       await doc('insurance', { number: 'RCV-1', expiresOn: '2030-01-01' }, dispatcher.auth).expect(
