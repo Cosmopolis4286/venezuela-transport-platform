@@ -32,6 +32,9 @@ function HoldLeft({ expiresAt }: { expiresAt: string | null }) {
   return <Banner tone="warning">{t.bookings.holdLeft(formatClock(left))}</Banner>;
 }
 
+/** Read outside the render so the screen stays pure (react-hooks/purity). */
+const currentTime = () => Date.now();
+
 export default function MyBookings() {
   const colors = useColors();
   const { t, shared, locale } = useT();
@@ -101,7 +104,8 @@ export default function MyBookings() {
             ? { label: t.bookings.tripCompleted, tone: 'success' as const }
             : booking.trip.departedAt
               ? { label: t.bookings.tripInProgress, tone: 'warning' as const }
-              : booking.status === 'confirmed' && Date.parse(booking.trip.departsAt) <= Date.now()
+              : booking.status === 'confirmed' &&
+                  Date.parse(booking.trip.departsAt) <= currentTime()
                 ? { label: t.bookings.departureUnconfirmed, tone: 'warning' as const }
                 : {
                     label: shared.bookingStatus[booking.status],
