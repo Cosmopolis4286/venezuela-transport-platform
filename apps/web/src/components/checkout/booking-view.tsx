@@ -60,7 +60,10 @@ function currentTimestamp() {
   return Date.now();
 }
 
-/** Hidden fields of every form: the language, the booking and, inside the portal, where to come back to. */
+/**
+ * Hidden fields of every form: the language, the booking and, inside the portal, where to come
+ * back.
+ */
 function returnTo(lang: string, bookingId: string, base: string): Record<string, string> {
   return base.startsWith('/portal/') ? { lang, bookingId, portal: '1' } : { lang, bookingId };
 }
@@ -74,7 +77,10 @@ export async function BookingView({
   id: string;
   query: Record<string, string | string[] | undefined>;
   locale: Locale;
-  /** URL of this booking page: where its links and actions return to (`/es/reserva/<id>` or the portal's). */
+  /**
+   * URL of this booking page: where its links and actions return to (`/es/reserva/<id>` or the
+   * portal's).
+   */
   base: string;
 }) {
   const change = query.cambiar !== undefined;
@@ -270,7 +276,9 @@ export async function BookingView({
         />
       ) : null}
 
-      <section className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4 text-sm print:hidden">
+      <section
+        className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4 text-sm print:hidden"
+      >
         {booking.passengers.map((person) => (
           <p key={person.seatNumber}>
             {person.firstName} {person.lastName} · {fill(c.seatOf, { seat: person.seatNumber })}
@@ -355,7 +363,8 @@ async function CancelArea({
       </Button>
     );
   }
-  // A paid booking asks the API what the policy refunds right now; a held or cash one costs nothing.
+  // A paid booking asks the API what the policy refunds right now; a held or cash one costs
+  // nothing.
   const quote = confirmed && !cash ? await loadCancellationQuote(booking.id) : null;
   const cancellable = !confirmed || cash || quote?.cancellable === true;
   const message = !confirmed
@@ -402,7 +411,10 @@ async function CancelArea({
   );
 }
 
-/** Bolívares for a payment in dollars-like money (USDT ≈ US$ 1); null for bolívares, reais or no rate. */
+/**
+ * Bolívares for a payment in dollars-like money (USDT ≈ US$ 1); null for bolívares, reais or no
+ * rate.
+ */
 function vesEquivalent(amount: string, currency: Payment['currency'], rate: VesRate | null) {
   return currency === 'USDT' ? toVes(amount, 'USD', rate) : null;
 }
