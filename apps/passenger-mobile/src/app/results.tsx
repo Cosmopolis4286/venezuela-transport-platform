@@ -276,6 +276,7 @@ function DepartureCard({ departure }: { departure: Departure }) {
   };
   const extraDays = daysBetween(departure.departsAt, departure.arrivesAt);
   const operator = departure.operator.tradeName ?? departure.operator.legalName;
+  const lineMark = departure.mode === 'car' ? '🚕' : departure.mode === 'motorcycle' ? '🏍️' : '🚌';
   const frequency = departure.headwayMinutes !== null && departure.lastDepartsAt !== null;
   const bookable = departure.fare !== null && departure.seatsAvailable > 0;
   const time = { color: colors.text, fontSize: 24, fontWeight: '700' as const };
@@ -283,18 +284,18 @@ function DepartureCard({ departure }: { departure: Departure }) {
     <Card>
       <Row>
         <View
+          accessibilityRole="image"
+          accessibilityLabel="Identidad visual de la línea"
           style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            backgroundColor: colors.surface,
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            backgroundColor: departure.mode === 'car' ? '#FFF1CC' : departure.mode === 'motorcycle' ? '#DDF5EE' : '#DDEBFA',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ color: colors.text, fontWeight: '700' }}>
-            {operator.charAt(0).toUpperCase()}
-          </Text>
+          <Text style={{ fontSize: 23 }}>{lineMark}</Text>
         </View>
         <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600', flexShrink: 1 }}>
           {operator}
