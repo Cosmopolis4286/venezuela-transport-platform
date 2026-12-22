@@ -79,6 +79,7 @@ export interface Parcel {
   status: ParcelStatus;
   /** Concrete departure assigned to this parcel; null for legacy/unassigned parcels. */
   tripId: string | null;
+  trip: { id: string; serviceDate: string; departsAt: string } | null;
   route: { id: string; name: string };
   from: { id: string; name: string; city: string };
   to: { id: string; name: string; city: string };
