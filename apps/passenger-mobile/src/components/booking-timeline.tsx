@@ -1,0 +1,104 @@
+import { Badge, Body, Card, Subheading } from '@vtp/mobile-core';
+import { longDate, localTime, type Booking, type Locale } from '@vtp/shared-types';
+import { View } from 'react-native';
+
+const copy: Record<Locale, {
+  title: string; created: string; recorded: string; departure: string; arrival: string;
+  boarding: (seat: string) => string; boarded: string; pending: string;
+  scheduled: string; expected: string; actual: string; arrived: string; note: string;
+}> = {
+  es: {
+    title: 'Tu viaje, paso a paso', created: 'Reserva creada', recorded: 'Registrada',
+    departure: 'Salida programada', arrival: 'Llegada prevista',
+    boarding: (seat) => `Abordaje · ${seat}`, boarded: 'Validado',
+    pending: 'Pendiente', scheduled: 'Programada', expected: 'Prevista', actual: 'Real', arrived: 'Llegada registrada',
+    note: 'La salida y la llegada son horarios previstos. El abordaje se marca cuando el boleto se valida.',
+  },
+  en: {
+    title: 'Your trip, step by step', created: 'Booking created', recorded: 'Recorded',
+    departure: 'Scheduled departure', arrival: 'Expected arrival',
+    boarding: (seat) => `Boarding · ${seat}`, boarded: 'Validated',
+    pending: 'Pending', scheduled: 'Scheduled', expected: 'Expected', actual: 'Actual', arrived: 'Arrival recorded',
+    note: 'Departure and arrival are scheduled times. Boarding is recorded when the ticket is validated.',
+  },
+  'pt-BR': {
+    title: 'Sua viagem, passo a passo', created: 'Reserva criada', recorded: 'Registrada',
+    departure: 'Saída programada', arrival: 'Chegada prevista',
+    boarding: (seat) => `Embarque · ${seat}`, boarded: 'Validado',
+    pending: 'Pendente', scheduled: 'Programada', expected: 'Prevista', actual: 'Real', arrived: 'Chegada registrada',
+    note: 'A saída e a chegada são horários previstos. O embarque é registrado quando o bilhete é validado.',
+  },
+};
+
+function Event({
+  title,
+  date,
+  status,
+  tone,
+}: {
+  title: string;
+  date: string;
+  status: string;
+  tone: 'success' | 'info' | 'warning';
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Body>{title}</Body>
+        <Body muted>{date}</Body>
+      </View>
+      <Badge label={status} tone={tone} />
+    </View>
+  );
+}
+
+/** A passenger-facing timeline; scheduled times are never presented as actual trip events. */
+export function BookingTimeline({
+  booking,
+  locale,
+}: {
+  booking: Booking;
+  locale: Locale;
+}) {
+  const t = copy[locale];
+  const tripEvents = booking.trip as Booking['trip'] & {
+    departedAt?: string | null;
+    destinationArrivedAt?: string | null;
+  };
+  const format = (iso: string) => `${longDate(iso, locale)} · ${localTime(iso)}`;
+  return (
+    <Card>
+      <Subheading>{t.title}</Subheading>
+      <View style={{ gap: 14 }}>
+        <Event
+          title={t.created}
+          date={format(booking.createdAt)}
+          status={t.recorded}
+          tone="success"
+        />
+        {booking.passengers.map((passenger) => (
+          <Event
+            key={passenger.seatNumber}
+            title={t.boarding(passenger.seatNumber)}
+            date={passenger.ticket?.boardedAt ? format(passenger.ticket.boardedAt) : t.pending}
+            status={passenger.ticket?.boardedAt ? t.boarded : t.pending}
+            tone={passenger.ticket?.boardedAt ? 'success' : 'warning'}
+          />
+        ))}
+        <Event
+          title={t.departure}
+          date={format(tripEvents.departedAt ?? booking.trip.departsAt)}
+          status={tripEvents.departedAt ? t.actual : t.scheduled}
+          tone={tripEvents.departedAt ? 'success' : 'info'}
+        />
+        <Event
+          title={t.arrival}
+          date={format(tripEvents.destinationArrivedAt ?? booking.trip.arrivesAt)}
+          status={tripEvents.destinationArrivedAt ? t.arrived : t.expected}
+          tone={tripEvents.destinationArrivedAt ? 'success' : 'info'}
+        />
+      </View>
+      <Body muted>{t.note}</Body>
+    </Card>
+  );
+}
