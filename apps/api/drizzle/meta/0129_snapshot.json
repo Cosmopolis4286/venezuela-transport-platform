@@ -1,5 +1,5 @@
 {
-  "id": "b26c0d4a-52d9-4fd8-8d27-bca1a9d83d28",
+  "id": "e7a3c8f1-6f42-4e0a-9c3d-0129aabbccdd",
   "prevId": "d6c7c93a-5c5d-4d37-9e7f-6c2ab1e86a22",
   "version": "7",
   "dialect": "postgresql",
@@ -425,24 +425,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "profile_photo_key": {
-          "name": "profile_photo_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "profile_photo_content_type": {
-          "name": "profile_photo_content_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "profile_photo_updated_at": {
-          "name": "profile_photo_updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -11676,6 +11658,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "trip_id": {
+          "name": "trip_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "from_stop_id": {
           "name": "from_stop_id",
           "type": "uuid",
@@ -11842,6 +11830,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "parcels_trip_status_idx": {
+          "name": "parcels_trip_status_idx",
+          "columns": [
+            {
+              "expression": "trip_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -11916,6 +11925,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "delivered_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "parcels_trip_id_trips_id_fk": {
+          "name": "parcels_trip_id_trips_id_fk",
+          "tableFrom": "parcels",
+          "tableTo": "trips",
+          "columnsFrom": [
+            "trip_id"
           ],
           "columnsTo": [
             "id"
