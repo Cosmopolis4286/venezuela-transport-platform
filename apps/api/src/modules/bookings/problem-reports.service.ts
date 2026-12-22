@@ -149,7 +149,9 @@ export class ProblemReportsService {
       const created = event.action === 'problem_report.created';
       const metadata = event.metadata;
       const details =
-        metadata && typeof metadata === 'object' && 'resolution' in metadata &&
+        metadata &&
+        typeof metadata === 'object' &&
+        'resolution' in metadata &&
         typeof metadata.resolution === 'string'
           ? metadata.resolution
           : null;
