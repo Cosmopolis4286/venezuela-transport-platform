@@ -130,7 +130,8 @@ async function Reports({
                     {report.tripStatus.arrivedAt ? (
                       <span>Llegada real: {formatDateTime(report.tripStatus.arrivedAt)}</span>
                     ) : null}
-                    {report.tripStatus.status === 'cancelled' && report.tripStatus.cancellationReason ? (
+                    {report.tripStatus.status === 'cancelled' &&
+                    report.tripStatus.cancellationReason ? (
                       <span>Motivo de cancelación: {report.tripStatus.cancellationReason}</span>
                     ) : null}
                     {report.tripStatus.delayMinutes ? (
