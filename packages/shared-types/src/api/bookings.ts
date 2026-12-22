@@ -59,7 +59,7 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> =
 export interface TripAvailability {
   scheduleId: string;
   serviceDate: string;
-  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'>;
+  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName' | 'brandLogoUrl'>;
   route: { id: string; name: string };
   from: StopSummary;
   to: StopSummary;
@@ -228,7 +228,7 @@ export interface Booking {
     driver: { name: string; photo: boolean; rating: Rating } | null;
     vehicle: { plate: string; label: string | null } | null;
   };
-  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName'>;
+  operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName' | 'brandLogoUrl'>;
   route: { id: string; name: string };
   from: StopSummary;
   to: StopSummary;
