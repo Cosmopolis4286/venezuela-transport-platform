@@ -10,8 +10,9 @@ import {
   type ParcelMoveRequest,
   type ParcelStatus,
   type ParcelTracking,
+  type DriverParcel,
 } from '@vtp/shared-types';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -115,12 +116,7 @@ export class ParcelsService {
       if (!trip) trip = await this.tripsService.ensure(organizationId, scheduleId, serviceDate);
     }
     if (trip) {
-      if (
-        trip.status !== 'scheduled' ||
-        trip.departsAt <= new Date() ||
-        trip.departedAt ||
-        trip.arrivedAt
-      ) {
+      if (trip.status !== 'scheduled' || trip.departedAt || trip.arrivedAt) {
         throw ApiException.conflict('The selected departure is no longer available');
       }
     }
@@ -160,6 +156,49 @@ export class ParcelsService {
       return (await this.view([row]))[0]!;
     }
     throw ApiException.conflict('Try again');
+  }
+
+  /** Only the driver assigned to this departure can see its cargo manifest. */
+  async driverManifest(userId: string, tripId: string): Promise<DriverParcel[]> {
+    const [assigned] = await this.database.db
+      .select({ id: trips.id })
+      .from(trips)
+      .where(and(eq(trips.id, tripId), eq(trips.driverUserId, userId)));
+    if (!assigned) {
+      throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
+    }
+
+    const from = alias(stops, 'parcel_from_stop');
+    const to = alias(stops, 'parcel_to_stop');
+    const rows = await this.database.db
+      .select({
+        id: parcels.id,
+        code: parcels.code,
+        description: parcels.description,
+        size: parcels.size,
+        status: parcels.status,
+        from: { id: from.id, name: from.name, city: from.city },
+        to: { id: to.id, name: to.name, city: to.city },
+        loadedAt: parcels.loadedAt,
+        arrivedAt: parcels.arrivedAt,
+        createdAt: parcels.createdAt,
+      })
+      .from(parcels)
+      .innerJoin(from, eq(from.id, parcels.fromStopId))
+      .innerJoin(to, eq(to.id, parcels.toStopId))
+      .where(eq(parcels.tripId, tripId))
+      .orderBy(asc(parcels.createdAt));
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      description: row.description,
+      size: row.size,
+      status: row.status,
+      from: row.from,
+      to: row.to,
+      loadedAt: row.loadedAt?.toISOString() ?? null,
+      arrivedAt: row.arrivedAt?.toISOString() ?? null,
+    }));
   }
 
   async list(access: OrganizationAccess, status?: ParcelStatus): Promise<Parcel[]> {

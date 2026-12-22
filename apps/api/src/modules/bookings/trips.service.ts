@@ -108,6 +108,7 @@ export class TripsService {
           type: organizations.type,
           legalName: organizations.legalName,
           tradeName: organizations.tradeName,
+          brandLogoKey: organizations.brandLogoKey,
           status: organizations.status,
         },
       })
