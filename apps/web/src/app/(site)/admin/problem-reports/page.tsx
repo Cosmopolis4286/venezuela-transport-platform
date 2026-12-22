@@ -56,9 +56,7 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">
-                Reportes por responder (vista actual)
-              </p>
+              <p className="text-sm text-muted-foreground">Reportes por responder (vista actual)</p>
               <p className="text-2xl font-semibold">{status === 'open' ? reports.length : '—'}</p>
             </div>
           </CardContent>
@@ -67,10 +65,10 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <CircleCheck className="h-5 w-5 text-emerald-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">
-                Reportes respondidos (vista actual)
+              <p className="text-sm text-muted-foreground">Reportes respondidos (vista actual)</p>
+              <p className="text-2xl font-semibold">
+                {status === 'resolved' ? reports.length : '—'}
               </p>
-              <p className="text-2xl font-semibold">{status === 'resolved' ? reports.length : '—'}</p>
             </div>
           </CardContent>
         </Card>
