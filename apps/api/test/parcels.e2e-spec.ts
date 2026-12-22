@@ -187,6 +187,13 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ ...body, tripId: randomUUID() })
         .expect(404);
+      await db.update(trips).set({ status: 'cancelled' }).where(eq(trips.id, trip!.id));
+      await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send(body)
+        .expect(409);
+      await db.update(trips).set({ status: 'scheduled' }).where(eq(trips.id, trip!.id));
       await http()
         .post(`${org}/parcels`)
         .set('Authorization', owner.auth)
@@ -257,8 +264,13 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
 
       // A second parcel is cancelled with a reason; the list can filter by status.
       const second = (
-        await http().post(`${org}/parcels`).set('Authorization', owner.auth).send(body).expect(201)
+        await http()
+          .post(`${org}/parcels`)
+          .set('Authorization', owner.auth)
+          .send({ ...body, tripId: undefined })
+          .expect(201)
       ).body as Parcel;
+      expect(second.tripId).toBeNull();
       await http()
         .post(`${org}/parcels/${second.id}/move`)
         .set('Authorization', owner.auth)
