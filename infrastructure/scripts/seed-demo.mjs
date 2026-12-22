@@ -7,6 +7,7 @@
 //   motorcycle taxis and taxis per stretch, taxis at terminals and trip packs.
 // - Interurban network: two bus companies with staff (dispatcher, ticket agent, driver,
 //   inspector), seat maps, buses, routes with intermediate stops, fares and daily departures.
+// - Casacoima – El Triunfo – Tucupita: illustrative interurban routes in both directions.
 // - Activity: paid tickets, a reservation waiting for payment, a Pago Móvil payment waiting for
 //   review, a cancelled ticket in the refund queue, trips assigned to a bus and driver, cash sales,
 //   taxi and motorcycle rides (one finished and rated), a WhatsApp ride, trip packs, and an
@@ -1984,7 +1985,7 @@ async function main() {
       'buscar los roles nuevos',
     ) === '2';
   if (hasCore && hasRoles && hasLatest) {
-    console.log('  · Los datos de ejemplo ya estaban cargados: no se cambia nada.');
+    console.log('  · Los datos base ya estaban cargados; se comprobarán las ampliaciones incrementales.');
   }
   if (!hasCore) {
     const zones = await call('GET', '/admin/zones', { auth: admin, what: 'listar zonas' });
