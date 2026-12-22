@@ -468,25 +468,28 @@ export class BookingsService {
       prior.booking.expiresAt !== null &&
       prior.booking.expiresAt.getTime() > Date.now();
     if (prior.booking.status !== 'confirmed' && !activeHold) {
-      // Clear only the version we inspected: a concurrent payment/hold extension must win.
+      // Release passengers and seats using the same expiry path as normal booking reads.
       const unchangedExpiry =
         prior.booking.status === 'held' && prior.booking.expiresAt
           ? eq(bookings.expiresAt, prior.booking.expiresAt)
           : undefined;
-      await this.database.db
-        .update(bookings)
-        .set({
-          idempotencyKey: null,
-          ...(prior.booking.status === 'held' ? { status: 'expired' as const } : {}),
-        })
-        .where(
-          and(
-            eq(bookings.id, prior.booking.id),
-            eq(bookings.idempotencyKey, input.idempotencyKey),
-            eq(bookings.status, prior.booking.status),
-            unchangedExpiry,
-          ),
-        );
+      await this.database.db.transaction(async (tx) => {
+        if (prior.booking.status === 'held') {
+          await expireHolds(tx, { tripId: prior.booking.tripId });
+        }
+        // Clear only the version we inspected: a concurrent payment/hold extension must win.
+        await tx
+          .update(bookings)
+          .set({ idempotencyKey: null })
+          .where(
+            and(
+              eq(bookings.id, prior.booking.id),
+              eq(bookings.idempotencyKey, input.idempotencyKey),
+              eq(bookings.status, prior.booking.status === 'held' ? 'expired' : prior.booking.status),
+              unchangedExpiry,
+            ),
+          );
+      });
       return null;
     }
 
