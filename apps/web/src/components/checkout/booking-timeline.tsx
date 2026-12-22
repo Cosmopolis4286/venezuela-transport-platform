@@ -113,19 +113,13 @@ export function BookingTimeline({ booking, locale }: { booking: Booking; locale:
 
   return (
     <section aria-labelledby="booking-timeline-title" className="rounded-xl border p-4 sm:p-5">
-      <h2 id="booking-timeline-title" className="mb-4 text-lg font-semibold">
-        {t.title}
-      </h2>
+      <h2 id="booking-timeline-title" className="mb-4 text-lg font-semibold">{t.title}</h2>
       <ol className="flex flex-col gap-4">
         {events.map((event) => {
           const Icon = event.icon;
           return (
             <li key={event.key} className="flex items-start gap-3">
-              <span
-                className={
-                  event.state === 'done' ? 'text-emerald-600' : 'text-muted-foreground'
-                }
-              >
+              <span className={event.state === 'done' ? 'text-emerald-600' : 'text-muted-foreground'}>
                 {event.state === 'pending' ? (
                   <Circle className="mt-0.5 h-4 w-4" aria-hidden />
                 ) : (
