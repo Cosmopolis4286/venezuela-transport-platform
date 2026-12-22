@@ -430,7 +430,6 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       expect((await review(luis.auth, { rating: 1 }).expect(409)).body.error).toMatchObject({
         reason: 'REVIEW_ALREADY_SENT',
       });
-      // --- Problem reports (ADR-059): ownership, timing, required comment and one report per booking.
       await problem(ana.auth, { kind: 'overcharged' }).expect(404);
       await problem(luis.auth, { kind: 'other' }).expect(400);
       const createdReport = await problem(luis.auth, {
@@ -450,8 +449,7 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
             .expect(200)
         ).body,
       ).toMatchObject({ kind: 'overcharged', status: 'open' });
-      // Scheduled arrival was eight days ago, but the actual stop arrival was six days ago.
-      // The passenger still has two days to report; the scheduled timestamp must not close it.
+      // Scheduled arrival was eight days ago, but actual destination arrival was six days ago.
       await db
         .update(tripStopArrivals)
         .set({ arrivedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
@@ -541,6 +539,8 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         });
       const holderA = randomUUID();
       const holderB = randomUUID();
+      // Duplicate values must be rejected, not silently collapsed into a single seat.
+      await pick(holderA, ['20', '20']).expect(400);
       const picked = (await pick(holderA, ['20', '21']).expect(200)).body as SeatPickResult;
       expect(picked.seats).toEqual(['20', '21']);
       expect(Date.parse(picked.expiresAt!)).toBeGreaterThan(Date.now());
@@ -607,14 +607,17 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       expect(
         await db.select().from(bookings).where(eq(bookings.idempotencyKey, attempt)),
       ).toHaveLength(1);
-      expect(
-        ((await book(bia.auth, ['22'], { idempotencyKey: attempt }).expect(201)).body as Booking)
-          .id,
-      ).toBe(attemptId);
+      const replay = (await sameAttempt().expect(201)).body as Booking;
+      expect(replay.id).toBe(attemptId);
       await http()
         .post(`/api/v1/me/bookings/${attemptId}/cancel`)
         .set('Authorization', bia.auth)
         .expect(200);
+      // Other holds created earlier in this scenario must not mask the idempotency-key reuse.
+      await db
+        .update(bookings)
+        .set({ expiresAt: sql`now() - interval '1 minute'` })
+        .where(and(eq(bookings.userId, bia.user.id), eq(bookings.status, 'held')));
       const again = (await book(bia.auth, ['22'], { idempotencyKey: attempt }).expect(201))
         .body as Booking;
       expect(again.id).not.toBe(attemptId);
