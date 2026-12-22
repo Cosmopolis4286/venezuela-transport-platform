@@ -239,10 +239,16 @@ export default function TripScreen() {
               cargo.data.map((parcel) => (
                 <Card key={parcel.id}>
                   <Row>
-                    <Body>#{parcel.code} · {PARCEL_SIZE_LABELS[parcel.size]}</Body>
+                    <Body>
+                      #{parcel.code} · {PARCEL_SIZE_LABELS[parcel.size]}
+                    </Body>
                     <Badge
                       label={PARCEL_STATUS_LABELS[parcel.status]}
-                      tone={parcel.status === 'arrived' || parcel.status === 'delivered' ? 'success' : 'warning'}
+                      tone={
+                        parcel.status === 'arrived' || parcel.status === 'delivered'
+                          ? 'success'
+                          : 'warning'
+                      }
                     />
                   </Row>
                   <Body>{parcel.description}</Body>
@@ -253,7 +259,9 @@ export default function TripScreen() {
               ))
             ) : (
               <Body muted>
-                {cargo.loading ? 'Cargando manifiesto…' : 'Este viaje no tiene encomiendas asignadas.'}
+                {cargo.loading
+                  ? 'Cargando manifiesto…'
+                  : 'Este viaje no tiene encomiendas asignadas.'}
               </Body>
             )}
           </Card>
