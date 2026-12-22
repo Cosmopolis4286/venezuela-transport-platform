@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { MulterModule } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { AuditModule } from '../audit/audit.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import {
@@ -12,13 +14,21 @@ import { MeOrganizationsController } from './me-organizations.controller.js';
 import { OrganizationAccessGuard } from './organization-access.js';
 import { AccessCodeAuthController, OrganizationsController } from './organizations.controller.js';
 import { OrganizationsService } from './organizations.service.js';
+import { OrganizationBrandLogosService } from './organization-brand-logos.service.js';
 
 /**
  * Bus companies, taxi lines and terminals, their members and invitations. Other modules guard
  * their routes with RequireOrganizationAccess(permission) from organization-access.ts.
  */
 @Module({
-  imports: [IdentityModule, AuditModule],
+  imports: [
+    IdentityModule,
+    AuditModule,
+    MulterModule.register({
+      storage: memoryStorage(),
+      limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 2, parts: 3 },
+    }),
+  ],
   controllers: [
     OrganizationsController,
     MeOrganizationsController,
@@ -29,6 +39,7 @@ import { OrganizationsService } from './organizations.service.js';
   ],
   providers: [
     OrganizationsService,
+    OrganizationBrandLogosService,
     InvitationsService,
     AccessCodesService,
     OrganizationAccessGuard,
