@@ -75,6 +75,13 @@ export const vehicles = pgTable(
      * runs (ADR-039): only they drive it. Null for the organization's own vehicles.
      */
     ownerUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    /** Shown on the vehicle's page; all optional (ADR-197). */
+    brand: text(),
+    model: text(),
+    color: text(),
+    year: integer(),
+    /** Retired from the fleet but kept with its history; hidden from lists (ADR-197). */
+    archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [

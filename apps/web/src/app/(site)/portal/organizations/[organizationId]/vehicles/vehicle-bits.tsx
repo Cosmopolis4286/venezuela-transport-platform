@@ -7,6 +7,8 @@ import {
   type VehicleDocumentStatus,
 } from '@vtp/shared-types';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Field } from '@/components/ui/label';
 
 export const DOCUMENT_BADGE: Record<
   VehicleDocumentStatus,
@@ -41,6 +43,7 @@ export function expiryText(expiresOn: string, today: string): string {
 
 /** Operational state of a vehicle as one chip: green when it runs, red otherwise. */
 export function AvailabilityChip({ vehicle }: { vehicle: FleetVehicle }) {
+  if (vehicle.archived) return <Badge variant="secondary">Archivado</Badge>;
   if (!vehicle.active) return <Badge variant="secondary">Inactivo</Badge>;
   if (vehicle.availability === 'available') return <Badge variant="success">Operativo</Badge>;
   return <Badge variant="destructive">{VEHICLE_AVAILABILITY_LABELS[vehicle.availability]}</Badge>;
@@ -63,5 +66,63 @@ export function DocumentChips({ vehicle }: { vehicle: FleetVehicle }) {
         );
       })}
     </span>
+  );
+}
+
+/** "Encava E-610 · 2018 · Blanco", or an empty string when none of it is registered. */
+export function vehicleSpec(vehicle: FleetVehicle): string {
+  return [
+    [vehicle.brand, vehicle.model].filter(Boolean).join(' '),
+    vehicle.year ? String(vehicle.year) : '',
+    vehicle.color ?? '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Brand, model, color and year fields shared by the "add" and "edit" forms. */
+export function SpecFields({ vehicle }: { vehicle?: FleetVehicle }) {
+  return (
+    <>
+      <Field label="Marca (opcional)" htmlFor="brand">
+        <Input
+          id="brand"
+          name="brand"
+          maxLength={40}
+          defaultValue={vehicle?.brand ?? ''}
+          placeholder="Encava"
+        />
+      </Field>
+      <Field label="Modelo (opcional)" htmlFor="model">
+        <Input
+          id="model"
+          name="model"
+          maxLength={40}
+          defaultValue={vehicle?.model ?? ''}
+          placeholder="E-610"
+        />
+      </Field>
+      <Field label="Color (opcional)" htmlFor="color">
+        <Input
+          id="color"
+          name="color"
+          maxLength={30}
+          defaultValue={vehicle?.color ?? ''}
+          placeholder="Blanco"
+        />
+      </Field>
+      <Field label="Año (opcional)" htmlFor="year">
+        <Input
+          id="year"
+          name="year"
+          type="number"
+          inputMode="numeric"
+          min={1950}
+          max={2100}
+          defaultValue={vehicle?.year ?? ''}
+          placeholder="2018"
+        />
+      </Field>
+    </>
   );
 }

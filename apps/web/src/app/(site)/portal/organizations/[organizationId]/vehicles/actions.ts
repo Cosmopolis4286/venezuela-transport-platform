@@ -2,6 +2,7 @@
 
 import type {
   SetVehicleAvailabilityRequest,
+  VehicleImportResult,
   VehicleAvailability,
   VehicleInput,
   TransportMode,
@@ -10,6 +11,7 @@ import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
 import { failure, text } from '@/lib/server/form-actions';
+import { parseVehicleCsv } from '@/lib/vehicle-csv';
 
 // The API checks `fleet.manage` and validates the plate (its message is in Spanish); a repeated
 // plate comes back with a reason that `failure` turns into Spanish.
@@ -17,11 +19,23 @@ import { failure, text } from '@/lib/server/form-actions';
 const vehiclesPath = (form: FormData) =>
   `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/vehicles`;
 
+/** Brand, model, color and year are optional; empty fields clear them. */
+function details(form: FormData): Pick<VehicleInput, 'brand' | 'model' | 'color' | 'year'> {
+  const year = text(form, 'year');
+  return {
+    brand: text(form, 'brand') || null,
+    model: text(form, 'model') || null,
+    color: text(form, 'color') || null,
+    year: year ? Number(year) : null,
+  };
+}
+
 export async function createVehicle(_: FormState, form: FormData): Promise<FormState> {
   const body: VehicleInput = {
     plate: text(form, 'plate'),
     label: text(form, 'label') || null,
     seatLayoutId: text(form, 'seatLayoutId') || null,
+    ...details(form),
     // Asked only of organizations that run more than one kind of vehicle.
     ...(text(form, 'mode') ? { mode: text(form, 'mode') as TransportMode } : {}),
   };
@@ -39,6 +53,7 @@ export async function updateVehicle(_: FormState, form: FormData): Promise<FormS
     label: text(form, 'label') || null,
     seatLayoutId: text(form, 'seatLayoutId') || null,
     active: form.get('active') === 'on',
+    ...details(form),
   };
   try {
     await apiRequest(`${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}`, {
@@ -50,6 +65,55 @@ export async function updateVehicle(_: FormState, form: FormData): Promise<FormS
   }
   refresh();
   return { success: 'Vehículo guardado.' };
+}
+
+/** Retires a vehicle from the fleet keeping its history, or brings it back (ADR-196). */
+export async function archiveVehicle(_: FormState, form: FormData): Promise<FormState> {
+  const archived = text(form, 'archived') === 'true';
+  try {
+    await apiRequest(`${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}`, {
+      method: 'PATCH',
+      body: { archived },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return {
+    success: archived
+      ? 'Vehículo archivado: ya no sale en la lista, pero guarda su historial.'
+      : 'Vehículo restaurado. Está inactivo: márcalo «Activo» cuando vuelva a operar.',
+  };
+}
+
+/** A fleet saved as CSV, pasted or uploaded: each line is created or reported on its own (ADR-196). */
+export async function importVehicles(_: FormState, form: FormData): Promise<FormState> {
+  const file = form.get('file');
+  const source = file instanceof File && file.size > 0 ? await file.text() : text(form, 'csv');
+  if (!source.trim()) return { error: 'Elige un archivo CSV o pega la lista.' };
+  const { rows, problems } = parseVehicleCsv(source);
+  if (rows.length === 0) return { error: problems[0] ?? 'No encontramos vehículos en la lista.' };
+  let result: VehicleImportResult;
+  try {
+    result = await apiRequest<VehicleImportResult>(`${vehiclesPath(form)}/import`, {
+      method: 'POST',
+      body: { rows },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  const left = [
+    ...problems,
+    ...result.lines
+      .filter((line) => line.status !== 'created')
+      .map((line) => `${line.plate}: ${line.message ?? 'no se agregó'}`),
+  ];
+  refresh();
+  const summary = `Se agregaron ${result.created} de ${rows.length} vehículos.`;
+  const detail = left.length
+    ? ` Revisa: ${left.slice(0, 5).join(' · ')}${left.length > 5 ? ` · y ${left.length - 5} más` : ''}`
+    : '';
+  return result.created > 0 ? { success: summary + detail } : { error: summary + detail };
 }
 
 /** Dispatchers mark a vehicle broken down, in maintenance or available again (ADR-146). */

@@ -4,6 +4,8 @@ import {
   TRANSPORT_MODES,
   VEHICLE_AVAILABILITIES,
   VEHICLE_FILTERS,
+  VEHICLE_IMPORT_MAX_ROWS,
+  VEHICLE_YEAR_MIN,
   type LayoutSeat,
   type SeatLayoutInput,
   type SetVehicleAvailabilityRequest,
@@ -11,6 +13,8 @@ import {
   type VehicleAvailability,
   type VehicleDocumentInput,
   type VehicleFilter,
+  type VehicleImportRequest,
+  type VehicleImportRow,
   type VehicleInput,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
@@ -25,6 +29,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -124,6 +129,36 @@ export class VehicleDto implements VehicleInput {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  @ApiProperty({ required: false, nullable: true, example: 'Encava' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  brand?: string | null;
+
+  @ApiProperty({ required: false, nullable: true, example: 'E-610' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  model?: string | null;
+
+  @ApiProperty({ required: false, nullable: true, example: 'Blanco' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  color?: string | null;
+
+  @ApiProperty({ required: false, nullable: true, example: 2018 })
+  @IsOptional()
+  @IsInt()
+  @Min(VEHICLE_YEAR_MIN)
+  @Max(2100)
+  year?: number | null;
+
+  @ApiProperty({ required: false, description: 'Only on PATCH: retires the vehicle (ADR-197)' })
+  @IsOptional()
+  @IsBoolean()
+  archived?: boolean;
 }
 
 /** The mode is fixed once the vehicle is registered. */
@@ -163,4 +198,59 @@ export class VehicleListQueryDto {
   @IsOptional()
   @IsIn(VEHICLE_FILTERS)
   filter?: VehicleFilter;
+}
+
+export class VehicleImportRowDto implements VehicleImportRow {
+  @ApiProperty({ example: 'AB123CD' })
+  @IsString()
+  @Length(1, 20)
+  plate!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  label?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  brand?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  model?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  color?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(VEHICLE_YEAR_MIN)
+  @Max(2100)
+  year?: number | null;
+}
+
+export class VehicleImportDto implements VehicleImportRequest {
+  @ApiProperty({ type: [VehicleImportRowDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(VEHICLE_IMPORT_MAX_ROWS)
+  @ValidateNested({ each: true })
+  @Type(() => VehicleImportRowDto)
+  rows!: VehicleImportRowDto[];
+}
+
+export class OutOfServiceQueryDto {
+  @ApiPropertyOptional({ example: '2026-03', description: 'Month, Venezuelan time' })
+  @IsOptional()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'month must look like 2026-03' })
+  month?: string;
 }
