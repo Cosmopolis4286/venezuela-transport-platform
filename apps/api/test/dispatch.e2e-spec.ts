@@ -775,7 +775,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .set('Authorization', auth)
           .send(body);
       // A road vehicle cannot be dispatched without a registered RCV policy.
-      await assign(morning, spare.id, null)
+      await assign(morning, coachBus.id, null)
         .expect(409)
         .expect((res) => expect(res.body.error.reason).toBe('VEHICLE_INSURANCE_MISSING'));
       await doc('passport', { number: 'X', expiresOn: '2030-01-01' }).expect(400);
