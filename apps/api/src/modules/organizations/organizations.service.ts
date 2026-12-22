@@ -426,6 +426,7 @@ export class OrganizationsService {
       type: row.type,
       legalName: row.legalName,
       tradeName: row.tradeName,
+      brandLogoUrl: row.brandLogoKey ? `/api/v1/organizations/${row.id}/brand-logo/file` : null,
       rif: row.rif,
       status: row.status,
       phone: row.phone,
