@@ -33,6 +33,10 @@ export const organizations = pgTable(
     type: organizationType().notNull(),
     legalName: text().notNull(),
     tradeName: text(),
+    /** Private, organization-owned brand mark; null uses the type-specific default. */
+    brandLogoKey: text(),
+    brandLogoContentType: text(),
+    brandLogoUpdatedAt: timestamp({ withTimezone: true }),
     /** Normalized `J-12345678-9`. */
     rif: text().notNull(),
     status: organizationStatus().notNull().default('pending_review'),
