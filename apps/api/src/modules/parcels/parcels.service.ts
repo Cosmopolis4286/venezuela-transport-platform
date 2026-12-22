@@ -18,6 +18,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
+import { trips } from '../bookings/bookings.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { parcels, type ParcelRow } from './parcels.schema.js';
@@ -56,6 +57,29 @@ export class ParcelsService {
       .where(and(eq(routes.id, input.routeId), eq(routes.organizationId, organizationId)));
     if (!route) throw new ApiException('NOT_FOUND', 'Route not found', HttpStatus.NOT_FOUND);
     if (route.status !== 'active') throw invalid('The route is not published');
+    if (input.tripId) {
+      const [trip] = await this.database.db
+        .select({
+          routeId: trips.routeId,
+          status: trips.status,
+          departedAt: trips.departedAt,
+          arrivedAt: trips.arrivedAt,
+        })
+        .from(trips)
+        .where(
+          and(
+            eq(trips.id, input.tripId),
+            eq(trips.organizationId, organizationId),
+          ),
+        );
+      if (!trip) throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
+      if (trip.routeId !== route.id) {
+        throw invalid('The selected departure does not belong to this route');
+      }
+      if (trip.status !== 'scheduled' || trip.departedAt || trip.arrivedAt) {
+        throw ApiException.conflict('The selected departure is no longer available', 'TRIP_NOT_AVAILABLE');
+      }
+    }
     const onRoute = await this.database.db
       .select({ stopId: routeStops.stopId, sequence: routeStops.sequence })
       .from(routeStops)
@@ -81,6 +105,7 @@ export class ParcelsService {
           pin: newPin(),
           organizationId,
           routeId: route.id,
+          tripId: input.tripId ?? null,
           fromStopId: input.fromStopId,
           toStopId: input.toStopId,
           senderName: input.senderName.trim(),
@@ -263,6 +288,7 @@ export class ParcelsService {
         code: row.code,
         pin: row.pin,
         status: row.status,
+        tripId: row.tripId,
         route: d.route,
         from: d.from,
         to: d.to,
