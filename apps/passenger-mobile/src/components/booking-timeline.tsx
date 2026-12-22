@@ -5,28 +5,35 @@ import { View } from 'react-native';
 const copy: Record<Locale, {
   title: string; created: string; recorded: string; departure: string; arrival: string;
   boarding: (seat: string) => string; boarded: string; pending: string;
-  scheduled: string; expected: string; note: string;
+  scheduled: string; expected: string; note: string; delay: string; delayBadge: string;
+  delayDetail: (minutes: number, reason: string | null) => string;
 }> = {
   es: {
     title: 'Tu viaje, paso a paso', created: 'Reserva creada', recorded: 'Registrada',
     departure: 'Salida programada', arrival: 'Llegada prevista',
     boarding: (seat) => `Abordaje · ${seat}`, boarded: 'Validado',
     pending: 'Pendiente', scheduled: 'Programada', expected: 'Prevista',
-    note: 'La salida y la llegada son horarios previstos. El abordaje se marca cuando el boleto se valida.',
+    note: 'La salida y la llegada son horarios previstos. El aviso de demora no implica que la hora de llegada ya haya sido recalculada.',
+    delay: 'Demora anunciada', delayBadge: 'Demora',
+    delayDetail: (minutes, reason) => `+${minutes} min${reason ? ` · ${reason}` : ''}`,
   },
   en: {
     title: 'Your trip, step by step', created: 'Booking created', recorded: 'Recorded',
     departure: 'Scheduled departure', arrival: 'Expected arrival',
     boarding: (seat) => `Boarding · ${seat}`, boarded: 'Validated',
     pending: 'Pending', scheduled: 'Scheduled', expected: 'Expected',
-    note: 'Departure and arrival are scheduled times. Boarding is recorded when the ticket is validated.',
+    note: 'Departure and arrival are scheduled times. A delay notice does not mean the arrival time has been recalculated.',
+    delay: 'Announced delay', delayBadge: 'Delayed',
+    delayDetail: (minutes, reason) => `+${minutes} min${reason ? ` · ${reason}` : ''}`,
   },
   'pt-BR': {
     title: 'Sua viagem, passo a passo', created: 'Reserva criada', recorded: 'Registrada',
     departure: 'Saída programada', arrival: 'Chegada prevista',
     boarding: (seat) => `Embarque · ${seat}`, boarded: 'Validado',
     pending: 'Pendente', scheduled: 'Programada', expected: 'Prevista',
-    note: 'A saída e a chegada são horários previstos. O embarque é registrado quando o bilhete é validado.',
+    note: 'A saída e a chegada são horários previstos. O aviso de atraso não significa que o horário de chegada já foi recalculado.',
+    delay: 'Atraso anunciado', delayBadge: 'Atraso',
+    delayDetail: (minutes, reason) => `+${minutes} min${reason ? ` · ${reason}` : ''}`,
   },
 };
 
@@ -81,6 +88,14 @@ export function BookingTimeline({
             tone={passenger.ticket?.boardedAt ? 'success' : 'warning'}
           />
         ))}
+        {booking.trip.delay ? (
+          <Event
+            title={t.delay}
+            date={`${t.delayDetail(booking.trip.delay.minutes, booking.trip.delay.reason)} · ${format(booking.trip.delay.at)}`}
+            status={t.delayBadge}
+            tone="warning"
+          />
+        ) : null}
         <Event
           title={t.departure}
           date={format(booking.trip.departsAt)}
