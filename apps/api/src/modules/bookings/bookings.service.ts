@@ -29,7 +29,7 @@ import {
   type BookWeekRequest,
   type BookWeekResult,
 } from '@vtp/shared-types';
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { HistoryPageQuery } from '../../common/pagination.dto.js';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -451,7 +451,8 @@ export class BookingsService {
    * (expired or cancelled) frees its key, so going back and trying again buys normally.
    */
   private async replayOf(userId: string, input: CreateBookingRequest): Promise<Booking | null> {
-    if (!input.idempotencyKey) return null;
+    const key = input.idempotencyKey;
+    if (!key) return null;
     const [prior] = await this.database.db
       .select({
         booking: bookings,
@@ -482,7 +483,7 @@ export class BookingsService {
           .where(
             and(
               eq(bookings.id, prior.booking.id),
-              eq(bookings.idempotencyKey, input.idempotencyKey),
+              eq(bookings.idempotencyKey, key),
               eq(
                 bookings.status,
                 prior.booking.status === 'held' ? 'expired' : prior.booking.status,
