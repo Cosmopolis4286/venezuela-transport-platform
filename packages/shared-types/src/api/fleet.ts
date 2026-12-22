@@ -191,6 +191,12 @@ export interface FleetVehicle {
   availabilityNote: string | null;
   /** The independent driver who brought it to a line the platform runs (ADR-039); only they drive it. */
   owner: { userId: string; firstName: string | null; lastName: string | null } | null;
+  brand: string | null;
+  model: string | null;
+  color: string | null;
+  year: number | null;
+  /** Retired from the fleet, kept with its history; only listed under the `archived` filter (ADR-197). */
+  archived: boolean;
   /** Registration, insurance and transport permit, each with its expiry. */
   documents: VehicleDocument[];
   /** The worst state among its documents (`expired` beats `expiring`); null when all are valid. */
@@ -284,6 +290,7 @@ export const VEHICLE_FILTERS = [
   'inactive',
   'documents',
   'no_policy',
+  'archived',
 ] as const;
 export type VehicleFilter = (typeof VEHICLE_FILTERS)[number];
 
@@ -293,6 +300,7 @@ export const VEHICLE_FILTER_LABELS: Record<VehicleFilter, string> = {
   inactive: 'Inactivos',
   documents: 'Con documentos vencidos o por vencer',
   no_policy: 'Sin póliza RCV',
+  archived: 'Archivados',
 };
 
 /** `GET /organizations/:id/vehicles?q=&filter=`: both optional; `q` matches plate, name or owner. */
@@ -303,12 +311,15 @@ export interface VehicleListQuery {
 
 /** `GET /organizations/:id/vehicles/summary`: the counters on top of the fleet page. */
 export interface FleetSummary {
+  /** Vehicles in the fleet, archived ones not included. */
   total: number;
   /** Active and ready to be assigned to trips. */
   available: number;
   breakdown: number;
   maintenance: number;
   inactive: number;
+  /** Archived vehicles; they are not counted in the other figures. */
+  archived: number;
   /** Active vehicles with at least one expired document. */
   documentsExpired: number;
   /** Active vehicles with a document that expires within `VEHICLE_DOCUMENT_WARNING_DAYS` days. */
@@ -325,6 +336,67 @@ export interface VehicleInput {
   label?: string | null;
   seatLayoutId?: string | null;
   active?: boolean;
+  brand?: string | null;
+  model?: string | null;
+  color?: string | null;
+  year?: number | null;
+  /** Only on PATCH: archiving also makes it inactive; un-archiving leaves it inactive. */
+  archived?: boolean;
+}
+
+/** Vehicle year range accepted by the API. */
+export const VEHICLE_YEAR_MIN = 1950;
+
+/** One line of `POST /organizations/:id/vehicles/import` (ADR-197). */
+export interface VehicleImportRow {
+  plate: string;
+  label?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  color?: string | null;
+  year?: number | null;
+}
+
+export const VEHICLE_IMPORT_MAX_ROWS = 200;
+
+export interface VehicleImportRequest {
+  rows: VehicleImportRow[];
+}
+
+/** `created`, or why a line was left out (`duplicate`: the plate is already registered). */
+export interface VehicleImportLine {
+  plate: string;
+  status: 'created' | 'duplicate' | 'invalid';
+  /** Spanish explanation for the lines that were not created. */
+  message: string | null;
+}
+
+export interface VehicleImportResult {
+  created: number;
+  lines: VehicleImportLine[];
+}
+
+/** One vehicle in `GET /organizations/:id/vehicles/out-of-service?month=YYYY-MM`. */
+export interface OutOfServiceVehicle {
+  vehicleId: string;
+  plate: string;
+  label: string | null;
+  breakdownDays: number;
+  maintenanceDays: number;
+  /** Breakdown plus maintenance, in days with one decimal. */
+  totalDays: number;
+  /** Times it stopped running during the month. */
+  stops: number;
+}
+
+export interface OutOfServiceReport {
+  /** `YYYY-MM`, Venezuelan time. */
+  month: string;
+  /** Days of the month already elapsed (the whole month once it is over). */
+  elapsedDays: number;
+  /** Only vehicles that stopped at some point of the month, worst first. */
+  vehicles: OutOfServiceVehicle[];
+  totalDays: number;
 }
 
 /** Upper case without spaces, dashes or dots: `ab-123 cd` → `AB123CD`. */

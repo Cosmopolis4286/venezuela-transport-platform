@@ -132,6 +132,22 @@ diferencias: cada salida es **una moto con un pasajero** (no hay mapas de puesto
 puestos que elegir) y no hay taxis de terminal. En **Vehículos** registras las placas de las motos
 y sus documentos; en el despacho asignas moto y conductor a cada salida.
 
+### Ficha, archivo e importación de vehículos
+
+- **Ficha**: además de la placa y el nombre interno, en **Gestionar** puedes anotar marca, modelo, color
+  y año (todo opcional).
+- **Archivar**: para una unidad que ya no está en la flota, toca **Archivar vehículo** (al final de
+  «Datos del vehículo»). Sale de la lista y de los contadores, pero se conserva su historial; la ves con
+  el filtro **Archivados** y la puedes **Restaurar a la flota** (queda inactiva hasta que la marques
+  «Activo»).
+- **Agregar varios a la vez**: en **Vehículos**, «Agregar varios desde una hoja de cálculo (CSV)».
+  Arma la tabla en Excel o Google Sheets con la primera fila `placa, nombre, marca, modelo, color, año`
+  (solo `placa` es obligatoria), guárdala como CSV y súbela, o pega las filas. Hasta 200 por vez; las
+  placas repetidas o mal escritas se saltan y se te dice cuáles.
+- **Días sin servicio**: en **Vehículos**, «Ver días sin servicio por vehículo» muestra, mes a mes,
+  cuántos días estuvo cada unidad averiada o en mantenimiento y cuántas veces se detuvo (lo ve quien
+  puede despachar).
+
 ### Cuando una unidad se daña
 
 En **Vehículos** (botón **Gestionar** de la unidad), el dueño, el administrador, el despachador y el supervisor cambian el **estado** de
@@ -252,5 +268,3 @@ En **Viajes → Teléfonos** (permiso de miembros) ves los teléfonos con los qu
 En **Ventas** ves, además de una tarjeta por moneda, una línea con **todo junto** en dólares y en bolívares: cada venta se valora con la tasa BCV del día en que se registró, así que el total no cambia si la tasa se mueve después. También hay una tabla **Medio de pago** (pago móvil, transferencia, PIX, USDT, efectivo a bordo, paquete de viajes). Las ventas anteriores a esta función aparecen como "Sin dato". Si algún movimiento no tenía tasa BCV cargada, no entra en el total y el reporte lo avisa. El CSV incluye las filas por medio de pago y los dos totales.
 
 En **Liquidación → Reservas pagadas del mes** cada movimiento muestra ahora el **medio de pago** y, debajo del monto, la **tasa BCV** con la que se valoró. Las cifras fiscales (libro de ventas) siguen usando la tasa BCV del día de emisión de cada factura, que puede ser distinta a la del día de la venta.
-
-En **Ventas** aparece también **Carreras de la plataforma pagadas en efectivo**: las carreras de taxi y moto que el pasajero pidió por la plataforma y pagó en efectivo al conductor. Cuentan como ventas de la línea aunque el dinero no pase por la plataforma. Lo que el conductor anota por su cuenta no se mezcla con esto.

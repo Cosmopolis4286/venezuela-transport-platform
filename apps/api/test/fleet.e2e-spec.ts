@@ -6,6 +6,8 @@ import {
   type AuthResponse,
   type FleetSummary,
   type FleetVehicle,
+  type OutOfServiceReport,
+  type VehicleImportResult,
   type OrganizationMembershipSummary,
   type OtpChallengeResponse,
   type Route,
@@ -294,6 +296,7 @@ describe.runIf(expectDatabase)('Seat layouts (e2e)', () => {
       breakdown: 1,
       maintenance: 0,
       inactive: 1,
+      archived: 0,
       documentsExpired: 1,
       documentsExpiring: 0,
       withoutPolicy: 0,
@@ -312,5 +315,141 @@ describe.runIf(expectDatabase)('Seat layouts (e2e)', () => {
       .set('Authorization', stranger.auth)
       .expect(404);
     await http().get(`${url}/${randomUUID()}`).set('Authorization', owner.auth).expect(404);
+  });
+  it('keeps vehicle details, archives, imports a fleet and reports days out of service (ADR-196)', async () => {
+    const owner = await signIn();
+    const company = await organization(owner.auth, 'bus_company');
+    await app
+      .get(DatabaseService)
+      .db.update(organizations)
+      .set({ status: 'active' })
+      .where(eq(organizations.id, company.id));
+    const url = `/api/v1/organizations/${company.id}/vehicles`;
+    const letters = run
+      .replace(/[^a-z]/gi, 'Z')
+      .toUpperCase()
+      .padEnd(3, 'Z')
+      .slice(0, 3);
+
+    // Details: stored, trimmed, cleared, and the year is checked.
+    const created = (
+      await http()
+        .post(url)
+        .set('Authorization', owner.auth)
+        .send({
+          plate: `${letters}111`,
+          brand: ' Encava ',
+          model: 'E-610',
+          color: 'Blanco',
+          year: 2018,
+        })
+        .expect(201)
+    ).body as FleetVehicle;
+    expect(created).toMatchObject({
+      brand: 'Encava',
+      model: 'E-610',
+      color: 'Blanco',
+      year: 2018,
+      archived: false,
+    });
+    await http()
+      .patch(`${url}/${created.id}`)
+      .set('Authorization', owner.auth)
+      .send({ year: 1900 })
+      .expect(400);
+    const cleared = (
+      await http()
+        .patch(`${url}/${created.id}`)
+        .set('Authorization', owner.auth)
+        .send({ color: '', year: null })
+        .expect(200)
+    ).body as FleetVehicle;
+    expect(cleared).toMatchObject({ color: null, year: null, brand: 'Encava' });
+
+    // Archiving hides it from the list and the counters; it appears under its own filter.
+    const archived = (
+      await http()
+        .patch(`${url}/${created.id}`)
+        .set('Authorization', owner.auth)
+        .send({ archived: true })
+        .expect(200)
+    ).body as FleetVehicle;
+    expect(archived).toMatchObject({ archived: true, active: false });
+    const list = async (query = '') =>
+      (
+        (await http().get(`${url}${query}`).set('Authorization', owner.auth).expect(200))
+          .body as FleetVehicle[]
+      ).map((v) => v.id);
+    expect(await list()).toEqual([]);
+    expect(await list('?filter=archived')).toEqual([created.id]);
+    const summary = (
+      await http().get(`${url}/summary`).set('Authorization', owner.auth).expect(200)
+    ).body as { total: number; archived: number };
+    expect(summary).toMatchObject({ total: 0, archived: 1 });
+    const restored = (
+      await http()
+        .patch(`${url}/${created.id}`)
+        .set('Authorization', owner.auth)
+        .send({ archived: false, active: true })
+        .expect(200)
+    ).body as FleetVehicle;
+    expect(restored).toMatchObject({ archived: false, active: true });
+
+    // Import: lines are independent; repeated and invalid plates are reported in Spanish.
+    const imported = (
+      await http()
+        .post(`${url}/import`)
+        .set('Authorization', owner.auth)
+        .send({
+          rows: [
+            { plate: `${letters}222`, label: 'Unidad 2', brand: 'Yutong', year: 2020 },
+            { plate: `${letters}-222` },
+            { plate: `${letters}111` },
+            { plate: '!' },
+            { plate: `${letters}333` },
+          ],
+        })
+        .expect(201)
+    ).body as VehicleImportResult;
+    expect(imported.created).toBe(2);
+    expect(imported.lines.map((l) => l.status)).toEqual([
+      'created',
+      'duplicate',
+      'duplicate',
+      'invalid',
+      'created',
+    ]);
+    expect(imported.lines[3]!.message).toBe('La placa debe tener de 5 a 8 letras o cifras.');
+    await http()
+      .post(`${url}/import`)
+      .set('Authorization', owner.auth)
+      .send({ rows: [] })
+      .expect(400);
+
+    // Days out of service: a breakdown today shows up in this month's report.
+    const [, second] = (await http().get(url).set('Authorization', owner.auth).expect(200))
+      .body as FleetVehicle[];
+    await http()
+      .put(`${url}/${second!.id}/availability`)
+      .set('Authorization', owner.auth)
+      .send({ availability: 'maintenance', note: 'Cambio de aceite' })
+      .expect(200);
+    const report = (
+      await http().get(`${url}/out-of-service`).set('Authorization', owner.auth).expect(200)
+    ).body as OutOfServiceReport;
+    expect(report.vehicles.map((v) => v.vehicleId)).toEqual([second!.id]);
+    expect(report.vehicles[0]).toMatchObject({ stops: 1, breakdownDays: 0 });
+    expect(report.elapsedDays).toBeGreaterThan(0);
+    const past = (
+      await http()
+        .get(`${url}/out-of-service?month=2020-01`)
+        .set('Authorization', owner.auth)
+        .expect(200)
+    ).body as OutOfServiceReport;
+    expect(past).toMatchObject({ month: '2020-01', vehicles: [], totalDays: 0 });
+    await http()
+      .get(`${url}/out-of-service?month=enero`)
+      .set('Authorization', owner.auth)
+      .expect(400);
   });
 });
