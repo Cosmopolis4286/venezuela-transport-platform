@@ -3,26 +3,26 @@ import { longDate, localTime, type Booking, type Locale } from '@vtp/shared-type
 import { View } from 'react-native';
 
 const copy: Record<Locale, {
-  title: string; created: string; departure: string; arrival: string;
+  title: string; created: string; confirmed: string; departure: string; arrival: string;
   boarding: (seat: string) => string; boarded: string; pending: string;
   scheduled: string; expected: string; note: string;
 }> = {
   es: {
-    title: 'Tu viaje, paso a paso', created: 'Reserva confirmada',
+    title: 'Tu viaje, paso a paso', created: 'Reserva confirmada', confirmed: 'Confirmada',
     departure: 'Salida programada', arrival: 'Llegada prevista',
     boarding: (seat) => `Abordaje · ${seat}`, boarded: 'Validado',
     pending: 'Pendiente', scheduled: 'Programada', expected: 'Prevista',
     note: 'La salida y la llegada son horarios previstos. El abordaje se marca cuando el boleto se valida.',
   },
   en: {
-    title: 'Your trip, step by step', created: 'Booking confirmed',
+    title: 'Your trip, step by step', created: 'Booking confirmed', confirmed: 'Confirmed',
     departure: 'Scheduled departure', arrival: 'Expected arrival',
     boarding: (seat) => `Boarding · ${seat}`, boarded: 'Validated',
     pending: 'Pending', scheduled: 'Scheduled', expected: 'Expected',
     note: 'Departure and arrival are scheduled times. Boarding is recorded when the ticket is validated.',
   },
   'pt-BR': {
-    title: 'Sua viagem, passo a passo', created: 'Reserva confirmada',
+    title: 'Sua viagem, passo a passo', created: 'Reserva confirmada', confirmed: 'Confirmada',
     departure: 'Saída programada', arrival: 'Chegada prevista',
     boarding: (seat) => `Embarque · ${seat}`, boarded: 'Validado',
     pending: 'Pendente', scheduled: 'Programada', expected: 'Prevista',
@@ -43,7 +43,6 @@ function Event({
 }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tone === 'success' ? '#16a34a' : tone === 'warning' ? '#d97706' : '#64748b' }} />
       <View style={{ flex: 1, gap: 2 }}>
         <Body>{title}</Body>
         <Body muted>{date}</Body>
@@ -70,7 +69,7 @@ export function BookingTimeline({
         <Event
           title={t.created}
           date={format(booking.createdAt)}
-          status={t.boarded}
+          status={t.confirmed}
           tone="success"
         />
         <Event
