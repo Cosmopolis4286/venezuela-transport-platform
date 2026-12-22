@@ -38,13 +38,16 @@ async function Company({ params }: { params: Promise<{ companyId: string }> }) {
       <Link href={`/${segment}/empresas`} className="text-sm text-muted-foreground hover:underline">
         ← {t.catalog.companies.title}
       </Link>
-      <header>
+      <header className="flex items-center gap-4">
+        <OrganizationLogo type={company.type as "bus_company" | "taxi_line" | "moto_line"} name={company.name} size="lg" />
+        <div>
         <h1 className="text-3xl font-bold tracking-tight">{company.name}</h1>
         <p className="mt-1 text-muted-foreground">
           {[company.city, company.state].filter(Boolean).join(', ')}
         </p>
         <div className="mt-2">
           <ReliabilityBadge reliability={company.reliability} t={t.catalog.reliability} detailed />
+        </div>
         </div>
       </header>
       <h2 className="font-semibold">{d.companyRoutes}</h2>
