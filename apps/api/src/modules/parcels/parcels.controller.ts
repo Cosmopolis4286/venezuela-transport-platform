@@ -64,6 +64,17 @@ export class ParcelsController {
     return this.parcels.move(access, parcelId, body, auth, meta);
   }
 
+  @Post(':parcelId/collect')
+  @HttpCode(HttpStatus.OK)
+  collect(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('parcelId', ParseUUIDPipe) parcelId: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<Parcel> {
+    return this.parcels.collect(access, parcelId, auth, meta);
+  }
+
   @Post(':parcelId/deliver')
   @HttpCode(HttpStatus.OK)
   deliver(
