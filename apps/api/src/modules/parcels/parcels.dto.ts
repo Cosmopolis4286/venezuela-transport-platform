@@ -25,6 +25,11 @@ export class CreateParcelDto implements CreateParcelRequest {
   @IsUUID()
   routeId!: string;
 
+  @ApiProperty({ required: false, format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  tripId?: string;
+
   @ApiProperty()
   @IsUUID()
   fromStopId!: string;
