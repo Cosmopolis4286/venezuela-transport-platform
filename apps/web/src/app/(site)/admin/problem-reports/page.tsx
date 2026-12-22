@@ -76,14 +76,20 @@ async function Reports({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>{status === 'open' ? 'Pendientes de respuesta' : 'Respondidos'}</CardTitle>
             <Button asChild size="sm" variant="outline">
-              <Link href={status === 'open' ? '/admin/problem-reports?status=resolved' : '/admin/problem-reports'}>
+              <Link
+                href={
+                  status === 'open' ? '/admin/problem-reports?status=resolved' : '/admin/problem-reports'
+                }
+              >
                 {status === 'open' ? 'Ver respondidos' : 'Ver pendientes'}
               </Link>
             </Button>
           </div>
           {reports.length === 0 ? (
             <CardDescription>
-              {status === 'open' ? 'No hay reportes pendientes.' : 'Todavía no hay reportes respondidos.'}
+              {status === 'open'
+                ? 'No hay reportes pendientes.'
+                : 'Todavía no hay reportes respondidos.'}
             </CardDescription>
           ) : (
             <ul className="flex flex-col divide-y">
@@ -121,7 +127,8 @@ async function Reports({
             </ul>
           )}
           <p className="text-xs text-muted-foreground">
-            Se muestran como máximo 200 reportes por estado, ordenados del más reciente al más antiguo.
+            Se muestran como máximo 200 reportes por estado, ordenados del más reciente al más
+            antiguo.
             No se exponen teléfonos ni documentos de pasajeros en esta vista.
           </p>
         </CardContent>
