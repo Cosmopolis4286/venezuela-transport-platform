@@ -499,14 +499,34 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       // The same purchase attempt (a retry or a double tap, even together) makes one booking
       // (ADR-183); once that booking no longer holds seats, the key can be used again.
       const attempt = `attempt-${randomUUID()}`;
-      const sent = await Promise.all([
-        book(bia.auth, ['22'], { idempotencyKey: attempt }),
-        book(bia.auth, ['22'], { idempotencyKey: attempt }),
-        book(bia.auth, ['22'], { idempotencyKey: attempt }),
-      ]);
+      const sameAttempt = () =>
+        http()
+          .post('/api/v1/bookings')
+          .set('Authorization', bia.auth)
+          .send({
+            scheduleId,
+            serviceDate: date,
+            fromStopId: caracas.id,
+            toStopId: maracaibo.id,
+            passengers: [passenger('22', 18_765_432)],
+            idempotencyKey: attempt,
+          });
+      const sent = await Promise.all([sameAttempt(), sameAttempt(), sameAttempt()]);
       expect(sent.map((r) => r.status)).toEqual([201, 201, 201]);
       const attemptIds = new Set(sent.map((r) => (r.body as Booking).id));
       expect(attemptIds.size).toBe(1);
+      await http()
+        .post('/api/v1/bookings')
+        .set('Authorization', bia.auth)
+        .send({
+          scheduleId,
+          serviceDate: date,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          passengers: [passenger('23', 18_765_432)],
+          idempotencyKey: attempt,
+        })
+        .expect(409);
       const [attemptId] = [...attemptIds];
       expect(
         await db.select().from(bookings).where(eq(bookings.idempotencyKey, attempt)),
@@ -522,8 +542,17 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       const again = (await book(bia.auth, ['22'], { idempotencyKey: attempt }).expect(201))
         .body as Booking;
       expect(again.id).not.toBe(attemptId);
+      // A held booking whose deadline passed must release its key even before a
+      // background expiry sweep updates its status from "held" to "expired".
+      await db
+        .update(bookings)
+        .set({ expiresAt: sql`now() - interval '1 minute'` })
+        .where(eq(bookings.id, again.id));
+      const afterExpiry = (await book(bia.auth, ['22'], { idempotencyKey: attempt }).expect(201))
+        .body as Booking;
+      expect(afterExpiry.id).not.toBe(again.id);
       await http()
-        .post(`/api/v1/me/bookings/${again.id}/cancel`)
+        .post(`/api/v1/me/bookings/${afterExpiry.id}/cancel`)
         .set('Authorization', bia.auth)
         .expect(200);
       // A seat that does not exist, or more seats than a booking allows, are rejected.

@@ -177,8 +177,9 @@ export class BookingsService {
     if (!passengerCount || passengerCount > MAX_SEATS_PER_BOOKING) {
       throw invalid(`Book between 1 and ${MAX_SEATS_PER_BOOKING} seats`);
     }
-    // The same purchase attempt again (a lost answer, a double tap): answer with what it made.
-    const replay = await this.replayOf(auth.user.id, input.idempotencyKey);
+    // Check retries before current route availability: an existing purchase must remain
+    // recoverable even if the operator later pauses the route or schedule.
+    const replay = await this.replayOf(auth.user.id, input);
     if (replay) return replay;
     await this.stops.assertServed([input.fromStopId, input.toStopId]);
 
@@ -402,7 +403,7 @@ export class BookingsService {
         }
         if (constraint === 'bookings_idempotency_key') {
           // Two copies of the same attempt raced: the other one made the booking.
-          const winner = await this.replayOf(auth.user.id, input.idempotencyKey);
+          const winner = await this.replayOf(auth.user.id, input);
           if (winner) return winner;
           continue;
         }
@@ -449,22 +450,102 @@ export class BookingsService {
    * The booking a purchase attempt already made (ADR-183). One that no longer holds seats
    * (expired or cancelled) frees its key, so going back and trying again buys normally.
    */
-  private async replayOf(userId: string, key: string | undefined): Promise<Booking | null> {
-    if (!key) return null;
+  private async replayOf(userId: string, input: CreateBookingRequest): Promise<Booking | null> {
+    if (!input.idempotencyKey) return null;
     const [prior] = await this.database.db
-      .select()
+      .select({
+        booking: bookings,
+        scheduleId: trips.scheduleId,
+        serviceDate: trips.serviceDate,
+      })
       .from(bookings)
-      .where(and(eq(bookings.userId, userId), eq(bookings.idempotencyKey, key)))
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .where(
+        and(
+          eq(bookings.userId, userId),
+          eq(bookings.idempotencyKey, input.idempotencyKey),
+        ),
+      )
       .limit(1);
     if (!prior) return null;
-    if (prior.status === 'held' || prior.status === 'confirmed') {
-      return (await this.toBookings([prior]))[0]!;
+    const activeHold =
+      prior.booking.status === 'held' &&
+      prior.booking.expiresAt !== null &&
+      prior.booking.expiresAt.getTime() > Date.now();
+    if (prior.booking.status !== 'confirmed' && !activeHold) {
+      // Clear only the version we inspected: a concurrent payment/hold extension must win.
+      await this.database.db
+        .update(bookings)
+        .set({ idempotencyKey: null })
+        .where(
+          and(
+            eq(bookings.id, prior.booking.id),
+            eq(bookings.idempotencyKey, input.idempotencyKey),
+            eq(bookings.status, prior.booking.status),
+            ...(prior.booking.status === 'held' && prior.booking.expiresAt
+              ? [eq(bookings.expiresAt, prior.booking.expiresAt)]
+              : []),
+          ),
+        );
+      return null;
     }
-    await this.database.db
-      .update(bookings)
-      .set({ idempotencyKey: null })
-      .where(eq(bookings.id, prior.id));
-    return null;
+
+    const same =
+      prior.scheduleId === input.scheduleId &&
+      prior.serviceDate === input.serviceDate &&
+      prior.booking.fromStopId === input.fromStopId &&
+      prior.booking.toStopId === input.toStopId &&
+      prior.booking.tripPackId === (input.tripPackId ?? null) &&
+      prior.booking.contactPhone === (input.contactPhone?.replace(/[^\d+]/g, '') || null) &&
+      prior.booking.pickupReference === (input.pickup?.reference.trim() || null) &&
+      prior.booking.pickupLatitude === (input.pickup?.latitude ?? null) &&
+      prior.booking.pickupLongitude === (input.pickup?.longitude ?? null);
+    if (!same) {
+      throw ApiException.conflict(
+        'This idempotency key was already used for a different purchase',
+      );
+    }
+
+    const passengers = await this.database.db
+      .select()
+      .from(bookingPassengers)
+      .where(eq(bookingPassengers.bookingId, prior.booking.id));
+    const requested = input.passengers
+      .map((p) => ({
+        seat: p.seatNumber?.trim().toUpperCase() ?? null,
+        firstName: p.firstName.trim(),
+        lastName: p.lastName.trim(),
+        documentType: p.documentType,
+        documentNumber: p.documentNumber.replace(/[\s.-]/g, '').toUpperCase(),
+      }))
+      .sort((a, b) => a.documentNumber.localeCompare(b.documentNumber));
+    const stored = passengers
+      .map((p) => ({
+        seat: p.seatNumber,
+        firstName: p.firstName.trim(),
+        lastName: p.lastName.trim(),
+        documentType: p.documentType,
+        documentNumber: p.documentNumber.replace(/[\s.-]/g, '').toUpperCase(),
+      }))
+      .sort((a, b) => a.documentNumber.localeCompare(b.documentNumber));
+    const samePassengers =
+      requested.length === stored.length &&
+      requested.every((p, i) => {
+        const saved = stored[i]!;
+        return (
+          p.documentNumber === saved.documentNumber &&
+          p.documentType === saved.documentType &&
+          p.firstName === saved.firstName &&
+          p.lastName === saved.lastName &&
+          (p.seat === null || p.seat === saved.seat)
+        );
+      });
+    if (!samePassengers) {
+      throw ApiException.conflict(
+        'This idempotency key was already used for a different passenger list',
+      );
+    }
+    return (await this.toBookings([prior.booking]))[0]!;
   }
 
   async listMine(userId: string, page: HistoryPageQuery = {}): Promise<Booking[]> {
