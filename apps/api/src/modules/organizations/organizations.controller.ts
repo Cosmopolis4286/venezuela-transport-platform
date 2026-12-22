@@ -87,7 +87,7 @@ export class OrganizationsController {
 
   @Put(':organizationId/brand-logo')
   @RequireOrganizationAccess('organization.manage')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } } })
   uploadBrandLogo(
