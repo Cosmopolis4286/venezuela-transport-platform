@@ -23,7 +23,7 @@ import { Input, Select } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
-import { createParcel, deliverParcel, moveParcel } from './actions';
+import { collectParcel, createParcel, deliverParcel, moveParcel } from './actions';
 
 export default function ParcelsPage({
   params,
@@ -255,7 +255,24 @@ async function Parcels({
                       {parcel.payer === 'sender' ? 'paga el remitente' : 'paga el destinatario'}
                     </span>
                   </div>
-                  <p className="text-sm">{parcel.description}</p>
+                  <p className="text-sm"> {parcel.description}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Cobro: {parcel.collectedAt
+                      ? `registrado ${formatDateTime(parcel.collectedAt)}`
+                      : parcel.payer === 'sender'
+                        ? 'pendiente al recibir del remitente'
+                        : 'pendiente al entregar al destinatario'}
+                  </p>
+                  {!parcel.collectedAt && parcel.status !== 'cancelled' ? (
+                    <ActionForm
+                      action={collectParcel}
+                      hidden={{ organizationId, parcelId: parcel.id }}
+                    >
+                      <SubmitButton size="sm" variant="outline">
+                        Registrar cobro recibido ({parcel.amount} {parcel.currency})
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
                   <p className="text-sm text-muted-foreground">
                     De {parcel.senderName} ({parcel.senderPhone}) para {parcel.receiverName} (
                     {parcel.receiverPhone}) · recibida {formatDateTime(parcel.registeredAt)}
