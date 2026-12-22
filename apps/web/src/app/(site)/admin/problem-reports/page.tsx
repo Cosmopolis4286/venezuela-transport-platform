@@ -228,15 +228,7 @@ async function Reports({
                     <p className="text-sm">«{report.comment}»</p>
                   ) : null}
                   <ReportHistory history={report.history} />
-                  {report.status === 'resolved' ? (
-                    <div className="rounded-md bg-muted/50 p-3 text-sm">
-                      <p className="font-medium">Respuesta de la empresa</p>
-                      <p>{report.resolution}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {report.resolvedAt ? formatDateTime(report.resolvedAt) : ''}
-                      </p>
-                    </div>
-                  ) : (
+                  {report.status === 'resolved' ? null : (
                     <p className="text-sm text-muted-foreground">
                       Pendiente: la empresa debe responder desde su bandeja de
                       incidencias.
