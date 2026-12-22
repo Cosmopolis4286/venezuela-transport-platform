@@ -82,7 +82,7 @@ export default function Profit() {
     }
   };
 
-  // Rides done outside the platform (ADR-197): private books, also without signal.
+  // Rides done outside the platform (ADR-198): private books, also without signal.
   const [ownMode, setOwnMode] = useState<OwnRideMode>('taxi');
   const [ownMethod, setOwnMethod] = useState<OwnRideMethod>('cash');
   const [ownCurrency, setOwnCurrency] = useState<Currency>('USD');

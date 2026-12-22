@@ -16,7 +16,7 @@ export type OutboxItem =
     }
   | {
       id: string;
-      /** A ride the driver did outside the platform (ADR-197): private, sent to their own books. */
+      /** A ride the driver did outside the platform (ADR-198): private, sent to their own books. */
       kind: 'own';
       body: CreateOwnRideRequest;
       label: string;

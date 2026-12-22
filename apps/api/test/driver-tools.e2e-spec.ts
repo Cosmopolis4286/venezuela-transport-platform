@@ -99,7 +99,7 @@ describe.runIf(expectDatabase)('Driver tools (e2e)', () => {
     ]);
     expect(profit.expenses).toHaveLength(3);
 
-    // --- Rides done outside the platform (ADR-197): any service, any payment method, private to
+    // --- Rides done outside the platform (ADR-198): any service, any payment method, private to
     // the driver, one ride however many times the phone sends it, and in their profit.
     const clientId = randomUUID();
     const ownRide = (body: object, who = driver) =>

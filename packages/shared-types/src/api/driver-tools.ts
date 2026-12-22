@@ -37,7 +37,7 @@ export interface CreateExpenseRequest {
 export const MAX_EXPENSE_NOTE_LENGTH = 120;
 
 /**
- * Rides and sales the driver did on their own, outside the platform (ADR-197): a private ledger so
+ * Rides and sales the driver did on their own, outside the platform (ADR-198): a private ledger so
  * the app is also their own books, whatever the service (taxi, moto, bus) and however they were
  * paid. It never reaches the line, the platform's reports, the driver's level, reputation or
  * financing: those only read what happened through the platform.
@@ -111,7 +111,7 @@ export interface ProfitFigures {
   appEarned: string;
   /** Cash fares the driver recorded themselves (ADR-033), private to them. */
   cash: string;
-  /** Rides and sales done outside the platform, any payment method (ADR-197). */
+  /** Rides and sales done outside the platform, any payment method (ADR-198). */
   own: string;
   expenses: string;
   /** `appEarned + cash + own − expenses`; negative when the period cost more than it earned. */

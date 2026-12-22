@@ -86,7 +86,7 @@ export const driverOdometers = pgTable('driver_odometers', {
 export type MaintenanceRow = typeof maintenanceItems.$inferSelect;
 
 /**
- * Rides and sales the driver did on their own, outside the platform (ADR-197). Private: only
+ * Rides and sales the driver did on their own, outside the platform (ADR-198). Private: only
  * their own profit report reads it. `ves_per_usd` is the BCV rate of `occurred_on`, filled by the
  * database. Voided, never edited, so a retry of the same `client_id` stays one ride.
  */

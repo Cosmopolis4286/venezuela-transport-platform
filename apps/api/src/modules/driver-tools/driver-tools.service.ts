@@ -107,7 +107,7 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
   }
 
   /**
-   * A ride or sale the driver did outside the platform (ADR-197). Private: it only feeds their own
+   * A ride or sale the driver did outside the platform (ADR-198). Private: it only feeds their own
    * profit. The same `clientId` sent again (no signal, a lost answer) returns the first one.
    */
   async addOwnRide(userId: string, input: CreateOwnRideRequest): Promise<OwnRide> {
@@ -238,7 +238,7 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       .groupBy(cashSales.currency);
     for (const row of cashRows) sumOf(cash, row.currency, row.amount);
 
-    // Rides and sales done outside the platform, any payment method (ADR-197).
+    // Rides and sales done outside the platform, any payment method (ADR-198).
     const ownRows = await db
       .select()
       .from(driverOwnRides)

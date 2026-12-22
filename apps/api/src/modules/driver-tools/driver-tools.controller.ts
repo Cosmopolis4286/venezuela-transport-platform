@@ -54,7 +54,7 @@ export class DriverToolsController {
     return this.tools.addExpense(auth.user.id, body);
   }
 
-  /** A ride or sale done outside the platform: private to the driver (ADR-197). */
+  /** A ride or sale done outside the platform: private to the driver (ADR-198). */
   @Post('own-rides')
   @HttpCode(HttpStatus.OK)
   addOwnRide(@CurrentAuth() auth: Authenticated, @Body() body: CreateOwnRideDto): Promise<OwnRide> {
