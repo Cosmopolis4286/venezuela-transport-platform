@@ -1429,18 +1429,13 @@ async function independents() {
   }
   if (!hasApplication('independienteTaxi')) {
     const joined = await attempt('taxista independiente aprobado', async () => {
-      const application = await applyAsIndependent(
-        'independienteTaxi',
-        'car',
-        'V-20987654',
-        {
-          plate: 'TAX888V',
-          make: 'Toyota',
-          model: 'Yaris',
-          year: 2015,
-          color: 'Gris',
-        },
-      );
+      const application = await applyAsIndependent('independienteTaxi', 'car', 'V-20987654', {
+        plate: 'TAX888V',
+        make: 'Toyota',
+        model: 'Yaris',
+        year: 2015,
+        color: 'Gris',
+      });
       const reviewer = await account('revisor');
       const full = await call('GET', `/admin/applications/${application.id}`, { auth: reviewer });
       await call('POST', `/admin/applications/${application.id}/review`, {
@@ -2047,7 +2042,9 @@ async function ensureTaxiCorridorRoutes(admin) {
     auth: admin,
     what: 'buscar la línea de taxis de ejemplo',
   });
-  const commercial = activeOrganizations.find((item) => item.legalName === 'Taxis Unidos (ejemplo)');
+  const commercial = activeOrganizations.find(
+    (item) => item.legalName === 'Taxis Unidos (ejemplo)',
+  );
   if (!commercial) throw new Error('No existe Taxis Unidos (ejemplo)');
 
   const independentLines = await call('GET', '/admin/independent-lines', { auth: admin });
@@ -2058,20 +2055,36 @@ async function ensureTaxiCorridorRoutes(admin) {
   const definitions = [
     {
       name: 'Casacoima – El Triunfo – Tucupita (taxi interurbano demo)',
-      stops: [[origin, 0], [middle, 45], [destination, 120]],
-      fares: [['2.00', 0, 1], ['4.00', 0, 2], ['2.50', 1, 2]],
+      stops: [
+        [origin, 0],
+        [middle, 45],
+        [destination, 120],
+      ],
+      fares: [
+        ['2.00', 0, 1],
+        ['4.00', 0, 2],
+        ['2.50', 1, 2],
+      ],
       departures: ['07:00', '15:00'],
     },
     {
       name: 'Tucupita – El Triunfo – Casacoima (taxi interurbano demo)',
-      stops: [[destination, 0], [middle, 75], [origin, 120]],
-      fares: [['2.50', 0, 1], ['4.00', 0, 2], ['2.00', 1, 2]],
+      stops: [
+        [destination, 0],
+        [middle, 75],
+        [origin, 120],
+      ],
+      fares: [
+        ['2.50', 0, 1],
+        ['4.00', 0, 2],
+        ['2.00', 1, 2],
+      ],
       departures: ['09:00', '17:00'],
     },
   ];
 
   const operators = [
-    { id: commercial.id, auth: (await account('taxi')), label: 'Taxis Unidos' },
+    { id: commercial.id, auth: await account('taxi'), label: 'Taxis Unidos' },
     { id: independent.organization.id, auth: admin, label: 'VTP Taxis Independientes' },
   ];
   let routesCreated = 0;
@@ -2111,7 +2124,9 @@ async function ensureTaxiCorridorRoutes(admin) {
         what: `actualizar tarifas de ${routeName}`,
       });
       const full = await call('GET', `${base}/routes/${route.id}`, { auth: operator.auth });
-      const existingTimes = new Set((full.schedules ?? []).map((schedule) => schedule.time.slice(0, 5)));
+      const existingTimes = new Set(
+        (full.schedules ?? []).map((schedule) => schedule.time.slice(0, 5)),
+      );
       for (const departureTime of definition.departures) {
         if (existingTimes.has(departureTime)) continue;
         await call('POST', `${base}/routes/${route.id}/schedules`, {
@@ -2136,7 +2151,9 @@ async function ensureTaxiCorridorRoutes(admin) {
       }
     }
   }
-  console.log(`  ✔ Taxis interurbanos demo: ${routesCreated} rutas y ${schedulesCreated} horarios nuevos`);
+  console.log(
+    `  ✔ Taxis interurbanos demo: ${routesCreated} rutas y ${schedulesCreated} horarios nuevos`,
+  );
 }
 
 function printAccounts() {
