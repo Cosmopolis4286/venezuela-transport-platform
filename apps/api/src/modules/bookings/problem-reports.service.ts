@@ -17,6 +17,7 @@ import { drivers } from './bookings.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { vehicles } from '../fleet/fleet.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import {
   bookings,
@@ -176,7 +177,9 @@ export class ProblemReportsService {
         report: problemReports,
         bookingCode: bookings.code,
         serviceDate: trips.serviceDate,
+        tripId: trips.id,
         route: { id: routes.id, name: routes.name },
+        vehicle: { id: vehicles.id, plate: vehicles.plate, label: vehicles.label },
         driverFirstName: drivers.firstName,
         driverLastName: drivers.lastName,
         organization: {
@@ -191,6 +194,7 @@ export class ProblemReportsService {
       .innerJoin(routes, eq(routes.id, trips.routeId))
       .innerJoin(organizations, eq(organizations.id, problemReports.organizationId))
       .leftJoin(drivers, eq(drivers.id, trips.driverUserId))
+      .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
       .where(eq(problemReports.status, status))
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
@@ -199,8 +203,12 @@ export class ProblemReportsService {
       bookingCode: r.bookingCode,
       route: r.route,
       serviceDate: r.serviceDate,
+      tripId: r.tripId,
       comment: r.report.comment,
       driverName: [r.driverFirstName, r.driverLastName].filter(Boolean).join(' ') || null,
+      vehicle: r.vehicle?.id
+        ? { id: r.vehicle.id, plate: r.vehicle.plate, label: r.vehicle.label }
+        : null,
       organization: {
         id: r.organization.id,
         name: r.organization.tradeName ?? r.organization.legalName,
