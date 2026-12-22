@@ -36,7 +36,9 @@ function ReportHistory({ history }: { history: ProblemReportHistoryEntry[] }) {
               Responsable: {entry.actorName ?? 'No disponible en el registro histórico'}
               {' · Estado: '}{entry.previousStatus ?? '—'}{' → '}{entry.newStatus}
             </p>
-            {entry.details ? <p className="mt-1">Respuesta registrada: {entry.details}</p> : null}
+            {entry.details ? (
+              <p className="mt-1">Respuesta registrada: {entry.details}</p>
+            ) : null}
           </li>
         ))}
       </ol>
@@ -183,9 +185,7 @@ async function Reports({
                     ) : null}
                   </div>
                   {report.kind === 'unsafe_driving' ? (
-                    <div
-                      className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm"
-                    >
+                    <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
                       <p className="font-medium">Contraste con el seguimiento GPS</p>
                       {report.routeDeviation ? (
                         <>
