@@ -37,7 +37,7 @@ export function OrganizationLogo({
       aria-label={name ? `Logo de ${name}` : logo.label}
       title={name ?? logo.label}
     >
-      <Image src={logo.src} alt="" fill sizes={`${dimension}px`} className="object-cover" />
+      <Image src={logo.src} alt="" aria-hidden fill sizes={`${dimension}px`} className="object-cover" />
     </span>
   );
 }
