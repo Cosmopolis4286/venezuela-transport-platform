@@ -1,0 +1,43 @@
+import Image from 'next/image';
+import { Bike, Bus, CarFront } from 'lucide-react';
+import type { OrganizationType } from '@vtp/shared-types';
+import { cn } from '@/lib/utils';
+
+const DEFAULT_MARK = {
+  bus_company: { Icon: Bus, style: 'bg-blue-50 text-blue-800' },
+  taxi_line: { Icon: CarFront, style: 'bg-amber-50 text-amber-800' },
+  moto_line: { Icon: Bike, style: 'bg-emerald-50 text-emerald-800' },
+  terminal: { Icon: Bus, style: 'bg-slate-100 text-slate-700' },
+} satisfies Record<OrganizationType, { Icon: typeof Bus; style: string }>;
+
+/** Organization mark: custom image when uploaded, otherwise the built-in mark for its transport type. */
+export function OrganizationLogo({
+  name,
+  type,
+  logoUrl,
+  className,
+}: {
+  name: string;
+  type: OrganizationType;
+  logoUrl?: string | null;
+  className?: string;
+}) {
+  const { Icon, style } = DEFAULT_MARK[type];
+  return (
+    <span
+      aria-label={`Logo de ${name}`}
+      role="img"
+      className={cn(
+        'flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg',
+        style,
+        className,
+      )}
+    >
+      {logoUrl ? (
+        <Image src={logoUrl} alt="" width={64} height={64} unoptimized className="h-full w-full bg-white object-contain p-0.5" />
+      ) : (
+        <Icon aria-hidden className="h-5 w-5" />
+      )}
+    </span>
+  );
+}
