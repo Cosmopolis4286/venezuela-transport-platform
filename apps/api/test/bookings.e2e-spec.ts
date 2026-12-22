@@ -399,12 +399,19 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         .update(bookings)
         .set({
           status: 'confirmed',
-          departsAt: sql`now() - interval '2 hours'`,
-          arrivesAt: sql`now() - interval '1 hour'`,
+          departsAt: sql`now() + interval '2 hours'`,
+          arrivesAt: sql`now() + interval '3 hours'`,
         })
         .where(eq(bookings.id, rebooked.id));
       const tooEarly = await problem(luis.auth, { kind: 'overcharged' }).expect(409);
       expect(tooEarly.body.error.reason).toBe('PROBLEM_TOO_EARLY');
+      await db
+        .update(bookings)
+        .set({
+          departsAt: sql`now() - interval '2 hours'`,
+          arrivesAt: sql`now() - interval '1 hour'`,
+        })
+        .where(eq(bookings.id, rebooked.id));
       expect(
         (
           (
