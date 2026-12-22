@@ -382,8 +382,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       expect(
         tripParcels.every(
           (p) =>
-            p.status === 'cancelled' &&
-            p.cancelReason === 'La unidad presentó una falla mecánica',
+            p.status === 'cancelled' && p.cancelReason === 'La unidad presentó una falla mecánica',
         ),
       ).toBe(true);
       const cancelledWithDeparture = tripParcels.find((p) => p.id === departureParcel.id);
