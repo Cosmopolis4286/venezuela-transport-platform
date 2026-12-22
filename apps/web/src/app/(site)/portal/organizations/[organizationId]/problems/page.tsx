@@ -77,7 +77,9 @@ async function Problems({
             <CardTitle>{status === 'open' ? 'Por responder' : 'Respondidos'}</CardTitle>
             <Button asChild size="sm" variant="outline">
               <Link
-                href={`/portal/organizations/${organization.id}/problems${status === 'open' ? '?status=resolved' : ''}`}
+                href={`/portal/organizations/${organization.id}/problems${
+                  status === 'open' ? '?status=resolved' : ''
+                }`}
               >
                 {status === 'open' ? 'Ver respondidos' : 'Ver por responder'}
               </Link>
@@ -104,7 +106,9 @@ async function Problems({
                     </span>
                   </div>
                   {report.kind === 'unsafe_driving' ? (
-                    <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+                    <div
+                      className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm"
+                    >
                       <p className="font-medium">Contraste con el seguimiento GPS</p>
                       {report.routeDeviation ? (
                         <>
