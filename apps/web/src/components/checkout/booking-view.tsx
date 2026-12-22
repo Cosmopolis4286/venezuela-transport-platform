@@ -13,7 +13,7 @@ import {
   type PaymentOption,
 } from '@vtp/shared-types';
 import Link from 'next/link';
-import Image from 'next/image';
+import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
@@ -115,16 +115,12 @@ export async function BookingView({
       ) : null}
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
-          {booking.operator.brandLogoUrl ? (
-            <Image
-              src={booking.operator.brandLogoUrl}
-              alt={`Logo de ${booking.operator.tradeName ?? booking.operator.legalName}`}
-              width={48}
-              height={48}
-              unoptimized
-              className="h-12 w-12 rounded-lg border bg-white object-contain p-1"
-            />
-          ) : null}
+          <OrganizationLogo
+            name={booking.operator.tradeName ?? booking.operator.legalName}
+            type={booking.operator.type}
+            logoUrl={booking.operator.brandLogoUrl}
+            className="h-12 w-12"
+          />
           <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight">
           {booking.status === 'confirmed'
