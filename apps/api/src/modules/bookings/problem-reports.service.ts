@@ -199,7 +199,7 @@ export class ProblemReportsService {
       },
       comment: r.report.comment,
       driverName: [r.driverFirstName, r.driverLastName].filter(Boolean).join(' ') || null,
-      vehicle: r.vehicle.id
+      vehicle: r.vehicle?.id
         ? { id: r.vehicle.id, plate: r.vehicle.plate, label: r.vehicle.label }
         : null,
       organization: {
