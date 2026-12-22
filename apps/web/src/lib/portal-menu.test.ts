@@ -60,6 +60,8 @@ describe('organizationNavGroups', () => {
     expect(links('dispatcher')).toContain('/portal/organizations/org/vehicles');
     expect(links('dispatcher')).not.toContain('/portal/organizations/org/payments');
     expect(links('owner')).toContain('/portal/organizations/org/terminal-links');
+    expect(links('owner')).toContain('/portal/organizations/org/brand');
+    expect(links('dispatcher')).not.toContain('/portal/organizations/org/brand');
     expect(links('admin')).toContain('/portal/organizations/org/vehicles');
   });
   it('every role keeps help and nobody sees a page its role cannot use', () => {
