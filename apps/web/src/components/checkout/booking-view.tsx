@@ -184,7 +184,9 @@ export async function BookingView({
       {booking.status === 'confirmed' ? (
         <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
       ) : null}
-      {booking.status === 'confirmed' ? <BookingTimeline booking={booking} locale={locale} /> : null}
+      {booking.status === 'confirmed' ? (
+        <BookingTimeline booking={booking} locale={locale} />
+      ) : null}
       {canReportProblem || problemReport ? (
         <BookingProblemReport
           bookingId={booking.id}
