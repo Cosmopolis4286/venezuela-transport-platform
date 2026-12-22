@@ -3,7 +3,10 @@ import {
   daysBetween,
   localTime,
   networkClock,
+  PARCEL_SIZE_LABELS,
+  PARCEL_STATUS_LABELS,
   type DriverManifest,
+  type DriverParcel,
 } from '@vtp/shared-types';
 import {
   Badge,
@@ -39,7 +42,9 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 export default function TripScreen() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const manifest = useApi<DriverManifest>(`/me/driving/${encodeURIComponent(tripId)}/passengers`);
+  const cargo = useApi<DriverParcel[]>(`/me/driving/${encodeURIComponent(tripId)}/parcels`);
   useRefreshOnFocus(manifest.reload, 0);
+  useRefreshOnFocus(cargo.reload, 0);
   const user = useCurrentUser();
   const outbox = useOutbox();
   const trip = manifest.data ? tripWithPending(manifest.data, outbox.pending) : undefined;
@@ -142,7 +147,10 @@ export default function TripScreen() {
   return (
     <Screen
       refreshControl={
-        <RefreshControl refreshing={manifest.loading} onRefresh={() => void manifest.reload()} />
+        <RefreshControl
+          refreshing={manifest.loading || cargo.loading}
+          onRefresh={() => void Promise.all([manifest.reload(), cargo.reload()])}
+        />
       }
     >
       {manifest.savedAt ? (
@@ -223,6 +231,40 @@ export default function TripScreen() {
           {trip.departedAt ? (
             <TripClosingCard organizationId={trip.organization.id} tripId={trip.id} />
           ) : null}
+
+          <Card>
+            <Subheading>Encomiendas del viaje ({cargo.data?.length ?? 0})</Subheading>
+            {cargo.error ? <Banner tone="error">{cargo.error.userMessage}</Banner> : null}
+            {cargo.data && cargo.data.length > 0 ? (
+              cargo.data.map((parcel) => (
+                <Card key={parcel.id}>
+                  <Row>
+                    <Body>
+                      #{parcel.code} · {PARCEL_SIZE_LABELS[parcel.size]}
+                    </Body>
+                    <Badge
+                      label={PARCEL_STATUS_LABELS[parcel.status]}
+                      tone={
+                        parcel.status === 'arrived' || parcel.status === 'delivered'
+                          ? 'success'
+                          : 'warning'
+                      }
+                    />
+                  </Row>
+                  <Body>{parcel.description}</Body>
+                  <Body muted>
+                    {parcel.from.city} · {parcel.from.name} → {parcel.to.city} · {parcel.to.name}
+                  </Body>
+                </Card>
+              ))
+            ) : (
+              <Body muted>
+                {cargo.loading
+                  ? 'Cargando manifiesto…'
+                  : 'Este viaje no tiene encomiendas asignadas.'}
+              </Body>
+            )}
+          </Card>
 
           <PinCheck
             organizationId={trip.organization.id}

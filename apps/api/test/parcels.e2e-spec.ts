@@ -16,6 +16,7 @@ import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { routeSchedules } from '../src/modules/network/network.schema.js';
+import { trips } from '../src/modules/bookings/bookings.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -226,6 +227,34 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
           .expect(201)
       ).body as Parcel;
       expect(explicitlyAssigned.tripId).toBe(parcel.tripId);
+
+      // A driver cannot read the manifest until assigned; the assigned driver sees only cargo data.
+      await http()
+        .get(`/api/v1/me/driving/${parcel.tripId}/parcels`)
+        .set('Authorization', owner.auth)
+        .expect(404);
+      await db
+        .update(trips)
+        .set({ driverUserId: owner.user.id })
+        .where(eq(trips.id, parcel.tripId!));
+      const driverManifest = (
+        await http()
+          .get(`/api/v1/me/driving/${parcel.tripId}/parcels`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as import('@vtp/shared-types').DriverParcel[];
+      expect(driverManifest).toHaveLength(2);
+      expect(driverManifest.find((item) => item.id === parcel.id)).toMatchObject({
+        id: parcel.id,
+        code: parcel.code,
+        description: 'Caja con repuestos',
+        status: 'registered',
+      });
+      expect(JSON.stringify(driverManifest)).not.toMatch(/María|José|0414|0424|pin|receiverName/);
+      await http()
+        .get(`/api/v1/me/driving/${parcel.tripId}/parcels`)
+        .set('Authorization', stranger.auth)
+        .expect(404);
 
       // Cannot arrive before it was loaded, nor be delivered.
       await http()
