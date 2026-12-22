@@ -13,6 +13,7 @@ import {
   type PaymentOption,
 } from '@vtp/shared-types';
 import Link from 'next/link';
+import Image from 'next/image';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
@@ -112,7 +113,19 @@ export async function BookingView({
           labels={[c.stepSeats, c.stepPassengers, c.stepPay, c.stepTicket]}
         />
       ) : null}
-      <header className="flex flex-col gap-1">
+      <header className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          {booking.operator.brandLogoUrl ? (
+            <Image
+              src={booking.operator.brandLogoUrl}
+              alt={`Logo de ${booking.operator.tradeName ?? booking.operator.legalName}`}
+              width={48}
+              height={48}
+              unoptimized
+              className="h-12 w-12 rounded-lg border bg-white object-contain p-1"
+            />
+          ) : null}
+          <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-3xl font-semibold tracking-tight">
           {booking.status === 'confirmed'
             ? c.confirmedTitle
@@ -131,6 +144,8 @@ export async function BookingView({
           <CopyButton value={booking.code} label={c.copy} copied={c.copied} aria={c.copyCode} /> ·{' '}
           {shared.bookingStatus[booking.status]}
         </p>
+          </div>
+        </div>
       </header>
 
       {held && booking.expiresAt ? (
