@@ -339,7 +339,6 @@ export class ParcelsService {
     const details = await this.database.db
       .select({
         id: parcels.id,
-        trip: { id: trips.id, serviceDate: trips.serviceDate, departsAt: trips.departsAt },
         route: { id: routes.id, name: routes.name },
         trip: {
           id: trips.id,
