@@ -89,8 +89,15 @@ hay una posición visible:
 
 La API no devuelve la posición cuando el estado no es `sharing`. La ausencia de señal no se
 presenta como retraso ni como llegada. Esta información de estado describe el GPS existente; no
-es una ETA. La estimación de llegada dinámica se calcula en una etapa aparte cuando haya datos
-suficientes de recorrido.
+es una ETA.
+
+Cuando el viaje comparte una posición reciente, la API puede incluir `eta` en esa misma respuesta.
+La estima proyectando el GPS sobre los tramos entre paradas y comparando el avance con los minutos
+programados desde la salida real. Solo calcula para buses, carros y motos cuando todas las paradas
+hasta el destino tienen coordenadas y el vehículo está a menos de 2 km del trazado aproximado.
+Devuelve una ventana de llegada (margen mínimo de 5 minutos o 15 % del tiempo restante), no una
+hora exacta. Si la geometría, el horario o el desfase no son fiables, `eta` es `null`. No se inventa
+una ETA a partir de la demora anunciada ni se calcula para embarcaciones.
 
 ## Cancelar una salida
 
