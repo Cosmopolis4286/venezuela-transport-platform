@@ -61,7 +61,7 @@ export type BookingLiveStatus =
   | 'sharing'
   | 'arrived';
 
-/** `GET /me/bookings/:bookingId/live`: where the passenger's car is. */
+/** GPS-based arrival range for a passenger's destination. */
 export interface BookingLiveEta {
   /** Earliest plausible arrival based on GPS progress and scheduled stop times. */
   earliestAt: string;
@@ -71,6 +71,7 @@ export interface BookingLiveEta {
   updatedAt: string;
 }
 
+/** `GET /me/bookings/:bookingId/live`: where the passenger's car is. */
 export interface BookingLive {
   visibility: LiveMapVisibility;
   status: BookingLiveStatus;
