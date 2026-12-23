@@ -189,7 +189,6 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
           .send({ scheduleId: schedule!.id, serviceDate: date })
           .expect(200);
       };
-      await confirmParcelDeparture(serviceDate);
       const body = {
         routeId: route.id,
         scheduleId: schedule!.id,
@@ -206,6 +205,13 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         currency: 'USD',
         payer: 'sender',
       };
+      const pendingParcel = await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send(body)
+        .expect(409);
+      expect(pendingParcel.body.error.reason).toBe('DEPARTURE_NOT_CONFIRMED');
+      await confirmParcelDeparture(serviceDate);
       // Wrong direction, unknown departure and a stranger are refused.
       await http()
         .post(`${org}/parcels`)
