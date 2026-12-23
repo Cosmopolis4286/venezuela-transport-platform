@@ -359,9 +359,9 @@ async function Dispatch({
                           </div>
                         </ActionForm>
                         {departure.tripId &&
-                        departure.vehicle &&
-                        departure.driver &&
-                        !departure.departedAt ? (
+                          departure.vehicle &&
+                          departure.driver &&
+                          !departure.departedAt ? (
                           departure.operationalStatus === 'confirmed' ? (
                             <p className="text-sm text-green-700 dark:text-green-400">
                               Salida confirmada por el transportista
