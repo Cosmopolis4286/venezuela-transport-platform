@@ -285,6 +285,14 @@ control funcione. Puedes pedir de 1 a 3 aprobadores además de quien registra.
 
 La empresa ve cada pago en su portal.
 
+### Conciliación (ADR-213)
+
+En **Liquidaciones → Conciliación** ves si los registros de dinero cuadran: pagos confirmados sin la
+ganancia de la empresa, ganancias sin un pago confirmado y pagos que llevan más de 2 días
+esperando su segunda aprobación. Si algo no cuadra, finanzas recibe un correo (una vez por cada
+diferencia nueva; si sigue sin arreglarse, se repite a la semana). Con los códigos de ejemplo
+busca la reserva o el pago en el soporte.
+
 ### Conductores independientes: comisión y pagos semanales (ADR-045)
 
 Arriba en **Liquidaciones**:
