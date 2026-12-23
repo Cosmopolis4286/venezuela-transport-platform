@@ -1133,7 +1133,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           ],
         })
         .expect(200);
-      const backSchedule = (
+      const backRoute = (
         await http()
           .post(`${backUrl}/schedules`)
           .set('Authorization', owner.auth)
@@ -1145,7 +1145,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
             seatLayoutId: sleeper.id,
           })
           .expect(201)
-      ).body as { id: string };
+      ).body as Route;
       await http()
         .post(`${backUrl}/status`)
         .set('Authorization', owner.auth)
@@ -1156,7 +1156,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .post('/api/v1/bookings')
           .set('Authorization', ben.auth)
           .send({
-            scheduleId: backSchedule.id,
+            scheduleId: backRoute.schedules[0]!.id,
             serviceDate: ben.day,
             fromStopId: maracaibo.id,
             toStopId: caracas.id,
