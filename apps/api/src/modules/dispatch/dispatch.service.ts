@@ -139,11 +139,11 @@ export class DispatchService {
         Boolean(
           operational?.vehicleAvailability && operational.vehicleAvailability !== 'available',
         ) || operational?.vehicleActive === false;
-      const operationalStatus = vehicleUnavailable
-        ? ('vehicle_unavailable' as const)
+      const operationalStatus: DispatchDeparture['operationalStatus'] = vehicleUnavailable
+        ? 'vehicle_unavailable'
         : operational?.confirmedAt
-          ? ('confirmed' as const)
-          : ('pending' as const);
+          ? 'confirmed'
+          : 'pending';
       return {
         scheduleId: trip.scheduleId,
         serviceDate: trip.serviceDate,
