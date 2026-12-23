@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Aviso de vencimiento del permiso de transporte** (ADR-204): quienes administran una organización activa reciben push y correo 30 días antes de que venza el permiso y otro al vencer; se envía una vez por fecha de vencimiento. Sin migración.
 - **Aviso al despacho cuando un conductor devuelve una salida con pasajeros** (ADR-205): dueños, administradores y despachadores de la línea reciben una notificación en la app de transporte con la ruta, la fecha y cuántos pasajeros tienen reserva. Migración `0144`.
 - **Reparto por socio** (ADR-209): en las líneas con unidades de varios dueños, cada vehículo puede llevar el nombre de su socio y la página **Liquidaciones** muestra, por mes, lo que ganó cada socio según la unidad que hizo cada viaje (`GET /organizations/:id/settlement/partners`). Es solo un reporte: los pagos siguen saliendo a la empresa. Migración `0143`.
 - **Confirmación operativa de la salida** (API, web, app del pasajero; ADR-208): el despacho confirma cada salida con vehículo y conductor asignados (`POST /organizations/:id/dispatch/confirm`); la búsqueda muestra si está confirmada, pendiente o con vehículo no disponible. Con `DEPARTURE_CONFIRMATION_REQUIRED=true` no se reserva, no se registra una encomienda ni se marca la salida sin confirmación; viene apagada por defecto. Migración `0141_departure_operational_confirmation`.

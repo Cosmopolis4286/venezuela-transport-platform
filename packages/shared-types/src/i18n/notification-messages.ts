@@ -157,6 +157,8 @@ export interface NotificationMessages {
     date: string,
     expired: boolean,
   ) => NotificationText;
+  /** To the organization's managers: the transport permit on file expires or expired (ADR-204). */
+  transportPermitExpiring: (date: string, expired: boolean) => NotificationText;
   /** Platform staff accepted or rejected a renewed document. */
   documentRenewalReviewed: (
     kind: RenewableDocumentKind,
@@ -507,6 +509,10 @@ const es: NotificationMessages = {
       body: `Vehículo ${plate}: ${name} ${expired ? 'vencido' : 'por vencer'} (${date}). Actualízalo en el portal, en Flota${kind === 'insurance' ? ': sin póliza vigente el vehículo no toma viajes' : ''}.`,
     };
   },
+  transportPermitExpiring: (date, expired) => ({
+    title: expired ? 'Venció el permiso de transporte' : 'Vence el permiso de transporte',
+    body: `El permiso de transporte de tu organización ${expired ? 'venció' : 'vence'} el ${date}. Sube la copia renovada en el portal, en Documentos de la empresa, para que la plataforma la revise.`,
+  }),
   documentRenewalReviewed: (kind, accepted, reason) => {
     const name = DOCUMENT_NAMES.es[kind];
     return accepted
@@ -861,6 +867,10 @@ const en: NotificationMessages = {
       body: `The ${name} of vehicle ${plate} ${expired ? 'expired' : 'expires'} on ${date}. Update it in the portal, under Fleet${kind === 'insurance' ? ': without a current policy the vehicle takes no rides' : ''}.`,
     };
   },
+  transportPermitExpiring: (date, expired) => ({
+    title: expired ? 'The transport permit expired' : 'The transport permit expires soon',
+    body: `Your organization's transport permit ${expired ? 'expired' : 'expires'} on ${date}. Upload the renewed copy in the portal, under Company documents, so the platform can review it.`,
+  }),
   documentRenewalReviewed: (kind, accepted, reason) => {
     const name = DOCUMENT_NAMES.en[kind];
     return accepted
@@ -1212,6 +1222,10 @@ const ptBR: NotificationMessages = {
       body: `Veículo ${plate}: ${name} ${expired ? 'vencido' : 'vencendo'} (${date}). Atualize-o no portal, em Frota${kind === 'insurance' ? ': sem apólice válida o veículo não aceita viagens' : ''}.`,
     };
   },
+  transportPermitExpiring: (date, expired) => ({
+    title: expired ? 'A licença de transporte venceu' : 'A licença de transporte vence em breve',
+    body: `A licença de transporte da sua organização ${expired ? 'venceu' : 'vence'} em ${date}. Envie a cópia renovada no portal, em Documentos da empresa, para a plataforma revisá-la.`,
+  }),
   documentRenewalReviewed: (kind, accepted, reason) => {
     const name = DOCUMENT_NAMES['pt-BR'][kind];
     return accepted
