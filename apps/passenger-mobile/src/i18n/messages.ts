@@ -285,6 +285,9 @@ const es = {
     expired: 'El tiempo para pagar terminó y los puestos se liberaron.',
     refundDue: 'Tu pago llegó cuando la reserva ya no estaba activa. Te lo devolveremos.',
     refunded: 'Te devolvimos el pago de esta reserva.',
+    refundAmount: (amount: string) => `Monto del reembolso: ${amount}.`,
+    refundDate: (date: string) => `Fecha del reembolso: ${date}.`,
+    refundReference: (reference: string) => `Referencia del reembolso: ${reference}.`,
     cancelPaid: 'Cancelar viaje',
     cashTitle: 'Pagar en efectivo al abordar',
     cashHint:
@@ -1046,6 +1049,9 @@ const en: Messages = {
     expired: 'The time to pay ran out and the seats were released.',
     refundDue: 'Your payment arrived after the booking was no longer active. We will refund it.',
     refunded: 'We refunded the payment for this booking.',
+    refundAmount: (amount: string) => `Refund amount: ${amount}.`,
+    refundDate: (date: string) => `Refund date: ${date}.`,
+    refundReference: (reference: string) => `Refund reference: ${reference}.`,
     cancelPaid: 'Cancel trip',
     cashTitle: 'Pay in cash when boarding',
     cashHint:
@@ -1790,6 +1796,9 @@ const ptBR: Messages = {
     expired: 'O tempo para pagar acabou e os assentos foram liberados.',
     refundDue: 'Seu pagamento chegou quando a reserva já não estava ativa. Vamos devolvê-lo.',
     refunded: 'Devolvemos o pagamento desta reserva.',
+    refundAmount: (amount: string) => `Valor reembolsado: ${amount}.`,
+    refundDate: (date: string) => `Data do reembolso: ${date}.`,
+    refundReference: (reference: string) => `Referência do reembolso: ${reference}.`,
     cancelPaid: 'Cancelar viagem',
     cashTitle: 'Pagar em dinheiro ao embarcar',
     cashHint:
