@@ -409,6 +409,17 @@ export class OrganizationProblemReportsController {
     return this.problems.list(access, query.status);
   }
 
+  @Get(':reportId/attachments/:attachmentId/file')
+  @RequireOrganizationAccess('bookings.view')
+  async evidence(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    return sendEvidence(res, await this.problems.evidenceForOrganization(access, reportId, attachmentId));
+  }
+
   @Post(':reportId/resolve')
   @RequireOrganizationAccess('operations.dispatch')
   @HttpCode(HttpStatus.OK)
@@ -434,6 +445,15 @@ export class AdminProblemReportsController {
   @Get()
   list(@Query() query: ProblemReportsQueryDto): Promise<PlatformProblemReport[]> {
     return this.problems.listForPlatform(query.status);
+  }
+
+  @Get(':reportId/attachments/:attachmentId/file')
+  async evidence(
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    return sendEvidence(res, await this.problems.evidenceForPlatform(reportId, attachmentId));
   }
 }
 
