@@ -55,12 +55,16 @@ export default async function OrganizationDocumentsPage({
                 <p className="text-sm text-muted-foreground">{ORGANIZATION_DOCUMENT_HINTS[kind]}</p>
                 {document ? (
                   <p className="text-sm">
-                    <a
-                      className="underline"
-                      href={`/portal/organizations/${organizationId}/documents/${document.id}/file`}
-                    >
-                      {document.fileName}
-                    </a>{' '}
+                    {document.erased ? (
+                      <span>{document.fileName} (archivo borrado por plazo de conservación)</span>
+                    ) : (
+                      <a
+                        className="underline"
+                        href={`/portal/organizations/${organizationId}/documents/${document.id}/file`}
+                      >
+                        {document.fileName}
+                      </a>
+                    )}{' '}
                     · subido {formatDate(document.uploadedAt)}
                     {document.expiresOn ? ` · vence ${document.expiresOn}` : ''}
                   </p>
