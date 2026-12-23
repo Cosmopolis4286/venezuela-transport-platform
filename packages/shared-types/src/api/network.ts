@@ -290,6 +290,8 @@ export interface Route {
    * stop (ADR-054); null when the route does not offer it.
    */
   doorPickupSurcharge: string | null;
+  /** Carrier confirmation for this exact service date; only confirmed departures can be booked. */
+  operationalStatus: 'pending' | 'confirmed' | 'vehicle_unavailable';
   /** Kilometers of the route, written by the company (ADR-200); null: not given. */
   distanceKm: string | null;
   /** Its drivers may publish departures themselves with "Voy saliendo" (ADR-056). */
