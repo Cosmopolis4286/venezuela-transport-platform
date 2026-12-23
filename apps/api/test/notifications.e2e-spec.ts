@@ -392,9 +392,9 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         'booking_cancelled',
         'payment_confirmed',
         'payment_confirmed',
+        'problem_report_answered',
         'refund_sent',
         'trip_reminder',
-        'problem_report_answered',
       ]);
       expect(inbox.unread).toBe(6);
       expect(inbox.items.find((item) => item.kind === 'booking_cancelled')?.reference).toEqual({
