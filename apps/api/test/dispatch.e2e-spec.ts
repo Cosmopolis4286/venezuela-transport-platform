@@ -790,7 +790,11 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
             .set('Authorization', ana.auth)
             .expect(200)
         ).body,
-      ).toMatchObject({ visibility: 'off', status: 'unavailable', position: null });
+      ).toMatchObject({
+        visibility: 'off',
+        status: 'unavailable',
+        position: null,
+      });
       const send = (latitude: number, auth = driver.auth) =>
         http()
           .put(`/api/v1/me/driving/${afternoonTrip!.id}/position`)
@@ -818,7 +822,11 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
             .set('Authorization', ana.auth)
             .expect(200)
         ).body,
-      ).toMatchObject({ visibility: 'public', status: 'no_signal', position: null });
+      ).toMatchObject({
+        visibility: 'public',
+        status: 'no_signal',
+        position: null,
+      });
       const driving = (
         await http().get('/api/v1/me/driving').set('Authorization', driver.auth).expect(200)
       ).body as DriverTrip[];
