@@ -620,6 +620,7 @@ export class VehiclesService {
         | 'brand'
         | 'model'
         | 'color'
+        | 'partnerName'
         | 'year'
         | 'passengerCapacity'
         | 'lifeJackets'
@@ -640,6 +641,7 @@ export class VehiclesService {
     if (input.brand !== undefined) values.brand = input.brand?.trim() || null;
     if (input.model !== undefined) values.model = input.model?.trim() || null;
     if (input.color !== undefined) values.color = input.color?.trim() || null;
+    if (input.partnerName !== undefined) values.partnerName = input.partnerName?.trim() || null;
     if (input.year !== undefined) {
       if (
         input.year !== undefined &&
@@ -764,6 +766,7 @@ function toVehicle(
     brand: row.brand,
     model: row.model,
     color: row.color,
+    partnerName: row.partnerName,
     year: row.year,
     passengerCapacity: row.passengerCapacity,
     lifeJackets: row.lifeJackets,

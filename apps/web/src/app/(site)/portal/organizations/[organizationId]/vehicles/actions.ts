@@ -25,12 +25,16 @@ const vehiclesPath = (form: FormData) =>
  */
 function details(
   form: FormData,
-): Pick<VehicleInput, 'brand' | 'model' | 'color' | 'year' | 'passengerCapacity' | 'lifeJackets'> {
+): Pick<
+  VehicleInput,
+  'brand' | 'model' | 'color' | 'partnerName' | 'year' | 'passengerCapacity' | 'lifeJackets'
+> {
   const number = (name: string) => (text(form, name) ? Number(text(form, name)) : null);
   return {
     brand: text(form, 'brand') || null,
     model: text(form, 'model') || null,
     color: text(form, 'color') || null,
+    partnerName: text(form, 'partnerName') || null,
     year: number('year'),
     passengerCapacity: number('passengerCapacity'),
     lifeJackets: number('lifeJackets'),

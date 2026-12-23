@@ -114,6 +114,19 @@ export function SpecFields({ vehicle }: { vehicle?: FleetVehicle }) {
           placeholder="Blanco"
         />
       </Field>
+      <Field
+        label="Socio dueño de la unidad (opcional)"
+        htmlFor="partnerName"
+        hint="Si la línea tiene unidades de varios dueños, así se reparte lo que gana cada uno."
+      >
+        <Input
+          id="partnerName"
+          name="partnerName"
+          maxLength={80}
+          defaultValue={vehicle?.partnerName ?? ''}
+          placeholder="José Rojas"
+        />
+      </Field>
       <Field label="Año (opcional)" htmlFor="year">
         <Input
           id="year"
