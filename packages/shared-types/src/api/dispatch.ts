@@ -69,16 +69,16 @@ export interface DispatchDeparture {
   delay: TripDelay | null;
 }
 
-/**
- * `POST /organizations/:id/dispatch/cancel` — cancels one departure before it leaves. Every held
- * or paid booking is cancelled; paid ones are refunded in full (by whoever collected the money).
- */
 /** `POST /organizations/:id/dispatch/confirm`: explicitly confirms one departure on one date. */
 export interface ConfirmDepartureRequest {
   scheduleId: string;
   serviceDate: string;
 }
 
+/**
+ * `POST /organizations/:id/dispatch/cancel` — cancels one departure before it leaves. Every held
+ * or paid booking is cancelled; paid ones are refunded in full (by whoever collected the money).
+ */
 export interface CancelDepartureRequest {
   scheduleId: string;
   serviceDate: string;
