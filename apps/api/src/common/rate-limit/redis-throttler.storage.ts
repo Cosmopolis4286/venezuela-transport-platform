@@ -60,7 +60,15 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShu
   constructor(private readonly client: RedisClient) {}
 
   static async connect(url: string): Promise<RedisThrottlerStorage> {
-    const client = createClient({ url });
+    const client = createClient({
+      url,
+      disableOfflineQueue: true,
+      socket: {
+        connectTimeout: 5_000,
+        reconnectStrategy: (retries) =>
+          retries >= 5 ? false : Math.min(retries * 250, 1_000),
+      },
+    });
     const logger = new Logger(RedisThrottlerStorage.name);
     client.on('error', (error) => logger.error(`Redis connection error: ${error.message}`));
     await client.connect();
