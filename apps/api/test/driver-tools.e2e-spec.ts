@@ -173,6 +173,18 @@ describe.runIf(expectDatabase)('Driver tools (e2e)', () => {
       { method: 'pago_movil', currency: 'VES', count: 1, amount: '400.00' },
     ]);
     expect(withOwn.ownRides).toHaveLength(2);
+    // The chart's days add up to the totals: income of the day and its expenses, per currency.
+    const sumDays = (currency: string, field: 'income' | 'expenses') =>
+      withOwn.byDay
+        .filter((day) => day.currency === currency)
+        .reduce((sum, day) => sum + Number(day[field]), 0);
+    for (const figures of withOwn.byCurrency) {
+      expect(sumDays(figures.currency, 'income')).toBeCloseTo(
+        Number(figures.appEarned) + Number(figures.cash) + Number(figures.own),
+        2,
+      );
+      expect(sumDays(figures.currency, 'expenses')).toBeCloseTo(Number(figures.expenses), 2);
+    }
     // Nobody else sees them or voids them; voiding takes it out, and a resend does not bring it back.
     expect(
       (

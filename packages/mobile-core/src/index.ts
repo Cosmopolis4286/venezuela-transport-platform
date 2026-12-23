@@ -15,6 +15,7 @@ export { formatDate, statusTone } from './format';
 export * from './ui/components';
 export { CardReveal, PressableScale } from './ui/motion';
 export { Skeleton, SkeletonCard, SkeletonList } from './ui/skeleton';
+export { BarChart, HBarList, type Bar } from './ui/charts';
 export { EmptyState } from './ui/empty-state';
 export { ConnectionBar, useOffline } from './ui/connection-bar';
 export { prepareEvidencePhoto } from './media/evidence-photo';

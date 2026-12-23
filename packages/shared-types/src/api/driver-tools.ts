@@ -169,11 +169,22 @@ export interface ProfitFigures {
   net: string;
 }
 
+/** What came in and went out on one Venezuelan day, in one currency (for the chart). */
+export interface ProfitDay {
+  date: string;
+  currency: Currency;
+  /** Platform earnings, recorded cash and own rides. */
+  income: string;
+  expenses: string;
+}
+
 /** `GET /me/profit?from&to` */
 export interface ProfitSummary {
   from: string;
   to: string;
   byCurrency: ProfitFigures[];
+  /** Only days with movement, oldest first. */
+  byDay: ProfitDay[];
   /** The driver's own rides of the range by payment method, in the currency they charged. */
   ownByMethod: { method: OwnRideMethod; currency: Currency; count: number; amount: string }[];
   ownRides: OwnRide[];
