@@ -116,11 +116,25 @@ export class DispatchService {
       this.vehicles.list(organizationId),
       this.drivers(organizationId),
     ]);
+    const operationalRows = booked.length
+      ? await this.database.db
+          .select({ id: trips.id, confirmedAt: trips.confirmedAt, vehicleAvailability: vehicles.availability })
+          .from(trips)
+          .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
+          .where(inArray(trips.id, booked.map((trip) => trip.id)))
+      : [];
+    const operationalById = new Map(operationalRows.map((row) => [row.id, row]));
     const ends = await this.routeEnds(schedules.map((s) => s.route.id));
     const byId = new Map(schedules.map((s) => [s.schedule.id, s]));
 
     const departures: DispatchDeparture[] = booked.map((trip) => {
       const departsAt = `${trip.serviceDate}T${trip.departureTime}:00${NETWORK_UTC_OFFSET}`;
+      const operational = operationalById.get(trip.id);
+      const operationalStatus = operational?.confirmedAt
+        ? operational.vehicleAvailability && operational.vehicleAvailability !== 'available'
+          ? 'vehicle_unavailable' as const
+          : 'confirmed' as const
+        : 'pending' as const;
       return {
         scheduleId: trip.scheduleId,
         serviceDate: trip.serviceDate,
@@ -138,6 +152,8 @@ export class DispatchService {
         driver: trip.driver,
         departedAt: trip.departedAt,
         arrivedAt: trip.arrivedAt,
+        confirmedAt: operational?.confirmedAt?.toISOString() ?? null,
+        operationalStatus,
         cancellation: trip.cancellation,
         delay: trip.delay,
       };
@@ -174,6 +190,8 @@ export class DispatchService {
         driver: null,
         departedAt: null,
         arrivedAt: null,
+        confirmedAt: null,
+        operationalStatus: 'pending',
         cancellation: null,
         delay: null,
       });
@@ -301,7 +319,13 @@ export class DispatchService {
       }
       await tx
         .update(trips)
-        .set({ vehicleId: input.vehicleId, driverUserId: input.driverUserId })
+        .set({
+          vehicleId: input.vehicleId,
+          driverUserId: input.driverUserId,
+          ...(trip.vehicleId !== input.vehicleId || trip.driverUserId !== input.driverUserId
+            ? { confirmedAt: null, confirmedByUserId: null }
+            : {}),
+        })
         .where(eq(trips.id, trip.id));
     });
     await this.audit.record({
@@ -339,6 +363,51 @@ export class DispatchService {
     }
     const board = await this.board(organizationId, trip.serviceDate);
     return board.departures.find((d) => d.tripId === trip.id)!;
+  }
+
+  /** Explicit confirmation by the carrier for one schedule and service date. */
+  async confirmDeparture(
+    access: OrganizationAccess,
+    input: { scheduleId: string; serviceDate: string },
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<DispatchDeparture> {
+    const organizationId = access.organization.id;
+    assertDate(input.serviceDate, 1);
+    const trip = await this.trips.ensure(organizationId, input.scheduleId, input.serviceDate);
+    if (trip.status !== 'scheduled' || trip.departedAt) {
+      throw conflict('This departure can no longer be confirmed', 'TRIP_WRONG_STEP');
+    }
+    if (!trip.vehicleId || !trip.driverUserId) {
+      throw conflict('Assign both a vehicle and a driver before confirming', 'DEPARTURE_ASSIGNMENT_REQUIRED');
+    }
+    const vehicle = await this.vehicles.require(organizationId, trip.vehicleId);
+    if (!vehicle.active || vehicle.availability !== 'available') {
+      throw conflict('The assigned vehicle is not available', 'VEHICLE_UNAVAILABLE');
+    }
+    const now = new Date();
+    const [updated] = await this.database.db
+      .update(trips)
+      .set({ confirmedAt: now, confirmedByUserId: actor.user.id })
+      .where(and(eq(trips.id, trip.id), isNull(trips.confirmedAt), isNull(trips.departedAt)))
+      .returning({ id: trips.id });
+    if (updated) {
+      await this.audit.record({
+        action: 'trip.operationally_confirmed',
+        actorUserId: actor.user.id,
+        targetType: 'trip',
+        targetId: trip.id,
+        ip: meta.ip,
+        metadata: { organizationId, scheduleId: input.scheduleId, serviceDate: input.serviceDate, vehicleId: trip.vehicleId, driverUserId: trip.driverUserId },
+      });
+    }
+    const board = await this.board(organizationId, input.serviceDate);
+    const departure = board.departures.find((item) => item.tripId === trip.id);
+    if (!departure) throw tripNotFound();
+    if (departure.operationalStatus !== 'confirmed') {
+      throw conflict('The assigned vehicle is unavailable; the departure remains blocked', 'VEHICLE_UNAVAILABLE');
+    }
+    return departure;
   }
 
   /**
