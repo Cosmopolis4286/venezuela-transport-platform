@@ -14,6 +14,7 @@ import {
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
+import { auditEvents } from '../src/modules/audit/audit.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { routeSchedules } from '../src/modules/network/network.schema.js';
 import { trips } from '../src/modules/bookings/bookings.schema.js';
@@ -351,6 +352,23 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ pin: wrong })
         .expect(400);
+      // Five wrong PINs lock the parcel, even for the right one (ADR-207), until the hour passes.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        await http()
+          .post(`${org}/parcels/${parcel.id}/deliver`)
+          .set('Authorization', owner.auth)
+          .send({ pin: wrong })
+          .expect(400);
+      }
+      await http()
+        .post(`${org}/parcels/${parcel.id}/deliver`)
+        .set('Authorization', owner.auth)
+        .send({ pin: parcel.pin })
+        .expect(429);
+      await db
+        .update(auditEvents)
+        .set({ createdAt: new Date(Date.now() - 2 * 3_600_000) })
+        .where(eq(auditEvents.targetId, parcel.id));
       const delivered = (
         await http()
           .post(`${org}/parcels/${parcel.id}/deliver`)

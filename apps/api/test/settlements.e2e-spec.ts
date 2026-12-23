@@ -366,6 +366,12 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
         .expect(409)
         .expect((res) => expect(res.body.error.reason).toBe('PAYOUT_ALREADY_VOIDED'));
       await voidPayout(randomUUID()).expect(404);
+      // One bank transfer cannot back two payouts (ADR-207); a voided one frees its reference.
+      const dupFirst = (
+        await payout({ currency: 'USD', amount: '5', reference: 'TRF-DUP' }).expect(201)
+      ).body as Payout;
+      await payout({ currency: 'USD', amount: '5', reference: ' trf-dup ' }).expect(409);
+      await voidPayout(dupFirst.id).expect(200);
       await payout({ currency: 'USD', amount: '75.00', note: 'Semana 44' }).expect(201);
       expect((await settlement()).balances[0]).toMatchObject({
         paidOut: '75.00',
@@ -376,6 +382,7 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
       ).body as Payout[];
       expect(history.map((p) => [p.amount, p.voidedAt !== null, p.note])).toEqual([
         ['75.00', false, 'Semana 44'],
+        ['5.00', true, null],
         ['60.00', true, null],
       ]);
 
