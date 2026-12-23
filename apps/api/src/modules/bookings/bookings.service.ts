@@ -832,7 +832,9 @@ export class BookingsService {
           .from(trips)
           .where(eq(trips.id, targetTrip.id))
           .for('update');
-        if (!lockedTargetTrip) throw conflict('The other departure was not found', 'DEPARTURE_NOT_BOOKABLE');
+        if (!lockedTargetTrip) {
+          throw conflict('The other departure was not found', 'DEPARTURE_NOT_BOOKABLE');
+        }
         targetTrip = lockedTargetTrip;
         if (
           targetTrip.status !== 'scheduled' ||
