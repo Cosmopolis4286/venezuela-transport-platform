@@ -283,6 +283,10 @@ Abre la empresa en la lista para:
    **Aprobar la anulación** (o tú **Retirar la solicitud**). Hasta entonces el pago sigue contando.
    No se borra ni se edita: queda en el historial, tachado. Luego registra el correcto.
 
+## Precio de los puestos vacíos
+
+En **Liquidaciones**, tarjeta **Puestos vacíos pagados**: el porcentaje de la tarifa que cuesta cada puesto vacío que un pasajero paga para salir ya o viajar solo (50 a 100; 100 por defecto). Cada horario puede fijar el suyo. El cambio vale para las compras nuevas y queda en la auditoría.
+
 Si hoy hay una sola persona de finanzas activa, esa misma persona puede aprobar (la pantalla lo
 avisa y queda anotado en la auditoría). Agrega a otra persona con el rol **finance** para que el
 control funcione. Puedes pedir de 1 a 3 aprobadores además de quien registra.

@@ -46,6 +46,7 @@ import {
   removeClosure,
   saveFares,
   setScheduleActive,
+  setScheduleEmptySeats,
   setScheduleMinimum,
   setScheduleLayout,
   updateRoute,
@@ -334,7 +335,13 @@ async function RouteDetail({
       </Card>
 
       <Fares route={route} hidden={hidden} canManage={canManage} />
-      <Schedules route={route} hidden={hidden} canManage={canManage} layouts={layouts} />
+      <Schedules
+        route={route}
+        hidden={hidden}
+        canManage={canManage}
+        layouts={layouts}
+        platform={organization.operatedByPlatform}
+      />
       <Closures route={route} closures={closures} hidden={hidden} canManage={canManage} />
     </>
   );
@@ -511,11 +518,14 @@ function Schedules({
   hidden,
   canManage,
   layouts,
+  platform,
 }: {
   route: Route;
   hidden: Record<string, string>;
   canManage: boolean;
   layouts: SeatLayout[];
+  /** The platform's own line: the only one that offers paid empty seats (ADR-220). */
+  platform: boolean;
 }) {
   const layoutName = (id: string | null) => layouts.find((l) => l.id === id)?.name;
   const arrival = route.stops.at(-1)!.minutesFromOrigin;
@@ -553,6 +563,9 @@ function Schedules({
                     {schedule.headwayMinutes ? <Badge>Boleto abierto</Badge> : null}
                     {schedule.minPassengers ? (
                       <Badge variant="teal">Sale con {schedule.minPassengers} pasajeros</Badge>
+                    ) : null}
+                    {schedule.allowEmptySeats ? (
+                      <Badge variant="teal">Puestos vacíos pagables</Badge>
                     ) : null}
                     {schedule.publishedByDriver ? (
                       <Badge variant="outline">Publicada por el conductor</Badge>
@@ -610,6 +623,35 @@ function Schedules({
                         </SubmitButton>
                       </ActionForm>
                     )}
+                    {platform && !schedule.headwayMinutes && schedule.seats <= 8 ? (
+                      <ActionForm
+                        action={setScheduleEmptySeats}
+                        hidden={{ ...hidden, scheduleId: schedule.id }}
+                        className="flex-row items-center"
+                      >
+                        <label className="flex items-center gap-1 text-sm">
+                          <input
+                            type="checkbox"
+                            name="allowEmptySeats"
+                            defaultChecked={schedule.allowEmptySeats}
+                          />
+                          Puestos vacíos
+                        </label>
+                        <Input
+                          name="emptySeatsPercent"
+                          type="number"
+                          min={50}
+                          max={100}
+                          defaultValue={schedule.emptySeatsPercent ?? ''}
+                          placeholder="%"
+                          aria-label={`Precio de cada puesto vacío del horario de las ${schedule.departureTime}, en % de la tarifa (vacío: el de la plataforma)`}
+                          className="w-20"
+                        />
+                        <SubmitButton size="sm" variant="outline">
+                          Guardar
+                        </SubmitButton>
+                      </ActionForm>
+                    ) : null}
                     <ActionForm
                       action={setScheduleActive}
                       hidden={{
@@ -637,7 +679,12 @@ function Schedules({
           </ul>
         )}
         {canManage ? (
-          <AddSchedule hidden={hidden} layouts={layouts} motorcycle={route.mode === 'motorcycle'} />
+          <AddSchedule
+            hidden={hidden}
+            layouts={layouts}
+            motorcycle={route.mode === 'motorcycle'}
+            platform={platform}
+          />
         ) : null}
       </CardContent>
     </Card>
@@ -661,9 +708,11 @@ function AddSchedule({
   hidden,
   layouts,
   motorcycle,
+  platform,
 }: {
   hidden: Record<string, string>;
   layouts: SeatLayout[];
+  platform: boolean;
   /** One passenger per motorcycle: no class, seat map or seat count to choose. */
   motorcycle: boolean;
 }) {
@@ -724,6 +773,29 @@ function AddSchedule({
               >
                 <Input id="minPassengers" name="minPassengers" type="number" min={2} max={100} />
               </Field>
+              {platform ? (
+                <Field
+                  label="Puestos vacíos pagables (opcional)"
+                  htmlFor="allowEmptySeats"
+                  hint="El pasajero puede pagar los puestos libres para salir ya o viajar solo. Solo salida única de hasta 8 puestos. Precio por puesto vacío: % de la tarifa (50 a 100); vacío, el de la plataforma."
+                >
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input id="allowEmptySeats" type="checkbox" name="allowEmptySeats" />
+                      Permitir
+                    </label>
+                    <Input
+                      name="emptySeatsPercent"
+                      type="number"
+                      min={50}
+                      max={100}
+                      placeholder="%"
+                      aria-label="Precio de cada puesto vacío, en % de la tarifa"
+                      className="w-24"
+                    />
+                  </div>
+                </Field>
+              ) : null}
             </>
           )}
           <Field label="Desde" htmlFor="validFrom">

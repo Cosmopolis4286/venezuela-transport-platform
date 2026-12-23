@@ -173,6 +173,7 @@ async function Book({
             fare: trip.fare,
             serviceFeeRate: trip.serviceFeeRate,
             headwayMinutes: trip.headwayMinutes,
+            emptySeatsOffer: trip.emptySeatsOffer ?? null,
           }}
           lang={lang}
           locale={locale}

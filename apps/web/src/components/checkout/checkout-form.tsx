@@ -56,6 +56,8 @@ export interface CheckoutTrip {
   fare: { amount: string; currency: Currency };
   serviceFeeRate: string;
   headwayMinutes: number | null;
+  /** Pay every free seat to leave now or ride alone (ADR-220); null when not offered. */
+  emptySeatsOffer: { seats: number; each: string; fares: string; percent: number } | null;
 }
 
 /**
@@ -189,7 +191,16 @@ export function CheckoutForm({
     return () => clearInterval(tick);
   }, [heldUntil]);
   const heldMinutes = heldUntil === null ? 0 : Math.max(1, Math.ceil((heldUntil - now) / 60_000));
-  const fares = (Number(trip.fare.amount) * keys.length).toFixed(2);
+  // The free seats left after the ones this person chose (ADR-220); the API counts them again.
+  const [buyEmpty, setBuyEmpty] = useState(false);
+  const emptyLeft =
+    trip.emptySeatsOffer && !open ? Math.max(0, trip.emptySeatsOffer.seats - seats.length) : 0;
+  const emptyOn = buyEmpty && emptyLeft > 0 && seats.length > 0;
+  const emptyFares = emptyOn ? (Number(trip.emptySeatsOffer!.each) * emptyLeft).toFixed(2) : '0.00';
+  const fares = (
+    Number(trip.fare.amount) * keys.length +
+    (emptyOn ? Number(emptyFares) : 0)
+  ).toFixed(2);
   const { fee, total } = withServiceFee(fares, trip.serviceFeeRate);
 
   // Messages show once a field was left, or when a submit was blocked; never while still typing it.
@@ -254,6 +265,7 @@ export function CheckoutForm({
         toStopId: trip.toStopId,
         ...(holder && !open ? { pickToken: holder } : {}),
         ...(attemptKey ? { idempotencyKey: attemptKey } : {}),
+        ...(emptyOn ? { buyEmptySeats: 'on', expectedEmptyFares: emptyFares } : {}),
       }}
       className="gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start"
     >
@@ -362,6 +374,30 @@ export function CheckoutForm({
             </p>
           </section>
         )}
+
+        {emptyLeft > 0 && seats.length > 0 ? (
+          <section className="flex flex-col gap-2 rounded-2xl border bg-card p-4 shadow-sm">
+            <h2 className="text-base font-semibold">{t.emptySeatsTitle}</h2>
+            <label className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={buyEmpty}
+                onChange={(event) => setBuyEmpty(event.target.checked)}
+                className="mt-1 h-4 w-4"
+              />
+              <span className="flex flex-col gap-1">
+                <span className="font-medium">
+                  {t.emptySeatsLabel} ({emptyLeft})
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {fill(t.emptySeatsHint, {
+                    price: formatMoney(trip.emptySeatsOffer!.each, trip.fare.currency, locale),
+                  })}
+                </span>
+              </span>
+            </label>
+          </section>
+        ) : null}
 
         {keys.length ? (
           <section className="flex flex-col gap-4">
@@ -566,8 +602,17 @@ export function CheckoutForm({
               n: keys.length,
               price: formatMoney(trip.fare.amount, trip.fare.currency, locale),
             })}
-            value={price(fares)}
+            value={price((Number(trip.fare.amount) * keys.length).toFixed(2))}
           />
+          {emptyOn ? (
+            <Row
+              label={fill(t.emptySeatsRow, {
+                n: emptyLeft,
+                price: formatMoney(trip.emptySeatsOffer!.each, trip.fare.currency, locale),
+              })}
+              value={price(emptyFares)}
+            />
+          ) : null}
           {Number(fee) > 0 ? (
             <Row
               label={fill(t.serviceFee, {

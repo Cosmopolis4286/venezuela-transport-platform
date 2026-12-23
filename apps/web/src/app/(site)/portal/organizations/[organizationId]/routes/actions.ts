@@ -213,6 +213,13 @@ export async function addSchedule(_: FormState, form: FormData): Promise<FormSta
           : null,
         // "Sale cuando se llena" (ADR-132).
         minPassengers: Number(text(form, 'minPassengers')) || null,
+        // Pay the empty seats (ADR-220): only the platform's own line sends this.
+        ...(form.get('allowEmptySeats') === 'on'
+          ? {
+              allowEmptySeats: true,
+              emptySeatsPercent: Number(text(form, 'emptySeatsPercent')) || null,
+            }
+          : {}),
       },
     });
   } catch (error) {
@@ -247,6 +254,30 @@ export async function setScheduleMinimum(_: FormState, form: FormData): Promise<
   }
   refresh();
   return { success: 'Mínimo guardado.' };
+}
+
+/** "Puestos vacíos" (ADR-220): allow paying the free seats, and at what percentage of the fare. */
+export async function setScheduleEmptySeats(_: FormState, form: FormData): Promise<FormState> {
+  const allow = form.get('allowEmptySeats') === 'on';
+  try {
+    await apiRequest(
+      `${routePath(form)}/schedules/${encodeURIComponent(text(form, 'scheduleId'))}`,
+      {
+        method: 'PATCH',
+        body: {
+          allowEmptySeats: allow,
+          emptySeatsPercent: allow ? Number(text(form, 'emptySeatsPercent')) || null : null,
+        },
+      },
+    );
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED:
+        'Los puestos vacíos solo van en la línea de la plataforma, en una salida única de un vehículo de hasta 8 puestos, con un porcentaje de 50 a 100.',
+    });
+  }
+  refresh();
+  return { success: 'Puestos vacíos guardado.' };
 }
 
 export async function setScheduleActive(_: FormState, form: FormData): Promise<FormState> {
