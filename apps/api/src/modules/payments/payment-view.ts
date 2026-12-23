@@ -16,6 +16,8 @@ export function toPayment(row: PaymentRow): Payment {
     simulated: row.provider === 'simulated',
     manual: row.provider === 'manual',
     payerReference: row.payerReference,
+    providerReference: row.providerReference,
+    receivedAmount: row.receivedAmount,
     reportedAt: row.reportedAt?.toISOString() ?? null,
     rejectionReason: row.status === 'rejected' ? row.rejectionReason : null,
     expiresAt: row.status === 'pending' && row.expiresAt ? row.expiresAt.toISOString() : null,
@@ -24,6 +26,11 @@ export function toPayment(row: PaymentRow): Payment {
       row.status === 'refund_due' || row.status === 'refunded'
         ? (row.refundAmount ?? row.receivedAmount ?? row.amount)
         : null,
+    refundedAt: row.status === 'refunded' ? (row.refundedAt?.toISOString() ?? null) : null,
+    refundReference: row.status === 'refunded' ? row.refundReference : null,
+    excessAmount: row.excessAmount,
+    excessRefundedAt: row.excessRefundedAt?.toISOString() ?? null,
+    excessRefundReference: row.excessRefundedAt ? row.excessRefundReference : null,
     createdAt: row.createdAt.toISOString(),
   };
 }

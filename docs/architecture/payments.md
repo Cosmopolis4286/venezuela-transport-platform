@@ -96,6 +96,17 @@ Reglas:
   la empresa ([settlements.md](settlements.md#cancelar-una-reserva-pagada)).
 - Confirmar un pago avisa al pasajero por push y correo ([notifications.md](notifications.md)).
 
+## Comprobantes en Mi Reserva
+
+El detalle de una reserva presenta la referencia del proveedor y el importe realmente recibido
+cuando están disponibles. En `refund_due` muestra el importe que debe devolverse; solo al pasar a
+`refunded` presenta la fecha y la referencia bancaria del reembolso. Si hubo un pago excedente,
+muestra el importe pendiente y, al completarse la devolución, su fecha y referencia.
+
+La API expone al dueño de la reserva `providerReference`, `receivedAmount`, `refundedAt`,
+`refundReference`, `excessAmount`, `excessRefundedAt` y `excessRefundReference`. No expone
+quién del equipo registró la devolución ni información de otros pagos.
+
 ## Proveedores
 
 `PaymentProvider` (`payment-provider.ts`) es la interfaz de los adaptadores: qué métodos admite y
