@@ -789,6 +789,7 @@ export class DispatchService {
           eq(vehicles.organizationId, route.organization.id),
           eq(vehicles.ownerUserId, actor.user.id),
           eq(vehicles.active, true),
+          eq(vehicles.availability, 'available'),
         ),
       )
       .limit(1);
