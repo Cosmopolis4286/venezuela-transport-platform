@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import { estimateGpsEta, type GpsEtaStop } from './gps-eta.js';
 
 const stops: GpsEtaStop[] = [
