@@ -376,9 +376,11 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
       await db.execute(sql`
         create function public.vtp_test_fail_entries() returns trigger language plpgsql as
         $$ begin raise exception 'simulated ledger failure'; end $$`);
+      // Only for this booking: other test files write entries at the same time in the same database.
       await db.execute(sql`
         create trigger vtp_test_fail_entries before insert on settlement_entries
-        for each row execute function public.vtp_test_fail_entries()`);
+        for each row when (new.booking_id = ${sql.raw(`'${flaky.id}'::uuid`)})
+        execute function public.vtp_test_fail_entries()`);
       try {
         await http()
           .post(`${org}/tickets/validate`)
