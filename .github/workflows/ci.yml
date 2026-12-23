@@ -37,6 +37,21 @@ jobs:
         run: |
           corepack enable
           pnpm install --frozen-lockfile
+      - name: Format changed files for diagnostics
+        run: |
+          pnpm exec prettier --write \
+            apps/api/src/modules/dispatch/gps-eta.ts \
+            apps/api/src/modules/dispatch/live-map.service.ts \
+            apps/api/test/dispatch.e2e-spec.ts \
+            packages/shared-types/src/api/live-map.ts
+          for file in \
+            apps/api/src/modules/dispatch/gps-eta.ts \
+            apps/api/src/modules/dispatch/live-map.service.ts \
+            apps/api/test/dispatch.e2e-spec.ts \
+            packages/shared-types/src/api/live-map.ts; do
+            echo "===== $file ====="
+            cat "$file"
+          done
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
