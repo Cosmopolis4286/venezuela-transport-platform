@@ -277,7 +277,7 @@ export class TripsService {
       bookable:
         isBookable(context) &&
         trip?.status !== 'cancelled' &&
-        operationallyConfirmed &&
+        Boolean(operationallyConfirmed) &&
         !context.route.serviceNotice,
       headwayMinutes: context.schedule.headwayMinutes,
       lastDepartsAt: context.occurrence.lastDepartsAt,
