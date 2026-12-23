@@ -58,7 +58,20 @@ export interface RouteDeviationSummary {
 }
 
 /** A report for the company: `GET /organizations/:id/problem-reports?status=open|resolved`. */
+export interface ProblemReportHistoryEntry {
+  action: 'created' | 'resolved';
+  /** Display name only; never expose contact details in the audit timeline. */
+  actorName: string | null;
+  occurredAt: string;
+  previousStatus: ProblemStatus | null;
+  newStatus: ProblemStatus;
+  /** The company's response, when the action closed the report. */
+  details: string | null;
+}
+
 export interface ProblemReport extends MyProblemReport {
+  /** Append-only actions recorded for this report, oldest first. */
+  history: ProblemReportHistoryEntry[];
   bookingCode: string;
   route: { id: string; name: string };
   serviceDate: string;
