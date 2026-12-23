@@ -345,6 +345,8 @@ Si iniciaste sesión, el **Pasajero 1** ya viene con tu nombre y apellido (casil
 
 ### Mis avisos (app)
 
+Si te llegan varios avisos parecidos seguidos (por ejemplo, varios pagos confirmados), se juntan en uno solo con **×2**, **×3**… Tocarlo los marca todos como leídos.
+
 **Horas de silencio.** En **Cuenta → Avisos** activa _Horas de silencio_ y elige desde y hasta qué hora (de 30 en 30 minutos). En ese horario los avisos llegan al teléfono sin sonido y los ves después en **Mis avisos**; los de seguridad y los del estado de tu cuenta suenan siempre.
 
 En la portada de la app, **Mis avisos** (con cuántos no leíste) abre la lista de tus avisos, del más nuevo al más viejo; los no leídos van marcados. Tócalos para abrir la reserva, el taxi o el paquete a los que se refieren, o toca **Marcar todo como leído**. El número de avisos sin leer también aparece sobre el ícono de la app. Los textos salen en tu idioma.

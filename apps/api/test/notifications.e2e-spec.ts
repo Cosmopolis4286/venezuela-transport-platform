@@ -414,6 +414,31 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
       const short = await inboxOf('?app=passenger&limit=2');
       expect(short.items).toHaveLength(2);
       expect(short.unread).toBe(6);
+      // Grouped (`group=1`): the two payment confirmations fold into one entry, and the unread
+      // count still counts notices. Marking the entry marks both.
+      const folded = await inboxOf('?app=passenger&group=1');
+      const confirmed = folded.items.find((item) => item.kind === 'payment_confirmed')!;
+      expect(confirmed.count).toBe(2);
+      expect(confirmed.ids).toHaveLength(2);
+      expect(folded.unread).toBe(6);
+      await http()
+        .post('/api/v1/me/notices/read')
+        .set('Authorization', passenger.auth)
+        .send({ ids: confirmed.ids })
+        .expect(204);
+      expect((await inboxOf('?app=passenger')).unread).toBe(4);
+      // Marking someone else's ids changes nothing.
+      await http()
+        .post('/api/v1/me/notices/read')
+        .set('Authorization', admin.auth)
+        .send({ ids: inbox.items.map((item) => item.id) })
+        .expect(204);
+      expect((await inboxOf('?app=passenger')).unread).toBe(4);
+      await http()
+        .post('/api/v1/me/notices/read')
+        .set('Authorization', passenger.auth)
+        .send({ ids: ['not-a-uuid'] })
+        .expect(400);
       const first = inbox.items[0]!;
       // Someone else cannot mark it; the owner can.
       await http()
@@ -425,7 +450,7 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
           (await http().get('/api/v1/me/notices').set('Authorization', passenger.auth))
             .body as InboxResponse
         ).unread,
-      ).toBe(6);
+      ).toBe(4);
       await http()
         .post(`/api/v1/me/notices/${first.id}/read`)
         .set('Authorization', passenger.auth)

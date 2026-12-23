@@ -16,7 +16,19 @@ import {
   type SetNotificationPreferenceRequest,
   type UnregisterPushDeviceRequest,
 } from '@vtp/shared-types';
-import { IsBoolean, IsIn, IsInt, Matches, Max, MaxLength, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 const tokenMessage = { message: 'token must be an Expo push token' };
 
@@ -72,4 +84,13 @@ export class SetQuietHoursDto implements QuietHours {
   @Min(0)
   @Max(1439)
   endMinute!: number;
+}
+
+export class MarkNoticesReadDto {
+  @ApiProperty({ required: false, type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID('all', { each: true })
+  ids?: string[];
 }

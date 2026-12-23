@@ -3210,3 +3210,11 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Alternativas descartadas.** Un correo diario «todo bien»: el aviso que siempre llega deja de leerse. Comparar el saldo por empresa contra los pagos: con efectivo cobrado por la empresa el saldo es legítimamente negativo, así que daría falsas alarmas. Una tabla de corridas: la auditoría ya sirve de registro.
 
 **Consecuencias.** Detecta registros que faltan o sobran, no errores de monto. Un pago que llegó tarde y se devolvió (`refund_due`) no tiene ganancia a propósito y no se marca. Si finanzas no corrige una diferencia, el correo se repite cada 7 días.
+
+## ADR-214 — Avisos parecidos agrupados en la bandeja
+
+**Contexto.** Un conductor con varias carreras nuevas o un pasajero con varios cambios seguidos veían una lista larga de avisos casi iguales.
+
+**Decisión.** La bandeja (`GET /me/notices?group=1`, que usan las apps y la campana web) pliega en una sola entrada, con `×N`, los avisos del mismo tipo, con el mismo estado de lectura y a menos de 6 horas del más nuevo del grupo (`groupInboxNotices`). Los avisos sin grupo que se pueda apagar (seguridad, estado de cuenta…) nunca se pliegan. Cada entrada trae `count` e `ids`; abrirla marca todos como leídos (`POST /me/notices/read` con `{ ids }`, hasta 100; sin `ids` marca todos). El contador de no leídos sigue contando avisos, no entradas.
+
+**Consecuencias.** Sin migraciones. El push no se agrupa: cada aviso sigue llegando al teléfono (con las horas de silencio, ADR-212, para no molestar). Sin `group=1` la API devuelve la lista completa, como antes.

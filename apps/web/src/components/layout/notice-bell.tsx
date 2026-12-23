@@ -62,22 +62,20 @@ export function NoticeBell() {
   }, [refresh]);
 
   const unread = inbox?.unread ?? 0;
-  const read = (id?: string) => {
+  const read = (ids?: string[]) => {
     // Optimistic: the count drops now, and the server has the last word on the next refresh.
-    setInbox((current) =>
-      current
-        ? {
-            unread: id
-              ? Math.max(
-                  0,
-                  current.unread - (current.items.find((n) => n.id === id && !n.read) ? 1 : 0),
-                )
-              : 0,
-            items: current.items.map((n) => (!id || n.id === id ? { ...n, read: true } : n)),
-          }
-        : current,
-    );
-    void markNoticesRead(id).then(refresh);
+    setInbox((current) => {
+      if (!current) return current;
+      const touched = (n: InboxNotice) => !ids || n.ids.some((id) => ids.includes(id));
+      const freed = ids
+        ? current.items.filter((n) => !n.read && touched(n)).reduce((sum, n) => sum + n.count, 0)
+        : current.unread;
+      return {
+        unread: Math.max(0, current.unread - freed),
+        items: current.items.map((n) => (touched(n) ? { ...n, read: true } : n)),
+      };
+    });
+    void markNoticesRead(ids).then(refresh);
   };
 
   return (
@@ -137,6 +135,11 @@ export function NoticeBell() {
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className={cn('text-sm', notice.read ? 'font-normal' : 'font-semibold')}>
                       {NOTICE_TITLES[notice.kind]}
+                      {notice.count > 1 ? (
+                        <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          ×{notice.count}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {lastSeenText(notice.createdAt)}
@@ -152,7 +155,7 @@ export function NoticeBell() {
                       href={href}
                       className={row}
                       onClick={() => {
-                        if (!notice.read) read(notice.id);
+                        if (!notice.read) read(notice.ids);
                         setOpen(false);
                       }}
                     >
@@ -162,7 +165,7 @@ export function NoticeBell() {
                     <button
                       type="button"
                       className={row}
-                      onClick={() => !notice.read && read(notice.id)}
+                      onClick={() => !notice.read && read(notice.ids)}
                     >
                       {body}
                     </button>

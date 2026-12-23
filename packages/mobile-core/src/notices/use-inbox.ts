@@ -1,4 +1,4 @@
-import type { InboxResponse, PushApp } from '@vtp/shared-types';
+import type { InboxNotice, InboxResponse, PushApp } from '@vtp/shared-types';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '../auth/auth-context';
@@ -19,7 +19,7 @@ export function useInbox(app: PushApp) {
 
   const reload = useCallback(async () => {
     try {
-      setInbox(await api.request<InboxResponse>(`/me/notices?app=${app}&limit=50`));
+      setInbox(await api.request<InboxResponse>(`/me/notices?app=${app}&limit=50&group=1`));
     } catch {
       // Without signal the list shown stays as it was.
     }
@@ -45,24 +45,22 @@ export function useInbox(app: PushApp) {
     if (signedIn && inbox) void setAppBadge(unread);
   }, [signedIn, inbox, unread]);
 
-  /** Marks one notice (or all) as read: the count drops now and the server confirms after. */
+  /** Marks these notices (a folded entry has several) or all as read: the count drops now. */
   const markRead = useCallback(
-    async (id?: string) => {
-      setInbox((current) =>
-        current
-          ? {
-              unread: id
-                ? Math.max(
-                    0,
-                    current.unread - (current.items.some((n) => n.id === id && !n.read) ? 1 : 0),
-                  )
-                : 0,
-              items: current.items.map((n) => (!id || n.id === id ? { ...n, read: true } : n)),
-            }
-          : current,
-      );
+    async (ids?: string[]) => {
+      setInbox((current) => {
+        if (!current) return current;
+        const touched = (n: InboxNotice) => !ids || n.ids.some((id) => ids.includes(id));
+        const freed = ids
+          ? current.items.filter((n) => !n.read && touched(n)).reduce((sum, n) => sum + n.count, 0)
+          : current.unread;
+        return {
+          unread: Math.max(0, current.unread - freed),
+          items: current.items.map((n) => (touched(n) ? { ...n, read: true } : n)),
+        };
+      });
       try {
-        await api.request(id ? `/me/notices/${id}/read` : '/me/notices/read', { method: 'POST' });
+        await api.request('/me/notices/read', { method: 'POST', body: ids ? { ids } : {} });
       } catch {
         // The next refresh brings the server's truth.
       }

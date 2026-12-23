@@ -22,6 +22,7 @@ import {
 import { CurrentAuth } from '../identity/auth.decorators.js';
 import type { Authenticated } from '../identity/sessions.service.js';
 import {
+  MarkNoticesReadDto,
   RegisterPushDeviceDto,
   SetQuietHoursDto,
   SetNotificationPreferenceDto,
@@ -92,19 +93,22 @@ export class InboxController {
     @CurrentAuth() auth: Authenticated,
     @Query('app') app?: string,
     @Query('limit') limit?: string,
+    @Query('group') group?: string,
   ): Promise<InboxResponse> {
     const parsed = Number.parseInt(limit ?? '', 10);
     return this.notifications.inbox(
       auth.user.id,
       Number.isFinite(parsed) ? parsed : 30,
       app && (PUSH_APPS as readonly string[]).includes(app) ? (app as PushApp) : undefined,
+      group === '1',
     );
   }
 
   @Post('read')
   @HttpCode(HttpStatus.NO_CONTENT)
-  readAll(@CurrentAuth() auth: Authenticated): Promise<void> {
-    return this.notifications.markRead(auth.user.id);
+  readAll(@CurrentAuth() auth: Authenticated, @Body() body?: MarkNoticesReadDto): Promise<void> {
+    // With `ids` only those (a folded entry stands for several); without, all of them.
+    return this.notifications.markRead(auth.user.id, body?.ids);
   }
 
   @Post(':id/read')
@@ -113,7 +117,7 @@ export class InboxController {
     @CurrentAuth() auth: Authenticated,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
-    return this.notifications.markRead(auth.user.id, id);
+    return this.notifications.markRead(auth.user.id, [id]);
   }
 }
 
