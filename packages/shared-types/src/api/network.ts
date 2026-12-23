@@ -289,6 +289,8 @@ export interface Route {
    * stop (ADR-054); null when the route does not offer it.
    */
   doorPickupSurcharge: string | null;
+  /** Kilometers of the route, written by the company (ADR-200); null: not given. */
+  distanceKm: string | null;
   /** Its drivers may publish departures themselves with "Voy saliendo" (ADR-056). */
   driverDepartures: boolean;
   /** Who sees the cars of this route on a map (ADR-062). */
@@ -344,6 +346,8 @@ export interface RouteInput {
   mode?: TransportMode;
   /** Pickup at the passenger's door, e.g. "0.70" per passenger; null turns it off (ADR-054). */
   doorPickupSurcharge?: string | null;
+  /** Kilometers of the route, e.g. "410.5"; null clears it (ADR-200). */
+  distanceKm?: string | null;
   /** Let its drivers publish departures with "Voy saliendo" (ADR-056). */
   driverDepartures?: boolean;
   /** Who sees the cars on a map (ADR-062). */

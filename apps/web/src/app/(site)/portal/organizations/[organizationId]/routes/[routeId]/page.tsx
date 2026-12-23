@@ -50,6 +50,7 @@ import {
   setScheduleLayout,
   updateRoute,
   setDoorPickup,
+  setRouteDistance,
   setDriverDepartures,
   setLiveMap,
   setRoutePayee,
@@ -161,6 +162,39 @@ async function RouteDetail({
               </div>
               <div>
                 <SubmitButton variant="outline">Guardar cobro</SubmitButton>
+              </div>
+            </ActionForm>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Kilómetros de la ruta</CardTitle>
+            <CardDescription>
+              {route.distanceKm
+                ? `${route.distanceKm} km.`
+                : 'Sin kilómetros: no se puede sugerir tarifa para esta ruta.'}{' '}
+              Con los kilómetros y los costos que tus conductores comparten, «Rentabilidad por
+              salida» te dice cuánto cobrar por pasajero para cubrir los costos. Es solo una ayuda:
+              la tarifa la fijas tú.
+            </CardDescription>
+          </div>
+          {canManage ? (
+            <ActionForm action={setRouteDistance} hidden={hidden}>
+              <div className="flex flex-wrap items-end gap-3">
+                <Field label="Kilómetros" htmlFor="distanceKm">
+                  <Input
+                    id="distanceKm"
+                    name="distanceKm"
+                    inputMode="decimal"
+                    placeholder="410.5"
+                    defaultValue={route.distanceKm ?? ''}
+                    className="max-w-32"
+                  />
+                </Field>
+                <SubmitButton variant="outline">Guardar</SubmitButton>
               </div>
             </ActionForm>
           ) : null}

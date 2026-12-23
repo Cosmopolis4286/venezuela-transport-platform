@@ -15,6 +15,8 @@ import {
   ORGANIZATION_TYPES,
   type OrganizationType,
   type PlatformMetrics,
+  type FareSuggestionReport,
+  FARE_SUGGESTION_DAYS,
   type ProfitabilityReport,
   type ProblemReportMetrics,
   PROBLEM_KINDS,
@@ -67,7 +69,8 @@ import { totals as cashTotals } from '../cash-sales/cash-sales.service.js';
 import { driverExpenses } from '../driver-tools/driver-tools.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { addDays } from '../network/departures.js';
-import { routes, routeStops, stops } from '../network/network.schema.js';
+import { routeFares, routes, routeStops, stops } from '../network/network.schema.js';
+import { suggestFares, type CostedTrip, type RouteForFares } from './fare-suggestions.js';
 import { summarizePunctuality } from './punctuality.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { payments } from '../payments/payments.schema.js';
@@ -430,13 +433,17 @@ export class ReportsService {
       const sharedCosts = costRows
         .filter((r) => r.tripId === trip.id)
         .map((r) => ({ currency: r.currency as Currency, amount: r.amount }));
-      const net = sharedCosts.map((cost) => ({
-        currency: cost.currency,
-        amount: addAmounts(
-          earned.find((e) => e.currency === cost.currency)?.amount ?? '0.00',
-          negateAmount(cost.amount),
-        ),
-      }));
+      // No conversion between currencies: a cost in one currency only gets a result when the
+      // departure also earned in it, or earned nothing at all.
+      const net = sharedCosts
+        .filter((cost) => earned.length === 0 || earned.some((e) => e.currency === cost.currency))
+        .map((cost) => ({
+          currency: cost.currency,
+          amount: addAmounts(
+            earned.find((e) => e.currency === cost.currency)?.amount ?? '0.00',
+            negateAmount(cost.amount),
+          ),
+        }));
       return {
         tripId: trip.id,
         routeName: trip.routeName,
@@ -461,6 +468,104 @@ export class ReportsService {
       trips: rows,
       withCosts: rows.filter((r) => r.sharedCosts.length > 0).length,
     };
+  }
+
+  /**
+   * Break-even fare per route from the costs drivers shared over the last
+   * `FARE_SUGGESTION_DAYS` days and the kilometers the company wrote on its routes (ADR-200).
+   */
+  async fareSuggestions(organizationId: string): Promise<FareSuggestionReport> {
+    const db = this.database.db;
+    // Up to tomorrow: drivers can already note the costs of the next departure (ADR-199).
+    const to = addDays(todayInVenezuela(), 1);
+    const range = reportRange(addDays(to, -(FARE_SUGGESTION_DAYS - 1)), to);
+    const inRange = and(
+      eq(trips.organizationId, organizationId),
+      gte(trips.serviceDate, range.from),
+      lte(trips.serviceDate, range.to),
+    );
+    const costRows = await db
+      .select({
+        tripId: driverExpenses.tripId,
+        currency: driverExpenses.currency,
+        cost: sql<string>`sum(${driverExpenses.amount})::text`,
+        km: routes.distanceKm,
+      })
+      .from(driverExpenses)
+      .innerJoin(trips, eq(trips.id, driverExpenses.tripId))
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .where(
+        and(
+          eq(driverExpenses.sharedWithOrganization, true),
+          sql`${routes.distanceKm} is not null`,
+          inRange,
+        ),
+      )
+      .groupBy(driverExpenses.tripId, driverExpenses.currency, routes.distanceKm);
+    const costed: CostedTrip[] = costRows.map((r) => ({
+      tripId: r.tripId!,
+      currency: r.currency as Currency,
+      cost: Number(r.cost),
+      km: Number(r.km),
+    }));
+
+    const routeRows = await db
+      .select({ id: routes.id, name: routes.name, distanceKm: routes.distanceKm })
+      .from(routes)
+      .where(and(eq(routes.organizationId, organizationId), eq(routes.status, 'active')))
+      .orderBy(asc(routes.name));
+    const routeIds = routeRows.map((r) => r.id);
+    if (routeIds.length === 0) return suggestFares(costed, [], FARE_SUGGESTION_DAYS);
+    const sold = await db
+      .select({
+        tripId: trips.id,
+        routeId: trips.routeId,
+        seats: sql<number>`count(${bookingPassengers.id})::int`,
+      })
+      .from(bookingPassengers)
+      .innerJoin(bookings, eq(bookings.id, bookingPassengers.bookingId))
+      .innerJoin(trips, eq(trips.id, bookingPassengers.tripId))
+      .where(
+        and(
+          inRange,
+          ne(trips.status, 'cancelled'),
+          eq(bookings.status, 'confirmed'),
+          eq(bookingPassengers.active, true),
+          inArray(trips.routeId, routeIds),
+        ),
+      )
+      .groupBy(trips.id, trips.routeId);
+    const stopsOf = await db
+      .select({
+        routeId: routeStops.routeId,
+        stopId: routeStops.stopId,
+        sequence: routeStops.sequence,
+      })
+      .from(routeStops)
+      .where(inArray(routeStops.routeId, routeIds));
+    const fares = await db.select().from(routeFares).where(inArray(routeFares.routeId, routeIds));
+    const forFares: RouteForFares[] = routeRows.map((route) => {
+      const own = sold.filter((t) => t.routeId === route.id);
+      const ordered = stopsOf
+        .filter((s) => s.routeId === route.id)
+        .sort((a, b) => a.sequence - b.sequence);
+      const first = ordered[0]?.stopId;
+      const last = ordered[ordered.length - 1]?.stopId;
+      const currentFare: RouteForFares['currentFare'] = {};
+      for (const fare of fares) {
+        if (fare.routeId === route.id && fare.fromStopId === first && fare.toStopId === last) {
+          currentFare[fare.currency as Currency] = fare.amount;
+        }
+      }
+      return {
+        routeId: route.id,
+        routeName: route.name,
+        distanceKm: route.distanceKm,
+        averageSeats: own.length ? own.reduce((sum, t) => sum + t.seats, 0) / own.length : null,
+        currentFare,
+      };
+    });
+    return suggestFares(costed, forFares, FARE_SUGGESTION_DAYS);
   }
 
   /** Seats sold and boarded on each departure of the range (by service date). */

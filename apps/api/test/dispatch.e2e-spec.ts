@@ -8,6 +8,7 @@ import {
   type DispatchDeparture,
   type DriverExpense,
   type ExpenseTrip,
+  type FareSuggestionReport,
   type ProfitabilityReport,
   type DriverManifest,
   type DriverSummary,
@@ -36,8 +37,9 @@ import {
 } from '../src/modules/bookings/bookings.schema.js';
 import { stops } from '../src/modules/network/network.schema.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
-import { notifications } from '../src/modules/notifications/notifications.schema.js';
+import { inboxNotices, notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import { ProfitabilityDigestService } from '../src/modules/reports/profitability-digest.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { addDays, todayInVenezuela } from '../src/modules/network/departures.js';
@@ -396,6 +398,47 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         net: [{ currency: 'USD', amount: '-12.50' }],
         atLoss: true,
       });
+      // Kilometers on the route (ADR-200): validated, shown, and one shared departure is too
+      // little to suggest a fare.
+      await http()
+        .patch(routeUrl)
+        .set('Authorization', owner.auth)
+        .send({ distanceKm: '0' })
+        .expect(400);
+      expect(
+        (
+          await http()
+            .patch(routeUrl)
+            .set('Authorization', owner.auth)
+            .send({ distanceKm: '410.5' })
+            .expect(200)
+        ).body,
+      ).toMatchObject({ distanceKm: '410.5' });
+      const suggestions = (
+        await http()
+          .get(`${org}/reports/fare-suggestions`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as FareSuggestionReport;
+      expect(suggestions).toMatchObject({ tripsWithCosts: 1, suggestions: [] });
+      await http()
+        .get(`${org}/reports/fare-suggestions`)
+        .set('Authorization', dispatcher.auth)
+        .expect(403);
+      // The weekly note: the week after this departure's week, told once to the owner.
+      const digestOn = new Date(
+        `${addDays(date, 7 - ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7))}T12:00:00-04:00`,
+      );
+      const digests = app.get(ProfitabilityDigestService);
+      expect(await digests.run(digestOn)).toBe(1);
+      expect(await digests.run(digestOn)).toBe(0);
+      await app.get(NotificationsService).settled();
+      expect(
+        await db
+          .select({ kind: inboxNotices.kind })
+          .from(inboxNotices)
+          .where(eq(inboxNotices.userId, owner.user.id)),
+      ).toContainEqual({ kind: 'profitability_weekly' });
       // Staff without finance access do not see it; hiding the cost removes it again.
       await profitability(dispatcher.auth).expect(403);
       await http()

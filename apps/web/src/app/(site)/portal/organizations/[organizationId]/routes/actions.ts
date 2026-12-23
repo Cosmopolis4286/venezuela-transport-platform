@@ -16,6 +16,10 @@ const ROUTE_RULES = {
 // Publishing refusals carry a reason (missing schedule, missing fare, organization not approved)
 // whose Spanish text the API error already provides.
 const STATUS_RULES = {};
+const DISTANCE_RULES = {
+  VALIDATION_FAILED:
+    'Escribe los kilómetros como un número mayor que cero, con un decimal como máximo (410.5).',
+};
 const FARE_RULES = {
   VALIDATION_FAILED: 'Revisa los precios: usa números mayores que cero, con hasta dos decimales.',
 };
@@ -83,6 +87,18 @@ export async function setRoutePayee(_: FormState, form: FormData): Promise<FormS
   }
   refresh();
   return { success: 'Cobro guardado. Se aplica a las ventas desde ahora.' };
+}
+
+/** Kilometers of the route, for the fare suggestion (ADR-200); empty = not given. */
+export async function setRouteDistance(_: FormState, form: FormData): Promise<FormState> {
+  const km = text(form, 'distanceKm').replace(',', '.');
+  try {
+    await apiRequest(routePath(form), { method: 'PATCH', body: { distanceKm: km || null } });
+  } catch (error) {
+    return failure(error, DISTANCE_RULES);
+  }
+  refresh();
+  return { success: km ? 'Kilómetros guardados.' : 'Kilómetros borrados.' };
 }
 
 /** Pickup at the passenger's door and its surcharge per passenger (ADR-054); empty = off. */
