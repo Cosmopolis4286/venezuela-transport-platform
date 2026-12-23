@@ -334,7 +334,7 @@ export function PayoutLine({
   children,
 }: {
   payout: Payout;
-  /** Platform staff also see the second-approval state (ADR-210). */
+  /** Platform staff also see the second-approval state (ADR-211). */
   staff?: boolean;
   children?: React.ReactNode;
 }) {

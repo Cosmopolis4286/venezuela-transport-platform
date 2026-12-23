@@ -265,7 +265,7 @@ export class AdminSettlementsController {
     return this.approvals.approve(payoutId, auth, meta);
   }
 
-  /** Payouts and void requests waiting for a second finance person (ADR-210). */
+  /** Payouts and void requests waiting for a second finance person (ADR-211). */
   @Get('payouts-awaiting')
   awaitingApproval(): Promise<Payout[]> {
     return this.approvals.awaiting();

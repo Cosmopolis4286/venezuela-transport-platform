@@ -388,7 +388,7 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
           .post(`/api/v1/admin/payouts/${id}/void`)
           .set('Authorization', admin.auth)
           .send({ reason: 'Monto equivocado' });
-      // Voiding is a request that another finance person approves (ADR-210).
+      // Voiding is a request that another finance person approves (ADR-211).
       const approveVoid = async (id: string) =>
         (
           await http()
@@ -413,7 +413,7 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
       await payout({ currency: 'USD', amount: '5', reference: ' trf-dup ' }).expect(409);
       await voidPayout(dupFirst.id).expect(200);
       await approveVoid(dupFirst.id);
-      // A payout over the threshold needs another finance person to approve it (ADR-210).
+      // A payout over the threshold needs another finance person to approve it (ADR-211).
       const approvalSettings = (thresholdUsd: string) =>
         http()
           .put('/api/v1/admin/payout-approval')

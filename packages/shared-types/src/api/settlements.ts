@@ -466,7 +466,7 @@ export interface Payout {
   voidedAt: string | null;
   voidReason: string | null;
   /**
-   * Second approval (ADR-210). `needed` is 0 when the amount was under the threshold; otherwise
+   * Second approval (ADR-211). `needed` is 0 when the amount was under the threshold; otherwise
    * another finance person must approve before the payout counts as confirmed (it already
    * counts against the balance).
    */
@@ -480,7 +480,7 @@ export interface Payout {
   } | null;
 }
 
-/** `GET/PUT /admin/payout-approval` (ADR-210). */
+/** `GET/PUT /admin/payout-approval` (ADR-211). */
 export interface PayoutApprovalSettings {
   /** Payouts of at least this amount need approval, per currency. */
   thresholdUsd: string;

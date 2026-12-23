@@ -378,7 +378,7 @@ async function OrganizationSettlementView({
   );
 }
 
-/** What staff can do with a payout: approve it, or ask to void it and approve the request (ADR-210). */
+/** What staff can do with a payout: approve it, or ask to void it and approve the request (ADR-211). */
 function PayoutApprovalActions({ payout }: { payout: Payout }) {
   if (payout.voidedAt) return null;
   const waiting = payout.approval.needed > payout.approval.approvedBy;

@@ -74,7 +74,7 @@ export const platformSettings = pgTable(
     referralsEnabled: boolean().notNull().default(false),
     /** River transport (boats, ADR-179) is off until an administrator turns it on. */
     riverTransportEnabled: boolean().notNull().default(false),
-    /** A payout of at least this much needs a second finance person to approve it (ADR-210). */
+    /** A payout of at least this much needs a second finance person to approve it (ADR-211). */
     payoutApprovalUsd: numeric({ precision: 12, scale: 2 }).notNull().default('100.00'),
     payoutApprovalVes: numeric({ precision: 14, scale: 2 }).notNull().default('4000.00'),
     /** People besides the one who recorded it: 1 to 3. */
@@ -223,7 +223,7 @@ export const payouts = pgTable(
     voidedAt: timestamp({ withTimezone: true }),
     voidReason: text(),
     voidedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
-    /** Second approval (ADR-210): 0 = not needed; else how many other people must approve. */
+    /** Second approval (ADR-211): 0 = not needed; else how many other people must approve. */
     approvalsNeeded: smallint().notNull().default(0),
     approvedBy: uuid()
       .array()

@@ -101,3 +101,12 @@ Cada persona apaga grupos de avisos, por canal (teléfono o correo; Telegram sig
 
 Códigos por SMS o WhatsApp, y los recibos de entrega de
 Expo (hoy solo se lee la respuesta inmediata).
+
+## Bandeja en las apps (ADR-210)
+
+Además de la campana de la web, las dos apps tienen **Mis avisos** (`NoticeCenter` en `@vtp/mobile-core`):
+`GET /me/notices?app=passenger|transport&limit=` lista los avisos de esa app —los de sus grupos más los que
+siempre llegan (`noticeKindsForApp`)— y cuenta solo los no leídos de esa app. La portada muestra cuántos hay
+y el número también va sobre el ícono (`setAppBadge`, `expo-notifications`; se apaga al cerrar sesión). Cada
+aviso abre su pantalla con la misma lógica que tocar el push (`openNotice`). Los títulos salen en el idioma
+del teléfono (`noticeTitle`; es/en/pt-BR). Se actualiza cada minuto y al volver a la app.

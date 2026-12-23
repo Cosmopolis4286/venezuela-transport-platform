@@ -155,7 +155,7 @@ export async function cancelVoid(_: FormState, form: FormData): Promise<FormStat
   return { success: 'Retiraste la solicitud de anulación.' };
 }
 
-/** From which amount a payout needs a second finance person, and how many (ADR-210). */
+/** From which amount a payout needs a second finance person, and how many (ADR-211). */
 export async function setPayoutApproval(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest('/admin/payout-approval', {
