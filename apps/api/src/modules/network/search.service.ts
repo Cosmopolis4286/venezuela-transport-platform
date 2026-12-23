@@ -328,6 +328,7 @@ export class SearchService {
             delayMinutes: trips.delayMinutes,
             confirmedAt: trips.confirmedAt,
             vehicleAvailability: vehicles.availability,
+            vehicleActive: vehicles.active,
           })
           .from(trips)
           .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
@@ -381,7 +382,7 @@ export class SearchService {
         .map((trip) => {
           const run = runOf.get(`${row.schedule.id}:${trip.serviceDate}`);
           const operationalStatus = run?.confirmedAt
-            ? run.vehicleAvailability && run.vehicleAvailability !== 'available'
+            ? (run.vehicleAvailability && run.vehicleAvailability !== 'available') || run.vehicleActive === false
               ? 'vehicle_unavailable' as const
               : 'confirmed' as const
             : 'pending' as const;
