@@ -35,6 +35,14 @@ export interface CreateProblemReportRequest {
   comment?: string;
 }
 
+/** A private evidence file attached to a passenger problem report. */
+export interface ProblemReportAttachment {
+  id: string;
+  contentType: 'image/jpeg' | 'image/png' | 'application/pdf';
+  size: number;
+  createdAt: string;
+}
+
 /** What the passenger sees of their report (`GET /me/bookings/:bookingId/problem-report`). */
 export interface MyProblemReport {
   id: string;
@@ -44,6 +52,7 @@ export interface MyProblemReport {
   resolution: string | null;
   createdAt: string;
   resolvedAt: string | null;
+  attachments: ProblemReportAttachment[];
   /** Passenger-safe status changes, oldest first. */
   history?: ProblemReportHistoryEntry[];
 }
