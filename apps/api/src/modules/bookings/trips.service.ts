@@ -238,8 +238,8 @@ export class TripsService {
       : [];
     const operationallyConfirmed =
       Boolean(trip?.confirmedAt) &&
-      !trip?.vehicleId ||
-      (assignedVehicle?.active === true && assignedVehicle.availability === 'available');
+      (!trip?.vehicleId ||
+        (assignedVehicle?.active === true && assignedVehicle.availability === 'available'));
     const taken = trip
       ? await this.database.db
           .select({ seatNumber: bookingPassengers.seatNumber })
