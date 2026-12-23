@@ -1,4 +1,6 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { Readable } from 'node:stream';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   PROBLEM_TEXT_MAX,
   PROBLEM_WINDOW_DAYS,
@@ -6,13 +8,17 @@ import {
   type MyProblemReport,
   type ProblemReport,
   type PlatformProblemReport,
+  type ProblemReportAttachment,
   type ProblemReportHistoryEntry,
   type ProblemStatus,
   type ResolveProblemReportRequest,
 } from '@vtp/shared-types';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
+import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
+import { detectDocumentType, EXTENSION_FOR } from '../../storage/file-type.js';
 import { AuditService } from '../audit/audit.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { auditEvents } from '../audit/audit.schema.js';
@@ -34,10 +40,36 @@ import {
 import { summarizeRouteDeviations } from './route-deviation-summary.js';
 
 const DAY_MS = 24 * 3_600_000;
+const MAX_EVIDENCE_ATTACHMENTS = 5;
+const ATTACHMENT_ACTION = 'problem_report.attachment_uploaded';
 
 const notFound = () => new ApiException('NOT_FOUND', 'Report not found', HttpStatus.NOT_FOUND);
 const invalid = (message: string) =>
   new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
+
+export interface ProblemReportEvidenceFile {
+  stream: Readable;
+  contentType: 'image/jpeg' | 'image/png' | 'application/pdf';
+  size: number;
+}
+
+interface ProblemReportAttachmentRecord {
+  reportId: string;
+  storageKey: string;
+  attachment: ProblemReportAttachment;
+}
+
+interface UploadedProblemReportEvidence {
+  buffer: Buffer;
+  size: number;
+}
+
+const invalidEvidence = () =>
+  new ApiException(
+    'VALIDATION_FAILED',
+    'Adjunta una imagen JPG/PNG o un PDF válido.',
+    HttpStatus.BAD_REQUEST,
+  );
 
 const mine = (row: ProblemReportRow): MyProblemReport => ({
   id: row.id,
@@ -46,6 +78,7 @@ const mine = (row: ProblemReportRow): MyProblemReport => ({
   resolution: row.resolution,
   createdAt: row.createdAt.toISOString(),
   resolvedAt: row.resolvedAt?.toISOString() ?? null,
+  attachments: [],
 });
 
 /**
@@ -58,6 +91,8 @@ export class ProblemReportsService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly config: AppConfigService,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
 
   /** The passenger's report on a booking of theirs, or null. */
