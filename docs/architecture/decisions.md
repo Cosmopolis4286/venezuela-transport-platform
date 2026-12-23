@@ -3164,3 +3164,11 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Alternativas descartadas.** Exigirla siempre: obligaba a todas las líneas a confirmar cada salida a diario, justo cuando una línea nueva con poca gente de oficina puede no hacerlo y venderse cero. Por eso se enciende con `DEPARTURE_CONFIRMATION_REQUIRED` (apagada por defecto); las pruebas de reservas, despacho y encomiendas la encienden.
 
 **Consecuencias.** Antes de encenderla en producción hay que decidir quién confirma cada día en una línea pequeña (por ejemplo, confirmar solas las salidas ya asignadas) y avisarle a la línea.
+
+## ADR-210 — Bandeja de avisos dentro de las apps
+
+**Contexto.** Los avisos ya salían por push, correo y Telegram, y la web tenía una campana (ADR-155, 158), pero en las apps un push que se pasaba por alto no se podía volver a ver.
+
+**Decisión.** Las dos apps tienen «Mis avisos»: la lista de la misma bandeja de la web, filtrada por app (`?app=`), con no leídos marcados, «marcar todo como leído», pull to refresh y apertura de la pantalla a la que se refiere cada aviso. El número de no leídos se muestra en la portada y sobre el ícono de la app. Los títulos se escriben por tipo en los tres idiomas, sin datos personales.
+
+**Consecuencias.** Sin migraciones ni tablas nuevas. `/me/notices` acepta `app` y `limit` (máximo 100). Pruebas: `notifications.e2e-spec.ts`.

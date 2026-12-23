@@ -86,8 +86,17 @@ export class InboxController {
   constructor(private readonly notifications: NotificationsService) {}
 
   @Get()
-  list(@CurrentAuth() auth: Authenticated): Promise<InboxResponse> {
-    return this.notifications.inbox(auth.user.id);
+  list(
+    @CurrentAuth() auth: Authenticated,
+    @Query('app') app?: string,
+    @Query('limit') limit?: string,
+  ): Promise<InboxResponse> {
+    const parsed = Number.parseInt(limit ?? '', 10);
+    return this.notifications.inbox(
+      auth.user.id,
+      Number.isFinite(parsed) ? parsed : 30,
+      app && (PUSH_APPS as readonly string[]).includes(app) ? (app as PushApp) : undefined,
+    );
   }
 
   @Post('read')

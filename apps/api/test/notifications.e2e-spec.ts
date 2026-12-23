@@ -399,6 +399,15 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         key: 'bookingId',
         id: later.id,
       });
+      // Each app lists its own notices: these are all the passengers' (bookings, reminders).
+      const inboxOf = async (query: string) =>
+        (await http().get(`/api/v1/me/notices${query}`).set('Authorization', passenger.auth))
+          .body as InboxResponse;
+      expect((await inboxOf('?app=passenger')).items).toHaveLength(6);
+      expect(await inboxOf('?app=transport')).toMatchObject({ unread: 0, items: [] });
+      const short = await inboxOf('?app=passenger&limit=2');
+      expect(short.items).toHaveLength(2);
+      expect(short.unread).toBe(6);
       const first = inbox.items[0]!;
       // Someone else cannot mark it; the owner can.
       await http()
