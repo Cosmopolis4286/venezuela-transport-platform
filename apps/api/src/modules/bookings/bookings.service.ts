@@ -388,7 +388,7 @@ export class BookingsService {
             })),
           );
           // A journey with a change: link this leg to the one before or after it (ADR-201).
-          await this.connections.link(tx, row!);
+          row!.connectsFromBookingId = await this.connections.link(tx, row!);
           // The operator earns its normal fare for each trip used; the platform collected (ADR-028).
           if (packId) await recordEarning(tx, row!.id, 'platform', 'trip_pack');
           // The seats are now held by the booking: the picks are no longer needed.

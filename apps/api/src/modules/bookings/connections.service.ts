@@ -44,7 +44,8 @@ export class ConnectionsService {
 
   /**
    * Links a booking just made to the leg before it, or, when it is the earlier leg, to the one
-   * after it (bought first). Runs inside the booking's transaction.
+   * after it (bought first). Runs inside the booking's transaction; returns the id of the leg
+   * before, when there is one.
    */
   async link(
     tx: Transaction,
@@ -52,7 +53,7 @@ export class ConnectionsService {
       BookingRow,
       'id' | 'userId' | 'tripId' | 'fromStopId' | 'toStopId' | 'departsAt' | 'arrivesAt'
     >,
-  ): Promise<void> {
+  ): Promise<string | null> {
     const before = await tx
       .select({ id: bookings.id, arrivesAt: bookings.arrivesAt })
       .from(bookings)
@@ -73,7 +74,7 @@ export class ConnectionsService {
         .update(bookings)
         .set({ connectsFromBookingId: previous.id })
         .where(eq(bookings.id, booking.id));
-      return;
+      return previous.id;
     }
     const [next] = await tx
       .select({ id: bookings.id })
@@ -98,6 +99,7 @@ export class ConnectionsService {
         .set({ connectsFromBookingId: booking.id })
         .where(eq(bookings.id, next.id));
     }
+    return null;
   }
 
   /** The connection of each booking that has a live earlier leg, for `Booking.connection`. */
