@@ -344,6 +344,31 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .expect(200);
       const assigned = (await assign(morning, bus.id, driver.user.id).expect(200))
         .body as DispatchDeparture;
+      expect(assigned.operationalStatus).toBe('pending');
+      const anaBeforeConfirmation = await signIn();
+      const rejected = await http()
+        .post('/api/v1/bookings')
+        .set('Authorization', anaBeforeConfirmation.auth)
+        .send({
+          scheduleId: morning.scheduleId,
+          serviceDate: date,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          passengers: [passenger('2')],
+        })
+        .expect(409);
+      expect(rejected.body.error.reason).toBe('DEPARTURE_NOT_CONFIRMED');
+      const confirmed = (
+        await http()
+          .post(`${org}/dispatch/confirm`)
+          .set('Authorization', dispatcher.auth)
+          .send({ scheduleId: morning.scheduleId, serviceDate: date })
+          .expect(200)
+      ).body as DispatchDeparture;
+      expect(confirmed).toMatchObject({
+        operationalStatus: 'confirmed',
+        confirmedAt: expect.any(String),
+      });
       await app.get(NotificationsService).settled();
       expect(
         await db
@@ -550,6 +575,37 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .expect(200)
       ).body as DispatchBoard;
       expect(stateBoard.vehicles.find((v) => v.id === bus.id)?.availability).toBe('breakdown');
+      const blockedAvailability = (
+        await http()
+          .get('/api/v1/trips/availability')
+          .query({
+            scheduleId: morning.scheduleId,
+            serviceDate: date,
+            from: caracas.id,
+            to: maracaibo.id,
+          })
+          .expect(200)
+      ).body as { bookable: boolean };
+      expect(blockedAvailability.bookable).toBe(false);
+      const blockedSearch = (
+        await http()
+          .get('/api/v1/search/departures')
+          .query({ from: caracas.id, to: maracaibo.id, date })
+          .expect(200)
+      ).body as { scheduleId: string; operationalStatus: string }[];
+      expect(blockedSearch.find((departure) => departure.scheduleId === morning.scheduleId)?.operationalStatus).toBe('vehicle_unavailable');
+      const unavailableBooking = await http()
+        .post('/api/v1/bookings')
+        .set('Authorization', anaBeforeConfirmation.auth)
+        .send({
+          scheduleId: morning.scheduleId,
+          serviceDate: date,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          passengers: [passenger('2')],
+        })
+        .expect(409);
+      expect(unavailableBooking.body.error.reason).toBe('VEHICLE_UNAVAILABLE');
       await availability(bus.id, dispatcher.auth, {
         availability: 'maintenance',
         note: 'Cambio de cauchos',
@@ -712,6 +768,11 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await assign(afternoon, bus.id, driver.user.id).expect(409);
       await assign(night, null, null).expect(200);
       await assign(afternoon, bus.id, driver.user.id).expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', dispatcher.auth)
+        .send({ scheduleId: afternoon.scheduleId, serviceDate: date })
+        .expect(200);
       expect(
         (
           (await http().get('/api/v1/me/driving').set('Authorization', driver.auth).expect(200))
@@ -1052,6 +1113,26 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await move({ ...toNight, scheduleId: morning.scheduleId }).expect(400);
       await move({ ...toNight, serviceDate: addDays(date, 1) }).expect(400);
       await http()
+        .patch(`${org}/vehicles/${spare.id}`)
+        .set('Authorization', owner.auth)
+        .send({ active: true })
+        .expect(200);
+      await http()
+        .put(`${org}/dispatch/assignment`)
+        .set('Authorization', owner.auth)
+        .send({
+          scheduleId: night.scheduleId,
+          serviceDate: date,
+          vehicleId: spare.id,
+          driverUserId: owner.user.id,
+        })
+        .expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId: night.scheduleId, serviceDate: date })
+        .expect(200);
+      await http()
         .post('/api/v1/me/push-devices')
         .set('Authorization', ana.auth)
         .send({
@@ -1094,6 +1175,12 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       ).toEqual([]);
 
       const ben = { ...(await signIn()), day: addDays(today, 3) };
+      await assign({ ...morning, serviceDate: ben.day }, bus.id, owner.user.id).expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId: morning.scheduleId, serviceDate: ben.day })
+        .expect(200);
       const firstLeg = (
         await http()
           .post('/api/v1/bookings')
@@ -1151,12 +1238,28 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ status: 'active' })
         .expect(200);
+      const returnScheduleId = backRoute.schedules[0]!.id;
+      await http()
+        .put(`${org}/dispatch/assignment`)
+        .set('Authorization', owner.auth)
+        .send({
+          scheduleId: returnScheduleId,
+          serviceDate: ben.day,
+          vehicleId: bus.id,
+          driverUserId: owner.user.id,
+        })
+        .expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId: returnScheduleId, serviceDate: ben.day })
+        .expect(200);
       const secondLeg = (
         await http()
           .post('/api/v1/bookings')
           .set('Authorization', ben.auth)
           .send({
-            scheduleId: backRoute.schedules[0]!.id,
+            scheduleId: returnScheduleId,
             serviceDate: ben.day,
             fromStopId: maracaibo.id,
             toStopId: caracas.id,
