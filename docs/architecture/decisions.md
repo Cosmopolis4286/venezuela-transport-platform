@@ -3285,3 +3285,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Guardar cada versión reemplazada: duplica datos personales sin que nadie los pida. Borrar el registro con el archivo: se pierde la prueba. Un plazo distinto del KYC: dos plazos para el mismo tipo de expediente.
 
 **Consecuencias.** Las organizaciones no se borran por la API; si alguna vez se borra una fila de `organizations` (cascada), sus archivos quedan huérfanos en el almacenamiento: borrarlos antes. El plazo de 5 años lo debe confirmar un abogado, como el resto de la política (`docs/legal`). La sección de la política no cambia obligaciones de los usuarios, así que no se subió la versión de los textos.
+
+## ADR-220 — Despacho de taxis: tablero propio que se refresca solo y formularios accesibles
+
+**Contexto.** La página de taxis del portal recargaba entera cada 10 s (`router.refresh()`), el tablero escribía en la base al leerse (`expireTaxiRequests`) y los formularios no avisaban a lectores de pantalla qué campo fallaba.
+
+**Decisión.** (1) El tablero se lee por `GET /portal/organizations/:id/taxi/board` (JSON, sin caché) y solo él se refresca cada 10 s, con pausa (WCAG 2.2.2), «actualizado hace X s», anuncio `aria-live` de solicitudes nuevas y su conteo en el título de la pestaña. (2) `dispatchBoard` vence solicitudes como máximo cada 20 s por instancia y oculta con `expiresAt > now` las ya vencidas. (3) Las tarifas por tramo se editan con filas que se agregan y quitan (`fieldset` por tramo); la acción lee las filas por índice, no contiguo. (4) `ActionForm` marca `aria-invalid`/`aria-describedby` y enfoca el primer campo con error del API (`fieldErrors`).
+
+**Consecuencias.** Sin migración ni cambio de contrato del API. Las demás pantallas con `ActionForm` ganan el marcado de campos inválidos.

@@ -82,11 +82,21 @@ export async function releaseTaxiRide(_: FormState, form: FormData): Promise<For
   return { success: 'Viaje liberado: vuelve a las solicitudes.' };
 }
 
-/** Rows `a:N`, `b:N`, `amount:N`, `currency:N`; a row without both stops and an amount is dropped. */
+/**
+ * Rows `a:N`, `b:N`, `amount:N`, `currency:N` (N need not be consecutive: rows can be added and
+ * removed in the form); a row without both stops and an amount is dropped.
+ */
 export async function saveStretchFares(_: FormState, form: FormData): Promise<FormState> {
   const mode = text(form, 'mode') as OnDemandMode;
   const fares: ReplaceOnDemandFaresRequest['fares'] = [];
-  for (let i = 0; form.has(`a:${i}`); i++) {
+  // The form row each fare came from, to point API errors at the right fields.
+  const rowOf: number[] = [];
+  const rows = [...form.keys()]
+    .map((key) => /^a:(\d+)$/.exec(key)?.[1])
+    .filter((n): n is string => n !== undefined)
+    .map(Number)
+    .sort((x, y) => x - y);
+  for (const i of rows) {
     const a = text(form, `a:${i}`);
     const b = text(form, `b:${i}`);
     const amount = text(form, `amount:${i}`).replace(',', '.');
@@ -97,14 +107,25 @@ export async function saveStretchFares(_: FormState, form: FormData): Promise<Fo
       amount,
       currency: text(form, `currency:${i}`) as Currency,
     });
+    rowOf.push(i);
   }
   try {
     await apiRequest(`${taxiPath(form)}/stretch-fares`, { method: 'PUT', body: { fares } });
   } catch (error) {
-    return failure(error, {
+    const state = failure(error, {
       VALIDATION_FAILED:
         'Revisa las tarifas: dos paradas distintas, montos mayores que cero con hasta dos decimales, y un solo monto por tramo.',
     });
+    // `fares.2.amount` → the `amount:<row>` field of the row it came from.
+    const fieldErrors: Record<string, string> = {};
+    for (const [field, message] of Object.entries(state.fieldErrors ?? {})) {
+      const match = /^fares\.(\d+)\.(stopIds|amount|currency)/.exec(field);
+      const row = match ? rowOf[Number(match[1])] : undefined;
+      if (match && row !== undefined) {
+        fieldErrors[match[2] === 'stopIds' ? `a:${row}` : `${match[2]}:${row}`] = message;
+      }
+    }
+    return { ...state, fieldErrors };
   }
   refresh();
   return { success: 'Tarifas guardadas.' };
