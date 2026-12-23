@@ -29,6 +29,7 @@ import {
   type SetNotificationPreferenceRequest,
 } from '@vtp/shared-types';
 import { and, count, desc, eq, inArray, isNull, lt, lte } from 'drizzle-orm';
+import { reportJobFailure } from '../../common/alerts/error-alerts.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
@@ -384,16 +385,27 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       return;
     }
     const next = attempts + 1;
+    const dead = next >= RETRY_MS.length + 1;
     await this.database.db
       .update(notificationOutbox)
       .set({
         todo: left as unknown as Record<string, unknown>,
         attempts: next,
-        status: next >= RETRY_MS.length + 1 ? 'dead' : 'pending',
+        status: dead ? 'dead' : 'pending',
         nextAttemptAt: new Date(Date.now() + (RETRY_MS[next - 1] ?? RETRY_MS.at(-1)!)),
         lastError: error ?? 'A channel failed',
       })
       .where(eq(notificationOutbox.id, id));
+    // Gave up: tell the operator once (no names, only the kind and the error) so it is not found
+    // days later; support retries it from «Entrega de avisos» (ADR-217).
+    if (dead) {
+      reportJobFailure(
+        'notifications-dead',
+        new Error(
+          `A ${notice.kind} notice gave up after ${next} attempts: ${error ?? 'a channel failed'}`,
+        ),
+      );
+    }
   }
 
   /** Takes the due notices (one instance each, even with several) and delivers what is left. */

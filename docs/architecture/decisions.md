@@ -3236,3 +3236,11 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Decisión.** `GET /admin/notification-delivery` (permiso `accounts.block`: soporte y administración) devuelve el resumen de las últimas 24 h (enviados/fallidos), los avisos esperando reintento o que se rindieron (tipo, cuántas personas, intentos, último error) y el registro filtrable por estado, canal, tipo y persona, con el correo de la persona. `POST /admin/notification-delivery/:id/retry` devuelve a la cola un aviso que se rindió. Pantalla «Entrega de avisos» en Personas y empresas. No se guarda ni se muestra el texto de los avisos.
 
 **Consecuencias.** Sin migraciones. El reintento manual reinicia los intentos y lo toma el siguiente barrido; si el canal sigue caído volverá a rendirse. Los avisos que se rindieron se borran a los 30 días, como antes.
+
+## ADR-217 — Alerta al operador cuando un aviso se rinde
+
+**Contexto.** Un aviso que agota sus reintentos (ADR-155) quedaba en la cola como «rendido» y solo se veía si alguien abría «Entrega de avisos» (ADR-216); un correo o un push caído podía pasar días sin que nadie lo notara.
+
+**Decisión.** Al pasar un aviso a «rendido», el servicio avisa por el mismo canal de alertas de errores (`reportJobFailure('notifications-dead', …)`, correo a `ALERT_EMAIL`, con su límite de repetición y de cantidad por hora) con el tipo de aviso, los intentos y el último error. No lleva nombres ni direcciones de las personas. La persona no pierde el aviso: ya está en «Mis avisos» desde que se encoló, aunque el push o el correo hayan fallado.
+
+**Consecuencias.** Sin migraciones. Sin `ALERT_EMAIL` o sin correo activo no hay alerta (como los demás avisos del operador). Un reintento manual que vuelve a rendirse alerta otra vez.
