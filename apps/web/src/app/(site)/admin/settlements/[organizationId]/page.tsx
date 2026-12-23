@@ -31,7 +31,14 @@ import { monthParam } from '@/lib/month';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { setMethodRule } from '../../payments/actions';
-import { createPayout, setOrganizationPolicy, voidPayout } from '../actions';
+import {
+  approvePayout,
+  approveVoid,
+  cancelVoid,
+  createPayout,
+  setOrganizationPolicy,
+  voidPayout,
+} from '../actions';
 import { ScheduleForm, ScheduledList } from '../scheduled-settings';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
@@ -336,25 +343,8 @@ async function OrganizationSettlementView({
           ) : (
             <ul className="flex flex-col divide-y">
               {payouts.map((payout) => (
-                <PayoutLine key={payout.id} payout={payout}>
-                  {payout.voidedAt ? null : (
-                    <ActionForm action={voidPayout} hidden={{ payoutId: payout.id }}>
-                      <div className="flex flex-wrap items-end gap-2">
-                        <Input
-                          name="reason"
-                          required
-                          minLength={3}
-                          maxLength={500}
-                          className="max-w-sm"
-                          placeholder="Motivo para anularlo"
-                          aria-label="Motivo de la anulación"
-                        />
-                        <SubmitButton size="sm" variant="outline">
-                          Anular
-                        </SubmitButton>
-                      </div>
-                    </ActionForm>
-                  )}
+                <PayoutLine key={payout.id} payout={payout} staff>
+                  <PayoutApprovalActions payout={payout} />
                 </PayoutLine>
               ))}
             </ul>
@@ -385,5 +375,51 @@ async function OrganizationSettlementView({
         </CardContent>
       </Card>
     </>
+  );
+}
+
+/** What staff can do with a payout: approve it, or ask to void it and approve the request (ADR-211). */
+function PayoutApprovalActions({ payout }: { payout: Payout }) {
+  if (payout.voidedAt) return null;
+  const waiting = payout.approval.needed > payout.approval.approvedBy;
+  return (
+    <div className="flex flex-col gap-2">
+      {waiting ? (
+        <ActionForm action={approvePayout} hidden={{ payoutId: payout.id }}>
+          <SubmitButton size="sm">Aprobar pago</SubmitButton>
+        </ActionForm>
+      ) : null}
+      {payout.voidRequest ? (
+        <div className="flex flex-wrap gap-2">
+          <ActionForm action={approveVoid} hidden={{ payoutId: payout.id }}>
+            <SubmitButton size="sm" variant="outline">
+              Aprobar la anulación
+            </SubmitButton>
+          </ActionForm>
+          <ActionForm action={cancelVoid} hidden={{ payoutId: payout.id }}>
+            <SubmitButton size="sm" variant="ghost">
+              Retirar la solicitud
+            </SubmitButton>
+          </ActionForm>
+        </div>
+      ) : (
+        <ActionForm action={voidPayout} hidden={{ payoutId: payout.id }}>
+          <div className="flex flex-wrap items-end gap-2">
+            <Input
+              name="reason"
+              required
+              minLength={3}
+              maxLength={500}
+              className="max-w-sm"
+              placeholder="Motivo para anularlo"
+              aria-label="Motivo de la anulación"
+            />
+            <SubmitButton size="sm" variant="outline">
+              Pedir anulación
+            </SubmitButton>
+          </div>
+        </ActionForm>
+      )}
+    </div>
   );
 }
