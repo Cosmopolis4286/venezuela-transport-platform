@@ -26,7 +26,14 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
-import { assignTrip, cancelDeparture, confirmDeparture, movePassengers, setDelay, setServiceNotice } from './actions';
+import {
+  assignTrip,
+  cancelDeparture,
+  confirmDeparture,
+  movePassengers,
+  setDelay,
+  setServiceNotice,
+} from './actions';
 
 export default function DispatchPage({
   params,
@@ -351,7 +358,10 @@ async function Dispatch({
                             </SubmitButton>
                           </div>
                         </ActionForm>
-                        {departure.tripId && departure.vehicle && departure.driver && !departure.departedAt ? (
+                        {departure.tripId &&
+                        departure.vehicle &&
+                        departure.driver &&
+                        !departure.departedAt ? (
                           departure.operationalStatus === 'confirmed' ? (
                             <p className="text-sm text-green-700 dark:text-green-400">
                               Salida confirmada por el transportista
@@ -370,11 +380,13 @@ async function Dispatch({
                               <div className="flex flex-wrap items-center gap-2">
                                 {departure.operationalStatus === 'vehicle_unavailable' ? (
                                   <p className="text-sm text-destructive">
-                                    La unidad asignada está averiada o en mantenimiento. Cambia el vehículo y vuelve a confirmar.
+                                    La unidad asignada está averiada o en mantenimiento. Cambia el
+                                    vehículo y vuelve a confirmar.
                                   </p>
                                 ) : (
                                   <p className="text-sm text-muted-foreground">
-                                    La salida aún no acepta reservas. Confirma que el servicio se realizará.
+                                    La salida aún no acepta reservas. Confirma que el servicio se
+                                    realizará.
                                   </p>
                                 )}
                                 <SubmitButton size="sm">Confirmar que saldrá</SubmitButton>
