@@ -11,6 +11,7 @@ import {
   type OtpChallengeResponse,
   type Payment,
   type Payout,
+  type ReconciliationReport,
   type RefundDuePayment,
   type Route,
   type PartnerEarnings,
@@ -23,6 +24,8 @@ import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { bookings } from '../src/modules/bookings/bookings.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { ReconciliationService } from '../src/modules/settlements/reconciliation.service.js';
+import { payouts } from '../src/modules/settlements/settlements.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { addDays } from '../src/modules/network/departures.js';
 
@@ -544,6 +547,31 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
       ).toMatchObject({ status: 'refunded' });
       // Nothing was earned for the unpaid booking.
       expect((await settlement()).balances[0]).toMatchObject({ gross: '82.13' });
+
+      // The daily reconciliation (ADR-212): reviewers cannot read it, finance sees what differs.
+      await http()
+        .get('/api/v1/admin/reconciliation')
+        .set('Authorization', reviewer.auth)
+        .expect(403);
+      const reconciliation = app.get(ReconciliationService);
+      const stuckOf = async () =>
+        (
+          (
+            await http()
+              .get('/api/v1/admin/reconciliation')
+              .set('Authorization', admin.auth)
+              .expect(200)
+          ).body as ReconciliationReport
+        ).findings.find((f) => f.check === 'approval_stuck');
+      expect((await stuckOf())?.examples ?? []).not.toContain(big.id);
+      // A payout that has waited three days for its approval is flagged, and told once.
+      await db
+        .update(payouts)
+        .set({ approvedBy: [], createdAt: new Date(Date.now() - 3 * 24 * 60 * 60_000) })
+        .where(eq(payouts.id, big.id));
+      expect((await stuckOf())?.examples).toContain(big.id);
+      expect(await reconciliation.run()).toBe(true);
+      expect(await reconciliation.run()).toBe(false);
     },
   );
 });

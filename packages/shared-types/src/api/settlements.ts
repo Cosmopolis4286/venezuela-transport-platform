@@ -693,3 +693,34 @@ export interface CancellationQuote {
 export interface MarkRefundedRequest {
   reference: string;
 }
+
+/** What the daily reconciliation compares (ADR-212). */
+export const RECONCILIATION_CHECKS = [
+  'payment_without_earning',
+  'earning_without_payment',
+  'approval_stuck',
+] as const;
+export type ReconciliationCheck = (typeof RECONCILIATION_CHECKS)[number];
+
+export const RECONCILIATION_CHECK_LABELS: Record<ReconciliationCheck, string> = {
+  payment_without_earning: 'Pagos confirmados que no generaron ganancia para la empresa',
+  earning_without_payment: 'Ganancias registradas sin un pago confirmado',
+  approval_stuck: 'Pagos o anulaciones esperando una segunda aprobación hace más de 2 días',
+};
+
+/** Days a payout or void request may wait for its second approval before it is flagged. */
+export const RECONCILIATION_APPROVAL_DAYS = 2;
+
+export interface ReconciliationFinding {
+  check: ReconciliationCheck;
+  /** How many records differ. */
+  count: number;
+  /** Up to 10 identifiers (booking or payout ids) to look up. */
+  examples: string[];
+}
+
+/** `GET /admin/reconciliation` (ADR-212): empty `findings` means everything adds up. */
+export interface ReconciliationReport {
+  checkedAt: string;
+  findings: ReconciliationFinding[];
+}

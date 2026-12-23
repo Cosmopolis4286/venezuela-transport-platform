@@ -3192,3 +3192,13 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Alternativas descartadas.** Retener el pago hasta aprobarlo: el pago es el registro de una transferencia ya hecha fuera del sistema, no se puede frenar. Una tabla de aprobaciones: dos arreglos de ids en la fila bastan para un tope de 3.
 
 **Consecuencias.** El control solo protege con dos personas de finanzas. El umbral en bolívares es un valor de partida que hay que ajustar a la tasa del día. Sigue pendiente la conciliación diaria.
+
+## ADR-212 — Conciliación diaria de los registros de dinero
+
+**Contexto.** Los pagos, las ganancias de las empresas y los pagos a empresas se escriben en transacciones distintas; si una falla a medias o alguien toca la base, nadie lo notaba hasta que una empresa reclamaba.
+
+**Decisión.** `ReconciliationService` (sin tablas ni migración) revisa tres cosas con consultas de solo lectura: pagos confirmados hace más de una hora sin la ganancia de su reserva (`payment_without_earning`), ganancias cobradas por la plataforma sin un pago confirmado detrás (`earning_without_payment`; se excluyen efectivo y paquetes de viajes) y pagos o anulaciones que llevan más de 2 días esperando su segunda aprobación (`approval_stuck`, ADR-211). `GET /admin/reconciliation` (`finance.manage`) la muestra en Liquidaciones. Un trabajo cada 6 horas (se salta en `NODE_ENV=test`) la corre; si hay diferencias manda un correo a las personas de finanzas de la plataforma (aviso `safety_alert`, que no se puede silenciar) **solo si el conjunto de diferencias es nuevo**: una huella se guarda en la auditoría (`settlement.reconciliation_flagged`) y la misma huella no se repite por 7 días. Un candado de PostgreSQL (`pg_try_advisory_xact_lock`) hace que con varias instancias solo una avise.
+
+**Alternativas descartadas.** Un correo diario «todo bien»: el aviso que siempre llega deja de leerse. Comparar el saldo por empresa contra los pagos: con efectivo cobrado por la empresa el saldo es legítimamente negativo, así que daría falsas alarmas. Una tabla de corridas: la auditoría ya sirve de registro.
+
+**Consecuencias.** Detecta registros que faltan o sobran, no errores de monto. Un pago que llegó tarde y se devolvió (`refund_due`) no tiene ganancia a propósito y no se marca. Si finanzas no corrige una diferencia, el correo se repite cada 7 días.

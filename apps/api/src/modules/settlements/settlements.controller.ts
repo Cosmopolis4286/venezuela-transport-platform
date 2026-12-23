@@ -39,6 +39,7 @@ import type {
   SettingChange,
   SettlementPolicy,
   PayoutApprovalSettings,
+  ReconciliationReport,
 } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -71,6 +72,7 @@ import {
 } from './debt-payments.service.js';
 import { IndependentPayoutsService } from './independent-payouts.service.js';
 import { PayoutApprovalsService } from './payout-approvals.service.js';
+import { ReconciliationService } from './reconciliation.service.js';
 import { ScheduledSettingsService } from './scheduled-settings.service.js';
 import { SettlementsService } from './settlements.service.js';
 
@@ -122,7 +124,14 @@ export class AdminSettlementsController {
     private readonly settlements: SettlementsService,
     private readonly scheduledSettings: ScheduledSettingsService,
     private readonly approvals: PayoutApprovalsService,
+    private readonly reconciliation: ReconciliationService,
   ) {}
+
+  /** Compares confirmed payments, earnings and payouts right now (ADR-212). */
+  @Get('reconciliation')
+  reconcile(): Promise<ReconciliationReport> {
+    return this.reconciliation.check();
+  }
 
   @Get('settlements')
   list(): Promise<AdminSettlementSummary[]> {
