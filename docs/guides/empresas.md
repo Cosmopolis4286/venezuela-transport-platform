@@ -83,6 +83,7 @@ En la página de la organización:
 
 ## 4. El día de la salida
 
+- **Socio dueño de la unidad** (opcional): si tu línea tiene unidades de varios dueños, escribe el nombre del socio en la ficha de cada vehículo. En **Liquidaciones**, **Reparto por socio** muestra por mes lo que ganó cada uno según la unidad que hizo el viaje. Es un reporte para repartir; los pagos de la plataforma siguen llegando a la empresa.
 - **Pegatina QR del vehículo**: en **Vehículos**, junto a cada placa (si manejas la flota), toca **Pegatina QR**
   y luego **Imprimir pegatina**; pégala en el parabrisas o la puerta. Conductores e inspectores la escanean con
   VTP Transportistas y ven si el vehículo está en regla. No lleva la placa ni los papeles y no da permisos.

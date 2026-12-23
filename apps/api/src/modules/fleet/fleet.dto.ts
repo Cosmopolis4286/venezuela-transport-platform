@@ -149,6 +149,12 @@ export class VehicleDto implements VehicleInput {
   @MaxLength(30)
   color?: string | null;
 
+  @ApiProperty({ required: false, nullable: true, example: 'José Rojas' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  partnerName?: string | null;
+
   @ApiProperty({ required: false, nullable: true, example: 2018 })
   @IsOptional()
   @IsInt()

@@ -194,6 +194,8 @@ export interface FleetVehicle {
   brand: string | null;
   model: string | null;
   color: string | null;
+  /** The partner (socio) who owns the unit; splits the line's earnings (ADR-209). */
+  partnerName: string | null;
   year: number | null;
   /** Boats only: how many passengers it may carry (ADR-202); null until it is written down. */
   passengerCapacity: number | null;
@@ -364,6 +366,7 @@ export interface VehicleInput {
   brand?: string | null;
   model?: string | null;
   color?: string | null;
+  partnerName?: string | null;
   year?: number | null;
   /** Boats only (ADR-202): passengers it may carry and life jackets on board; 1 to `BOAT_MAX_PASSENGERS`. */
   passengerCapacity?: number | null;

@@ -3165,6 +3165,16 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 
 **Consecuencias.** Antes de encenderla en producción hay que decidir quién confirma cada día en una línea pequeña (por ejemplo, confirmar solas las salidas ya asignadas) y avisarle a la línea.
 
+## ADR-209 — Reparto de la ganancia por socio (dueño de la unidad)
+
+**Contexto.** Una línea interurbana suele ser una cooperativa: las unidades tienen varios dueños (socios) y la directiva reparte lo que entra. La plataforma liquida a la empresa como un todo.
+
+**Decisión.** Migración 0143: `vehicles.partner_name`, texto libre opcional (la ficha del vehículo, API y portal). `GET /organizations/:id/settlement/partners?month=` (permiso `finance.view`) suma el mes por socio y moneda: puestos, pagado, cargo por servicio y lo que gana la empresa, solo de las reservas cuyo dinero es de la organización (no de conductores). Los nombres se agrupan sin distinguir mayúsculas ni espacios de más; las unidades sin socio van juntas. La unidad es la que tiene el viaje ahora.
+
+**Alternativas descartadas.** Cuentas de usuario para cada socio y pagos por socio: exigen identidad, cuenta de cobro y firma de cada uno, y la empresa suele repartir por fuera. Una tabla de socios: más pantallas para un dato que es un nombre.
+
+**Consecuencias.** Es un reporte, no mueve dinero. Si se reasigna un viaje a otra unidad, sus entradas pasan al socio de la nueva. Un pago por socio queda para cuando alguna línea lo pida.
+
 ## ADR-210 — Bandeja de avisos dentro de las apps
 
 **Contexto.** Los avisos ya salían por push, correo y Telegram, y la web tenía una campana (ADR-155, 158), pero en las apps un push que se pasaba por alto no se podía volver a ver.
