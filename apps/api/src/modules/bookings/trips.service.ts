@@ -232,13 +232,13 @@ export class TripsService {
     ]);
     const [assignedVehicle] = trip?.vehicleId
       ? await this.database.db
-          .select({ availability: vehicles.availability })
+          .select({ availability: vehicles.availability, active: vehicles.active })
           .from(vehicles)
           .where(eq(vehicles.id, trip.vehicleId))
       : [];
     const operationallyConfirmed =
       Boolean(trip?.confirmedAt) &&
-      (!trip?.vehicleId || assignedVehicle?.availability === 'available');
+      (!trip?.vehicleId || (assignedVehicle?.active && assignedVehicle.availability === 'available'));
     const taken = trip
       ? await this.database.db
           .select({ seatNumber: bookingPassengers.seatNumber })
