@@ -797,10 +797,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .where(eq(stops.id, maracaibo.id));
       expect(
         (
-          await http()
-            .get(bookingLiveUrl)
-            .set('Authorization', ana.auth)
-            .expect(200)
+          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
         ).body,
       ).toMatchObject({
         visibility: 'off',
@@ -829,10 +826,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .expect(200);
       expect(
         (
-          await http()
-            .get(bookingLiveUrl)
-            .set('Authorization', ana.auth)
-            .expect(200)
+          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
         ).body,
       ).toMatchObject({
         visibility: 'public',
@@ -871,10 +865,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await sharing(false).expect(204);
       expect(
         (
-          await http()
-            .get(bookingLiveUrl)
-            .set('Authorization', ana.auth)
-            .expect(200)
+          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
         ).body,
       ).toMatchObject({ status: 'paused', position: null });
       await send(8.38).expect(204); // ignored while paused
@@ -882,10 +873,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await sharing(true).expect(204);
       expect(
         (
-          await http()
-            .get(bookingLiveUrl)
-            .set('Authorization', ana.auth)
-            .expect(200)
+          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
         ).body,
       ).toMatchObject({ status: 'no_signal', position: null });
       await send(8.39).expect(204);
@@ -893,10 +881,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toHaveLength(1);
       expect(
         (
-          await http()
-            .get(bookingLiveUrl)
-            .set('Authorization', ana.auth)
-            .expect(200)
+          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
         ).body,
       ).toMatchObject({
         status: 'sharing',
