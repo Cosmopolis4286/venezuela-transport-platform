@@ -14,6 +14,7 @@ import {
   type FleetSummary,
   type FleetVehicle,
   type OutOfServiceReport,
+  type TransportMode,
   type VehicleImportLine,
   type VehicleImportResult,
   type VehicleImportRow,
@@ -427,7 +428,7 @@ export class VehiclesService {
     if (mode === 'motorcycle' && input.seatLayoutId) throw motorcycleWithLayout();
     if (mode === 'boat') await assertRiverTransportEnabled(this.database.db);
     if (mode !== 'boat') assertBoatOnly(input);
-    const values = await this.values(access.organization.id, input);
+    const values = await this.values(access.organization.id, input, mode);
     const row = await this.save(() =>
       this.database.db
         .insert(vehicles)
@@ -448,7 +449,7 @@ export class VehiclesService {
     const current = await this.require(access.organization.id, vehicleId);
     if (current.mode === 'motorcycle' && input.seatLayoutId) throw motorcycleWithLayout();
     if (current.mode !== 'boat') assertBoatOnly(input);
-    const values = await this.values(access.organization.id, input);
+    const values = await this.values(access.organization.id, input, current.mode);
     const row = await this.save(() =>
       this.database.db
         .update(vehicles)
@@ -604,7 +605,11 @@ export class VehiclesService {
   }
 
   /** Validated column values for the fields present in `input`. */
-  private async values(organizationId: string, input: Partial<Omit<VehicleInput, 'mode'>>) {
+  private async values(
+    organizationId: string,
+    input: Partial<Omit<VehicleInput, 'mode'>>,
+    mode: TransportMode,
+  ) {
     const values: Partial<
       Pick<
         VehicleRow,
@@ -622,7 +627,7 @@ export class VehiclesService {
       >
     > = {};
     if (input.plate !== undefined) {
-      const problem = plateProblem(input.plate);
+      const problem = plateProblem(input.plate, mode);
       if (problem) throw new ApiException('VALIDATION_FAILED', problem, HttpStatus.BAD_REQUEST);
       values.plate = normalizePlate(input.plate);
     }

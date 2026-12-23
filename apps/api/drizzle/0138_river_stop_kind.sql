@@ -1,0 +1,1 @@
+ALTER TYPE "public"."stop_kind" ADD VALUE 'dock';

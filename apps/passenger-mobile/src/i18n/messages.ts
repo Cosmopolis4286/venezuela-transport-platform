@@ -570,6 +570,10 @@ const es = {
       incomplete_route: 'Recorrido incompleto',
       security: 'Problema de seguridad',
       accessibility: 'Problema de accesibilidad',
+      water_low: 'Río: poca agua',
+      water_rough: 'Río: oleaje fuerte',
+      river_debris: 'Río: troncos o escombros',
+      dock_closed: 'Embarcadero cerrado',
     },
   },
   referrals: {
@@ -1298,6 +1302,10 @@ const en: Messages = {
       incomplete_route: 'Route not completed',
       security: 'Security problem',
       accessibility: 'Accessibility problem',
+      water_low: 'River: low water',
+      water_rough: 'River: rough water',
+      river_debris: 'River: logs or debris',
+      dock_closed: 'Dock closed',
     },
   },
   referrals: {
@@ -2027,6 +2035,10 @@ const ptBR: Messages = {
       incomplete_route: 'Percurso incompleto',
       security: 'Problema de segurança',
       accessibility: 'Problema de acessibilidade',
+      water_low: 'Rio: pouca água',
+      water_rough: 'Rio: ondas fortes',
+      river_debris: 'Rio: troncos ou destroços',
+      dock_closed: 'Embarcadouro fechado',
     },
   },
   referrals: {

@@ -74,6 +74,11 @@ describe('vehicle plates', () => {
     expect(plateProblem('AB1')).toMatch(/placa/);
     expect(plateProblem('AB123CD45')).toMatch(/placa/);
     expect(plateProblem('AB_123')).toMatch(/placa/);
+    // A boat's registration is looser than a plate.
+    expect(plateProblem('LN-12', 'boat')).toBeNull();
+    expect(plateProblem('LANCHA-DELTA-1', 'boat')).toBeNull();
+    expect(plateProblem('LANCHADELTA123', 'boat')).toMatch(/matrícula/);
+    expect(plateProblem('A1', 'boat')).toMatch(/matrícula/);
     expect(vehicleName({ plate: 'AB123CD', label: 'Unidad 12' })).toBe('AB123CD · Unidad 12');
     expect(vehicleName({ plate: 'AB123CD', label: null })).toBe('AB123CD');
   });

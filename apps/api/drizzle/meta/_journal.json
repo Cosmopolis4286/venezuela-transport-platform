@@ -967,6 +967,13 @@
       "when": 1797987078372,
       "tag": "0137_boat_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1797987871937,
+      "tag": "0138_river_stop_kind",
+      "breakpoints": true
     }
   ]
 }
