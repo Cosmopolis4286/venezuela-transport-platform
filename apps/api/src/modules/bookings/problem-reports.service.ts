@@ -401,7 +401,7 @@ export class ProblemReportsService {
       action: 'problem_report.resolved',
       actorUserId: actor.user.id,
       targetType: 'booking',
-      targetId: row!.bookingId,
+      targetId: row.bookingId,
       ip: meta.ip,
       metadata: { organizationId: access.organization.id },
     });
