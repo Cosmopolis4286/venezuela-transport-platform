@@ -13,6 +13,7 @@ import {
   type Payout,
   type RefundDuePayment,
   type Route,
+  type PartnerEarnings,
   type SettlementEntry,
   type SettlementPolicy,
   type Stop,
@@ -340,6 +341,28 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
             .expect(200)
         ).body,
       ).toEqual([]);
+
+      // The split by partner (ADR-209): without units assigned, everything is "no partner".
+      const partners = (
+        await http().get(`${org}/settlement/partners`).set('Authorization', owner.auth).expect(200)
+      ).body as PartnerEarnings[];
+      expect(partners).toEqual([
+        {
+          partnerName: null,
+          plates: [],
+          currency: 'USD',
+          entries: 2,
+          seats: 3,
+          gross: '82.13',
+          commission: '7.13',
+          earned: '75.00',
+        },
+      ]);
+      await http()
+        .get(`${org}/settlement/partners`)
+        .query({ month: '2026-13' })
+        .set('Authorization', owner.auth)
+        .expect(400);
 
       // --- Payouts: never more than the balance in that currency; voided ones give it back.
       const payout = (body: object, auth = admin.auth) =>

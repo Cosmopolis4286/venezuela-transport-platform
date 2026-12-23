@@ -4,6 +4,7 @@ import {
   PAYOUT_METHOD_LABELS,
   type DriverBalance,
   type OrganizationSettlement,
+  type PartnerEarnings,
   type Payout,
   SALE_METHOD_LABELS,
   type SettlementEntry,
@@ -281,6 +282,45 @@ export function SettlementEntries({ entries }: { entries: SettlementEntry[] }) {
           header: 'Para la empresa',
           align: 'right',
           cell: (e) => formatPaymentAmount(e.earned, e.currency),
+        },
+      ]}
+    />
+  );
+}
+
+/** The month's earnings per partner who owns units of the line (ADR-209). */
+export function PartnerSplit({ partners }: { partners: PartnerEarnings[] }) {
+  return (
+    <DataTable
+      caption="Reparto del mes por socio"
+      rows={partners}
+      rowKey={(p) => `${p.partnerName ?? ''}|${p.currency}`}
+      columns={[
+        {
+          key: 'partner',
+          header: 'Socio',
+          primary: true,
+          cell: (p) => p.partnerName ?? 'Sin socio (unidades de la empresa)',
+        },
+        {
+          key: 'plates',
+          header: 'Unidades',
+          hideBelow: 'md',
+          cell: (p) => (p.plates.length ? p.plates.join(', ') : '—'),
+        },
+        { key: 'seats', header: 'Puestos', align: 'right', hideBelow: 'sm', cell: (p) => p.seats },
+        {
+          key: 'gross',
+          header: 'Pagado',
+          align: 'right',
+          hideBelow: 'md',
+          cell: (p) => formatPaymentAmount(p.gross, p.currency),
+        },
+        {
+          key: 'earned',
+          header: 'Para el socio',
+          align: 'right',
+          cell: (p) => formatPaymentAmount(p.earned, p.currency),
         },
       ]}
     />

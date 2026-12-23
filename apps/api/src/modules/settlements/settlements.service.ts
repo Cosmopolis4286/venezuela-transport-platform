@@ -1,5 +1,7 @@
 import type { HistoryPageQuery } from '../../common/pagination.dto.js';
 import { applyDueSettings } from './scheduled-settings.js';
+import { splitByPartner } from './partner-split.js';
+import { vehicles } from '../fleet/fleet.schema.js';
 import { listSettingChanges, recordSettingChanges } from './settings-history.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
@@ -16,6 +18,7 @@ import {
   PAYOUT_ACCOUNT_HOLD_HOURS,
   refundTiersProblem,
   type OrganizationSettlement,
+  type PartnerEarnings,
   type Payout,
   type RefundTier,
   type SetOrganizationPolicyRequest,
@@ -191,6 +194,38 @@ export class SettlementsService {
         createdAt: entry.createdAt.toISOString(),
       };
     });
+  }
+
+  /**
+   * What the line earned in a month split by the partner (socio) who owns the unit that ran each
+   * trip (ADR-209). Only what the organization earns: what goes to drivers is left out. The unit
+   * is the one on the trip now, so reassigning a trip moves its entries.
+   */
+  async partnerEarnings(organizationId: string, month?: string): Promise<PartnerEarnings[]> {
+    const [from, to] = monthRange(month ?? todayInVenezuela().slice(0, 7));
+    const rows = await this.database.db
+      .select({
+        currency: settlementEntries.currency,
+        seats: settlementEntries.seats,
+        gross: settlementEntries.gross,
+        commission: settlementEntries.commission,
+        earned: settlementEntries.earned,
+        plate: vehicles.plate,
+        partnerName: vehicles.partnerName,
+      })
+      .from(settlementEntries)
+      .innerJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
+      .where(
+        and(
+          eq(settlementEntries.organizationId, organizationId),
+          eq(settlementEntries.payee, 'organization'),
+          gte(settlementEntries.createdAt, from),
+          lt(settlementEntries.createdAt, to),
+        ),
+      );
+    return splitByPartner(rows);
   }
 
   /** Newest first, 100 per page; `before` is the `createdAt` of the last payout already shown. */

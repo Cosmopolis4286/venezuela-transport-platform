@@ -30,6 +30,7 @@ import type {
   DriverPayoutRun,
   IndependentCommission,
   OrganizationSettlement,
+  PartnerEarnings,
   Payout,
   PendingDriverPayout,
   RefundDuePayment,
@@ -92,6 +93,14 @@ export class OrganizationSettlementsController {
     @Query() query: SettlementEntriesQueryDto,
   ): Promise<SettlementEntry[]> {
     return this.settlements.entries(access.organization.id, query.month);
+  }
+
+  @Get('settlement/partners')
+  partners(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() query: SettlementEntriesQueryDto,
+  ): Promise<PartnerEarnings[]> {
+    return this.settlements.partnerEarnings(access.organization.id, query.month);
   }
 
   @Get('payouts')
