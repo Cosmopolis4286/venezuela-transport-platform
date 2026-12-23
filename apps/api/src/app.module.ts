@@ -47,6 +47,7 @@ import { TerminalLinksModule } from './modules/terminal-links/terminal-links.mod
 import { CredentialsModule } from './modules/credentials/credentials.module.js';
 import { TaxiModule } from './modules/taxi/taxi.module.js';
 import { BcvRatesModule } from './modules/bcv-rates/bcv-rates.module.js';
+import { BrlRatesModule } from './modules/brl-rates/brl-rates.module.js';
 import { TelegramCoreModule } from './modules/telegram/telegram-core.module.js';
 import { TelegramModule } from './modules/telegram/telegram.module.js';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module.js';
@@ -112,6 +113,7 @@ import { StorageModule } from './storage/storage.module.js';
     RoadReportsModule,
     TaxiModule,
     BcvRatesModule,
+    BrlRatesModule,
     TelegramCoreModule,
     TelegramModule,
     WhatsappModule,

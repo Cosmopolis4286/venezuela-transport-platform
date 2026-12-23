@@ -1,6 +1,6 @@
 'use server';
 
-import type { BcvSyncResult } from '@vtp/shared-types';
+import type { BcvSyncResult, BrlSyncResult } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
@@ -71,6 +71,26 @@ async function runBcvSync(replaceManual: boolean): Promise<FormState> {
     }
     return {
       success: `Tasa del BCV actualizada: ${result.rate!.unitsPerUsd} Bs. por dólar, vigente desde el ${result.rate!.date}.`,
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Fetches the official real rate (PIX) now instead of waiting for the job (ADR-227). */
+export async function syncBrlRate(): Promise<FormState> {
+  try {
+    const result = await apiRequest<BrlSyncResult>('/admin/fiscal/brl-rates/sync', {
+      method: 'POST',
+    });
+    refresh();
+    if (!result.ok) {
+      return {
+        error: `Ni el Banco Central do Brasil ni Frankfurter dieron la tasa (${result.errors.join('; ')}). Mientras tanto PIX usa la tasa escrita a mano, si la hay.`,
+      };
+    }
+    return {
+      success: `Tasa del real actualizada: ${result.rate!.unitsPerUsd} R$ por dólar, del ${result.rate!.date}.`,
     };
   } catch (error) {
     return failure(error);

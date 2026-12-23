@@ -211,7 +211,7 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
           })
           .where(eq(bookings.id, booking.id));
 
-      // --- Holding seats and letting them expire again and again is refused (ADR-227).
+      // --- Holding seats and letting them expire again and again is refused (ADR-228).
       const churner = await signIn();
       const holdFor = (auth: string) =>
         http()

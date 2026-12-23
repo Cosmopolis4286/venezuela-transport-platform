@@ -443,7 +443,7 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
     }[];
     expect(bursts.length).toBeGreaterThan(0);
     expect(bursts[0]!.guests).toBeGreaterThanOrEqual(30);
-    // Accounts that hold and abandon seats, skip cash reservations or get payments rejected (ADR-227).
+    // Accounts that hold and abandon seats, skip cash reservations or get payments rejected (ADR-228).
     await get('/api/v1/admin/accounts/abuse', nobody.auth).expect(403);
     expect((await get('/api/v1/admin/accounts/abuse', support.auth).expect(200)).body).toEqual(
       expect.any(Array),

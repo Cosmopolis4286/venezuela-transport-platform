@@ -275,7 +275,7 @@ export class BookingsService {
         : commissionFor(this.database.db, context.operator.id, input.fromStopId),
     ])) as [[{ active: number }], number, string];
     // Holding seats and letting them expire, again and again, keeps others from buying them
-    // (ADR-227): after a few in a day the person pays first or waits for them to roll off.
+    // (ADR-228): after a few in a day the person pays first or waits for them to roll off.
     if (!packId && (await this.expiredHolds(auth.user.id)) >= holdExpiryLimit(auth.user.guest)) {
       await this.audit.record({
         action: 'booking.hold_cooldown',

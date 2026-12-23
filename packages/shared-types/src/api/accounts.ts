@@ -162,7 +162,7 @@ export interface GuestBurst {
 }
 
 /**
- * Account abuse (ADR-227). Seats held and left to expire are seats nobody else can buy: after this
+ * Account abuse (ADR-228). Seats held and left to expire are seats nobody else can buy: after this
  * many unpaid holds expired in the last day the person cannot hold more until some roll off.
  * Guests are free to make, so their limit is lower.
  */

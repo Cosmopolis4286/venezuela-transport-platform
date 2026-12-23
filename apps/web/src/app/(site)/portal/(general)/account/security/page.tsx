@@ -1,13 +1,15 @@
 import type { AccountSessionsResponse } from '@vtp/shared-types';
-import { Monitor, Smartphone } from 'lucide-react';
+import { Monitor, ShieldCheck, Smartphone } from 'lucide-react';
 import { Suspense } from 'react';
 import { CrumbLabel } from '@/components/layout/crumb';
+import { AccountHero, type HeroCheck } from '@/components/portal/account-hero';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { PasswordForm } from '@/components/portal/password-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { describeDevice, lastSeenText } from '@/lib/devices';
 import { apiFetch } from '@/lib/server/api';
+import { getCurrentUser } from '@/lib/server/session';
 import { closeOtherSessions, closeSession } from '../actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
@@ -21,10 +23,52 @@ export default function SecurityPage() {
 }
 
 async function Security() {
-  const { hasPassword, sessions } = await apiFetch<AccountSessionsResponse>('/me/sessions');
+  const [{ hasPassword, sessions }, user] = await Promise.all([
+    apiFetch<AccountSessionsResponse>('/me/sessions'),
+    getCurrentUser(),
+  ]);
+  const checks: HeroCheck[] = [
+    {
+      done: hasPassword,
+      label: 'Contraseña creada',
+      hint: 'Con ella también entras con tu correo.',
+      href: '#contrasena',
+    },
+    {
+      done: user.emailVerified,
+      label: 'Correo verificado',
+      hint: 'Para recuperar la cuenta si olvidas la contraseña.',
+      href: '/portal/account#contacto',
+    },
+    {
+      done: user.phoneVerified,
+      label: 'Teléfono verificado',
+      hint: 'Para entrar con un código y recibir avisos.',
+      href: '/portal/account#contacto',
+    },
+  ];
+  const score = checks.filter((check) => check.done).length;
+  const others = sessions.filter((session) => !session.current).length;
   return (
     <>
-      <Card>
+      <AccountHero
+        icon={ShieldCheck}
+        title="Seguridad de tu cuenta"
+        description={
+          others === 0
+            ? 'Solo este dispositivo tiene la sesión abierta.'
+            : `Tienes ${others} ${others === 1 ? 'sesión abierta' : 'sesiones abiertas'} en otros dispositivos.`
+        }
+        status={
+          score === checks.length
+            ? { label: 'Protección alta', tone: 'success' }
+            : score === 2
+              ? { label: 'Protección media', tone: 'warning' }
+              : { label: 'Protección básica', tone: 'warning' }
+        }
+        checks={checks}
+      />
+      <Card id="contrasena" className="scroll-mt-20">
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
             <CardTitle>{hasPassword ? 'Cambiar contraseña' : 'Crea una contraseña'}</CardTitle>
@@ -38,7 +82,7 @@ async function Security() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="dispositivos" className="scroll-mt-20">
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex flex-col gap-1">

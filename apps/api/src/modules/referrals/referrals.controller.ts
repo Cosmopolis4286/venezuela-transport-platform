@@ -26,7 +26,7 @@ export class ReferralsController {
     @Body() body: ApplyReferralCodeDto,
     @CurrentAuth() auth: Authenticated,
   ): Promise<ReferralSummary> {
-    // Guests cost nothing to make: letting them earn waivers would invite farming (ADR-227).
+    // Guests cost nothing to make: letting them earn waivers would invite farming (ADR-228).
     assertNotGuest(auth);
     return this.referrals.apply(auth.user.id, body.code);
   }

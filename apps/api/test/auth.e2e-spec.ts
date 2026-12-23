@@ -157,17 +157,31 @@ describe.runIf(expectDatabase)('Authentication (e2e)', () => {
       expect(invalid.body.error.code).toBe('SESSION_EXPIRED');
     });
 
-    it('returns and updates the profile', async () => {
+    it('returns the profile', async () => {
       const { body } = await register();
       const auth = `Bearer ${body.tokens.accessToken}`;
       const me = await http().get('/api/v1/me').set('Authorization', auth).expect(200);
       expect(me.body.id).toBe(body.user.id);
-      const updated = await http()
+      expect(me.body).toMatchObject({ firstName: 'María', lastName: 'Pérez' });
+    });
+
+    it('does not let a person change their name once it is set', async () => {
+      const { body } = await register();
+      const auth = `Bearer ${body.tokens.accessToken}`;
+      const locked = await http()
         .patch('/api/v1/me')
         .set('Authorization', auth)
-        .send({ firstName: '  Ana ' })
+        .send({ firstName: 'Otra', lastName: 'Persona' })
+        .expect(409);
+      expect(locked.body.error.reason).toBe('NAME_LOCKED');
+      // The same name is accepted, and nothing changed.
+      await http()
+        .patch('/api/v1/me')
+        .set('Authorization', auth)
+        .send({ firstName: body.user.firstName, lastName: body.user.lastName })
         .expect(200);
-      expect(updated.body).toMatchObject({ firstName: 'Ana', lastName: 'Pérez' });
+      const me = await http().get('/api/v1/me').set('Authorization', auth).expect(200);
+      expect(me.body).toMatchObject({ firstName: body.user.firstName, lastName: 'Pérez' });
     });
 
     it('rotates tokens on refresh and revokes the session when a used refresh token is replayed', async () => {

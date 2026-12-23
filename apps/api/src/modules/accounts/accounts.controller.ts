@@ -55,7 +55,7 @@ export class AccountsController {
     return this.accounts.guestBursts();
   }
 
-  /** Accounts holding seats without paying, skipping cash reservations or with payments rejected (ADR-227). */
+  /** Accounts holding seats without paying, skipping cash reservations or with payments rejected (ADR-228). */
   @Get('abuse')
   abuse(): Promise<AccountAbuseSignal[]> {
     return this.accounts.abuse();

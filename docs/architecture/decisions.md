@@ -3346,6 +3346,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Las cuentas que ya tenían reservas en efectivo abordadas pasan a `regular` sin hacer nada; las nuevas sin teléfono verán el aviso en la app. La web pública aún no ofrece reservar en efectivo, así que el cambio solo se ve en la app de pasajeros. Otras acciones de riesgo (encomiendas, reembolsos grandes) pueden usar el mismo nivel después. Un teléfono verificado no prueba identidad: prueba que alguien lo controla.
 
+## ADR-227 — El nombre de la cuenta no lo cambia el usuario
+
+**Contexto.** El nombre y el apellido salen en boletos, facturas y manifiestos; dejar que cualquiera los cambie cuando quiera rompe esa trazabilidad (y la verificación de identidad, ADR-225).
+
+**Decisión.** `PATCH /me` solo escribe el nombre mientras esté vacío (cuentas creadas con un código, sin nombre); si ya hay uno y es distinto responde 409 con la razón `NAME_LOCKED` (textos es/en/pt-BR). Enviar el mismo nombre es inofensivo. Mi cuenta (web) muestra el nombre fijo con la indicación de escribir a soporte; soporte lo corrige con `PATCH /admin/accounts/:id` (`staff.manage`), que ya existía y deja auditoría. Las apps móviles no editaban el nombre.
+
+**Consecuencias.** Sin migración. Los nombres que corrige soporte quedan en la auditoría de la cuenta.
+
 ## ADR-226: Tarifas por tramo con control de versión
 
 **Contexto.** Guardar las tarifas por tramo de una línea (`PUT /organizations/:id/taxi/stretch-fares`) las reemplaza todas. Con dos personas editando a la vez, la última en guardar borraba sin aviso el trabajo de la otra.
@@ -3356,7 +3364,17 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** La segunda persona ve «Otra persona cambió las tarifas mientras las editabas. Recarga la página…» (es/en/pt-BR) y rehace sus cambios. Dos tramos idénticos guardados por dos personas no chocan (misma huella).
 
-## ADR-227: Control de abuso: apartar sin pagar, invitados que cobran invitaciones y señales para el personal
+## ADR-227: La tasa del real (PIX) se trae sola del Banco Central do Brasil
+
+**Contexto.** Los bolívares ya usan la tasa oficial del BCV, buscada sola (ADR-048); los reales (PIX) seguían escribiéndose a mano, por cada empresa y por la plataforma (con tope de salto, ADR-215), y una tasa vieja hace perder dinero.
+
+**Decisión.** Una tasa oficial del real para toda la plataforma, traída por un job hermano del del BCV, más simple: cada `BCV_RATE_SYNC_HOURS` (sin variable nueva) pide el **PTAX del Banco Central do Brasil** (`CotacaoDolarPeriodo` de la última semana, la **cotización de venta** más reciente: lo que paga quien compra dólares) y, si falla, **Frankfurter** (`/v1/latest?base=USD&symbols=BRL`, referencia del Banco Central Europeo). Se guarda por día en `brl_rates` con su fuente. Un salto de más de 15 % frente a la anterior se rechaza (probable dato malo); una ejecución sin respuesta se reintenta a los 15 minutos y avisa a la segunda; quien pide la tasa y la ve vieja dispara una búsqueda limitada a una cada 10 minutos. Pública en `GET /exchange-rates/official-brl`; el personal (`finance.manage`) la ve y la actualiza ya en Facturación. Los pagos usan la oficial mientras tenga a lo sumo 5 días (el PTAX no se publica en fines de semana ni feriados); si no, la escrita a mano; sin ninguna, PIX no se ofrece.
+
+**Alternativas descartadas.** Quitar ya la tasa en reales escrita a mano: se deja como respaldo hasta ver el job funcionar en producción (después puede retirarse con un PR corto). Reutilizar `bcv_rates`: mezclaría monedas y fuentes con otras reglas (tasa escrita, fecha valor, facturación). Un servicio con clave o de pago: no hace falta.
+
+**Consecuencias.** El servidor debe poder salir a `olinda.bcb.gov.br` y `api.frankfurter.dev`. **Las formas de las respuestas de PTAX y Frankfurter están escritas de la documentación y de la experiencia, sin haberlas visto en vivo** (la sesión de desarrollo no alcanzaba esos hosts): al desplegar, pulsa **Actualizar la tasa del real (PIX)** en Facturación; si falla, el mensaje dice por qué y PIX sigue con la tasa escrita a mano. Las pruebas usan respuestas de ejemplo.
+
+## ADR-228: Control de abuso: apartar sin pagar, invitados que cobran invitaciones y señales para el personal
 
 **Contexto.** Ya había frenos sueltos: 3 reservas sin pagar a la vez, tope de invitados por IP (ADR-034), aviso de muchos invitados (ADR-082), espera tras pagos rechazados (ADR-207) y tope de reservas en efectivo sin abordar (ADR-077, ADR-225). Quedaban dos huecos: quien aparta puestos, los deja vencer y vuelve a apartar sin parar (nadie más puede comprar esos puestos mientras dura el apartado), y los invitados, que no cuestan nada, podían aplicar códigos de invitación y cobrar la exoneración de comisión (ADR-113). Y el personal no tenía dónde ver quién hace esto.
 

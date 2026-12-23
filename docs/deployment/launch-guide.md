@@ -96,7 +96,8 @@ En la web los pasajeros **buscan**; para comprar usan la app Android (o la taqui
 4. **Cuentas de cobro** (`/admin/payments`): tus cuentas reales de pago móvil, banco y USDT.
 5. **Facturación** (`/admin/fiscal`): razón social, RIF, domicilio, tipo de contribuyente e IVA.
    Revisa que aparezca la tasa BCV del día (la API la busca sola; el servidor debe poder salir a
-   `www.bcv.org.ve` y `ve.dolarapi.com`).
+   `www.bcv.org.ve` y `ve.dolarapi.com`; para la tasa del real (PIX), a `olinda.bcb.gov.br` y
+   `api.frankfurter.dev`).
 6. Completa `docs/legal/empresa.json` (razón social, RIF, domicilio, correos) y despliega.
 
 - **Comprobar:** la búsqueda de la web muestra la ciudad, y `/admin/fiscal` dice que los datos

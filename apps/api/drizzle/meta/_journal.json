@@ -1051,6 +1051,13 @@
       "when": 1798059604412,
       "tag": "0149_empty_seats",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1798065050860,
+      "tag": "0150_brl_rates",
+      "breakpoints": true
     }
   ]
 }

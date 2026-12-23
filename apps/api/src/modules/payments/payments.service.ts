@@ -34,6 +34,8 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { BcvRatesService } from '../bcv-rates/bcv-rates.service.js';
+import { BrlRatesService } from '../brl-rates/brl-rates.service.js';
+import { withOfficialRates } from './official-rates.js';
 import { bookings, trips, type BookingRow } from '../bookings/bookings.schema.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { expireHolds } from '../bookings/occupancy.js';
@@ -116,6 +118,7 @@ export class PaymentsService {
     private readonly packs: TripPacksService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider | null,
     private readonly bcv: BcvRatesService,
+    private readonly brl: BrlRatesService,
     private readonly methodRules: PaymentMethodRulesService,
     private readonly referrals: ReferralsService,
   ) {}
@@ -1180,7 +1183,7 @@ export class PaymentsService {
     return this.convertedOptions(
       booking.totalAmount,
       booking.currency,
-      await this.withOfficialBolivar(rows),
+      await this.withOfficialRates(rows),
       collector,
       await this.methodRules.blocked(organizationId),
     );
@@ -1204,22 +1207,25 @@ export class PaymentsService {
     return this.convertedOptions(
       pack.price,
       pack.currency,
-      await this.withOfficialBolivar(rows),
+      await this.withOfficialRates(rows),
       null,
       await this.methodRules.blocked(null),
     );
   }
 
   /**
-   * Bolívars always at the BCV's official rate in force (ADR-048); other currencies (BRL for PIX)
-   * at the rate set by hand. Without a recent BCV rate nothing is offered in bolívares.
+   * Bolívars always at the BCV's official rate in force (ADR-048); reais (PIX) at the official
+   * PTAX rate when it is recent (ADR-227), else at the rate set by hand, if any. Without a recent
+   * BCV rate nothing is offered in bolívares.
    */
-  private async withOfficialBolivar(
+  private async withOfficialRates(
     rows: { currency: RateCurrency; unitsPerUsd: string }[],
   ): Promise<{ currency: RateCurrency; unitsPerUsd: string }[]> {
-    const official = await this.bcv.current();
-    const manual = rows.filter((r) => r.currency !== 'VES');
-    return official ? [...manual, { currency: 'VES', unitsPerUsd: official.unitsPerUsd }] : manual;
+    const [bcv, brl] = await Promise.all([this.bcv.current(), this.brl.current()]);
+    return withOfficialRates(rows, {
+      bcv: bcv?.unitsPerUsd ?? null,
+      brl: brl?.unitsPerUsd ?? null,
+    });
   }
 
   private async convertedOptions(

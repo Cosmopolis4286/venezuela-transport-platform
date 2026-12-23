@@ -92,14 +92,15 @@ describe.runIf(expectDatabase)('Notification outbox (e2e)', () => {
     expect(kept).toMatchObject({ status: 'pending', attempts: 1 });
     expect(kept?.todo).toMatchObject({ push: true, email: [user!.id] });
 
-    // Not due yet: the sweep leaves it.
-    await service.sweep();
+    // Not due yet: the sweep leaves it. (Sweeps here touch only our notice: a later `now` would
+    // otherwise re-deliver other test files' notices that are in flight in the shared database.)
+    const ours = [kept!.id];
+    await service.sweep(new Date(), ours);
     expect((await ofUser())[0]?.attempts).toBe(1);
 
     // Push comes back first: only push is retried, the e-mail stays pending.
     push.down = false;
-    await service.sweep(new Date(Date.now() + 2 * 60_000));
-    // A sweep also delivers other test files' notices from the shared database: only look at ours.
+    await service.sweep(new Date(Date.now() + 2 * 60_000), ours);
     const pushed = () => push.sent.filter((m) => m.to === token);
     expect(pushed()).toHaveLength(1);
     expect(pushed()[0]?.title).toBe('Hola en');
@@ -109,10 +110,10 @@ describe.runIf(expectDatabase)('Notification outbox (e2e)', () => {
 
     // Then the mail server: delivered, the row is gone, nothing is repeated.
     mail.down = false;
-    await service.sweep(new Date(Date.now() + 10 * 60_000));
+    await service.sweep(new Date(Date.now() + 10 * 60_000), ours);
     expect(mail.sent.filter((m) => m.to === email)).toHaveLength(1);
     expect(await ofUser()).toHaveLength(0);
-    await service.sweep(new Date(Date.now() + 3_600_000));
+    await service.sweep(new Date(Date.now() + 3_600_000), ours);
     expect(pushed()).toHaveLength(1);
     const log = await db.select().from(notifications).where(eq(notifications.userId, user!.id));
     expect(
@@ -147,18 +148,18 @@ describe.runIf(expectDatabase)('Notification outbox (e2e)', () => {
     // The operator hears of it, once, when it gives up (not on every failed retry).
     const alerts: string[] = [];
     setErrorSink((e, request) => alerts.push(`${request.path}: ${(e as Error).message}`));
+    const [mine] = (await db.select().from(notificationOutbox)).filter((r) =>
+      (r.payload as { userIds: string[] }).userIds.includes(user!.id),
+    );
     let at = Date.now();
     for (let i = 0; i < 6; i += 1) {
       at += 4 * 3_600_000;
-      await service.sweep(new Date(at));
+      await service.sweep(new Date(at), [mine!.id]);
     }
     setErrorSink(undefined);
     const ours = alerts.filter((a) => a.startsWith('notifications-dead'));
-    expect(ours.length).toBeGreaterThanOrEqual(1);
-    // (Other files' notices in the shared database may give up in the same sweeps.)
-    expect(ours.some((a) => /A payment_confirmed notice gave up after 5 attempts/.test(a))).toBe(
-      true,
-    );
+    expect(ours).toHaveLength(1);
+    expect(ours[0]).toMatch(/A payment_confirmed notice gave up after 5 attempts/);
     expect(ours.join()).not.toContain(email);
     const rows = (await db.select().from(notificationOutbox)).filter((r) =>
       (r.payload as { userIds: string[] }).userIds.includes(user!.id),

@@ -384,3 +384,11 @@ En **Mi cuenta** hay cuatro secciones:
 - **Seguridad:** **cambia tu contraseña** (te pide la actual; si entras solo con códigos, puedes crear tu primera sin ella). Al cambiarla se cierran tus sesiones en los otros dispositivos. Debajo ves los **dispositivos con sesión abierta**: cierra uno con **Cerrar sesión** o todos los demás con **Cerrar las demás**. Si no reconoces alguno, ciérralo y cambia la contraseña.
 - **Avisos:** elige por grupo (reservas y pagos, recordatorios, taxis, novedades) si lo quieres en el teléfono, por correo o ninguno. Los avisos de seguridad y del estado de tu cuenta llegan siempre. Quien conduce o administra ve también los grupos de trabajo.
 - **Privacidad:** el estado de los Términos y la Política de Privacidad, y **Borrar mi cuenta** (pide escribir BORRAR).
+
+## Tu nombre en Mi cuenta
+
+En **Mi cuenta → Datos personales** ves tu nombre y apellido, pero no se pueden cambiar: aparecen en tus boletos y en los documentos de la plataforma. Si tienen un error, escribe a soporte desde **Ayuda**; el equipo lo corrige. Solo si tu cuenta nació sin nombre (por ejemplo, con un código al teléfono) puedes escribirlo una vez.
+
+## Seguridad, avisos y privacidad en la web
+
+Cada pestaña de **Mi cuenta** abre con un resumen. **Seguridad** muestra tu nivel de protección (contraseña, correo y teléfono verificados) y los dispositivos con sesión abierta. **Avisos** cuenta cuántos grupos recibes en el teléfono y por correo, y te deja fijar **horas de silencio** (el teléfono recibe los avisos sin sonido en ese horario). **Privacidad** muestra los Términos aceptados, los datos de tu perfil y, aparte, cómo borrar la cuenta.

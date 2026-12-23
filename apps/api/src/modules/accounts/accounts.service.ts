@@ -126,7 +126,7 @@ export class AccountsService {
 
   /**
    * Accounts that hold seats and let them expire, reserve in cash and do not board, or have
-   * payments rejected (ADR-227): a list to look at, not a block.
+   * payments rejected (ADR-228): a list to look at, not a block.
    */
   async abuse(now = new Date()): Promise<AccountAbuseSignal[]> {
     const ago = (ms: number) => new Date(now.getTime() - ms);

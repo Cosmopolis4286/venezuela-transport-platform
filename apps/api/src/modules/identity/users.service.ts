@@ -134,10 +134,23 @@ export class UsersService {
     }
   }
 
+  /**
+   * A person fills in their name once (accounts made with a phone or a code start without one)
+   * and cannot change it afterwards: it is on tickets and in the paperwork. Support corrects
+   * a mistake from the admin (`PATCH /admin/accounts/:id`). Sending the same name is harmless.
+   */
   async updateProfile(
     userId: string,
     changes: { firstName?: string; lastName?: string },
   ): Promise<User> {
+    const [current] = await this.database.db.select().from(users).where(eq(users.id, userId));
+    const locked = (['firstName', 'lastName'] as const).some((field) => {
+      const next = changes[field];
+      return next !== undefined && !!current?.[field] && current[field] !== next;
+    });
+    if (locked) {
+      throw ApiException.conflict('The name cannot be changed once it is set', 'NAME_LOCKED');
+    }
     const [user] = await this.database.db
       .update(users)
       .set(changes)
