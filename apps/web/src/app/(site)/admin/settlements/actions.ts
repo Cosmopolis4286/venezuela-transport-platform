@@ -176,6 +176,22 @@ export async function setPayoutApproval(_: FormState, form: FormData): Promise<F
   return { success: 'Reglas de aprobación guardadas.' };
 }
 
+/** What each empty seat a passenger pays for costs, as a % of the fare (ADR-220). */
+export async function setEmptySeats(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest('/admin/empty-seats', {
+      method: 'PUT',
+      body: { percent: Number(form.get('percent')) },
+    });
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED: 'El porcentaje debe ser un número entero de 50 a 100.',
+    });
+  }
+  refresh();
+  return { success: 'Precio de los puestos vacíos guardado.' };
+}
+
 export async function markRefunded(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(`/admin/refunds/${encodeURIComponent(text(form, 'paymentId'))}`, {

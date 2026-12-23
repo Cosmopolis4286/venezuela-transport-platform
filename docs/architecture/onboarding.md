@@ -116,7 +116,7 @@ Una vez aprobado, el conductor mantiene al día su licencia, su certificado méd
 - Con la licencia o el certificado médico vencidos, el conductor queda desconectado y no puede
   conectarse ni aceptar viajes (`DRIVER_DOCUMENTS_EXPIRED`).
 
-## Ayudas al revisor y a quien postula (ADR-221)
+## Ayudas al revisor y a quien postula (ADR-222)
 
 - El detalle de la solicitud del revisor trae `reviewSignals` (archivo repetido entre documentos o
   en otra solicitud, vencimiento a menos de 90 días, rechazos anteriores, contacto sin verificar).

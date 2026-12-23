@@ -10,6 +10,7 @@ import {
   type AdminSettlementSummary,
   type DriverDebtReportForReview,
   type IndependentCommission,
+  type EmptySeatsSettings,
   type PayoutApprovalSettings,
   type ReconciliationReport,
   RECONCILIATION_CHECK_LABELS,
@@ -35,6 +36,7 @@ import {
   reviewDebtReport,
   runDriverPayouts,
   setIndependentCommission,
+  setEmptySeats,
   setPayoutApproval,
   setPlatformPolicy,
 } from './actions';
@@ -51,6 +53,7 @@ export default async function AdminSettlementsPage() {
     debtReports,
     collectionRequests,
     approval,
+    emptySeats,
     reconciliation,
   ] = await Promise.all([
     apiFetch<AdminSettlementSummary[]>('/admin/settlements'),
@@ -61,6 +64,7 @@ export default async function AdminSettlementsPage() {
     apiFetch<DriverDebtReportForReview[]>('/admin/driver-debt-reports'),
     apiFetch<AdminCollectionRequest[]>('/admin/collection-requests'),
     apiFetch<PayoutApprovalSettings>('/admin/payout-approval'),
+    apiFetch<EmptySeatsSettings>('/admin/empty-seats'),
     apiFetch<ReconciliationReport>('/admin/reconciliation'),
   ]);
   const pct = (rate: string) => `${rate.replace('.', ',')} %`;
@@ -349,6 +353,37 @@ export default async function AdminSettlementsPage() {
                   required
                   defaultValue={approval.approvalsRequired}
                   className="w-24"
+                />
+              </Field>
+              <SubmitButton>Guardar</SubmitButton>
+            </div>
+          </ActionForm>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Puestos vacíos pagados</CardTitle>
+            <CardDescription>
+              Precio de cada puesto vacío que un pasajero paga para salir ya o viajar solo, como
+              porcentaje de la tarifa (de 50 a 100). Solo aplica a los horarios de la línea de la
+              plataforma que lo permiten; cada horario puede fijar su propio porcentaje. El cargo
+              por servicio se calcula sobre el total. Los cambios valen desde ahora.
+            </CardDescription>
+          </div>
+          <ActionForm action={setEmptySeats}>
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Precio de un puesto vacío (%)" htmlFor="percent">
+                <Input
+                  id="percent"
+                  name="percent"
+                  type="number"
+                  min={50}
+                  max={100}
+                  required
+                  defaultValue={emptySeats.percent}
+                  className="w-28"
                 />
               </Field>
               <SubmitButton>Guardar</SubmitButton>

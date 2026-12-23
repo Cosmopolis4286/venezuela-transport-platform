@@ -284,6 +284,10 @@ Si tu línea también lleva paquetes, entra a **Encomiendas** en el menú (lo ve
 
 Al agregar un horario puedes poner **Sale cuando se llena** con el mínimo de pasajeros (2 hasta los puestos). La hora es la más temprana; el pasajero ve «faltan N de M» y, cuando se completan los pagos, recibe el aviso de que sale. Si no se llena, cancela la salida con motivo desde el despacho. No se combina con frecuencia.
 
+## Puestos vacíos pagables (línea de la plataforma)
+
+Solo en la línea operada por la plataforma: al agregar un horario de una sola salida y hasta 8 puestos puedes marcar **Puestos vacíos pagables**. El pasajero podrá pagar los puestos libres para salir ya o viajar solo. El precio por puesto vacío es un % de la tarifa (50 a 100); si lo dejas vacío usa el de la plataforma. En cada horario puedes cambiarlo o apagarlo con **Puestos vacíos**. En tu lista de pasajeros esos puestos no aparecen: no son personas ni llevan boleto.
+
 ## Teléfonos de los conductores
 
 En **Viajes → Teléfonos** (permiso de miembros) ves los teléfonos con los que tu equipo aborda pasajeros. El primer teléfono de cada persona queda aprobado solo. Si abordan desde otro (cambio o préstamo de teléfono), esos abordajes **se aceptan** pero aparecen en **Incidencias** como "Teléfono sin aprobar" hasta que lo apruebes. Si se pierde o roban un teléfono, **revócalo**: los abordajes que lleguen de él no se aceptan y el pasajero puede abordar de nuevo en otro teléfono. Cada persona puede tener hasta 5 teléfonos registrados.

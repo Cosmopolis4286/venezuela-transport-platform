@@ -534,6 +534,11 @@ const es = {
     serviceFee: 'Comisión de servicio ({rate} %)',
     total: 'Total',
     holdNote: 'Apartamos tus asientos unos minutos mientras pagas. No se cobra nada en este paso.',
+    emptySeatsTitle: 'Salir ya o viajar solo',
+    emptySeatsLabel: 'Pagar los puestos vacíos',
+    emptySeatsHint:
+      'Pagas los puestos que faltan ({price} cada uno) y el carro sale sin esperar a que se llene, sin otros pasajeros. Solo con pago en línea: apartamos el carro 5 minutos.',
+    emptySeatsRow: '{n} × puesto vacío ({price})',
     accept: 'Acepto los',
     joiner: 'y la',
     terms: 'Términos y condiciones',
@@ -1284,6 +1289,11 @@ const en: Messages = {
     total: 'Total',
     holdNote:
       'We hold your seats for a few minutes while you pay. Nothing is charged in this step.',
+    emptySeatsTitle: 'Leave now or ride alone',
+    emptySeatsLabel: 'Pay for the empty seats',
+    emptySeatsHint:
+      'You pay for the missing seats ({price} each) and the car leaves without waiting to fill up, with no other passengers. Online payment only: we hold the car for 5 minutes.',
+    emptySeatsRow: '{n} × empty seat ({price})',
     accept: 'I accept the',
     joiner: 'and the',
     terms: 'Terms and conditions',
@@ -2026,6 +2036,11 @@ const ptBR: Messages = {
     total: 'Total',
     holdNote:
       'Seguramos seus assentos por alguns minutos enquanto você paga. Nada é cobrado nesta etapa.',
+    emptySeatsTitle: 'Sair já ou viajar sozinho',
+    emptySeatsLabel: 'Pagar os lugares vazios',
+    emptySeatsHint:
+      'Você paga os lugares que faltam ({price} cada) e o carro sai sem esperar encher, sem outros passageiros. Só com pagamento online: seguramos o carro por 5 minutos.',
+    emptySeatsRow: '{n} × lugar vazio ({price})',
     accept: 'Aceito os',
     joiner: 'e a',
     terms: 'Termos e condições',
