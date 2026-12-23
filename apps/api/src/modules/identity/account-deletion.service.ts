@@ -245,6 +245,8 @@ export class AccountDeletionService {
           phone: null,
           phoneVerifiedAt: null,
           passwordHash: null,
+          mfaSecretEncrypted: null,
+          mfaEnabledAt: null,
           firstName: null,
           lastName: null,
           profilePhotoKey: null,

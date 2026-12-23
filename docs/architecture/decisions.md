@@ -3290,7 +3290,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Contexto.** En el por puesto el carro sale cuando se llena; quien tiene prisa paga los asientos que faltan por fuera, sin que la plataforma lo vea ni lo cobre. El diseño y las decisiones del dueño están en `docs/architecture/empty-seats.md`.
 
-**Decisión.** Migración 0148. Una reserva puede pedir `buyEmptySeats: true`: además de sus puestos paga **todos los puestos libres del tramo**, que quedan como filas de `booking_passengers` con `kind = 'empty'` (sin nombre real, sin PIN, sin boleto ni aviso) y `bookings.empty_seats`. Reglas:
+**Decisión.** Migración 0149. Una reserva puede pedir `buyEmptySeats: true`: además de sus puestos paga **todos los puestos libres del tramo**, que quedan como filas de `booking_passengers` con `kind = 'empty'` (sin nombre real, sin PIN, sin boleto ni aviso) y `bookings.empty_seats`. Reglas:
 
 - Solo en horarios con `route_schedules.allow_empty_seats` (la línea de la plataforma, `operated_by_platform`; salida única, vehículo de hasta 8 puestos; lo exige la API y un `check`). El precio de cada puesto vacío es el porcentaje del horario (`empty_seats_percent`, 50–100) o el de la plataforma (`platform_settings.empty_seats_percent`, 100 por defecto; `GET/PUT /admin/empty-seats`, `finance.manage`).
 - Se cuenta **dentro de la transacción**, con la salida bloqueada y los apartados vencidos liberados: así el precio y los puestos son los de ese instante. Si el comprador mandó `expectedEmptyFares` y no coincide, `409 RELOAD_AND_RETRY` (no se cobra algo distinto de lo que vio). `GET /trips/availability` trae `emptySeatsOffer` (`seats`, `each`, `fares`, `percent`).

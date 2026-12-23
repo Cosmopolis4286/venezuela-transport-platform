@@ -1,6 +1,6 @@
 # Asientos vacíos pagados («Salir ya» y «Todo el carro»)
 
-**Estado: API implementada (ADR-220, migración 0148); web, apps y portal pendientes.**
+**Estado: API implementada (ADR-220, migración 0149); web, apps y portal pendientes.**
 
 ## 1. Para qué
 
