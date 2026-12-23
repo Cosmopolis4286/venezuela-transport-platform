@@ -34,6 +34,7 @@ import { DatabaseService } from '../src/database/database.service.js';
 import {
   bookings,
   tripDeviations,
+  tripStopArrivals,
   trips as tripsTable,
 } from '../src/modules/bookings/bookings.schema.js';
 import { routes as routesTable, stops } from '../src/modules/network/network.schema.js';
@@ -881,6 +882,17 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .eta as { earliestAt: string; latestAt: string } | null;
       expect(eta).not.toBeNull();
       expect(Date.parse(eta!.latestAt)).toBeGreaterThan(Date.parse(eta!.earliestAt));
+      await db
+        .insert(tripStopArrivals)
+        .values({
+          tripId: afternoonTrip!.id,
+          stopId: maracaibo.id,
+          driverUserId: driver.user.id,
+        })
+        .onConflictDoNothing();
+      expect(
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
+      ).toMatchObject({ status: 'arrived', position: null, eta: null });
       await db
         .update(tripsTable)
         .set({ departedAt: tappedAt })
