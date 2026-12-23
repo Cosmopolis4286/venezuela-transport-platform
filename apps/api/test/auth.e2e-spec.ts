@@ -368,7 +368,9 @@ describe.runIf(expectDatabase)('Authentication (e2e)', () => {
       const phone = uniquePhone();
       const results = await Promise.all(
         Array.from({ length: 6 }, () =>
-          http().post('/api/v1/auth/otp/request').send({ channel: 'sms', destination: phone.local }),
+          http()
+            .post('/api/v1/auth/otp/request')
+            .send({ channel: 'sms', destination: phone.local }),
         ),
       );
 
