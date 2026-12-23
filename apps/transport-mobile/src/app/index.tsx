@@ -22,6 +22,7 @@ import {
   formatDate,
   Hero,
   Notice,
+  NoticesOption,
   OptionCard,
   Row,
   Screen,
@@ -440,6 +441,7 @@ export default function Home() {
 
       {/* VenRuta option cards: the driver's everyday tools, one tap each. */}
       <Subheading>Herramientas</Subheading>
+      <NoticesOption app="transport" onPress={() => router.push('/notices')} />
       {drives ? (
         <>
           <OptionCard

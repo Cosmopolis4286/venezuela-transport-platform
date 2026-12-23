@@ -11,6 +11,7 @@ import {
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_APPS,
   NOTIFICATION_KIND_CATEGORY,
+  noticeKindsForApp,
   notificationMessages,
   telegramMessages,
   type Locale,
@@ -171,17 +172,22 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
   // --- Inbox (the bell in the web panels) ------------------------------------------------------
 
   /** The latest notices of a person and how many are unread. */
-  async inbox(userId: string, limit = 30): Promise<InboxResponse> {
+  async inbox(userId: string, limit = 30, app?: PushApp): Promise<InboxResponse> {
+    // An app lists its own notices plus the ones that always arrive (`app` omitted: all of them).
+    const mine = and(
+      eq(inboxNotices.userId, userId),
+      app ? inArray(inboxNotices.kind, noticeKindsForApp(app)) : undefined,
+    );
     const rows = await this.database.db
       .select()
       .from(inboxNotices)
-      .where(eq(inboxNotices.userId, userId))
+      .where(mine)
       .orderBy(desc(inboxNotices.createdAt))
-      .limit(limit);
+      .limit(Math.min(Math.max(limit, 1), 100));
     const [unread] = await this.database.db
       .select({ n: count() })
       .from(inboxNotices)
-      .where(and(eq(inboxNotices.userId, userId), isNull(inboxNotices.readAt)));
+      .where(and(mine, isNull(inboxNotices.readAt)));
     return {
       unread: unread?.n ?? 0,
       items: rows.map((row) => ({

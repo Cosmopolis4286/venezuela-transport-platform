@@ -243,6 +243,8 @@ Si debes dinero a la plataforma por más de los días de prórroga (2 por defect
 nivel hasta ponerte al día: paga o reporta tu pago desde **Mis deudas**. Si la plataforma ofrece
 financiamiento, te lo indica el nivel; si no, no aparece nada.
 
+**Mis avisos.** En la portada, **Mis avisos** (con cuántos no leíste) lista tus avisos de trabajo: viajes asignados, carreras nuevas, documentos por vencer, pagos. Tócalos para abrir el viaje o el tablero de taxis; **Marcar todo como leído** los apaga. El número sin leer también se ve sobre el ícono de la app.
+
 ## 6. Ventas en efectivo (urbano y suburbano)
 
 Si un pasajero te paga en efectivo, anótalo en **Ventas en efectivo**: eliges la ruta, dónde sube
