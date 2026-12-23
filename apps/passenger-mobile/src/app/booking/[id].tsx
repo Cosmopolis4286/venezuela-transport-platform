@@ -152,6 +152,17 @@ export default function BookingScreen() {
       {status === 'expired' ? <Banner tone="error">{t.booking.expired}</Banner> : null}
       {refundDue ? <Banner tone="warning">{t.booking.refundDue}</Banner> : null}
       {refunded ? <Banner tone="info">{t.booking.refunded}</Banner> : null}
+      {(refundDue || refunded) && data.payment ? (
+        <Card>
+          <Body>{t.booking.refundAmount(refundText(data.payment))}</Body>
+          {data.payment.status === 'refunded' && data.payment.refundedAt ? (
+            <Body muted>{t.booking.refundDate(localTime(data.payment.refundedAt))}</Body>
+          ) : null}
+          {data.payment.status === 'refunded' && data.payment.refundReference ? (
+            <Body muted>{t.booking.refundReference(data.payment.refundReference)}</Body>
+          ) : null}
+        </Card>
+      ) : null}
       {data.trip.delay && !data.trip.cancellation && status === 'confirmed' ? (
         <Banner tone="warning">
           {t.booking.delayed(data.trip.delay.minutes, data.trip.delay.reason)}
