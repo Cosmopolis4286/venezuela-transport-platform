@@ -28,6 +28,9 @@ Estados de una reserva: `held` (puestos apartados hasta `expiresAt`, esperando e
   todavía futura. Asignar un vehículo o conductor no confirma la operación. Si el vehículo asignado
   pasa a averiado o mantenimiento, la disponibilidad pública y la API bloquean nuevas reservas.
   La API vuelve a validar confirmación y disponibilidad dentro de la transacción que toma los puestos.
+- Las encomiendas vinculadas a una salida (`tripId` o `scheduleId` + fecha) también requieren esa
+  confirmación y una unidad disponible. Una encomienda sin salida asignada puede registrarse para
+  vincularla más tarde.
 - **Sin doble venta:** un índice único parcial sobre `(viaje, puesto)` de los pasajeros activos
   rechaza un segundo apartado del mismo puesto, incluso cuando dos solicitudes llegan al mismo
   tiempo (probado). La que pierde recibe `409` y un mensaje para elegir otro puesto.
