@@ -15,6 +15,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { trips } from '../bookings/bookings.schema.js';
+import { vehicles } from '../fleet/fleet.schema.js';
 import { takenSeatCounts } from '../bookings/occupancy.js';
 import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -325,8 +326,12 @@ export class SearchService {
             departsAt: trips.departsAt,
             departedAt: trips.departedAt,
             delayMinutes: trips.delayMinutes,
+            confirmedAt: trips.confirmedAt,
+            vehicleAvailability: vehicles.availability,
+            vehicleActive: vehicles.active,
           })
           .from(trips)
+          .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
           .where(
             and(
               inArray(trips.scheduleId, scheduleIds),
@@ -374,7 +379,14 @@ export class SearchService {
         })
         .filter((trip) => !cancelled.has(`${row.schedule.id}:${trip.serviceDate}`))
         .filter((trip) => !closed.get(row.schedule.id)?.has(trip.serviceDate))
-        .map((trip) => ({
+        .map((trip) => {
+          const run = runOf.get(`${row.schedule.id}:${trip.serviceDate}`);
+          const operationalStatus = run?.confirmedAt
+            ? (run.vehicleAvailability && run.vehicleAvailability !== 'available') || run.vehicleActive === false
+              ? 'vehicle_unavailable' as const
+              : 'confirmed' as const
+            : 'pending' as const;
+          return {
           scheduleId: row.schedule.id,
           mode: row.mode,
           scope: row.scope,
@@ -406,7 +418,8 @@ export class SearchService {
           fare: row.fare?.amount && row.fare.currency ? (row.fare as Departure['fare']) : null,
           doorPickupSurcharge: row.doorPickupSurcharge,
           serviceNotice: serviceNoticeOf(row),
-          delayMinutes: runOf.get(`${row.schedule.id}:${trip.serviceDate}`)?.delayMinutes ?? null,
+          operationalStatus,
+          delayMinutes: run?.delayMinutes ?? null,
           liveMap: row.liveMap as LiveMapVisibility,
           officialFare: official.get(row.mode) ?? null,
           aboveOfficialFare:
@@ -428,7 +441,7 @@ export class SearchService {
                   (taken.get(`${row.schedule.id}:${trip.serviceDate}`) ?? 0),
               ),
           ),
-        })),
+        };}),
     );
     // Same offset everywhere, so the ISO strings sort chronologically.
     return departures.sort((a, b) => a.departsAt.localeCompare(b.departsAt));
