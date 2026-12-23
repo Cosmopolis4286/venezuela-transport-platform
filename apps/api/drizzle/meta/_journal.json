@@ -974,6 +974,13 @@
       "when": 1797987871937,
       "tag": "0138_river_stop_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1797988000000,
+      "tag": "0139_departure_operational_confirmation",
+      "breakpoints": true
     }
   ]
 }
