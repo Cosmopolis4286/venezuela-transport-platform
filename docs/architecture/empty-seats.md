@@ -1,6 +1,6 @@
 # Asientos vacíos pagados («Salir ya» y «Todo el carro»)
 
-**Estado: propuesta, sin implementar.** Pendiente de las decisiones de la sección 9.
+**Estado: propuesta con las decisiones del dueño ya tomadas (sección 9), sin implementar.**
 
 ## 1. Para qué
 
@@ -38,15 +38,20 @@ reventa por tramo (ADR-163). Falta que **un pasajero compre los puestos libres**
 **Conductor:** en su lista ve «3 puestos pagados sin pasajero» junto a los pasajeros reales. No hay
 boletos que validar para esos puestos. El dinero entra como cualquier reserva.
 
-**Empresa o línea:** un interruptor por horario, «Permitir comprar los puestos vacíos», apagado por
-defecto. Sale en su reporte como puestos vendidos.
+**Línea o plataforma:** un interruptor por horario, «Permitir comprar los puestos vacíos», apagado por
+defecto, y el **porcentaje** de la tarifa que cuesta cada puesto vacío (100 % por defecto). Sale en
+su reporte como puestos vendidos.
 
 ## 3. Reglas
 
-1. Solo en horarios que la empresa activó, de vehículos tipo `car` y de **8 puestos o menos**.
-   En buses no (el tope de 6 puestos por reserva ya existe y un bus no es «el carro»).
-2. Precio = tarifa del tramo × (puestos propios + vacíos) + cargo por servicio (ADR-029). La
-   tarifa y el total se congelan al apartar, como siempre. Los vacíos son los libres **en ese
+1. Solo en horarios que se activaron, de vehículos tipo `car` y de **8 puestos o menos**. En buses
+   no (el tope de 6 puestos por reserva ya existe y un bus no es «el carro»). **Primera versión:
+   solo en las rutas de la línea de independientes «Conduce con VTP»**; abrirlo a otras empresas
+   es quitar esa restricción después, sin cambiar datos.
+2. Precio = tarifa del tramo × puestos propios + tarifa × porcentaje × puestos vacíos, más el
+   cargo por servicio (ADR-029) **sobre todo el total de tarifas, vacíos incluidos**. El porcentaje
+   (50 a 100) lo fija el horario y, si no lo fija, el valor por defecto de la plataforma
+   (100 %). La tarifa y el total se congelan al apartar, como siempre. Los vacíos son los libres **en ese
    momento y para el tramo del pasajero** (ADR-163).
 3. **Solo pago en línea confirmado.** No «pagar al abordar» (ADR-077): apartar todo el carro sin
    compromiso permite bloquear salidas por diversión. Tampoco paquetes de viajes.
@@ -82,7 +87,9 @@ tramos.
   transacción**, crea las filas vacías y congela el precio. Respuestas `409` con `reason` (CLAUDE.md:
   texto en es, en y pt-BR en `API_ERROR_REASONS`): `EMPTY_SEATS_NOT_ALLOWED`,
   `EMPTY_SEATS_NEED_PAYMENT`, `EMPTY_SEATS_NONE_LEFT`, `EMPTY_SEATS_HOLD_PENDING`.
-- Portal: `PATCH` del horario con `allowEmptySeats` (permiso `routes.manage`).
+- Portal y admin: el horario recibe `allowEmptySeats` y `emptySeatsPercent` (permiso `routes.manage`);
+  el valor por defecto se edita en Administración (permiso `finance.manage`). `emptySeatsOffer`
+  muestra siempre el precio ya calculado, nunca el porcentaje.
 
 ## 6. Dónde hay que filtrar `kind = 'person'`
 
@@ -112,14 +119,12 @@ Fuera de esta versión: el conductor cobra los vacíos en efectivo en la calle (
 en efectivo del ADR-033, pero hay que decidir cómo se evita que no se pague), descuento por
 comprar todo el carro y mover la hora de una salida de hora fija.
 
-## 9. Decisiones del dueño
+## 9. Decisiones del dueño (tomadas)
 
-1. **Cargo por servicio** sobre los puestos vacíos: ¿sí (más simple, mismo cálculo) o solo sobre
-   los puestos con pasajero?
-2. **Precio de los vacíos:** ¿el 100 % de la tarifa (recomendado), o un descuento que fije la
-   empresa?
-3. **Dónde empezar:** ¿solo en las líneas de independientes de «Conduce con VTP» (las controlamos) o
-   también en las empresas que lo activen?
+1. **Cargo por servicio:** sí, sobre todos los puestos, vacíos incluidos.
+2. **Precio de los vacíos:** configurable y editable, **100 % por defecto**; por horario, con un
+   valor por defecto de la plataforma.
+3. **Dónde empezar:** solo en las líneas de independientes de «Conduce con VTP».
 
 ## 10. Qué no está verificado
 
