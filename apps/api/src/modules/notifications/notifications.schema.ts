@@ -103,6 +103,16 @@ export const notificationMutes = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.category, t.channel] })],
 );
 
+/** A person's quiet hours (ADR-212): minutes since midnight in Venezuelan time; push goes without sound. */
+export const notificationQuietHours = pgTable('notification_quiet_hours', {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  startMinute: integer().notNull(),
+  endMinute: integer().notNull(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
 /**
  * The in-app inbox behind the bell in the web panels: one row per notice and person, written when
  * the notice is queued whatever channels they use. No text is stored (the screen words it from the

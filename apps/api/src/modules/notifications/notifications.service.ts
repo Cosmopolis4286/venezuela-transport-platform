@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import {
   DEFAULT_LOCALE,
+  inQuietHours,
+  NETWORK_TIME_ZONE,
   LOCALES,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_APPS,
@@ -21,6 +23,7 @@ import {
   type NotificationMessages,
   type NotificationText,
   type PushApp,
+  type QuietHours,
   type RegisterPushDeviceRequest,
   type SetNotificationPreferenceRequest,
 } from '@vtp/shared-types';
@@ -33,6 +36,7 @@ import { routes } from '../network/network.schema.js';
 import {
   inboxNotices,
   notificationMutes,
+  notificationQuietHours,
   notificationOutbox,
   notifications,
   pushDevices,
@@ -167,6 +171,54 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       );
     for (const row of rows) muted[row.channel].add(row.userId);
     return muted;
+  }
+
+  // --- Quiet hours (ADR-212) -------------------------------------------------------------------
+
+  async quietHours(userId: string): Promise<QuietHours | null> {
+    const [row] = await this.database.db
+      .select()
+      .from(notificationQuietHours)
+      .where(eq(notificationQuietHours.userId, userId));
+    return row ? { startMinute: row.startMinute, endMinute: row.endMinute } : null;
+  }
+
+  async setQuietHours(userId: string, hours: QuietHours): Promise<void> {
+    const values = { startMinute: hours.startMinute, endMinute: hours.endMinute };
+    await this.database.db
+      .insert(notificationQuietHours)
+      .values({ userId, ...values })
+      .onConflictDoUpdate({
+        target: notificationQuietHours.userId,
+        set: { ...values, updatedAt: new Date() },
+      });
+  }
+
+  async clearQuietHours(userId: string): Promise<void> {
+    await this.database.db
+      .delete(notificationQuietHours)
+      .where(eq(notificationQuietHours.userId, userId));
+  }
+
+  /** Of these people, the ones whose quiet hours include `now`; none for notices that always ring. */
+  private async quietNow(notice: Notice, userIds: string[], now: Date): Promise<Set<string>> {
+    const quiet = new Set<string>();
+    if (!NOTIFICATION_KIND_CATEGORY[notice.kind] || !userIds.length) return quiet;
+    const rows = await this.database.db
+      .select()
+      .from(notificationQuietHours)
+      .where(inArray(notificationQuietHours.userId, userIds));
+    if (!rows.length) return quiet;
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: NETWORK_TIME_ZONE,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(now);
+    const at = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    const minute = at('hour') * 60 + at('minute');
+    for (const row of rows) if (inQuietHours(row, minute)) quiet.add(row.userId);
+    return quiet;
   }
 
   // --- Inbox (the bell in the web panels) ------------------------------------------------------
@@ -408,6 +460,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
     const userIds = [...new Set(notice.userIds)];
     if (!userIds.length) return left;
     const muted = await this.mutedFor(notice, userIds);
+    const quiet = await this.quietNow(notice, userIds, new Date());
     const pushIds = userIds.filter((id) => !muted.push.has(id));
     const devices =
       todo.push && this.push.enabled && pushIds.length
@@ -439,6 +492,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
           title,
           body,
           data: notice.reference ? { [notice.reference.key]: notice.reference.id } : undefined,
+          silent: quiet.has(device.userId) || undefined,
         };
       });
       const notified = [...new Set(devices.map((d) => d.userId))];

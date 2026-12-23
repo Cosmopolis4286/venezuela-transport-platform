@@ -6,6 +6,8 @@ export interface PushMessage {
   body: string;
   /** Lets the app open the right screen, e.g. `{ bookingId }`. */
   data?: Record<string, string>;
+  /** Quiet hours: shown in the tray without sound. */
+  silent?: boolean;
 }
 
 /** Sends push notifications; returns the tokens the service says are no longer valid. */
@@ -58,7 +60,11 @@ export class ExpoPushSender implements PushSender {
           accept: 'application/json',
           ...(this.accessToken ? { authorization: `Bearer ${this.accessToken}` } : {}),
         },
-        body: JSON.stringify(batch.map((m) => ({ ...m, sound: 'default' }))),
+        body: JSON.stringify(
+          batch.map(({ silent, ...m }) =>
+            silent ? { ...m, sound: null, priority: 'normal' } : { ...m, sound: 'default' },
+          ),
+        ),
         // A hung call must not keep notices pending forever.
         signal: AbortSignal.timeout(EXPO_TIMEOUT_MS),
       });

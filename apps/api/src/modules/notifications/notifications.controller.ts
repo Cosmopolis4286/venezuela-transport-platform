@@ -17,11 +17,13 @@ import {
   type InboxResponse,
   type NotificationPreference,
   type PushApp,
+  type QuietHoursResponse,
 } from '@vtp/shared-types';
 import { CurrentAuth } from '../identity/auth.decorators.js';
 import type { Authenticated } from '../identity/sessions.service.js';
 import {
   RegisterPushDeviceDto,
+  SetQuietHoursDto,
   SetNotificationPreferenceDto,
   UnregisterPushDeviceDto,
 } from './notifications.dto.js';
@@ -112,5 +114,30 @@ export class InboxController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
     return this.notifications.markRead(auth.user.id, id);
+  }
+}
+
+/** The window of the day when the phone gets notices without sound (ADR-212). */
+@ApiTags('notifications')
+@ApiBearerAuth()
+@Controller({ path: 'me/quiet-hours', version: '1' })
+export class QuietHoursController {
+  constructor(private readonly notifications: NotificationsService) {}
+
+  @Get()
+  get(@CurrentAuth() auth: Authenticated): Promise<QuietHoursResponse> {
+    return this.notifications.quietHours(auth.user.id);
+  }
+
+  @Put()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  set(@CurrentAuth() auth: Authenticated, @Body() body: SetQuietHoursDto): Promise<void> {
+    return this.notifications.setQuietHours(auth.user.id, body);
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  clear(@CurrentAuth() auth: Authenticated): Promise<void> {
+    return this.notifications.clearQuietHours(auth.user.id);
   }
 }
