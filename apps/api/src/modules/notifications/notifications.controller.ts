@@ -117,7 +117,7 @@ export class InboxController {
   }
 }
 
-/** The window of the day when the phone gets notices without sound (ADR-211). */
+/** The window of the day when the phone gets notices without sound (ADR-212). */
 @ApiTags('notifications')
 @ApiBearerAuth()
 @Controller({ path: 'me/quiet-hours', version: '1' })

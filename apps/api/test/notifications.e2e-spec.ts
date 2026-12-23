@@ -438,7 +438,7 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         ).unread,
       ).toBe(0);
 
-      // --- Quiet hours (ADR-211): inside the window push goes silent, except safety notices.
+      // --- Quiet hours (ADR-212): inside the window push goes silent, except safety notices.
       await http().get('/api/v1/me/quiet-hours').set('Authorization', passenger.auth).expect(200);
       await http()
         .put('/api/v1/me/quiet-hours')

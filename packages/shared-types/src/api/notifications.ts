@@ -178,7 +178,7 @@ export interface SetNotificationPreferenceRequest {
 }
 
 /**
- * Quiet hours (ADR-211): in this window of the day (Venezuelan time) the phone gets the notices of
+ * Quiet hours (ADR-212): in this window of the day (Venezuelan time) the phone gets the notices of
  * the groups that can be turned off without sound, so they do not wake anyone; they are still in
  * the tray and in the inbox. Safety and account-status notices (`null` group) always ring.
  * Minutes since midnight, 0–1439; the window may cross midnight (22:00 → 06:00).

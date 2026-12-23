@@ -103,7 +103,7 @@ export const notificationMutes = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.category, t.channel] })],
 );
 
-/** A person's quiet hours (ADR-211): minutes since midnight in Venezuelan time; push goes without sound. */
+/** A person's quiet hours (ADR-212): minutes since midnight in Venezuelan time; push goes without sound. */
 export const notificationQuietHours = pgTable('notification_quiet_hours', {
   userId: uuid()
     .primaryKey()

@@ -173,7 +173,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
     return muted;
   }
 
-  // --- Quiet hours (ADR-211) -------------------------------------------------------------------
+  // --- Quiet hours (ADR-212) -------------------------------------------------------------------
 
   async quietHours(userId: string): Promise<QuietHours | null> {
     const [row] = await this.database.db

@@ -288,6 +288,12 @@ const es: SharedMessages = {
       'El cobro es mayor que lo que la empresa le debe a la plataforma en esa moneda.',
     PAYOUT_EXCEEDS_BALANCE: 'El pago es mayor que el saldo de la empresa en esa moneda.',
     PAYOUT_ALREADY_VOIDED: 'Este pago a la empresa ya fue anulado.',
+    PAYOUT_CANNOT_APPROVE_OWN:
+      'Quien registró el pago no puede aprobarlo: debe aprobarlo otra persona de finanzas.',
+    PAYOUT_APPROVAL_NOT_NEEDED: 'Este pago no necesita aprobación.',
+    PAYOUT_ALREADY_APPROVED: 'Ya aprobaste este pago, o ya tiene las aprobaciones necesarias.',
+    PAYOUT_VOID_PENDING: 'Este pago ya tiene una anulación esperando aprobación.',
+    PAYOUT_NO_VOID_REQUEST: 'Este pago no tiene una anulación pendiente.',
     PAYMENT_NOT_REFUND_DUE: 'Este pago no está pendiente de reembolso.',
     BOOKING_NOT_CANCELLABLE: 'Esta reserva ya no se puede cancelar: el viaje salió o ya abordaste.',
     BOOKING_NOT_CONFIRMED: 'Solo una reserva pagada tiene boletos para enviar.',
@@ -599,6 +605,13 @@ const en: SharedMessages = {
       'The amount is larger than what the company owes the platform in that currency.',
     PAYOUT_EXCEEDS_BALANCE: "The payout is larger than the company's balance in that currency.",
     PAYOUT_ALREADY_VOIDED: 'This payout was already voided.',
+    PAYOUT_CANNOT_APPROVE_OWN:
+      'The person who recorded the payout cannot approve it: another finance person must.',
+    PAYOUT_APPROVAL_NOT_NEEDED: 'This payout does not need approval.',
+    PAYOUT_ALREADY_APPROVED:
+      'You already approved this payout, or it already has the approvals it needs.',
+    PAYOUT_VOID_PENDING: 'This payout already has a void request waiting for approval.',
+    PAYOUT_NO_VOID_REQUEST: 'This payout has no void request pending.',
     PAYMENT_NOT_REFUND_DUE: 'This payment is not awaiting a refund.',
     BOOKING_NOT_CANCELLABLE:
       'This booking can no longer be cancelled: the bus left or you boarded.',
@@ -908,6 +921,13 @@ const ptBR: SharedMessages = {
     COLLECTION_EXCEEDS_DEBT: 'O valor é maior do que a empresa deve à plataforma nessa moeda.',
     PAYOUT_EXCEEDS_BALANCE: 'O repasse é maior que o saldo da empresa nessa moeda.',
     PAYOUT_ALREADY_VOIDED: 'Este repasse já foi anulado.',
+    PAYOUT_CANNOT_APPROVE_OWN:
+      'Quem registrou o repasse não pode aprová-lo: outra pessoa de finanças deve aprová-lo.',
+    PAYOUT_APPROVAL_NOT_NEEDED: 'Este repasse não precisa de aprovação.',
+    PAYOUT_ALREADY_APPROVED:
+      'Você já aprovou este repasse, ou ele já tem as aprovações necessárias.',
+    PAYOUT_VOID_PENDING: 'Este repasse já tem um pedido de anulação aguardando aprovação.',
+    PAYOUT_NO_VOID_REQUEST: 'Este repasse não tem anulação pendente.',
     PAYMENT_NOT_REFUND_DUE: 'Este pagamento não está aguardando reembolso.',
     BOOKING_NOT_CANCELLABLE:
       'Esta reserva não pode mais ser cancelada: o ônibus partiu ou você embarcou.',

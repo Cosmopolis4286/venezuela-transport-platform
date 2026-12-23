@@ -90,7 +90,7 @@ function clock(minute: number): string {
   return `${hh}:${mm}`;
 }
 
-/** Quiet hours (ADR-211): the window when the phone gets notices without sound. */
+/** Quiet hours (ADR-212): the window when the phone gets notices without sound. */
 function QuietHoursSetting() {
   const { api } = useAuth();
   const t = useI18n().core.notices;

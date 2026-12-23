@@ -230,6 +230,24 @@ export class VoidPayoutDto implements VoidPayoutRequest {
   reason!: string;
 }
 
+export class SetPayoutApprovalDto {
+  @ApiProperty({ example: '100.00', description: 'USD payouts of at least this need approval' })
+  @IsString()
+  @Matches(/^\d{1,10}(\.\d{1,2})?$/)
+  thresholdUsd!: string;
+
+  @ApiProperty({ example: '4000.00', description: 'VES payouts of at least this need approval' })
+  @IsString()
+  @Matches(/^\d{1,12}(\.\d{1,2})?$/)
+  thresholdVes!: string;
+
+  @ApiProperty({ example: 1, description: 'People besides the one who recorded it (1 to 3)' })
+  @IsInt()
+  @Min(1)
+  @Max(3)
+  approvalsRequired!: number;
+}
+
 export class MarkRefundedDto implements MarkRefundedRequest {
   @ApiProperty({ example: '00987654321', description: 'Reference of the refund transfer' })
   @IsString()

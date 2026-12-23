@@ -465,7 +465,33 @@ export interface Payout {
   /** Voided payouts do not count against the balance. */
   voidedAt: string | null;
   voidReason: string | null;
+  /**
+   * Second approval (ADR-211). `needed` is 0 when the amount was under the threshold; otherwise
+   * another finance person must approve before the payout counts as confirmed (it already
+   * counts against the balance).
+   */
+  approval: { needed: number; approvedBy: number };
+  /** A request to void it, waiting for another finance person to approve. */
+  voidRequest: {
+    requestedAt: string;
+    reason: string;
+    needed: number;
+    approvedBy: number;
+  } | null;
 }
+
+/** `GET/PUT /admin/payout-approval` (ADR-211). */
+export interface PayoutApprovalSettings {
+  /** Payouts of at least this amount need approval, per currency. */
+  thresholdUsd: string;
+  thresholdVes: string;
+  /** People besides the one who recorded it (1 to 3, so at least two people in all). */
+  approvalsRequired: number;
+  /** Finance people able to approve today; with fewer than 2 the same person may approve. */
+  financePeople: number;
+}
+
+export const PAYOUT_APPROVAL_MAX_APPROVERS = 3;
 
 /** `GET /organizations/:id/settlement/entries?month=YYYY-MM` (Venezuelan calendar month). */
 export interface SettlementEntriesQuery {

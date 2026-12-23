@@ -1020,8 +1020,15 @@
     {
       "idx": 145,
       "version": "7",
-      "when": 1798041897591,
-      "tag": "0145_notification_quiet_hours",
+      "when": 1798041780276,
+      "tag": "0145_payout_second_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1798042742618,
+      "tag": "0146_notification_quiet_hours",
       "breakpoints": true
     }
   ]

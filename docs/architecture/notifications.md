@@ -111,6 +111,6 @@ y el número también va sobre el ícono (`setAppBadge`, `expo-notifications`; s
 aviso abre su pantalla con la misma lógica que tocar el push (`openNotice`). Los títulos salen en el idioma
 del teléfono (`noticeTitle`; es/en/pt-BR). Se actualiza cada minuto y al volver a la app.
 
-## Horas de silencio (ADR-211)
+## Horas de silencio (ADR-212)
 
 En **Cuenta → Avisos → Horas de silencio** cada persona elige una ventana del día (hora de Venezuela). Dentro de ella el push de los grupos que se pueden apagar va sin sonido (`silent` en `PushMessage`, `sound: null` en Expo); los avisos sin grupo siempre suenan. La hora se evalúa al enviar (`quietNow`), también en los reintentos.
