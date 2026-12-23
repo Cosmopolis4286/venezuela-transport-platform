@@ -106,6 +106,13 @@ export const envSchema = z
     OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     OTP_RESEND_SECONDS: z.coerce.number().int().min(0).max(600).default(60),
     OTP_MAX_PER_HOUR: z.coerce.number().int().min(1).max(100).default(5),
+    /** Codes one IP address may ask for per hour, whatever the destination (mobile IPs are shared). */
+    OTP_MAX_PER_IP_HOUR: z.coerce.number().int().min(1).max(100_000).default(30),
+    /** Wrong passwords per e-mail before sign-in waits, whatever the IP, within the lock window. */
+    LOGIN_MAX_FAILURES: z.coerce.number().int().min(3).max(100).default(10),
+    LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    /** Guest sessions one IP address may open per hour. */
+    GUEST_MAX_PER_IP_HOUR: z.coerce.number().int().min(1).max(100_000).default(30),
 
     /** Where uploaded KYC documents are stored. Only `local` exists today; see docs/architecture/onboarding.md. */
     FILE_STORAGE_DRIVER: z.enum(['local']).default('local'),

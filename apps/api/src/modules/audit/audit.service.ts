@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { and, count, eq, gt, inArray } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import { auditEvents } from './audit.schema.js';
 
@@ -34,5 +35,29 @@ export class AuditService {
         `Failed to record audit event ${entry.action}: ${(error as Error).message}`,
       );
     }
+  }
+
+  /**
+   * How many of these actions were recorded since `since` for one address or one target. Used as
+   * a counter for abuse limits (failed sign-ins, codes asked, guests) without extra tables.
+   */
+  async countRecent(filter: {
+    actions: string[];
+    ip?: string | null;
+    targetId?: string;
+    since: Date;
+  }): Promise<number> {
+    const [row] = await this.database.db
+      .select({ total: count() })
+      .from(auditEvents)
+      .where(
+        and(
+          inArray(auditEvents.action, filter.actions),
+          gt(auditEvents.createdAt, filter.since),
+          filter.ip ? eq(auditEvents.ip, filter.ip) : undefined,
+          filter.targetId ? eq(auditEvents.targetId, filter.targetId) : undefined,
+        ),
+      );
+    return row?.total ?? 0;
   }
 }

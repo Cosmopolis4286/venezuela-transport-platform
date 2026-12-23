@@ -86,8 +86,8 @@ export class BookingsController {
   @AuthThrottle()
   @HttpCode(200)
   @Post('bookings/lookup')
-  lookup(@Body() body: LookupBookingDto): Promise<Booking> {
-    return this.sharing.lookup(body);
+  lookup(@Body() body: LookupBookingDto, @ReqMeta() meta: RequestMeta): Promise<Booking> {
+    return this.sharing.lookup(body, meta);
   }
 
   /** E-mails the tickets' link of a paid booking (guests included). */

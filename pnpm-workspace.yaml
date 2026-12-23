@@ -37,6 +37,7 @@ overrides:
   cross-spawn@7: ^7.1.1
   ws@7: ^7.5.14
   ws@8: ^8.23.0
+  es-toolkit: ^1.53.1
 
 autoInstallPeers: true
 strictPeerDependencies: false
