@@ -28,7 +28,7 @@ import {
   type MovePassengersResult,
   type Booking,
 } from '@vtp/shared-types';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import {
@@ -641,6 +641,19 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .post(`/api/v1/me/driving/${assigned.tripId}/stops/${path}/arrived`)
           .set('Authorization', auth);
       await atStop(maracaibo.id).expect(409);
+      const [passengerBooking] = await db
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.userId, ana.user.id),
+            eq(bookings.tripId, assigned.tripId),
+          ),
+        );
+      await db
+        .update(bookings)
+        .set({ status: 'confirmed' })
+        .where(eq(bookings.id, passengerBooking!.id));
       const first = (await atStop(caracas.id).expect(200)).body as DriverManifest['stops'];
       expect(first[0]!.arrivedAt).toEqual(expect.any(String));
       await http()
@@ -678,6 +691,24 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await atStop('00000000-0000-4000-8000-000000000002').expect(404);
       const finalStops = (await atStop(maracaibo.id).expect(200)).body as DriverManifest['stops'];
       expect(finalStops[1]!.arrivedAt).toEqual(expect.any(String));
+      await app.get(NotificationsService).settled();
+      expect(
+        (
+          await db
+            .select({ kind: notifications.kind })
+            .from(notifications)
+            .where(
+              and(
+                eq(notifications.userId, ana.user.id),
+                eq(notifications.kind, 'trip_arrived'),
+              ),
+            )
+        ).map((notice) => notice.kind),
+      ).toContain('trip_arrived');
+      await db
+        .update(bookings)
+        .set({ status: 'held' })
+        .where(eq(bookings.id, passengerBooking!.id));
       const manifestAtDestination = (
         await http()
           .get(`/api/v1/me/driving/${assigned.tripId}/parcels`)
