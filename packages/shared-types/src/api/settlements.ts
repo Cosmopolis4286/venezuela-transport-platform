@@ -472,6 +472,19 @@ export interface SettlementEntriesQuery {
   month?: string;
 }
 
+/** What the line's units of one partner (socio) earned in a month, per currency (ADR-209). */
+export interface PartnerEarnings {
+  /** Null: entries of units without a partner, rides and entries without a vehicle. */
+  partnerName: string | null;
+  plates: string[];
+  currency: Currency;
+  entries: number;
+  seats: number;
+  gross: string;
+  commission: string;
+  earned: string;
+}
+
 // --- Platform staff ----------------------------------------------------------------------------
 
 /** One row of `GET /admin/settlements`: every operator with activity or a commission override. */

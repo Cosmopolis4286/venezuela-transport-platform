@@ -75,6 +75,11 @@ export const vehicles = pgTable(
      * runs (ADR-039): only they drive it. Null for the organization's own vehicles.
      */
     ownerUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    /**
+     * The partner (socio) who owns the unit in a line with units of several owners (ADR-209):
+     * free text, only used to split the line's earnings. Null: the line's own unit.
+     */
+    partnerName: text(),
     /** Shown on the vehicle's page; all optional (ADR-197). */
     brand: text(),
     model: text(),

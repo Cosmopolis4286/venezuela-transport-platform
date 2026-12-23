@@ -1,6 +1,7 @@
 import {
   type OrganizationMembershipSummary,
   type OrganizationSettlement,
+  type PartnerEarnings,
   type Payout,
   type SettlementEntry,
 } from '@vtp/shared-types';
@@ -9,6 +10,7 @@ import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { cursorFromQuery } from '@/lib/period';
 import {
+  PartnerSplit,
   PayoutLine,
   DriverBalances,
   SettlementBalances,
@@ -46,10 +48,11 @@ async function Settlement({
   const month = monthParam(query.month);
   const payoutsBefore = cursorFromQuery(query.payoutsBefore);
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
-  const [{ organization }, settlement, entries, payouts] = await Promise.all([
+  const [{ organization }, settlement, entries, partners, payouts] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
     apiFetch<OrganizationSettlement>(`${base}/settlement`),
     apiFetch<SettlementEntry[]>(`${base}/settlement/entries?month=${month}`),
+    apiFetch<PartnerEarnings[]>(`${base}/settlement/partners?month=${month}`),
     apiFetch<Payout[]>(
       `${base}/payouts${payoutsBefore ? `?before=${encodeURIComponent(payoutsBefore)}` : ''}`,
     ),
@@ -112,6 +115,21 @@ async function Settlement({
           <SettlementEntries entries={entries} />
         </CardContent>
       </Card>
+
+      {partners.some((p) => p.partnerName) ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <CardTitle>Reparto por socio</CardTitle>
+              <CardDescription>
+                Lo que ganó cada dueño de unidad en el mes, según la unidad que hizo cada viaje. Se
+                anota el socio en la ficha de cada vehículo.
+              </CardDescription>
+            </div>
+            <PartnerSplit partners={partners} />
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
