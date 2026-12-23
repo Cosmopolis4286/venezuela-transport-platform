@@ -179,7 +179,7 @@ describe.runIf(expectDatabase)('Paid empty seats (e2e)', () => {
           (
             await http()
               .get(
-                `/api/v1/trips/availability?scheduleId=${scheduleId}&serviceDate=${tomorrow}&fromStopId=${triunfo.id}&toStopId=${tucupita.id}`,
+                `/api/v1/trips/availability?scheduleId=${scheduleId}&serviceDate=${tomorrow}&from=${triunfo.id}&to=${tucupita.id}`,
               )
               .expect(200)
           ).body as TripAvailability
