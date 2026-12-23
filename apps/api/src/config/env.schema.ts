@@ -126,6 +126,12 @@ export const envSchema = z
      * turn it on in production.
      */
     ORGANIZATION_DOCUMENTS_REQUIRED: optionalBoolean(false),
+    /**
+     * When `true`, a departure can be booked, shipped on or marked as left only after the carrier
+     * confirms it (vehicle and driver assigned, then "confirm"; ADR-208). Off by default: the
+     * departures of a published schedule are bookable as soon as they exist, as before.
+     */
+    DEPARTURE_CONFIRMATION_REQUIRED: optionalBoolean(false),
 
     /** How long held seats wait for payment before they are released. */
     BOOKING_HOLD_MINUTES: z.coerce.number().int().min(5).max(60).default(15),

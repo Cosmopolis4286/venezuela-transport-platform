@@ -44,6 +44,8 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
     process.env.RATE_LIMIT_MAX = '10000';
     process.env.OTP_RESEND_SECONDS = '0';
     process.env.OTP_MAX_PER_HOUR = '100';
+    // The carrier confirms each departure before it can be booked (ADR-208).
+    process.env.DEPARTURE_CONFIRMATION_REQUIRED = 'true';
     const { AppModule } = await import('../src/app.module.js');
     const { configureApp } = await import('../src/app.setup.js');
     const { OTP_SENDER } = await import('../src/modules/identity/otp/otp-sender.js');
@@ -57,6 +59,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
   });
 
   afterAll(async () => {
+    delete process.env.DEPARTURE_CONFIRMATION_REQUIRED;
     await app?.close();
   });
 
@@ -155,6 +158,38 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .from(routeSchedules)
         .where(eq(routeSchedules.routeId, route.id));
       const serviceDate = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const bus = (
+        await http()
+          .post(`${org}/vehicles`)
+          .set('Authorization', owner.auth)
+          .send({ plate: `PA${run.slice(0, 6).toUpperCase()}` })
+          .expect(201)
+      ).body as { id: string };
+      await http()
+        .put(`${org}/vehicles/${bus.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({
+          number: `RCV-${run}`,
+          expiresOn: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        })
+        .expect(200);
+      const confirmParcelDeparture = async (date: string) => {
+        await http()
+          .put(`${org}/dispatch/assignment`)
+          .set('Authorization', owner.auth)
+          .send({
+            scheduleId: schedule!.id,
+            serviceDate: date,
+            vehicleId: bus.id,
+            driverUserId: owner.user.id,
+          })
+          .expect(200);
+        await http()
+          .post(`${org}/dispatch/confirm`)
+          .set('Authorization', owner.auth)
+          .send({ scheduleId: schedule!.id, serviceDate: date })
+          .expect(200);
+      };
       const body = {
         routeId: route.id,
         scheduleId: schedule!.id,
@@ -171,6 +206,13 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         currency: 'USD',
         payer: 'sender',
       };
+      const pendingParcel = await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send(body)
+        .expect(409);
+      expect(pendingParcel.body.error.reason).toBe('DEPARTURE_NOT_CONFIRMED');
+      await confirmParcelDeparture(serviceDate);
       // Wrong direction, unknown departure and a stranger are refused.
       await http()
         .post(`${org}/parcels`)
@@ -243,6 +285,11 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       ).body as Parcel;
       expect(explicitlyAssigned.tripId).toBe(parcel.tripId);
 
+      // Simulate a dispatcher changing the driver: this invalidates the previous confirmation.
+      await db
+        .update(trips)
+        .set({ driverUserId: null, confirmedAt: null, confirmedByUserId: null })
+        .where(eq(trips.id, parcel.tripId!));
       // A driver cannot read the manifest until assigned; the assigned driver sees only cargo data.
       await http()
         .get(`/api/v1/me/driving/${parcel.tripId}/parcels`)
@@ -354,13 +401,15 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       expect(all).toHaveLength(3);
 
       // Cancelling a departure must cancel its undelivered parcels atomically.
+      const departureDate = new Date(Date.now() + 96 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      await confirmParcelDeparture(departureDate);
       const departureParcel = (
         await http()
           .post(`${org}/parcels`)
           .set('Authorization', owner.auth)
           .send({
             ...body,
-            serviceDate: new Date(Date.now() + 96 * 60 * 60 * 1000).toISOString().slice(0, 10),
+            serviceDate: departureDate,
           })
           .expect(201)
       ).body as Parcel;
@@ -370,7 +419,6 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ to: 'in_transit' })
         .expect(200);
-      const departureDate = departureParcel.trip!.serviceDate;
       const [concurrentCreation, cancelledDeparture] = await Promise.all([
         http()
           .post(`${org}/parcels`)

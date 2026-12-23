@@ -61,6 +61,9 @@ export const trips = pgTable(
     /** Assigned by a dispatcher (`operations.dispatch`). */
     vehicleId: uuid().references(() => vehicles.id, { onDelete: 'restrict' }),
     driverUserId: uuid().references(() => users.id, { onDelete: 'restrict' }),
+    /** The carrier explicitly confirmed this departure is operating. Assignment alone is not confirmation. */
+    confirmedAt: timestamp({ withTimezone: true }),
+    confirmedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     /** Marked by the assigned driver (dispatch). */
     departedAt: timestamp({ withTimezone: true }),
     arrivedAt: timestamp({ withTimezone: true }),
