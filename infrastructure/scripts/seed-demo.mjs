@@ -2059,9 +2059,7 @@ async function ensureSuburbanReturnRoutes(admin) {
     auth: admin,
     what: 'buscar la empresa de autobús suburbano',
   });
-  const company = organizations.find(
-    (item) => item.legalName === 'Transporte Guayana (ejemplo)',
-  );
+  const company = organizations.find((item) => item.legalName === 'Transporte Guayana (ejemplo)');
   if (!company) {
     throw new Error('No existe Transporte Guayana (ejemplo) para completar los retornos');
   }
