@@ -377,6 +377,12 @@ const es = {
       `Pagado con ${method}: ${amount} · ref. ${reference}`,
     cancel: 'Cancelar reserva',
     qrA11y: 'Código QR del boleto',
+    qrFullScreen: 'Mostrar en pantalla completa',
+    qrFullScreenHint:
+      'Acércalo al lector del conductor. La pantalla queda encendida y con el brillo al máximo.',
+    closeTicket: 'Cerrar',
+    confirmedTitle: '¡Pago confirmado!',
+    confirmedHint: 'Tu boleto ya está listo. Lo guardamos en tu teléfono para mostrarlo sin señal.',
     shareTickets: 'Compartir boletos',
     shareTicketsMessage: (route: string, when: string, code: string, link: string) =>
       `Mi boleto: ${route}, ${when}. Reserva ${code}. Míralo aquí: ${link}`,
@@ -1122,6 +1128,11 @@ const en: Messages = {
     paidWith: (method, amount, reference) => `Paid with ${method}: ${amount} · ref. ${reference}`,
     cancel: 'Cancel booking',
     qrA11y: 'Ticket QR code',
+    qrFullScreen: 'Show full screen',
+    qrFullScreenHint: "Hold it up to the driver's reader. The screen stays on at full brightness.",
+    closeTicket: 'Close',
+    confirmedTitle: 'Payment confirmed!',
+    confirmedHint: 'Your ticket is ready. We saved it on your phone to show without signal.',
     shareTickets: 'Share tickets',
     shareTicketsMessage: (route, when, code, link) =>
       `My ticket: ${route}, ${when}. Booking ${code}. See it here: ${link}`,
@@ -1863,6 +1874,12 @@ const ptBR: Messages = {
     paidWith: (method, amount, reference) => `Pago com ${method}: ${amount} · ref. ${reference}`,
     cancel: 'Cancelar reserva',
     qrA11y: 'QR code da passagem',
+    qrFullScreen: 'Mostrar em tela cheia',
+    qrFullScreenHint:
+      'Aproxime do leitor do motorista. A tela fica ligada e com o brilho no máximo.',
+    closeTicket: 'Fechar',
+    confirmedTitle: 'Pagamento confirmado!',
+    confirmedHint: 'Sua passagem está pronta. Guardamos no seu celular para mostrar sem sinal.',
     shareTickets: 'Compartilhar passagens',
     shareTicketsMessage: (route, when, code, link) =>
       `Minha passagem: ${route}, ${when}. Reserva ${code}. Veja aqui: ${link}`,
