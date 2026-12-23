@@ -272,8 +272,16 @@ Abre la empresa en la lista para:
 2. Haz la transferencia (o pago móvil, o USDT) fuera de la plataforma.
 3. **Registrar un pago** con la moneda, el monto, el medio y la **referencia** de la
    transferencia. No se puede registrar más que el saldo.
-4. Si te equivocaste, **Anular** el pago con el motivo (no se borra ni se edita: queda en el
-   historial, tachado). Luego registra el correcto.
+4. Si el monto llega al mínimo de **Segunda aprobación de pagos** (en Liquidaciones, editable:
+   US$ 100 por defecto), otra persona de finanzas debe tocar **Aprobar pago**. Quien lo registró
+   no puede aprobarlo. El pago ya descuenta del saldo mientras tanto.
+5. Si te equivocaste, toca **Pedir anulación** con el motivo; otra persona de finanzas debe tocar
+   **Aprobar la anulación** (o tú **Retirar la solicitud**). Hasta entonces el pago sigue contando.
+   No se borra ni se edita: queda en el historial, tachado. Luego registra el correcto.
+
+Si hoy hay una sola persona de finanzas activa, esa misma persona puede aprobar (la pantalla lo
+avisa y queda anotado en la auditoría). Agrega a otra persona con el rol **finance** para que el
+control funcione. Puedes pedir de 1 a 3 aprobadores además de quien registra.
 
 La empresa ve cada pago en su portal.
 
