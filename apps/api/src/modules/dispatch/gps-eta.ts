@@ -11,6 +11,7 @@ export interface GpsEtaRange {
 
 const METERS_PER_DEGREE = 111_320;
 const MAX_DISTANCE_FROM_ROUTE_METERS = 2_000;
+const NEAR_DESTINATION_METERS = 500;
 const MAX_DELAY_MINUTES = 180;
 const MAX_EARLY_MINUTES = 30;
 
@@ -44,6 +45,17 @@ export function estimateGpsEta(input: {
   const now = input.now ?? new Date();
   const elapsedMinutes = (now.getTime() - input.departedAt.getTime()) / 60_000;
   if (!Number.isFinite(elapsedMinutes) || elapsedMinutes < 0) return null;
+
+  const destinationDistance = Math.hypot(
+    local[destinationIndex]!.x,
+    local[destinationIndex]!.y,
+  );
+  if (destinationDistance <= NEAR_DESTINATION_METERS) {
+    return {
+      earliestAt: now.toISOString(),
+      latestAt: new Date(now.getTime() + 5 * 60_000).toISOString(),
+    };
+  }
 
   let closest = {
     distance: Infinity,
