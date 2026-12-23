@@ -19,7 +19,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
-import { trips, type TripRow } from '../bookings/bookings.schema.js';
+import { tripStopArrivals, trips, type TripRow } from '../bookings/bookings.schema.js';
 import { TripsService } from '../bookings/trips.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -125,6 +125,18 @@ export class ParcelsService {
           const [locked] = await tx.select().from(trips).where(eq(trips.id, tripId)).for('update');
           if (!locked || locked.status !== 'scheduled' || locked.departedAt || locked.arrivedAt) {
             throw ApiException.conflict('The selected departure is no longer available');
+          }
+          const [originArrival] = await tx
+            .select({ stopId: tripStopArrivals.stopId })
+            .from(tripStopArrivals)
+            .where(
+              and(
+                eq(tripStopArrivals.tripId, tripId),
+                eq(tripStopArrivals.stopId, input.fromStopId),
+              ),
+            );
+          if (originArrival) {
+            throw ApiException.conflict('The driver has already arrived at the parcel origin');
           }
         }
         return tx
