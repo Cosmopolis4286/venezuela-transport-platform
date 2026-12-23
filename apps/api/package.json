@@ -48,7 +48,8 @@
     "pino-http": "11.0.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@redis/client": "5.11.0"
   },
   "devDependencies": {
     "@nestjs/cli": "12.0.11",
