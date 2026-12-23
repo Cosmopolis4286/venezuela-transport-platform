@@ -155,9 +155,9 @@ export interface Payment {
   /** (manual) The operation number the payer reported, and when. */
   payerReference: string | null;
   /** The payment provider's transaction identifier, when it supplies one. */
-  providerReference: string | null;
+  providerReference?: string | null;
   /** The amount the provider actually received, before any refund. */
-  receivedAmount: string | null;
+  receivedAmount?: string | null;
   reportedAt: string | null;
   /** (manual) Why staff rejected it. */
   rejectionReason: string | null;
@@ -166,12 +166,12 @@ export interface Payment {
   /** For `refund_due` / `refunded`: what goes (or went) back to the payer. */
   refundAmount: string | null;
   /** When the main refund was sent, and its bank reference. */
-  refundedAt: string | null;
-  refundReference: string | null;
+  refundedAt?: string | null;
+  refundReference?: string | null;
   /** Excess money returned without changing the payment status. */
-  excessAmount: string | null;
-  excessRefundedAt: string | null;
-  excessRefundReference: string | null;
+  excessAmount?: string | null;
+  excessRefundedAt?: string | null;
+  excessRefundReference?: string | null;
   createdAt: string;
 }
 
