@@ -42,21 +42,27 @@ export function estimateGpsEta(input: {
     y: (stop.location!.y - input.position.y) * METERS_PER_DEGREE,
   }));
 
-  let closest = { distance: Infinity, segment: -1, fraction: 0 };
+  let closest = { distance: Infinity, segment: -1, fraction: 0, beyondMeters: 0 };
   for (let i = 0; i < local.length - 1; i++) {
     const a = local[i]!;
     const b = local[i + 1]!;
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const lengthSquared = dx * dx + dy * dy;
-    const fraction =
-      lengthSquared === 0
-        ? 0
-        : Math.max(0, Math.min(1, (-a.x * dx - a.y * dy) / lengthSquared));
+    if (lengthSquared < 1) continue;
+    const rawFraction = (-a.x * dx - a.y * dy) / lengthSquared;
+    const fraction = Math.max(0, Math.min(1, rawFraction));
     const distance = Math.hypot(a.x + fraction * dx, a.y + fraction * dy);
-    if (distance < closest.distance) closest = { distance, segment: i, fraction };
+    const beyondMeters = Math.max(0, rawFraction - 1) * Math.sqrt(lengthSquared);
+    if (distance < closest.distance) closest = { distance, segment: i, fraction, beyondMeters };
   }
-  if (closest.segment < 0 || closest.distance > MAX_DISTANCE_FROM_ROUTE_METERS) return null;
+  if (
+    closest.segment < 0 ||
+    closest.distance > MAX_DISTANCE_FROM_ROUTE_METERS ||
+    (closest.segment === destinationIndex - 1 && closest.beyondMeters > 500)
+  ) {
+    return null;
+  }
 
   const start = route[closest.segment]!;
   const end = route[closest.segment + 1]!;
