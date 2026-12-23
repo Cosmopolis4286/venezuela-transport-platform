@@ -35,3 +35,4 @@ export * from '../modules/help/help.schema.js';
 export * from '../modules/site/site.schema.js';
 export * from '../modules/tourism/tourism.schema.js';
 export * from '../modules/waitlist/search-alerts.schema.js';
+export * from '../modules/reports/reports.schema.js';

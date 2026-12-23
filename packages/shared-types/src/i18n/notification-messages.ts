@@ -37,6 +37,8 @@ export interface NotificationMessages {
   maintenanceDue: (name: string, overdue: boolean, when: string) => NotificationText;
   /** A vehicle of the company stopped running: broken down or in maintenance (ADR-150). */
   vehicleUnavailable: (plate: string, breakdown: boolean, note: string) => NotificationText;
+  /** Weekly note to who runs the company: routes that lost money on shared costs (ADR-200). */
+  profitabilityWeekly: (routes: string[]) => NotificationText;
   /** The driver gave the ride back: it is open again for another one. */
   taxiDriverReleased: () => NotificationText;
   /** The driver waited and the passenger did not show up; `fee` is owed on the next ride, if any. */
@@ -257,6 +259,10 @@ const es: NotificationMessages = {
   taxiCancelledByPassenger: () => ({
     title: 'El pasajero canceló el viaje',
     body: 'El pasajero canceló el viaje que habías tomado. Ya no tienes que ir.',
+  }),
+  profitabilityWeekly: (routes) => ({
+    title: 'Rutas que perdieron dinero esta semana',
+    body: `Con los costos que tus conductores compartieron, ${routes.length === 1 ? 'esta ruta dio pérdida' : 'estas rutas dieron pérdida'}: ${routes.join(', ')}. Mira el detalle en Rentabilidad por salida.`,
   }),
   vehicleUnavailable: (plate, breakdown, note) => ({
     title: breakdown ? `${plate}: unidad averiada` : `${plate}: en mantenimiento`,
@@ -583,6 +589,10 @@ const en: NotificationMessages = {
     title: 'The passenger cancelled the ride',
     body: 'The passenger cancelled the ride you had taken. You no longer need to go.',
   }),
+  profitabilityWeekly: (routes) => ({
+    title: 'Routes that lost money this week',
+    body: `With the costs your drivers shared, ${routes.length === 1 ? 'this route ran at a loss' : 'these routes ran at a loss'}: ${routes.join(', ')}. See the detail in Profitability by departure.`,
+  }),
   vehicleUnavailable: (plate, breakdown, note) => ({
     title: breakdown ? `${plate}: vehicle broken down` : `${plate}: in maintenance`,
     body: `${note}. It cannot be assigned to departures until it is marked available.`,
@@ -905,6 +915,10 @@ const ptBR: NotificationMessages = {
   taxiCancelledByPassenger: () => ({
     title: 'O passageiro cancelou a viagem',
     body: 'O passageiro cancelou a viagem que você havia aceitado. Você não precisa mais ir.',
+  }),
+  profitabilityWeekly: (routes) => ({
+    title: 'Rotas que perderam dinheiro nesta semana',
+    body: `Com os custos que seus motoristas compartilharam, ${routes.length === 1 ? 'esta rota deu prejuízo' : 'estas rotas deram prejuízo'}: ${routes.join(', ')}. Veja o detalhe em Rentabilidade por saída.`,
   }),
   vehicleUnavailable: (plate, breakdown, note) => ({
     title: breakdown ? `${plate}: veículo com defeito` : `${plate}: em manutenção`,

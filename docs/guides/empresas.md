@@ -216,6 +216,12 @@ contra los costos que el conductor decidió compartir, con las pérdidas primero
 comparte sus gastos deja esa salida sin costos: no significa que no los tuviera. No incluye el
 efectivo que el conductor vendió por su cuenta.
 
+Debajo sale **Tarifa para cubrir los costos**: por ruta, cuánto cobrar por pasajero para cubrir los
+costos compartidos (sin ganancia), junto a lo que cobras hoy de punta a punta. Para que una ruta
+aparezca, escribe sus **Kilómetros** en la página de la ruta y espera a tener 3 salidas con costos
+compartidos. Es solo una ayuda: la tarifa la fijas tú. Cada lunes, si una ruta perdió dinero la
+semana anterior, el dueño recibe un aviso.
+
 En **Reportes** (empresas de autobuses) eliges un rango de días y ves:
 
 - **Ventas** (dueño y administrador): lo vendido, la comisión y lo que gana la empresa, por ruta y

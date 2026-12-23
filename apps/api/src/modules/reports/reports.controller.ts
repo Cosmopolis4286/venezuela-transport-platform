@@ -1,6 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
+  FareSuggestionReport,
   OccupancyReport,
   OrganizationReliability,
   PlatformMetrics,
@@ -57,6 +58,15 @@ export class OrganizationReportsController {
     @Query() query: ReportRangeQueryDto,
   ): Promise<ProfitabilityReport> {
     return this.reports.profitability(access.organization.id, reportRange(query.from, query.to));
+  }
+
+  /** Break-even fare per route from shared costs and kilometers (ADR-200). */
+  @Get('fare-suggestions')
+  @RequireOrganizationAccess('finance.view')
+  fareSuggestions(
+    @CurrentOrganization() access: OrganizationAccess,
+  ): Promise<FareSuggestionReport> {
+    return this.reports.fareSuggestions(access.organization.id);
   }
 
   @Get('occupancy')
