@@ -559,7 +559,11 @@ export class ProblemReportsService {
       .where(eq(problemReports.status, status))
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
-    const historyByBooking = await this.historyByBooking(rows.map((row) => row.report.bookingId));
+    const bookingIds = rows.map((row) => row.report.bookingId);
+    const [historyByBooking, attachmentsByBooking] = await Promise.all([
+      this.historyByBooking(bookingIds),
+      this.attachmentsByBooking(bookingIds),
+    ]);
     const tripIds = [...new Set(rows.map((row) => row.tripId))];
     const deviationRows = tripIds.length
       ? await this.database.db
@@ -578,6 +582,7 @@ export class ProblemReportsService {
     return rows.map((r) => ({
       ...mine(r.report),
       history: this.historyForReport(r.report, historyByBooking),
+      attachments: attachmentsByBooking.get(r.report.bookingId) ?? [],
       bookingCode: r.bookingCode,
       route: r.route,
       serviceDate: r.serviceDate,
