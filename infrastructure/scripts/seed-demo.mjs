@@ -755,13 +755,17 @@ async function interurban(admin, sub) {
     });
     const vehicles = [];
     for (const [plate, label, layout] of plates) {
-      vehicles.push(
-        await call('POST', `${org.url}/vehicles`, {
-          auth: org.auth,
-          body: { plate, label, seatLayoutId: (layout === 'sleeper' ? sleeper : coach).id },
-          what: `vehículo ${plate}`,
-        }),
-      );
+      const vehicle = await call('POST', `${org.url}/vehicles`, {
+        auth: org.auth,
+        body: { plate, label, seatLayoutId: (layout === 'sleeper' ? sleeper : coach).id },
+        what: `vehículo ${plate}`,
+      });
+      await call('PUT', `${org.url}/vehicles/${vehicle.id}/documents/insurance`, {
+        auth: org.auth,
+        body: { number: `RCV-${plate}`, expiresOn: dayInVenezuela(365) },
+        what: `seguro RCV de ${plate}`,
+      });
+      vehicles.push(vehicle);
     }
     return { coach, sleeper, vehicles };
   };
@@ -1001,6 +1005,80 @@ async function activity(admin, sub, net) {
       return payment;
     });
 
+  // Confirm demo departures before creating bookings: a published timetable is not a commitment.
+  const confirmDemoDeparture = async (org, date, schedule, vehicle, driverUserId) => {
+    await call('PUT', `${org.url}/dispatch/assignment`, {
+      auth: org.auth,
+      body: {
+        scheduleId: schedule.id,
+        serviceDate: date,
+        vehicleId: vehicle.id,
+        driverUserId,
+      },
+      what: `asignar ${schedule.id} para ${date}`,
+    });
+    await call('POST', `${org.url}/dispatch/confirm`, {
+      auth: org.auth,
+      body: { scheduleId: schedule.id, serviceDate: date },
+      what: `confirmar ${schedule.id} para ${date}`,
+    });
+  };
+  const llanosBoard = await call('GET', `${net.llanos.url}/dispatch?date=${tomorrow}`, {
+    auth: net.llanos.auth,
+  });
+  const llanosDriver =
+    llanosBoard.drivers.find((d) => d.firstName === 'Carlos') ?? llanosBoard.drivers[0];
+  const llanosOwnerDriver =
+    llanosBoard.drivers.find((d) => d.userId !== llanosDriver?.userId) ?? llanosDriver;
+  const orienteBoard = await call('GET', `${net.oriente.url}/dispatch?date=${inTwoDays}`, {
+    auth: net.oriente.auth,
+  });
+  const orienteDriver = orienteBoard.drivers[0];
+  await attempt('confirmar Caracas – Valencia (mañana)', () =>
+    confirmDemoDeparture(
+      net.llanos,
+      tomorrow,
+      net.ccsVal.schedules[0],
+      net.llanosFleet.vehicles[0],
+      llanosDriver.userId,
+    ),
+  );
+  await attempt('confirmar Caracas – Barquisimeto', () =>
+    confirmDemoDeparture(
+      net.llanos,
+      inTwoDays,
+      net.ccsBqto.schedules[1],
+      net.llanosFleet.vehicles[2],
+      llanosOwnerDriver.userId,
+    ),
+  );
+  await attempt('confirmar Valencia – Caracas', () =>
+    confirmDemoDeparture(
+      net.llanos,
+      inTwoDays,
+      net.valCcs.schedules[1],
+      net.llanosFleet.vehicles[0],
+      llanosOwnerDriver.userId,
+    ),
+  );
+  await attempt('confirmar Caracas – Puerto La Cruz', () =>
+    confirmDemoDeparture(
+      net.oriente,
+      inTwoDays,
+      net.ccsPlc.schedules[0],
+      net.orienteFleet.vehicles[0],
+      orienteDriver.userId,
+    ),
+  );
+  await attempt('confirmar Puerto Ordaz – Caracas', () =>
+    confirmDemoDeparture(
+      net.oriente,
+      inTwoDays,
+      net.poCcs.schedules[0],
+      net.orienteFleet.vehicles[1],
+      orienteDriver.userId,
+    ),
+  );
   let tickets = 0;
   const paid = [];
   // Pedro: Caracas → Valencia tomorrow at 06:00 (two seats) and Caracas → Barquisimeto by night.
@@ -1090,9 +1168,16 @@ async function activity(admin, sub, net) {
       const from = Date.parse(departure.departsAt);
       // Back at the terminal and cleaned: one hour between trips.
       const to = Date.parse(departure.arrivesAt) + 3600_000;
-      const vehicle = board.vehicles.find(
-        (v) => v.seatLayoutId === departure.seatLayoutId && free(v, from, to),
-      );
+      const vehicle =
+        board.vehicles.find(
+          (v) =>
+            v.id === departure.vehicle?.id &&
+            v.availability === 'available' &&
+            free(v, from, to),
+        ) ??
+        board.vehicles.find(
+          (v) => v.seatLayoutId === departure.seatLayoutId && free(v, from, to),
+        );
       if (!vehicle) continue;
       const ok = await attempt(
         `asignar ${departure.route.name} ${departure.departsAt.slice(11, 16)}`,
@@ -1103,7 +1188,8 @@ async function activity(admin, sub, net) {
               scheduleId: departure.scheduleId,
               serviceDate: departure.serviceDate,
               vehicleId: vehicle.id,
-              driverUserId: count === 0 ? (driver?.userId ?? null) : null,
+              driverUserId:
+                departure.driver?.userId ?? (count === 0 ? (driver?.userId ?? null) : null),
             },
           }),
       );
