@@ -53,8 +53,18 @@ export interface RouteLive {
 }
 
 /** `GET /me/bookings/:bookingId/live`: where the passenger's car is. */
+export type BookingLiveStatus =
+  | 'unavailable'
+  | 'not_started'
+  | 'paused'
+  | 'no_signal'
+  | 'sharing'
+  | 'arrived';
+
 export interface BookingLive {
   visibility: LiveMapVisibility;
+  /** Why a live position is or is not currently available. */
+  status: BookingLiveStatus;
   /** Null while the car has not left, has arrived, or is not sharing / has no signal. */
   position: LivePosition | null;
 }
