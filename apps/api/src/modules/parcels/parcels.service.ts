@@ -12,7 +12,7 @@ import {
   type ParcelTracking,
   type DriverParcel,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -266,6 +266,46 @@ export class ParcelsService {
     return (await this.view([row!]))[0]!;
   }
 
+  /** Records that the operator actually received the charge; collection is separate from delivery. */
+  async collect(
+    access: OrganizationAccess,
+    parcelId: string,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<Parcel> {
+    const [current] = await this.database.db
+      .select()
+      .from(parcels)
+      .where(and(eq(parcels.id, parcelId), eq(parcels.organizationId, access.organization.id)));
+    if (!current) throw notFound();
+    if (current.status === 'cancelled') {
+      throw ApiException.conflict('A cancelled parcel cannot be collected');
+    }
+    if (current.collectedAt) {
+      throw ApiException.conflict('The parcel charge was already collected');
+    }
+    const [row] = await this.database.db
+      .update(parcels)
+      .set({ collectedAt: new Date(), collectedByUserId: actor.user.id })
+      .where(
+        and(
+          eq(parcels.id, parcelId),
+          eq(parcels.organizationId, access.organization.id),
+          isNull(parcels.collectedAt),
+          inArray(parcels.status, ['registered', 'in_transit', 'arrived', 'delivered']),
+        ),
+      )
+      .returning();
+    if (!row) throw ApiException.conflict('The parcel changed; reload and try again');
+    await this.record('parcel.collected', row.id, actor, meta, {
+      organizationId: access.organization.id,
+      amount: row.amount,
+      currency: row.currency,
+      payer: row.payer,
+    });
+    return (await this.view([row]))[0]!;
+  }
+
   /** The receiver shows the PIN; a wrong one is refused and nothing changes. */
   async deliver(
     access: OrganizationAccess,
@@ -403,6 +443,7 @@ export class ParcelsService {
         loadedAt: row.loadedAt?.toISOString() ?? null,
         arrivedAt: row.arrivedAt?.toISOString() ?? null,
         deliveredAt: row.deliveredAt?.toISOString() ?? null,
+        collectedAt: row.collectedAt?.toISOString() ?? null,
         cancelledAt: row.cancelledAt?.toISOString() ?? null,
         cancelReason: row.cancelReason,
       };
