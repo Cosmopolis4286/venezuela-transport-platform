@@ -1731,16 +1731,20 @@ export class BookingsService {
     for (const operatorId of new Set(tripRows.map((t) => t.operator.id))) {
       policies.set(operatorId, await policyFor(this.database.db, operatorId));
     }
+    const tripById = new Map(tripRows.map((row) => [row.trip.id, row.trip]));
     const reviewed = await lineReviewStatuses(
       this.database.db,
       'booking',
-      rows.map((b) => ({
-        id: b.id,
-        eligible:
-          b.status === 'confirmed' &&
-          b.departsAt.getTime() <= Date.now() &&
-          inReviewWindow(b.departsAt),
-      })),
+      rows.map((b) => {
+        const arrivedAt =
+          destinationArrivalByKey.get(`${b.tripId}:${b.toStopId}`) ??
+          tripById.get(b.tripId)?.arrivedAt ??
+          null;
+        return {
+          id: b.id,
+          eligible: b.status === 'confirmed' && inReviewWindow(arrivedAt),
+        };
+      }),
     );
     const connections = await this.connections.connectionsFor(rows);
     return rows.map((booking) => {
