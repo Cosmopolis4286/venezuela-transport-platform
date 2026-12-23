@@ -19,6 +19,11 @@ export interface Seed {
   ownerEmail: string;
   reviewerEmail: string;
   organizationId: string;
+  /** The taxi line and its owner (the taxi dispatch page of the portal). */
+  taxiOrganizationId: string;
+  taxiOwnerEmail: string;
+  /** Two stops of a selling zone, by name. */
+  stretchStops: [string, string];
   originId: string;
   destinationId: string;
   originName: string;
@@ -160,6 +165,36 @@ export default async function seed(): Promise<void> {
     { stopIds: [origin.id] },
   );
 
+  // A zone that sells, with two stops, for the taxi line's fares by stretch.
+  const admin = await register('administradora');
+  execFileSync(
+    process.execPath,
+    [
+      '--env-file-if-exists=.env',
+      'dist/cli/platform-grant.js',
+      '--email',
+      admin.user.email,
+      '--role',
+      'admin',
+    ],
+    { cwd: join(here, '..', '..', '..', 'api'), stdio: 'pipe' },
+  );
+  const zone = await call<{ id: string }>('POST', '/admin/zones', admin.tokens.accessToken, {
+    name: `Zona Prueba ${run}`,
+    slug: `zona-prueba-${run}`,
+    status: 'active',
+  });
+  const zoneStop = (name: string) =>
+    call<{ id: string }>('POST', '/admin/stops', rt, {
+      kind: 'stop',
+      name,
+      city: 'Casacoima',
+      state: 'Delta Amacuro',
+      zoneId: zone.id,
+    });
+  await zoneStop(`Parada Norte ${run}`);
+  await zoneStop(`Parada Sur ${run}`);
+
   // The passenger books and pays (simulated provider: development and CI only).
   const pt = passenger.tokens.accessToken;
   const booking = await call<{ id: string }>('POST', '/bookings', pt, {
@@ -187,6 +222,9 @@ export default async function seed(): Promise<void> {
     ownerEmail: owner.user.email,
     reviewerEmail: reviewer.user.email,
     organizationId: organization.id,
+    taxiOrganizationId: line.organization.id,
+    taxiOwnerEmail: taxiOwner.user.email,
+    stretchStops: [`Parada Norte ${run}`, `Parada Sur ${run}`],
     originId: origin.id,
     destinationId: destination.id,
     originName: origin.name,
