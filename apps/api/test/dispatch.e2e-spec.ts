@@ -540,6 +540,25 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await atStop(maracaibo.id).expect(409);
       const first = (await atStop(caracas.id).expect(200)).body as DriverManifest['stops'];
       expect(first[0]!.arrivedAt).toEqual(expect.any(String));
+      await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send({
+          routeId: route.id,
+          tripId: assigned.tripId,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          senderName: 'Pedro Pérez',
+          senderPhone: '0414-1234568',
+          receiverName: 'Luis Rojas',
+          receiverPhone: '0424-7654322',
+          description: 'Encomienda tardía',
+          size: 'small',
+          amount: '5',
+          currency: 'USD',
+          payer: 'sender',
+        })
+        .expect(409);
       const manifestAfterOrigin = (
         await http()
           .get(`/api/v1/me/driving/${assigned.tripId}/parcels`)
