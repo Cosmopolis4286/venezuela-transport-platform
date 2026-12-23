@@ -22,7 +22,7 @@ describe('RedisThrottlerStorage', () => {
       createHash('sha256').update('192.0.2.25:/auth/login').digest('hex'),
     );
     expect(keys.join(' ')).not.toContain('192.0.2.25');
-    expect(new Set(keys.map((redisKey) => redisKey.match(/\\{[^}]+\\}/)?.[0])).size).toBe(1);
+    expect(new Set(keys.map((redisKey) => redisKey.match(/\{[^}]+\}/)?.[0])).size).toBe(1);
     expect(evalCommand.mock.calls[0][1].arguments).toEqual(['60000', '10', '0']);
   });
 
