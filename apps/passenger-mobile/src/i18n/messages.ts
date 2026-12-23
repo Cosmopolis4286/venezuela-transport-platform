@@ -342,6 +342,8 @@ const es = {
     problemSent: 'Reporte enviado. La línea lo revisará y te responderá aquí.',
     problemOpen: (kind: string) => `Reportaste: ${kind}. Esperando respuesta de la línea.`,
     problemAnswered: (answer: string) => `Respuesta de la línea: ${answer}`,
+    problemEventCreated: 'Reporte enviado',
+    problemEventResolved: 'Respuesta de la línea',
     pickupAt: (reference: string, extra: string) =>
       `Te recogemos en tu puerta: ${reference} (+${extra} por pasajero).`,
     driverPhotoA11y: (name: string) => `Foto de ${name}`,
@@ -1085,6 +1087,8 @@ const en: Messages = {
     problemSent: 'Report sent. The line will review it and answer here.',
     problemOpen: (kind) => `You reported: ${kind}. Waiting for the line to answer.`,
     problemAnswered: (answer) => `The line answered: ${answer}`,
+    problemEventCreated: 'Report sent',
+    problemEventResolved: 'Answer from the line',
     pickupAt: (reference, extra) =>
       `We pick you up at your door: ${reference} (+${extra} per passenger).`,
     driverPhotoA11y: (name) => `Photo of ${name}`,
@@ -1814,6 +1818,8 @@ const ptBR: Messages = {
     problemSent: 'Relato enviado. A linha vai analisar e responder aqui.',
     problemOpen: (kind) => `Você relatou: ${kind}. Aguardando a resposta da linha.`,
     problemAnswered: (answer) => `Resposta da linha: ${answer}`,
+    problemEventCreated: 'Relato enviado',
+    problemEventResolved: 'Resposta da linha',
     pickupAt: (reference, extra) =>
       `Buscamos você na sua porta: ${reference} (+${extra} por passageiro).`,
     driverPhotoA11y: (name) => `Foto de ${name}`,
