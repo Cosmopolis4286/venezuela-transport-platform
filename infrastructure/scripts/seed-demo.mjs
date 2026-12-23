@@ -2053,6 +2053,119 @@ async function ensureCasacoimaTucupita(admin) {
  * independent-car line publish scheduled car departures over the same corridor as the buses.
  * Every value is illustrative; verify prices and times with local operators before launch.
  */
+/**
+ * Completes the return leg of the Casacoima–San Félix suburban bus corridor.
+ * The original demo seed only published Casacoima -> San Félix, which prevented a passenger
+ * from connecting San Félix with the interurban Casacoima <-> Tucupita services on the way back.
+ * All values remain illustrative and are never operational data.
+ */
+async function ensureSuburbanReturnRoute(admin) {
+  const organizations = await call('GET', '/admin/organizations?status=active', {
+    auth: admin,
+    what: 'buscar la empresa de autobús suburbano',
+  });
+  const company = organizations.find((item) => item.legalName === 'Transporte Guayana (ejemplo)');
+  if (!company) throw new Error('No existe Transporte Guayana (ejemplo) para completar el retorno');
+
+  const org = {
+    auth: await account('bus'),
+    id: company.id,
+    url: `/organizations/${company.id}`,
+  };
+  const stops = await call('GET', '/admin/stops', {
+    auth: admin,
+    what: 'buscar las paradas del corredor suburbano',
+  });
+  const origin = stops.find((item) => item.name === 'Terminal de San Félix');
+  const destination = stops.find((item) => item.name === 'Parada Casacoima');
+  if (!origin || !destination) {
+    throw new Error('Faltan las paradas demo de San Félix o Casacoima');
+  }
+
+  const name = 'San Félix – Casacoima';
+  const routes = await call('GET', `${org.url}/routes`, { auth: org.auth });
+  let route = routes.find((item) => item.name === name);
+  if (!route) {
+    route = await call('POST', `${org.url}/routes`, {
+      auth: org.auth,
+      body: {
+        name,
+        scope: 'suburban',
+        mode: 'bus',
+        stops: [
+          { stopId: origin.id, minutesFromOrigin: 0 },
+          { stopId: destination.id, minutesFromOrigin: 35 },
+        ],
+      },
+      what: 'crear el retorno suburbano San Félix – Casacoima',
+    });
+  }
+
+  await call('PUT', `${org.url}/routes/${route.id}/fares`, {
+    auth: org.auth,
+    body: {
+      fares: [
+        {
+          fromStopId: origin.id,
+          toStopId: destination.id,
+          amount: '1.00',
+          currency: 'USD',
+        },
+      ],
+    },
+    what: 'conciliar la tarifa demo del retorno San Félix – Casacoima',
+  });
+
+  const fullRoute = await call('GET', `${org.url}/routes/${route.id}`, {
+    auth: org.auth,
+    what: 'consultar horarios del retorno suburbano',
+  });
+  const returnSchedule = (fullRoute.schedules ?? []).find(
+    (schedule) => schedule.time.slice(0, 5) === '05:00',
+  );
+  if (!returnSchedule) {
+    await call('POST', `${org.url}/routes/${route.id}/schedules`, {
+      auth: org.auth,
+      body: {
+        departureTime: '05:00',
+        lastDepartureTime: '20:00',
+        headwayMinutes: 15,
+        daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+        validFrom: dayInVenezuela(),
+        serviceClass: 'standard',
+        seats: 30,
+      },
+      what: 'crear frecuencia demo de retorno San Félix – Casacoima',
+    });
+  } else if (
+    returnSchedule.headwayMinutes !== 15 ||
+    returnSchedule.lastDepartureTime?.slice(0, 5) !== '20:00'
+  ) {
+    await call('PATCH', `${org.url}/routes/${route.id}/schedules/${returnSchedule.id}`, {
+      auth: org.auth,
+      body: {
+        departureTime: '05:00',
+        lastDepartureTime: '20:00',
+        headwayMinutes: 15,
+        daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+        validFrom: returnSchedule.validFrom,
+        serviceClass: 'standard',
+        seats: 30,
+      },
+      what: 'corregir frecuencia demo de retorno San Félix – Casacoima',
+    });
+  }
+
+  if (route.status !== 'active') {
+    await call('POST', `${org.url}/routes/${route.id}/status`, {
+      auth: org.auth,
+      body: { status: 'active' },
+      what: 'publicar el retorno suburbano San Félix – Casacoima',
+    });
+  }
+  console.log('  ✔ Retorno suburbano demo: San Félix → Casacoima (cada 15 min, ilustrativo)');
+}
+
 async function ensureTaxiCorridorRoutes(admin) {
   const stops = await call('GET', '/admin/stops', {
     auth: admin,
@@ -2248,6 +2361,7 @@ async function main() {
   }
   // Also upgrades databases that already had the original demo network.
   await attempt('corredor interurbano Casacoima–Tucupita', () => ensureCasacoimaTucupita(admin));
+  await attempt('retorno suburbano San Félix–Casacoima', () => ensureSuburbanReturnRoute(admin));
 
   if (!hasRoles) {
     if (hasCore) console.log('  · Se agregan las cuentas de los roles que faltaban.');
