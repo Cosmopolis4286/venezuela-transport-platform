@@ -68,9 +68,9 @@ export function ProblemReport({ booking }: { booking: Booking }) {
               .map((entry) => {
                 const label = entry.action === 'created' ? 'Reporte enviado' : 'Respuesta de la empresa';
                 const date = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' }).format(Date.parse(entry.occurredAt));
-                return `${label} · ${date}${entry.details ? `\\n${entry.details}` : ''}`;
+                return `${label} · ${date}${entry.details ? `\n${entry.details}` : ''}`;
               })
-              .join('\\n\\n')}
+              .join('\n\n')}
           </Body>
         ) : null}
       </Card>
