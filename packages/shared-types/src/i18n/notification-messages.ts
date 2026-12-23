@@ -81,6 +81,8 @@ export interface NotificationMessages {
   driverAtStop: (stop: string, minutes: number, plate: string | null) => NotificationText;
   /** The driver marked the departure: passengers with a paid booking know the car is on its way. */
   tripDeparted: (route: string, plate: string | null) => NotificationText;
+  /** The driver marked the passenger's destination stop as reached. */
+  tripArrived: (route: string, stop: string) => NotificationText;
   tripAssigned: (route: string, departs: string, plate: string | null) => NotificationText;
   taxiAccepted: (plate: string, fare: string) => NotificationText;
   /** The driver finished the ride: thanks and a nudge to rate it. */
@@ -345,6 +347,10 @@ const es: NotificationMessages = {
   tripDeparted: (route, plate) => ({
     title: 'Tu viaje ya salió',
     body: `${route}${plate ? ` · unidad ${plate}` : ''} salió del origen. Si vas a subir en una parada, ve yendo.`,
+  }),
+  tripArrived: (route, stop) => ({
+    title: 'Llegaste a tu destino',
+    body: `${route}: el conductor registró la llegada a ${stop}.`,
   }),
   tripAssigned: (route, departs, plate) => ({
     title: 'Te asignaron un viaje',
@@ -691,6 +697,10 @@ const en: NotificationMessages = {
     title: 'Your trip has left',
     body: `${route}${plate ? ` · vehicle ${plate}` : ''} left its origin. If you board at a stop, start heading there.`,
   }),
+  tripArrived: (route, stop) => ({
+    title: 'You reached your stop',
+    body: `${route}: the driver marked the vehicle as arrived at ${stop}.`,
+  }),
   tripAssigned: (route, departs, plate) => ({
     title: 'You have a new trip',
     body: `${route}, ${departs}${plate ? ` · vehicle ${plate}` : ''}. Check the passenger list in the app.`,
@@ -1033,6 +1043,10 @@ const ptBR: NotificationMessages = {
   tripDeparted: (route, plate) => ({
     title: 'Sua viagem já saiu',
     body: `${route}${plate ? ` · veículo ${plate}` : ''} saiu da origem. Se vai embarcar em uma parada, vá se dirigindo.`,
+  }),
+  tripArrived: (route, stop) => ({
+    title: 'Você chegou ao seu destino',
+    body: `${route}: o motorista registrou a chegada em ${stop}.`,
   }),
   tripAssigned: (route, departs, plate) => ({
     title: 'Você recebeu uma viagem',

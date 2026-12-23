@@ -59,7 +59,7 @@ import {
 } from '../network/departures.js';
 import { closedDatesBySchedule } from '../network/closures.js';
 import { fillToDepartOf } from '../network/search.service.js';
-import { routes, routeSchedules, routeStops } from '../network/network.schema.js';
+import { routes, routeSchedules, routeStops, stops } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
 import { LiveMapService, sharingNow } from './live-map.service.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -541,7 +541,10 @@ export class DispatchService {
       );
     }
     // The car arrived: its position is not kept (ADR-062).
-    if (step === 'arrive') await this.liveMap.clear(tripId);
+    if (step === 'arrive') {
+      await this.liveMap.clear(tripId);
+      await this.notifyDestinationArrivals(tripId, row.route.name);
+    }
     // Departure marked while the phone had no signal and sent much later: the news is stale.
     if (step === 'depart' && Date.now() - +now < STALE_DEPARTURE_MS) {
       const holders = await this.database.db
@@ -570,6 +573,45 @@ export class DispatchService {
       null,
     );
     return trip!;
+  }
+
+  /** Notify each confirmed booking when its own destination has been reached. */
+  private async notifyDestinationArrivals(
+    tripId: string,
+    routeName: string,
+    stopId?: string,
+  ): Promise<void> {
+    const destinations = await this.database.db
+      .select({
+        userId: bookings.userId,
+        bookingId: bookings.id,
+        stopName: stops.name,
+      })
+      .from(bookings)
+      .innerJoin(stops, eq(stops.id, bookings.toStopId))
+      .leftJoin(
+        tripStopArrivals,
+        and(
+          eq(tripStopArrivals.tripId, bookings.tripId),
+          eq(tripStopArrivals.stopId, bookings.toStopId),
+        ),
+      )
+      .where(
+        and(
+          eq(bookings.tripId, tripId),
+          eq(bookings.status, 'confirmed'),
+          stopId ? eq(bookings.toStopId, stopId) : isNull(tripStopArrivals.stopId),
+        ),
+      );
+    for (const destination of destinations) {
+      this.notifications.send({
+        kind: 'trip_arrived',
+        userIds: [destination.userId],
+        app: 'passenger',
+        reference: { key: 'bookingId', id: destination.bookingId },
+        text: (m) => m.tripArrived(routeName, destination.stopName),
+      });
+    }
   }
 
   /**
@@ -1126,7 +1168,7 @@ export class DispatchService {
         lockedTrip.driverUserId !== actor.user.id ||
         lockedTrip.status !== 'scheduled' ||
         lockedTrip.arrivedAt ||
-        !lockedTrip.confirmedAt
+        (this.config.get('DEPARTURE_CONFIRMATION_REQUIRED') && !lockedTrip.confirmedAt)
       ) {
         throw tripNotFound();
       }
@@ -1206,6 +1248,7 @@ export class DispatchService {
           }),
         ),
       ]);
+      await this.notifyDestinationArrivals(tripId, row.route.name, stopId);
       const waiting = await this.database.db
         .selectDistinct({ userId: bookings.userId, bookingId: bookings.id })
         .from(bookingPassengers)
