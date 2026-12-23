@@ -995,6 +995,13 @@
       "when": 1798001111867,
       "tag": "0141_departure_operational_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1798002896741,
+      "tag": "0142_trip_arrival_notification",
+      "breakpoints": true
     }
   ]
 }
