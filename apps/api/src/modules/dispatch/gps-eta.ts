@@ -41,8 +41,16 @@ export function estimateGpsEta(input: {
     x: (stop.location!.x - input.position.x) * METERS_PER_DEGREE * cos,
     y: (stop.location!.y - input.position.y) * METERS_PER_DEGREE,
   }));
+  const now = input.now ?? new Date();
+  const elapsedMinutes = (now.getTime() - input.departedAt.getTime()) / 60_000;
+  if (!Number.isFinite(elapsedMinutes) || elapsedMinutes < 0) return null;
 
-  let closest = { distance: Infinity, segment: -1, fraction: 0, beyondMeters: 0 };
+  let closest = {
+    distance: Infinity,
+    segment: -1,
+    progressMinutes: 0,
+    delayMinutes: Infinity,
+  };
   for (let i = 0; i < local.length - 1; i++) {
     const a = local[i]!;
     const b = local[i + 1]!;
@@ -54,30 +62,28 @@ export function estimateGpsEta(input: {
     const fraction = Math.max(0, Math.min(1, rawFraction));
     const distance = Math.hypot(a.x + fraction * dx, a.y + fraction * dy);
     const beyondMeters = Math.max(0, rawFraction - 1) * Math.sqrt(lengthSquared);
-    if (distance < closest.distance) closest = { distance, segment: i, fraction, beyondMeters };
+    if (i === destinationIndex - 1 && beyondMeters > 500) continue;
+
+    const start = route[i]!;
+    const end = route[i + 1]!;
+    const progressMinutes =
+      start.minutesFromOrigin +
+      (end.minutesFromOrigin - start.minutesFromOrigin) * fraction;
+    const delayMinutes = elapsedMinutes - progressMinutes;
+    if (delayMinutes > MAX_DELAY_MINUTES || delayMinutes < -MAX_EARLY_MINUTES) continue;
+
+    // If a route crosses itself, prefer the nearby segment whose scheduled progress fits the clock.
+    const closer = distance < closest.distance - 100;
+    const comparable = distance <= closest.distance + 100;
+    if (closer || (comparable && Math.abs(delayMinutes) < Math.abs(closest.delayMinutes))) {
+      closest = { distance, segment: i, progressMinutes, delayMinutes };
+    }
   }
-  if (
-    closest.segment < 0 ||
-    closest.distance > MAX_DISTANCE_FROM_ROUTE_METERS ||
-    (closest.segment === destinationIndex - 1 && closest.beyondMeters > 500)
-  ) {
-    return null;
-  }
+  if (closest.segment < 0 || closest.distance > MAX_DISTANCE_FROM_ROUTE_METERS) return null;
 
-  const start = route[closest.segment]!;
-  const end = route[closest.segment + 1]!;
-  const progressMinutes =
-    start.minutesFromOrigin +
-    (end.minutesFromOrigin - start.minutesFromOrigin) * closest.fraction;
-  const now = input.now ?? new Date();
-  const elapsedMinutes = (now.getTime() - input.departedAt.getTime()) / 60_000;
-  if (!Number.isFinite(elapsedMinutes) || elapsedMinutes < 0) return null;
-
-  const delayMinutes = elapsedMinutes - progressMinutes;
-  if (delayMinutes > MAX_DELAY_MINUTES || delayMinutes < -MAX_EARLY_MINUTES) return null;
-
-  const scheduledRemaining = route[destinationIndex]!.minutesFromOrigin - progressMinutes;
-  const remainingMinutes = scheduledRemaining + delayMinutes;
+  const scheduledRemaining =
+    route[destinationIndex]!.minutesFromOrigin - closest.progressMinutes;
+  const remainingMinutes = scheduledRemaining + closest.delayMinutes;
   if (!Number.isFinite(remainingMinutes) || remainingMinutes <= 0) return null;
 
   // A range is more honest than a minute-perfect promise on roads with variable traffic.
