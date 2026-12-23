@@ -3103,6 +3103,16 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Los nombres y los vencimientos de los dos papeles son los que la plataforma da por buenos hoy; **hay que confirmar con la autoridad acuática y con un abogado qué exige de verdad para llevar pasajeros** y ajustar `BOAT_REQUIRED_DOCUMENT_KINDS` si hace falta. Que la lancha tenga la capacidad y los chalecos escritos no prueba que existan: el dato lo declara la empresa. Nada cambia mientras el transporte fluvial siga apagado en el admin. Una salida con boletos ya vendidos no se vuelve a revisar si después se baja la capacidad de la lancha: se revisa en cada asignación.
 
+## ADR-204 — Papeles de la empresa o línea al afiliarse, con revisión de la plataforma
+
+**Contexto.** Registrar una organización solo pedía RIF y nombre: la plataforma aprobaba a una línea de buses o de taxis sin ver ningún papel. Los conductores y los vehículos sí tienen documentos revisados ([ADR-161](#)), la empresa que los opera no.
+
+**Decisión.** Migración 0139: tabla `organization_documents` (un archivo por tipo; subir otra vez lo reemplaza y lo devuelve a «en revisión»). Tipos: RIF, acta constitutiva (empresas de autobuses y terminales), permiso de transporte (con vencimiento, todo menos terminales) y cédula del representante legal. La empresa los sube en `/portal/organizations/:id/documents` (permiso `organization.manage`); el revisor los abre (cada apertura queda en la auditoría) y los acepta o rechaza con motivo desde `/admin/organizations/:id/documents`. Con `ORGANIZATION_DOCUMENTS_REQUIRED=true` la aprobación de la organización responde `409 ORGANIZATION_DOCUMENTS_INCOMPLETE` mientras falte alguno por subir, aceptar o renovar. El tipo de archivo se valida por contenido, como en el resto de la plataforma.
+
+**Alternativas descartadas.** Exigirlo siempre: rompe los entornos de desarrollo y las pruebas que aprueban organizaciones sin papeles; por eso es una opción que se enciende en producción. Reutilizar `application_documents`: cuelga de una solicitud de persona, no de una organización.
+
+**Consecuencias.** **Qué papeles exige de verdad cada tipo de línea en Venezuela hay que confirmarlo con un abogado**: la lista es una propuesta. No hay avisos de vencimiento del permiso todavía (suspender sola a una organización por vencimiento queda para después); el revisor ve la fecha y la aprobación no pasa si el permiso ya venció. Los archivos de una organización borrada quedan en el almacenamiento hasta limpiarlos a mano.
+
 ## ADR-203 — Lo propio del río: embarcaderos, reportes fluviales y sin alertas de desvío (seguridad fluvial, parte 2)
 
 **Contexto.** Tras el [ADR-202](#), una lancha ya no sale sin capacidad, chalecos ni papeles propios, pero casi todo lo demás seguía pensado para la carretera: no existía el «embarcadero», los reportes de vía solo hablaban de carreteras y puentes, la matrícula de una embarcación tenía que parecerse a una placa, y la detección de desvíos medía la distancia a la línea recta entre paradas, que en un río que serpentea habría dado alertas falsas en cada viaje.

@@ -113,6 +113,13 @@ export const envSchema = z
     FILE_STORAGE_LOCAL_DIR: z.string().min(1).default('var/uploads'),
     FILE_UPLOAD_MAX_BYTES: z.coerce.number().int().min(1024).max(52_428_800).default(10_485_760),
 
+    /**
+     * When `true`, the platform cannot approve an organization until its required documents are
+     * uploaded and accepted (ADR-204). Off by default so local setups and tests work without them;
+     * turn it on in production.
+     */
+    ORGANIZATION_DOCUMENTS_REQUIRED: optionalBoolean(false),
+
     /** How long held seats wait for payment before they are released. */
     BOOKING_HOLD_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
     /**

@@ -2,7 +2,9 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -11,7 +13,13 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { ORGANIZATION_ROLES, ORGANIZATION_STATUSES, ORGANIZATION_TYPES } from '@vtp/shared-types';
+import {
+  ORGANIZATION_DOCUMENT_KINDS,
+  ORGANIZATION_DOCUMENT_STATUSES,
+  ORGANIZATION_ROLES,
+  ORGANIZATION_STATUSES,
+  ORGANIZATION_TYPES,
+} from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
 
 export const organizationType = pgEnum('organization_type', ORGANIZATION_TYPES);
@@ -160,3 +168,35 @@ export const accessCodes = pgTable(
 );
 
 export type AccessCodeRow = typeof accessCodes.$inferSelect;
+
+/**
+ * Papers an organization hands in to be affiliated (ADR-204): RIF, constitutive act, transport
+ * permit, legal representative's ID. Bytes live in FileStorage under `storageKey`. One file per
+ * kind: uploading again replaces it and sends it back to review.
+ */
+export const organizationDocuments = pgTable(
+  'organization_documents',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    kind: text({ enum: ORGANIZATION_DOCUMENT_KINDS }).notNull(),
+    storageKey: text().notNull(),
+    /** Display only: sanitized, never used to build paths. */
+    fileName: text().notNull(),
+    contentType: text({ enum: ['image/jpeg', 'image/png', 'application/pdf'] }).notNull(),
+    sizeBytes: integer().notNull(),
+    sha256: text().notNull(),
+    expiresOn: date({ mode: 'string' }),
+    status: text({ enum: ORGANIZATION_DOCUMENT_STATUSES }).notNull().default('pending'),
+    rejectionReason: text(),
+    reviewedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp({ withTimezone: true }),
+    uploadedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('organization_documents_kind_key').on(t.organizationId, t.kind)],
+);
+
+export type OrganizationDocumentRow = typeof organizationDocuments.$inferSelect;
