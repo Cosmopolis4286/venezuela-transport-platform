@@ -277,7 +277,10 @@ function DepartureCard({ departure }: { departure: Departure }) {
   const extraDays = daysBetween(departure.departsAt, departure.arrivesAt);
   const operator = departure.operator.tradeName ?? departure.operator.legalName;
   const frequency = departure.headwayMinutes !== null && departure.lastDepartsAt !== null;
-  const bookable = departure.fare !== null && departure.seatsAvailable > 0;
+  const bookable =
+    departure.operationalStatus === 'confirmed' &&
+    departure.fare !== null &&
+    departure.seatsAvailable > 0;
   const time = { color: colors.text, fontSize: 24, fontWeight: '700' as const };
   return (
     <Card>
@@ -335,6 +338,12 @@ function DepartureCard({ departure }: { departure: Departure }) {
             onPress={() => void notifyMe()}
           />
         </>
+      ) : departure.operationalStatus === 'vehicle_unavailable' ? (
+        <Banner tone="warning">
+          La unidad asignada no está disponible. Esta salida no acepta reservas.
+        </Banner>
+      ) : departure.operationalStatus === 'pending' ? (
+        <Banner tone="info">Pendiente de confirmación del transportista.</Banner>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Text style={time}>{localTime(departure.departsAt)}</Text>
