@@ -130,6 +130,7 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'DELETE /me/profile-photo/ signed-in',
   'GET /me/maintenance signed-in',
   'GET /me/profit signed-in',
+  'GET /me/bookings/:bookingId/connection-alternatives signed-in',
   'GET /me/expenses/trips signed-in',
   'PUT /me/expenses/:expenseId/sharing signed-in',
   'POST /me/expenses signed-in',

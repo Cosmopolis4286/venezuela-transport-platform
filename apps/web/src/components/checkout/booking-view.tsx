@@ -445,7 +445,7 @@ function Tickets({
   return (
     <div className="flex flex-col gap-5">
       <p className="text-muted-foreground">{t.confirmedHint}</p>
-      <TicketInfo booking={booking} t={t} />
+      <TicketInfo booking={booking} t={t} locale={locale} />
       <div className="flex flex-col gap-4">
         {booking.passengers.map((person) => (
           <BoardingPass

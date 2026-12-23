@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   date,
   doublePrecision,
@@ -153,10 +154,20 @@ export const bookings = pgTable(
     payOnBoarding: boolean().notNull().default(false),
     /** When the driver validated the ticket and so collected the cash; null until then. */
     cashCollectedAt: timestamp({ withTimezone: true }),
+    /**
+     * The earlier booking this one continues, when the passenger bought a journey with a change
+     * (ADR-201): same person, it arrives where this one leaves. Null when it connects to nothing.
+     */
+    connectsFromBookingId: uuid().references((): AnyPgColumn => bookings.id, {
+      onDelete: 'set null',
+    }),
+    /** The delay (minutes) of the earlier leg the passenger was last warned about, so they are told once. */
+    connectionNoticeDelay: integer(),
     ...timestamps,
   },
   (t) => [
     uniqueIndex('bookings_code_key').on(t.code),
+    index('bookings_connects_from_idx').on(t.connectsFromBookingId),
     // The same purchase attempt cannot create two bookings (ADR-183).
     uniqueIndex('bookings_idempotency_key')
       .on(t.userId, t.idempotencyKey)

@@ -28,6 +28,7 @@ import {
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { ConnectionWarning } from '@/components/connection-warning';
 import { DriverCard } from '@/components/driver-card';
 import { BookingTimeline } from '@/components/booking-timeline';
 import { LiveCar } from '@/components/live-car';
@@ -153,6 +154,7 @@ export default function BookingScreen() {
           {t.booking.delayed(data.trip.delay.minutes, data.trip.delay.reason)}
         </Banner>
       ) : null}
+      {status !== 'cancelled' && status !== 'expired' ? <ConnectionWarning booking={data} /> : null}
       {data.trip.cancellation ? (
         <Banner tone="warning">
           {t.booking.operatorCancelled(data.trip.cancellation.reason)}

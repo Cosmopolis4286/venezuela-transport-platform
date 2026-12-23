@@ -1,6 +1,7 @@
 import {
   formatMoney,
   formatPaymentAmount,
+  localeSegment,
   longDate,
   networkClock,
   toNetworkIso,
@@ -20,7 +21,15 @@ import { calendarHref, hoursText, ticketCalendar } from '@/lib/ticket';
 type Shared = { paymentMethod: Record<string, string> };
 
 /** Everything about a confirmed booking that is not a boarding pass. */
-export function TicketInfo({ booking, t }: { booking: Booking; t: Messages['checkout'] }) {
+export function TicketInfo({
+  booking,
+  t,
+  locale,
+}: {
+  booking: Booking;
+  t: Messages['checkout'];
+  locale: Locale;
+}) {
   const { trip } = booking;
   const operator = booking.operator.tradeName ?? booking.operator.legalName;
   const ics = ticketCalendar({
@@ -40,6 +49,25 @@ export function TicketInfo({ booking, t }: { booking: Booking; t: Messages['chec
       {trip.cancellation ? (
         <Alert variant="destructive">
           {t.cancelledTrip} {trip.cancellation.reason}
+        </Alert>
+      ) : null}
+      {booking.connection?.atRisk ? (
+        <Alert>
+          <strong>{t.connectionTitle}</strong>{' '}
+          {fill(t.connectionBody, {
+            route: booking.connection.fromBooking.routeName,
+            arrival: `${longDate(booking.connection.expectedArrival, locale)}, ${networkClock(new Date(booking.connection.expectedArrival))}`,
+          })}{' '}
+          <a
+            className="font-medium underline"
+            href={`/${localeSegment(locale)}/buscar?${new URLSearchParams({
+              from: booking.from.id,
+              to: booking.to.id,
+              date: trip.serviceDate,
+            }).toString()}`}
+          >
+            {t.connectionSearch}
+          </a>
         </Alert>
       ) : null}
       {trip.delay ? (

@@ -53,6 +53,7 @@ import { addDays } from '../network/departures.js';
 import { holdMinutesFor } from '../network/hold-time.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
+import { ConnectionsService } from './connections.service.js';
 import { auditEvents } from '../audit/audit.schema.js';
 import { parcels } from '../parcels/parcels.schema.js';
 import {
@@ -165,6 +166,7 @@ export class BookingsService {
     private readonly notifications: NotificationsService,
     private readonly packs: TripPacksService,
     private readonly referrals: ReferralsService,
+    private readonly connections: ConnectionsService,
   ) {}
 
   /** Holds the seats for `BOOKING_HOLD_MINUTES`; payment confirms the booking. */
@@ -385,6 +387,8 @@ export class BookingsService {
               documentNumber: passenger.documentNumber.replace(/[\s.-]/g, '').toUpperCase(),
             })),
           );
+          // A journey with a change: link this leg to the one before or after it (ADR-201).
+          await this.connections.link(tx, row!);
           // The operator earns its normal fare for each trip used; the platform collected (ADR-028).
           if (packId) await recordEarning(tx, row!.id, 'platform', 'trip_pack');
           // The seats are now held by the booking: the picks are no longer needed.
@@ -1698,6 +1702,7 @@ export class BookingsService {
           inReviewWindow(b.departsAt),
       })),
     );
+    const connections = await this.connections.connectionsFor(rows);
     return rows.map((booking) => {
       const payment = currentPayment(
         paymentRows.filter((p) => p.bookingId === booking.id),
@@ -1806,6 +1811,7 @@ export class BookingsService {
             }
           : null,
         review: reviewed.get(booking.id)!,
+        connection: connections.get(booking.id) ?? null,
         createdAt: booking.createdAt.toISOString(),
       };
     });

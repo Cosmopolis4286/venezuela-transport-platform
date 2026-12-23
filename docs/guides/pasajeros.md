@@ -17,7 +17,7 @@ También puedes buscar en la web: `/es/buscar` (o `/en`, `/pt-br`).
 Si no hay una salida directa, o para comparar, debajo de la lista aparece **Con conexión**: dos
 (o, si hay pocas opciones, tres) tramos con cambios de vehículo en paradas intermedias, la espera de cada cambio y el total. **Cada tramo es
 una compra aparte** y la conexión **no está garantizada**: si el primer tramo se retrasa, el
-segundo puede salir sin ti. En la app, cada tramo tiene su propio botón para elegir asientos. A veces el cambio
+segundo puede salir sin ti. Si compras los dos tramos (el segundo sale de la parada donde llega el primero, con 8 horas de espera como máximo), la plataforma los une: si la empresa anuncia que el primero sale con retraso y el cambio queda justo, te llega un aviso y, en tu reserva del segundo tramo, ves otras salidas para terminar el viaje. No hay reembolsos ni cobros por esto: es solo un aviso. En la app, cada tramo tiene su propio botón para elegir asientos. A veces el cambio
 es entre dos paradas cercanas: el viaje dice cuántos metros caminar y deja más tiempo para hacerlo.
 
 ### Mi ruta de siempre

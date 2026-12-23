@@ -144,7 +144,7 @@ const es = {
     noMatch: 'Ningún viaje coincide con esos filtros.',
     journeysTitle: 'Con conexión',
     journeysNotice:
-      'Cada tramo es una compra aparte y la conexión no está garantizada: si el primer tramo se retrasa, el segundo puede salir sin ti.',
+      'Cada tramo es una compra aparte y la conexión no está garantizada: si el primer tramo se retrasa, el segundo puede salir sin ti. Si compras los dos tramos, te avisamos si el primero se retrasa y te mostramos otras salidas.',
     journeyLeg: (n: number) => `Tramo ${n}`,
     journeyChange: (stop: string, wait: string) => `Cambio en ${stop} · espera de ${wait}`,
     journeyTotal: (duration: string) => `Total ${duration}`,
@@ -310,6 +310,10 @@ const es = {
     cancelledRefunded: (amount: string) => `Cancelaste esta reserva y te devolvimos ${amount}.`,
     cancelledNoRefund: 'Cancelaste esta reserva. No correspondía reembolso.',
     operatorCancelled: (reason: string) => `La empresa canceló esta salida: ${reason}`,
+    connectionAtRisk: (route: string, arrival: string) =>
+      `Tu tramo anterior (${route}) llegaría ${arrival}, muy cerca de la salida de esta reserva: puede que no alcances.`,
+    connectionOptions: 'Otras salidas para terminar tu viaje:',
+    connectionNone: 'Por ahora no hay otras salidas disponibles. Habla con la empresa.',
     delayed: (minutes: number, reason: string | null) =>
       `La salida sale ${minutes} min más tarde${reason ? ` (${reason})` : ''}.`,
     operatorRefund: (amount: string) => `Te devolveremos ${amount} completo.`,
@@ -882,7 +886,7 @@ const en: Messages = {
     noMatch: 'No trip matches those filters.',
     journeysTitle: 'With connections',
     journeysNotice:
-      'Each leg is a separate purchase and the connection is not guaranteed: if the first leg runs late, the second may leave without you.',
+      'Each leg is a separate purchase and the connection is not guaranteed: if the first leg runs late, the second may leave without you. If you buy both legs, we warn you if the first one runs late and show you other departures.',
     journeyLeg: (n: number) => `Leg ${n}`,
     journeyChange: (stop: string, wait: string) => `Change at ${stop} · ${wait} wait`,
     journeyTotal: (duration: string) => `Total ${duration}`,
@@ -1046,6 +1050,10 @@ const en: Messages = {
     cancelledRefunded: (amount) => `You cancelled this booking and we refunded ${amount}.`,
     cancelledNoRefund: 'You cancelled this booking. No refund was due.',
     operatorCancelled: (reason) => `The company cancelled this departure: ${reason}`,
+    connectionAtRisk: (route, arrival) =>
+      `Your earlier leg (${route}) would arrive ${arrival}, very close to this booking's departure: you may miss it.`,
+    connectionOptions: 'Other departures to finish your trip:',
+    connectionNone: 'There are no other departures for now. Talk to the company.',
     delayed: (minutes, reason) =>
       `The departure leaves ${minutes} min late${reason ? ` (${reason})` : ''}.`,
     operatorRefund: (amount) => `We will refund ${amount} in full.`,
@@ -1602,7 +1610,7 @@ const ptBR: Messages = {
     noMatch: 'Nenhuma viagem corresponde a esses filtros.',
     journeysTitle: 'Com conexão',
     journeysNotice:
-      'Cada trecho é uma compra separada e a conexão não é garantida: se o primeiro trecho atrasar, o segundo pode sair sem você.',
+      'Cada trecho é uma compra separada e a conexão não é garantida: se o primeiro trecho atrasar, o segundo pode sair sem você. Se você comprar os dois trechos, avisamos se o primeiro atrasar e mostramos outras saídas.',
     journeyLeg: (n: number) => `Trecho ${n}`,
     journeyChange: (stop: string, wait: string) => `Troca em ${stop} · espera de ${wait}`,
     journeyTotal: (duration: string) => `Total ${duration}`,
@@ -1766,6 +1774,10 @@ const ptBR: Messages = {
     cancelledRefunded: (amount) => `Você cancelou esta reserva e devolvemos ${amount}.`,
     cancelledNoRefund: 'Você cancelou esta reserva. Não havia reembolso.',
     operatorCancelled: (reason) => `A empresa cancelou esta saída: ${reason}`,
+    connectionAtRisk: (route, arrival) =>
+      `Seu trecho anterior (${route}) chegaria ${arrival}, muito perto da saída desta reserva: você pode não alcançar.`,
+    connectionOptions: 'Outras saídas para terminar sua viagem:',
+    connectionNone: 'Por enquanto não há outras saídas disponíveis. Fale com a empresa.',
     delayed: (minutes, reason) =>
       `A saída sai ${minutes} min mais tarde${reason ? ` (${reason})` : ''}.`,
     operatorRefund: (amount) => `Vamos devolver ${amount} integralmente.`,

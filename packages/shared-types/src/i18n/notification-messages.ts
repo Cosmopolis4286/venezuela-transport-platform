@@ -37,6 +37,17 @@ export interface NotificationMessages {
   maintenanceDue: (name: string, overdue: boolean, when: string) => NotificationText;
   /** A vehicle of the company stopped running: broken down or in maintenance (ADR-150). */
   vehicleUnavailable: (plate: string, breakdown: boolean, note: string) => NotificationText;
+  /**
+   * The first leg of a journey with a change is late and the passenger may miss the next one
+   * (ADR-201); `alternative` is when the next other departure leaves, if there is one.
+   */
+  connectionAtRisk: (
+    firstRoute: string,
+    arrival: string,
+    nextRoute: string,
+    departs: string,
+    alternative: string | null,
+  ) => NotificationText;
   /** Weekly note to who runs the company: routes that lost money on shared costs (ADR-200). */
   profitabilityWeekly: (routes: string[]) => NotificationText;
   /** The driver gave the ride back: it is open again for another one. */
@@ -259,6 +270,10 @@ const es: NotificationMessages = {
   taxiCancelledByPassenger: () => ({
     title: 'El pasajero canceló el viaje',
     body: 'El pasajero canceló el viaje que habías tomado. Ya no tienes que ir.',
+  }),
+  connectionAtRisk: (firstRoute, arrival, nextRoute, departs, alternative) => ({
+    title: 'Tu conexión puede fallar',
+    body: `${firstRoute} llegaría ${arrival} y tu salida de ${nextRoute} es ${departs}: puede que no alcances.${alternative ? ` Hay otra salida ${alternative}.` : ''} Mira las opciones en tu reserva.`,
   }),
   profitabilityWeekly: (routes) => ({
     title: 'Rutas que perdieron dinero esta semana',
@@ -589,6 +604,10 @@ const en: NotificationMessages = {
     title: 'The passenger cancelled the ride',
     body: 'The passenger cancelled the ride you had taken. You no longer need to go.',
   }),
+  connectionAtRisk: (firstRoute, arrival, nextRoute, departs, alternative) => ({
+    title: 'Your connection may fail',
+    body: `${firstRoute} would arrive ${arrival} and your ${nextRoute} departure is ${departs}: you may miss it.${alternative ? ` Another departure leaves ${alternative}.` : ''} See your options in your booking.`,
+  }),
   profitabilityWeekly: (routes) => ({
     title: 'Routes that lost money this week',
     body: `With the costs your drivers shared, ${routes.length === 1 ? 'this route ran at a loss' : 'these routes ran at a loss'}: ${routes.join(', ')}. See the detail in Profitability by departure.`,
@@ -915,6 +934,10 @@ const ptBR: NotificationMessages = {
   taxiCancelledByPassenger: () => ({
     title: 'O passageiro cancelou a viagem',
     body: 'O passageiro cancelou a viagem que você havia aceitado. Você não precisa mais ir.',
+  }),
+  connectionAtRisk: (firstRoute, arrival, nextRoute, departs, alternative) => ({
+    title: 'Sua conexão pode falhar',
+    body: `${firstRoute} chegaria ${arrival} e sua saída de ${nextRoute} é ${departs}: você pode não alcançar.${alternative ? ` Há outra saída ${alternative}.` : ''} Veja as opções na sua reserva.`,
   }),
   profitabilityWeekly: (routes) => ({
     title: 'Rotas que perderam dinheiro nesta semana',
