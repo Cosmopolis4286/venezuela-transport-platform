@@ -29,6 +29,8 @@ const es = {
     paused: 'El conductor pausó el envío de su ubicación.',
     noSignal: 'No recibimos una ubicación reciente. Se actualizará cuando vuelva la señal GPS.',
     arrived: 'El conductor registró la llegada del vehículo.',
+    eta: (earliest: string, latest: string) =>
+      `Llegada estimada entre ${earliest} y ${latest} (GPS).`,
     car: 'Tu carro',
     updated: (seconds: number) => `Actualizado hace ${seconds} s`,
     viewRoute: 'Ver los carros en el mapa',
@@ -791,6 +793,8 @@ const en: Messages = {
     paused: 'The driver paused location sharing.',
     noSignal: 'We have not received a recent location. GPS will update when the signal returns.',
     arrived: 'The driver marked the vehicle as arrived.',
+    eta: (earliest: string, latest: string) =>
+      `Estimated arrival between ${earliest} and ${latest} (GPS).`,
     car: 'Your car',
     updated: (seconds: number) => `Updated ${seconds} s ago`,
     viewRoute: 'See the cars on the map',
@@ -1532,6 +1536,8 @@ const ptBR: Messages = {
     paused: 'O motorista pausou o compartilhamento da localização.',
     noSignal: 'Não recebemos uma localização recente. O GPS será atualizado quando o sinal voltar.',
     arrived: 'O motorista registrou a chegada do veículo.',
+    eta: (earliest: string, latest: string) =>
+      `Chegada estimada entre ${earliest} e ${latest} (GPS).`,
     car: 'Seu carro',
     updated: (seconds: number) => `Atualizado há ${seconds} s`,
     viewRoute: 'Ver os carros no mapa',

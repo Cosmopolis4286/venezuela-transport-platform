@@ -6,6 +6,7 @@ import {
   type AuthResponse,
   type BcvRate,
   type Booking,
+  type BookingLive,
   type CancellationQuote,
   type Locale,
   type PaymentOption,
@@ -160,6 +161,17 @@ export async function loadBooking(id: string): Promise<Booking | null> {
   if (!isUuid(id)) return null;
   try {
     return await apiRequest<Booking>(`/me/bookings/${id}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status < 500) return null;
+    throw error;
+  }
+}
+
+/** The live GPS state and estimated arrival of the passenger's own booking. */
+export async function loadBookingLive(id: string): Promise<BookingLive | null> {
+  if (!isUuid(id)) return null;
+  try {
+    return await apiRequest<BookingLive>(`/me/bookings/${id}/live`);
   } catch (error) {
     if (error instanceof ApiError && error.status < 500) return null;
     throw error;

@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
 import { BookingTimeline } from '@/components/checkout/booking-timeline';
+import { BookingLivePanel } from '@/components/checkout/booking-live-panel';
 import { BookingProblemReport } from '@/components/checkout/booking-problem-report';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
@@ -36,6 +37,7 @@ import type { Messages } from '@/i18n/messages';
 import { fill } from '@/lib/checkout';
 import {
   loadBooking,
+  loadBookingLive,
   loadBookingProblemReport,
   loadCancellationQuote,
   loadIsGuest,
@@ -55,6 +57,8 @@ import {
 
 /** How often a booking waiting for its payment is reloaded to pick up the confirmation. */
 const REFRESH_SECONDS = 5;
+const LIVE_REFRESH_SECONDS = 15;
+const LIVE_WINDOW_MS = 30 * 60_000;
 
 /** Read the request time through a helper so render remains free of impure calls. */
 function currentTimestamp() {
@@ -104,8 +108,17 @@ export async function BookingView({
       </section>
     );
   }
-  const problemReport =
-    booking.status === 'confirmed' ? await loadBookingProblemReport(booking.id) : null;
+  const liveWindowEnd = booking.trip.destinationArrivedAt
+    ? Date.parse(booking.trip.destinationArrivedAt)
+    : Date.parse(booking.trip.arrivesAt);
+  const liveWindow =
+    booking.status === 'confirmed' &&
+    currentTimestamp() >= Date.parse(booking.trip.departsAt) - LIVE_WINDOW_MS &&
+    currentTimestamp() <= liveWindowEnd + LIVE_WINDOW_MS;
+  const [problemReport, live] = await Promise.all([
+    booking.status === 'confirmed' ? loadBookingProblemReport(booking.id) : Promise.resolve(null),
+    liveWindow ? loadBookingLive(booking.id) : Promise.resolve(null),
+  ]);
   // Match the API window: an early actual departure opens reporting; actual destination
   // arrival starts the seven-day deadline. Scheduled times remain the fallback until recorded.
   const tripEvents = booking.trip as Booking['trip'] & {
@@ -203,6 +216,10 @@ export async function BookingView({
       ) : null}
       {booking.status === 'confirmed' ? (
         <BookingTimeline booking={booking} locale={locale} />
+      ) : null}
+      {live ? <BookingLivePanel live={live} locale={locale} /> : null}
+      {live && live.status !== 'arrived' && live.status !== 'unavailable' ? (
+        <AutoRefresh seconds={LIVE_REFRESH_SECONDS} />
       ) : null}
       {canReportProblem || problemReport ? (
         <BookingProblemReport
