@@ -172,6 +172,43 @@ export class BookingsController {
     return this.problems.create(auth, bookingId, body, meta);
   }
 
+  /** Uploads one private JPG, PNG or PDF to the passenger's open problem report. */
+  @ApiBearerAuth()
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+      required: ['file'],
+    },
+  })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
+  @HttpCode(HttpStatus.CREATED)
+  @Post('me/bookings/:bookingId/problem-report/attachments')
+  uploadProblemEvidence(
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @CurrentAuth() auth: Authenticated,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<ProblemReportAttachment> {
+    return this.problems.uploadEvidence(auth.user.id, bookingId, file, meta.ip);
+  }
+
+  /** Downloads evidence only for the passenger who owns the booking. */
+  @ApiBearerAuth()
+  @Get('me/bookings/:bookingId/problem-report/attachments/:attachmentId/file')
+  async problemEvidence(
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @CurrentAuth() auth: Authenticated,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    return sendEvidence(
+      res,
+      await this.problems.evidenceForPassenger(auth.user.id, bookingId, attachmentId),
+    );
+  }
+
   /** "Abono semanal" (ADR-057): Monday to Friday of a week, paid with the trip pack. */
   @ApiBearerAuth()
   @Post('me/trip-packs/:packId/week')
