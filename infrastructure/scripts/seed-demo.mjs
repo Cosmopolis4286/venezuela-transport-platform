@@ -1009,7 +1009,12 @@ async function activity(admin, sub, net) {
   const confirmDemoDeparture = async (org, date, schedule, vehicle, driverUserId) => {
     await call('PUT', `${org.url}/dispatch/assignment`, {
       auth: org.auth,
-      body: { scheduleId: schedule.id, serviceDate: date, vehicleId: vehicle.id, driverUserId },
+      body: {
+        scheduleId: schedule.id,
+        serviceDate: date,
+        vehicleId: vehicle.id,
+        driverUserId,
+      },
       what: `asignar ${schedule.id} para ${date}`,
     });
     await call('POST', `${org.url}/dispatch/confirm`, {
@@ -1018,25 +1023,61 @@ async function activity(admin, sub, net) {
       what: `confirmar ${schedule.id} para ${date}`,
     });
   };
-  const llanosBoard = await call('GET', `${net.llanos.url}/dispatch?date=${tomorrow}`, { auth: net.llanos.auth });
-  const llanosDriver = llanosBoard.drivers.find((d) => d.firstName === 'Carlos') ?? llanosBoard.drivers[0];
-  const llanosOwnerDriver = llanosBoard.drivers.find((d) => d.userId !== llanosDriver?.userId) ?? llanosDriver;
-  const orienteBoard = await call('GET', `${net.oriente.url}/dispatch?date=${inTwoDays}`, { auth: net.oriente.auth });
+  const llanosBoard = await call('GET', `${net.llanos.url}/dispatch?date=${tomorrow}`, {
+    auth: net.llanos.auth,
+  });
+  const llanosDriver =
+    llanosBoard.drivers.find((d) => d.firstName === 'Carlos') ?? llanosBoard.drivers[0];
+  const llanosOwnerDriver =
+    llanosBoard.drivers.find((d) => d.userId !== llanosDriver?.userId) ?? llanosDriver;
+  const orienteBoard = await call('GET', `${net.oriente.url}/dispatch?date=${inTwoDays}`, {
+    auth: net.oriente.auth,
+  });
   const orienteDriver = orienteBoard.drivers[0];
   await attempt('confirmar Caracas – Valencia (mañana)', () =>
-    confirmDemoDeparture(net.llanos, tomorrow, net.ccsVal.schedules[0], net.llanosFleet.vehicles[0], llanosDriver.userId),
+    confirmDemoDeparture(
+      net.llanos,
+      tomorrow,
+      net.ccsVal.schedules[0],
+      net.llanosFleet.vehicles[0],
+      llanosDriver.userId,
+    ),
   );
   await attempt('confirmar Caracas – Barquisimeto', () =>
-    confirmDemoDeparture(net.llanos, inTwoDays, net.ccsBqto.schedules[1], net.llanosFleet.vehicles[2], llanosOwnerDriver.userId),
+    confirmDemoDeparture(
+      net.llanos,
+      inTwoDays,
+      net.ccsBqto.schedules[1],
+      net.llanosFleet.vehicles[2],
+      llanosOwnerDriver.userId,
+    ),
   );
   await attempt('confirmar Valencia – Caracas', () =>
-    confirmDemoDeparture(net.llanos, inTwoDays, net.valCcs.schedules[1], net.llanosFleet.vehicles[0], llanosOwnerDriver.userId),
+    confirmDemoDeparture(
+      net.llanos,
+      inTwoDays,
+      net.valCcs.schedules[1],
+      net.llanosFleet.vehicles[0],
+      llanosOwnerDriver.userId,
+    ),
   );
   await attempt('confirmar Caracas – Puerto La Cruz', () =>
-    confirmDemoDeparture(net.oriente, inTwoDays, net.ccsPlc.schedules[0], net.orienteFleet.vehicles[0], orienteDriver.userId),
+    confirmDemoDeparture(
+      net.oriente,
+      inTwoDays,
+      net.ccsPlc.schedules[0],
+      net.orienteFleet.vehicles[0],
+      orienteDriver.userId,
+    ),
   );
   await attempt('confirmar Puerto Ordaz – Caracas', () =>
-    confirmDemoDeparture(net.oriente, inTwoDays, net.poCcs.schedules[0], net.orienteFleet.vehicles[1], orienteDriver.userId),
+    confirmDemoDeparture(
+      net.oriente,
+      inTwoDays,
+      net.poCcs.schedules[0],
+      net.orienteFleet.vehicles[1],
+      orienteDriver.userId,
+    ),
   );
   let tickets = 0;
   const paid = [];
