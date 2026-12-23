@@ -11,7 +11,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { bookings, trips } from '../bookings/bookings.schema.js';
+import { bookings, tripStopArrivals, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -77,19 +77,32 @@ export class ReviewsService {
     return this.reviewRide(ride, input);
   }
 
-  /** A bus (or any scheduled trip) booking, once the trip left. */
+  /** A scheduled-trip booking, once the passenger has reached their destination. */
   async reviewBooking(userId: string, bookingId: string, input: ReviewRequest) {
     const [row] = await this.database.db
-      .select({ booking: bookings, organizationId: trips.organizationId })
+      .select({
+        booking: bookings,
+        organizationId: trips.organizationId,
+        destinationArrivedAt: tripStopArrivals.arrivedAt,
+        tripArrivedAt: trips.arrivedAt,
+      })
       .from(bookings)
       .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .leftJoin(
+        tripStopArrivals,
+        and(
+          eq(tripStopArrivals.tripId, bookings.tripId),
+          eq(tripStopArrivals.stopId, bookings.toStopId),
+        ),
+      )
       .where(and(eq(bookings.id, bookingId), eq(bookings.userId, userId)));
     if (!row) throw notFound('Booking');
     const { booking } = row;
-    if (booking.status !== 'confirmed' || booking.departsAt.getTime() > Date.now()) {
-      throw conflict('Only a trip already taken can be reviewed', 'REVIEW_NOT_ALLOWED');
+    const arrivedAt = row.destinationArrivedAt ?? row.tripArrivedAt;
+    if (booking.status !== 'confirmed' || !arrivedAt || arrivedAt.getTime() > Date.now()) {
+      throw conflict('Only a trip that reached your destination can be reviewed', 'REVIEW_NOT_ALLOWED');
     }
-    if (!inReviewWindow(booking.departsAt)) {
+    if (!inReviewWindow(arrivedAt)) {
       throw conflict('The review window has closed', 'REVIEW_WINDOW_CLOSED');
     }
     await this.insert({
