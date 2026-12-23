@@ -163,16 +163,17 @@ describe.runIf(expectDatabase)('Paid empty seats (e2e)', () => {
       }).expect(400);
       const created = (await schedule({ allowEmptySeats: true }).expect(201)).body as Route;
       const scheduleId = created.schedules[0]!.id;
-      expect(created.schedules[0]).toMatchObject({ allowEmptySeats: true, emptySeatsPercent: null });
+      expect(created.schedules[0]).toMatchObject({
+        allowEmptySeats: true,
+        emptySeatsPercent: null,
+      });
       await http()
         .post(`${org}/routes/${route.id}/status`)
         .set('Authorization', owner.auth)
         .send({ status: 'active' })
         .expect(200);
 
-      const tomorrow = new Date(Date.now() + 86_400_000 + 4 * 3_600_000)
-        .toISOString()
-        .slice(0, 10);
+      const tomorrow = new Date(Date.now() + 86_400_000 + 4 * 3_600_000).toISOString().slice(0, 10);
       const offer = async () =>
         (
           (
@@ -283,9 +284,8 @@ describe.runIf(expectDatabase)('Paid empty seats (e2e)', () => {
         .expect(200);
       expect(await offer()).toMatchObject({ seats: 4 });
       const next = await signIn();
-      const again = (
-        await book(next.auth, { buyEmptySeats: true }, '3', 13_000_004).expect(201)
-      ).body as Booking;
+      const again = (await book(next.auth, { buyEmptySeats: true }, '3', 13_000_004).expect(201))
+        .body as Booking;
       expect(again.emptySeats).toBe(3);
     },
   );

@@ -291,7 +291,8 @@ const es: SharedMessages = {
     EMPTY_SEATS_NOT_ALLOWED: 'Esta salida no permite pagar los puestos vacíos.',
     EMPTY_SEATS_NEED_PAYMENT:
       'Los puestos vacíos se pagan en línea: no se pueden reservar para pagar al abordar ni con un paquete de viajes.',
-    EMPTY_SEATS_NONE_LEFT: 'Ya no quedan puestos vacíos en esta salida: reserva los puestos normales.',
+    EMPTY_SEATS_NONE_LEFT:
+      'Ya no quedan puestos vacíos en esta salida: reserva los puestos normales.',
     EMPTY_SEATS_HOLD_PENDING:
       'Ya tienes un apartado de puestos vacíos sin pagar. Págalo o cancélalo antes de apartar otro.',
     RATE_CHANGE_TOO_BIG:
