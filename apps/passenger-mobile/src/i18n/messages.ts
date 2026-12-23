@@ -130,6 +130,9 @@ const es = {
   },
   results: {
     timeOfDay: 'Horario de salida',
+    showMap: 'Ver el trayecto en el mapa',
+    hideMap: 'Ocultar el mapa',
+    mapLabel: (from: string, to: string) => `Mapa del trayecto de ${from} a ${to}`,
     slotAll: 'Todos',
     slotDawn: 'Madrugada',
     slotMorning: 'Mañana',
@@ -878,6 +881,9 @@ const en: Messages = {
   },
   results: {
     timeOfDay: 'Departure time',
+    showMap: 'See the trip on the map',
+    hideMap: 'Hide the map',
+    mapLabel: (from, to) => `Map of the trip from ${from} to ${to}`,
     slotAll: 'All',
     slotDawn: 'Early morning',
     slotMorning: 'Morning',
@@ -1608,6 +1614,9 @@ const ptBR: Messages = {
   },
   results: {
     timeOfDay: 'Horário de saída',
+    showMap: 'Ver o trajeto no mapa',
+    hideMap: 'Ocultar o mapa',
+    mapLabel: (from, to) => `Mapa do trajeto de ${from} a ${to}`,
     slotAll: 'Todos',
     slotDawn: 'Madrugada',
     slotMorning: 'Manhã',

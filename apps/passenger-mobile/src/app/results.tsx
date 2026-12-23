@@ -34,6 +34,7 @@ import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 import { useRateText } from '@/components/price-breakdown';
 import { LoadError } from '@/components/load-error';
+import { TripMap } from '@/components/trip-map';
 import { useT } from '@/i18n/use-t';
 import {
   DAY_SLOTS,
@@ -258,6 +259,7 @@ function FollowSearch({ fromId, toId, date }: { fromId: string; toId: string; da
 
 function DepartureCard({ departure }: { departure: Departure }) {
   const colors = useColors();
+  const [showMap, setShowMap] = useState(false);
   const { t, shared, locale } = useT();
   const rateText = useRateText();
   const { api } = useAuth();
@@ -279,6 +281,24 @@ function DepartureCard({ departure }: { departure: Departure }) {
   const frequency = departure.headwayMinutes !== null && departure.lastDepartsAt !== null;
   const bookable = departure.fare !== null && departure.seatsAvailable > 0;
   const time = { color: colors.text, fontSize: 24, fontWeight: '700' as const };
+  const mapPoints =
+    typeof departure.from.latitude === 'number' &&
+    typeof departure.from.longitude === 'number' &&
+    typeof departure.to.latitude === 'number' &&
+    typeof departure.to.longitude === 'number'
+      ? {
+          origin: {
+            latitude: departure.from.latitude,
+            longitude: departure.from.longitude,
+            title: departure.from.name,
+          },
+          destination: {
+            latitude: departure.to.latitude,
+            longitude: departure.to.longitude,
+            title: departure.to.name,
+          },
+        }
+      : null;
   return (
     <Card>
       <Row>
@@ -395,6 +415,23 @@ function DepartureCard({ departure }: { departure: Departure }) {
           </Body>
         ) : null}
       </View>
+      {mapPoints ? (
+        <>
+          <Button
+            variant="link"
+            title={showMap ? t.results.hideMap : t.results.showMap}
+            onPress={() => setShowMap((value) => !value)}
+          />
+          {showMap ? (
+            <TripMap
+              origin={mapPoints.origin}
+              destination={mapPoints.destination}
+              label={t.results.mapLabel(departure.from.name, departure.to.name)}
+              color={colors.primary}
+            />
+          ) : null}
+        </>
+      ) : null}
       {departure.aboveOfficialFare ? (
         <Banner tone="warning">{t.results.aboveOfficial}</Banner>
       ) : null}

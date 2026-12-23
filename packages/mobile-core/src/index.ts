@@ -13,6 +13,7 @@ export { secureTokenStore } from './session/secure-token-store';
 export { openText, sealText } from './storage/sealed-text';
 export { formatDate, statusTone } from './format';
 export * from './ui/components';
+export { CardReveal, PressableScale } from './ui/motion';
 export { prepareEvidencePhoto } from './media/evidence-photo';
 export { EVIDENCE_MAX_BYTES, isTransientUploadError, sendWithRetries } from './media/photo-fit';
 export { Notice, ToastProvider, useToast, type ToastTone } from './ui/toast';

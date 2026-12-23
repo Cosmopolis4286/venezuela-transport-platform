@@ -228,7 +228,15 @@ export class StopsService {
 }
 
 export function toSummary(row: StopRow): StopSummary {
-  return { id: row.id, kind: row.kind, name: row.name, city: row.city, state: row.state };
+  return {
+    id: row.id,
+    kind: row.kind,
+    name: row.name,
+    city: row.city,
+    state: row.state,
+    latitude: row.location?.y ?? null,
+    longitude: row.location?.x ?? null,
+  };
 }
 
 export function toStop(row: StopRow): Stop {
