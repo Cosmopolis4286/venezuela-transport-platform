@@ -186,9 +186,10 @@ export default async function TripPacksPage() {
             <CardTitle>Tasas de cambio de la plataforma</CardTitle>
             <CardDescription>
               Convierten el precio de los paquetes al cobrar. Los bolívares usan siempre la tasa
-              oficial del BCV; USDT se cobra 1:1 con el dólar. Sin tasa en reales, o con una de más
-              de {PLATFORM_RATE_MAX_HOURS} horas, PIX no se ofrece: guárdala al menos una vez al
-              día, aunque no cambie.
+              oficial del BCV y los reales (PIX) la oficial del Banco Central do Brasil, que se
+              actualizan solas; USDT se cobra 1:1 con el dólar. La tasa en reales escrita aquí solo
+              se usa si no hay una oficial reciente: sin ninguna, o con una de más de{' '}
+              {PLATFORM_RATE_MAX_HOURS} horas, PIX no se ofrece.
               {rates.length
                 ? ` Última actualización: ${networkClock(rates[0]!.updatedAt)} del ${toNetworkIso(rates[0]!.updatedAt).slice(0, 10)}.`
                 : ''}

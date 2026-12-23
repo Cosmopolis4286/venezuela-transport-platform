@@ -105,6 +105,37 @@ export type ManualRateCurrency = (typeof MANUAL_RATE_CURRENCIES)[number];
  */
 export const BCV_RATE_MAX_AGE_DAYS = 5;
 
+/**
+ * The official real rate (PIX), fetched by the API from Brazil's central bank (PTAX) or, when it
+ * fails, from Frankfurter (ADR-227). Older than this, the rate set by hand is used instead.
+ */
+export const BRL_RATE_SOURCES = ['ptax', 'frankfurter'] as const;
+export type BrlRateSource = (typeof BRL_RATE_SOURCES)[number];
+
+export const BRL_RATE_SOURCE_LABELS: Record<BrlRateSource, string> = {
+  ptax: 'PTAX del Banco Central do Brasil',
+  frankfurter: 'Frankfurter (respaldo)',
+};
+
+/** PTAX is published on business days only; a long weekend leaves it a few days old. */
+export const BRL_RATE_MAX_AGE_DAYS = 5;
+
+export interface BrlRate {
+  /** The day the rate applies from (YYYY-MM-DD, Venezuelan time). */
+  date: string;
+  /** Reais per US dollar, e.g. `"5.432100"`. */
+  unitsPerUsd: string;
+  source: BrlRateSource;
+  updatedAt: string;
+}
+
+export interface BrlSyncResult {
+  ok: boolean;
+  rate: BrlRate | null;
+  /** One line per source that failed, with its reason. */
+  errors: string[];
+}
+
 export interface ExchangeRate {
   currency: RateCurrency;
   /** Decimal with up to four places, e.g. `"36.5000"` bolívares per dollar. */

@@ -3355,3 +3355,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Columna `version` o `updatedAt` en la organización: una migración y un campo más que mantener por algo que se deduce de las propias filas. Fusionar los cambios de las dos personas: ambigua (¿quién borró un tramo, y quién lo cambió?); avisar y recargar es más simple y seguro.
 
 **Consecuencias.** La segunda persona ve «Otra persona cambió las tarifas mientras las editabas. Recarga la página…» (es/en/pt-BR) y rehace sus cambios. Dos tramos idénticos guardados por dos personas no chocan (misma huella).
+
+## ADR-227: La tasa del real (PIX) se trae sola del Banco Central do Brasil
+
+**Contexto.** Los bolívares ya usan la tasa oficial del BCV, buscada sola (ADR-048); los reales (PIX) seguían escribiéndose a mano, por cada empresa y por la plataforma (con tope de salto, ADR-215), y una tasa vieja hace perder dinero.
+
+**Decisión.** Una tasa oficial del real para toda la plataforma, traída por un job hermano del del BCV, más simple: cada `BCV_RATE_SYNC_HOURS` (sin variable nueva) pide el **PTAX del Banco Central do Brasil** (`CotacaoDolarPeriodo` de la última semana, la **cotización de venta** más reciente: lo que paga quien compra dólares) y, si falla, **Frankfurter** (`/v1/latest?base=USD&symbols=BRL`, referencia del Banco Central Europeo). Se guarda por día en `brl_rates` con su fuente. Un salto de más de 15 % frente a la anterior se rechaza (probable dato malo); una ejecución sin respuesta se reintenta a los 15 minutos y avisa a la segunda; quien pide la tasa y la ve vieja dispara una búsqueda limitada a una cada 10 minutos. Pública en `GET /exchange-rates/official-brl`; el personal (`finance.manage`) la ve y la actualiza ya en Facturación. Los pagos usan la oficial mientras tenga a lo sumo 5 días (el PTAX no se publica en fines de semana ni feriados); si no, la escrita a mano; sin ninguna, PIX no se ofrece.
+
+**Alternativas descartadas.** Quitar ya la tasa en reales escrita a mano: se deja como respaldo hasta ver el job funcionar en producción (después puede retirarse con un PR corto). Reutilizar `bcv_rates`: mezclaría monedas y fuentes con otras reglas (tasa escrita, fecha valor, facturación). Un servicio con clave o de pago: no hace falta.
+
+**Consecuencias.** El servidor debe poder salir a `olinda.bcb.gov.br` y `api.frankfurter.dev`. **Las formas de las respuestas de PTAX y Frankfurter están escritas de la documentación y de la experiencia, sin haberlas visto en vivo** (la sesión de desarrollo no alcanzaba esos hosts): al desplegar, pulsa **Actualizar la tasa del real (PIX)** en Facturación; si falla, el mensaje dice por qué y PIX sigue con la tasa escrita a mano. Las pruebas usan respuestas de ejemplo.

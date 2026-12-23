@@ -32,6 +32,11 @@ reembolsos están en [settlements.md](settlements.md).
   bolívares. Pública en `GET /exchange-rates/official`; el personal la actualiza en el momento con
   `POST /admin/fiscal/bcv-rates/sync` o la escribe a mano (`PUT /admin/fiscal/bcv-rates`), y una
   tasa escrita a mano no se reemplaza.
+- **Reales (PIX)**: la tasa oficial del Banco Central do Brasil (ADR-227). El mismo ritmo
+  (`BCV_RATE_SYNC_HOURS`) la busca en PTAX (cotización de venta) y, si falla, en Frankfurter, y la guarda
+  en `brl_rates`; pública en `GET /exchange-rates/official-brl`, y el personal la actualiza ya con
+  `POST /admin/fiscal/brl-rates/sync`. Se usa mientras tenga a lo sumo `BRL_RATE_MAX_AGE_DAYS` (5)
+  días; si no, rige la tasa en reales escrita a mano (operador o plataforma), y sin ninguna no se ofrece PIX.
 - **Reales (PIX): la fija cada empresa** en el portal (`PUT /organizations/:id/exchange-rates`,
   `routes.manage`, solo `BRL`) y la plataforma para sus paquetes (vence a las 24 horas).
 - USDT va 1:1 con el dólar.
