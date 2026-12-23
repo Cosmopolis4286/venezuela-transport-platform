@@ -1,0 +1,83 @@
+export interface GpsEtaStop {
+  stopId: string;
+  minutesFromOrigin: number;
+  location: { x: number; y: number } | null;
+}
+
+export interface GpsEtaRange {
+  earliestAt: string;
+  latestAt: string;
+}
+
+const METERS_PER_DEGREE = 111_320;
+const MAX_DISTANCE_FROM_ROUTE_METERS = 2_000;
+const MAX_DELAY_MINUTES = 180;
+const MAX_EARLY_MINUTES = 30;
+
+/**
+ * Estimates a passenger's destination arrival from the latest GPS fix and the route's
+ * stop-to-stop schedule. It deliberately returns null when geometry or timing is not reliable.
+ */
+export function estimateGpsEta(input: {
+  position: { x: number; y: number };
+  stops: GpsEtaStop[];
+  destinationStopId: string;
+  departedAt: Date;
+  now?: Date;
+}): GpsEtaRange | null {
+  const destinationIndex = input.stops.findIndex(
+    (stop) => stop.stopId === input.destinationStopId,
+  );
+  if (destinationIndex < 1) return null;
+
+  const route = input.stops.slice(0, destinationIndex + 1);
+  if (route.some((stop) => !stop.location)) return null;
+  for (let i = 1; i < route.length; i++) {
+    if (route[i]!.minutesFromOrigin <= route[i - 1]!.minutesFromOrigin) return null;
+  }
+
+  const cos = Math.cos((input.position.y * Math.PI) / 180);
+  const local = route.map((stop) => ({
+    x: (stop.location!.x - input.position.x) * METERS_PER_DEGREE * cos,
+    y: (stop.location!.y - input.position.y) * METERS_PER_DEGREE,
+  }));
+
+  let closest = { distance: Infinity, segment: -1, fraction: 0 };
+  for (let i = 0; i < local.length - 1; i++) {
+    const a = local[i]!;
+    const b = local[i + 1]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    const fraction =
+      lengthSquared === 0
+        ? 0
+        : Math.max(0, Math.min(1, (-a.x * dx - a.y * dy) / lengthSquared));
+    const distance = Math.hypot(a.x + fraction * dx, a.y + fraction * dy);
+    if (distance < closest.distance) closest = { distance, segment: i, fraction };
+  }
+  if (closest.segment < 0 || closest.distance > MAX_DISTANCE_FROM_ROUTE_METERS) return null;
+
+  const start = route[closest.segment]!;
+  const end = route[closest.segment + 1]!;
+  const progressMinutes =
+    start.minutesFromOrigin +
+    (end.minutesFromOrigin - start.minutesFromOrigin) * closest.fraction;
+  const now = input.now ?? new Date();
+  const elapsedMinutes = (now.getTime() - input.departedAt.getTime()) / 60_000;
+  if (!Number.isFinite(elapsedMinutes) || elapsedMinutes < 0) return null;
+
+  const delayMinutes = elapsedMinutes - progressMinutes;
+  if (delayMinutes > MAX_DELAY_MINUTES || delayMinutes < -MAX_EARLY_MINUTES) return null;
+
+  const scheduledRemaining = route[destinationIndex]!.minutesFromOrigin - progressMinutes;
+  const remainingMinutes = scheduledRemaining + delayMinutes;
+  if (!Number.isFinite(remainingMinutes) || remainingMinutes <= 0) return null;
+
+  // A range is more honest than a minute-perfect promise on roads with variable traffic.
+  const uncertaintyMinutes = Math.max(5, remainingMinutes * 0.15);
+  return {
+    earliestAt: new Date(now.getTime() + Math.max(0, remainingMinutes - uncertaintyMinutes) * 60_000).toISOString(),
+    latestAt: new Date(now.getTime() + (remainingMinutes + uncertaintyMinutes) * 60_000).toISOString(),
+  };
+}
