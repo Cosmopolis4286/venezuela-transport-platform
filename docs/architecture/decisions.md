@@ -3145,7 +3145,7 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 
 **Consecuencias.** Quien se equivoque 10 veces espera 15 minutos aunque cambie de teléfono; alguien que conozca un código de reserva y falle 10 cédulas lo deja en espera 15 minutos para el dueño (aceptado: necesita conocer el código). Si el registro de auditoría falla, ese intento no se cuenta (el registro es de mejor esfuerzo). Con varias instancias de la API estos contadores sí se comparten (están en la base), a diferencia del límite por minuto, que sigue en memoria.
 
-## ADR-207 — Confirmación operativa de la salida antes de reservar
+## ADR-208 — Confirmación operativa de la salida antes de reservar
 
 **Contexto.** Asignar un vehículo y un conductor no significaba que el transportista confirmara el servicio: se podían vender puestos de una salida que nadie había aceptado hacer.
 

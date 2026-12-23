@@ -128,7 +128,7 @@ export const envSchema = z
     ORGANIZATION_DOCUMENTS_REQUIRED: optionalBoolean(false),
     /**
      * When `true`, a departure can be booked, shipped on or marked as left only after the carrier
-     * confirms it (vehicle and driver assigned, then "confirm"; ADR-207). Off by default: the
+     * confirms it (vehicle and driver assigned, then "confirm"; ADR-208). Off by default: the
      * departures of a published schedule are bookable as soon as they exist, as before.
      */
     DEPARTURE_CONFIRMATION_REQUIRED: optionalBoolean(false),

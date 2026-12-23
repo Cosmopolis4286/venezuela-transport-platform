@@ -70,7 +70,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
     process.env.RATE_LIMIT_MAX = '10000';
     process.env.OTP_RESEND_SECONDS = '0';
     process.env.OTP_MAX_PER_HOUR = '100';
-    // The carrier confirms each departure before it can be booked (ADR-207).
+    // The carrier confirms each departure before it can be booked (ADR-208).
     process.env.DEPARTURE_CONFIRMATION_REQUIRED = 'true';
     const { AppModule } = await import('../src/app.module.js');
     const { configureApp } = await import('../src/app.setup.js');
@@ -1236,6 +1236,8 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       ).toEqual([]);
 
       const ben = { ...(await signIn()), day: addDays(today, 3) };
+      // The bus lost its insurance earlier in this test: a new RCV lets it run again.
+      await doc('insurance', { number: 'RCV-3', expiresOn: addDays(today, 30) }).expect(200);
       await assign({ ...morning, serviceDate: ben.day }, bus.id, owner.user.id).expect(200);
       await http()
         .post(`${org}/dispatch/confirm`)
