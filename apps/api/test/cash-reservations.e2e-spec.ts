@@ -211,6 +211,32 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
           })
           .where(eq(bookings.id, booking.id));
 
+      // --- Progressive verification (ADR-223): a new passenger needs a verified phone first.
+      const eligibility = () =>
+        http().get('/api/v1/me/cash-reservation').set('Authorization', passenger.auth).expect(200);
+      expect((await eligibility()).body).toMatchObject({
+        tier: 'new',
+        phoneVerified: false,
+        maxSeats: 2,
+        blockedBy: 'CASH_NEEDS_VERIFIED_PHONE',
+      });
+      const early = await book(['1']);
+      await reserve(early)
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('CASH_NEEDS_VERIFIED_PHONE'));
+      await db
+        .update(users)
+        .set({ phone: `+58412${randomInt(1_000_000, 9_999_999)}`, phoneVerifiedAt: new Date() })
+        .where(eq(users.id, passenger.user.id));
+      expect((await eligibility()).body).toMatchObject({ phoneVerified: true, blockedBy: null });
+      await cancel(early).expect(200);
+      // Three seats are too many for a first cash reservation; they pay those in advance.
+      const group = await book(['1', '2', '3']);
+      await reserve(group)
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('CASH_RESERVATION_TOO_MANY_SEATS'));
+      await cancel(group).expect(200);
+
       // --- Reserving keeps the seat and a ticket, but nothing is earned until the driver collects.
       const first = await book(['1']);
       const reserved = (await reserve(first).expect(200)).body as Booking;

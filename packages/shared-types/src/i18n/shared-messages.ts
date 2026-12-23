@@ -224,6 +224,10 @@ const es: SharedMessages = {
       'No puedes reservar para pagar en efectivo por ahora porque no abordaste dos reservas. Paga por adelantado.',
     CASH_RESERVATION_TOO_LATE:
       'Faltan menos de 2 horas para la salida: para reservar esta salida paga por adelantado.',
+    CASH_NEEDS_VERIFIED_PHONE:
+      'Para reservar y pagar en efectivo verifica tu teléfono: el conductor debe poder avisarte. También puedes pagar por adelantado.',
+    CASH_RESERVATION_TOO_MANY_SEATS:
+      'En tu primera reserva en efectivo puedes apartar hasta 2 puestos. Paga por adelantado el resto o aborda este viaje y podrás más.',
     CANNOT_VERIFY_OWN_PAYMENT: 'No puedes verificar un pago hecho por ti.',
     PAYMENT_NOT_REPORTABLE: 'Este pago ya no se puede reportar.',
     PAYMENT_NOT_REPORTED: 'Este pago no está esperando verificación.',
@@ -550,6 +554,10 @@ const en: SharedMessages = {
     CASH_RESERVATION_BLOCKED:
       'You cannot reserve to pay in cash for now because you did not board two reservations. Pay in advance.',
     CASH_RESERVATION_TOO_LATE: 'The departure is in less than 2 hours: pay in advance to book it.',
+    CASH_NEEDS_VERIFIED_PHONE:
+      'To reserve and pay in cash, verify your phone: the driver must be able to reach you. You can also pay in advance.',
+    CASH_RESERVATION_TOO_MANY_SEATS:
+      'Your first cash reservation can hold up to 2 seats. Pay the rest in advance, or board this trip to unlock more.',
     CANNOT_VERIFY_OWN_PAYMENT: 'You cannot verify a payment you made yourself.',
     PAYMENT_NOT_REPORTABLE: 'This payment can no longer be reported.',
     PAYMENT_NOT_REPORTED: 'This payment is not waiting for verification.',
@@ -872,6 +880,10 @@ const ptBR: SharedMessages = {
       'Você não pode reservar para pagar em dinheiro por enquanto, porque não embarcou em duas reservas. Pague antecipado.',
     CASH_RESERVATION_TOO_LATE:
       'Faltam menos de 2 horas para a saída: para reservar esta saída, pague antecipado.',
+    CASH_NEEDS_VERIFIED_PHONE:
+      'Para reservar e pagar em dinheiro, verifique seu telefone: o motorista precisa conseguir avisar você. Você também pode pagar antecipado.',
+    CASH_RESERVATION_TOO_MANY_SEATS:
+      'Na sua primeira reserva em dinheiro você pode reservar até 2 lugares. Pague o restante antecipado ou embarque nesta viagem para liberar mais.',
     CANNOT_VERIFY_OWN_PAYMENT: 'Você não pode verificar um pagamento feito por você.',
     PAYMENT_NOT_REPORTABLE: 'Este pagamento não pode mais ser informado.',
     PAYMENT_NOT_REPORTED: 'Este pagamento não está aguardando verificação.',

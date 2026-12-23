@@ -14,15 +14,18 @@ import {
   useColors,
   useCurrentUser,
   userMessage,
+  VerifyPhone,
 } from '@vtp/mobile-core';
 import {
   daysBetween,
   formatMoney,
+  apiErrorText,
   formatPaymentAmount,
   localTime,
   longDate,
   type Booking,
   type CancellationQuote,
+  type CashEligibility,
   type RefundTier,
 } from '@vtp/shared-types';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -352,9 +355,23 @@ function CashReservation({
   onReserved: (booking: Booking) => void;
 }) {
   const { api } = useAuth();
-  const { t } = useT();
+  const { t, locale } = useT();
+  const eligibility = useApi<CashEligibility>('/me/cash-reservation');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const rules = eligibility.data;
+  // Progressive verification (ADR-223): what is missing, or what they have earned.
+  const note = !rules
+    ? null
+    : rules.blockedBy === 'CASH_NEEDS_VERIFIED_PHONE'
+      ? t.booking.cashBlockedPhone
+      : rules.blockedBy
+        ? apiErrorText(locale, { reason: rules.blockedBy })
+        : rules.maxSeats !== null
+          ? t.booking.cashNewHint(rules.maxSeats)
+          : rules.openLimit > 2
+            ? t.booking.cashTrusted(rules.openLimit)
+            : null;
   const reserve = async () => {
     setBusy(true);
     setError(null);
@@ -369,18 +386,24 @@ function CashReservation({
     }
   };
   return (
-    <Card>
-      <Subheading>{t.booking.cashTitle}</Subheading>
-      <Body muted>{t.booking.cashHint}</Body>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <Button
-        variant="secondary"
-        title={t.booking.cashButton}
-        disabled={disabled}
-        loading={busy}
-        onPress={() => void reserve()}
-      />
-    </Card>
+    <>
+      <Card>
+        <Subheading>{t.booking.cashTitle}</Subheading>
+        <Body muted>{t.booking.cashHint}</Body>
+        {note ? <Banner tone={rules?.blockedBy ? 'warning' : 'info'}>{note}</Banner> : null}
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        <Button
+          variant="secondary"
+          title={t.booking.cashButton}
+          disabled={disabled || Boolean(rules?.blockedBy)}
+          loading={busy}
+          onPress={() => void reserve()}
+        />
+      </Card>
+      {rules?.blockedBy === 'CASH_NEEDS_VERIFIED_PHONE' ? (
+        <VerifyPhone onVerified={() => void eligibility.reload()} />
+      ) : null}
+    </>
   );
 }
 

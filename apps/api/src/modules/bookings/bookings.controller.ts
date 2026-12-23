@@ -32,6 +32,7 @@ import type {
   MyProblemReport,
   ProblemReport,
   PlatformProblemReport,
+  CashEligibility,
 } from '@vtp/shared-types';
 import { AuthThrottle, CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -210,6 +211,12 @@ export class BookingsController {
     @Body() body: SetBookingBillingDto,
   ): Promise<Booking> {
     return this.bookings.setBilling(auth.user.id, bookingId, body.billing);
+  }
+
+  @ApiBearerAuth()
+  @Get('me/cash-reservation')
+  cashReservation(@CurrentAuth() auth: Authenticated): Promise<CashEligibility> {
+    return this.bookings.cashEligibility(auth);
   }
 
   @ApiBearerAuth()

@@ -297,6 +297,11 @@ const es = {
       'Reserva tu puesto ahora y paga al conductor cuando subas. Puedes tener 2 reservas así a la vez; si no abordas dos veces, solo podrás reservar pagando por adelantado.',
     cashButton: 'Reservar y pagar al abordar',
     cashDue: (amount: string) => `Pagas ${amount} en efectivo al conductor cuando abordes.`,
+    cashNewHint: (seats: number) =>
+      `Tu primera reserva en efectivo puede tener hasta ${seats} puestos. Cuando abordes un viaje, sin ese límite.`,
+    cashTrusted: (open: number) =>
+      `Eres pasajero frecuente: puedes tener hasta ${open} reservas así a la vez.`,
+    cashBlockedPhone: 'Verifica tu teléfono abajo para reservar y pagar en efectivo.',
     cancelReservation: 'Cancelar la reserva',
     cancelQuote: (amount: string, percent: number) =>
       `Si cancelas ahora te devolvemos ${amount} (${percent} % de lo que pagaste).`,
@@ -1064,6 +1069,11 @@ const en: Messages = {
       'Reserve your seat now and pay the driver when you get on. You can have 2 such reservations at once; if you miss two, you can only reserve by paying in advance.',
     cashButton: 'Reserve and pay when boarding',
     cashDue: (amount) => `You pay ${amount} in cash to the driver when you board.`,
+    cashNewHint: (seats) =>
+      `Your first cash reservation can hold up to ${seats} seats. Once you board a trip, there is no such limit.`,
+    cashTrusted: (open) =>
+      `You are a frequent passenger: you can have up to ${open} such reservations at once.`,
+    cashBlockedPhone: 'Verify your phone below to reserve and pay in cash.',
     cancelReservation: 'Cancel the reservation',
     cancelQuote: (amount, percent) =>
       `If you cancel now we refund ${amount} (${percent} % of what you paid).`,
@@ -1814,6 +1824,11 @@ const ptBR: Messages = {
       'Reserve seu lugar agora e pague ao motorista quando subir. Você pode ter 2 reservas assim ao mesmo tempo; se faltar a duas, só poderá reservar pagando antecipado.',
     cashButton: 'Reservar e pagar ao embarcar',
     cashDue: (amount) => `Você paga ${amount} em dinheiro ao motorista quando embarcar.`,
+    cashNewHint: (seats) =>
+      `Sua primeira reserva em dinheiro pode ter até ${seats} lugares. Depois de embarcar numa viagem, sem esse limite.`,
+    cashTrusted: (open) =>
+      `Você é passageiro frequente: pode ter até ${open} reservas assim ao mesmo tempo.`,
+    cashBlockedPhone: 'Verifique seu telefone abaixo para reservar e pagar em dinheiro.',
     cancelReservation: 'Cancelar a reserva',
     cancelQuote: (amount, percent) =>
       `Se cancelar agora devolvemos ${amount} (${percent} % do que você pagou).`,
