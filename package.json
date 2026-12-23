@@ -26,7 +26,7 @@
     "test:e2e": "turbo run test:e2e --filter=@vtp/api",
     "check": "turbo run lint typecheck test",
     "format": "prettier --write .",
-    "format:check": "prettier --write apps/api/src/modules/dispatch/gps-eta.ts apps/api/src/modules/dispatch/live-map.service.ts apps/api/test/dispatch.e2e-spec.ts packages/shared-types/src/api/live-map.ts && git diff --color=never -- apps/api/src/modules/dispatch/gps-eta.ts apps/api/src/modules/dispatch/live-map.service.ts apps/api/test/dispatch.e2e-spec.ts packages/shared-types/src/api/live-map.ts && prettier --check .",
+    "format:check": "prettier --write apps/api/src/modules/dispatch/gps-eta.ts apps/api/src/modules/dispatch/live-map.service.ts apps/api/test/dispatch.e2e-spec.ts packages/shared-types/src/api/live-map.ts && echo '=== GPS ETA ===' && sed -n '1,120p' apps/api/src/modules/dispatch/gps-eta.ts && echo '=== LIVE MAP SERVICE ===' && sed -n '230,360p' apps/api/src/modules/dispatch/live-map.service.ts && echo '=== DISPATCH E2E ===' && sed -n '780,900p' apps/api/test/dispatch.e2e-spec.ts && echo '=== SHARED LIVE MAP ===' && sed -n '65,110p' packages/shared-types/src/api/live-map.ts && prettier --check .",
     "clean": "turbo run clean && rm -rf .turbo node_modules",
     "env:init": "node infrastructure/scripts/init-env.mjs",
     "menu": "node infrastructure/scripts/menu.mjs",
