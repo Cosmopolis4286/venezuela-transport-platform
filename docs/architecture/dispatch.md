@@ -131,7 +131,8 @@ producto. Los documentos se cargan en **Vehículos** ([fleet.md](fleet.md#docume
 | `GET /organizations/:id/vehicles`                | Miembros                               |
 | `POST`/`PATCH /organizations/:id/vehicles…`      | `fleet.manage`                         |
 | `GET /organizations/:id/dispatch?date=`          | `operations.dispatch`                  |
-| `PUT /organizations/:id/dispatch/assignment`     | `operations.dispatch`                  |\n| `POST /organizations/:id/dispatch/confirm`       | `operations.dispatch`                  |
+| `PUT /organizations/:id/dispatch/assignment`     | `operations.dispatch`                  |
+| `POST /organizations/:id/dispatch/confirm`       | `operations.dispatch`                  |
 | `POST /organizations/:id/dispatch/cancel`        | `operations.dispatch`                  |
 | `GET /me/driving`                                | Con sesión — sus viajes como conductor |
 | `GET /me/driving/:tripId/passengers`             | El conductor asignado                  |
