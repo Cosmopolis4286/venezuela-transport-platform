@@ -15,6 +15,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { useT } from '@/i18n/use-t';
+import { openNotice } from '@/lib/open-notice';
 import { api } from '@/lib/api';
 import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
 import { SavedTicketsView } from '@/components/saved-tickets-view';
@@ -34,15 +35,13 @@ function RootNavigator() {
   // A guest (bought without registering) can still sign in or register: its trips come along.
   const registered = signedIn && !state.user.guest;
   // A tapped notification opens the booking or taxi ride it is about.
-  const openNotice = useCallback(
+  const onTapNotice = useCallback(
     (data: Record<string, unknown>) => {
-      if (typeof data.bookingId === 'string') router.push(`/booking/${data.bookingId}`);
-      else if (typeof data.rideId === 'string') router.push(`/taxi/${data.rideId}`);
-      else if (typeof data.tripPackId === 'string') router.push(`/trip-packs/${data.tripPackId}`);
+      openNotice(router, data);
     },
     [router],
   );
-  usePushNotifications(api, 'passenger', signedIn, openNotice);
+  usePushNotifications(api, 'passenger', signedIn, onTapNotice);
   // Paid tickets stay on the phone to show without signal (ADR-050).
   const userId = signedIn ? state.user.id : null;
   useKeepTicketsSaved(api, userId);
@@ -101,6 +100,7 @@ function RootNavigator() {
             options={{ title: t.nav.stopPicker, presentation: 'modal' }}
           />
           <Stack.Protected guard={signedIn}>
+            <Stack.Screen name="notices" options={{ title: t.nav.notices }} />
             <Stack.Screen name="account" options={{ title: t.nav.account }} />
             <Stack.Screen name="referrals" options={{ title: t.nav.referrals }} />
             <Stack.Screen name="waitlist" options={{ title: t.nav.waitlist }} />

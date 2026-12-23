@@ -5,6 +5,7 @@ import {
   Card,
   Hero,
   LanguagePicker,
+  NoticesOption,
   OptionCard,
   Screen,
   Segmented,
@@ -228,6 +229,10 @@ export default function SearchScreen() {
           subtitle={t.packs.homeIntro}
           onPress={() => router.push(state.status === 'signedIn' ? '/trip-packs' : '/sign-in')}
         />
+      ) : null}
+
+      {state.status === 'signedIn' ? (
+        <NoticesOption app="passenger" onPress={() => router.push('/notices')} />
       ) : null}
 
       {state.status === 'signedIn' ? (

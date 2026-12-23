@@ -3174,3 +3174,11 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Alternativas descartadas.** Cuentas de usuario para cada socio y pagos por socio: exigen identidad, cuenta de cobro y firma de cada uno, y la empresa suele repartir por fuera. Una tabla de socios: más pantallas para un dato que es un nombre.
 
 **Consecuencias.** Es un reporte, no mueve dinero. Si se reasigna un viaje a otra unidad, sus entradas pasan al socio de la nueva. Un pago por socio queda para cuando alguna línea lo pida.
+
+## ADR-210 — Bandeja de avisos dentro de las apps
+
+**Contexto.** Los avisos ya salían por push, correo y Telegram, y la web tenía una campana (ADR-155, 158), pero en las apps un push que se pasaba por alto no se podía volver a ver.
+
+**Decisión.** Las dos apps tienen «Mis avisos»: la lista de la misma bandeja de la web, filtrada por app (`?app=`), con no leídos marcados, «marcar todo como leído», pull to refresh y apertura de la pantalla a la que se refiere cada aviso. El número de no leídos se muestra en la portada y sobre el ícono de la app. Los títulos se escriben por tipo en los tres idiomas, sin datos personales.
+
+**Consecuencias.** Sin migraciones ni tablas nuevas. `/me/notices` acepta `app` y `limit` (máximo 100). Pruebas: `notifications.e2e-spec.ts`.

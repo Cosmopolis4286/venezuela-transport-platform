@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppLockGate } from '@/components/app-lock-gate';
 import { api } from '@/lib/api';
+import { openNotice } from '@/lib/open-notice';
 import { clearLocalData } from '@/lib/local-data';
 import { useOutbox, useSendPending } from '@/lib/outbox-store';
 import { responseCache } from '@/lib/response-cache';
@@ -24,14 +25,13 @@ function RootNavigator() {
   const router = useRouter();
   const signedIn = state.status === 'signedIn';
   // A tapped notification opens the assigned trip or the taxi board.
-  const openNotice = useCallback(
+  const onTapNotice = useCallback(
     (data: Record<string, unknown>) => {
-      if (typeof data.tripId === 'string') router.push(`/trip/${data.tripId}`);
-      else if (typeof data.rideId === 'string') router.push('/taxi');
+      openNotice(router, data);
     },
     [router],
   );
-  usePushNotifications(api, 'transport', signedIn, openNotice);
+  usePushNotifications(api, 'transport', signedIn, onTapNotice);
   // Signing out (or deleting the account) leaves nothing on the phone; an expired session keeps
   // what is pending, because the driver signs in again and it still has to be sent.
   const previous = useRef(state.status);
@@ -58,6 +58,7 @@ function RootNavigator() {
             <Stack.Screen name="index" options={{ title: 'VTP Transportistas' }} />
             <Stack.Screen name="application/index" options={{ title: 'Mi solicitud' }} />
             <Stack.Screen name="application/edit" options={{ title: 'Datos de la solicitud' }} />
+            <Stack.Screen name="notices" options={{ title: 'Mis avisos' }} />
             <Stack.Screen name="scan" options={{ title: 'Validar boletos' }} />
             <Stack.Screen name="credential" options={{ title: 'Mi credencial' }} />
             <Stack.Screen name="scanner" options={{ title: 'Escanear QR' }} />
