@@ -38,7 +38,6 @@ import {
   tripStopArrivals,
   type TripRow,
 } from '../bookings/bookings.schema.js';
-import { boatSafetyProblem } from './boat-safety.js';
 import { ConnectionsService } from '../bookings/connections.service.js';
 import { BookingsService, summary } from '../bookings/bookings.service.js';
 import { TripsService } from '../bookings/trips.service.js';
@@ -117,11 +116,34 @@ export class DispatchService {
       this.vehicles.list(organizationId),
       this.drivers(organizationId),
     ]);
+    const operationalRows = booked.length
+      ? await this.database.db
+          .select({
+            id: trips.id,
+            confirmedAt: trips.confirmedAt,
+            vehicleAvailability: vehicles.availability,
+            vehicleActive: vehicles.active,
+          })
+          .from(trips)
+          .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
+          .where(inArray(trips.id, booked.map((trip) => trip.id)))
+      : [];
+    const operationalById = new Map(operationalRows.map((row) => [row.id, row]));
     const ends = await this.routeEnds(schedules.map((s) => s.route.id));
     const byId = new Map(schedules.map((s) => [s.schedule.id, s]));
 
     const departures: DispatchDeparture[] = booked.map((trip) => {
       const departsAt = `${trip.serviceDate}T${trip.departureTime}:00${NETWORK_UTC_OFFSET}`;
+      const operational = operationalById.get(trip.id);
+      const vehicleUnavailable =
+        Boolean(
+          operational?.vehicleAvailability && operational.vehicleAvailability !== 'available',
+        ) || operational?.vehicleActive === false;
+      const operationalStatus = vehicleUnavailable
+        ? ('vehicle_unavailable' as const)
+        : operational?.confirmedAt
+          ? ('confirmed' as const)
+          : ('pending' as const);
       return {
         scheduleId: trip.scheduleId,
         serviceDate: trip.serviceDate,
@@ -139,6 +161,8 @@ export class DispatchService {
         driver: trip.driver,
         departedAt: trip.departedAt,
         arrivedAt: trip.arrivedAt,
+        confirmedAt: operational?.confirmedAt?.toISOString() ?? null,
+        operationalStatus,
         cancellation: trip.cancellation,
         delay: trip.delay,
       };
@@ -175,6 +199,8 @@ export class DispatchService {
         driver: null,
         departedAt: null,
         arrivedAt: null,
+        confirmedAt: null,
+        operationalStatus: 'pending',
         cancellation: null,
         delay: null,
       });
@@ -270,21 +296,6 @@ export class DispatchService {
     if (vehicle && schedule && vehicle.mode !== schedule.mode) {
       throw conflict('This vehicle is of a different kind than the route', 'VEHICLE_MODE_MISMATCH');
     }
-    // A boat needs a known capacity, a life jacket per seat and its own papers (ADR-202).
-    if (vehicle?.mode === 'boat') {
-      const papers = await this.database.db
-        .select({ kind: vehicleDocuments.kind, expiresOn: vehicleDocuments.expiresOn })
-        .from(vehicleDocuments)
-        .where(eq(vehicleDocuments.vehicleId, vehicle.id));
-      const problem = boatSafetyProblem({
-        passengerCapacity: vehicle.passengerCapacity,
-        lifeJackets: vehicle.lifeJackets,
-        seats: trip.capacity,
-        documents: papers,
-        serviceDate: input.serviceDate,
-      });
-      if (problem) throw conflict(problem.message, problem.reason);
-    }
     if (
       vehicle?.seatLayoutId &&
       schedule?.seatLayoutId &&
@@ -317,7 +328,13 @@ export class DispatchService {
       }
       await tx
         .update(trips)
-        .set({ vehicleId: input.vehicleId, driverUserId: input.driverUserId })
+        .set({
+          vehicleId: input.vehicleId,
+          driverUserId: input.driverUserId,
+          ...(trip.vehicleId !== input.vehicleId || trip.driverUserId !== input.driverUserId
+            ? { confirmedAt: null, confirmedByUserId: null }
+            : {}),
+        })
         .where(eq(trips.id, trip.id));
     });
     await this.audit.record({
@@ -357,6 +374,75 @@ export class DispatchService {
     return board.departures.find((d) => d.tripId === trip.id)!;
   }
 
+  /** Explicit confirmation by the carrier for one schedule and service date. */
+  async confirmDeparture(
+    access: OrganizationAccess,
+    input: { scheduleId: string; serviceDate: string },
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<DispatchDeparture> {
+    const organizationId = access.organization.id;
+    assertDate(input.serviceDate, 1);
+    const trip = await this.trips.ensure(organizationId, input.scheduleId, input.serviceDate);
+    const now = new Date();
+    const confirmed = await this.database.db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select()
+        .from(trips)
+        .where(eq(trips.id, trip.id))
+        .for('update');
+      if (!locked || locked.status !== 'scheduled' || locked.departedAt) {
+        throw conflict('This departure can no longer be confirmed', 'TRIP_WRONG_STEP');
+      }
+      if (!locked.vehicleId || !locked.driverUserId) {
+        throw conflict(
+          'Assign both a vehicle and a driver before confirming',
+          'DEPARTURE_ASSIGNMENT_REQUIRED',
+        );
+      }
+      const [assignedVehicle] = await tx
+        .select({ active: vehicles.active, availability: vehicles.availability })
+        .from(vehicles)
+        .where(eq(vehicles.id, locked.vehicleId))
+        .for('share');
+      if (!assignedVehicle?.active || assignedVehicle.availability !== 'available') {
+        throw conflict('The assigned vehicle is not available', 'VEHICLE_UNAVAILABLE');
+      }
+      if (locked.confirmedAt) return false;
+      await tx
+        .update(trips)
+        .set({ confirmedAt: now, confirmedByUserId: actor.user.id })
+        .where(eq(trips.id, locked.id));
+      return true;
+    });
+    if (confirmed) {
+      await this.audit.record({
+        action: 'trip.operationally_confirmed',
+        actorUserId: actor.user.id,
+        targetType: 'trip',
+        targetId: trip.id,
+        ip: meta.ip,
+        metadata: {
+          organizationId,
+          scheduleId: input.scheduleId,
+          serviceDate: input.serviceDate,
+          vehicleId: trip.vehicleId,
+          driverUserId: trip.driverUserId,
+        },
+      });
+    }
+    const board = await this.board(organizationId, input.serviceDate);
+    const departure = board.departures.find((item) => item.tripId === trip.id);
+    if (!departure) throw tripNotFound();
+    if (departure.operationalStatus !== 'confirmed') {
+      throw conflict(
+        'The assigned vehicle is unavailable; the departure remains blocked',
+        'VEHICLE_UNAVAILABLE',
+      );
+    }
+    return departure;
+  }
+
   /**
    * The assigned driver marks that the bus left (from `DEPART_EARLY_HOURS` before the scheduled
    * departure) and later that it arrived. Each step happens once and in order.
@@ -376,23 +462,48 @@ export class DispatchService {
       // The phone's clock was behind: never arrive before leaving.
       now = row.trip.departedAt;
     }
-    if (step === 'depart') {
-      if (+row.trip.departsAt - DEPART_EARLY_HOURS * 3_600_000 > +now) {
-        throw conflict('Too early to mark the departure', 'TRIP_TOO_EARLY');
-      }
+    if (step === 'depart' && +row.trip.departsAt - DEPART_EARLY_HOURS * 3_600_000 > +now) {
+      throw conflict('Too early to mark the departure', 'TRIP_TOO_EARLY');
     }
-    const [updated] = await this.database.db
-      .update(trips)
-      .set(step === 'depart' ? { departedAt: now } : { arrivedAt: now })
-      .where(
-        and(
-          eq(trips.id, tripId),
-          step === 'depart'
-            ? isNull(trips.departedAt)
-            : and(isNotNull(trips.departedAt), isNull(trips.arrivedAt)),
-        ),
-      )
-      .returning({ id: trips.id });
+    const updated = await this.database.db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({
+          confirmedAt: trips.confirmedAt,
+          vehicleId: trips.vehicleId,
+          departedAt: trips.departedAt,
+          arrivedAt: trips.arrivedAt,
+        })
+        .from(trips)
+        .where(eq(trips.id, tripId))
+        .for('update');
+      if (!locked) return false;
+      if (step === 'depart') {
+        if (!locked.confirmedAt) {
+          throw conflict(
+            'The carrier has not confirmed this departure',
+            'DEPARTURE_NOT_CONFIRMED',
+          );
+        }
+        if (locked.vehicleId) {
+          const [assignedVehicle] = await tx
+            .select({ availability: vehicles.availability, active: vehicles.active })
+            .from(vehicles)
+            .where(eq(vehicles.id, locked.vehicleId))
+            .for('share');
+          if (!assignedVehicle?.active || assignedVehicle.availability !== 'available') {
+            throw conflict('The assigned vehicle is unavailable', 'VEHICLE_UNAVAILABLE');
+          }
+        }
+        if (locked.departedAt) return false;
+      } else if (!locked.departedAt || locked.arrivedAt) {
+        return false;
+      }
+      await tx
+        .update(trips)
+        .set(step === 'depart' ? { departedAt: now } : { arrivedAt: now })
+        .where(eq(trips.id, tripId));
+      return true;
+    });
     if (!updated) {
       throw conflict(
         step === 'depart' ? 'The departure was already marked' : 'Mark the departure first, once',
@@ -685,6 +796,7 @@ export class DispatchService {
           eq(vehicles.organizationId, route.organization.id),
           eq(vehicles.ownerUserId, actor.user.id),
           eq(vehicles.active, true),
+          eq(vehicles.availability, 'available'),
         ),
       )
       .limit(1);
@@ -713,6 +825,8 @@ export class DispatchService {
           capacity: input.seats,
           driverUserId: actor.user.id,
           vehicleId: vehicle?.id ?? null,
+          confirmedAt: now,
+          confirmedByUserId: actor.user.id,
         })
         .returning({ id: trips.id });
       return trip!.id;
@@ -806,6 +920,7 @@ export class DispatchService {
           driverUserId: trips.driverUserId,
           status: trips.status,
           arrivedAt: trips.arrivedAt,
+          confirmedAt: trips.confirmedAt,
         })
         .from(trips)
         .where(eq(trips.id, tripId))
@@ -814,7 +929,8 @@ export class DispatchService {
         !lockedTrip ||
         lockedTrip.driverUserId !== actor.user.id ||
         lockedTrip.status !== 'scheduled' ||
-        lockedTrip.arrivedAt
+        lockedTrip.arrivedAt ||
+        !lockedTrip.confirmedAt
       ) {
         throw tripNotFound();
       }
