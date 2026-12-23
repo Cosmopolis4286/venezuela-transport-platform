@@ -62,6 +62,7 @@ import { fromScaled, toScaled } from '../payments/money.js';
 import { payments } from '../payments/payments.schema.js';
 import { collectedBy } from '../payments/payments.service.js';
 import { independentCommission, normalizeRate } from './ledger.js';
+import { approvalsNeededFor } from './payout-approval-rules.js';
 import {
   organizationPolicies,
   driverPayoutAccounts,
@@ -746,6 +747,12 @@ export class SettlementsService {
       if (await payoutReferenceUsed(tx, input.reference, input.method)) {
         throw ApiException.conflict('This bank reference was already recorded in another payout');
       }
+      // A big payout to a company needs another finance person to approve it (ADR-211); it counts
+      // meanwhile. A collection from a driver or company is money coming in, checked in the bank.
+      const approvalsNeeded =
+        direction === 'to_operator'
+          ? await approvalsNeededFor(tx, input.currency, input.amount)
+          : 0;
       if (input.driverUserId) {
         const [owed] = (await this.driverBalances([organizationId], tx))
           .get(organizationId)
@@ -778,6 +785,7 @@ export class SettlementsService {
             reference: input.reference.trim(),
             note: input.note?.trim() || null,
             createdByUserId: auth.user.id,
+            approvalsNeeded,
           })
           .returning();
         return row!;
@@ -831,6 +839,7 @@ export class SettlementsService {
           reference: input.reference.trim(),
           note: input.note?.trim() || null,
           createdByUserId: auth.user.id,
+          approvalsNeeded,
         })
         .returning();
       return row!;
@@ -851,36 +860,6 @@ export class SettlementsService {
       },
     });
     return await this.payoutById(organizationId, payout.id);
-  }
-
-  async voidPayout(
-    payoutId: string,
-    reason: string,
-    auth: Authenticated,
-    meta: RequestMeta,
-  ): Promise<Payout> {
-    const [row] = await this.database.db
-      .update(payouts)
-      .set({ voidedAt: new Date(), voidReason: reason.trim(), voidedByUserId: auth.user.id })
-      .where(and(eq(payouts.id, payoutId), isNull(payouts.voidedAt)))
-      .returning();
-    if (!row) {
-      const [existing] = await this.database.db
-        .select({ id: payouts.id })
-        .from(payouts)
-        .where(eq(payouts.id, payoutId));
-      if (!existing) throw notFound('Payout not found');
-      throw ApiException.conflict('This payout was already voided', 'PAYOUT_ALREADY_VOIDED');
-    }
-    await this.audit.record({
-      action: 'settlement.payout_voided',
-      actorUserId: auth.user.id,
-      targetType: 'payout',
-      targetId: row.id,
-      ip: meta.ip,
-      metadata: { organizationId: row.organizationId, reason: row.voidReason },
-    });
-    return await this.payoutById(row.organizationId, row.id);
   }
 
   /**
@@ -1238,6 +1217,16 @@ export function toPayout(row: PayoutRow, driverName?: string | null): Payout {
     createdAt: row.createdAt.toISOString(),
     voidedAt: row.voidedAt?.toISOString() ?? null,
     voidReason: row.voidReason,
+    approval: { needed: row.approvalsNeeded, approvedBy: row.approvedBy.length },
+    voidRequest:
+      row.voidRequestedAt && !row.voidedAt
+        ? {
+            requestedAt: row.voidRequestedAt.toISOString(),
+            reason: row.voidRequestReason ?? '',
+            needed: row.voidApprovalsNeeded,
+            approvedBy: row.voidApprovedBy.length,
+          }
+        : null,
   };
 }
 

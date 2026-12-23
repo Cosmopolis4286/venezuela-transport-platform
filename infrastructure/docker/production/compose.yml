@@ -1,11 +1,18 @@
-# REFERENCE production stack for a single Linux VPS. Not used in development.
-# See docs/deployment/vps-preparation.md before using it. Secrets live in env files OUTSIDE
-# the repository (root-owned, chmod 600), never in this file.
+# Production stack for a single Linux VPS (2 vCPU / 4 GB RAM is enough to start). Not used in
+# development. See docs/deployment/vps-preparation.md and docs/deployment/resilience.md.
+# Secrets live in env files OUTSIDE the repository (root-owned, chmod 600), never in this file.
 #
-#   export VTP_API_IMAGE=ghcr.io/<owner>/vtp-api:<git-sha> VTP_WEB_IMAGE=ghcr.io/<owner>/vtp-web:<git-sha>
+# Normal path (it does all of this, with checks and automatic rollback):
+#   sudo bash infrastructure/docker/production/deploy.sh
+#
+# By hand:
 #   docker compose -f compose.yml --env-file /etc/vtp/compose.env pull
-#   docker compose -f compose.yml --env-file /etc/vtp/compose.env run --rm migrate
-#   docker compose -f compose.yml --env-file /etc/vtp/compose.env up -d
+#   docker compose -f compose.yml --env-file /etc/vtp/compose.env --profile migrate run --rm migrate
+#   docker compose -f compose.yml --env-file /etc/vtp/compose.env up -d --wait
+#
+# Optional shared rate-limit store (one of the two things needed to run more than one API
+# instance; the other is shared storage for KYC documents, which is local-only today):
+#   put COMPOSE_PROFILES=redis in compose.env and REDIS_URL=redis://redis:6379 in api.env.
 
 name: vtp-prod
 
@@ -15,10 +22,38 @@ x-logging: &logging
     max-size: 20m
     max-file: '5'
 
+# Applied to every container we build ourselves: no extra privileges, no zombie processes,
+# and a read-only filesystem (writable places are listed per service).
+x-hardened: &hardened
+  init: true
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging: *logging
+
+networks:
+  # Caddy, web and api. Has outbound internet (BCV rate, SMTP, push, WhatsApp, Telegram).
+  edge:
+  # Database and Redis: no route to the internet and no published ports. Only api/migrate join.
+  data:
+    internal: true
+
 services:
   caddy:
     image: caddy:2.11-alpine
     restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp
     ports:
       - '80:80'
       - '443:443'
@@ -29,16 +64,29 @@ services:
       VTP_ACME_EMAIL: ${VTP_ACME_EMAIL:?Set VTP_ACME_EMAIL for Let's Encrypt notices}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates: losing this volume means re-issuing them (Let's Encrypt has weekly limits).
       - caddy-data:/data
       - caddy-config:/config
+    networks: [edge]
     depends_on:
       api:
         condition: service_healthy
       web:
         condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:2019/config/']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 192m
     logging: *logging
 
   api:
+    <<: *hardened
     image: ${VTP_API_IMAGE:?Set VTP_API_IMAGE to an immutable tag (git SHA)}
     restart: unless-stopped
     env_file: ${VTP_API_ENV_FILE:-/etc/vtp/api.env}
@@ -50,17 +98,44 @@ services:
       DATABASE_HOST: postgres
       FILE_STORAGE_DRIVER: local
       FILE_STORAGE_LOCAL_DIR: /app/var/uploads
+      # Node's heap below the container limit, so it collects garbage before being OOM-killed.
+      NODE_OPTIONS: --max-old-space-size=480
     volumes:
       # KYC documents: personal data. Back this volume up together with the database.
       - api-uploads:/app/var/uploads
+    tmpfs:
+      - /tmp
+    networks: [edge, data]
     depends_on:
       postgres:
         condition: service_healthy
-    logging: *logging
+      redis:
+        condition: service_started
+        required: false
+    # Time to finish in-flight requests and close the pool before Docker sends SIGKILL.
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 640m
+    healthcheck:
+      # Readiness (database reachable), not just "the process is up".
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   # One-off, BEFORE starting a new api image: docker compose --profile migrate run --rm migrate
   # (deploy.sh does it). Runs as the owner role; the api runs as the least-privilege role.
   migrate:
+    <<: *hardened
     image: ${VTP_API_IMAGE:?Set VTP_API_IMAGE}
     profiles: ['migrate']
     restart: 'no'
@@ -69,12 +144,13 @@ services:
       NODE_ENV: production
       DATABASE_HOST: postgres
     command: ['node', 'dist/database/migrate.js']
+    networks: [data]
     depends_on:
       postgres:
         condition: service_healthy
-    logging: *logging
 
   web:
+    <<: *hardened
     # NEXT_PUBLIC_API_BASE_URL is baked in when the image is built.
     image: ${VTP_WEB_IMAGE:?Set VTP_WEB_IMAGE to an immutable tag (git SHA)}
     restart: unless-stopped
@@ -83,13 +159,57 @@ services:
       API_INTERNAL_BASE_URL: http://api:4000/api/v1
       # Behind Caddy: passes each visitor's IP to the API (its per-IP limits; API_TRUST_PROXY_HOPS).
       WEB_TRUST_PROXY_HOPS: '1'
-    logging: *logging
+      NODE_OPTIONS: --max-old-space-size=320
+    tmpfs:
+      - /tmp
+      # Next.js writes its server cache here.
+      - /app/apps/web/.next/cache
+    networks: [edge]
+    depends_on:
+      api:
+        condition: service_healthy
+    stop_grace_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 448m
 
   postgres:
     image: postgis/postgis:18-3.6
     restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
     env_file: ${VTP_POSTGRES_ENV_FILE:-/etc/vtp/postgres.env}
-    # No published ports: reachable only from this Compose network.
+    # Sized for the 4 GB VPS (container limit 1536m). Slow statements and lock waits go to the log.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=384MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=60
+      - -c
+      - wal_compression=on
+      - -c
+      - checkpoint_timeout=15min
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - log_lock_waits=on
+      - -c
+      - log_temp_files=10MB
+      - -c
+      - idle_in_transaction_session_timeout=120000
+    # No published ports: reachable only from the internal `data` network.
+    networks: [data]
     volumes:
       - postgres-data:/var/lib/postgresql
       # Creates the api's least-privilege role on the first start (empty volume only).
@@ -99,7 +219,48 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 30s
     shm_size: 256mb
+    # A clean shutdown checkpoints the database; SIGKILL during a big write forces recovery.
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1536m
+    logging: *logging
+
+  # Optional (profile `redis`): a shared rate-limit counter, only needed with several API
+  # instances. Holds nothing that matters: if it is lost or down, each API counts in memory.
+  redis:
+    profiles: ['redis']
+    image: redis:8-alpine
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    command:
+      - redis-server
+      - --save
+      - ''
+      - --appendonly
+      - 'no'
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - allkeys-lru
+    networks: [data]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 128m
     logging: *logging
 
 volumes:

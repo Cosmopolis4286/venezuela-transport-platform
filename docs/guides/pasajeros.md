@@ -343,6 +343,18 @@ No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/porta
 
 Si iniciaste sesión, el **Pasajero 1** ya viene con tu nombre y apellido (casilla **Yo soy el pasajero**) y el teléfono de contacto con el de tu cuenta: solo escribes tu documento, y lo recordamos para la próxima si dejas marcada la casilla de recordar. Para reservar a otra persona, desmarca **Yo soy el pasajero**. En pantallas grandes el resumen con el total (también en bolívares) te acompaña a la derecha mientras llenas los datos.
 
+### Mi cuenta en la web (`/portal/account`)
+
+Arriba ves tu foto, tu nombre y un círculo con el avance de tu perfil. Si falta algo, **Siguiente paso** te lleva directo a completarlo (nombre, correo o teléfono por verificar, términos). Al elegir una foto ves cómo quedará antes de subirla. Debajo están los accesos a **Seguridad**, **Avisos** y **Privacidad**. Los cargos y permisos que tengas en empresas aparecen al final, plegados: toca para abrirlos.
+
+### Mis avisos (app)
+
+Si te llegan varios avisos parecidos seguidos (por ejemplo, varios pagos confirmados), se juntan en uno solo con **×2**, **×3**… Tocarlo los marca todos como leídos.
+
+**Horas de silencio.** En **Cuenta → Avisos** activa _Horas de silencio_ y elige desde y hasta qué hora (de 30 en 30 minutos). En ese horario los avisos llegan al teléfono sin sonido y los ves después en **Mis avisos**; los de seguridad y los del estado de tu cuenta suenan siempre.
+
+En la portada de la app, **Mis avisos** (con cuántos no leíste) abre la lista de tus avisos, del más nuevo al más viejo; los no leídos van marcados. Tócalos para abrir la reserva, el taxi o el paquete a los que se refieren, o toca **Marcar todo como leído**. El número de avisos sin leer también aparece sobre el ícono de la app. Los textos salen en tu idioma.
+
 ### La campana de avisos (web)
 
 En la barra superior, la **campana** junta tus avisos (pago confirmado, recordatorio del viaje, cambios o retrasos…). El número rojo son los que no leíste; toca uno para abrir la reserva a la que se refiere, o **Marcar todo como leído**. Se actualiza sola cada minuto. Elige cuáles quieres recibir en el teléfono o por correo en **Mi cuenta → Avisos**.

@@ -13,7 +13,7 @@ import {
   todayInVenezuela,
   type RenewableDocumentKind,
 } from '@vtp/shared-types';
-import { and, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { cannotDriveSql } from './document-exceptions.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -21,10 +21,15 @@ import { vehicleDocuments, vehicles } from '../fleet/fleet.schema.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { driverPresence } from '../taxi/taxi.schema.js';
+import { organizationDocuments } from '../organizations/organizations.schema.js';
 import { applicationDocuments, applications, documentExpiryNotices } from './onboarding.schema.js';
 
 const SWEEP_EVERY_MS = 60 * 60_000;
 /** Roles that look after a line's or company's fleet: they hear about its vehicles' papers. */
+/** Roles that manage the organization itself: they hear about its transport permit. */
+const MANAGER_ROLES = ORGANIZATION_ROLES.filter((role) =>
+  roleHasPermission(role, 'organization.manage'),
+);
 const FLEET_ROLES = ORGANIZATION_ROLES.filter((role) => roleHasPermission(role, 'fleet.manage'));
 
 /**
@@ -150,6 +155,57 @@ export class DocumentExpiryService implements OnApplicationBootstrap, OnApplicat
             longDate(paper.expiresOn, locale),
             expired,
           ),
+      });
+      reminded += 1;
+    }
+
+    // The transport permit handed in at registration (ADR-204), until the organization stops
+    // being active. A rejected copy is not reminded: the organization has to upload another.
+    const permits = await db
+      .select({
+        organizationId: organizationDocuments.organizationId,
+        kind: organizationDocuments.kind,
+        expiresOn: organizationDocuments.expiresOn,
+      })
+      .from(organizationDocuments)
+      .innerJoin(organizations, eq(organizations.id, organizationDocuments.organizationId))
+      .where(
+        and(
+          eq(organizationDocuments.kind, 'transport_permit'),
+          ne(organizationDocuments.status, 'rejected'),
+          eq(organizations.status, 'active'),
+          isNotNull(organizationDocuments.expiresOn),
+          lte(organizationDocuments.expiresOn, horizon),
+        ),
+      );
+    for (const permit of permits) {
+      const expiresOn = permit.expiresOn!;
+      const expired = expiresOn < today;
+      if (
+        !(await this.firstNotice(
+          `organization:${permit.organizationId}:${permit.kind}`,
+          expiresOn,
+          expired,
+        ))
+      ) {
+        continue;
+      }
+      const managers = await db
+        .select({ userId: memberships.userId })
+        .from(memberships)
+        .where(
+          and(
+            eq(memberships.organizationId, permit.organizationId),
+            inArray(memberships.role, MANAGER_ROLES),
+          ),
+        );
+      this.notifications.send({
+        kind: 'document_expiring',
+        userIds: managers.map((m) => m.userId),
+        app: 'transport',
+        email: true,
+        reference: { key: 'organizationId', id: permit.organizationId },
+        text: (m, locale) => m.transportPermitExpiring(longDate(expiresOn, locale), expired),
       });
       reminded += 1;
     }

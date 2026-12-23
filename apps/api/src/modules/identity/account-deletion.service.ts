@@ -16,6 +16,7 @@ import { vehicles } from '../fleet/fleet.schema.js';
 import {
   inboxNotices,
   notificationMutes,
+  notificationQuietHours,
   pushDevices,
 } from '../notifications/notifications.schema.js';
 import { staffCredentials } from '../credentials/credentials.schema.js';
@@ -175,6 +176,7 @@ export class AccountDeletionService {
         .where(eq(sessions.userId, userId));
       await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
       await tx.delete(notificationMutes).where(eq(notificationMutes.userId, userId));
+      await tx.delete(notificationQuietHours).where(eq(notificationQuietHours.userId, userId));
       await tx.delete(inboxNotices).where(eq(inboxNotices.userId, userId));
       // Connected Telegram chats and their pending connect codes (ADR-086).
       // The invitation code and the unused fee waivers go; who invited whom is only user ids.

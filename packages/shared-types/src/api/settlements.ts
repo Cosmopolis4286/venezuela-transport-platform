@@ -465,7 +465,33 @@ export interface Payout {
   /** Voided payouts do not count against the balance. */
   voidedAt: string | null;
   voidReason: string | null;
+  /**
+   * Second approval (ADR-211). `needed` is 0 when the amount was under the threshold; otherwise
+   * another finance person must approve before the payout counts as confirmed (it already
+   * counts against the balance).
+   */
+  approval: { needed: number; approvedBy: number };
+  /** A request to void it, waiting for another finance person to approve. */
+  voidRequest: {
+    requestedAt: string;
+    reason: string;
+    needed: number;
+    approvedBy: number;
+  } | null;
 }
+
+/** `GET/PUT /admin/payout-approval` (ADR-211). */
+export interface PayoutApprovalSettings {
+  /** Payouts of at least this amount need approval, per currency. */
+  thresholdUsd: string;
+  thresholdVes: string;
+  /** People besides the one who recorded it (1 to 3, so at least two people in all). */
+  approvalsRequired: number;
+  /** Finance people able to approve today; with fewer than 2 the same person may approve. */
+  financePeople: number;
+}
+
+export const PAYOUT_APPROVAL_MAX_APPROVERS = 3;
 
 /** `GET /organizations/:id/settlement/entries?month=YYYY-MM` (Venezuelan calendar month). */
 export interface SettlementEntriesQuery {
@@ -666,4 +692,35 @@ export interface CancellationQuote {
 /** `POST /admin/refunds/:paymentId` — the reference of the transfer that sent the money back. */
 export interface MarkRefundedRequest {
   reference: string;
+}
+
+/** What the daily reconciliation compares (ADR-213). */
+export const RECONCILIATION_CHECKS = [
+  'payment_without_earning',
+  'earning_without_payment',
+  'approval_stuck',
+] as const;
+export type ReconciliationCheck = (typeof RECONCILIATION_CHECKS)[number];
+
+export const RECONCILIATION_CHECK_LABELS: Record<ReconciliationCheck, string> = {
+  payment_without_earning: 'Pagos confirmados que no generaron ganancia para la empresa',
+  earning_without_payment: 'Ganancias registradas sin un pago confirmado',
+  approval_stuck: 'Pagos o anulaciones esperando una segunda aprobación hace más de 2 días',
+};
+
+/** Days a payout or void request may wait for its second approval before it is flagged. */
+export const RECONCILIATION_APPROVAL_DAYS = 2;
+
+export interface ReconciliationFinding {
+  check: ReconciliationCheck;
+  /** How many records differ. */
+  count: number;
+  /** Up to 10 identifiers (booking or payout ids) to look up. */
+  examples: string[];
+}
+
+/** `GET /admin/reconciliation` (ADR-213): empty `findings` means everything adds up. */
+export interface ReconciliationReport {
+  checkedAt: string;
+  findings: ReconciliationFinding[];
 }

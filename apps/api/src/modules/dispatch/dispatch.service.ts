@@ -1082,6 +1082,55 @@ export class DispatchService {
       targetId: tripId,
       ip: meta.ip,
     });
+    await this.warnDispatchOfRelease(row.trip, actor.user.id);
+  }
+
+  /**
+   * A departure given back that already has passengers needs another driver soon: tell the
+   * line's owners, admins and dispatchers (ADR-205).
+   */
+  private async warnDispatchOfRelease(
+    trip: {
+      id: string;
+      organizationId: string;
+      routeId: string;
+      serviceDate: string;
+      scheduleId: string;
+    },
+    driverUserId: string,
+  ): Promise<void> {
+    const [held] = await this.database.db
+      .select({ passengers: sql<number>`count(${bookingPassengers.id})::int` })
+      .from(bookingPassengers)
+      .innerJoin(bookings, eq(bookings.id, bookingPassengers.bookingId))
+      .where(and(eq(bookings.tripId, trip.id), inArray(bookings.status, ['held', 'confirmed'])));
+    if (!held?.passengers) return;
+    const [schedule] = await this.database.db
+      .select({ time: routeSchedules.departureTime, route: routes.name })
+      .from(routeSchedules)
+      .innerJoin(routes, eq(routes.id, routeSchedules.routeId))
+      .where(eq(routeSchedules.id, trip.scheduleId));
+    const people = await this.database.db
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.organizationId, trip.organizationId),
+          inArray(memberships.role, ['owner', 'admin', 'dispatcher']),
+          ne(memberships.userId, driverUserId),
+        ),
+      );
+    if (!people.length) return;
+    const route = schedule?.route ?? '';
+    const when = `${trip.serviceDate} ${schedule?.time ?? ''}`.trim();
+    this.notifications.send({
+      kind: 'departure_released',
+      userIds: [...new Set(people.map((p) => p.userId))],
+      app: 'transport',
+      email: false,
+      reference: { key: 'organizationId', id: trip.organizationId },
+      text: (m) => m.departureReleased(route, when, held.passengers),
+    });
   }
 
   /** Trips assigned to the user, while they are still a driving member of the organization. */

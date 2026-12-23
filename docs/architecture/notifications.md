@@ -101,3 +101,28 @@ Cada persona apaga grupos de avisos, por canal (teléfono o correo; Telegram sig
 
 Códigos por SMS o WhatsApp, y los recibos de entrega de
 Expo (hoy solo se lee la respuesta inmediata).
+
+## Bandeja en las apps (ADR-210)
+
+Además de la campana de la web, las dos apps tienen **Mis avisos** (`NoticeCenter` en `@vtp/mobile-core`):
+`GET /me/notices?app=passenger|transport&limit=` lista los avisos de esa app —los de sus grupos más los que
+siempre llegan (`noticeKindsForApp`)— y cuenta solo los no leídos de esa app. La portada muestra cuántos hay
+y el número también va sobre el ícono (`setAppBadge`, `expo-notifications`; se apaga al cerrar sesión). Cada
+aviso abre su pantalla con la misma lógica que tocar el push (`openNotice`). Los títulos salen en el idioma
+del teléfono (`noticeTitle`; es/en/pt-BR). Se actualiza cada minuto y al volver a la app.
+
+## Horas de silencio (ADR-212)
+
+En **Cuenta → Avisos → Horas de silencio** cada persona elige una ventana del día (hora de Venezuela). Dentro de ella el push de los grupos que se pueden apagar va sin sonido (`silent` en `PushMessage`, `sound: null` en Expo); los avisos sin grupo siempre suenan. La hora se evalúa al enviar (`quietNow`), también en los reintentos.
+
+## Avisos agrupados
+
+La bandeja pliega los avisos parecidos (mismo tipo, mismo estado, a menos de 6 horas) en una entrada «×N»; abrirla marca todos como leídos. Los avisos de seguridad y del estado de la cuenta nunca se agrupan. El push no se agrupa.
+
+## Estado de entrega (soporte)
+
+En **Administración → Personas y empresas → Entrega de avisos** (permiso `accounts.block`) soporte ve cuántos avisos salieron o fallaron en las últimas 24 horas, la cola de reintentos (con los que se rindieron primero y el botón **Reintentar**) y el registro por persona, canal y estado, con el error de cada intento. Sirve para responder «¿por qué no me llegó?». No muestra el texto de los avisos.
+
+## Alerta cuando un aviso se rinde (ADR-218)
+
+Cuando un aviso agota sus reintentos, el operador recibe un correo en `ALERT_EMAIL` (tipo de aviso, intentos y último error, sin datos de las personas), con el mismo límite de repetición que las demás alertas. La persona igual ve el aviso en «Mis avisos».

@@ -5,7 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { and, eq, inArray, isNotNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
@@ -20,7 +20,11 @@ import { otpChallenges, sessions, users } from '../identity/identity.schema.js';
 import { inboxNotices, notifications } from '../notifications/notifications.schema.js';
 import { roadReports } from '../road-reports/road-reports.schema.js';
 import { vehicleInspectionPhotos } from '../credentials/credentials.schema.js';
-import { accessCodes } from '../organizations/organizations.schema.js';
+import {
+  accessCodes,
+  organizationDocuments,
+  organizations,
+} from '../organizations/organizations.schema.js';
 import {
   applicationDocuments,
   applications,
@@ -48,6 +52,8 @@ export const RETENTION = {
   taxiRidesYears: 5,
   /** After the review of an application that no longer works (rejected, or account deleted). */
   kycYears: 5,
+  /** Papers of an organization that was rejected: the file goes this long after the decision (ADR-219). */
+  rejectedOrganizationYears: 5,
   /** Guests that never bought nor asked for a taxi (ADR-034) are removed after a month. */
   emptyGuestsDays: 30,
   /** WhatsApp messages (ADR-038): kept briefly for support. */
@@ -84,6 +90,7 @@ export interface RetentionResult {
   positions: number;
   inspectionPhotos: number;
   roadEvidence: number;
+  organizationFiles: number;
 }
 
 /**
@@ -302,6 +309,12 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
         .where(eq(roadReports.id, item.id));
     }
 
+    // Papers of rejected organizations (ADR-219): the file first, then the mark; the record of
+    // what was handed in and decided stays.
+    const organizationFiles = await this.eraseRejectedOrganizationFiles(
+      yearsAgo(RETENTION.rejectedOrganizationYears),
+    );
+
     return {
       otpChallenges: otp.length,
       notifications: sent.length,
@@ -320,7 +333,44 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       positions: positions.length,
       inspectionPhotos: oldPhotos.length,
       roadEvidence: oldEvidence.length,
+      organizationFiles,
     };
+  }
+
+  /**
+   * Files of organizations rejected before `before`. Organizations that work (active, suspended or
+   * waiting for review) keep their papers: they are the basis of the affiliation.
+   */
+  private async eraseRejectedOrganizationFiles(before: Date): Promise<number> {
+    const db = this.database.db;
+    const old = await db
+      .select({ id: organizationDocuments.id, storageKey: organizationDocuments.storageKey })
+      .from(organizationDocuments)
+      .innerJoin(organizations, eq(organizations.id, organizationDocuments.organizationId))
+      .where(
+        and(
+          eq(organizations.status, 'rejected'),
+          isNotNull(organizations.reviewedAt),
+          lt(organizations.reviewedAt, before),
+          isNull(organizationDocuments.erasedAt),
+        ),
+      );
+    let erased = 0;
+    for (const document of old) {
+      try {
+        await this.storage.delete(document.storageKey);
+        await db
+          .update(organizationDocuments)
+          .set({ erasedAt: new Date() })
+          .where(eq(organizationDocuments.id, document.id));
+        erased += 1;
+      } catch (error) {
+        this.logger.warn(
+          `Could not delete organization file ${document.id}: ${(error as Error).message}`,
+        );
+      }
+    }
+    return erased;
   }
 
   /**

@@ -96,7 +96,7 @@ su tablero, y desde la salida los pasajeros ya no pueden cancelar.
 
 ### Salidas libres (conductores independientes)
 
-Si conduces por tu cuenta con VTP, en el inicio aparece **Salidas libres** cuando hay salidas programadas sin conductor (hoy y los dos días siguientes). Cada tarjeta dice el trayecto, la hora y los puestos; toca **Tomar esta salida** y sale con tu vehículo. Necesitas un vehículo tuyo, activo y del mismo tipo que la ruta, con el seguro (RCV) vigente ese día. Si otro conductor la tomó antes, te lo dice. Puedes devolverla desde el viaje mientras no haya salido.
+Si conduces por tu cuenta con VTP, en el inicio aparece **Salidas libres** cuando hay salidas programadas sin conductor (hoy y los dos días siguientes). Cada tarjeta dice el trayecto, la hora y los puestos; toca **Tomar esta salida** y sale con tu vehículo. Necesitas un vehículo tuyo, activo y del mismo tipo que la ruta, con el seguro (RCV) vigente ese día. Si otro conductor la tomó antes, te lo dice. Puedes devolverla desde el viaje mientras no haya salido. Si ya tenía pasajeros con reserva, el despacho recibe un aviso para asignar a otro conductor; devuélvela con tiempo.
 
 ### Voy saliendo
 
@@ -242,6 +242,12 @@ beneficio da y qué te falta para el siguiente (viajes, meses y calificación). 
 Si debes dinero a la plataforma por más de los días de prórroga (2 por defecto), vuelves al primer
 nivel hasta ponerte al día: paga o reporta tu pago desde **Mis deudas**. Si la plataforma ofrece
 financiamiento, te lo indica el nivel; si no, no aparece nada.
+
+**Horas de silencio.** En **Cuenta → Avisos** (al final) activa _Horas de silencio_ para que los avisos de trabajo lleguen sin sonido a esas horas, por ejemplo de noche. Las carreras nuevas también llegan sin sonido: déjalas apagadas solo si no quieres trabajar a esa hora. Los avisos de seguridad siempre suenan.
+
+**Avisos juntos.** Si llegan varias carreras nuevas seguidas, **Mis avisos** las junta en una sola línea con **×N** en vez de llenar la lista.
+
+**Mis avisos.** En la portada, **Mis avisos** (con cuántos no leíste) lista tus avisos de trabajo: viajes asignados, carreras nuevas, documentos por vencer, pagos. Tócalos para abrir el viaje o el tablero de taxis; **Marcar todo como leído** los apaga. El número sin leer también se ve sobre el ícono de la app.
 
 ## 6. Ventas en efectivo (urbano y suburbano)
 

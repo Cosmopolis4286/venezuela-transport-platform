@@ -3111,7 +3111,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Alternativas descartadas.** Exigirlo siempre: rompe los entornos de desarrollo y las pruebas que aprueban organizaciones sin papeles; por eso es una opción que se enciende en producción. Reutilizar `application_documents`: cuelga de una solicitud de persona, no de una organización.
 
-**Consecuencias.** **Qué papeles exige de verdad cada tipo de línea en Venezuela hay que confirmarlo con un abogado**: la lista es una propuesta. No hay avisos de vencimiento del permiso todavía (suspender sola a una organización por vencimiento queda para después); el revisor ve la fecha y la aprobación no pasa si el permiso ya venció. Los archivos de una organización borrada quedan en el almacenamiento hasta limpiarlos a mano.
+**Consecuencias.** **Qué papeles exige de verdad cada tipo de línea en Venezuela hay que confirmarlo con un abogado**: la lista es una propuesta. El permiso de transporte vigente avisa a quienes administran la organización (push y correo) 30 días antes y al vencer, con el mismo barrido horario de vencimientos (ADR-042; sin migración); suspender sola a una organización por vencimiento queda para después; el revisor ve la fecha y la aprobación no pasa si el permiso ya venció. Los archivos de una organización borrada quedan en el almacenamiento hasta limpiarlos a mano.
 
 ## ADR-203 — Lo propio del río: embarcaderos, reportes fluviales y sin alertas de desvío (seguridad fluvial, parte 2)
 
@@ -3133,7 +3133,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 Tomar una salida cuenta como la confirmación operativa del propio conductor (la salida queda reservable al instante); devolverla quita la asignación y la confirmación.
 
-**Consecuencias.** Si el conductor devuelve una salida con pasajeros ya reservados, la salida queda sin conductor y el despacho debe reasignarla: **falta avisar al despacho** y definir si hay penalización por devolver tarde. No hay todavía un tope de salidas por conductor ni prioridad por nivel.
+**Consecuencias.** Si el conductor devuelve una salida con pasajeros ya reservados, la salida queda sin conductor y el despacho debe reasignarla: desde la migración 0144 se avisa (`departure_released`, app de transporte) a dueños, administradores y despachadores de la línea con el número de pasajeros; falta definir si hay penalización por devolver tarde. No hay todavía un tope de salidas por conductor ni prioridad por nivel.
 
 ## ADR-206 — Límites por cuenta, por IP y por código contra bots (auditoría de seguridad)
 
@@ -3174,3 +3174,114 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Alternativas descartadas.** Cuentas de usuario para cada socio y pagos por socio: exigen identidad, cuenta de cobro y firma de cada uno, y la empresa suele repartir por fuera. Una tabla de socios: más pantallas para un dato que es un nombre.
 
 **Consecuencias.** Es un reporte, no mueve dinero. Si se reasigna un viaje a otra unidad, sus entradas pasan al socio de la nueva. Un pago por socio queda para cuando alguna línea lo pida.
+
+## ADR-210 — Bandeja de avisos dentro de las apps
+
+**Contexto.** Los avisos ya salían por push, correo y Telegram, y la web tenía una campana (ADR-155, 158), pero en las apps un push que se pasaba por alto no se podía volver a ver.
+
+**Decisión.** Las dos apps tienen «Mis avisos»: la lista de la misma bandeja de la web, filtrada por app (`?app=`), con no leídos marcados, «marcar todo como leído», pull to refresh y apertura de la pantalla a la que se refiere cada aviso. El número de no leídos se muestra en la portada y sobre el ícono de la app. Los títulos se escriben por tipo en los tres idiomas, sin datos personales.
+
+**Consecuencias.** Sin migraciones ni tablas nuevas. `/me/notices` acepta `app` y `limit` (máximo 100). Pruebas: `notifications.e2e-spec.ts`.
+
+## ADR-211 — Segunda aprobación de pagos grandes y de toda anulación
+
+**Contexto.** Una sola persona de finanzas podía registrar un pago a una empresa de cualquier monto y anularlo después sin que nadie lo viera (ADR-207 dejó esto pendiente).
+
+**Decisión.** Migración 0145. Un pago (`direction = to_operator`, registrado a mano) de al menos `payout_approval_usd` (100 por defecto) o `payout_approval_ves` nace con `approvals_needed = payout_approvals_required` (1 a 3 personas además de quien lo registra, editable en Liquidaciones con `PUT /admin/payout-approval`, auditado). `POST /admin/payouts/:id/approve` lo aprueba otra persona con `finance.manage`; quien lo registró recibe `PAYOUT_CANNOT_APPROVE_OWN`. Anular ahora es una solicitud (`POST …/void`) que otra persona aprueba (`…/void/approve`) o quien la pidió retira (`…/void/cancel`); con las aprobaciones se anula. El pago cuenta contra el saldo desde que se registra y hasta que se anule, así que una solicitud pendiente no libera saldo. Con menos de 2 personas de finanzas activas, la misma persona puede aprobar (`effectiveApprovals`), se anota `selfApproved` en la auditoría y la pantalla lo avisa. Los pagos semanales automáticos a conductores independientes no pasan por aquí.
+
+**Alternativas descartadas.** Retener el pago hasta aprobarlo: el pago es el registro de una transferencia ya hecha fuera del sistema, no se puede frenar. Una tabla de aprobaciones: dos arreglos de ids en la fila bastan para un tope de 3.
+
+**Consecuencias.** El control solo protege con dos personas de finanzas. El umbral en bolívares es un valor de partida que hay que ajustar a la tasa del día. Sigue pendiente la conciliación diaria.
+
+## ADR-212 — Horas de silencio para los avisos del teléfono
+
+**Contexto.** Los avisos de reservas, taxis o trabajo podían sonar a cualquier hora, y apagar un grupo entero (ADR-158) era demasiado.
+
+**Decisión.** Cada persona puede definir una ventana diaria (hora de Venezuela, puede cruzar la medianoche, por defecto 22:00–06:00 al activarla). Dentro de ella el push de los grupos que se pueden apagar se envía **sin sonido** (`sound: null`, prioridad normal): llega a la bandeja del teléfono y a «Mis avisos», pero no despierta. Los avisos sin grupo (seguridad, estado de la cuenta, cambios legales) suenan siempre. No se difiere ni se pierde nada; el correo no cambia. La ventana es una sola por persona para las dos apps (`notification_quiet_hours`, migración 0146; se borra al eliminar la cuenta).
+
+**Consecuencias.** `GET/PUT/DELETE /me/quiet-hours`. Ajuste en Cuenta → Avisos de las dos apps, en pasos de 30 minutos. Sin sonido no garantiza que Android no vibre: depende del canal de notificación del teléfono.
+
+## ADR-213 — Conciliación diaria de los registros de dinero
+
+**Contexto.** Los pagos, las ganancias de las empresas y los pagos a empresas se escriben en transacciones distintas; si una falla a medias o alguien toca la base, nadie lo notaba hasta que una empresa reclamaba.
+
+**Decisión.** `ReconciliationService` (sin tablas ni migración) revisa tres cosas con consultas de solo lectura: pagos confirmados hace más de una hora sin la ganancia de su reserva (`payment_without_earning`), ganancias cobradas por la plataforma sin un pago confirmado detrás (`earning_without_payment`; se excluyen efectivo y paquetes de viajes) y pagos o anulaciones que llevan más de 2 días esperando su segunda aprobación (`approval_stuck`, ADR-211). `GET /admin/reconciliation` (`finance.manage`) la muestra en Liquidaciones. Un trabajo cada 6 horas (se salta en `NODE_ENV=test`) la corre; si hay diferencias manda un correo a las personas de finanzas de la plataforma (aviso `safety_alert`, que no se puede silenciar) **solo si el conjunto de diferencias es nuevo**: una huella se guarda en la auditoría (`settlement.reconciliation_flagged`) y la misma huella no se repite por 7 días. Un candado de PostgreSQL (`pg_try_advisory_xact_lock`) hace que con varias instancias solo una avise.
+
+**Alternativas descartadas.** Un correo diario «todo bien»: el aviso que siempre llega deja de leerse. Comparar el saldo por empresa contra los pagos: con efectivo cobrado por la empresa el saldo es legítimamente negativo, así que daría falsas alarmas. Una tabla de corridas: la auditoría ya sirve de registro.
+
+**Consecuencias.** Detecta registros que faltan o sobran, no errores de monto. Un pago que llegó tarde y se devolvió (`refund_due`) no tiene ganancia a propósito y no se marca. Si finanzas no corrige una diferencia, el correo se repite cada 7 días.
+
+## ADR-214 — Avisos parecidos agrupados en la bandeja
+
+**Contexto.** Un conductor con varias carreras nuevas o un pasajero con varios cambios seguidos veían una lista larga de avisos casi iguales.
+
+**Decisión.** La bandeja (`GET /me/notices?group=1`, que usan las apps y la campana web) pliega en una sola entrada, con `×N`, los avisos del mismo tipo, con el mismo estado de lectura y a menos de 6 horas del más nuevo del grupo (`groupInboxNotices`). Los avisos sin grupo que se pueda apagar (seguridad, estado de cuenta…) nunca se pliegan. Cada entrada trae `count` e `ids`; abrirla marca todos como leídos (`POST /me/notices/read` con `{ ids }`, hasta 100; sin `ids` marca todos). El contador de no leídos sigue contando avisos, no entradas.
+
+**Consecuencias.** Sin migraciones. El push no se agrupa: cada aviso sigue llegando al teléfono (con las horas de silencio, ADR-212, para no molestar). Sin `group=1` la API devuelve la lista completa, como antes.
+
+## ADR-215 — Avisos al cambiar dónde se cobra y límite a las tasas manuales
+
+**Contexto.** La revisión de dinero de ADR-213 encontró que cambiar las cuentas donde cobra la plataforma o una empresa quedaba en el historial pero no avisaba a nadie, que la tasa BRL (PIX) que fija a mano la empresa no tenía ningún tope, y que el cobro de comisiones a conductores heredaba la segunda aprobación de ADR-211 sin necesitarla.
+
+**Decisión.** Sin migración. Guardar o quitar una cuenta de cobro, y guardar las tasas de cambio (de una empresa o de la plataforma), avisa por correo y notificación a las demás personas de finanzas de la plataforma y, si es de una empresa, a sus dueños y personas con `finance.manage`, nunca a quien hizo el cambio (aviso `safety_alert`, que no se puede silenciar). Una tasa a mano no puede moverse más de `RATE_MAX_CHANGE_PERCENT` (50 %) respecto a la guardada en un mismo guardado (`RATE_CHANGE_TOO_BIG`): atrapa un dígito mal escrito; un cambio real se hace en dos pasos, cada uno auditado y avisado. Los cobros de comisiones a conductores (`from_operator`) ya no piden segunda aprobación: es dinero que entra y finanzas lo verifica contra el banco.
+
+**Alternativas descartadas.** Retener el cambio de cuenta como con la cuenta de conductores (ADR-207): aquí cobra la empresa y frenar cobros reales de pasajeros costaría más que avisar. Rango fijo para el BRL: la moneda se mueve y habría que mantenerlo.
+
+**Consecuencias.** El aviso llega después del cambio: avisa, no impide. Los textos del aviso nombran la configuración en español. Sigue sin resolverse el cierre de meses fiscales (emitir con fecha pasada) ni la segunda persona para anular facturas emitidas o borrar compras.
+
+## ADR-216 — Estado de entrega de los avisos para soporte
+
+**Contexto.** El registro de envíos (`notifications`) y la cola de reintentos (`notification_outbox`, ADR-155) existían, pero solo se podían ver con SQL; soporte no podía responder «¿por qué no me llegó?».
+
+**Decisión.** `GET /admin/notification-delivery` (permiso `accounts.block`: soporte y administración) devuelve el resumen de las últimas 24 h (enviados/fallidos), los avisos esperando reintento o que se rindieron (tipo, cuántas personas, intentos, último error) y el registro filtrable por estado, canal, tipo y persona, con el correo de la persona. `POST /admin/notification-delivery/:id/retry` devuelve a la cola un aviso que se rindió. Pantalla «Entrega de avisos» en Personas y empresas. No se guarda ni se muestra el texto de los avisos.
+
+**Consecuencias.** Sin migraciones. El reintento manual reinicia los intentos y lo toma el siguiente barrido; si el canal sigue caído volverá a rendirse. Los avisos que se rindieron se borran a los 30 días, como antes.
+
+## ADR-217 — Producción lista: solo faltan las credenciales de terceros
+
+**Contexto.** El Compose de producción era una referencia: había que escribir a mano cuatro archivos
+de entorno con secretos, el despliegue no comprobaba nada antes de actuar, no había forma ordenada de
+volver atrás y la CI no levantaba el stack real. Además, si se activaba Redis y este caía, cada
+petición daba 500.
+
+**Decisión.**
+
+- `init-env.sh` genera los cuatro archivos de entorno con todos los secretos del servidor (clave de
+  sesión, contraseñas de la base) al azar y nunca sobrescribe; lo único que queda por escribir son
+  las credenciales que solo emiten terceros (SMTP, Expo, WhatsApp, Telegram), en bloques marcados.
+- `deploy.sh` comprueba antes de tocar nada (permisos, contraseñas coherentes, disco, memoria, DNS,
+  puertos y `check-env` con la imagen nueva), hace copia de seguridad si ya hay datos, migra,
+  actualiza, verifica por HTTPS y vuelve solo a las imágenes anteriores si falla. `rollback.sh` lo
+  hace a mano. Las migraciones siguen siendo compatibles hacia atrás, por eso no se deshacen.
+- `compose.yml`: red de datos interna (sin internet), contenedores propios sin privilegios y de solo
+  lectura, límites de memoria, healthchecks de _readiness_, PostgreSQL dimensionado para 4 GB con
+  registro de consultas lentas, Redis como perfil opcional. Caddy muestra un mensaje de
+  mantenimiento y reintenta mientras un servicio se reinicia.
+- API: `DATABASE_STATEMENT_TIMEOUT_MS` (30 s) y cierre de transacciones inactivas a 60 s, tiempos de
+  espera de SMTP, _keep-alive_ de Node por encima del de Caddy, y el limitador de peticiones con Redis
+  degrada a memoria (por instancia) si Redis no responde, en vez de fallar cada petición.
+- La CI levanta base, migración, API y web con el Compose de producción, comprueba que la web no llega
+  a la base de datos, valida el Caddyfile y pasa `shellcheck` a los scripts.
+
+**Consecuencias.** Se mantiene **una sola instancia** de la API: más de una exige Redis y
+almacenamiento compartido de documentos (hoy solo `local`). Un solo VPS sigue siendo un punto único de
+falla, con pérdida máxima de 24 h; ver `docs/deployment/resilience.md` para lo que falta medir y las
+decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
+
+## ADR-218 — Alerta al operador cuando un aviso se rinde
+
+**Contexto.** Un aviso que agota sus reintentos (ADR-155) quedaba en la cola como «rendido» y solo se veía si alguien abría «Entrega de avisos» (ADR-216); un correo o un push caído podía pasar días sin que nadie lo notara.
+
+**Decisión.** Al pasar un aviso a «rendido», el servicio avisa por el mismo canal de alertas de errores (`reportJobFailure('notifications-dead', …)`, correo a `ALERT_EMAIL`, con su límite de repetición y de cantidad por hora) con el tipo de aviso, los intentos y el último error. No lleva nombres ni direcciones de las personas. La persona no pierde el aviso: ya está en «Mis avisos» desde que se encoló, aunque el push o el correo hayan fallado.
+
+**Consecuencias.** Sin migraciones. Sin `ALERT_EMAIL` o sin correo activo no hay alerta (como los demás avisos del operador). Un reintento manual que vuelve a rendirse alerta otra vez.
+
+## ADR-219 — Conservación de los documentos de las organizaciones para auditoría
+
+**Contexto.** Los documentos que una organización entrega al afiliarse (RIF, acta, permiso, cédula del representante legal; ADR-204) no tenían plazo: los de una organización rechazada quedaban para siempre en el almacenamiento, con datos personales del representante. Pero tampoco conviene borrarlo todo: hay que poder probar qué se entregó y qué se decidió.
+
+**Decisión.** Migración 0147: `organization_documents.erased_at`. Mientras la organización exista (en revisión, activa o suspendida) los archivos se conservan: son la base de la afiliación. Si fue **rechazada**, `RetentionService` borra los archivos a los 5 años de la decisión (`RETENTION.rejectedOrganizationYears`, el mismo plazo que los expedientes KYC rechazados) y marca `erased_at`; **el registro queda para siempre** (tipo, nombre, tamaño, huella SHA-256, estado, motivo y quién revisó), que prueba qué se entregó sin guardar el contenido. Un archivo borrado responde 404 y las pantallas lo dicen. Al subir una copia nueva se registra su huella y nombre en la auditoría (`organization.document_uploaded`, 2 años), porque la copia anterior se borra al reemplazarla. La tabla de `conservacion-y-borrado.md` lleva la nueva fila.
+
+**Alternativas descartadas.** Guardar cada versión reemplazada: duplica datos personales sin que nadie los pida. Borrar el registro con el archivo: se pierde la prueba. Un plazo distinto del KYC: dos plazos para el mismo tipo de expediente.
+
+**Consecuencias.** Las organizaciones no se borran por la API; si alguna vez se borra una fila de `organizations` (cascada), sus archivos quedan huérfanos en el almacenamiento: borrarlos antes. El plazo de 5 años lo debe confirmar un abogado, como el resto de la política (`docs/legal`). La sección de la política no cambia obligaciones de los usuarios, así que no se subió la versión de los textos.

@@ -25,6 +25,7 @@ export interface NotificationMessages {
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
   /** The transport company answered a passenger's report; open the booking to read it. */
   problemReportAnswered: (bookingCode: string) => NotificationText;
+  departureReleased: (route: string, when: string, passengers: number) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
   tripFilled: (route: string, departs: string) => NotificationText;
@@ -156,6 +157,8 @@ export interface NotificationMessages {
     date: string,
     expired: boolean,
   ) => NotificationText;
+  /** To the organization's managers: the transport permit on file expires or expired (ADR-204). */
+  transportPermitExpiring: (date: string, expired: boolean) => NotificationText;
   /** Platform staff accepted or rejected a renewed document. */
   documentRenewalReviewed: (
     kind: RenewableDocumentKind,
@@ -186,6 +189,10 @@ export interface NotificationMessages {
   payoutSent: (amount: string, reference: string) => NotificationText;
   /** To a driver: the account where they get paid was changed (a security notice, ADR-207). */
   payoutAccountChanged: (hoursOnHold: number) => NotificationText;
+  /** To finance: the daily reconciliation found differences (ADR-213); one line per difference. */
+  reconciliationMismatch: (lines: string[]) => NotificationText;
+  /** To finance and owners: someone changed where passengers pay or a hand-set exchange rate (ADR-215). */
+  moneySettingChanged: (what: string, by: string) => NotificationText;
   /** To finance (ADR-046): a driver reported paying their commission debt. */
   debtPaymentReported: (driver: string, amount: string) => NotificationText;
   /** To the driver: finance confirmed or rejected their reported payment. */
@@ -256,6 +263,10 @@ const es: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Te devolvimos tu dinero',
     body: `Te devolvimos ${amount} de la reserva ${code}. Referencia de la devolución: ${reference}.`,
+  }),
+  departureReleased: (route, when, passengers) => ({
+    title: `Salida devuelta con pasajeros: ${route}`,
+    body: `Un conductor devolvió la salida del ${when}, que tiene ${passengers} ${passengers === 1 ? 'pasajero' : 'pasajeros'} con reserva. Asígnale otro conductor y vehículo cuanto antes.`,
   }),
   problemReportAnswered: (code) => ({
     title: 'Te respondieron tu reporte',
@@ -502,6 +513,10 @@ const es: NotificationMessages = {
       body: `Vehículo ${plate}: ${name} ${expired ? 'vencido' : 'por vencer'} (${date}). Actualízalo en el portal, en Flota${kind === 'insurance' ? ': sin póliza vigente el vehículo no toma viajes' : ''}.`,
     };
   },
+  transportPermitExpiring: (date, expired) => ({
+    title: expired ? 'Venció el permiso de transporte' : 'Vence el permiso de transporte',
+    body: `El permiso de transporte de tu organización ${expired ? 'venció' : 'vence'} el ${date}. Sube la copia renovada en el portal, en Documentos de la empresa, para que la plataforma la revise.`,
+  }),
   documentRenewalReviewed: (kind, accepted, reason) => {
     const name = DOCUMENT_NAMES.es[kind];
     return accepted
@@ -562,6 +577,14 @@ const es: NotificationMessages = {
     title: 'Cambiaron tu cuenta de cobro',
     body: `Se cambió la cuenta donde recibes tus pagos. Por seguridad, el primer pago a esta cuenta espera ${hoursOnHold} horas. Si no fuiste tú, cierra tus sesiones y avisa a soporte.`,
   }),
+  reconciliationMismatch: (lines) => ({
+    title: 'La conciliación diaria no cuadra',
+    body: `${lines.join(' ')} Revísalo en Liquidaciones.`,
+  }),
+  moneySettingChanged: (what, by) => ({
+    title: 'Cambió una configuración de dinero',
+    body: `${by} cambió: ${what}. Si no lo esperabas, revisa el historial de cambios y avisa a soporte.`,
+  }),
   payoutSent: (amount, reference) => ({
     title: 'Te pagamos',
     body: `Te transferimos ${amount} a tu cuenta de Mis cobros. Referencia: ${reference}.`,
@@ -605,6 +628,10 @@ const en: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'We refunded your money',
     body: `We refunded ${amount} for booking ${code}. Refund reference: ${reference}.`,
+  }),
+  departureReleased: (route, when, passengers) => ({
+    title: `Departure given back with passengers: ${route}`,
+    body: `A driver gave back the ${when} departure, which has ${passengers} ${passengers === 1 ? 'passenger' : 'passengers'} booked. Assign another driver and vehicle as soon as you can.`,
   }),
   problemReportAnswered: (code) => ({
     title: 'Your report has been answered',
@@ -852,6 +879,10 @@ const en: NotificationMessages = {
       body: `The ${name} of vehicle ${plate} ${expired ? 'expired' : 'expires'} on ${date}. Update it in the portal, under Fleet${kind === 'insurance' ? ': without a current policy the vehicle takes no rides' : ''}.`,
     };
   },
+  transportPermitExpiring: (date, expired) => ({
+    title: expired ? 'The transport permit expired' : 'The transport permit expires soon',
+    body: `Your organization's transport permit ${expired ? 'expired' : 'expires'} on ${date}. Upload the renewed copy in the portal, under Company documents, so the platform can review it.`,
+  }),
   documentRenewalReviewed: (kind, accepted, reason) => {
     const name = DOCUMENT_NAMES.en[kind];
     return accepted
@@ -909,6 +940,14 @@ const en: NotificationMessages = {
     title: 'Your payout account was changed',
     body: `The account where you get paid was changed. For security, the first payment to this account waits ${hoursOnHold} hours. If it was not you, sign out your other sessions and tell support.`,
   }),
+  reconciliationMismatch: (lines) => ({
+    title: 'The daily reconciliation does not add up',
+    body: `${lines.join(' ')} Check it in Settlements.`,
+  }),
+  moneySettingChanged: (what, by) => ({
+    title: 'A money setting changed',
+    body: `${by} changed: ${what}. If you did not expect it, check the change history and tell support.`,
+  }),
   payoutSent: (amount, reference) => ({
     title: 'We paid you',
     body: `We transferred ${amount} to your account in My earnings. Reference: ${reference}.`,
@@ -952,6 +991,10 @@ const ptBR: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Devolvemos seu dinheiro',
     body: `Devolvemos ${amount} da reserva ${code}. Referência da devolução: ${reference}.`,
+  }),
+  departureReleased: (route, when, passengers) => ({
+    title: `Saída devolvida com passageiros: ${route}`,
+    body: `Um motorista devolveu a saída de ${when}, que tem ${passengers} ${passengers === 1 ? 'passageiro' : 'passageiros'} com reserva. Atribua outro motorista e veículo o quanto antes.`,
   }),
   problemReportAnswered: (code) => ({
     title: 'Seu relato foi respondido',
@@ -1199,6 +1242,10 @@ const ptBR: NotificationMessages = {
       body: `Veículo ${plate}: ${name} ${expired ? 'vencido' : 'vencendo'} (${date}). Atualize-o no portal, em Frota${kind === 'insurance' ? ': sem apólice válida o veículo não aceita viagens' : ''}.`,
     };
   },
+  transportPermitExpiring: (date, expired) => ({
+    title: expired ? 'A licença de transporte venceu' : 'A licença de transporte vence em breve',
+    body: `A licença de transporte da sua organização ${expired ? 'venceu' : 'vence'} em ${date}. Envie a cópia renovada no portal, em Documentos da empresa, para a plataforma revisá-la.`,
+  }),
   documentRenewalReviewed: (kind, accepted, reason) => {
     const name = DOCUMENT_NAMES['pt-BR'][kind];
     return accepted
@@ -1258,6 +1305,14 @@ const ptBR: NotificationMessages = {
   payoutAccountChanged: (hoursOnHold) => ({
     title: 'Sua conta de recebimento foi alterada',
     body: `A conta onde você recebe seus pagamentos foi alterada. Por segurança, o primeiro pagamento para esta conta espera ${hoursOnHold} horas. Se não foi você, encerre suas sessões e avise o suporte.`,
+  }),
+  reconciliationMismatch: (lines) => ({
+    title: 'A conciliação diária não fecha',
+    body: `${lines.join(' ')} Verifique em Liquidações.`,
+  }),
+  moneySettingChanged: (what, by) => ({
+    title: 'Uma configuração de dinheiro mudou',
+    body: `${by} alterou: ${what}. Se você não esperava, verifique o histórico de alterações e avise o suporte.`,
   }),
   payoutSent: (amount, reference) => ({
     title: 'Pagamos você',

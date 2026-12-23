@@ -76,6 +76,7 @@ export const NOTIFICATION_KINDS = [
   'profitability_weekly',
   'connection_at_risk',
   'problem_report_answered',
+  'departure_released',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -140,6 +141,7 @@ export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCa
   profitability_weekly: 'money',
   connection_at_risk: 'bookings',
   problem_report_answered: 'bookings',
+  departure_released: 'work',
   maintenance_due: 'work',
   payout_sent: 'money',
   debt_payment: 'money',
@@ -173,6 +175,29 @@ export interface SetNotificationPreferenceRequest {
   category: NotificationCategory;
   channel: NotificationChannelChoice;
   enabled: boolean;
+}
+
+/**
+ * Quiet hours (ADR-212): in this window of the day (Venezuelan time) the phone gets the notices of
+ * the groups that can be turned off without sound, so they do not wake anyone; they are still in
+ * the tray and in the inbox. Safety and account-status notices (`null` group) always ring.
+ * Minutes since midnight, 0–1439; the window may cross midnight (22:00 → 06:00).
+ */
+export interface QuietHours {
+  startMinute: number;
+  endMinute: number;
+}
+
+/** `GET /me/quiet-hours`: the person's window, or null when they have none. */
+export type QuietHoursResponse = QuietHours | null;
+
+/** Whether `minuteOfDay` falls inside the window (start inclusive, end exclusive; start = end is empty). */
+export function inQuietHours(hours: QuietHours, minuteOfDay: number): boolean {
+  const { startMinute: start, endMinute: end } = hours;
+  if (start === end) return false;
+  return start < end
+    ? minuteOfDay >= start && minuteOfDay < end
+    : minuteOfDay >= start || minuteOfDay < end;
 }
 
 /**
@@ -220,6 +245,41 @@ export interface InboxNotice {
   reference: NoticeReference | null;
   createdAt: string;
   read: boolean;
+  /** How many similar notices this one stands for (1 when not grouped; ADR-214). */
+  count: number;
+  /** The ids of every notice it stands for, newest first (this one's own id included). */
+  ids: string[];
+}
+
+/** Similar notices this close in time fold into one entry. */
+export const NOTICE_GROUP_WINDOW_HOURS = 6;
+
+/**
+ * Folds similar notices of the inbox (newest first) into one entry with a count (ADR-214): the
+ * same kind, the same read state and within `NOTICE_GROUP_WINDOW_HOURS` of the group's newest.
+ * Notices that cannot be turned off (safety, account status…) are never folded: each one matters.
+ */
+export function groupInboxNotices(items: InboxNotice[]): InboxNotice[] {
+  const windowMs = NOTICE_GROUP_WINDOW_HOURS * 3_600_000;
+  const out: InboxNotice[] = [];
+  const open = new Map<string, InboxNotice>();
+  for (const item of items) {
+    const key = `${item.kind}:${item.read ? 'r' : 'u'}`;
+    const group = open.get(key);
+    if (
+      group &&
+      NOTIFICATION_KIND_CATEGORY[item.kind] !== null &&
+      Date.parse(group.createdAt) - Date.parse(item.createdAt) <= windowMs
+    ) {
+      group.count += item.count;
+      group.ids.push(...item.ids);
+      continue;
+    }
+    const entry = { ...item, ids: [...item.ids] };
+    open.set(key, entry);
+    out.push(entry);
+  }
+  return out;
 }
 
 export interface InboxResponse {
@@ -261,6 +321,7 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   profitability_weekly: 'Rutas que perdieron dinero esta semana',
   connection_at_risk: 'Tu conexión puede fallar',
   problem_report_answered: 'La empresa respondió tu incidencia',
+  departure_released: 'Un conductor devolvió una salida con pasajeros',
   maintenance_due: 'Toca un mantenimiento del vehículo',
   payout_sent: 'Te enviamos un pago',
   debt_payment: 'Novedad en tus pagos o deudas',
@@ -277,3 +338,160 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   service_suspended: 'Suspendieron un servicio',
   service_resumed: 'Se reanudó un servicio',
 };
+
+/** The kinds a person sees in one app: its own groups plus the ones that always arrive. */
+export function noticeKindsForApp(app: PushApp): NotificationKind[] {
+  return NOTIFICATION_KINDS.filter((kind) => {
+    const category = NOTIFICATION_KIND_CATEGORY[kind];
+    return category === null || NOTIFICATION_CATEGORY_APPS[category] === app;
+  });
+}
+
+/** The headline of each kind of notice in English and Brazilian Portuguese (passengers' app). */
+const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind, string>> = {
+  en: {
+    payment_confirmed: 'Payment confirmed: your booking is ready',
+    booking_cancelled: 'Your booking was cancelled',
+    refund_sent: 'We sent you a refund',
+    payment_rejected: "We couldn't verify your payment",
+    departure_cancelled: 'The company cancelled your departure',
+    booking_moved: 'Your booking moved to another departure',
+    trip_delayed: 'Your trip will leave late',
+    trip_departed: 'Your trip has left',
+    trip_arrived: 'You arrived at your destination',
+    departure_available: 'A seat opened on a departure you were waiting for',
+    trip_reminder: 'Reminder: your trip is soon',
+    trip_pack_expiring: 'Your trip pack is about to expire',
+    taxi_accepted: 'Your taxi was accepted',
+    taxi_driver_released: 'The driver dropped your ride: we are looking for another',
+    taxi_no_show: 'Your ride was marked as a no-show',
+    taxi_expired: 'Nobody accepted your taxi in time',
+    taxi_picked_up: "You're on your way in the taxi",
+    taxi_cancelled: 'A ride was cancelled',
+    taxi_completed: 'Your ride is over',
+    driver_at_stop: 'Your car reached the stop',
+    trip_pack_activated: 'We activated your trip pack',
+    referral_reward: 'You earned a reward for inviting',
+    road_report_verified: 'Your road report was verified',
+    trip_assigned: 'You were assigned a trip',
+    taxi_requested: 'There is a new ride for you',
+    trip_filled: 'One of your departures is full',
+    terminal_link_changed: 'Your link with a terminal changed',
+    vehicle_unavailable: 'A vehicle became unavailable',
+    departure_released: 'A driver gave back a departure with passengers',
+    profitability_weekly: 'Routes that lost money this week',
+    connection_at_risk: 'Your connection may fail',
+    problem_report_answered: 'The company answered your report',
+    maintenance_due: 'Vehicle maintenance is due',
+    payout_sent: 'We sent you a payment',
+    debt_payment: 'News about your payments or debts',
+    document_expiring: 'A document is about to expire',
+    document_renewal_reviewed: 'Your document renewal was reviewed',
+    driver_quality: 'News about your rating and level',
+    organization_reviewed: 'Your organization was reviewed',
+    application_reviewed: 'Your application was reviewed',
+    application_decided: 'Your application was decided',
+    invitation_received: 'You received an invitation',
+    safety_alert: 'Safety alert',
+    commission_changed: "Your organization's commission changed",
+    setting_scheduled: 'A platform change was scheduled',
+    service_suspended: 'A service was suspended',
+    service_resumed: 'A service resumed',
+  },
+  'pt-BR': {
+    payment_confirmed: 'Pagamento confirmado: sua reserva está pronta',
+    booking_cancelled: 'Sua reserva foi cancelada',
+    refund_sent: 'Enviamos um reembolso',
+    payment_rejected: 'Não conseguimos verificar seu pagamento',
+    departure_cancelled: 'A empresa cancelou sua saída',
+    booking_moved: 'Sua reserva foi movida para outra saída',
+    trip_delayed: 'Sua viagem vai sair atrasada',
+    trip_departed: 'Sua viagem saiu',
+    trip_arrived: 'Você chegou ao destino',
+    departure_available: 'Abriu um lugar numa saída que você esperava',
+    trip_reminder: 'Lembrete: sua viagem é em breve',
+    trip_pack_expiring: 'Seu pacote de viagens está para vencer',
+    taxi_accepted: 'Aceitaram seu táxi',
+    taxi_driver_released: 'O motorista largou sua corrida: procuramos outro',
+    taxi_no_show: 'Sua corrida foi marcada como ausente',
+    taxi_expired: 'Ninguém aceitou seu táxi a tempo',
+    taxi_picked_up: 'Você já está no táxi',
+    taxi_cancelled: 'Cancelaram uma corrida',
+    taxi_completed: 'Sua corrida terminou',
+    driver_at_stop: 'Seu carro chegou à parada',
+    trip_pack_activated: 'Ativamos seu pacote de viagens',
+    referral_reward: 'Você ganhou um prêmio por convidar',
+    road_report_verified: 'Verificaram seu relato da via',
+    trip_assigned: 'Atribuíram uma viagem a você',
+    taxi_requested: 'Há uma corrida nova para você',
+    trip_filled: 'Uma das suas saídas lotou',
+    terminal_link_changed: 'Seu vínculo com um terminal mudou',
+    vehicle_unavailable: 'Um veículo ficou indisponível',
+    departure_released: 'Um motorista devolveu uma saída com passageiros',
+    profitability_weekly: 'Rotas que perderam dinheiro esta semana',
+    connection_at_risk: 'Sua conexão pode falhar',
+    problem_report_answered: 'A empresa respondeu seu relato',
+    maintenance_due: 'Está na hora de uma manutenção do veículo',
+    payout_sent: 'Enviamos um pagamento a você',
+    debt_payment: 'Novidade nos seus pagamentos ou dívidas',
+    document_expiring: 'Um documento está para vencer',
+    document_renewal_reviewed: 'Revisaram a renovação do seu documento',
+    driver_quality: 'Novidade na sua avaliação e nível',
+    organization_reviewed: 'Revisaram sua organização',
+    application_reviewed: 'Revisaram sua solicitação',
+    application_decided: 'Decidiram sua solicitação',
+    invitation_received: 'Você recebeu um convite',
+    safety_alert: 'Alerta de segurança',
+    commission_changed: 'A comissão da sua organização mudou',
+    setting_scheduled: 'Programaram uma mudança na plataforma',
+    service_suspended: 'Suspenderam um serviço',
+    service_resumed: 'Um serviço foi retomado',
+  },
+};
+
+/** The headline of a kind of notice in the person's language (Spanish is `NOTICE_TITLES`). */
+export function noticeTitle(kind: NotificationKind, locale: Locale): string {
+  return locale === 'es' ? NOTICE_TITLES[kind] : NOTICE_TITLES_OTHER[locale][kind];
+}
+
+// --- Delivery status for support (ADR-216) -----------------------------------------------------
+
+export const DELIVERY_STATUSES = ['sent', 'failed'] as const;
+export const DELIVERY_CHANNELS = ['push', 'email', 'telegram'] as const;
+
+/** One delivery attempt of the log, as support sees it. No message text is stored or shown. */
+export interface DeliveryRecord {
+  id: string;
+  userId: string;
+  email: string | null;
+  kind: NotificationKind;
+  channel: (typeof DELIVERY_CHANNELS)[number];
+  status: (typeof DELIVERY_STATUSES)[number];
+  reference: string | null;
+  error: string | null;
+  createdAt: string;
+}
+
+/** A notice still waiting to be delivered, or one that gave up. */
+export interface PendingNotice {
+  id: string;
+  kind: NotificationKind | null;
+  /** How many people it is for. */
+  recipients: number;
+  status: 'pending' | 'dead';
+  attempts: number;
+  nextAttemptAt: string;
+  lastError: string | null;
+  createdAt: string;
+}
+
+/** `GET /admin/notification-delivery` */
+export interface DeliveryOverview {
+  /** The last 24 hours, by status. */
+  last24h: { sent: number; failed: number };
+  pending: number;
+  dead: number;
+  /** Waiting or given-up notices, the ones that need a look first. */
+  queue: PendingNotice[];
+  records: DeliveryRecord[];
+}

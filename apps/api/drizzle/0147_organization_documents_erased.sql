@@ -1,0 +1,1 @@
+ALTER TABLE "organization_documents" ADD COLUMN "erased_at" timestamp with time zone;

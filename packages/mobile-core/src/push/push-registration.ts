@@ -102,6 +102,7 @@ export async function registerForPush(api: ApiClient, app: PushApp): Promise<voi
 export async function unregisterFromPush(api: ApiClient): Promise<void> {
   const token = await storedToken();
   await rememberToken(null);
+  void setAppBadge(0);
   if (!token) return;
   await api
     .request('/me/push-devices', { method: 'DELETE', body: { token } })
@@ -137,4 +138,11 @@ export function usePushNotifications(
       subscription?.remove();
     };
   }, [onOpen]);
+}
+
+/** The number on the app's icon: the notices still unread (0 clears it). Silent without push. */
+export async function setAppBadge(count: number): Promise<void> {
+  if (Platform.OS === 'web') return;
+  const Notifications = await notifications();
+  await Notifications?.setBadgeCountAsync(Math.max(0, count)).catch(() => undefined);
 }

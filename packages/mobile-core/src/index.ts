@@ -18,6 +18,8 @@ export { Skeleton, SkeletonCard, SkeletonList } from './ui/skeleton';
 export { BarChart, HBarList, type Bar } from './ui/charts';
 export { EmptyState } from './ui/empty-state';
 export { ConnectionBar, useOffline } from './ui/connection-bar';
+export { NoticeCenter, NoticesOption, noticeData } from './notices/notice-center';
+export { useInbox } from './notices/use-inbox';
 export { prepareEvidencePhoto } from './media/evidence-photo';
 export { EVIDENCE_MAX_BYTES, isTransientUploadError, sendWithRetries } from './media/photo-fit';
 export { Notice, ToastProvider, useToast, type ToastTone } from './ui/toast';

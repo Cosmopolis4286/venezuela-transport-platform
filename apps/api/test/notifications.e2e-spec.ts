@@ -27,7 +27,13 @@ const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 
 class CapturingPushSender {
   readonly enabled = true;
-  readonly sent: { to: string; title: string; body: string; data?: Record<string, string> }[] = [];
+  readonly sent: {
+    to: string;
+    title: string;
+    body: string;
+    data?: Record<string, string>;
+    silent?: boolean;
+  }[] = [];
   /** Tokens the fake push service reports as uninstalled. */
   readonly gone = new Set<string>();
   async send(messages: CapturingPushSender['sent']) {
@@ -303,7 +309,10 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         .set({ departsAt: sql`now() + interval '2 hours'` })
         .where(eq(bookings.id, paid.id));
       expect(await reminders.sweep()).toBeGreaterThanOrEqual(1);
-      expect(await reminders.sweep()).toBe(0);
+      // A second sweep adds nothing for this booking (other test files may have departures of
+      // their own in the window, so the sweep's total is not ours to count): the phone's titles
+      // below show it was reminded once.
+      await reminders.sweep();
       await notifier.settled();
       expect(pushesTo(token('phone')).map((m) => m.title)).toEqual([
         'Payment confirmed',
@@ -399,6 +408,40 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         key: 'bookingId',
         id: later.id,
       });
+      // Each app lists its own notices: these are all the passengers' (bookings, reminders).
+      const inboxOf = async (query: string) =>
+        (await http().get(`/api/v1/me/notices${query}`).set('Authorization', passenger.auth))
+          .body as InboxResponse;
+      expect((await inboxOf('?app=passenger')).items).toHaveLength(6);
+      expect(await inboxOf('?app=transport')).toMatchObject({ unread: 0, items: [] });
+      const short = await inboxOf('?app=passenger&limit=2');
+      expect(short.items).toHaveLength(2);
+      expect(short.unread).toBe(6);
+      // Grouped (`group=1`): the two payment confirmations fold into one entry, and the unread
+      // count still counts notices. Marking the entry marks both.
+      const folded = await inboxOf('?app=passenger&group=1');
+      const confirmed = folded.items.find((item) => item.kind === 'payment_confirmed')!;
+      expect(confirmed.count).toBe(2);
+      expect(confirmed.ids).toHaveLength(2);
+      expect(folded.unread).toBe(6);
+      await http()
+        .post('/api/v1/me/notices/read')
+        .set('Authorization', passenger.auth)
+        .send({ ids: confirmed.ids })
+        .expect(204);
+      expect((await inboxOf('?app=passenger')).unread).toBe(4);
+      // Marking someone else's ids changes nothing.
+      await http()
+        .post('/api/v1/me/notices/read')
+        .set('Authorization', admin.auth)
+        .send({ ids: inbox.items.map((item) => item.id) })
+        .expect(204);
+      expect((await inboxOf('?app=passenger')).unread).toBe(4);
+      await http()
+        .post('/api/v1/me/notices/read')
+        .set('Authorization', passenger.auth)
+        .send({ ids: ['not-a-uuid'] })
+        .expect(400);
       const first = inbox.items[0]!;
       // Someone else cannot mark it; the owner can.
       await http()
@@ -410,7 +453,7 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
           (await http().get('/api/v1/me/notices').set('Authorization', passenger.auth))
             .body as InboxResponse
         ).unread,
-      ).toBe(6);
+      ).toBe(4);
       await http()
         .post(`/api/v1/me/notices/${first.id}/read`)
         .set('Authorization', passenger.auth)
@@ -422,6 +465,58 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
             .body as InboxResponse
         ).unread,
       ).toBe(0);
+
+      // --- Quiet hours (ADR-212): inside the window push goes silent, except safety notices.
+      await http().get('/api/v1/me/quiet-hours').set('Authorization', passenger.auth).expect(200);
+      await http()
+        .put('/api/v1/me/quiet-hours')
+        .set('Authorization', passenger.auth)
+        .send({ startMinute: 1440, endMinute: 0 })
+        .expect(400);
+      const caracas = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Caracas',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(new Date());
+      const nowMinute =
+        Number(caracas.find((p) => p.type === 'hour')!.value) * 60 +
+        Number(caracas.find((p) => p.type === 'minute')!.value);
+      const around = {
+        startMinute: (nowMinute + 1440 - 120) % 1440,
+        endMinute: (nowMinute + 120) % 1440,
+      };
+      await http()
+        .put('/api/v1/me/quiet-hours')
+        .set('Authorization', passenger.auth)
+        .send(around)
+        .expect(204);
+      expect(
+        (await http().get('/api/v1/me/quiet-hours').set('Authorization', passenger.auth)).body,
+      ).toEqual(around);
+      const ping = (kind: 'payment_confirmed' | 'safety_alert') =>
+        notifier.send({
+          kind,
+          userIds: [passenger.user.id],
+          app: 'passenger',
+          text: (m) => m.paymentConfirmed('QH', 'A-B', 'hoy'),
+        });
+      const before = pushesTo(token('phone')).length;
+      ping('payment_confirmed');
+      ping('safety_alert');
+      await notifier.settled();
+      const quietPushes = pushesTo(token('phone')).slice(before);
+      // Both go out in parallel, so the order is not fixed: one silent, one with sound.
+      expect(quietPushes.filter((m) => m.silent)).toHaveLength(1);
+      expect(quietPushes.filter((m) => !m.silent)).toHaveLength(1);
+      // Without a window the notice rings again.
+      await http()
+        .delete('/api/v1/me/quiet-hours')
+        .set('Authorization', passenger.auth)
+        .expect(204);
+      ping('payment_confirmed');
+      await notifier.settled();
+      expect(pushesTo(token('phone')).at(-1)!.silent).toBeFalsy();
 
       // --- Signing out removes the device; nothing else reaches it.
       await http()

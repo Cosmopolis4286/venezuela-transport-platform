@@ -7,10 +7,14 @@ import {
 } from '@nestjs/common';
 import {
   DEFAULT_LOCALE,
+  groupInboxNotices,
+  inQuietHours,
+  NETWORK_TIME_ZONE,
   LOCALES,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_APPS,
   NOTIFICATION_KIND_CATEGORY,
+  noticeKindsForApp,
   notificationMessages,
   telegramMessages,
   type Locale,
@@ -20,10 +24,12 @@ import {
   type NotificationMessages,
   type NotificationText,
   type PushApp,
+  type QuietHours,
   type RegisterPushDeviceRequest,
   type SetNotificationPreferenceRequest,
 } from '@vtp/shared-types';
 import { and, count, desc, eq, inArray, isNull, lt, lte } from 'drizzle-orm';
+import { reportJobFailure } from '../../common/alerts/error-alerts.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
@@ -32,6 +38,7 @@ import { routes } from '../network/network.schema.js';
 import {
   inboxNotices,
   notificationMutes,
+  notificationQuietHours,
   notificationOutbox,
   notifications,
   pushDevices,
@@ -168,37 +175,90 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
     return muted;
   }
 
+  // --- Quiet hours (ADR-212) -------------------------------------------------------------------
+
+  async quietHours(userId: string): Promise<QuietHours | null> {
+    const [row] = await this.database.db
+      .select()
+      .from(notificationQuietHours)
+      .where(eq(notificationQuietHours.userId, userId));
+    return row ? { startMinute: row.startMinute, endMinute: row.endMinute } : null;
+  }
+
+  async setQuietHours(userId: string, hours: QuietHours): Promise<void> {
+    const values = { startMinute: hours.startMinute, endMinute: hours.endMinute };
+    await this.database.db
+      .insert(notificationQuietHours)
+      .values({ userId, ...values })
+      .onConflictDoUpdate({
+        target: notificationQuietHours.userId,
+        set: { ...values, updatedAt: new Date() },
+      });
+  }
+
+  async clearQuietHours(userId: string): Promise<void> {
+    await this.database.db
+      .delete(notificationQuietHours)
+      .where(eq(notificationQuietHours.userId, userId));
+  }
+
+  /** Of these people, the ones whose quiet hours include `now`; none for notices that always ring. */
+  private async quietNow(notice: Notice, userIds: string[], now: Date): Promise<Set<string>> {
+    const quiet = new Set<string>();
+    if (!NOTIFICATION_KIND_CATEGORY[notice.kind] || !userIds.length) return quiet;
+    const rows = await this.database.db
+      .select()
+      .from(notificationQuietHours)
+      .where(inArray(notificationQuietHours.userId, userIds));
+    if (!rows.length) return quiet;
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: NETWORK_TIME_ZONE,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(now);
+    const at = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    const minute = at('hour') * 60 + at('minute');
+    for (const row of rows) if (inQuietHours(row, minute)) quiet.add(row.userId);
+    return quiet;
+  }
+
   // --- Inbox (the bell in the web panels) ------------------------------------------------------
 
   /** The latest notices of a person and how many are unread. */
-  async inbox(userId: string, limit = 30): Promise<InboxResponse> {
+  async inbox(userId: string, limit = 30, app?: PushApp, grouped = false): Promise<InboxResponse> {
+    // An app lists its own notices plus the ones that always arrive (`app` omitted: all of them).
+    const mine = and(
+      eq(inboxNotices.userId, userId),
+      app ? inArray(inboxNotices.kind, noticeKindsForApp(app)) : undefined,
+    );
     const rows = await this.database.db
       .select()
       .from(inboxNotices)
-      .where(eq(inboxNotices.userId, userId))
+      .where(mine)
       .orderBy(desc(inboxNotices.createdAt))
-      .limit(limit);
+      .limit(Math.min(Math.max(limit, 1), 100));
     const [unread] = await this.database.db
       .select({ n: count() })
       .from(inboxNotices)
-      .where(and(eq(inboxNotices.userId, userId), isNull(inboxNotices.readAt)));
-    return {
-      unread: unread?.n ?? 0,
-      items: rows.map((row) => ({
-        id: row.id,
-        kind: row.kind,
-        reference:
-          row.referenceKey && row.referenceId
-            ? { key: row.referenceKey, id: row.referenceId }
-            : null,
-        createdAt: row.createdAt.toISOString(),
-        read: row.readAt !== null,
-      })),
-    };
+      .where(and(mine, isNull(inboxNotices.readAt)));
+    const items = rows.map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      reference:
+        row.referenceKey && row.referenceId ? { key: row.referenceKey, id: row.referenceId } : null,
+      createdAt: row.createdAt.toISOString(),
+      read: row.readAt !== null,
+      count: 1,
+      ids: [row.id],
+    }));
+    // `unread` counts notices, not entries, so it does not change with the grouping.
+    return { unread: unread?.n ?? 0, items: grouped ? groupInboxNotices(items) : items };
   }
 
   /** Marks one notice (or all of them) as read; never touches someone else's. */
-  async markRead(userId: string, noticeId?: string): Promise<void> {
+  async markRead(userId: string, noticeIds?: string[]): Promise<void> {
+    if (noticeIds && !noticeIds.length) return;
     await this.database.db
       .update(inboxNotices)
       .set({ readAt: new Date() })
@@ -206,7 +266,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
         and(
           eq(inboxNotices.userId, userId),
           isNull(inboxNotices.readAt),
-          noticeId ? eq(inboxNotices.id, noticeId) : undefined,
+          noticeIds ? inArray(inboxNotices.id, noticeIds) : undefined,
         ),
       );
   }
@@ -325,16 +385,27 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       return;
     }
     const next = attempts + 1;
+    const dead = next >= RETRY_MS.length + 1;
     await this.database.db
       .update(notificationOutbox)
       .set({
         todo: left as unknown as Record<string, unknown>,
         attempts: next,
-        status: next >= RETRY_MS.length + 1 ? 'dead' : 'pending',
+        status: dead ? 'dead' : 'pending',
         nextAttemptAt: new Date(Date.now() + (RETRY_MS[next - 1] ?? RETRY_MS.at(-1)!)),
         lastError: error ?? 'A channel failed',
       })
       .where(eq(notificationOutbox.id, id));
+    // Gave up: tell the operator once (no names, only the kind and the error) so it is not found
+    // days later; support retries it from «Entrega de avisos» (ADR-218).
+    if (dead) {
+      reportJobFailure(
+        'notifications-dead',
+        new Error(
+          `A ${notice.kind} notice gave up after ${next} attempts: ${error ?? 'a channel failed'}`,
+        ),
+      );
+    }
   }
 
   /** Takes the due notices (one instance each, even with several) and delivers what is left. */
@@ -402,6 +473,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
     const userIds = [...new Set(notice.userIds)];
     if (!userIds.length) return left;
     const muted = await this.mutedFor(notice, userIds);
+    const quiet = await this.quietNow(notice, userIds, new Date());
     const pushIds = userIds.filter((id) => !muted.push.has(id));
     const devices =
       todo.push && this.push.enabled && pushIds.length
@@ -433,6 +505,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
           title,
           body,
           data: notice.reference ? { [notice.reference.key]: notice.reference.id } : undefined,
+          silent: quiet.has(device.userId) || undefined,
         };
       });
       const notified = [...new Set(devices.map((d) => d.userId))];

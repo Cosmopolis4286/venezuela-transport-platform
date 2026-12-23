@@ -10,7 +10,7 @@ import {
   PLATFORM_ROLE_DESCRIPTIONS,
   type OrganizationMembershipSummary,
 } from '@vtp/shared-types';
-import { Check, Circle } from 'lucide-react';
+import { ArrowRight, Bell, Check, Circle, ShieldCheck, UserRoundCheck } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
@@ -18,6 +18,7 @@ import { ContactVerify } from '@/components/portal/contact-verify';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
+import { PhotoPicker } from '@/components/portal/photo-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
@@ -51,19 +52,28 @@ async function Profile({
       .join('')
       .toUpperCase() || '?';
   const steps = [
-    { done: !!user.firstName && !!user.lastName, label: 'Nombre y apellido' },
+    { done: !!user.firstName && !!user.lastName, label: 'Nombre y apellido', href: '#datos' },
     {
       done: user.emailVerified,
       label: 'Correo verificado',
       hint: 'Para recibir tu boleto y recuperar la cuenta.',
+      href: '#contacto',
     },
     {
       done: user.phoneVerified,
       label: 'Teléfono verificado',
       hint: 'Para avisos del viaje y el conductor.',
+      href: '#contacto',
     },
-    { done: user.termsVersion === LEGAL_VERSION, label: 'Términos al día' },
+    {
+      done: user.termsVersion === LEGAL_VERSION,
+      label: 'Términos al día',
+      hint: 'Acepta la versión vigente al iniciar sesión.',
+      href: '/portal/account/privacy',
+    },
   ];
+  const next = steps.find((step) => !step.done);
+  const percent = Math.round((steps.filter((step) => step.done).length / steps.length) * 100);
   const done = steps.filter((step) => step.done).length;
   const since = new Intl.DateTimeFormat('es-VE', { month: 'long', year: 'numeric' }).format(
     new Date(user.createdAt),
@@ -81,35 +91,127 @@ async function Profile({
           </CardContent>
         </Card>
       ) : null}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
-          <Avatar className="h-16 w-16">
+      <Card className="overflow-hidden p-0">
+        <div aria-hidden className="h-20 bg-gradient-to-r from-navy via-navy to-teal sm:h-24" />
+        <CardContent className="flex flex-col gap-4 px-6 pt-0 pb-6 sm:flex-row sm:items-end">
+          <Avatar className="-mt-10 h-20 w-20 border-4 border-card shadow-sm">
             {user.profilePhotoUpdatedAt ? (
               <AvatarImage
                 src={`/portal/account/profile-photo?v=${encodeURIComponent(user.profilePhotoUpdatedAt)}`}
                 alt={`Foto de ${name}`}
               />
             ) : null}
-            <AvatarFallback className="bg-navy text-lg font-semibold text-white">
+            <AvatarFallback className="bg-navy text-xl font-semibold text-white">
               {initials}
             </AvatarFallback>
           </Avatar>
-          <div className="flex min-w-0 flex-col gap-1">
-            <CardTitle>{name}</CardTitle>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold">{name}</h2>
+              {user.identityVerified ? <Badge variant="success">Identidad verificada</Badge> : null}
+              {user.platformRole ? (
+                <Badge variant="secondary">{PLATFORM_ROLE_LABELS[user.platformRole]}</Badge>
+              ) : null}
+            </div>
             <p className="text-sm break-words text-muted-foreground">
               {[user.email, user.phone].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
             </p>
             <p className="text-xs text-muted-foreground">Cuenta creada en {since}</p>
           </div>
-          {user.identityVerified ? (
-            <Badge variant="success" className="sm:ml-auto">
-              Identidad verificada
-            </Badge>
-          ) : null}
+          <div className="flex items-center gap-3 sm:ml-auto">
+            <svg
+              viewBox="0 0 36 36"
+              className="h-14 w-14 -rotate-90"
+              role="img"
+              aria-label={`Perfil al ${percent}%`}
+            >
+              <circle
+                cx="18"
+                cy="18"
+                r="15.9"
+                fill="none"
+                strokeWidth="3.5"
+                className="stroke-muted"
+              />
+              <circle
+                cx="18"
+                cy="18"
+                r="15.9"
+                fill="none"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeDasharray={`${percent} 100`}
+                pathLength={100}
+                className="stroke-teal"
+              />
+            </svg>
+            <div className="text-sm leading-tight">
+              <p className="font-semibold">{percent}%</p>
+              <p className="text-xs text-muted-foreground">del perfil</p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
-      <Card>
+      {next ? (
+        <Link
+          href={next.href}
+          className="group flex items-center gap-3 rounded-xl border border-teal-200 bg-teal-50 p-4 transition-colors hover:bg-teal-100 focus-visible:ring-2 focus-visible:ring-teal focus-visible:outline-none"
+        >
+          <UserRoundCheck className="h-5 w-5 shrink-0 text-teal" aria-hidden />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm font-semibold">
+              Siguiente paso: {next.label.toLowerCase()}
+            </span>
+            {next.hint ? <span className="text-xs text-muted-foreground">{next.hint}</span> : null}
+          </span>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+            aria-hidden
+          />
+        </Link>
+      ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {(
+          [
+            {
+              href: '/portal/account/security',
+              icon: ShieldCheck,
+              title: 'Seguridad',
+              hint: 'Contraseña y sesiones abiertas',
+            },
+            {
+              href: '/portal/account/notifications',
+              icon: Bell,
+              title: 'Avisos',
+              hint: 'Qué recibes y por dónde',
+            },
+            {
+              href: '/portal/account/privacy',
+              icon: Check,
+              title: 'Privacidad',
+              hint: 'Tus datos y términos',
+            },
+          ] as const
+        ).map(({ href, icon: Icon, title, hint }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-teal focus-visible:outline-none"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-teal-50 text-teal">
+              <Icon className="h-4 w-4" aria-hidden />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-sm font-semibold">{title}</span>
+              <span className="text-xs text-muted-foreground">{hint}</span>
+            </span>
+          </Link>
+        ))}
+      </div>
+
+      <Card id="foto" className="scroll-mt-24">
         <CardContent className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center">
           <div className="flex-1">
             <CardTitle>Foto de perfil</CardTitle>
@@ -122,14 +224,7 @@ async function Profile({
             <Label htmlFor="profilePhoto" className="sr-only">
               Seleccionar foto
             </Label>
-            <Input
-              id="profilePhoto"
-              name="file"
-              type="file"
-              accept="image/jpeg,image/png"
-              required
-              className="max-w-xs"
-            />
+            <PhotoPicker initials={initials} />
             <SubmitButton>Subir foto</SubmitButton>
           </ActionForm>
           {user.profilePhotoUpdatedAt ? (
@@ -141,7 +236,7 @@ async function Profile({
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+        <Card id="datos" className="scroll-mt-24">
           <CardContent className="flex flex-col gap-4 p-6">
             <div className="flex flex-col gap-1">
               <CardTitle>Datos personales</CardTitle>
@@ -211,7 +306,16 @@ async function Profile({
                     <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                   )}
                   <span className={step.done ? 'text-muted-foreground' : undefined}>
-                    {step.label}
+                    {step.done ? (
+                      step.label
+                    ) : (
+                      <Link
+                        href={step.href}
+                        className="font-medium underline-offset-4 hover:underline"
+                      >
+                        {step.label}
+                      </Link>
+                    )}
                     {!step.done && step.hint ? (
                       <span className="block text-xs text-muted-foreground">{step.hint}</span>
                     ) : null}
@@ -223,7 +327,7 @@ async function Profile({
         </Card>
       </div>
 
-      <Card>
+      <Card id="contacto" className="scroll-mt-24">
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
             <CardTitle>Correo y teléfono</CardTitle>
@@ -302,16 +406,14 @@ async function Profile({
               </p>
             </div>
           )}
-          <div className="flex flex-col gap-3">
-            <div>
-              <p className="text-sm font-semibold">
-                Jerarquía de responsabilidades dentro de una organización
-              </p>
-              <p className="text-xs text-muted-foreground">
+          <details className="group flex flex-col gap-3 rounded-lg border p-3">
+            <summary className="cursor-pointer list-none text-sm font-semibold marker:hidden">
+              Jerarquía de responsabilidades dentro de una organización
+              <span className="block text-xs font-normal text-muted-foreground">
                 Es una guía de estructura, no una herencia automática de permisos: cada cargo
-                conserva únicamente sus permisos asignados.
-              </p>
-            </div>
+                conserva únicamente sus permisos asignados. Toca para ver los cargos.
+              </span>
+            </summary>
             {ORGANIZATION_ROLE_GROUPS.map((group) => (
               <div key={group.label} className="rounded-lg border p-3">
                 <p className="text-sm font-semibold">{group.label}</p>
@@ -328,7 +430,7 @@ async function Profile({
                 </div>
               </div>
             ))}
-          </div>
+          </details>
           <div>
             <p className="mb-2 text-sm font-semibold">Tus cargos y organizaciones</p>
             {memberships.length ? (
@@ -355,19 +457,19 @@ async function Profile({
                       {ORGANIZATION_TYPE_LABELS[membership.organization.type]} ·{' '}
                       {ORGANIZATION_ROLE_DESCRIPTIONS[membership.role]}
                     </p>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground">
-                        Permisos efectivos
-                      </p>
+                    <details>
+                      <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                        Permisos efectivos ({membership.permissions.length})
+                      </summary>
                       {/* Show the effective permissions returned for this membership, not a role template. */}
-                      <ul className="mt-1 flex flex-wrap gap-1.5">
+                      <ul className="mt-2 flex flex-wrap gap-1.5">
                         {membership.permissions.map((permission) => (
                           <li key={permission} className="rounded-md bg-muted px-2 py-1 text-xs">
                             {ORGANIZATION_PERMISSION_LABELS[permission]}
                           </li>
                         ))}
                       </ul>
-                    </div>
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -380,14 +482,6 @@ async function Profile({
           </div>
         </CardContent>
       </Card>
-
-      <p className="text-sm text-muted-foreground">
-        ¿Más protección? Cambia tu contraseña y revisa tus sesiones en{' '}
-        <Link href="/portal/account/security" className="underline underline-offset-4">
-          Seguridad
-        </Link>
-        .
-      </p>
     </>
   );
 }
