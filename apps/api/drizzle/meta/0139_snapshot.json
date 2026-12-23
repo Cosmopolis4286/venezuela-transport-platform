@@ -1,5 +1,5 @@
 {
-  "id": "b1a0d422-79d1-4dac-94eb-b6042fd41393",
+  "id": "47f5e890-fe8b-4f71-8e59-955c32b03f60",
   "prevId": "a3cc789d-23f6-4fe9-b3e5-780095e0e929",
   "version": "7",
   "dialect": "postgresql",
@@ -16249,7 +16249,8 @@
       "schema": "public",
       "values": [
         "terminal",
-        "stop"
+        "stop",
+        "dock"
       ]
     },
     "public.zone_status": {

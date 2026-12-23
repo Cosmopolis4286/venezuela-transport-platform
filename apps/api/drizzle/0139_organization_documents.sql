@@ -16,10 +16,6 @@ CREATE TABLE "organization_documents" (
 	"uploaded_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "stops" ALTER COLUMN "kind" SET DATA TYPE text;--> statement-breakpoint
-DROP TYPE "public"."stop_kind";--> statement-breakpoint
-CREATE TYPE "public"."stop_kind" AS ENUM('terminal', 'stop');--> statement-breakpoint
-ALTER TABLE "stops" ALTER COLUMN "kind" SET DATA TYPE "public"."stop_kind" USING "kind"::"public"."stop_kind";--> statement-breakpoint
 ALTER TABLE "organization_documents" ADD CONSTRAINT "organization_documents_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "organization_documents" ADD CONSTRAINT "organization_documents_reviewed_by_users_id_fk" FOREIGN KEY ("reviewed_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "organization_documents" ADD CONSTRAINT "organization_documents_uploaded_by_users_id_fk" FOREIGN KEY ("uploaded_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
