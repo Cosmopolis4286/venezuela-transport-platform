@@ -829,7 +829,7 @@ export class BookingsService {
         }
         if (targetTrip.vehicleId) {
           const [targetVehicle] = await tx
-            .select({ availability: vehicles.availability })
+            .select({ availability: vehicles.availability, active: vehicles.active })
             .from(vehicles)
             .where(eq(vehicles.id, targetTrip.vehicleId))
             .for('share');
