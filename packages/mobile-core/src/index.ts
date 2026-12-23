@@ -48,6 +48,7 @@ export { DeleteAccount, LegalLinks, TermsPrompt, openLegalPage, webUrl } from '.
 export { SupportButton } from './support/support-button';
 export { NotificationPreferences } from './notices/notification-preferences';
 export { TelegramConnect } from './telegram/telegram-connect';
+export { VerifyPhone } from './verification/verify-phone';
 export { sendSosWithRetry, type SosRetry, type SosRetryOptions } from './safety/sos-retry';
 export { AppLockGate, AppLockToggle } from './lock/app-lock';
 export { LOCK_GRACE_MS, biometricKindOf, shouldLock, type BiometricKind } from './lock/lock-rules';

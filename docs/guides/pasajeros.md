@@ -94,6 +94,11 @@ subas. Reglas: necesitas tu cuenta (no vale como invitado), hasta **2 reservas a
 en las últimas 2 horas antes de la salida, y si **no abordas dos reservas** no podrás reservar así
 por 90 días (sí pagando por adelantado). Cancelar una reserva sin pagar es gratis.
 
+La primera vez, para reservar así necesitas un **teléfono verificado** (la app te lo pide ahí mismo:
+te llega un código por WhatsApp) y hasta **2 puestos** por reserva. Cuando abordes un viaje ya no
+tienes ese límite de puestos, y con **5 viajes abordados** sin faltar a ninguna reserva en efectivo
+puedes tener **3 reservas** abiertas a la vez. Nunca te pedimos documentos para comprar un boleto.
+
 Elige cómo pagar: **pago móvil**, **transferencia** (en bolívares), **PIX** (en reales) o
 **USDT**. La app muestra el monto ya convertido y los datos para pagar, con una **referencia**:
 escríbela en el concepto de la transferencia.

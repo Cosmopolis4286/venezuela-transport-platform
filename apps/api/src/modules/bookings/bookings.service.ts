@@ -3,6 +3,11 @@ import { randomInt } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   BUYER_ID_TYPES,
+  CASH_RESERVATION_CLOSES_HOURS,
+  CASH_RESERVATION_NO_SHOW_LIMIT,
+  cashRules,
+  passengerTrustTier,
+  type CashEligibility,
   formatPaymentAmount,
   EMPTY_SEATS_HOLD_MINUTES,
   MAX_SEATS_PER_BOOKING,
@@ -113,10 +118,6 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const conflict = ApiException.conflict;
 
-/** Cash reservations (ADR-077): open at once, unboarded ones that block, and hours before closing. */
-export const CASH_RESERVATIONS_OPEN = 2;
-export const CASH_RESERVATION_NO_SHOW_LIMIT = 2;
-export const CASH_RESERVATION_CLOSES_HOURS = 2;
 const invalid = (message: string) =>
   new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
 const notFound = (message = 'Booking not found') =>
@@ -1108,6 +1109,78 @@ export class BookingsService {
     return (await this.quote(this.database.db, booking)).quote;
   }
 
+  /** Boarded trips and cash no-shows of a passenger, and whether their phone is verified. */
+  private async cashHistory(userId: string) {
+    const [completed] = await this.database.db
+      .select({ n: sql<number>`count(distinct ${bookingPassengers.bookingId})::int` })
+      .from(bookingPassengers)
+      .innerJoin(bookings, eq(bookings.id, bookingPassengers.bookingId))
+      .where(and(eq(bookings.userId, userId), sql`${bookingPassengers.boardedAt} is not null`));
+    const [missed] = await this.database.db
+      .select({ n: count() })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.userId, userId),
+          eq(bookings.status, 'confirmed'),
+          eq(bookings.payOnBoarding, true),
+          isNull(bookings.cashCollectedAt),
+          lt(bookings.arrivesAt, new Date()),
+          gt(bookings.arrivesAt, new Date(Date.now() - 90 * 86_400_000)),
+        ),
+      );
+    const [user] = await this.database.db
+      .select({ phoneVerifiedAt: users.phoneVerifiedAt })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    const completedTrips = completed?.n ?? 0;
+    const missedCash90d = missed?.n ?? 0;
+    return {
+      completedTrips,
+      missedCash90d,
+      tier: passengerTrustTier({ completedTrips, missedCash90d }),
+      phoneVerified: Boolean(user?.phoneVerifiedAt),
+    };
+  }
+
+  /** What the passenger can do about cash reservations now, for the apps to explain (ADR-223). */
+  async cashEligibility(auth: Actor): Promise<CashEligibility> {
+    const history = await this.cashHistory(auth.user.id);
+    const rules = cashRules(history.tier);
+    const [open] = await this.database.db
+      .select({ n: count() })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.userId, auth.user.id),
+          eq(bookings.status, 'confirmed'),
+          eq(bookings.payOnBoarding, true),
+          isNull(bookings.cashCollectedAt),
+          gt(bookings.arrivesAt, new Date()),
+        ),
+      );
+    const openNow = open?.n ?? 0;
+    const blockedBy: CashEligibility['blockedBy'] = auth.user.guest
+      ? 'ACCOUNT_REQUIRED'
+      : history.missedCash90d >= CASH_RESERVATION_NO_SHOW_LIMIT
+        ? 'CASH_RESERVATION_BLOCKED'
+        : rules.needsVerifiedPhone && !history.phoneVerified
+          ? 'CASH_NEEDS_VERIFIED_PHONE'
+          : openNow >= rules.openLimit
+            ? 'CASH_RESERVATION_LIMIT'
+            : null;
+    return {
+      tier: history.tier,
+      completedTrips: history.completedTrips,
+      openNow,
+      openLimit: rules.openLimit,
+      maxSeats: rules.maxSeats,
+      phoneVerified: history.phoneVerified,
+      blockedBy,
+    };
+  }
+
   /**
    * Reserves a held booking without paying: the passenger pays the driver in cash when boarding
    * (ADR-077). At most `CASH_RESERVATIONS_OPEN` open at once, none after
@@ -1130,6 +1203,26 @@ export class BookingsService {
     if (booking.departsAt.getTime() - Date.now() < CASH_RESERVATION_CLOSES_HOURS * 3_600_000) {
       throw conflict('Too close to the departure', 'CASH_RESERVATION_TOO_LATE');
     }
+    // Progressive verification (ADR-223): what they may do depends on how they have behaved.
+    const history = await this.cashHistory(auth.user.id);
+    const rules = cashRules(history.tier);
+    if (rules.needsVerifiedPhone && !history.phoneVerified) {
+      throw conflict('Verify your phone to reserve in cash', 'CASH_NEEDS_VERIFIED_PHONE');
+    }
+    if (rules.maxSeats !== null) {
+      const [seats] = await this.database.db
+        .select({ n: count() })
+        .from(bookingPassengers)
+        .where(
+          and(eq(bookingPassengers.bookingId, booking.id), eq(bookingPassengers.kind, 'person')),
+        );
+      if ((seats?.n ?? 0) > rules.maxSeats) {
+        throw conflict(
+          'Too many seats for a first cash reservation',
+          'CASH_RESERVATION_TOO_MANY_SEATS',
+        );
+      }
+    }
     const confirmed = await this.database.db.transaction(async (tx) => {
       // The passenger's open reservations are counted under a lock on their account row, so two
       // requests at once cannot both pass the limit.
@@ -1146,7 +1239,7 @@ export class BookingsService {
             gt(bookings.arrivesAt, new Date()),
           ),
         );
-      if ((open?.n ?? 0) >= CASH_RESERVATIONS_OPEN) {
+      if ((open?.n ?? 0) >= rules.openLimit) {
         throw conflict('Too many open cash reservations', 'CASH_RESERVATION_LIMIT');
       }
       const [missed] = await tx

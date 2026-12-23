@@ -20,6 +20,7 @@ import {
   useAuth,
   useCurrentUser,
   userMessage,
+  VerifyPhone,
 } from '@vtp/mobile-core';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -64,6 +65,7 @@ export default function Account() {
           </Row>
         ) : null}
       </Card>
+      <VerifyPhone />
       <AppLockToggle setting={APP_LOCK_SETTING} appName="VTP" />
       <TicketLockToggle />
       <Button title={t.account.myTrips} onPress={() => router.push('/bookings')} />
