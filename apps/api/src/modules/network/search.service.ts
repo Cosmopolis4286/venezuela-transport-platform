@@ -384,11 +384,11 @@ export class SearchService {
           const vehicleUnavailable =
             Boolean(run?.vehicleAvailability && run.vehicleAvailability !== 'available') ||
             run?.vehicleActive === false;
-          const operationalStatus = run?.confirmedAt
-            ? vehicleUnavailable
-              ? ('vehicle_unavailable' as const)
-              : ('confirmed' as const)
-            : ('pending' as const);
+          const operationalStatus = vehicleUnavailable
+            ? ('vehicle_unavailable' as const)
+            : run?.confirmedAt
+              ? ('confirmed' as const)
+              : ('pending' as const);
           return {
             scheduleId: row.schedule.id,
             mode: row.mode,
