@@ -161,6 +161,10 @@ export interface Payment {
   confirmedAt: string | null;
   /** For `refund_due` / `refunded`: what goes (or went) back to the payer. */
   refundAmount: string | null;
+  /** Present after finance completes the refund. */
+  refundedAt?: string | null;
+  /** Bank or provider reference for the completed refund, when available. */
+  refundReference?: string | null;
   createdAt: string;
 }
 
