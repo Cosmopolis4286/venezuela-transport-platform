@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  ABUSE_HOLD_WINDOW_HOURS,
   ACCOUNT_LIST_PAGE_SIZE,
   GUEST_BURST_HOURS,
   PLATFORM_ROLES,
@@ -7,6 +8,7 @@ import {
   type AdminAccount,
   type AdminAccountListItem,
   type AdminAccountDetail,
+  type AccountAbuseSignal,
   type AdminAccountPage,
   type CreateAccountRequest,
   type GuestBurst,
@@ -21,6 +23,7 @@ import { auditEvents } from '../audit/audit.schema.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AccountDeletionService } from '../identity/account-deletion.service.js';
 import { hashPassword } from '../identity/crypto/password-hasher.js';
+import { abuseSignals } from './abuse-signals.js';
 import { guestBursts } from './guest-bursts.js';
 import { normalizeEmail, normalizePhone } from '../identity/contact.js';
 import { users, type User } from '../identity/identity.schema.js';
@@ -31,6 +34,7 @@ import {
   type RequestMeta,
 } from '../identity/sessions.service.js';
 import { bookings } from '../bookings/bookings.schema.js';
+import { payments } from '../payments/payments.schema.js';
 import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
 import { TaxiService } from '../taxi/taxi.service.js';
@@ -118,6 +122,97 @@ export class AccountsService {
       )
       .limit(10_000);
     return guestBursts(rows.map((r) => ({ ip: r.ip!, userId: r.userId!, at: r.at })));
+  }
+
+  /**
+   * Accounts that hold seats and let them expire, reserve in cash and do not board, or have
+   * payments rejected (ADR-227): a list to look at, not a block.
+   */
+  async abuse(now = new Date()): Promise<AccountAbuseSignal[]> {
+    const ago = (ms: number) => new Date(now.getTime() - ms);
+    const [holds, noShows, rejected] = await Promise.all([
+      this.database.db
+        .select({
+          userId: bookings.userId,
+          n: count(),
+          last: sql<Date>`max(${bookings.createdAt})`,
+        })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.status, 'expired'),
+            sql`${bookings.confirmedAt} is null`,
+            gt(bookings.createdAt, ago(ABUSE_HOLD_WINDOW_HOURS * 3_600_000)),
+          ),
+        )
+        .groupBy(bookings.userId)
+        .having(sql`count(*) >= 4`),
+      this.database.db
+        .select({
+          userId: bookings.userId,
+          n: count(),
+          last: sql<Date>`max(${bookings.arrivesAt})`,
+        })
+        .from(bookings)
+        .where(
+          and(
+            eq(bookings.status, 'confirmed'),
+            eq(bookings.payOnBoarding, true),
+            sql`${bookings.cashCollectedAt} is null`,
+            sql`${bookings.arrivesAt} < ${now}`,
+            gt(bookings.arrivesAt, ago(90 * 86_400_000)),
+          ),
+        )
+        .groupBy(bookings.userId)
+        .having(sql`count(*) >= 2`),
+      this.database.db
+        .select({
+          userId: payments.userId,
+          n: count(),
+          last: sql<Date>`max(${payments.reportedAt})`,
+        })
+        .from(payments)
+        .where(and(eq(payments.status, 'rejected'), gt(payments.reportedAt, ago(7 * 86_400_000))))
+        .groupBy(payments.userId)
+        .having(sql`count(*) >= 3`),
+    ]);
+    const ids = [...new Set([...holds, ...noShows, ...rejected].map((r) => r.userId))];
+    if (ids.length === 0) return [];
+    const people = await this.database.db
+      .select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        guest: users.guest,
+        status: users.status,
+      })
+      .from(users)
+      .where(inArray(users.id, ids));
+    const byId = new Map(people.map((u) => [u.id, u]));
+    const rows = (
+      [
+        ['hold_churn', holds],
+        ['cash_no_show', noShows],
+        ['rejected_payments', rejected],
+      ] as const
+    ).flatMap(([kind, list]) =>
+      list.flatMap((r) => {
+        const person = byId.get(r.userId);
+        if (!person) return [];
+        return [
+          {
+            userId: r.userId,
+            name: [person.firstName, person.lastName].filter(Boolean).join(' ') || null,
+            guest: person.guest,
+            blocked: person.status === 'suspended',
+            kind,
+            count: r.n,
+            lastAt: new Date(r.last),
+          },
+        ];
+      }),
+    );
+    return abuseSignals(rows);
   }
 
   async blocked(): Promise<AdminAccount[]> {

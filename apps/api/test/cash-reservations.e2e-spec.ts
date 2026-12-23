@@ -86,7 +86,7 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
 
   it(
     'reserves without paying, limits open ones, charges the operator when the driver validates',
-    { timeout: 30_000 },
+    { timeout: 90_000 },
     async () => {
       const db = app.get(DatabaseService).db;
       const staff = async (role: 'admin' | 'reviewer') => {
@@ -210,6 +210,62 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
             arrivesAt: sql`now() + ${interval}::interval + interval '5 hours'`,
           })
           .where(eq(bookings.id, booking.id));
+
+      // --- Holding seats and letting them expire again and again is refused (ADR-227).
+      const churner = await signIn();
+      const holdFor = (auth: string) =>
+        http()
+          .post('/api/v1/bookings')
+          .set('Authorization', auth)
+          .send({
+            scheduleId: scheduled.schedules[0]!.id,
+            serviceDate: date,
+            fromStopId: valencia.id,
+            toStopId: merida.id,
+            passengers: [
+              {
+                seatNumber: '9',
+                firstName: 'Rosa',
+                lastName: `Retenedora ${run}`,
+                documentType: 'V',
+                documentNumber: `${randomInt(10_000_000, 30_000_000)}`,
+              },
+            ],
+          });
+      for (let i = 0; i < 6; i++) {
+        const held = (await holdFor(churner.auth).expect(201)).body as Booking;
+        await http()
+          .post(`/api/v1/me/bookings/${held.id}/cancel`)
+          .set('Authorization', churner.auth)
+          .expect(200);
+        await db.update(bookings).set({ status: 'expired' }).where(eq(bookings.id, held.id));
+      }
+      await holdFor(churner.auth)
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('HOLD_COOLDOWN'));
+      const admin = await staff('admin');
+      const abuse = (
+        await http()
+          .get('/api/v1/admin/accounts/abuse')
+          .set('Authorization', admin.auth)
+          .expect(200)
+      ).body as { userId: string; kind: string; count: number }[];
+      expect(abuse).toContainEqual(
+        expect.objectContaining({ userId: churner.user.id, kind: 'hold_churn', count: 6 }),
+      );
+      // Guests cannot farm referral waivers.
+      const guest = (
+        await http()
+          .post('/api/v1/auth/guest')
+          .send({ client: 'passenger', acceptTerms: true })
+          .expect(201)
+      ).body as AuthResponse;
+      await http()
+        .post('/api/v1/me/referrals/apply')
+        .set('Authorization', `Bearer ${guest.tokens.accessToken}`)
+        .send({ code: 'ABCDEFGH' })
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('ACCOUNT_REQUIRED'));
 
       // --- Progressive verification (ADR-223): a new passenger needs a verified phone first.
       const eligibility = () =>

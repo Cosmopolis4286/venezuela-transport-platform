@@ -160,3 +160,39 @@ export interface GuestBurst {
   /** The newest guests, to look up in the accounts search. */
   recentGuestIds: string[];
 }
+
+/**
+ * Account abuse (ADR-227). Seats held and left to expire are seats nobody else can buy: after this
+ * many unpaid holds expired in the last day the person cannot hold more until some roll off.
+ * Guests are free to make, so their limit is lower.
+ */
+export const ABUSE_HOLD_WINDOW_HOURS = 24;
+export const ABUSE_HOLD_EXPIRY_LIMIT = 6;
+export const ABUSE_GUEST_HOLD_EXPIRY_LIMIT = 4;
+
+export function holdExpiryLimit(guest: boolean): number {
+  return guest ? ABUSE_GUEST_HOLD_EXPIRY_LIMIT : ABUSE_HOLD_EXPIRY_LIMIT;
+}
+
+/** What the accounts page lists for the staff who can block (`GET /admin/accounts/abuse`). */
+export const ABUSE_SIGNAL_KINDS = ['hold_churn', 'cash_no_show', 'rejected_payments'] as const;
+export type AbuseSignalKind = (typeof ABUSE_SIGNAL_KINDS)[number];
+
+export const ABUSE_SIGNAL_LABELS: Record<AbuseSignalKind, string> = {
+  hold_churn: 'Apartó puestos y los dejó vencer (últimas 24 horas)',
+  cash_no_show: 'Reservó para pagar en efectivo y no abordó (últimos 90 días)',
+  rejected_payments: 'Pagos reportados y rechazados (últimos 7 días)',
+};
+
+export const ABUSE_CASH_NO_SHOWS = 2;
+export const ABUSE_REJECTED_PAYMENTS = 3;
+
+export interface AccountAbuseSignal {
+  userId: string;
+  name: string | null;
+  guest: boolean;
+  blocked: boolean;
+  kind: AbuseSignalKind;
+  count: number;
+  lastAt: string;
+}

@@ -206,6 +206,8 @@ const es: SharedMessages = {
     FIELD_DEVICE_ALREADY_DECIDED: 'Este teléfono ya tiene ese estado.',
     TRIP_NOT_DEPARTED: 'El viaje todavía no salió: marca la salida antes de cerrarlo.',
     TOO_MANY_HOLDS: 'Tienes reservas sin pagar. Págalas o cancélalas antes de apartar más puestos.',
+    HOLD_COOLDOWN:
+      'Dejaste vencer varias reservas sin pagar hoy. Espera unas horas para apartar más puestos, o paga al reservar.',
     DEPARTURES_EXIST: 'Ese día ya hay salidas: búscalas y reserva.',
     TOO_MANY_ALERTS: 'Ya esperas demasiadas búsquedas. Quita alguna para agregar otra.',
     DEPARTURE_NOT_BOOKABLE: 'Esta salida ya no se puede reservar.',
@@ -538,6 +540,8 @@ const en: SharedMessages = {
     FIELD_DEVICE_ALREADY_DECIDED: 'This phone already has that status.',
     TRIP_NOT_DEPARTED: 'The trip has not left yet: mark the departure before closing it.',
     TOO_MANY_HOLDS: 'You have unpaid bookings. Pay or cancel them before holding more seats.',
+    HOLD_COOLDOWN:
+      'Several of your unpaid bookings expired today. Wait a few hours to hold more seats, or pay as you book.',
     DEPARTURES_EXIST: 'There are departures that day: search them and book.',
     TOO_MANY_ALERTS: 'You are already waiting for too many searches. Remove one to add another.',
     DEPARTURE_NOT_BOOKABLE: 'This departure can no longer be booked.',
@@ -866,6 +870,8 @@ const ptBR: SharedMessages = {
     TRIP_NOT_DEPARTED: 'A viagem ainda não saiu: marque a saída antes de encerrá-la.',
     TOO_MANY_HOLDS:
       'Você tem reservas sem pagar. Pague ou cancele antes de reservar mais assentos.',
+    HOLD_COOLDOWN:
+      'Várias reservas suas expiraram sem pagamento hoje. Espere algumas horas para reservar mais assentos, ou pague ao reservar.',
     DEPARTURES_EXIST: 'Nesse dia já há saídas: procure e reserve.',
     TOO_MANY_ALERTS: 'Você já espera muitas buscas. Remova uma para adicionar outra.',
     DEPARTURE_NOT_BOOKABLE: 'Esta partida não pode mais ser reservada.',

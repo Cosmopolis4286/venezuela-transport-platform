@@ -3,7 +3,9 @@ import { randomInt } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   BUYER_ID_TYPES,
+  ABUSE_HOLD_WINDOW_HOURS,
   CASH_RESERVATION_CLOSES_HOURS,
+  holdExpiryLimit,
   CASH_RESERVATION_NO_SHOW_LIMIT,
   cashRules,
   passengerTrustTier,
@@ -272,6 +274,18 @@ export class BookingsService {
         ? Promise.resolve('0.00')
         : commissionFor(this.database.db, context.operator.id, input.fromStopId),
     ])) as [[{ active: number }], number, string];
+    // Holding seats and letting them expire, again and again, keeps others from buying them
+    // (ADR-227): after a few in a day the person pays first or waits for them to roll off.
+    if (!packId && (await this.expiredHolds(auth.user.id)) >= holdExpiryLimit(auth.user.guest)) {
+      await this.audit.record({
+        action: 'booking.hold_cooldown',
+        actorUserId: auth.user.id,
+        targetType: 'user',
+        targetId: auth.user.id,
+        ip: meta.ip,
+      });
+      throw conflict('Too many holds expired unpaid today', 'HOLD_COOLDOWN');
+    }
     // Paying with a pack confirms at once: no hold is left waiting.
     if (!packId && active >= MAX_ACTIVE_HOLDS_PER_USER) {
       throw conflict(
@@ -1107,6 +1121,22 @@ export class BookingsService {
     if (booking.status !== 'confirmed')
       throw conflict('Only paid bookings have a refund quote', 'BOOKING_NOT_CANCELLABLE');
     return (await this.quote(this.database.db, booking)).quote;
+  }
+
+  /** Unpaid holds of the person that expired in the last day. */
+  private async expiredHolds(userId: string): Promise<number> {
+    const [row] = await this.database.db
+      .select({ n: count() })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.userId, userId),
+          eq(bookings.status, 'expired'),
+          isNull(bookings.confirmedAt),
+          gt(bookings.createdAt, new Date(Date.now() - ABUSE_HOLD_WINDOW_HOURS * 3_600_000)),
+        ),
+      );
+    return row?.n ?? 0;
   }
 
   /** Boarded trips and cash no-shows of a passenger, and whether their phone is verified. */

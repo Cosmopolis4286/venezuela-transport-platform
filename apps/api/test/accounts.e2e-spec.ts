@@ -443,6 +443,11 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
     }[];
     expect(bursts.length).toBeGreaterThan(0);
     expect(bursts[0]!.guests).toBeGreaterThanOrEqual(30);
+    // Accounts that hold and abandon seats, skip cash reservations or get payments rejected (ADR-227).
+    await get('/api/v1/admin/accounts/abuse', nobody.auth).expect(403);
+    expect((await get('/api/v1/admin/accounts/abuse', support.auth).expect(200)).body).toEqual(
+      expect.any(Array),
+    );
     // Thresholds: finance edits them within limits, and the change is audited.
     const settings = { ratioPercent: 40, minRides: 8, windowDays: 14 };
     await put('/api/v1/admin/taxi/low-fares/settings', support.auth).send(settings).expect(403);
