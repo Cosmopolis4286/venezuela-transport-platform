@@ -1168,7 +1168,7 @@ export class DispatchService {
         lockedTrip.driverUserId !== actor.user.id ||
         lockedTrip.status !== 'scheduled' ||
         lockedTrip.arrivedAt ||
-        !lockedTrip.confirmedAt
+        (this.config.get('DEPARTURE_CONFIRMATION_REQUIRED') && !lockedTrip.confirmedAt)
       ) {
         throw tripNotFound();
       }

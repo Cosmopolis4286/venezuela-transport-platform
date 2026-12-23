@@ -752,11 +752,9 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(
         (
           await db
-            .select({ kind: notifications.kind })
-            .from(notifications)
-            .where(
-              and(eq(notifications.userId, ana.user.id), eq(notifications.kind, 'trip_arrived')),
-            )
+            .select({ kind: inboxNotices.kind })
+            .from(inboxNotices)
+            .where(and(eq(inboxNotices.userId, ana.user.id), eq(inboxNotices.kind, 'trip_arrived')))
         ).map((notice) => notice.kind),
       ).toContain('trip_arrived');
       await db

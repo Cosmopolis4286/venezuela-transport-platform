@@ -836,7 +836,11 @@ export class BookingsService {
           throw conflict('The other departure was not found', 'DEPARTURE_NOT_BOOKABLE');
         }
         targetTrip = lockedTargetTrip;
-        if (targetTrip.status !== 'scheduled' || targetTrip.departedAt || !targetTrip.confirmedAt) {
+        if (
+          targetTrip.status !== 'scheduled' ||
+          targetTrip.departedAt ||
+          (this.config.get('DEPARTURE_CONFIRMATION_REQUIRED') && !targetTrip.confirmedAt)
+        ) {
           throw conflict(
             'The other departure is not confirmed and cannot take passengers',
             'DEPARTURE_NOT_BOOKABLE',
