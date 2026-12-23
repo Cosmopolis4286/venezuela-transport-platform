@@ -147,6 +147,40 @@ export async function setNoticePreference(
   }
 }
 
+const minutes = (value: string): number | null => {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const total = Number(match[1]) * 60 + Number(match[2]);
+  return Number(match[1]) < 24 && Number(match[2]) < 60 ? total : null;
+};
+
+/** The window of the day when the phone gets notices without sound (ADR-212). */
+export async function saveQuietHours(_: FormState, form: FormData): Promise<FormState> {
+  const startMinute = minutes(text(form, 'from'));
+  const endMinute = minutes(text(form, 'to'));
+  if (startMinute === null || endMinute === null)
+    return { error: 'Elige la hora de inicio y la de fin.' };
+  if (startMinute === endMinute)
+    return { error: 'El inicio y el fin no pueden ser la misma hora.' };
+  try {
+    await apiRequest('/me/quiet-hours', { method: 'PUT', body: { startMinute, endMinute } });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Guardamos tus horas de silencio.' };
+}
+
+export async function clearQuietHours(): Promise<FormState> {
+  try {
+    await apiRequest('/me/quiet-hours', { method: 'DELETE' });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Quitamos tus horas de silencio.' };
+}
+
 /** Stores the authenticated user's private profile photo. */
 export async function uploadProfilePhoto(_: FormState, form: FormData): Promise<FormState> {
   const file = form.get('file');

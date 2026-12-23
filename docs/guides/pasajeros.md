@@ -386,3 +386,7 @@ En **Mi cuenta** hay cuatro secciones:
 ## Tu nombre en Mi cuenta
 
 En **Mi cuenta → Datos personales** ves tu nombre y apellido, pero no se pueden cambiar: aparecen en tus boletos y en los documentos de la plataforma. Si tienen un error, escribe a soporte desde **Ayuda**; el equipo lo corrige. Solo si tu cuenta nació sin nombre (por ejemplo, con un código al teléfono) puedes escribirlo una vez.
+
+## Seguridad, avisos y privacidad en la web
+
+Cada pestaña de **Mi cuenta** abre con un resumen. **Seguridad** muestra tu nivel de protección (contraseña, correo y teléfono verificados) y los dispositivos con sesión abierta. **Avisos** cuenta cuántos grupos recibes en el teléfono y por correo, y te deja fijar **horas de silencio** (el teléfono recibe los avisos sin sonido en ese horario). **Privacidad** muestra los Términos aceptados, los datos de tu perfil y, aparte, cómo borrar la cuenta.
