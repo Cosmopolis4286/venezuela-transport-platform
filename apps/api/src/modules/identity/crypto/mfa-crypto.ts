@@ -28,7 +28,12 @@ export function encryptTotpSecret(secret: Buffer, key: Buffer): string {
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   const ciphertext = Buffer.concat([cipher.update(secret), cipher.final()]);
   const tag = cipher.getAuthTag();
-  return ['v1', iv.toString('base64url'), tag.toString('base64url'), ciphertext.toString('base64url')].join('.');
+  return [
+    'v1',
+    iv.toString('base64url'),
+    tag.toString('base64url'),
+    ciphertext.toString('base64url'),
+  ].join('.');
 }
 
 /** Throws on malformed input, unsupported versions, or authentication-tag failure. */
@@ -123,7 +128,8 @@ export function buildOtpAuthUri(secret: Buffer, accountName: string, issuer: str
 
 /** Recovery codes carry 80 bits of entropy; SHA-256 is suitable for these random one-time values. */
 export function generateRecoveryCodes(count = 10): string[] {
-  if (!Number.isInteger(count) || count < 1 || count > 20) throw new Error('Invalid recovery code count');
+  if (!Number.isInteger(count) || count < 1 || count > 20)
+    throw new Error('Invalid recovery code count');
   return Array.from({ length: count }, () => {
     const raw = randomBytes(10).toString('hex').toUpperCase();
     return raw.match(/.{1,5}/g)!.join('-');
