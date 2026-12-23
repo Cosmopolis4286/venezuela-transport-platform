@@ -248,6 +248,14 @@ export class SetPayoutApprovalDto {
   approvalsRequired!: number;
 }
 
+export class SetEmptySeatsDto {
+  @ApiProperty({ example: 100, description: 'Price of an empty seat, % of the fare (50 to 100)' })
+  @IsInt()
+  @Min(50)
+  @Max(100)
+  percent!: number;
+}
+
 export class MarkRefundedDto implements MarkRefundedRequest {
   @ApiProperty({ example: '00987654321', description: 'Reference of the refund transfer' })
   @IsString()

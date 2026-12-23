@@ -32,7 +32,11 @@ export class DriverSummaryService {
       .from(trips)
       .leftJoin(
         bookingPassengers,
-        and(eq(bookingPassengers.tripId, trips.id), eq(bookingPassengers.active, true)),
+        and(
+          eq(bookingPassengers.tripId, trips.id),
+          eq(bookingPassengers.active, true),
+          eq(bookingPassengers.kind, 'person'),
+        ),
       )
       .leftJoin(
         bookings,

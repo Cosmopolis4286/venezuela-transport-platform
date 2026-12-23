@@ -42,7 +42,7 @@ async function feeBuyer(tx: Transaction, bookingId: string) {
       documentNumber: bookingPassengers.documentNumber,
     })
     .from(bookingPassengers)
-    .where(eq(bookingPassengers.bookingId, bookingId))
+    .where(and(eq(bookingPassengers.bookingId, bookingId), eq(bookingPassengers.kind, 'person')))
     .orderBy(asc(bookingPassengers.createdAt), asc(bookingPassengers.seatNumber))
     .limit(1);
   if (!passenger) return null;

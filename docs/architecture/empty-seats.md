@@ -1,6 +1,6 @@
 # Asientos vacíos pagados («Salir ya» y «Todo el carro»)
 
-**Estado: propuesta con las decisiones del dueño ya tomadas (sección 9), sin implementar.**
+**Estado: API implementada (ADR-220, migración 0149); web, apps y portal pendientes.**
 
 ## 1. Para qué
 

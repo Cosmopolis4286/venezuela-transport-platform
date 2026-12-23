@@ -108,6 +108,7 @@ export class TicketsService {
       .where(
         and(
           ticketMatch(input),
+          eq(bookingPassengers.kind, 'person'),
           eq(trips.organizationId, access.organization.id),
           driverScope(access),
         ),
@@ -242,6 +243,7 @@ export class TicketsService {
           driverScope(access),
           eq(bookings.status, 'confirmed'),
           eq(bookingPassengers.active, true),
+          eq(bookingPassengers.kind, 'person'),
           lte(bookings.departsAt, new Date(now + (OFFLINE_TICKETS_AHEAD_HOURS + 1) * HOUR_MS)),
           gte(bookings.arrivesAt, new Date(now - 12 * HOUR_MS)),
         ),
@@ -308,6 +310,7 @@ export class TicketsService {
         .where(
           and(
             eq(bookingPassengers.id, boarding.ticketId),
+            eq(bookingPassengers.kind, 'person'),
             eq(trips.organizationId, access.organization.id),
             driverScope(access),
           ),

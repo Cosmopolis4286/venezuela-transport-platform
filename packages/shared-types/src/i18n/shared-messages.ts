@@ -288,6 +288,13 @@ const es: SharedMessages = {
       'El cobro es mayor que lo que la empresa le debe a la plataforma en esa moneda.',
     PAYOUT_EXCEEDS_BALANCE: 'El pago es mayor que el saldo de la empresa en esa moneda.',
     PAYOUT_ALREADY_VOIDED: 'Este pago a la empresa ya fue anulado.',
+    EMPTY_SEATS_NOT_ALLOWED: 'Esta salida no permite pagar los puestos vacíos.',
+    EMPTY_SEATS_NEED_PAYMENT:
+      'Los puestos vacíos se pagan en línea: no se pueden reservar para pagar al abordar ni con un paquete de viajes.',
+    EMPTY_SEATS_NONE_LEFT:
+      'Ya no quedan puestos vacíos en esta salida: reserva los puestos normales.',
+    EMPTY_SEATS_HOLD_PENDING:
+      'Ya tienes un apartado de puestos vacíos sin pagar. Págalo o cancélalo antes de apartar otro.',
     RATE_CHANGE_TOO_BIG:
       'La tasa cambia demasiado de una vez (más de 50 %). Revisa que esté bien escrita; si el cambio es real, hazlo en dos pasos.',
     PAYOUT_CANNOT_APPROVE_OWN:
@@ -607,6 +614,12 @@ const en: SharedMessages = {
       'The amount is larger than what the company owes the platform in that currency.',
     PAYOUT_EXCEEDS_BALANCE: "The payout is larger than the company's balance in that currency.",
     PAYOUT_ALREADY_VOIDED: 'This payout was already voided.',
+    EMPTY_SEATS_NOT_ALLOWED: 'This departure does not allow paying for the empty seats.',
+    EMPTY_SEATS_NEED_PAYMENT:
+      'Empty seats are paid online: they cannot be reserved to pay on boarding or with a trip pack.',
+    EMPTY_SEATS_NONE_LEFT: 'No empty seats are left on this departure: book the regular seats.',
+    EMPTY_SEATS_HOLD_PENDING:
+      'You already have an unpaid empty-seats hold. Pay or cancel it before holding another.',
     RATE_CHANGE_TOO_BIG:
       'The rate changes too much at once (over 50 %). Check it is typed correctly; if the change is real, do it in two steps.',
     PAYOUT_CANNOT_APPROVE_OWN:
@@ -925,6 +938,12 @@ const ptBR: SharedMessages = {
     COLLECTION_EXCEEDS_DEBT: 'O valor é maior do que a empresa deve à plataforma nessa moeda.',
     PAYOUT_EXCEEDS_BALANCE: 'O repasse é maior que o saldo da empresa nessa moeda.',
     PAYOUT_ALREADY_VOIDED: 'Este repasse já foi anulado.',
+    EMPTY_SEATS_NOT_ALLOWED: 'Esta saída não permite pagar os lugares vazios.',
+    EMPTY_SEATS_NEED_PAYMENT:
+      'Os lugares vazios são pagos online: não podem ser reservados para pagar no embarque nem com um pacote de viagens.',
+    EMPTY_SEATS_NONE_LEFT: 'Não restam lugares vazios nesta saída: reserve os lugares normais.',
+    EMPTY_SEATS_HOLD_PENDING:
+      'Você já tem uma reserva de lugares vazios sem pagar. Pague ou cancele antes de reservar outra.',
     RATE_CHANGE_TOO_BIG:
       'A taxa muda demais de uma vez (mais de 50 %). Verifique se está digitada corretamente; se a mudança é real, faça em duas etapas.',
     PAYOUT_CANNOT_APPROVE_OWN:

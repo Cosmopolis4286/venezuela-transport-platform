@@ -124,6 +124,7 @@ export class TripClosuresService {
           and(
             eq(bookingPassengers.tripId, tripId),
             eq(bookingPassengers.active, true),
+            eq(bookingPassengers.kind, 'person'),
             eq(bookings.status, 'confirmed'),
           ),
         );

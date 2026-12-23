@@ -38,6 +38,7 @@ import type {
   ScheduledSetting,
   SettingChange,
   SettlementPolicy,
+  EmptySeatsSettings,
   PayoutApprovalSettings,
   ReconciliationReport,
 } from '@vtp/shared-types';
@@ -57,6 +58,7 @@ import {
   ReportDebtPaymentDto,
   MarkRefundedDto,
   SetIndependentCommissionDto,
+  SetEmptySeatsDto,
   SetPayoutApprovalDto,
   SetOrganizationPolicyDto,
   ScheduleSettingDto,
@@ -71,6 +73,7 @@ import {
   type ReceiptUpload,
 } from './debt-payments.service.js';
 import { IndependentPayoutsService } from './independent-payouts.service.js';
+import { EmptySeatsSettingsService } from './empty-seats-settings.service.js';
 import { PayoutApprovalsService } from './payout-approvals.service.js';
 import { ReconciliationService } from './reconciliation.service.js';
 import { ScheduledSettingsService } from './scheduled-settings.service.js';
@@ -125,6 +128,7 @@ export class AdminSettlementsController {
     private readonly scheduledSettings: ScheduledSettingsService,
     private readonly approvals: PayoutApprovalsService,
     private readonly reconciliation: ReconciliationService,
+    private readonly emptySeats: EmptySeatsSettingsService,
   ) {}
 
   /** Compares confirmed payments, earnings and payouts right now (ADR-213). */
@@ -292,6 +296,21 @@ export class AdminSettlementsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<PayoutApprovalSettings> {
     return this.approvals.setSettings(body, auth, meta);
+  }
+
+  /** Default price of an empty seat, as a percentage of the fare (ADR-219). */
+  @Get('empty-seats')
+  emptySeatsSettings(): Promise<EmptySeatsSettings> {
+    return this.emptySeats.settings();
+  }
+
+  @Put('empty-seats')
+  setEmptySeatsSettings(
+    @Body() body: SetEmptySeatsDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<EmptySeatsSettings> {
+    return this.emptySeats.setSettings(body, auth, meta);
   }
 
   @Get('refunds')
