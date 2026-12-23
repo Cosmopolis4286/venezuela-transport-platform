@@ -155,6 +155,40 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .from(routeSchedules)
         .where(eq(routeSchedules.routeId, route.id));
       const serviceDate = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const bus = (
+        await http()
+          .post(`${org}/vehicles`)
+          .set('Authorization', owner.auth)
+          .send({ plate: `PA${run.slice(0, 6).toUpperCase()}` })
+          .expect(201)
+      ).body as { id: string };
+      await http()
+        .put(`${org}/vehicles/${bus.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({
+          number: `RCV-${run}`,
+          expiresOn: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .slice(0, 10),
+        })
+        .expect(200);
+      const confirmParcelDeparture = async (date: string) => {
+        await http()
+          .put(`${org}/dispatch/assignment`)
+          .set('Authorization', owner.auth)
+          .send({
+            scheduleId: schedule!.id,
+            serviceDate: date,
+            vehicleId: bus.id,
+            driverUserId: owner.user.id,
+          })
+          .expect(200);
+        await http()
+          .post(`${org}/dispatch/confirm`)
+          .set('Authorization', owner.auth)
+          .send({ scheduleId: schedule!.id, serviceDate: date })
+          .expect(200);
+      };
       const body = {
         routeId: route.id,
         scheduleId: schedule!.id,
@@ -171,6 +205,13 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         currency: 'USD',
         payer: 'sender',
       };
+      const pendingParcel = await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send(body)
+        .expect(409);
+      expect(pendingParcel.body.error.reason).toBe('DEPARTURE_NOT_CONFIRMED');
+      await confirmParcelDeparture(serviceDate);
       // Wrong direction, unknown departure and a stranger are refused.
       await http()
         .post(`${org}/parcels`)
@@ -354,13 +395,15 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       expect(all).toHaveLength(3);
 
       // Cancelling a departure must cancel its undelivered parcels atomically.
+      const departureDate = new Date(Date.now() + 96 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      await confirmParcelDeparture(departureDate);
       const departureParcel = (
         await http()
           .post(`${org}/parcels`)
           .set('Authorization', owner.auth)
           .send({
             ...body,
-            serviceDate: new Date(Date.now() + 96 * 60 * 60 * 1000).toISOString().slice(0, 10),
+            serviceDate: departureDate,
           })
           .expect(201)
       ).body as Parcel;
