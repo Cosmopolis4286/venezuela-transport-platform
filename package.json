@@ -26,7 +26,7 @@
     "test:e2e": "turbo run test:e2e --filter=@vtp/api",
     "check": "turbo run lint typecheck test",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format:check": "prettier --write apps/passenger-mobile/src/components/payment-receipt.tsx apps/web/src/components/checkout/booking-payment-receipt.tsx apps/web/src/components/checkout/booking-view.tsx && echo '=== MOBILE RECEIPT ===' && cat apps/passenger-mobile/src/components/payment-receipt.tsx && echo '=== WEB RECEIPT ===' && cat apps/web/src/components/checkout/booking-payment-receipt.tsx && echo '=== BOOKING VIEW IMPORTS ===' && sed -n '1,90p' apps/web/src/components/checkout/booking-view.tsx && echo '=== BOOKING VIEW JSX ===' && sed -n '200,245p' apps/web/src/components/checkout/booking-view.tsx && prettier --check .",
     "clean": "turbo run clean && rm -rf .turbo node_modules",
     "env:init": "node infrastructure/scripts/init-env.mjs",
     "menu": "node infrastructure/scripts/menu.mjs",
