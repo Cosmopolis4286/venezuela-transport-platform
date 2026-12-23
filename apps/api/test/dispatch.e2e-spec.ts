@@ -575,6 +575,37 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .expect(200)
       ).body as DispatchBoard;
       expect(stateBoard.vehicles.find((v) => v.id === bus.id)?.availability).toBe('breakdown');
+      const blockedAvailability = (
+        await http()
+          .get('/api/v1/trips/availability')
+          .query({
+            scheduleId: morning.scheduleId,
+            serviceDate: date,
+            from: caracas.id,
+            to: maracaibo.id,
+          })
+          .expect(200)
+      ).body as { bookable: boolean };
+      expect(blockedAvailability.bookable).toBe(false);
+      const blockedSearch = (
+        await http()
+          .get('/api/v1/search/departures')
+          .query({ from: caracas.id, to: maracaibo.id, date })
+          .expect(200)
+      ).body as { scheduleId: string; operationalStatus: string }[];
+      expect(blockedSearch.find((departure) => departure.scheduleId === morning.scheduleId)?.operationalStatus).toBe('vehicle_unavailable');
+      const unavailableBooking = await http()
+        .post('/api/v1/bookings')
+        .set('Authorization', anaBeforeConfirmation.auth)
+        .send({
+          scheduleId: morning.scheduleId,
+          serviceDate: date,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          passengers: [passenger('2')],
+        })
+        .expect(409);
+      expect(unavailableBooking.body.error.reason).toBe('VEHICLE_UNAVAILABLE');
       await availability(bus.id, dispatcher.auth, {
         availability: 'maintenance',
         note: 'Cambio de cauchos',
