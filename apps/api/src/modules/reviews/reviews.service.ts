@@ -100,7 +100,10 @@ export class ReviewsService {
     const { booking } = row;
     const arrivedAt = row.destinationArrivedAt ?? row.tripArrivedAt;
     if (booking.status !== 'confirmed' || !arrivedAt || arrivedAt.getTime() > Date.now()) {
-      throw conflict('Only a trip that reached your destination can be reviewed', 'REVIEW_NOT_ALLOWED');
+      throw conflict(
+        'Only a trip that reached your destination can be reviewed',
+        'REVIEW_NOT_ALLOWED',
+      );
     }
     if (!inReviewWindow(arrivedAt)) {
       throw conflict('The review window has closed', 'REVIEW_WINDOW_CLOSED');
@@ -158,7 +161,9 @@ export class ReviewsService {
     );
   }
 
-  bookingStatuses(items: { id: string; status: string; destinationArrivedAt: Date | null }[]) {
+  bookingStatuses(
+    items: { id: string; status: string; destinationArrivedAt: Date | null }[],
+  ) {
     return lineReviewStatuses(
       this.database.db,
       'booking',
