@@ -74,6 +74,7 @@ export const NOTIFICATION_KINDS = [
   'vehicle_unavailable',
   'profitability_weekly',
   'connection_at_risk',
+  'problem_report_answered',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -136,6 +137,7 @@ export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCa
   vehicle_unavailable: 'work',
   profitability_weekly: 'money',
   connection_at_risk: 'bookings',
+  problem_report_answered: 'bookings',
   maintenance_due: 'work',
   payout_sent: 'money',
   debt_payment: 'money',
@@ -255,6 +257,7 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   vehicle_unavailable: 'Un vehículo quedó no disponible',
   profitability_weekly: 'Rutas que perdieron dinero esta semana',
   connection_at_risk: 'Tu conexión puede fallar',
+  problem_report_answered: 'La empresa respondió tu incidencia',
   maintenance_due: 'Toca un mantenimiento del vehículo',
   payout_sent: 'Te enviamos un pago',
   debt_payment: 'Novedad en tus pagos o deudas',
