@@ -796,9 +796,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .set({ location: { x: -62.64, y: 8.5 } })
         .where(eq(stops.id, maracaibo.id));
       expect(
-        (
-          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
-        ).body,
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
       ).toMatchObject({
         visibility: 'off',
         status: 'unavailable',
@@ -892,10 +890,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .set({ departedAt: sql`now() - interval '320 minutes'` })
         .where(eq(tripsTable.id, afternoonTrip!.id));
       const eta = (
-        await http()
-          .get(bookingLiveUrl)
-          .set('Authorization', ana.auth)
-          .expect(200)
+        await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
       ).body.eta as { earliestAt: string; latestAt: string } | null;
       expect(eta).not.toBeNull();
       expect(Date.parse(eta!.latestAt)).toBeGreaterThan(Date.parse(eta!.earliestAt));
