@@ -453,3 +453,45 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
 export function noticeTitle(kind: NotificationKind, locale: Locale): string {
   return locale === 'es' ? NOTICE_TITLES[kind] : NOTICE_TITLES_OTHER[locale][kind];
 }
+
+// --- Delivery status for support (ADR-215) -----------------------------------------------------
+
+export const DELIVERY_STATUSES = ['sent', 'failed'] as const;
+export const DELIVERY_CHANNELS = ['push', 'email', 'telegram'] as const;
+
+/** One delivery attempt of the log, as support sees it. No message text is stored or shown. */
+export interface DeliveryRecord {
+  id: string;
+  userId: string;
+  email: string | null;
+  kind: NotificationKind;
+  channel: (typeof DELIVERY_CHANNELS)[number];
+  status: (typeof DELIVERY_STATUSES)[number];
+  reference: string | null;
+  error: string | null;
+  createdAt: string;
+}
+
+/** A notice still waiting to be delivered, or one that gave up. */
+export interface PendingNotice {
+  id: string;
+  kind: NotificationKind | null;
+  /** How many people it is for. */
+  recipients: number;
+  status: 'pending' | 'dead';
+  attempts: number;
+  nextAttemptAt: string;
+  lastError: string | null;
+  createdAt: string;
+}
+
+/** `GET /admin/notification-delivery` */
+export interface DeliveryOverview {
+  /** The last 24 hours, by status. */
+  last24h: { sent: number; failed: number };
+  pending: number;
+  dead: number;
+  /** Waiting or given-up notices, the ones that need a look first. */
+  queue: PendingNotice[];
+  records: DeliveryRecord[];
+}

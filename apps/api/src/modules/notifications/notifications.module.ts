@@ -1,6 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 import { AppConfigService } from '../../config/app-config.service.js';
+import { DeliveryService } from './delivery.service.js';
 import {
+  DeliveryController,
   InboxController,
   QuietHoursController,
   NotificationPreferencesController,
@@ -26,9 +28,11 @@ import { TripRemindersService } from './trip-reminders.service.js';
     NotificationPreferencesController,
     QuietHoursController,
     InboxController,
+    DeliveryController,
   ],
   providers: [
     NotificationsService,
+    DeliveryService,
     TripRemindersService,
     {
       provide: PUSH_SENDER,

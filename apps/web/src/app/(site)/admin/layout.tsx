@@ -80,6 +80,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
     icon: 'people',
     sections: [
       ['/admin/accounts', 'Usuarios', 'accounts.block'],
+      ['/admin/notification-delivery', 'Entrega de avisos', 'accounts.block'],
       ['/admin/roles', 'Roles y permisos', 'staff.manage'],
       ['/admin/independents', 'Independientes', 'independents.manage'],
       ['/admin/driver-levels', 'Niveles de conductores', 'independents.manage'],

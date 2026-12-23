@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
@@ -14,12 +15,14 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   PUSH_APPS,
+  type DeliveryOverview,
   type InboxResponse,
   type NotificationPreference,
   type PushApp,
   type QuietHoursResponse,
 } from '@vtp/shared-types';
 import { CurrentAuth } from '../identity/auth.decorators.js';
+import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated } from '../identity/sessions.service.js';
 import {
   MarkNoticesReadDto,
@@ -28,6 +31,7 @@ import {
   SetNotificationPreferenceDto,
   UnregisterPushDeviceDto,
 } from './notifications.dto.js';
+import { DeliveryService } from './delivery.service.js';
 import { NotificationsService } from './notifications.service.js';
 
 /** The apps register their Expo push token after sign-in and remove it on sign-out. */
@@ -143,5 +147,39 @@ export class QuietHoursController {
   @HttpCode(HttpStatus.NO_CONTENT)
   clear(@CurrentAuth() auth: Authenticated): Promise<void> {
     return this.notifications.clearQuietHours(auth.user.id);
+  }
+}
+
+/** Support sees what happened to the notices of a person: sent, failed, waiting to retry (ADR-215). */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('accounts.block')
+@Controller({ path: 'admin/notification-delivery', version: '1' })
+export class DeliveryController {
+  constructor(private readonly delivery: DeliveryService) {}
+
+  @Get()
+  overview(
+    @Query('status') status?: string,
+    @Query('channel') channel?: string,
+    @Query('kind') kind?: string,
+    @Query('userId') userId?: string,
+    @Query('limit') limit?: string,
+  ): Promise<DeliveryOverview> {
+    const parsed = Number.parseInt(limit ?? '', 10);
+    return this.delivery.overview({
+      status,
+      channel,
+      kind,
+      userId,
+      limit: Number.isFinite(parsed) ? parsed : undefined,
+    });
+  }
+
+  /** Retries a notice that gave up. 404 when it is not waiting any more. */
+  @Post(':id/retry')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async retry(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    if (!(await this.delivery.retry(id))) throw new NotFoundException();
   }
 }

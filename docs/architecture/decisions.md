@@ -3218,3 +3218,11 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Decisión.** La bandeja (`GET /me/notices?group=1`, que usan las apps y la campana web) pliega en una sola entrada, con `×N`, los avisos del mismo tipo, con el mismo estado de lectura y a menos de 6 horas del más nuevo del grupo (`groupInboxNotices`). Los avisos sin grupo que se pueda apagar (seguridad, estado de cuenta…) nunca se pliegan. Cada entrada trae `count` e `ids`; abrirla marca todos como leídos (`POST /me/notices/read` con `{ ids }`, hasta 100; sin `ids` marca todos). El contador de no leídos sigue contando avisos, no entradas.
 
 **Consecuencias.** Sin migraciones. El push no se agrupa: cada aviso sigue llegando al teléfono (con las horas de silencio, ADR-212, para no molestar). Sin `group=1` la API devuelve la lista completa, como antes.
+
+## ADR-215 — Estado de entrega de los avisos para soporte
+
+**Contexto.** El registro de envíos (`notifications`) y la cola de reintentos (`notification_outbox`, ADR-155) existían, pero solo se podían ver con SQL; soporte no podía responder «¿por qué no me llegó?».
+
+**Decisión.** `GET /admin/notification-delivery` (permiso `accounts.block`: soporte y administración) devuelve el resumen de las últimas 24 h (enviados/fallidos), los avisos esperando reintento o que se rindieron (tipo, cuántas personas, intentos, último error) y el registro filtrable por estado, canal, tipo y persona, con el correo de la persona. `POST /admin/notification-delivery/:id/retry` devuelve a la cola un aviso que se rindió. Pantalla «Entrega de avisos» en Personas y empresas. No se guarda ni se muestra el texto de los avisos.
+
+**Consecuencias.** Sin migraciones. El reintento manual reinicia los intentos y lo toma el siguiente barrido; si el canal sigue caído volverá a rendirse. Los avisos que se rindieron se borran a los 30 días, como antes.

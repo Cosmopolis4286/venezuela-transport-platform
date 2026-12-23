@@ -111,6 +111,10 @@ de la pantalla aparece un aviso con la dirección y los últimos ids. No bloquea
 teléfonos comparten una dirección (datos móviles, wifi de un terminal). Si hay pedidos falsos,
 pega uno de los ids en el buscador y bloquea esa cuenta. Los invitados de WhatsApp no entran.
 
+## Entrega de avisos (`/admin/notification-delivery`, administradores y soporte)
+
+Para responder «¿por qué no me llegó el aviso?». Arriba verás cuántos avisos salieron y cuántos fallaron en las últimas 24 horas, y cuántos esperan un reintento o se rindieron. En **Cola de reintentos** los que se rindieron van primero, con el último error: si el problema ya se arregló (por ejemplo, el correo estaba caído), toca **Reintentar**. Abajo, el **Registro** se filtra por estado y canal; toca el correo de una persona para ver solo sus avisos. No se muestra el texto de los avisos.
+
 ## Pólizas RCV (`/admin/rcv`, todo el personal)
 
 Lista los vehículos activos de las líneas de taxi y moto que **no pueden tomar viajes** porque su
