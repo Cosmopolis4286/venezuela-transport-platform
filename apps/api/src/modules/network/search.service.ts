@@ -12,9 +12,11 @@ import {
 } from '@vtp/shared-types';
 import { and, eq, gt, gte, inArray, lte, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { trips } from '../bookings/bookings.schema.js';
+import { vehicles } from '../fleet/fleet.schema.js';
 import { takenSeatCounts } from '../bookings/occupancy.js';
 import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -58,6 +60,7 @@ export class SearchService {
     private readonly database: DatabaseService,
     private readonly stops: StopsService,
     private readonly officialFares: OfficialFaresService,
+    private readonly config: AppConfigService,
   ) {}
 
   /**
@@ -325,8 +328,12 @@ export class SearchService {
             departsAt: trips.departsAt,
             departedAt: trips.departedAt,
             delayMinutes: trips.delayMinutes,
+            confirmedAt: trips.confirmedAt,
+            vehicleAvailability: vehicles.availability,
+            vehicleActive: vehicles.active,
           })
           .from(trips)
+          .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
           .where(
             and(
               inArray(trips.scheduleId, scheduleIds),
@@ -374,61 +381,73 @@ export class SearchService {
         })
         .filter((trip) => !cancelled.has(`${row.schedule.id}:${trip.serviceDate}`))
         .filter((trip) => !closed.get(row.schedule.id)?.has(trip.serviceDate))
-        .map((trip) => ({
-          scheduleId: row.schedule.id,
-          mode: row.mode,
-          scope: row.scope,
-          serviceDate: trip.serviceDate,
-          operator: {
-            id: row.operator.id,
-            type: row.operator.type,
-            legalName: row.operator.legalName,
-            tradeName: row.operator.tradeName,
-            brandLogoUrl: row.operator.brandLogoKey
-              ? `/api/v1/organizations/${row.operator.id}/brand-logo/file`
-              : null,
-            rating: lines.get(row.operator.id) ?? null,
-            reliability: reliability.get(row.operator.id) ?? NO_HISTORY,
-          },
-          route: row.route,
-          from: stops.get(from)!,
-          to: stops.get(to)!,
-          departsAt: trip.departsAt,
-          arrivesAt: trip.arrivesAt,
-          durationMinutes: trip.durationMinutes,
-          serviceClass: row.schedule.serviceClass,
-          seats: scheduleCapacity(row.schedule),
-          seatsAvailable: Math.max(
-            0,
-            scheduleCapacity(row.schedule) -
-              (taken.get(`${row.schedule.id}:${trip.serviceDate}`) ?? 0),
-          ),
-          fare: row.fare?.amount && row.fare.currency ? (row.fare as Departure['fare']) : null,
-          doorPickupSurcharge: row.doorPickupSurcharge,
-          serviceNotice: serviceNoticeOf(row),
-          delayMinutes: runOf.get(`${row.schedule.id}:${trip.serviceDate}`)?.delayMinutes ?? null,
-          liveMap: row.liveMap as LiveMapVisibility,
-          officialFare: official.get(row.mode) ?? null,
-          aboveOfficialFare:
-            row.fare?.amount && row.fare.currency && official.has(row.mode)
-              ? aboveOfficial(
-                  fareInUsd(row.fare.amount, row.fare.currency, rate),
-                  official.get(row.mode)!,
-                )
-              : false,
-          serviceFeeRate: feeRates.get(row.operator.id)!,
-          headwayMinutes: row.schedule.headwayMinutes,
-          lastDepartsAt: trip.lastDepartsAt,
-          fillToDepart: fillToDepartOf(
-            row.schedule.minPassengers,
-            scheduleCapacity(row.schedule) -
-              Math.max(
-                0,
-                scheduleCapacity(row.schedule) -
-                  (taken.get(`${row.schedule.id}:${trip.serviceDate}`) ?? 0),
-              ),
-          ),
-        })),
+        .map((trip) => {
+          const run = runOf.get(`${row.schedule.id}:${trip.serviceDate}`);
+          const vehicleUnavailable =
+            Boolean(run?.vehicleAvailability && run.vehicleAvailability !== 'available') ||
+            run?.vehicleActive === false;
+          const operationalStatus = vehicleUnavailable
+            ? ('vehicle_unavailable' as const)
+            : run?.confirmedAt || !this.config.get('DEPARTURE_CONFIRMATION_REQUIRED')
+              ? ('confirmed' as const)
+              : ('pending' as const);
+          return {
+            scheduleId: row.schedule.id,
+            mode: row.mode,
+            scope: row.scope,
+            serviceDate: trip.serviceDate,
+            operator: {
+              id: row.operator.id,
+              type: row.operator.type,
+              legalName: row.operator.legalName,
+              tradeName: row.operator.tradeName,
+              brandLogoUrl: row.operator.brandLogoKey
+                ? `/api/v1/organizations/${row.operator.id}/brand-logo/file`
+                : null,
+              rating: lines.get(row.operator.id) ?? null,
+              reliability: reliability.get(row.operator.id) ?? NO_HISTORY,
+            },
+            route: row.route,
+            from: stops.get(from)!,
+            to: stops.get(to)!,
+            departsAt: trip.departsAt,
+            arrivesAt: trip.arrivesAt,
+            durationMinutes: trip.durationMinutes,
+            serviceClass: row.schedule.serviceClass,
+            seats: scheduleCapacity(row.schedule),
+            seatsAvailable: Math.max(
+              0,
+              scheduleCapacity(row.schedule) -
+                (taken.get(`${row.schedule.id}:${trip.serviceDate}`) ?? 0),
+            ),
+            fare: row.fare?.amount && row.fare.currency ? (row.fare as Departure['fare']) : null,
+            doorPickupSurcharge: row.doorPickupSurcharge,
+            serviceNotice: serviceNoticeOf(row),
+            operationalStatus,
+            delayMinutes: run?.delayMinutes ?? null,
+            liveMap: row.liveMap as LiveMapVisibility,
+            officialFare: official.get(row.mode) ?? null,
+            aboveOfficialFare:
+              row.fare?.amount && row.fare.currency && official.has(row.mode)
+                ? aboveOfficial(
+                    fareInUsd(row.fare.amount, row.fare.currency, rate),
+                    official.get(row.mode)!,
+                  )
+                : false,
+            serviceFeeRate: feeRates.get(row.operator.id)!,
+            headwayMinutes: row.schedule.headwayMinutes,
+            lastDepartsAt: trip.lastDepartsAt,
+            fillToDepart: fillToDepartOf(
+              row.schedule.minPassengers,
+              scheduleCapacity(row.schedule) -
+                Math.max(
+                  0,
+                  scheduleCapacity(row.schedule) -
+                    (taken.get(`${row.schedule.id}:${trip.serviceDate}`) ?? 0),
+                ),
+            ),
+          };
+        }),
     );
     // Same offset everywhere, so the ISO strings sort chronologically.
     return departures.sort((a, b) => a.departsAt.localeCompare(b.departsAt));

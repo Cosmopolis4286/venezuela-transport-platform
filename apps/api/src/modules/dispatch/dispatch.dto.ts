@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   DRIVER_DEPARTURE_MAX_SEATS,
   type AssignTripRequest,
+  type ConfirmDepartureRequest,
   type CancelDepartureRequest,
   type ClaimDepartureRequest,
   type DriverPositionRequest,
@@ -36,6 +37,16 @@ export class DispatchDateQueryDto {
   @ApiProperty({ example: '2026-11-20' })
   @IsCalendarDate({ message: 'date must be YYYY-MM-DD' })
   date!: string;
+}
+
+export class ConfirmDepartureDto implements ConfirmDepartureRequest {
+  @ApiProperty()
+  @IsUUID()
+  scheduleId!: string;
+
+  @ApiProperty({ example: '2026-12-22' })
+  @IsCalendarDate({ message: 'serviceDate must be YYYY-MM-DD' })
+  serviceDate!: string;
 }
 
 export class AssignTripDto implements AssignTripRequest {

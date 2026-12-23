@@ -23,8 +23,14 @@ Estados de una reserva: `held` (puestos apartados hasta `expiresAt`, esperando e
   simple y seguro; revender un puesto liberado en una parada intermedia es una mejora futura.
 - Los apartados duran `BOOKING_HOLD_MINUTES` (15 por defecto). Hasta 6 puestos por reserva y 3
   apartados sin pagar por persona a la vez, para que no se acaparen puestos.
-- Solo se pueden reservar salidas publicadas: horario, ruta y organización activos, una tarifa
-  para el par de paradas y una hora de abordaje todavía futura.
+- Solo se pueden reservar salidas publicadas y **confirmadas para esa fecha** por el transportista:
+  horario, ruta y organización activos, una tarifa para el par de paradas y una hora de abordaje
+  todavía futura. Asignar un vehículo o conductor no confirma la operación. Si el vehículo asignado
+  pasa a averiado o mantenimiento, la disponibilidad pública y la API bloquean nuevas reservas.
+  La API vuelve a validar confirmación y disponibilidad dentro de la transacción que toma los puestos.
+- Las encomiendas vinculadas a una salida (`tripId` o `scheduleId` + fecha) también requieren esa
+  confirmación y una unidad disponible. Una encomienda sin salida asignada puede registrarse para
+  vincularla más tarde.
 - **Sin doble venta:** un índice único parcial sobre `(viaje, puesto)` de los pasajeros activos
   rechaza un segundo apartado del mismo puesto, incluso cuando dos solicitudes llegan al mismo
   tiempo (probado). La que pierde recibe `409` y un mensaje para elegir otro puesto.
@@ -32,7 +38,9 @@ Estados de una reserva: `held` (puestos apartados hasta `expiresAt`, esperando e
   apartados vigentes, y los puestos de los apartados vencidos se liberan antes de tomar puestos
   nuevos.
 - Un horario con viajes no se puede borrar (se pausa).
-- La búsqueda de salidas devuelve `seatsAvailable` por salida.
+- La búsqueda de salidas devuelve `seatsAvailable` y `operationalStatus` (`pending`, `confirmed`,
+  `vehicle_unavailable`) por salida. `trips/availability.bookable` también es falso hasta que la
+  salida esté confirmada y su vehículo asignado disponible.
 - Asientos elegidos (ADR-175): `PUT /trips/seat-picks` guarda 5 minutos los asientos que alguien
   está llenando en el formulario (tabla `seat_picks`, por `holder` aleatorio del navegador).
   `pickedSeats` los publica y `POST /bookings` con `pickToken` los toma; los de otro `holder`

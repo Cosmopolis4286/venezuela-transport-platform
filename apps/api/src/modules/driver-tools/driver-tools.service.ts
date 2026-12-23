@@ -16,6 +16,7 @@ import {
   MAINTENANCE_NOTICE_DAYS,
   maintenanceStatus,
   negateAmount,
+  NETWORK_TIME_ZONE,
   todayInVenezuela,
   type CreateExpenseRequest,
   type CreateMaintenanceRequest,
@@ -31,7 +32,21 @@ import {
   type ProfitFigures,
   type ProfitSummary,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+  type AnyColumn,
+} from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -234,6 +249,25 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
     const earned = new Map<Currency, string>();
     const cash = new Map<Currency, string>();
     const spent = new Map<Currency, string>();
+    // Income and expenses by day and currency, for the chart (Venezuelan calendar days).
+    const daily = new Map<
+      string,
+      { date: string; currency: Currency; income: string; expenses: string }
+    >();
+    const addDay = (
+      date: string,
+      currency: Currency,
+      field: 'income' | 'expenses',
+      amount: string,
+    ) => {
+      const key = `${date}:${currency}`;
+      const row = daily.get(key) ?? { date, currency, income: '0.00', expenses: '0.00' };
+      row[field] = addAmounts(row[field], amount);
+      daily.set(key, row);
+    };
+    const zone = sql.raw(`'${NETWORK_TIME_ZONE}'`);
+    const dayOf = (column: AnyColumn) =>
+      sql<string>`to_char(${column} at time zone ${zone}, 'YYYY-MM-DD')`;
 
     // What the app paid this driver: trips they drove (or validated, on open tickets) …
     const driver = sql<
@@ -244,8 +278,10 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       gte(settlementEntries.createdAt, range.start),
       lt(settlementEntries.createdAt, range.end),
     );
+    const tripDay = dayOf(settlementEntries.createdAt);
     const trip = await db
       .select({
+        day: tripDay,
         currency: settlementEntries.currency,
         amount: sql<string>`coalesce(sum(${settlementEntries.earned}), 0)::numeric(14, 2)::text`,
       })
@@ -253,22 +289,28 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       .innerJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
       .innerJoin(trips, eq(trips.id, bookings.tripId))
       .where(and(inRange, sql`${driver} = ${userId}`))
-      .groupBy(settlementEntries.currency);
+      .groupBy(tripDay, settlementEntries.currency);
     // … and rides they completed.
     const rides = await db
       .select({
+        day: tripDay,
         currency: settlementEntries.currency,
         amount: sql<string>`coalesce(sum(${settlementEntries.earned}), 0)::numeric(14, 2)::text`,
       })
       .from(settlementEntries)
       .innerJoin(taxiRides, eq(taxiRides.id, settlementEntries.taxiRideId))
       .where(and(inRange, eq(taxiRides.driverUserId, userId)))
-      .groupBy(settlementEntries.currency);
-    for (const row of [...trip, ...rides]) sumOf(earned, row.currency, row.amount);
+      .groupBy(tripDay, settlementEntries.currency);
+    for (const row of [...trip, ...rides]) {
+      sumOf(earned, row.currency, row.amount);
+      addDay(row.day, row.currency, 'income', row.amount);
+    }
     // Rides asked for through the platform and paid to them in cash: the fare is theirs too
     // (their commission is already in `rides`, negative), ADR-194.
+    const rideDay = dayOf(taxiRides.completedAt);
     const cashRides = await db
       .select({
+        day: rideDay,
         currency: sql<Currency>`${taxiRides.fareCurrency}`,
         amount: sql<string>`coalesce(sum(${taxiRides.fareAmount}), 0)::numeric(14, 2)::text`,
       })
@@ -283,11 +325,15 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
           lt(taxiRides.completedAt, range.end),
         ),
       )
-      .groupBy(taxiRides.fareCurrency);
-    for (const row of cashRides) sumOf(earned, row.currency, row.amount);
+      .groupBy(rideDay, taxiRides.fareCurrency);
+    for (const row of cashRides) {
+      sumOf(earned, row.currency, row.amount);
+      addDay(row.day, row.currency, 'income', row.amount);
+    }
 
     const cashRows = await db
       .select({
+        day: sql<string>`${cashSales.serviceDate}::text`,
         currency: cashSales.currency,
         amount: sql<string>`coalesce(sum(${cashSales.amount}), 0)::numeric(14, 2)::text`,
       })
@@ -300,8 +346,11 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
           lte(cashSales.serviceDate, range.to),
         ),
       )
-      .groupBy(cashSales.currency);
-    for (const row of cashRows) sumOf(cash, row.currency, row.amount);
+      .groupBy(cashSales.serviceDate, cashSales.currency);
+    for (const row of cashRows) {
+      sumOf(cash, row.currency, row.amount);
+      addDay(row.day, row.currency, 'income', row.amount);
+    }
 
     // Rides and sales done outside the platform, any payment method (ADR-198).
     const ownRows = await db
@@ -323,6 +372,7 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
     >();
     for (const row of ownRows) {
       sumOf(own, row.currency, row.amount);
+      addDay(row.occurredOn, row.currency, 'income', row.amount);
       const key = `${row.paymentMethod}:${row.currency}`;
       const current = ownMethods.get(key);
       ownMethods.set(key, {
@@ -352,6 +402,7 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
     >();
     for (const row of expenseRows) {
       sumOf(spent, row.currency, row.amount);
+      addDay(row.spentOn, row.currency, 'expenses', row.amount);
       const key = `${row.kind}:${row.currency}`;
       const current = byKind.get(key);
       byKind.set(key, {
@@ -389,6 +440,9 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       from: range.from,
       to: range.to,
       byCurrency,
+      byDay: [...daily.values()].sort(
+        (a, b) => a.date.localeCompare(b.date) || a.currency.localeCompare(b.currency),
+      ),
       ownByMethod: [...ownMethods.values()].sort(
         (a, b) => a.method.localeCompare(b.method) || a.currency.localeCompare(b.currency),
       ),

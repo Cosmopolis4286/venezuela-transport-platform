@@ -14,6 +14,7 @@ import type {
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
+import { trips as tripsTable } from '../src/modules/bookings/bookings.schema.js';
 import { vehicleDocuments, vehicles } from '../src/modules/fleet/fleet.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
@@ -222,6 +223,17 @@ describe.runIf(expectDatabase)('Independent drivers take departures (e2e)', () =
       true,
     );
     expect(mine(await open(loser)).some((d) => d.serviceDate === target.serviceDate)).toBe(false);
+    // Taking it also confirms it, so passengers can book it (ADR-205).
+    const [takenRow] = await db
+      .select()
+      .from(tripsTable)
+      .where(
+        eq(
+          tripsTable.id,
+          trips.find((t) => t.route.id === route.id && t.serviceDate === target.serviceDate)!.id,
+        ),
+      );
+    expect(takenRow!.confirmedAt).not.toBeNull();
     expect(reason(await claim(loser).expect(409))).toBe('DEPARTURE_NOT_OPEN');
 
     // Giving it back frees it for the others; it is not theirs to give back twice.
@@ -236,6 +248,8 @@ describe.runIf(expectDatabase)('Independent drivers take departures (e2e)', () =
       .delete(`/api/v1/me/driving/claims/${taken.id}`)
       .set('Authorization', winner.auth)
       .expect(204);
+    const [freed] = await db.select().from(tripsTable).where(eq(tripsTable.id, taken.id));
+    expect(freed).toMatchObject({ driverUserId: null, confirmedAt: null });
     expect(mine(await open(loser)).some((d) => d.serviceDate === target.serviceDate)).toBe(true);
     await claim(loser).expect(201);
   });

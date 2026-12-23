@@ -1,10 +1,12 @@
 import {
   Banner,
+  BarChart,
   Body,
   Button,
   Card,
   Field,
   Heading,
+  HBarList,
   Hero,
   Screen,
   Segmented,
@@ -33,7 +35,7 @@ import {
   type ProfitSummary,
 } from '@vtp/shared-types';
 import { useState } from 'react';
-import { RefreshControl } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { costsByTrip, tripPickerLabel } from '@/lib/trip-costs';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { newClientId } from '@/lib/outbox';
@@ -43,6 +45,13 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 type Period = 'week' | 'month';
 
 /** "My profit" (ADR-075): what the app paid, the cash recorded, minus the driver's own expenses. */
+/** Every day from `from` to `to`, oldest first (a range of at most 30 days). */
+function daysBetween(from: string, to: string): string[] {
+  const days: string[] = [];
+  for (let date = from; date <= to && days.length < 62; date = addDaysIso(date, 1)) days.push(date);
+  return days;
+}
+
 export default function Profit() {
   const { api } = useAuth();
   const user = useCurrentUser();
@@ -238,15 +247,47 @@ export default function Profit() {
         </Card>
       ) : null}
 
+      {(data?.byCurrency ?? []).map((f) => {
+        const days = daysBetween(data!.from, data!.to).map((date) => {
+          const day = data!.byDay.find((d) => d.date === date && d.currency === f.currency);
+          return { date, income: Number(day?.income ?? 0) };
+        });
+        if (!days.some((d) => d.income > 0)) return null;
+        return (
+          <Card key={`chart-${f.currency}`}>
+            <Subheading>Lo que entró cada día ({f.currency})</Subheading>
+            <BarChart
+              accessibilityLabel={`Ingresos por día en ${f.currency}`}
+              bars={days.map((d) => ({
+                label: d.date.slice(8, 10),
+                value: d.income,
+                text: formatPaymentAmount(d.income.toFixed(2), f.currency),
+              }))}
+            />
+          </Card>
+        );
+      })}
+
       {(data?.ownByMethod ?? []).length ? (
         <Card>
           <Subheading>Tus carreras por tu cuenta, según cómo te pagaron</Subheading>
-          {data!.ownByMethod.map((m) => (
-            <Body key={`${m.method}:${m.currency}`}>
-              {OWN_RIDE_METHOD_LABELS[m.method]}: {formatPaymentAmount(m.amount, m.currency)} (
-              {m.count})
-            </Body>
-          ))}
+          {CURRENCIES.map((currency) => {
+            const rows = data!.ownByMethod.filter((m) => m.currency === currency);
+            return rows.length ? (
+              <View key={currency} style={{ gap: 8 }}>
+                <Body muted>{currency}</Body>
+                <HBarList
+                  rows={rows
+                    .sort((a, b) => Number(b.amount) - Number(a.amount))
+                    .map((m) => ({
+                      label: `${OWN_RIDE_METHOD_LABELS[m.method]} (${m.count})`,
+                      value: Number(m.amount),
+                      text: formatPaymentAmount(m.amount, m.currency),
+                    }))}
+                />
+              </View>
+            ) : null;
+          })}
         </Card>
       ) : null}
 
