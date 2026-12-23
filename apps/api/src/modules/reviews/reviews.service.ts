@@ -158,16 +158,13 @@ export class ReviewsService {
     );
   }
 
-  bookingStatuses(items: { id: string; status: string; departsAt: Date }[]) {
+  bookingStatuses(items: { id: string; status: string; destinationArrivedAt: Date | null }[]) {
     return lineReviewStatuses(
       this.database.db,
       'booking',
       items.map((b) => ({
         id: b.id,
-        eligible:
-          b.status === 'confirmed' &&
-          b.departsAt.getTime() <= Date.now() &&
-          inReviewWindow(b.departsAt),
+        eligible: b.status === 'confirmed' && inReviewWindow(b.destinationArrivedAt),
       })),
     );
   }
