@@ -17,7 +17,7 @@ const MAX_EARLY_MINUTES = 30;
 
 /**
  * Estimates a passenger's destination arrival from the latest GPS fix and the route's
- * stop-to-stop schedule. It deliberately returns null when geometry or timing is not reliable.
+ * stop-to-stop schedule. It returns null when geometry or timing is not reliable.
  */
 export function estimateGpsEta(input: {
   position: { x: number; y: number };
@@ -26,7 +26,9 @@ export function estimateGpsEta(input: {
   departedAt: Date;
   now?: Date;
 }): GpsEtaRange | null {
-  const destinationIndex = input.stops.findIndex((stop) => stop.stopId === input.destinationStopId);
+  const destinationIndex = input.stops.findIndex(
+    ({ stopId }) => stopId === input.destinationStopId,
+  );
   if (destinationIndex < 1) return null;
 
   const route = input.stops.slice(0, destinationIndex + 1);
@@ -44,7 +46,8 @@ export function estimateGpsEta(input: {
   const elapsedMinutes = (now.getTime() - input.departedAt.getTime()) / 60_000;
   if (!Number.isFinite(elapsedMinutes) || elapsedMinutes < 0) return null;
 
-  const destinationDistance = Math.hypot(local[destinationIndex]!.x, local[destinationIndex]!.y);
+  const destination = local[destinationIndex]!;
+  const destinationDistance = Math.hypot(destination.x, destination.y);
   if (destinationDistance <= NEAR_DESTINATION_METERS) {
     return {
       earliestAt: now.toISOString(),
@@ -79,7 +82,8 @@ export function estimateGpsEta(input: {
     const delayMinutes = elapsedMinutes - progressMinutes;
     if (delayMinutes > MAX_DELAY_MINUTES || delayMinutes < -MAX_EARLY_MINUTES) continue;
 
-    // If a route crosses itself, prefer the nearby segment whose scheduled progress fits the clock.
+    // If a route crosses itself, prefer the nearby segment whose scheduled progress
+    // fits the clock.
     const closer = distance < closest.distance - 100;
     const comparable = distance <= closest.distance + 100;
     if (closer || (comparable && Math.abs(delayMinutes) < Math.abs(closest.delayMinutes))) {
