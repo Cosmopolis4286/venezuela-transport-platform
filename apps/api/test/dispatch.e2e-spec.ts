@@ -904,7 +904,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       });
       await db
         .update(tripsTable)
-        .set({ departedAt: sql`now() - interval '160 minutes'` })
+        .set({ departedAt: sql`now() - interval '320 minutes'` })
         .where(eq(tripsTable.id, afternoonTrip!.id));
       const eta = (
         await http()
