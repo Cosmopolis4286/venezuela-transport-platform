@@ -92,14 +92,17 @@ describe.runIf(expectDatabase)('Abuse limits (e2e)', () => {
   it('caps the guest sessions one address opens', async () => {
     const ip = ipOf();
     const open = () =>
-      http().post('/api/v1/auth/guest').set('X-Forwarded-For', ip).send({ client: 'web' });
+      http()
+        .post('/api/v1/auth/guest')
+        .set('X-Forwarded-For', ip)
+        .send({ client: 'web', acceptTerms: true });
     await open().expect(201);
     await open().expect(201);
     await open().expect(429);
     await http()
       .post('/api/v1/auth/guest')
       .set('X-Forwarded-For', ipOf())
-      .send({ client: 'web' })
+      .send({ client: 'web', acceptTerms: true })
       .expect(201);
   });
 
