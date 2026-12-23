@@ -1,9 +1,22 @@
 import { createHash } from 'node:crypto';
 import { Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { createClient } from '@redis/client';
-import type { ThrottlerStorage, ThrottlerStorageRecord } from '@nestjs/throttler';
+import type { ThrottlerStorage } from '@nestjs/throttler';
 
-type RedisClient = ReturnType<typeof createClient>;
+/** What `ThrottlerStorage.increment` returns (the package does not export the type). */
+interface ThrottlerStorageRecord {
+  totalHits: number;
+  timeToExpire: number;
+  isBlocked: boolean;
+  timeToBlockExpire: number;
+}
+
+/** The part of the Redis client this storage uses (also what the unit tests fake). */
+export interface RedisClient {
+  readonly isOpen: boolean;
+  eval(script: string, options: { keys: string[]; arguments: string[] }): Promise<unknown>;
+  quit(): Promise<unknown>;
+}
 
 const INCREMENT_SCRIPT = `
 local nowParts = redis.call('TIME')
@@ -65,15 +78,14 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShu
       disableOfflineQueue: true,
       socket: {
         connectTimeout: 5_000,
-        reconnectStrategy: (retries) =>
-          retries >= 5 ? false : Math.min(retries * 250, 1_000),
+        reconnectStrategy: (retries) => (retries >= 5 ? false : Math.min(retries * 250, 1_000)),
       },
     });
     const logger = new Logger(RedisThrottlerStorage.name);
     client.on('error', (error) => logger.error(`Redis connection error: ${error.message}`));
     await client.connect();
     logger.log('Distributed rate limiting connected to Redis.');
-    return new RedisThrottlerStorage(client);
+    return new RedisThrottlerStorage(client as unknown as RedisClient);
   }
 
   async increment(
@@ -94,7 +106,8 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShu
       throw new Error('Redis returned an invalid throttler storage response.');
     }
 
-    const [totalHits, timeToExpireMs, blocked, timeToBlockExpireMs] = result.map(Number);
+    const [totalHits = 0, timeToExpireMs = 0, blocked = 0, timeToBlockExpireMs = 0] =
+      result.map(Number);
     return {
       totalHits,
       timeToExpire: Math.ceil(Math.max(0, timeToExpireMs) / 1000),
