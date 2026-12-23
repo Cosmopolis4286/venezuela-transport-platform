@@ -819,9 +819,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .send({ liveMap: 'public', liveSharing: 'auto' })
         .expect(200);
       expect(
-        (
-          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
-        ).body,
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
       ).toMatchObject({
         visibility: 'public',
         status: 'no_signal',
@@ -858,25 +856,19 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .send({ on });
       await sharing(false).expect(204);
       expect(
-        (
-          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
-        ).body,
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
       ).toMatchObject({ status: 'paused', position: null });
       await send(8.38).expect(204); // ignored while paused
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toEqual([]);
       await sharing(true).expect(204);
       expect(
-        (
-          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
-        ).body,
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
       ).toMatchObject({ status: 'no_signal', position: null });
       await send(8.39).expect(204);
       await send(8.4).expect(204);
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toHaveLength(1);
       expect(
-        (
-          await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
-        ).body,
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
       ).toMatchObject({
         status: 'sharing',
         position: { latitude: 8.4, longitude: -62.64 },
@@ -885,9 +877,8 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .update(tripsTable)
         .set({ departedAt: sql`now() - interval '320 minutes'` })
         .where(eq(tripsTable.id, afternoonTrip!.id));
-      const eta = (
-        await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
-      ).body.eta as { earliestAt: string; latestAt: string } | null;
+      const eta = (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body
+        .eta as { earliestAt: string; latestAt: string } | null;
       expect(eta).not.toBeNull();
       expect(Date.parse(eta!.latestAt)).toBeGreaterThan(Date.parse(eta!.earliestAt));
       await db
