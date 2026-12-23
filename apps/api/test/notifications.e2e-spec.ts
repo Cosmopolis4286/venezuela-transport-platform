@@ -347,7 +347,43 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         'booking_cancelled:email:sent',
         'refund_sent:push:sent',
         'refund_sent:email:sent',
+        'problem_report_answered:push:sent',
+        'problem_report_answered:email:sent',
       ]);
+
+      // --- The company answers a passenger report: inbox, push and e-mail point to the booking.
+      const reported = await book(['3']);
+      await db
+        .update(bookings)
+        .set({
+          status: 'confirmed',
+          departsAt: sql`now() - interval '2 days'`,
+          arrivesAt: sql`now() - interval '1 day'`,
+        })
+        .where(eq(bookings.id, reported.id));
+      const report = (
+        await http()
+          .post(`/api/v1/me/bookings/${reported.id}/problem-report`)
+          .set('Authorization', passenger.auth)
+          .send({ kind: 'overcharged', comment: 'The charged fare was higher than quoted.' })
+          .expect(201)
+      ).body as { id: string };
+      await http()
+        .post(`/api/v1/organizations/${organization.id}/problem-reports/${report.id}/resolve`)
+        .set('Authorization', owner.auth)
+        .send({ resolution: 'We reviewed the fare and corrected the difference.' })
+        .expect(200);
+      await notifier.settled();
+      expect(pushesTo(token('phone')).at(-1)).toMatchObject({
+        title: 'Your report has been answered',
+        data: { bookingId: reported.id },
+      });
+      expect(mail.sent.at(-1)).toMatchObject({
+        to: passenger.email,
+        subject: 'Your report has been answered',
+      });
+      expect(await logged(passenger.user.id)).toContain('problem_report_answered:push:sent');
+      expect(await logged(passenger.user.id)).toContain('problem_report_answered:email:sent');
 
       // --- The bell of the web panels: one entry per notice (not per channel), own notices only.
       const inbox = (await http().get('/api/v1/me/notices').set('Authorization', passenger.auth))
@@ -358,8 +394,9 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         'payment_confirmed',
         'refund_sent',
         'trip_reminder',
+        'problem_report_answered',
       ]);
-      expect(inbox.unread).toBe(5);
+      expect(inbox.unread).toBe(6);
       expect(inbox.items.find((item) => item.kind === 'booking_cancelled')?.reference).toEqual({
         key: 'bookingId',
         id: later.id,
