@@ -472,6 +472,33 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         status: 'open',
         resolution: null,
       });
+      const evidence = Buffer.from('%PDF-1.4\\n');
+      const uploadedEvidence = await http()
+        .post(`/api/v1/me/bookings/${rebooked.id}/problem-report/attachments`)
+        .set('Authorization', luis.auth)
+        .attach('file', evidence, { filename: 'evidence.pdf', contentType: 'application/pdf' })
+        .expect(201);
+      expect(uploadedEvidence.body).toMatchObject({
+        contentType: 'application/pdf',
+        size: evidence.length,
+      });
+      const reportWithEvidence = await http()
+        .get(`/api/v1/me/bookings/${rebooked.id}/problem-report`)
+        .set('Authorization', luis.auth)
+        .expect(200);
+      expect(reportWithEvidence.body.attachments).toHaveLength(1);
+      await http()
+        .get(
+          `/api/v1/me/bookings/${rebooked.id}/problem-report/attachments/${uploadedEvidence.body.id}/file`,
+        )
+        .set('Authorization', luis.auth)
+        .expect(200);
+      await http()
+        .get(
+          `/api/v1/me/bookings/${rebooked.id}/problem-report/attachments/${uploadedEvidence.body.id}/file`,
+        )
+        .set('Authorization', ana.auth)
+        .expect(404);
       expect(
         (
           await http()
