@@ -23,8 +23,14 @@ Estados de una reserva: `held` (puestos apartados hasta `expiresAt`, esperando e
   simple y seguro; revender un puesto liberado en una parada intermedia es una mejora futura.
 - Los apartados duran `BOOKING_HOLD_MINUTES` (15 por defecto). Hasta 6 puestos por reserva y 3
   apartados sin pagar por persona a la vez, para que no se acaparen puestos.
-- Solo se pueden reservar salidas publicadas: horario, ruta y organización activos, una tarifa
-  para el par de paradas y una hora de abordaje todavía futura.
+- Solo se pueden reservar salidas publicadas y **confirmadas para esa fecha** por el transportista:
+  horario, ruta y organización activos, una tarifa para el par de paradas y una hora de abordaje
+  todavía futura. Asignar un vehículo o conductor no confirma la operación. Si el vehículo asignado
+  pasa a averiado o mantenimiento, la disponibilidad pública y la API bloquean nuevas reservas.
+  La API vuelve a validar confirmación y disponibilidad dentro de la transacción que toma los puestos.
+- Las encomiendas vinculadas a una salida (`tripId` o `scheduleId` + fecha) también requieren esa
+  confirmación y una unidad disponible. Una encomienda sin salida asignada puede registrarse para
+  vincularla más tarde.
 - **Sin doble venta:** un índice único parcial sobre `(viaje, puesto)` de los pasajeros activos
   rechaza un segundo apartado del mismo puesto, incluso cuando dos solicitudes llegan al mismo
   tiempo (probado). La que pierde recibe `409` y un mensaje para elegir otro puesto.
@@ -32,7 +38,9 @@ Estados de una reserva: `held` (puestos apartados hasta `expiresAt`, esperando e
   apartados vigentes, y los puestos de los apartados vencidos se liberan antes de tomar puestos
   nuevos.
 - Un horario con viajes no se puede borrar (se pausa).
-- La búsqueda de salidas devuelve `seatsAvailable` por salida.
+- La búsqueda de salidas devuelve `seatsAvailable` y `operationalStatus` (`pending`, `confirmed`,
+  `vehicle_unavailable`) por salida. `trips/availability.bookable` también es falso hasta que la
+  salida esté confirmada y su vehículo asignado disponible.
 - Asientos elegidos (ADR-175): `PUT /trips/seat-picks` guarda 5 minutos los asientos que alguien
   está llenando en el formulario (tabla `seat_picks`, por `holder` aleatorio del navegador).
   `pickedSeats` los publica y `POST /bookings` con `pickToken` los toma; los de otro `holder`
@@ -95,6 +103,19 @@ puesto que tomó el primer día si sigue libre, si no el primero libre. Con el a
 hasta 10 reservas futuras. La respuesta lista lo reservado y, por día, lo que no se pudo y por qué
 (`NO_DEPARTURE`, `SEAT_TAKEN`, `TRIP_PACK_EXHAUSTED`…).
 
+## Seguimiento y ETA del pasajero
+
+`GET /me/bookings/:id/live` solo devuelve la posición y el estado del viaje al dueño de una
+reserva confirmada. Cuando el conductor comparte GPS reciente y la ruta tiene coordenadas y
+minutos programados por parada, también devuelve `eta`: una ventana aproximada para la parada
+destino del pasajero.
+
+La ETA se calcula con la salida real y el progreso GPS sobre el trazado. Se omite si la posición
+está fuera de la ruta, faltan coordenadas, el vehículo ya pasó el destino o el desfase con el horario
+no es fiable. No se calcula para embarcaciones ni se usa el retraso anunciado como sustituto del GPS.
+La llegada a la parada destino del pasajero se refleja como `arrived`, aunque el viaje siga hacia
+otras paradas.
+
 ## Endpoints (`/api/v1`)
 
 | Método y ruta                                                              | Quién                                                                                  |
@@ -102,6 +123,7 @@ hasta 10 reservas futuras. La respuesta lista lo reservado y, por día, lo que n
 | `GET /trips/availability?scheduleId=&serviceDate=&from=&to=`               | Público — mapa de puestos, puestos ocupados, tarifa, si se puede reservar              |
 | `POST /bookings`                                                           | Con sesión — apartar puestos                                                           |
 | `GET /me/bookings`, `GET /me/bookings/:id`, `POST /me/bookings/:id/cancel` | El dueño de la reserva                                                                 |
+| `GET /me/bookings/:id/live`                                                | El dueño de una reserva confirmada — estado GPS y ETA aproximada                       |
 | `GET /me/bookings/:id/cancellation` (reembolso si cancela ahora)           | El dueño de una reserva pagada                                                         |
 | `GET /organizations/:id/trips?date=`                                       | `bookings.view` (dueño, administrador, despachador, taquillero, inspector)             |
 | `GET /organizations/:id/trips/:tripId/manifest`                            | `bookings.view` — lista de pasajeros con nombres, documentos y hora de abordaje        |

@@ -38,8 +38,26 @@ primera reserva. Reglas:
   asignaciones simultáneas.
 - Solo viajes desde ayer en adelante, y no cancelados.
 
-Cada asignación queda en la auditoría como `trip.assigned`. Los viajes del portal y la lista de
-pasajeros muestran el vehículo y el conductor.
+Cada asignación queda en la auditoría como `trip.assigned`. Si cambia el vehículo o el conductor,
+se invalida la confirmación anterior y la salida vuelve a quedar pendiente.
+
+## Confirmación operativa
+
+Asignar no significa que la empresa haya confirmado que el servicio se realizará. Después de
+asignar un vehículo disponible y un conductor, un usuario con `operations.dispatch` confirma la
+salida exacta con `POST /organizations/:id/dispatch/confirm` (`scheduleId`, `serviceDate`). Se
+registra `confirmedAt` y `confirmedByUserId`, y la acción queda en auditoría como
+`trip.operationally_confirmed`. La confirmación no se hereda a otras fechas.
+
+El tablero muestra **Pendiente de confirmar**, **Confirmada** o **Vehículo no disponible**.
+Si la unidad confirmada pasa a averiada o mantenimiento, la salida queda bloqueada para nuevas
+reservas sin borrar el historial de confirmación. Cuando vuelve a estar disponible, la confirmación
+sigue vigente; si se cambia la asignación, debe confirmarse de nuevo.
+
+La búsqueda pública muestra el mismo estado. Mientras esté pendiente o el vehículo no esté
+disponible, no permite reservar; la API vuelve a comprobarlo dentro de la transacción de reserva.
+El conductor que publica una salida con **Voy saliendo** confirma explícitamente esa salida al
+publicarla, porque esa acción ya representa su compromiso operativo.
 
 ## Los conductores
 
@@ -138,6 +156,22 @@ vencida el día de la salida, **no se puede asignar** (`409 VEHICLE_INSURANCE_EX
 documentos (certificado de circulación, permiso de transporte) solo avisan. Lo decidió el dueño del
 producto. Los documentos se cargan en **Vehículos** ([fleet.md](fleet.md#documentos-de-los-vehículos)).
 
+## ETA estimada en Mi Reserva
+
+`GET /me/bookings/:bookingId/live` devuelve `eta` cuando el pasajero consulta su propia reserva
+confirmada y el conductor comparte una posición GPS reciente. La estimación usa las coordenadas de
+las paradas de la ruta, sus minutos programados desde el origen y la hora real de salida.
+
+- Se calcula para buses, carros y motos; no para embarcaciones.
+- Devuelve una ventana de llegada (mínimo ±5 minutos o ±15 %), no una hora exacta.
+- Se omite si faltan coordenadas, el GPS está a más de 2 km del trazado, el vehículo ya pasó el
+  destino o el desfase con el horario no es fiable.
+- La llegada registrada en la parada destino del pasajero cambia su estado a `arrived`, aunque
+  el vehículo continúe hacia otras paradas.
+
+La ETA se muestra en Mi Reserva web y móvil. El portal actualiza la información periódicamente;
+no se crea historial de ubicaciones ni se usa el retraso anunciado como sustituto del GPS.
+
 ## Endpoints (`/api/v1`)
 
 | Método y ruta                                    | Quién                                  |
@@ -146,6 +180,7 @@ producto. Los documentos se cargan en **Vehículos** ([fleet.md](fleet.md#docume
 | `POST`/`PATCH /organizations/:id/vehicles…`      | `fleet.manage`                         |
 | `GET /organizations/:id/dispatch?date=`          | `operations.dispatch`                  |
 | `PUT /organizations/:id/dispatch/assignment`     | `operations.dispatch`                  |
+| `POST /organizations/:id/dispatch/confirm`       | `operations.dispatch`                  |
 | `POST /organizations/:id/dispatch/cancel`        | `operations.dispatch`                  |
 | `GET /me/driving`                                | Con sesión — sus viajes como conductor |
 | `GET /me/driving/:tripId/passengers`             | El conductor asignado                  |
@@ -154,8 +189,7 @@ producto. Los documentos se cargan en **Vehículos** ([fleet.md](fleet.md#docume
 
 ## Todavía no
 
-La ubicación en tiempo real de los autobuses (la de los taxis y las motos sí existe, ADR-041),
-avisar a los pasajeros cuando el autobús sale o se atrasa (hoy se les avisa cuando el conductor
+Avisar a los pasajeros cuando el autobús sale o se atrasa (hoy se les avisa cuando el conductor
 llega a su parada, cuando los pasan a otro carro y cuando la ruta queda sin servicio:
 [notifications.md](notifications.md)), y que un despachador marque la salida en nombre del
 conductor. Cuando un despachador asigna a un conductor, este recibe un push en la app de

@@ -18,6 +18,7 @@ import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { BoardingPass } from '@/components/checkout/boarding-pass';
 import { BookingTimeline } from '@/components/checkout/booking-timeline';
 import { BookingLivePanel } from '@/components/checkout/booking-live-panel';
+import { BookingPaymentReceipt } from '@/components/checkout/booking-payment-receipt';
 import { BookingProblemReport } from '@/components/checkout/booking-problem-report';
 import { Countdown } from '@/components/checkout/countdown';
 import { CopyButton } from '@/components/checkout/copy-button';
@@ -218,6 +219,7 @@ export async function BookingView({
         <BookingTimeline booking={booking} locale={locale} />
       ) : null}
       {live ? <BookingLivePanel live={live} locale={locale} /> : null}
+      {booking.payment ? <BookingPaymentReceipt payment={booking.payment} locale={locale} /> : null}
       {live && live.status !== 'arrived' && live.status !== 'unavailable' ? (
         <AutoRefresh seconds={LIVE_REFRESH_SECONDS} />
       ) : null}

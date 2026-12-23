@@ -57,6 +57,8 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
     process.env.RATE_LIMIT_MAX = '10000';
     process.env.OTP_RESEND_SECONDS = '0';
     process.env.OTP_MAX_PER_HOUR = '100';
+    // The carrier confirms each departure before it can be booked (ADR-208).
+    process.env.DEPARTURE_CONFIRMATION_REQUIRED = 'true';
     const { AppModule } = await import('../src/app.module.js');
     const { configureApp } = await import('../src/app.setup.js');
     const { OTP_SENDER } = await import('../src/modules/identity/otp/otp-sender.js');
@@ -70,6 +72,7 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
   });
 
   afterAll(async () => {
+    delete process.env.DEPARTURE_CONFIRMATION_REQUIRED;
     await app?.close();
   });
 
@@ -191,6 +194,37 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         .send({ status: 'active' })
         .expect(200);
       const date = addDays(today, 2);
+      const pendingAvailability = (
+        await http()
+          .get('/api/v1/trips/availability')
+          .query({ scheduleId, serviceDate: date, from: caracas.id, to: maracaibo.id })
+          .expect(200)
+      ).body as TripAvailability;
+      expect(pendingAvailability.bookable).toBe(false);
+      // A published timetable is only a proposal until the carrier assigns its unit and driver
+      // and explicitly confirms this service date.
+      const bus = (
+        await http()
+          .post(`${org}/vehicles`)
+          .set('Authorization', owner.auth)
+          .send({ plate: `BK${run.slice(0, 6).toUpperCase()}`, seatLayoutId: layout.id })
+          .expect(201)
+      ).body as { id: string };
+      await http()
+        .put(`${org}/vehicles/${bus.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({ number: `RCV-${run}`, expiresOn: addDays(today, 30) })
+        .expect(200);
+      await http()
+        .put(`${org}/dispatch/assignment`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId, serviceDate: date, vehicleId: bus.id, driverUserId: owner.user.id })
+        .expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId, serviceDate: date })
+        .expect(200);
 
       // --- Public availability.
       const availability = (query: object) => http().get('/api/v1/trips/availability').query(query);

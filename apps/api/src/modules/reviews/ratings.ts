@@ -112,8 +112,10 @@ export async function receivedByDriver(
 const WINDOW_MS = REVIEW_WINDOW_DAYS * 86_400_000;
 
 /** True while a finished ride or trip can still be reviewed. */
-export const inReviewWindow = (finishedAt: Date | null): boolean =>
-  finishedAt !== null && Date.now() - finishedAt.getTime() <= WINDOW_MS;
+export const inReviewWindow = (finishedAt: Date | null, now = new Date()): boolean =>
+  finishedAt !== null &&
+  finishedAt.getTime() <= now.getTime() &&
+  now.getTime() - finishedAt.getTime() <= WINDOW_MS;
 
 type Source = 'taxi' | 'booking';
 

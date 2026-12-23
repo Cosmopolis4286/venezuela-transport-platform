@@ -3131,6 +3131,8 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Alternativas descartadas.** Dejar solo al despacho: no escala con muchos independientes. Tomar salidas de empresas normales: un conductor empleado no se asigna solo.
 
+Tomar una salida cuenta como la confirmación operativa del propio conductor (la salida queda reservable al instante); devolverla quita la asignación y la confirmación.
+
 **Consecuencias.** Si el conductor devuelve una salida con pasajeros ya reservados, la salida queda sin conductor y el despacho debe reasignarla: **falta avisar al despacho** y definir si hay penalización por devolver tarde. No hay todavía un tope de salidas por conductor ni prioridad por nivel.
 
 ## ADR-206 — Límites por cuenta, por IP y por código contra bots (auditoría de seguridad)
@@ -3142,3 +3144,23 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Alternativas descartadas.** Redis para el límite de peticiones: otro servicio que mantener con una sola instancia. Bloquear la cuenta de forma permanente: permite que un tercero deje fuera al dueño; aquí la espera es corta y se levanta sola. CAPTCHA: costo y fricción para personas con poca alfabetización digital.
 
 **Consecuencias.** Quien se equivoque 10 veces espera 15 minutos aunque cambie de teléfono; alguien que conozca un código de reserva y falle 10 cédulas lo deja en espera 15 minutos para el dueño (aceptado: necesita conocer el código). Si el registro de auditoría falla, ese intento no se cuenta (el registro es de mejor esfuerzo). Con varias instancias de la API estos contadores sí se comparten (están en la base), a diferencia del límite por minuto, que sigue en memoria.
+
+## ADR-207 — Controles del dinero: cuenta de cobro, PIN de encomiendas, referencias y reportes falsos
+
+**Contexto.** La revisión a fondo de pagos y liquidaciones (diciembre de 2026) encontró cinco huecos: la cuenta de cobro de un conductor independiente se cambiaba al instante y el pago semanal salía a ella; el PIN de entrega de una encomienda (4 dígitos) no tenía límite de intentos; una misma referencia bancaria podía respaldar dos pagos a empresas o conductores; un pasajero podía reportar números de operación falsos sin tope diario; y el seguimiento público de encomiendas solo tenía el límite global.
+
+**Decisión.** Sin migración. (1) `PUT /me/payout-account`: si los datos no cambian no hace nada; si cambian, avisa al conductor (aviso de seguridad `safety_alert`, push y correo, en es/en/pt-BR) y el pago semanal automático espera `PAYOUT_ACCOUNT_HOLD_HOURS` (48 h) desde el cambio. (2) Encomiendas: 5 PIN incorrectos por encomienda en 60 minutos la bloquean (`RATE_LIMITED`), contados en `audit_events` (`parcel.pin_failed`); `track/:code` lleva `@AuthThrottle()`. (3) `payoutReferenceUsed`: la referencia de un pago a empresa o conductor (al crearlo o al marcarlo enviado) no puede repetirse entre pagos no anulados del mismo método; anular libera la referencia. (4) Un pasajero con 5 reportes de pago rechazados en 24 horas espera al día siguiente.
+
+**Alternativas descartadas.** Pedir contraseña o código al cambiar la cuenta: muchos conductores entran solo con códigos. Bloquear la encomienda hasta que la empresa la revise: más pantallas para una sola desarrolladora; la espera de una hora basta contra un ataque por fuerza bruta.
+
+**Consecuencias.** Un conductor que cambia su cuenta cobra hasta 48 horas después (se avisa en el mensaje). El pago manual que ya esté creado y pendiente no se retiene. Una persona que conoce la encomienda y falla 5 PIN la deja una hora en espera para quien la entrega. Siguen pendientes: segunda aprobación para pagos grandes y anulaciones, y conciliación diaria.
+
+## ADR-208 — Confirmación operativa de la salida antes de reservar
+
+**Contexto.** Asignar un vehículo y un conductor no significaba que el transportista confirmara el servicio: se podían vender puestos de una salida que nadie había aceptado hacer.
+
+**Decisión.** Migración 0141: `trips.confirmed_at` y `confirmed_by_user_id`. `POST /organizations/:id/dispatch/confirm` confirma una salida con vehículo y conductor asignados (cambiar la asignación quita la confirmación). Con `DEPARTURE_CONFIRMATION_REQUIRED=true` no se puede reservar, registrar una encomienda ni marcar la salida sin esa confirmación (`DEPARTURE_NOT_CONFIRMED`), y la búsqueda muestra el estado operativo de cada salida (`confirmed`, `pending`, `vehicle_unavailable`). Las salidas que publica el propio conductor («Voy saliendo») y las que toma un independiente (ADR-205) nacen confirmadas.
+
+**Alternativas descartadas.** Exigirla siempre: obligaba a todas las líneas a confirmar cada salida a diario, justo cuando una línea nueva con poca gente de oficina puede no hacerlo y venderse cero. Por eso se enciende con `DEPARTURE_CONFIRMATION_REQUIRED` (apagada por defecto); las pruebas de reservas, despacho y encomiendas la encienden.
+
+**Consecuencias.** Antes de encenderla en producción hay que decidir quién confirma cada día en una línea pequeña (por ejemplo, confirmar solas las salidas ya asignadas) y avisarle a la línea.

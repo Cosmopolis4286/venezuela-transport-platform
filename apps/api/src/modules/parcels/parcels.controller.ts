@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { DriverParcel, Parcel, ParcelTracking } from '@vtp/shared-types';
-import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
+import { AuthThrottle, CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
   CurrentOrganization,
@@ -111,6 +111,7 @@ export class ParcelTrackingController {
   constructor(private readonly parcels: ParcelsService) {}
 
   @Public()
+  @AuthThrottle()
   @Get('track/:code')
   track(@Param('code') code: string): Promise<ParcelTracking> {
     return this.parcels.track(code);

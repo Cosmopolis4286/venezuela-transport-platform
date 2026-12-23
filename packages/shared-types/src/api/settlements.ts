@@ -275,6 +275,9 @@ export interface DriverEarnings {
 export const INDEPENDENT_COMMISSION_NOTICE_DAYS = 30;
 
 /** Positive balances of at least this much are paid automatically every week. */
+/** Hours the first payout to a new or changed payout account waits (ADR-207). */
+export const PAYOUT_ACCOUNT_HOLD_HOURS = 48;
+
 export const DRIVER_PAYOUT_MINIMUM: Record<Currency, string> = { USD: '5.00', VES: '200.00' };
 
 /** Owing more than this in commissions keeps an independent driver offline until they pay it. */

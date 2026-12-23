@@ -47,3 +47,11 @@ Sin hallazgos críticos. Corregido: límite de contraseñas incorrectas por corr
 invitados por IP, espera por código de reserva y `es-toolkit` actualizado. Sigue pendiente: límite por
 minuto en memoria (antes de varias instancias), segundo factor para `admin` y `finance`, avisos de
 `expo/@expo/cli` (solo herramientas de compilación) y las pruebas en teléfonos y servidor reales.
+
+## Revisión de dinero de diciembre de 2026 (ADR-207)
+
+Lectura de pagos manuales, liquidaciones, pagos semanales, reembolsos, efectivo al abordar y
+encomiendas. Corregido: cuenta de cobro nueva con aviso y espera de 48 h, PIN de encomiendas con
+límite de intentos, referencias de pago no repetibles y tope de reportes de pago rechazados. Pendiente:
+segunda aprobación para pagos grandes y anulaciones, conciliación diaria, facturas fiscales, cobros a
+empresas, deudas de independientes y el bot de WhatsApp (no revisados a fondo).
