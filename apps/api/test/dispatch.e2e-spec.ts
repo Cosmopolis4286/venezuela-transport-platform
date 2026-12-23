@@ -751,12 +751,23 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         })
         .expect(204);
       const [anasBooking] = await db
-        .select({ id: bookings.id, tripId: bookings.tripId, status: bookings.status })
+        .select({
+        id: bookings.id,
+        tripId: bookings.tripId,
+        status: bookings.status,
+        fromStopId: bookings.fromStopId,
+        toStopId: bookings.toStopId,
+      })
         .from(bookings)
         .where(eq(bookings.userId, ana.user.id));
       await db
         .update(bookings)
-        .set({ tripId: afternoonTrip!.id, status: 'confirmed' })
+        .set({
+          tripId: afternoonTrip!.id,
+          status: 'confirmed',
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+        })
         .where(eq(bookings.id, anasBooking!.id));
       const departed = (
         await mark('depart', driver.auth, { at: tappedAt.toISOString() }).expect(200)
@@ -773,7 +784,12 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       ).toContain('trip_departed');
       await db
         .update(bookings)
-        .set({ tripId: anasBooking!.tripId, status: anasBooking!.status })
+        .set({
+          tripId: anasBooking!.tripId,
+          status: anasBooking!.status,
+          fromStopId: anasBooking!.fromStopId,
+          toStopId: anasBooking!.toStopId,
+        })
         .where(eq(bookings.id, anasBooking!.id));
       expect(departed.arrivedAt).toBeNull();
       expect((await mark('depart').expect(409)).body.error.reason).toBe('TRIP_WRONG_STEP');
