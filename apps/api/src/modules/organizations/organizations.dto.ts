@@ -232,6 +232,10 @@ export class UseAccessCodeDto implements UseAccessCodeRequest {
 }
 
 export class OrganizationDocumentKindParamDto {
+  /** The route also carries it (checked by the access guard); listed so validation accepts it. */
+  @IsUUID()
+  organizationId!: string;
+
   @IsIn(ORGANIZATION_DOCUMENT_KINDS)
   kind!: OrganizationDocumentKind;
 }
