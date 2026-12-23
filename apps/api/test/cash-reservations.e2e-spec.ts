@@ -253,16 +253,13 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
       expect(abuse).toContainEqual(
         expect.objectContaining({ userId: churner.user.id, kind: 'hold_churn', count: 6 }),
       );
-      // Guests cannot farm referral waivers.
-      const guest = (
-        await http()
-          .post('/api/v1/auth/guest')
-          .send({ client: 'passenger', acceptTerms: true })
-          .expect(201)
-      ).body as AuthResponse;
+      // Guests cannot farm referral waivers. (A signed-in user flagged as guest: opening real guest
+      // sessions here would eat the per-IP allowance that other test files share.)
+      const guest = await signIn();
+      await db.update(users).set({ guest: true }).where(eq(users.id, guest.user.id));
       await http()
         .post('/api/v1/me/referrals/apply')
-        .set('Authorization', `Bearer ${guest.tokens.accessToken}`)
+        .set('Authorization', guest.auth)
         .send({ code: 'ABCDEFGH' })
         .expect(409)
         .expect((res) => expect(res.body.error.reason).toBe('ACCOUNT_REQUIRED'));
