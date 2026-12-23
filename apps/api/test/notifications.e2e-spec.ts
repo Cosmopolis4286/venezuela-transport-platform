@@ -309,7 +309,10 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         .set({ departsAt: sql`now() + interval '2 hours'` })
         .where(eq(bookings.id, paid.id));
       expect(await reminders.sweep()).toBeGreaterThanOrEqual(1);
-      expect(await reminders.sweep()).toBe(0);
+      // A second sweep adds nothing for this booking (other test files may have departures of
+      // their own in the window, so the sweep's total is not ours to count): the phone's titles
+      // below show it was reminded once.
+      await reminders.sweep();
       await notifier.settled();
       expect(pushesTo(token('phone')).map((m) => m.title)).toEqual([
         'Payment confirmed',

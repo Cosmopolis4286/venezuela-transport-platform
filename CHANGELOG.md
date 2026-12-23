@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Pruebas más estables y errores de base de datos visibles**: la prueba de efectivo (`cash-reservations`) instalaba un disparador que hacía fallar _todo_ insert en `settlement_entries` durante unos segundos, y los otros archivos de e2e que corren en paralelo recibían un 500 al pagar (causa del 500 intermitente en `reports`); ahora solo afecta a su propia reserva. El filtro de errores registra además el código y el mensaje de PostgreSQL de una consulta fallida. Sin cambios para usuarios.
 - **Aviso de vencimiento del permiso de transporte** (ADR-204): quienes administran una organización activa reciben push y correo 30 días antes de que venza el permiso y otro al vencer; se envía una vez por fecha de vencimiento. Sin migración.
 - **Aviso al despacho cuando un conductor devuelve una salida con pasajeros** (ADR-205): dueños, administradores y despachadores de la línea reciben una notificación en la app de transporte con la ruta, la fecha y cuántos pasajeros tienen reserva. Migración `0144`.
 - **Reparto por socio** (ADR-209): en las líneas con unidades de varios dueños, cada vehículo puede llevar el nombre de su socio y la página **Liquidaciones** muestra, por mes, lo que ganó cada socio según la unidad que hizo cada viaje (`GET /organizations/:id/settlement/partners`). Es solo un reporte: los pagos siguen saliendo a la empresa. Migración `0143`.
