@@ -135,11 +135,15 @@ export class DispatchService {
     const departures: DispatchDeparture[] = booked.map((trip) => {
       const departsAt = `${trip.serviceDate}T${trip.departureTime}:00${NETWORK_UTC_OFFSET}`;
       const operational = operationalById.get(trip.id);
+      const vehicleUnavailable =
+        Boolean(
+          operational?.vehicleAvailability && operational.vehicleAvailability !== 'available',
+        ) || operational?.vehicleActive === false;
       const operationalStatus = operational?.confirmedAt
-        ? (operational.vehicleAvailability && operational.vehicleAvailability !== 'available') || operational.vehicleActive === false
-          ? 'vehicle_unavailable' as const
-          : 'confirmed' as const
-        : 'pending' as const;
+        ? vehicleUnavailable
+          ? ('vehicle_unavailable' as const)
+          : ('confirmed' as const)
+        : ('pending' as const);
       return {
         scheduleId: trip.scheduleId,
         serviceDate: trip.serviceDate,
@@ -380,24 +384,21 @@ export class DispatchService {
     const organizationId = access.organization.id;
     assertDate(input.serviceDate, 1);
     const trip = await this.trips.ensure(organizationId, input.scheduleId, input.serviceDate);
-    if (trip.status !== 'scheduled' || trip.departedAt) {
-      throw conflict('This departure can no longer be confirmed', 'TRIP_WRONG_STEP');
-    }
-    if (!trip.vehicleId || !trip.driverUserId) {
-      throw conflict('Assign both a vehicle and a driver before confirming', 'DEPARTURE_ASSIGNMENT_REQUIRED');
-    }
-    const vehicle = await this.vehicles.require(organizationId, trip.vehicleId);
-    if (!vehicle.active || vehicle.availability !== 'available') {
-      throw conflict('The assigned vehicle is not available', 'VEHICLE_UNAVAILABLE');
-    }
     const now = new Date();
     const confirmed = await this.database.db.transaction(async (tx) => {
-      const [locked] = await tx.select().from(trips).where(eq(trips.id, trip.id)).for('update');
+      const [locked] = await tx
+        .select()
+        .from(trips)
+        .where(eq(trips.id, trip.id))
+        .for('update');
       if (!locked || locked.status !== 'scheduled' || locked.departedAt) {
         throw conflict('This departure can no longer be confirmed', 'TRIP_WRONG_STEP');
       }
       if (!locked.vehicleId || !locked.driverUserId) {
-        throw conflict('Assign both a vehicle and a driver before confirming', 'DEPARTURE_ASSIGNMENT_REQUIRED');
+        throw conflict(
+          'Assign both a vehicle and a driver before confirming',
+          'DEPARTURE_ASSIGNMENT_REQUIRED',
+        );
       }
       const [assignedVehicle] = await tx
         .select({ active: vehicles.active, availability: vehicles.availability })
@@ -434,7 +435,10 @@ export class DispatchService {
     const departure = board.departures.find((item) => item.tripId === trip.id);
     if (!departure) throw tripNotFound();
     if (departure.operationalStatus !== 'confirmed') {
-      throw conflict('The assigned vehicle is unavailable; the departure remains blocked', 'VEHICLE_UNAVAILABLE');
+      throw conflict(
+        'The assigned vehicle is unavailable; the departure remains blocked',
+        'VEHICLE_UNAVAILABLE',
+      );
     }
     return departure;
   }
