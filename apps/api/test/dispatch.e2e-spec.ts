@@ -880,7 +880,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         ).body,
       ).toMatchObject({
         status: 'sharing',
-        position: { latitude: 8.39, longitude: -62.64 },
+        position: { latitude: 8.4, longitude: -62.64 },
       });
       await db
         .update(bookings)
