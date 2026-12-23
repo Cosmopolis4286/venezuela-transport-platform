@@ -344,6 +344,31 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .expect(200);
       const assigned = (await assign(morning, bus.id, driver.user.id).expect(200))
         .body as DispatchDeparture;
+      expect(assigned.operationalStatus).toBe('pending');
+      const anaBeforeConfirmation = await signIn();
+      const rejected = await http()
+        .post('/api/v1/bookings')
+        .set('Authorization', anaBeforeConfirmation.auth)
+        .send({
+          scheduleId: morning.scheduleId,
+          serviceDate: date,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          passengers: [passenger('2')],
+        })
+        .expect(409);
+      expect(rejected.body.error.reason).toBe('DEPARTURE_NOT_CONFIRMED');
+      const confirmed = (
+        await http()
+          .post(`${org}/dispatch/confirm`)
+          .set('Authorization', dispatcher.auth)
+          .send({ scheduleId: morning.scheduleId, serviceDate: date })
+          .expect(200)
+      ).body as DispatchDeparture;
+      expect(confirmed).toMatchObject({
+        operationalStatus: 'confirmed',
+        confirmedAt: expect.any(String),
+      });
       await app.get(NotificationsService).settled();
       expect(
         await db
@@ -1094,6 +1119,12 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       ).toEqual([]);
 
       const ben = { ...(await signIn()), day: addDays(today, 3) };
+      await assign({ ...morning, serviceDate: ben.day }, bus.id, owner.user.id).expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId: morning.scheduleId, serviceDate: ben.day })
+        .expect(200);
       const firstLeg = (
         await http()
           .post('/api/v1/bookings')
@@ -1151,12 +1182,28 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ status: 'active' })
         .expect(200);
+      const returnScheduleId = backRoute.schedules[0]!.id;
+      await http()
+        .put(`${org}/dispatch/assignment`)
+        .set('Authorization', owner.auth)
+        .send({
+          scheduleId: returnScheduleId,
+          serviceDate: ben.day,
+          vehicleId: bus.id,
+          driverUserId: owner.user.id,
+        })
+        .expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId: returnScheduleId, serviceDate: ben.day })
+        .expect(200);
       const secondLeg = (
         await http()
           .post('/api/v1/bookings')
           .set('Authorization', ben.auth)
           .send({
-            scheduleId: backRoute.schedules[0]!.id,
+            scheduleId: returnScheduleId,
             serviceDate: ben.day,
             fromStopId: maracaibo.id,
             toStopId: caracas.id,
