@@ -9,7 +9,7 @@ import type {
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
-import { seatLayouts } from '../fleet/fleet.schema.js';
+import { seatLayouts, vehicles } from '../fleet/fleet.schema.js';
 import {
   hasLeft,
   runShiftMs,
@@ -230,6 +230,15 @@ export class TripsService {
       commissionFor(this.database.db, context.operator.id, fromStopId),
       policyFor(this.database.db, context.operator.id),
     ]);
+    const [assignedVehicle] = trip?.vehicleId
+      ? await this.database.db
+          .select({ availability: vehicles.availability, active: vehicles.active })
+          .from(vehicles)
+          .where(eq(vehicles.id, trip.vehicleId))
+      : [];
+    const operationallyConfirmed =
+      Boolean(trip?.confirmedAt) &&
+      (!trip?.vehicleId || (assignedVehicle?.active && assignedVehicle.availability === 'available'));
     const taken = trip
       ? await this.database.db
           .select({ seatNumber: bookingPassengers.seatNumber })
@@ -265,7 +274,11 @@ export class TripsService {
       fare: context.fare,
       serviceFeeRate,
       delayMinutes: context.delayMinutes,
-      bookable: isBookable(context) && trip?.status !== 'cancelled' && !context.route.serviceNotice,
+      bookable:
+        isBookable(context) &&
+        trip?.status !== 'cancelled' &&
+        operationallyConfirmed &&
+        !context.route.serviceNotice,
       headwayMinutes: context.schedule.headwayMinutes,
       lastDepartsAt: context.occurrence.lastDepartsAt,
       mode: context.route.mode,
