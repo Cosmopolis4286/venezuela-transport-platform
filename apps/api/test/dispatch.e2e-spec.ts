@@ -612,17 +612,82 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       // The pickup list goes stop by stop, in the route's order (ADR-052).
       expect(manifest.stops[0]).toMatchObject({ id: caracas.id, arrivedAt: null });
       expect(manifest.stops.at(-1)).toMatchObject({ id: maracaibo.id, arrivedAt: null });
-      // "Llegué" at a stop: kept once, said again changes nothing.
+      // A parcel changes state only when the assigned driver reaches its actual stop.
+      const parcel = (
+        await http()
+          .post(`${org}/parcels`)
+          .set('Authorization', owner.auth)
+          .send({
+            routeId: route.id,
+            tripId: assigned.tripId,
+            fromStopId: caracas.id,
+            toStopId: maracaibo.id,
+            senderName: 'María Pérez',
+            senderPhone: '0414-1234567',
+            receiverName: 'José Rojas',
+            receiverPhone: '0424-7654321',
+            description: 'Caja de repuestos',
+            size: 'medium',
+            amount: '10',
+            currency: 'USD',
+            payer: 'sender',
+          })
+          .expect(201)
+      ).body as { id: string; status: string };
+      expect(parcel.status).toBe('registered');
+      // "Llegué" at a later stop cannot skip the origin.
       const atStop = (path: string, auth = driver.auth) =>
         http()
           .post(`/api/v1/me/driving/${assigned.tripId}/stops/${path}/arrived`)
           .set('Authorization', auth);
+      await atStop(maracaibo.id).expect(409);
       const first = (await atStop(caracas.id).expect(200)).body as DriverManifest['stops'];
       expect(first[0]!.arrivedAt).toEqual(expect.any(String));
+      await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send({
+          routeId: route.id,
+          tripId: assigned.tripId,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          senderName: 'Pedro Pérez',
+          senderPhone: '0414-1234568',
+          receiverName: 'Luis Rojas',
+          receiverPhone: '0424-7654322',
+          description: 'Encomienda tardía',
+          size: 'small',
+          amount: '5',
+          currency: 'USD',
+          payer: 'sender',
+        })
+        .expect(409);
+      const manifestAfterOrigin = (
+        await http()
+          .get(`/api/v1/me/driving/${assigned.tripId}/parcels`)
+          .set('Authorization', driver.auth)
+          .expect(200)
+      ).body as { id: string; status: string; loadedAt: string | null }[];
+      expect(manifestAfterOrigin.find((p) => p.id === parcel.id)).toMatchObject({
+        status: 'in_transit',
+        loadedAt: expect.any(String),
+      });
       const again = (await atStop(caracas.id).expect(200)).body as DriverManifest['stops'];
       expect(again[0]!.arrivedAt).toBe(first[0]!.arrivedAt);
       await atStop(caracas.id, ana.auth).expect(404);
       await atStop('00000000-0000-4000-8000-000000000002').expect(404);
+      const finalStops = (await atStop(maracaibo.id).expect(200)).body as DriverManifest['stops'];
+      expect(finalStops[1]!.arrivedAt).toEqual(expect.any(String));
+      const manifestAtDestination = (
+        await http()
+          .get(`/api/v1/me/driving/${assigned.tripId}/parcels`)
+          .set('Authorization', driver.auth)
+          .expect(200)
+      ).body as { id: string; status: string; arrivedAt: string | null }[];
+      expect(manifestAtDestination.find((p) => p.id === parcel.id)).toMatchObject({
+        status: 'arrived',
+        arrivedAt: expect.any(String),
+      });
       await http()
         .get(`/api/v1/me/driving/${assigned.tripId}/passengers`)
         .set('Authorization', ana.auth)

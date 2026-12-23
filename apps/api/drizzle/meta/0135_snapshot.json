@@ -1,5 +1,5 @@
 {
-  "id": "c7249f6b-1cfe-483f-bf79-096c9c057c4a",
+  "id": "f368ee03-58c0-4ebb-a4d5-b6fbbc11d89c",
   "prevId": "3bdaca70-4e9a-4488-a52c-075ac41595c2",
   "version": "7",
   "dialect": "postgresql",
@@ -4529,18 +4529,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "connects_from_booking_id": {
-          "name": "connects_from_booking_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "connection_notice_delay": {
-          "name": "connection_notice_delay",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -4568,21 +4556,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "bookings_connects_from_idx": {
-          "name": "bookings_connects_from_idx",
-          "columns": [
-            {
-              "expression": "connects_from_booking_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4750,19 +4723,6 @@
             "id"
           ],
           "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "bookings_connects_from_booking_id_bookings_id_fk": {
-          "name": "bookings_connects_from_booking_id_bookings_id_fk",
-          "tableFrom": "bookings",
-          "tableTo": "bookings",
-          "columnsFrom": [
-            "connects_from_booking_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -11854,6 +11814,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "collected_at": {
+          "name": "collected_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "collected_by_user_id": {
+          "name": "collected_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "cancelled_at": {
           "name": "cancelled_at",
           "type": "timestamp with time zone",
@@ -12029,6 +12001,19 @@
             "id"
           ],
           "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "parcels_collected_by_user_id_users_id_fk": {
+          "name": "parcels_collected_by_user_id_users_id_fk",
+          "tableFrom": "parcels",
+          "tableTo": "users",
+          "columnsFrom": [
+            "collected_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -16311,8 +16296,7 @@
         "referral_reward",
         "road_report_verified",
         "vehicle_unavailable",
-        "profitability_weekly",
-        "connection_at_risk"
+        "profitability_weekly"
       ]
     },
     "public.notification_locale": {
