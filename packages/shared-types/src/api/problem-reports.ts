@@ -52,7 +52,7 @@ export interface MyProblemReport {
   resolution: string | null;
   createdAt: string;
   resolvedAt: string | null;
-  attachments: ProblemReportAttachment[];
+  attachments?: ProblemReportAttachment[];
   /** Passenger-safe status changes, oldest first. */
   history?: ProblemReportHistoryEntry[];
 }
