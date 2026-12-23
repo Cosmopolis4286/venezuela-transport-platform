@@ -7,6 +7,7 @@ const copy: Record<
     refundDueTitle: string;
     refundTitle: string;
     excessTitle: string;
+    excessPendingTitle: string;
     received: string;
     paymentReference: string;
     confirmedAt: string;
@@ -23,6 +24,7 @@ const copy: Record<
     refundDueTitle: 'Reembolso pendiente',
     refundTitle: 'Comprobante del reembolso',
     excessTitle: 'Devolución del excedente',
+    excessPendingTitle: 'Excedente pendiente de devolver',
     received: 'Monto recibido',
     paymentReference: 'Referencia de pago',
     confirmedAt: 'Pago confirmado',
@@ -38,6 +40,7 @@ const copy: Record<
     refundDueTitle: 'Refund pending',
     refundTitle: 'Refund receipt',
     excessTitle: 'Overpayment refund',
+    excessPendingTitle: 'Overpayment refund pending',
     received: 'Amount received',
     paymentReference: 'Payment reference',
     confirmedAt: 'Payment confirmed',
@@ -53,6 +56,7 @@ const copy: Record<
     refundDueTitle: 'Reembolso pendente',
     refundTitle: 'Comprovante do reembolso',
     excessTitle: 'Devolução do valor excedente',
+    excessPendingTitle: 'Devolução do excedente pendente',
     received: 'Valor recebido',
     paymentReference: 'Referência do pagamento',
     confirmedAt: 'Pagamento confirmado',
@@ -74,9 +78,9 @@ export function BookingPaymentReceipt({
 }) {
   const t = copy[locale];
   const hasRefund = payment.status === 'refund_due' || payment.status === 'refunded';
+  const hasExcess = Boolean(payment.excessAmount);
   const hasExcessRefund = Boolean(payment.excessRefundedAt);
-  const visible =
-    payment.status === 'confirmed' || hasRefund || hasExcessRefund;
+  const visible = payment.status === 'confirmed' || hasRefund || hasExcess;
   if (!visible) return null;
 
   const amount = (value: string | null) =>
@@ -131,7 +135,7 @@ export function BookingPaymentReceipt({
           </div>
         ) : null}
       </dl>
-      {hasExcessRefund ? (
+      {hasExcess ? (
         <div className="mt-4 border-t pt-3">
           <h3 className="mb-2 font-semibold">{t.excessTitle}</h3>
           <dl className="grid gap-2 text-sm">
