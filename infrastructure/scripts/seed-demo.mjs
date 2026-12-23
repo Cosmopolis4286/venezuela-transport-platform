@@ -2145,6 +2145,8 @@ async function ensureSuburbanReturnRoutes(admin) {
       validFrom: returnSchedule?.validFrom ?? today,
       serviceClass: 'standard',
       seats: 30,
+      seatLayoutId: null,
+      minPassengers: null,
       active: true,
     };
     if (!returnSchedule) {
@@ -2157,7 +2159,9 @@ async function ensureSuburbanReturnRoutes(admin) {
       returnSchedule.headwayMinutes !== 15 ||
       returnSchedule.lastDepartureTime?.slice(0, 5) !== '20:00' ||
       !returnSchedule.active ||
-      returnSchedule.daysOfWeek.length !== 7
+      returnSchedule.seatLayoutId !== null ||
+      returnSchedule.minPassengers !== null ||
+      returnSchedule.daysOfWeek.join(',') !== '0,1,2,3,4,5,6'
     ) {
       await call('PATCH', `${org.url}/routes/${route.id}/schedules/${returnSchedule.id}`, {
         auth: org.auth,
