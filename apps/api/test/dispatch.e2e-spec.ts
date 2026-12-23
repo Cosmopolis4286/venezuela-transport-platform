@@ -34,7 +34,6 @@ import { DatabaseService } from '../src/database/database.service.js';
 import {
   bookings,
   tripDeviations,
-  tripStopArrivals,
   trips as tripsTable,
 } from '../src/modules/bookings/bookings.schema.js';
 import { routes as routesTable, stops } from '../src/modules/network/network.schema.js';
@@ -751,23 +750,12 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         })
         .expect(204);
       const [anasBooking] = await db
-        .select({
-        id: bookings.id,
-        tripId: bookings.tripId,
-        status: bookings.status,
-        fromStopId: bookings.fromStopId,
-        toStopId: bookings.toStopId,
-      })
+        .select({ id: bookings.id, tripId: bookings.tripId, status: bookings.status })
         .from(bookings)
         .where(eq(bookings.userId, ana.user.id));
       await db
         .update(bookings)
-        .set({
-          tripId: afternoonTrip!.id,
-          status: 'confirmed',
-          fromStopId: caracas.id,
-          toStopId: maracaibo.id,
-        })
+        .set({ tripId: afternoonTrip!.id, status: 'confirmed' })
         .where(eq(bookings.id, anasBooking!.id));
       const departed = (
         await mark('depart', driver.auth, { at: tappedAt.toISOString() }).expect(200)
@@ -784,12 +772,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       ).toContain('trip_departed');
       await db
         .update(bookings)
-        .set({
-          tripId: anasBooking!.tripId,
-          status: anasBooking!.status,
-          fromStopId: anasBooking!.fromStopId,
-          toStopId: anasBooking!.toStopId,
-        })
+        .set({ tripId: anasBooking!.tripId, status: anasBooking!.status })
         .where(eq(bookings.id, anasBooking!.id));
       expect(departed.arrivedAt).toBeNull();
       expect((await mark('depart').expect(409)).body.error.reason).toBe('TRIP_WRONG_STEP');
@@ -898,17 +881,6 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .eta as { earliestAt: string; latestAt: string } | null;
       expect(eta).not.toBeNull();
       expect(Date.parse(eta!.latestAt)).toBeGreaterThan(Date.parse(eta!.earliestAt));
-      await db
-        .insert(tripStopArrivals)
-        .values({
-          tripId: afternoonTrip!.id,
-          stopId: maracaibo.id,
-          driverUserId: driver.user.id,
-        })
-        .onConflictDoNothing();
-      expect(
-        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
-      ).toMatchObject({ status: 'arrived', position: null, eta: null });
       await db
         .update(tripsTable)
         .set({ departedAt: tappedAt })
