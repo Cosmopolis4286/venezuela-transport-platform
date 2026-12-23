@@ -347,8 +347,6 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         'booking_cancelled:email:sent',
         'refund_sent:push:sent',
         'refund_sent:email:sent',
-        'problem_report_answered:push:sent',
-        'problem_report_answered:email:sent',
       ]);
 
       // --- The company answers a passenger report: inbox, push and e-mail point to the booking.
