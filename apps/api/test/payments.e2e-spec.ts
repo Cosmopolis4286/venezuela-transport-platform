@@ -264,7 +264,7 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
           .expect(200)
       ).body as ExchangeRate[];
       expect(saved.map((r) => [r.currency, r.unitsPerUsd])).toEqual([['BRL', '5.4321']]);
-      // A wrong digit (5.4 typed as 54) is refused; the rate stays as it was (ADR-214).
+      // A wrong digit (5.4 typed as 54) is refused; the rate stays as it was (ADR-215).
       await http()
         .put(rates)
         .set('Authorization', owner.auth)

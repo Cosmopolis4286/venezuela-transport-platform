@@ -92,7 +92,7 @@ export type RateCurrency = (typeof RATE_CURRENCIES)[number];
  */
 /**
  * A hand-set rate cannot move more than this percent from the saved one in a single save
- * (ADR-214): it catches a wrong digit; a real shift is reached in steps, each one audited.
+ * (ADR-215): it catches a wrong digit; a real shift is reached in steps, each one audited.
  */
 export const RATE_MAX_CHANGE_PERCENT = 50;
 

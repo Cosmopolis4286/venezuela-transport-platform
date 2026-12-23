@@ -285,7 +285,7 @@ control funcione. Puedes pedir de 1 a 3 aprobadores además de quien registra.
 
 La empresa ve cada pago en su portal.
 
-### Avisos al cambiar cuentas de cobro y tasas (ADR-214)
+### Avisos al cambiar cuentas de cobro y tasas (ADR-215)
 
 Cuando alguien guarda o quita una cuenta donde se cobra, o cambia las tasas de cambio, las demás
 personas de finanzas (y los dueños de la empresa, si es de una empresa) reciben un aviso por

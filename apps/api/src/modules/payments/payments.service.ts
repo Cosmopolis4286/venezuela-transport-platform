@@ -1036,7 +1036,7 @@ export class PaymentsService {
 
   /**
    * Whoever holds the session is not always the owner: the other people who handle the money
-   * hear about a change to where passengers pay or to a hand-set rate (ADR-214). Never the
+   * hear about a change to where passengers pay or to a hand-set rate (ADR-215). Never the
    * person who made it. `owner` null is the platform's own setting.
    */
   private tellMoneySetting(owner: string | null, what: string, actor: Authenticated): void {
@@ -1252,7 +1252,7 @@ export const collectedBy = (collector: string | null) =>
     ? eq(payments.collectorOrganizationId, collector)
     : isNull(payments.collectorOrganizationId);
 
-/** Rejects a rate more than `RATE_MAX_CHANGE_PERCENT` away from the one saved (ADR-214). */
+/** Rejects a rate more than `RATE_MAX_CHANGE_PERCENT` away from the one saved (ADR-215). */
 export function assertRateJump(
   before: { currency: string; unitsPerUsd: string }[],
   sent: { currency: string; unitsPerUsd: string }[],
