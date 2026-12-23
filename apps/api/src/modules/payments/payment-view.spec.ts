@@ -28,7 +28,7 @@ describe('toPayment refund receipt', () => {
     excessRefundedAt: null,
     excessRefundReference: null,
     createdAt: new Date('2026-12-22T09:00:00.000Z'),
-  } as PaymentRow;
+  } as unknown as PaymentRow;
 
   it('exposes the main refund date and bank reference only after refund completion', () => {
     expect(toPayment(base)).toMatchObject({
