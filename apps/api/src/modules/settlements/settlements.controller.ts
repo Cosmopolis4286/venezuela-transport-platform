@@ -37,6 +37,7 @@ import type {
   ScheduledSetting,
   SettingChange,
   SettlementPolicy,
+  PayoutApprovalSettings,
 } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
@@ -54,6 +55,7 @@ import {
   ReportDebtPaymentDto,
   MarkRefundedDto,
   SetIndependentCommissionDto,
+  SetPayoutApprovalDto,
   SetOrganizationPolicyDto,
   ScheduleSettingDto,
   SettlementEntriesQueryDto,
@@ -67,6 +69,7 @@ import {
   type ReceiptUpload,
 } from './debt-payments.service.js';
 import { IndependentPayoutsService } from './independent-payouts.service.js';
+import { PayoutApprovalsService } from './payout-approvals.service.js';
 import { ScheduledSettingsService } from './scheduled-settings.service.js';
 import { SettlementsService } from './settlements.service.js';
 
@@ -109,6 +112,7 @@ export class AdminSettlementsController {
   constructor(
     private readonly settlements: SettlementsService,
     private readonly scheduledSettings: ScheduledSettingsService,
+    private readonly approvals: PayoutApprovalsService,
   ) {}
 
   @Get('settlements')
@@ -219,7 +223,57 @@ export class AdminSettlementsController {
     @CurrentAuth() auth: Authenticated,
     @ReqMeta() meta: RequestMeta,
   ): Promise<Payout> {
-    return this.settlements.voidPayout(payoutId, body.reason, auth, meta);
+    return this.approvals.requestVoid(payoutId, body.reason, auth, meta);
+  }
+
+  @Post('payouts/:payoutId/void/approve')
+  @HttpCode(HttpStatus.OK)
+  approveVoid(
+    @Param('payoutId', ParseUUIDPipe) payoutId: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<Payout> {
+    return this.approvals.approveVoid(payoutId, auth, meta);
+  }
+
+  @Post('payouts/:payoutId/void/cancel')
+  @HttpCode(HttpStatus.OK)
+  cancelVoid(
+    @Param('payoutId', ParseUUIDPipe) payoutId: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<Payout> {
+    return this.approvals.cancelVoid(payoutId, auth, meta);
+  }
+
+  @Post('payouts/:payoutId/approve')
+  @HttpCode(HttpStatus.OK)
+  approvePayout(
+    @Param('payoutId', ParseUUIDPipe) payoutId: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<Payout> {
+    return this.approvals.approve(payoutId, auth, meta);
+  }
+
+  /** Payouts and void requests waiting for a second finance person (ADR-210). */
+  @Get('payouts-awaiting')
+  awaitingApproval(): Promise<Payout[]> {
+    return this.approvals.awaiting();
+  }
+
+  @Get('payout-approval')
+  approvalSettings(): Promise<PayoutApprovalSettings> {
+    return this.approvals.settings();
+  }
+
+  @Put('payout-approval')
+  setApprovalSettings(
+    @Body() body: SetPayoutApprovalDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<PayoutApprovalSettings> {
+    return this.approvals.setSettings(body, auth, meta);
   }
 
   @Get('refunds')

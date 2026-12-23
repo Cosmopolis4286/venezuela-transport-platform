@@ -288,7 +288,17 @@ export function SettlementEntries({ entries }: { entries: SettlementEntry[] }) {
 }
 
 /** One payout line; `children` holds staff-only controls (void). */
-export function PayoutLine({ payout, children }: { payout: Payout; children?: React.ReactNode }) {
+export function PayoutLine({
+  payout,
+  staff = false,
+  children,
+}: {
+  payout: Payout;
+  /** Platform staff also see the second-approval state (ADR-210). */
+  staff?: boolean;
+  children?: React.ReactNode;
+}) {
+  const waiting = !payout.voidedAt && payout.approval.needed > payout.approval.approvedBy;
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -313,10 +323,24 @@ export function PayoutLine({ payout, children }: { payout: Payout; children?: Re
           <Badge variant="warning">Pendiente de transferir</Badge>
         ) : null}
         {payout.voidedAt ? <Badge variant="secondary">Anulado</Badge> : null}
+        {staff && waiting ? (
+          <Badge variant="warning">
+            Falta aprobación ({payout.approval.approvedBy} de {payout.approval.needed})
+          </Badge>
+        ) : null}
+        {staff && payout.voidRequest ? (
+          <Badge variant="warning">Anulación por aprobar</Badge>
+        ) : null}
       </div>
       {payout.note ? <p className="text-sm">{payout.note}</p> : null}
       {payout.voidReason ? (
         <p className="text-sm text-muted-foreground">Motivo de la anulación: {payout.voidReason}</p>
+      ) : null}
+      {staff && payout.voidRequest ? (
+        <p className="text-sm text-muted-foreground">
+          Piden anularlo: {payout.voidRequest.reason} ({payout.voidRequest.approvedBy} de{' '}
+          {payout.voidRequest.needed} aprobaciones)
+        </p>
       ) : null}
       {children}
     </li>

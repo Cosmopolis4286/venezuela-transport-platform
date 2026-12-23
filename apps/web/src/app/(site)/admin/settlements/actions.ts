@@ -113,7 +113,67 @@ export async function voidPayout(_: FormState, form: FormData): Promise<FormStat
     });
   }
   refresh();
-  return { success: 'Pago anulado.' };
+  return {
+    success:
+      'Pediste anular el pago. Sigue contando hasta que otra persona de finanzas lo apruebe.',
+  };
+}
+
+export async function approvePayout(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/admin/payouts/${encodeURIComponent(text(form, 'payoutId'))}/approve`, {
+      method: 'POST',
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Pago aprobado.' };
+}
+
+export async function approveVoid(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/admin/payouts/${encodeURIComponent(text(form, 'payoutId'))}/void/approve`, {
+      method: 'POST',
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Anulación aprobada.' };
+}
+
+export async function cancelVoid(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/admin/payouts/${encodeURIComponent(text(form, 'payoutId'))}/void/cancel`, {
+      method: 'POST',
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Retiraste la solicitud de anulación.' };
+}
+
+/** From which amount a payout needs a second finance person, and how many (ADR-210). */
+export async function setPayoutApproval(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest('/admin/payout-approval', {
+      method: 'PUT',
+      body: {
+        thresholdUsd: decimal(form, 'thresholdUsd'),
+        thresholdVes: decimal(form, 'thresholdVes'),
+        approvalsRequired: Number(form.get('approvalsRequired')),
+      },
+    });
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED:
+        'Revisa los montos (mayores que cero, con hasta dos decimales) y de 1 a 3 aprobadores.',
+    });
+  }
+  refresh();
+  return { success: 'Reglas de aprobación guardadas.' };
 }
 
 export async function markRefunded(_: FormState, form: FormData): Promise<FormState> {

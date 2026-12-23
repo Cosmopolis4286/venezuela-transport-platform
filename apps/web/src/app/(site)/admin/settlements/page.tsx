@@ -10,6 +10,7 @@ import {
   type AdminSettlementSummary,
   type DriverDebtReportForReview,
   type IndependentCommission,
+  type PayoutApprovalSettings,
   type PendingDriverPayout,
   type ScheduledSetting,
   type SettlementPolicy,
@@ -32,22 +33,32 @@ import {
   reviewDebtReport,
   runDriverPayouts,
   setIndependentCommission,
+  setPayoutApproval,
   setPlatformPolicy,
 } from './actions';
 import { ScheduleForm, ScheduledList } from './scheduled-settings';
 
 export default async function AdminSettlementsPage() {
   await requirePlatformPermission('finance.manage');
-  const [summaries, policy, commission, scheduled, pending, debtReports, collectionRequests] =
-    await Promise.all([
-      apiFetch<AdminSettlementSummary[]>('/admin/settlements'),
-      apiFetch<SettlementPolicy>('/admin/settlement-policy'),
-      apiFetch<IndependentCommission>('/admin/independent-commission'),
-      apiFetch<ScheduledSetting[]>('/admin/scheduled-settings'),
-      apiFetch<PendingDriverPayout[]>('/admin/driver-payouts/pending'),
-      apiFetch<DriverDebtReportForReview[]>('/admin/driver-debt-reports'),
-      apiFetch<AdminCollectionRequest[]>('/admin/collection-requests'),
-    ]);
+  const [
+    summaries,
+    policy,
+    commission,
+    scheduled,
+    pending,
+    debtReports,
+    collectionRequests,
+    approval,
+  ] = await Promise.all([
+    apiFetch<AdminSettlementSummary[]>('/admin/settlements'),
+    apiFetch<SettlementPolicy>('/admin/settlement-policy'),
+    apiFetch<IndependentCommission>('/admin/independent-commission'),
+    apiFetch<ScheduledSetting[]>('/admin/scheduled-settings'),
+    apiFetch<PendingDriverPayout[]>('/admin/driver-payouts/pending'),
+    apiFetch<DriverDebtReportForReview[]>('/admin/driver-debt-reports'),
+    apiFetch<AdminCollectionRequest[]>('/admin/collection-requests'),
+    apiFetch<PayoutApprovalSettings>('/admin/payout-approval'),
+  ]);
   const pct = (rate: string) => `${rate.replace('.', ',')} %`;
   return (
     <>
@@ -252,6 +263,64 @@ export default async function AdminSettlementsPage() {
               </ul>
             )}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Segunda aprobación de pagos</CardTitle>
+            <CardDescription>
+              Un pago a una empresa de este monto o más lo debe aprobar otra persona de finanzas
+              (quien lo registró no puede). Anular un pago siempre necesita una segunda persona.
+              Mientras tanto el pago ya descuenta del saldo. Los pagos semanales automáticos a
+              conductores no pasan por aquí.
+            </CardDescription>
+          </div>
+          {approval.financePeople < 2 ? (
+            <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              Hoy solo hay {approval.financePeople} persona(s) de finanzas activa(s), así que esa
+              misma persona puede aprobar. Se anota en la auditoría. Agrega a otra persona para que
+              el control funcione.
+            </p>
+          ) : null}
+          <ActionForm action={setPayoutApproval}>
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Desde (US$)" htmlFor="thresholdUsd">
+                <Input
+                  id="thresholdUsd"
+                  name="thresholdUsd"
+                  inputMode="decimal"
+                  required
+                  defaultValue={approval.thresholdUsd}
+                  className="w-32"
+                />
+              </Field>
+              <Field label="Desde (Bs.)" htmlFor="thresholdVes">
+                <Input
+                  id="thresholdVes"
+                  name="thresholdVes"
+                  inputMode="decimal"
+                  required
+                  defaultValue={approval.thresholdVes}
+                  className="w-40"
+                />
+              </Field>
+              <Field label="Aprobadores (además de quien lo registra)" htmlFor="approvalsRequired">
+                <Input
+                  id="approvalsRequired"
+                  name="approvalsRequired"
+                  type="number"
+                  min={1}
+                  max={3}
+                  required
+                  defaultValue={approval.approvalsRequired}
+                  className="w-24"
+                />
+              </Field>
+              <SubmitButton>Guardar</SubmitButton>
+            </div>
+          </ActionForm>
         </CardContent>
       </Card>
 

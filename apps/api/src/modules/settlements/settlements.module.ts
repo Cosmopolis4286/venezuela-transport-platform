@@ -19,6 +19,7 @@ import {
 import { DebtPaymentsService } from './debt-payments.service.js';
 import { IndependentPayoutsService } from './independent-payouts.service.js';
 import { ScheduledSettingsService } from './scheduled-settings.service.js';
+import { PayoutApprovalsService } from './payout-approvals.service.js';
 import { SettlementsService } from './settlements.service.js';
 
 /**
@@ -40,6 +41,7 @@ import { SettlementsService } from './settlements.service.js';
   ],
   providers: [
     SettlementsService,
+    PayoutApprovalsService,
     IndependentPayoutsService,
     DebtPaymentsService,
     ScheduledSettingsService,

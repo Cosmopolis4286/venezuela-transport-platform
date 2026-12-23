@@ -92,7 +92,11 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
         await db.update(users).set({ platformRole: role }).where(eq(users.id, user.user.id));
         return user;
       };
-      const [admin, reviewer] = [await staff('admin'), await staff('reviewer')];
+      const [admin, reviewer, admin2] = [
+        await staff('admin'),
+        await staff('reviewer'),
+        await staff('admin'),
+      ];
 
       // --- Setup: an approved bus company with a route priced in dollars.
       const stop = async (name: string) =>
@@ -361,7 +365,20 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
           .post(`/api/v1/admin/payouts/${id}/void`)
           .set('Authorization', admin.auth)
           .send({ reason: 'Monto equivocado' });
-      expect(((await voidPayout(wrong.id).expect(200)).body as Payout).voidedAt).not.toBeNull();
+      // Voiding is a request that another finance person approves (ADR-210).
+      const approveVoid = async (id: string) =>
+        (
+          await http()
+            .post(`/api/v1/admin/payouts/${id}/void/approve`)
+            .set('Authorization', admin2.auth)
+            .expect(200)
+        ).body as Payout;
+      const requested = (await voidPayout(wrong.id).expect(200)).body as Payout;
+      expect(requested.voidedAt).toBeNull();
+      expect(requested.voidRequest).toMatchObject({ reason: 'Monto equivocado', approvedBy: 0 });
+      // Until approved it still counts against the balance.
+      expect((await settlement()).balances[0]).toMatchObject({ paidOut: '60.00' });
+      expect((await approveVoid(wrong.id)).voidedAt).not.toBeNull();
       await voidPayout(wrong.id)
         .expect(409)
         .expect((res) => expect(res.body.error.reason).toBe('PAYOUT_ALREADY_VOIDED'));
@@ -372,7 +389,32 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
       ).body as Payout;
       await payout({ currency: 'USD', amount: '5', reference: ' trf-dup ' }).expect(409);
       await voidPayout(dupFirst.id).expect(200);
-      await payout({ currency: 'USD', amount: '75.00', note: 'Semana 44' }).expect(201);
+      await approveVoid(dupFirst.id);
+      // A payout over the threshold needs another finance person to approve it (ADR-210).
+      const approvalSettings = (thresholdUsd: string) =>
+        http()
+          .put('/api/v1/admin/payout-approval')
+          .set('Authorization', admin.auth)
+          .send({ thresholdUsd, thresholdVes: '4000.00', approvalsRequired: 1 });
+      await approvalSettings('70.00').expect(200);
+      const big = (
+        await payout({ currency: 'USD', amount: '75.00', note: 'Semana 44' }).expect(201)
+      ).body as Payout;
+      await approvalSettings('100.00').expect(200);
+      expect(big.approval).toEqual({ needed: 1, approvedBy: 0 });
+      const approve = (auth: string) =>
+        http().post(`/api/v1/admin/payouts/${big.id}/approve`).set('Authorization', auth);
+      await approve(reviewer.auth).expect(403);
+      await approve(admin.auth)
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('PAYOUT_CANNOT_APPROVE_OWN'));
+      expect(((await approve(admin2.auth).expect(200)).body as Payout).approval).toEqual({
+        needed: 1,
+        approvedBy: 1,
+      });
+      await approve(admin2.auth)
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('PAYOUT_ALREADY_APPROVED'));
       expect((await settlement()).balances[0]).toMatchObject({
         paidOut: '75.00',
         balance: '0.00',
