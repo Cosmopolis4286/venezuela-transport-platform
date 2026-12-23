@@ -161,9 +161,7 @@ export class ReviewsService {
     );
   }
 
-  bookingStatuses(
-    items: { id: string; status: string; destinationArrivedAt: Date | null }[],
-  ) {
+  bookingStatuses(items: { id: string; status: string; destinationArrivedAt: Date | null }[]) {
     return lineReviewStatuses(
       this.database.db,
       'booking',
