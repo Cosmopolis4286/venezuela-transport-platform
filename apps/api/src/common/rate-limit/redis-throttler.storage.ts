@@ -57,7 +57,7 @@ return { count, math.max(redis.call('PTTL', windowKey), 0), 0, 0 }
 export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShutdown {
   private readonly logger = new Logger(RedisThrottlerStorage.name);
 
-  private constructor(private readonly client: RedisClient) {}
+  constructor(private readonly client: RedisClient) {}
 
   static async connect(url: string): Promise<RedisThrottlerStorage> {
     const client = createClient({ url });

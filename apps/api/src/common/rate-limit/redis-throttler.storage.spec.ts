@@ -6,7 +6,7 @@ describe('RedisThrottlerStorage', () => {
   it('uses an atomic Redis script and hashes tracker keys before storing them', async () => {
     const evalCommand = vi.fn().mockResolvedValue([4, 25_000, 0, 0]);
     const client = { eval: evalCommand, isOpen: false, quit: vi.fn() };
-    const storage = new RedisThrottlerStorageForTest(client);
+    const storage = new RedisThrottlerStorage(client as never);
 
     await expect(storage.increment('192.0.2.25:/auth/login', 60_000, 10, 0, 'default')).resolves.toEqual({
       totalHits: 4,
@@ -23,7 +23,7 @@ describe('RedisThrottlerStorage', () => {
 
   it('returns block state and expiry from Redis', async () => {
     const client = { eval: vi.fn().mockResolvedValue([11, 30_000, 1, 15_000]), isOpen: false, quit: vi.fn() };
-    const storage = new RedisThrottlerStorageForTest(client);
+    const storage = new RedisThrottlerStorage(client as never);
 
     await expect(storage.increment('tracker', 60_000, 10, 15_000, 'default')).resolves.toMatchObject({
       totalHits: 11,
@@ -35,7 +35,7 @@ describe('RedisThrottlerStorage', () => {
 
   it('rejects malformed Redis responses instead of silently disabling limits', async () => {
     const client = { eval: vi.fn().mockResolvedValue('unexpected'), isOpen: false, quit: vi.fn() };
-    const storage = new RedisThrottlerStorageForTest(client);
+    const storage = new RedisThrottlerStorage(client as never);
 
     await expect(storage.increment('tracker', 60_000, 10, 0, 'default')).rejects.toThrow(
       'Redis returned an invalid throttler storage response.',
@@ -43,9 +43,3 @@ describe('RedisThrottlerStorage', () => {
   });
 });
 
-// Keep the Redis protocol boundary isolated; integration coverage runs against Redis in deployment.
-class RedisThrottlerStorageForTest extends RedisThrottlerStorage {
-  constructor(client: { eval: ReturnType<typeof vi.fn>; isOpen: boolean; quit: ReturnType<typeof vi.fn> }) {
-    super(client as never);
-  }
-}
