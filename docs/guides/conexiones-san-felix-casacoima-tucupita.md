@@ -14,12 +14,12 @@ El seed completa los dos retornos que faltaban: **Puerto Ordaz → San Félix** 
 
 ## Conexiones que debe resolver la búsqueda
 
-| Origen | Destino | Composición esperada |
-|---|---|---|
-| San Félix | Tucupita | San Félix → Casacoima → Tucupita |
-| Tucupita | San Félix | Tucupita → Casacoima → San Félix |
-| Puerto Ordaz | Tucupita | Puerto Ordaz → San Félix → Casacoima → Tucupita |
-| Tucupita | Puerto Ordaz | Tucupita → Casacoima → San Félix → Puerto Ordaz |
+| Origen      | Destino       | Composición esperada                                      |
+|-------------|---------------|-----------------------------------------------------------|
+| San Félix   | Tucupita      | San Félix → Casacoima → Tucupita                          |
+| Tucupita    | San Félix     | Tucupita → Casacoima → San Félix                          |
+| Puerto Ordaz| Tucupita      | Puerto Ordaz → San Félix → Casacoima → Tucupita           |
+| Tucupita    | Puerto Ordaz  | Tucupita → Casacoima → San Félix → Puerto Ordaz           |
 
 Las combinaciones son sugerencias de viaje, no una reserva integrada. Cada tramo conserva su operador, tarifa, disponibilidad y proceso de reserva independiente. La aplicación debe informar claramente dónde ocurre el transbordo y cuánto tiempo hay entre llegadas y salidas.
 
