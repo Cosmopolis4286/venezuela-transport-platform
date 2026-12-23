@@ -219,9 +219,7 @@ export async function BookingView({
         <BookingTimeline booking={booking} locale={locale} />
       ) : null}
       {live ? <BookingLivePanel live={live} locale={locale} /> : null}
-      {booking.payment ? (
-        <BookingPaymentReceipt payment={booking.payment} locale={locale} />
-      ) : null}
+      {booking.payment ? <BookingPaymentReceipt payment={booking.payment} locale={locale} /> : null}
       {live && live.status !== 'arrived' && live.status !== 'unavailable' ? (
         <AutoRefresh seconds={LIVE_REFRESH_SECONDS} />
       ) : null}
