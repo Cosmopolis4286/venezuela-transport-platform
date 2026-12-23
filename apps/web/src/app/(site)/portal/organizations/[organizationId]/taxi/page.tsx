@@ -128,8 +128,17 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
               hidden={{ ...hidden, on: availabilityMap.on ? 'false' : 'true' }}
             >
               <div>
-                <SubmitButton variant="outline">
-                  {availabilityMap.on ? 'Desactivar' : 'Mostrar mi disponibilidad en el mapa'}
+                <SubmitButton
+                  variant="outline"
+                  confirm={
+                    availabilityMap.on
+                      ? undefined
+                      : 'Los pasajeros verán cuántos de tus conductores en línea hay cerca de un terminal (sin nombre ni placa). ¿Mostrarla?'
+                  }
+                >
+                  {availabilityMap.on
+                    ? 'Desactivar la disponibilidad en el mapa'
+                    : 'Mostrar mi disponibilidad en el mapa'}
                 </SubmitButton>
               </div>
             </ActionForm>
@@ -146,7 +155,8 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
             </div>
             {catalog ? (
               <ActionForm action={saveTaxiTerminals} hidden={hidden}>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <fieldset className="grid min-w-0 gap-2 sm:grid-cols-2">
+                  <legend className="sr-only">Terminales donde opera la línea</legend>
                   {/* The terminals already served first. */}
                   {[...catalog]
                     .sort((a, b) => Number(served.has(b.id)) - Number(served.has(a.id)))
@@ -161,7 +171,7 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
                         {stop.name} · {stop.city}
                       </label>
                     ))}
-                </div>
+                </fieldset>
                 <div>
                   <SubmitButton variant="outline">Guardar terminales</SubmitButton>
                 </div>

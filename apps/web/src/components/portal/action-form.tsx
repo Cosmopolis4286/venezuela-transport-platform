@@ -122,8 +122,35 @@ export function ActionForm({
 const PendingContext = createContext(false);
 
 /** Submit button disabled while its form's action is running. */
-export function SubmitButton(props: React.ComponentProps<typeof Button>) {
+export function SubmitButton({
+  confirm,
+  onClick,
+  ...props
+}: React.ComponentProps<typeof Button> & {
+  /**
+   * Asks «Aceptar/Cancelar» before submitting: a text, or a function of the form that returns the
+   * text (or null to not ask). Functions only from Client Components.
+   */
+  confirm?: string | ((form: HTMLFormElement) => string | null);
+}) {
   const { pending: nativePending } = useFormStatus();
   const pending = useContext(PendingContext) || nativePending;
-  return <Button type="submit" {...props} disabled={pending || props.disabled} />;
+  return (
+    <Button
+      type="submit"
+      {...props}
+      disabled={pending || props.disabled}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!confirm || event.defaultPrevented) return;
+        const message =
+          typeof confirm === 'string'
+            ? confirm
+            : event.currentTarget.form
+              ? confirm(event.currentTarget.form)
+              : null;
+        if (message && !window.confirm(message)) event.preventDefault();
+      }}
+    />
+  );
 }

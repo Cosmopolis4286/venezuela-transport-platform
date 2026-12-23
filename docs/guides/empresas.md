@@ -183,7 +183,14 @@ queda parada, y en la página de la empresa aparece la tarjeta «Unidades parada
    escribirla. Un viaje programado que tomas no te impide tomar otros hasta la hora de recoger.
    Si tu línea **acepta paquetes de viajes** (lo activa VTP), también ves los viajes pagados con
    paquete ("Pagado con paquete": no cobres); VTP te paga tu tarifa del tramo al terminarlos.
-5. En los viajes terminados ves la calificación del pasajero (1 a 5 estrellas y su comentario).
+   Al guardar tarifas, una fila a medio llenar se marca en rojo (no se pierde en silencio) y, si vas a
+   quitar la mayoría de las tarifas, hay que marcar «Confirmo quitar las tarifas».
+5. **Tablero del despachador**: se actualiza solo cada 10 segundos (cada minuto si la pestaña está
+   oculta, y el título muestra cuántas solicitudes esperan). Si pierde la conexión o la sesión vence,
+   avisa en rojo; con la sesión vencida te lleva a iniciar sesión. «Liberar» pide confirmación, y una
+   tarifa mucho mayor que lo habitual en la línea pide confirmar antes de asignar. El teléfono del
+   pasajero se ve solo mientras el viaje está en curso.
+6. En los viajes terminados ves la calificación del pasajero (1 a 5 estrellas y su comentario).
    Algunos pedidos los carga el soporte por un cliente que escribió por WhatsApp: se atienden
    igual.
 

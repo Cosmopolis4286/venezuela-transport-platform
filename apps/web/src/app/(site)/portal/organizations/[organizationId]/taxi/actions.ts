@@ -91,6 +91,7 @@ export async function saveStretchFares(_: FormState, form: FormData): Promise<Fo
   const fares: ReplaceOnDemandFaresRequest['fares'] = [];
   // The form row each fare came from, to point API errors at the right fields.
   const rowOf: number[] = [];
+  const incomplete: Record<string, string> = {};
   const rows = [...form.keys()]
     .map((key) => /^a:(\d+)$/.exec(key)?.[1])
     .filter((n): n is string => n !== undefined)
@@ -100,7 +101,16 @@ export async function saveStretchFares(_: FormState, form: FormData): Promise<Fo
     const a = text(form, `a:${i}`);
     const b = text(form, `b:${i}`);
     const amount = text(form, `amount:${i}`).replace(',', '.');
-    if (!a || !b || !amount) continue;
+    // A row left blank is just not sent; one half filled is an error, never dropped silently.
+    if (!a && !b && !amount) continue;
+    if (!a || !b || !amount) {
+      incomplete[a ? (b ? `amount:${i}` : `b:${i}`) : `a:${i}`] = !a
+        ? 'Elige la primera parada.'
+        : !b
+          ? 'Elige la segunda parada.'
+          : 'Escribe la tarifa.';
+      continue;
+    }
     fares.push({
       stopIds: [a, b],
       mode,
@@ -108,6 +118,20 @@ export async function saveStretchFares(_: FormState, form: FormData): Promise<Fo
       currency: text(form, `currency:${i}`) as Currency,
     });
     rowOf.push(i);
+  }
+  if (Object.keys(incomplete).length) {
+    return {
+      error: 'Hay tramos a medio llenar: completa los campos marcados o quita el tramo con la X.',
+      fieldErrors: incomplete,
+    };
+  }
+  // Saving replaces every fare: dropping all or most of them needs an explicit confirmation.
+  const existing = Number(text(form, 'existing')) || 0;
+  if (fares.length * 2 < existing && form.get('confirmShrink') !== 'on') {
+    return {
+      error: `Vas a quitar ${existing - fares.length} de ${existing} tarifas. Marca «Confirmo quitar las tarifas» y guarda otra vez.`,
+      fieldErrors: { confirmShrink: 'Marca la casilla para confirmar.' },
+    };
   }
   try {
     await apiRequest(`${taxiPath(form)}/stretch-fares`, { method: 'PUT', body: { fares } });

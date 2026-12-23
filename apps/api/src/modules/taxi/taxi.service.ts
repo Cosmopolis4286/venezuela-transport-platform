@@ -2685,7 +2685,11 @@ export class TaxiService {
           passenger: {
             firstName: passenger.firstName,
             lastName: passenger.lastName,
-            phone: ride.contactPhone,
+            // The line needs the number only while the ride is live (coming or on board).
+            phone:
+              ride.status === 'accepted' || ride.status === 'in_progress'
+                ? ride.contactPhone
+                : null,
           },
           // Only while the driver needs it: coming to pick up, or on board.
           passengerLocation:

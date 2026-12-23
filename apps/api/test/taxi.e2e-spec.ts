@@ -528,6 +528,8 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
         ]),
       );
       expect(dispatch.rides.find((r) => r.id === ride1.id)?.rating).toBe(5);
+      // The passenger's phone is on the board only while the ride is live.
+      expect(dispatch.rides.find((r) => r.id === ride1.id)?.passenger.phone).toBeNull();
       expect(dispatch.drivers.find((d) => d.userId === a1.user.id)?.busy).toBe(true);
       expect(dispatch.vehicles.find((v) => v.id === carA2.id)?.busy).toBe(false);
       await http().get(`${lineA.url}/taxi`).set('Authorization', a2.auth).expect(403);
