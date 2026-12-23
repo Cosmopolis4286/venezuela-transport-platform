@@ -462,6 +462,14 @@ async function DepartureCard({ departure }: { departure: Departure }) {
           <p role="status" className="text-sm font-medium text-destructive">
             {t.results.noService(departure.serviceNotice.reason)}
           </p>
+        ) : departure.operationalStatus === 'vehicle_unavailable' ? (
+          <p role="status" className="text-sm font-medium text-destructive">
+            La unidad asignada no está disponible. Esta salida no acepta reservas.
+          </p>
+        ) : departure.operationalStatus === 'pending' ? (
+          <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-400">
+            Pendiente de confirmación del transportista.
+          </p>
         ) : null}
       </div>
       <div className="flex flex-col items-center justify-center gap-2 border-t bg-muted/40 p-5 text-center sm:border-t-0 sm:border-l">
