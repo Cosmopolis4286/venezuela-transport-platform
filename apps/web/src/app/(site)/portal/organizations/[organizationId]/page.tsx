@@ -339,8 +339,10 @@ async function ExchangeRates({
           <CardTitle>Tasas de cambio</CardTitle>
           <CardDescription>
             Con ellas se convierten tus precios al cobrar. Los bolívares usan siempre la tasa
-            oficial del BCV; USDT se cobra 1:1 con el dólar. Sin tasa en reales, PIX no se ofrece.
-            El monto se fija cuando el pasajero elige cómo pagar.
+            oficial del BCV y los reales (PIX) la oficial del Banco Central do Brasil; USDT se cobra
+            1:1 con el dólar. La tasa en reales que escribas aquí solo se usa cuando no hay una
+            oficial reciente; sin ninguna, PIX no se ofrece. El monto se fija cuando el pasajero
+            elige cómo pagar.
           </CardDescription>
         </div>
         <OfficialRate />

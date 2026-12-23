@@ -16,6 +16,7 @@ export * from '../modules/taxi/taxi.schema.js';
 export * from '../modules/settlements/settlements.schema.js';
 export * from '../modules/notifications/notifications.schema.js';
 export * from '../modules/fiscal/fiscal.schema.js';
+export * from '../modules/brl-rates/brl-rates.schema.js';
 export * from '../modules/cash-sales/cash-sales.schema.js';
 export * from '../modules/field-devices/field-devices.schema.js';
 export * from '../modules/trip-closures/trip-closures.schema.js';

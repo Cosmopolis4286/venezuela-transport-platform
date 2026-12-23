@@ -262,8 +262,9 @@ se aplica desde ese momento: las reservas ya pagadas conservan su comisión, y l
 al cancelar.
 
 **Tasas de cambio de los paquetes** (Paquetes de viajes): los bolívares usan la tasa oficial del
-BCV. La de reales (PIX) se escribe a mano y, con más de 24 horas, PIX deja de ofrecerse:
-guárdala al menos una vez al día, aunque no cambie.
+BCV y los reales (PIX) la oficial del Banco Central do Brasil, ambas automáticas. La de reales
+escrita a mano solo se usa si no hay una oficial reciente; en ese caso, con más de 24 horas, PIX
+deja de ofrecerse.
 
 ### Una empresa
 
@@ -337,8 +338,9 @@ Arriba en **Liquidaciones**:
 - **Tope por viaje** (opcional): lo máximo que la plataforma le paga a una empresa por cada viaje
   usado. Sin tope, se paga la tarifa de la empresa aunque la suba después de vendido el paquete;
   ponlo igual o algo mayor que las tarifas actuales del tramo para no perder dinero.
-- **Tasas de cambio de la plataforma**: los bolívares usan siempre la tasa oficial del BCV; aquí
-  solo se escribe la de reales (PIX).
+- **Tasas de cambio de la plataforma**: los bolívares usan siempre la tasa oficial del BCV y los
+  reales (PIX) la oficial del Banco Central do Brasil (ADR-227); la de reales que escribas aquí
+  es solo un respaldo para cuando no haya una oficial reciente.
 - **Empresas adheridas**: en **Liquidaciones → la empresa**, marca **Acepta paquetes de viajes**
   después de acordarlo con ella. Solo sus rutas suburbanas aceptan paquetes; por cada viaje usado
   gana su tarifa normal del tramo (sin cargo ni comisión), hasta el tope por viaje.
@@ -387,6 +389,10 @@ Ver [fiscal.md](../architecture/fiscal.md).
    factura. Si pasan más de 9 horas sin actualizarse, la página lo avisa en rojo. **Actualizar ahora
    desde el BCV** la busca en el momento y, si falla, dice por qué falló cada fuente. Si ninguna fuente responde, escríbela a mano: sirve solo mientras el
    BCV no publique: cuando llega la oficial de ese día, la reemplaza sola, sea cual sea la diferencia. Sin una tasa de los últimos 5 días no se ofrece pagar en bolívares.
+   **Tasa del real (PIX)**: también se actualiza sola, con el mismo ritmo, desde el PTAX del Banco
+   Central do Brasil (cotización de venta) o, si falla, desde Frankfurter. Se muestra debajo de la
+   del BCV y el botón **Actualizar la tasa del real (PIX)** la busca ya. Si pasan más de 5 días sin
+   una, PIX usa la tasa escrita a mano (la del operador o la de la plataforma), si la hay.
 3. **Facturas** (`/admin/fiscal/invoices`): cada pago deja un borrador. Créalo en el portal del
    SENIAT con esos datos y anota el número de factura, el número de control y la fecha: el sistema
    calcula base, IVA y total en bolívares. Si el comprador pide la factura a otro nombre, cámbialo

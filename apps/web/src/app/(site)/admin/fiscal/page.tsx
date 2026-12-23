@@ -19,7 +19,13 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { replaceBcvRate, saveBcvRate, saveFiscalSettings, syncBcvRate } from './actions';
+import {
+  replaceBcvRate,
+  saveBcvRate,
+  saveFiscalSettings,
+  syncBcvRate,
+  syncBrlRate,
+} from './actions';
 import { OfficialRate } from '@/components/portal/official-rate';
 import { formatDateTime } from '@/lib/labels';
 
@@ -162,7 +168,9 @@ export default async function FiscalPage() {
               día de emisión o, si falta, del último día anterior con tasa). Si ninguna fuente
               responde, escríbela aquí: sirve solo hasta que el BCV publique, porque la oficial
               siempre reemplaza a la escrita a mano. «Reemplazar la escrita a mano» confirma una
-              tasa oficial que salta más de 15 % de la anterior.
+              tasa oficial que salta más de 15 % de la anterior. Debajo de la tasa se muestra
+              también la de los reales (PIX), que la API trae sola del Banco Central do Brasil
+              (PTAX), o de Frankfurter si falla; el botón «Actualizar la tasa del real» la busca ya.
             </CardDescription>
           </div>
           <OfficialRate />
@@ -184,6 +192,11 @@ export default async function FiscalPage() {
             <ActionForm action={replaceBcvRate}>
               <div>
                 <SubmitButton variant="outline">Reemplazar la escrita a mano</SubmitButton>
+              </div>
+            </ActionForm>
+            <ActionForm action={syncBrlRate}>
+              <div>
+                <SubmitButton variant="outline">Actualizar la tasa del real (PIX)</SubmitButton>
               </div>
             </ActionForm>
           </div>
