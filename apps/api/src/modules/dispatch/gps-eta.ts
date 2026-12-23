@@ -1,3 +1,4 @@
+
 export interface GpsEtaStop {
   stopId: string;
   minutesFromOrigin: number;
@@ -77,8 +78,7 @@ export function estimateGpsEta(input: {
     const start = route[i]!;
     const end = route[i + 1]!;
     const progressMinutes =
-      start.minutesFromOrigin +
-      (end.minutesFromOrigin - start.minutesFromOrigin) * fraction;
+      start.minutesFromOrigin + (end.minutesFromOrigin - start.minutesFromOrigin) * fraction;
     const delayMinutes = elapsedMinutes - progressMinutes;
     if (delayMinutes > MAX_DELAY_MINUTES || delayMinutes < -MAX_EARLY_MINUTES) continue;
 
@@ -92,8 +92,7 @@ export function estimateGpsEta(input: {
   }
   if (closest.segment < 0 || closest.distance > MAX_DISTANCE_FROM_ROUTE_METERS) return null;
 
-  const scheduledRemaining =
-    route[destinationIndex]!.minutesFromOrigin - closest.progressMinutes;
+  const scheduledRemaining = route[destinationIndex]!.minutesFromOrigin - closest.progressMinutes;
   const remainingMinutes = scheduledRemaining + closest.delayMinutes;
   if (!Number.isFinite(remainingMinutes) || remainingMinutes <= 0) return null;
 
