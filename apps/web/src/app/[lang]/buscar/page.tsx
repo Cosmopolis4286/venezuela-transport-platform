@@ -496,7 +496,7 @@ async function DepartureCard({ departure }: { departure: Departure }) {
         ) : (
           <p className="text-sm text-muted-foreground">{t.results.priceAtCounter}</p>
         )}
-        {departure.serviceNotice ? null : (
+        {departure.serviceNotice || departure.operationalStatus !== 'confirmed' ? null : (
           <Link
             href={`/${localeSegment(locale)}/reservar?${new URLSearchParams({
               scheduleId: departure.scheduleId,
@@ -556,7 +556,13 @@ async function JourneyCard({ journey }: { journey: Journey }) {
               </time>{' '}
               {leg.to.name}
             </p>
-            <p className={leg.operationalStatus === 'confirmed' ? 'text-xs text-green-700 dark:text-green-400' : 'text-xs text-amber-700 dark:text-amber-400'}>
+            <p
+              className={
+                leg.operationalStatus === 'confirmed'
+                  ? 'text-xs text-green-700 dark:text-green-400'
+                  : 'text-xs text-amber-700 dark:text-amber-400'
+              }
+            >
               {leg.operationalStatus === 'confirmed'
                 ? 'Salida confirmada'
                 : leg.operationalStatus === 'vehicle_unavailable'
