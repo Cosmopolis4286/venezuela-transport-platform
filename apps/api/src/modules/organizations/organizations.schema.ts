@@ -195,6 +195,11 @@ export const organizationDocuments = pgTable(
     reviewedAt: timestamp({ withTimezone: true }),
     uploadedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /**
+     * Set when retention erased the file (ADR-217). The row stays as evidence of what was handed
+     * in and reviewed: kind, name, size, SHA-256 and the decision.
+     */
+    erasedAt: timestamp({ withTimezone: true }),
   },
   (t) => [uniqueIndex('organization_documents_kind_key').on(t.organizationId, t.kind)],
 );

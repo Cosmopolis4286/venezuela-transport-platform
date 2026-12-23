@@ -3,6 +3,10 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { eq, inArray } from 'drizzle-orm';
 import { DatabaseService } from '../src/database/database.service.js';
+import {
+  organizationDocuments,
+  organizations,
+} from '../src/modules/organizations/organizations.schema.js';
 import { auditEvents } from '../src/modules/audit/audit.schema.js';
 import { otpChallenges, sessions, users } from '../src/modules/identity/identity.schema.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
@@ -184,5 +188,64 @@ describe.runIf(expectDatabase)('Retention purge (e2e)', () => {
     const again = await app.get(RetentionService).sweep(now);
     expect(again.files).toBe(0);
     await storage.delete(keys[1]!);
+  });
+
+  it('erases the files of organizations rejected long ago and keeps the record (ADR-217)', async () => {
+    const db = app.get(DatabaseService).db;
+    const storage = app.get<FileStorage>(FILE_STORAGE);
+    const now = new Date();
+    const yearsAgo = (years: number) => new Date(now.getTime() - years * 366 * DAY);
+    const make = async (status: 'rejected' | 'active', reviewedAt: Date) => {
+      const [organization] = await db
+        .insert(organizations)
+        .values({
+          type: 'taxi_line',
+          legalName: `Retención ${run} ${status}`,
+          rif: `J-${Math.floor(10_000_000 + Math.random() * 89_999_999)}-0`,
+          status,
+          reviewedAt,
+        })
+        .returning({ id: organizations.id });
+      const key = `organization-documents/${organization!.id}/${randomUUID()}.pdf`;
+      await storage.put(key, Buffer.from('%PDF-1.4 test'), 'application/pdf');
+      const [document] = await db
+        .insert(organizationDocuments)
+        .values({
+          organizationId: organization!.id,
+          kind: 'rif_certificate',
+          storageKey: key,
+          fileName: 'rif.pdf',
+          contentType: 'application/pdf',
+          sizeBytes: 13,
+          sha256: 'a'.repeat(64),
+          status: status === 'rejected' ? 'rejected' : 'accepted',
+        })
+        .returning();
+      return { key, document: document! };
+    };
+    const oldRejected = await make('rejected', yearsAgo(6));
+    const recentRejected = await make('rejected', yearsAgo(1));
+    const oldActive = await make('active', yearsAgo(6));
+
+    expect((await app.get(RetentionService).sweep(now)).organizationFiles).toBeGreaterThanOrEqual(
+      1,
+    );
+
+    const rowOf = async (id: string) =>
+      (await db.select().from(organizationDocuments).where(eq(organizationDocuments.id, id)))[0]!;
+    // Erased: the file is gone, the record of what was handed in and decided stays.
+    await expect(storage.read(oldRejected.key).then((s) => s.toArray())).rejects.toThrow();
+    expect(await rowOf(oldRejected.document.id)).toMatchObject({
+      erasedAt: expect.any(Date),
+      sha256: 'a'.repeat(64),
+      fileName: 'rif.pdf',
+      status: 'rejected',
+    });
+    // Rejected recently, or working: untouched.
+    for (const kept of [recentRejected, oldActive]) {
+      expect((await rowOf(kept.document.id)).erasedAt).toBeNull();
+      expect(await (await storage.read(kept.key)).toArray()).toHaveLength(1);
+      await storage.delete(kept.key);
+    }
   });
 });

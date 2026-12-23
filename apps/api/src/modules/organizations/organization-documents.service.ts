@@ -52,6 +52,7 @@ const toDto = (row: OrganizationDocumentRow): OrganizationDocument => ({
   rejectionReason: row.rejectionReason,
   uploadedAt: row.uploadedAt.toISOString(),
   reviewedAt: row.reviewedAt?.toISOString() ?? null,
+  erased: row.erasedAt !== null,
 });
 
 /** The papers an organization hands in to be affiliated, and their review by the platform (ADR-204). */
@@ -156,6 +157,7 @@ export class OrganizationDocumentsService {
       reviewedAt: null,
       uploadedBy: actor.user.id,
       uploadedAt: new Date(),
+      erasedAt: null,
     };
     try {
       await this.database.db
@@ -176,7 +178,8 @@ export class OrganizationDocumentsService {
       targetType: 'organization',
       targetId: organizationId,
       ip: meta.ip,
-      metadata: { kind },
+      // The hash identifies the copy without keeping it (a replaced file is deleted).
+      metadata: { kind, sha256: values.sha256, fileName: values.fileName },
     });
     return this.list(organizationId);
   }
@@ -198,7 +201,7 @@ export class OrganizationDocumentsService {
         ),
       )
       .limit(1);
-    if (!row) throw notFound();
+    if (!row || row.erasedAt) throw notFound();
     if (audited) {
       // Platform staff reading a company's papers leave a trace.
       await this.audit.record({
