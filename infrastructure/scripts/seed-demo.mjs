@@ -2049,6 +2049,143 @@ async function ensureCasacoimaTucupita(admin) {
 }
 
 /**
+ * Completes the return legs of the Casacoima–San Félix–Puerto Ordaz suburban bus corridor.
+ * The original demo seed published only Casacoima -> San Félix -> Puerto Ordaz, preventing
+ * reverse-direction journeys and connections with the interurban Casacoima <-> Tucupita routes.
+ * All values remain illustrative and are never operational data.
+ */
+async function ensureSuburbanReturnRoutes(admin) {
+  const organizations = await call('GET', '/admin/organizations?status=active', {
+    auth: admin,
+    what: 'buscar la empresa de autobús suburbano',
+  });
+  const company = organizations.find((item) => item.legalName === 'Transporte Guayana (ejemplo)');
+  if (!company) {
+    throw new Error('No existe Transporte Guayana (ejemplo) para completar los retornos');
+  }
+
+  const org = {
+    auth: await account('bus'),
+    id: company.id,
+    url: `/organizations/${company.id}`,
+  };
+  const stops = await call('GET', '/admin/stops', {
+    auth: admin,
+    what: 'buscar las paradas del corredor suburbano',
+  });
+  const sanFelix = stops.find((item) => item.name === 'Terminal de San Félix');
+  const puertoOrdaz = stops.find((item) => item.name === 'Terminal de Puerto Ordaz');
+  const casacoima = stops.find((item) => item.name === 'Parada Casacoima');
+  if (!sanFelix || !puertoOrdaz || !casacoima) {
+    throw new Error('Faltan las paradas demo de Puerto Ordaz, San Félix o Casacoima');
+  }
+
+  const today = dayInVenezuela();
+  const definitions = [
+    {
+      name: 'Puerto Ordaz – San Félix',
+      from: puertoOrdaz,
+      to: sanFelix,
+      minutes: 40,
+      fare: '0.75',
+    },
+    {
+      name: 'San Félix – Casacoima',
+      from: sanFelix,
+      to: casacoima,
+      minutes: 35,
+      fare: '1.00',
+    },
+  ];
+
+  for (const definition of definitions) {
+    const routes = await call('GET', `${org.url}/routes`, { auth: org.auth });
+    let route = routes.find((item) => item.name === definition.name);
+    if (!route) {
+      route = await call('POST', `${org.url}/routes`, {
+        auth: org.auth,
+        body: {
+          name: definition.name,
+          scope: 'suburban',
+          mode: 'bus',
+          stops: [
+            { stopId: definition.from.id, minutesFromOrigin: 0 },
+            { stopId: definition.to.id, minutesFromOrigin: definition.minutes },
+          ],
+        },
+        what: `crear el retorno suburbano ${definition.name}`,
+      });
+    }
+
+    await call('PUT', `${org.url}/routes/${route.id}/fares`, {
+      auth: org.auth,
+      body: {
+        fares: [
+          {
+            fromStopId: definition.from.id,
+            toStopId: definition.to.id,
+            amount: definition.fare,
+            currency: 'USD',
+          },
+        ],
+      },
+      what: `conciliar tarifa demo de ${definition.name}`,
+    });
+
+    const fullRoute = await call('GET', `${org.url}/routes/${route.id}`, {
+      auth: org.auth,
+      what: `consultar horarios de ${definition.name}`,
+    });
+    const returnSchedule = (fullRoute.schedules ?? []).find(
+      (schedule) => schedule.time.slice(0, 5) === '05:00',
+    );
+    const scheduleBody = {
+      departureTime: '05:00',
+      lastDepartureTime: '20:00',
+      headwayMinutes: 15,
+      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+      validFrom: returnSchedule?.validFrom ?? today,
+      serviceClass: 'standard',
+      seats: 30,
+      seatLayoutId: null,
+      minPassengers: null,
+      active: true,
+    };
+    if (!returnSchedule) {
+      await call('POST', `${org.url}/routes/${route.id}/schedules`, {
+        auth: org.auth,
+        body: { ...scheduleBody, validFrom: today },
+        what: `crear frecuencia demo de ${definition.name}`,
+      });
+    } else if (
+      returnSchedule.headwayMinutes !== 15 ||
+      returnSchedule.lastDepartureTime?.slice(0, 5) !== '20:00' ||
+      !returnSchedule.active ||
+      returnSchedule.seatLayoutId !== null ||
+      returnSchedule.minPassengers !== null ||
+      returnSchedule.daysOfWeek.join(',') !== '0,1,2,3,4,5,6'
+    ) {
+      await call('PATCH', `${org.url}/routes/${route.id}/schedules/${returnSchedule.id}`, {
+        auth: org.auth,
+        body: scheduleBody,
+        what: `corregir frecuencia demo de ${definition.name}`,
+      });
+    }
+
+    if (route.status !== 'active') {
+      await call('POST', `${org.url}/routes/${route.id}/status`, {
+        auth: org.auth,
+        body: { status: 'active' },
+        what: `publicar el retorno suburbano ${definition.name}`,
+      });
+    }
+  }
+  console.log(
+    '  ✔ Retornos suburbanos demo: Puerto Ordaz → San Félix → Casacoima (cada 15 min, ilustrativo)',
+  );
+}
+
+/**
  * Makes the interurban taxi offer visible in the demo. Both the commercial taxi line and VTP's
  * independent-car line publish scheduled car departures over the same corridor as the buses.
  * Every value is illustrative; verify prices and times with local operators before launch.
@@ -2248,6 +2385,9 @@ async function main() {
   }
   // Also upgrades databases that already had the original demo network.
   await attempt('corredor interurbano Casacoima–Tucupita', () => ensureCasacoimaTucupita(admin));
+  await attempt('retornos suburbanos Puerto Ordaz–San Félix–Casacoima', () =>
+    ensureSuburbanReturnRoutes(admin),
+  );
 
   if (!hasRoles) {
     if (hasCore) console.log('  · Se agregan las cuentas de los roles que faltaban.');
