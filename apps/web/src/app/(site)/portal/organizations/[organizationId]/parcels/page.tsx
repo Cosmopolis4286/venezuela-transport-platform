@@ -257,7 +257,8 @@ async function Parcels({
                   </div>
                   <p className="text-sm">{parcel.description}</p>
                   <p className="text-sm text-muted-foreground">
-                    Cobro: {parcel.collectedAt
+                    Cobro:{' '}
+                    {parcel.collectedAt
                       ? `registrado ${formatDateTime(parcel.collectedAt)}`
                       : parcel.payer === 'sender'
                         ? 'pendiente al recibir del remitente'
