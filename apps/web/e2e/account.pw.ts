@@ -64,7 +64,7 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await expect(page).toHaveURL(/\/portal/);
 });
 
-test('my account: change the name and the password, then sign in with the new one', async ({
+test('my account: the name is fixed; change the password, then sign in with the new one', async ({
   page,
 }) => {
   const email = `pw-${randomUUID().slice(0, 8)}@example.test`;
@@ -80,13 +80,12 @@ test('my account: change the name and the password, then sign in with the new on
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL(/\/portal$/);
 
-  // Profile: the name is editable and the contact starts unverified.
+  // Profile: the name is shown but not editable, and the contact starts unverified.
   await page.goto('/portal/account');
   await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible();
   await expect(page.getByText('Sin verificar')).toBeVisible();
-  await page.getByLabel('Nombre', { exact: true }).fill('Rosana');
-  await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByText('Guardamos tu nombre.').first()).toBeVisible();
+  await expect(page.getByText('Tu nombre no se puede cambiar')).toBeVisible();
+  await expect(page.getByLabel('Nombre', { exact: true })).toHaveCount(0);
 
   // Security: a wrong current password is refused; the right one changes it.
   await page
@@ -94,7 +93,9 @@ test('my account: change the name and the password, then sign in with the new on
     .getByRole('link', { name: 'Seguridad' })
     .click();
   await expect(page).toHaveURL(/\/portal\/account\/security/);
-  await expect(page.getByText('Este dispositivo')).toBeVisible();
+  await expect(page.getByText('Este dispositivo', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seguridad de tu cuenta' })).toBeVisible();
+  await expect(page.getByText('Protección básica')).toBeVisible();
   await page.getByLabel('Contraseña actual', { exact: true }).fill('no es la contraseña');
   await page.getByLabel('Contraseña nueva', { exact: true }).fill(next);
   await page.getByLabel('Repite la contraseña nueva', { exact: true }).fill(next);
@@ -103,6 +104,22 @@ test('my account: change the name and the password, then sign in with the new on
   await page.getByLabel('Contraseña actual', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
   await expect(page.getByText('Contraseña actualizada.').first()).toBeVisible();
+
+  // Notices: quiet hours are saved and can be removed; privacy shows the terms status.
+  const tabs = page.getByRole('navigation', { name: 'Secciones de mi cuenta' });
+  await tabs.getByRole('link', { name: 'Avisos' }).click();
+  await expect(page.getByRole('heading', { name: 'Tus avisos' })).toBeVisible();
+  await page.getByLabel('Desde').fill('23:00');
+  await page.getByLabel('Hasta').fill('05:30');
+  await page.getByRole('button', { name: 'Activar' }).click();
+  await expect(page.getByText('Guardamos tus horas de silencio.').first()).toBeVisible();
+  await expect(page.getByLabel('Desde')).toHaveValue('23:00');
+  await page.getByRole('button', { name: 'Quitar las horas de silencio' }).click();
+  await expect(page.getByRole('button', { name: 'Activar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Quitar las horas de silencio' })).toHaveCount(0);
+  await tabs.getByRole('link', { name: 'Privacidad' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu privacidad' })).toBeVisible();
+  await expect(page.getByText('Términos al día').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Menú de la cuenta' }).click();
   await page.getByRole('button', { name: 'Salir' }).click();
