@@ -192,28 +192,41 @@ jobs:
     name: Production images
     # Runs on the virtual machine itself: building images needs its Docker daemon.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+      - name: Lint the deployment scripts
+        run: shellcheck -x infrastructure/docker/production/*.sh
+      - name: Validate Caddyfile
+        run: |
+          docker run --rm \
+            -e VTP_WEB_DOMAIN=app.example.invalid -e VTP_API_DOMAIN=api.example.invalid \
+            -e VTP_ACME_EMAIL=ci@example.invalid \
+            -v "$PWD/infrastructure/docker/production/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Generate the env files with init-env.sh
+        run: |
+          bash infrastructure/docker/production/init-env.sh --dir "$RUNNER_TEMP/etc" \
+            --web-domain app.example.invalid --api-domain api.example.invalid \
+            --acme-email ci@example.invalid --owner ci-owner --sha "$GITHUB_SHA"
+          # A second run must refuse to overwrite (it would rotate a live database password).
+          if bash infrastructure/docker/production/init-env.sh --dir "$RUNNER_TEMP/etc" \
+            --web-domain app.example.invalid --api-domain api.example.invalid \
+            --acme-email ci@example.invalid --owner ci-owner; then
+            echo "init-env.sh overwrote existing files"; exit 1
+          fi
       - name: Validate production Compose file
         working-directory: infrastructure/docker/production
         run: |
-          touch "$RUNNER_TEMP/api.env" "$RUNNER_TEMP/migrate.env"
-          cat > "$RUNNER_TEMP/pg.env" <<'ENV'
-          POSTGRES_DB=vtp_ci
-          POSTGRES_USER=vtp_owner
-          POSTGRES_PASSWORD=ci-owner-password-only
-          VTP_APP_DB_USER=vtp_app
-          VTP_APP_DB_PASSWORD=ci-app-password-only
-          ENV
           export VTP_WEB_DOMAIN=app.example.invalid VTP_API_DOMAIN=api.example.invalid
           export VTP_ACME_EMAIL=ci@example.invalid VTP_API_IMAGE=vtp-api:ci VTP_WEB_IMAGE=vtp-web:ci
-          export VTP_API_ENV_FILE="$RUNNER_TEMP/api.env" VTP_MIGRATE_ENV_FILE="$RUNNER_TEMP/migrate.env"
-          export VTP_POSTGRES_ENV_FILE="$RUNNER_TEMP/pg.env"
+          export VTP_API_ENV_FILE="$RUNNER_TEMP/etc/api.env" VTP_MIGRATE_ENV_FILE="$RUNNER_TEMP/etc/migrate.env"
+          export VTP_POSTGRES_ENV_FILE="$RUNNER_TEMP/etc/postgres.env"
           docker compose -f compose.yml --profile migrate config --quiet
+          docker compose -f compose.yml --profile redis config --quiet
           docker compose -f compose.yml up -d --wait postgres
           docker compose -f compose.yml exec -T postgres \
-            psql -U vtp_owner -d vtp_ci -tAc "SELECT rolname FROM pg_roles WHERE rolname = 'vtp_app'" |
+            psql -U vtp_owner -d vtp -tAc "SELECT rolname FROM pg_roles WHERE rolname = 'vtp_app'" |
             grep -qx vtp_app
           docker compose -f compose.yml down --volumes
       - name: Build API image
@@ -222,8 +235,27 @@ jobs:
         run: >-
           docker build -f infrastructure/docker/production/web.Dockerfile
           --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.invalid/api/v1 -t vtp-web:ci .
-      - name: Smoke-test web image
+      - name: Run the production stack (database, migration, API, web)
+        working-directory: infrastructure/docker/production
         run: |
-          docker run -d --name vtp-web -p 127.0.0.1:3000:3000 vtp-web:ci
-          for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:3000/es && exit 0; sleep 2; done
-          docker logs vtp-web; exit 1
+          export VTP_WEB_DOMAIN=app.example.invalid VTP_API_DOMAIN=api.example.invalid
+          export VTP_ACME_EMAIL=ci@example.invalid VTP_API_IMAGE=vtp-api:ci VTP_WEB_IMAGE=vtp-web:ci
+          export VTP_API_ENV_FILE="$RUNNER_TEMP/etc/api.env" VTP_MIGRATE_ENV_FILE="$RUNNER_TEMP/etc/migrate.env"
+          export VTP_POSTGRES_ENV_FILE="$RUNNER_TEMP/etc/postgres.env"
+          c() { docker compose -f compose.yml "$@"; }
+          trap 'c ps; c logs --no-color --tail 60; c --profile redis down --volumes' EXIT
+          c up -d --wait postgres
+          c --profile migrate run --rm migrate
+          # The same check deploy.sh runs: the real env file against the real image.
+          c run --rm --no-deps -T api node dist/cli/check-env.js
+          # Read-only filesystem, no capabilities, private network: the API and web must still work.
+          c up -d --wait api web
+          c exec -T api node -e "fetch('http://127.0.0.1:4000/api/v1/health/ready').then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)})"
+          c exec -T web node -e "fetch('http://127.0.0.1:3000/es').then(r=>process.exit(r.ok?0:1))"
+          # The database must be unreachable from the internet-facing network and from the host.
+          if c exec -T web node -e "require('net').connect(5432,'postgres').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"; then
+            echo "web can reach the database"; exit 1
+          fi
+          if c exec -T api sh -c 'touch /app/should-fail' 2>/dev/null; then
+            echo "the API filesystem is writable"; exit 1
+          fi

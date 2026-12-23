@@ -20,7 +20,15 @@ export const REDIS_THROTTLER_STORAGE = Symbol('REDIS_THROTTLER_STORAGE');
           );
           return null;
         }
-        return RedisThrottlerStorage.connect(url);
+        try {
+          return await RedisThrottlerStorage.connect(url);
+        } catch (error) {
+          // A Redis that is down at boot must not keep the whole API down.
+          new Logger('RateLimit').error(
+            `Cannot connect to Redis (${(error as Error).message}); rate limits are local to this API instance.`,
+          );
+          return null;
+        }
       },
     },
   ],

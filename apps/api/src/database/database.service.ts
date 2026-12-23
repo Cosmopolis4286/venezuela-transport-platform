@@ -37,6 +37,12 @@ export class DatabaseService implements OnApplicationShutdown {
       max: config.get('DATABASE_POOL_MAX'),
       connectionTimeoutMillis: 3_000,
       idleTimeoutMillis: 30_000,
+      // A stuck query or a transaction left open by a crashed request frees its connection
+      // instead of draining the pool until the API stops answering.
+      statement_timeout: config.get('DATABASE_STATEMENT_TIMEOUT_MS'),
+      idle_in_transaction_session_timeout: 60_000,
+      // Keeps connections alive through firewalls/NAT that drop idle TCP sessions.
+      keepAlive: true,
       application_name: 'vtp-api',
     });
     this.db = createDatabase(this.pool);

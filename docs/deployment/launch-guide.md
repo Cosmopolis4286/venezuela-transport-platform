@@ -42,8 +42,9 @@ En la web los pasajeros **buscan**; para comprar usan la app Android (o la taqui
    con el hostname de la API (por ejemplo `api.tudominio.com`). Desde ese momento cada CI verde en
    `main` publica las imágenes en GHCR (gratis en repositorios públicos).
 2. En el VPS, sigue [infrastructure/docker/production](../../infrastructure/docker/production/README.md):
-   archivos `/etc/vtp/*.env` con secretos generados en el servidor, y luego
-   `sudo bash infrastructure/docker/production/deploy.sh`.
+   `init-env.sh` crea los archivos `/etc/vtp/*.env` con todos los secretos del servidor generados al
+   azar; solo completas los bloques `TO FILL IN` de `api.env` (SMTP, Expo, WhatsApp, Telegram) con
+   las credenciales de esos proveedores; y luego `sudo bash infrastructure/docker/production/deploy.sh`.
 3. Regístrate en la web con tu correo y luego, en el VPS, conviértete en el primer administrador:
 
    ```bash
@@ -144,5 +145,7 @@ pasa la app de prueba cerrada a producción en Google Play y anuncia la web.
 
 - CI verde en `main` (GitHub Actions).
 - Copia de seguridad del día.
-- `deploy.sh` corre las migraciones antes de cambiar los servicios; si algo falla, vuelve a la
-  imagen anterior ([volver atrás](vps-preparation.md#8-volver-atrás)).
+- `deploy.sh` comprueba todo antes de tocar nada, hace la copia de seguridad, corre las
+  migraciones antes de cambiar los servicios y, si la versión nueva no responde, vuelve sola a la
+  anterior (`rollback.sh previous` lo hace a mano; ver [volver atrás](vps-preparation.md#8-volver-atrás)).
+- Antes de abrir al público, las pruebas de fallo de [resistencia](resilience.md#lo-que-falta-medir).
