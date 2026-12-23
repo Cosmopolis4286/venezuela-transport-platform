@@ -102,11 +102,7 @@ describe('estimateGpsEta', () => {
     expect(
       estimateGpsEta({
         position: { x: 0.25, y: 0 },
-        stops: [
-          stops[0]!,
-          { ...stops[1]!, minutesFromOrigin: 0 },
-          stops[2]!,
-        ],
+        stops: [stops[0]!, { ...stops[1]!, minutesFromOrigin: 0 }, stops[2]!],
         destinationStopId: 'destination',
         departedAt: new Date(now.getTime() - 20 * 60_000),
         now,
