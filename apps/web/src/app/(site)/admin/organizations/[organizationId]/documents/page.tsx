@@ -13,6 +13,7 @@ import { formatDate, statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { reviewOrganizationDocument } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 const STATUS_LABELS = { pending: 'Por revisar', accepted: 'Aceptado', rejected: 'Rechazado' };
 
@@ -20,7 +21,7 @@ export default function OrganizationDocumentsReviewPage({
   params,
 }: PageProps<'/admin/organizations/[organizationId]/documents'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Documents params={params} />
     </Suspense>
   );

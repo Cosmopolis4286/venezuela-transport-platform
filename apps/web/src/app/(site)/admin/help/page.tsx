@@ -15,6 +15,7 @@ import { Input, Select, Textarea } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { deleteHelpEntry, loadHelpDefaults, saveHelpEntry } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Centro de ayuda' };
 
@@ -22,7 +23,7 @@ const LOCALE_NAMES = { es: 'Español', en: 'English', 'pt-BR': 'Português' } as
 
 export default function AdminHelpPage() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Editor />
     </Suspense>
   );

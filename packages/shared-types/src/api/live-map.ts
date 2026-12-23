@@ -52,9 +52,14 @@ export interface RouteLive {
   vehicles: LiveVehicle[];
 }
 
+/** Why a live position is or is not currently available. */
+export type BookingLiveStatus =
+  'unavailable' | 'not_started' | 'paused' | 'no_signal' | 'sharing' | 'arrived';
+
 /** `GET /me/bookings/:bookingId/live`: where the passenger's car is. */
 export interface BookingLive {
   visibility: LiveMapVisibility;
+  status: BookingLiveStatus;
   /** Null while the car has not left, has arrived, or is not sharing / has no signal. */
   position: LivePosition | null;
 }

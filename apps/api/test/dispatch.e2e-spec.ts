@@ -778,6 +778,18 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect((await mark('depart').expect(409)).body.error.reason).toBe('TRIP_WRONG_STEP');
       // --- The real-time map (ADR-062): off by default, the line chooses who sees it.
       const liveUrl = `/api/v1/routes/${route.id}/live`;
+      const bookingLiveUrl = `/api/v1/me/bookings/${anasBooking!.id}/live`;
+      await db
+        .update(bookings)
+        .set({ tripId: afternoonTrip!.id, status: 'confirmed' })
+        .where(eq(bookings.id, anasBooking!.id));
+      expect(
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
+      ).toMatchObject({
+        visibility: 'off',
+        status: 'unavailable',
+        position: null,
+      });
       const send = (latitude: number, auth = driver.auth) =>
         http()
           .put(`/api/v1/me/driving/${afternoonTrip!.id}/position`)
@@ -798,6 +810,13 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ liveMap: 'public', liveSharing: 'auto' })
         .expect(200);
+      expect(
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
+      ).toMatchObject({
+        visibility: 'public',
+        status: 'no_signal',
+        position: null,
+      });
       const driving = (
         await http().get('/api/v1/me/driving').set('Authorization', driver.auth).expect(200)
       ).body as DriverTrip[];
@@ -828,12 +847,28 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .set('Authorization', driver.auth)
           .send({ on });
       await sharing(false).expect(204);
+      expect(
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
+      ).toMatchObject({ status: 'paused', position: null });
       await send(8.38).expect(204); // ignored while paused
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toEqual([]);
       await sharing(true).expect(204);
+      expect(
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
+      ).toMatchObject({ status: 'no_signal', position: null });
       await send(8.39).expect(204);
       await send(8.4).expect(204);
       expect(((await http().get(liveUrl).expect(200)).body as RouteLive).vehicles).toHaveLength(1);
+      expect(
+        (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body,
+      ).toMatchObject({
+        status: 'sharing',
+        position: { latitude: 8.4, longitude: -62.64 },
+      });
+      await db
+        .update(bookings)
+        .set({ tripId: anasBooking!.tripId, status: anasBooking!.status })
+        .where(eq(bookings.id, anasBooking!.id));
       // --- Leaving the route (ADR-178): measured against the line between the stops' locations.
       await db
         .update(stops)

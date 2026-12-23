@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function OutOfServicePage({
   params,
   searchParams,
 }: PageProps<'/portal/organizations/[organizationId]/vehicles/out-of-service'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Report params={params} searchParams={searchParams} />
     </Suspense>
   );

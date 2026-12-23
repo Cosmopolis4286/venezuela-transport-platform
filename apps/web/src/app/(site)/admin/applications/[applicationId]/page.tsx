@@ -12,12 +12,13 @@ import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { Exceptions } from './exceptions';
 import { ReviewForm } from './review-form';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function ApplicationReviewPage({
   params,
 }: PageProps<'/admin/applications/[applicationId]'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Application params={params} />
     </Suspense>
   );

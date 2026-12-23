@@ -16,6 +16,7 @@ import { Input, Select } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
 import { getCatalogRoutes } from '@/lib/server/site';
 import { confirmRoadReport, createRoadReport } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Estado de las vías' };
 
@@ -32,10 +33,10 @@ export default function RoadReportsPage() {
           personal de las empresas puede enviar hasta 5.
         </p>
       </div>
-      <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <Suspense fallback={<LoadingBlock />}>
         <NewReport />
       </Suspense>
-      <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <Suspense fallback={<LoadingBlock />}>
         <ActiveReports />
       </Suspense>
     </>

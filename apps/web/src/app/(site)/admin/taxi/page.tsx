@@ -27,12 +27,13 @@ import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { customerWhatsappLink } from '@/lib/taxi-whatsapp';
 import { requestTaxiForCustomer } from '../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Taxis por WhatsApp' };
 
 export default function AssistedTaxiPage() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <AssistedTaxi />
     </Suspense>
   );

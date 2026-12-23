@@ -5,6 +5,7 @@ import { DriverTripCard } from '@/components/portal/driver-home';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requireDriver } from '@/lib/server/portal-access';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata = { title: 'Mis salidas' };
 
@@ -13,7 +14,7 @@ export default function DrivingPage() {
   return (
     <>
       <PageTitle>Mis salidas</PageTitle>
-      <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <Suspense fallback={<LoadingBlock />}>
         <Trips />
       </Suspense>
     </>

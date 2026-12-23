@@ -10,12 +10,13 @@ import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { reviewOfflineBoardingIncident } from '../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Incidencias de embarque offline' };
 
 export default function OfflineBoardingIncidentsPage() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Incidents />
     </Suspense>
   );

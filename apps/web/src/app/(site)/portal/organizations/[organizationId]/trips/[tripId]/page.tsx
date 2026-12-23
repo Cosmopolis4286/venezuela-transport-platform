@@ -14,12 +14,13 @@ import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/c
 import { assignmentText, statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function ManifestPage({
   params,
 }: PageProps<'/portal/organizations/[organizationId]/trips/[tripId]'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Manifest params={params} />
     </Suspense>
   );

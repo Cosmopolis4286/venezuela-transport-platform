@@ -40,6 +40,7 @@ import {
   requestOwnCollection,
   saveOwnAccount,
 } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 const REQUEST_STATUS: Record<
   CollectionRequest['status'],
@@ -55,7 +56,7 @@ export default function OrganizationPaymentsPage({
   params,
 }: PageProps<'/portal/organizations/[organizationId]/payments'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Payments params={params} />
     </Suspense>
   );
