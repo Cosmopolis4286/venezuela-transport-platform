@@ -18,7 +18,9 @@ describe('RedisThrottlerStorage', () => {
     });
 
     const keys = evalCommand.mock.calls[0][1].keys as string[];
-    expect(keys[0]).toContain(createHash('sha256').update('192.0.2.25:/auth/login').digest('hex'));
+    expect(keys[0]).toContain(
+      createHash('sha256').update('192.0.2.25:/auth/login').digest('hex'),
+    );
     expect(keys.join(' ')).not.toContain('192.0.2.25');
     expect(new Set(keys.map((redisKey) => redisKey.match(/\\{[^}]+\\}/)?.[0])).size).toBe(1);
     expect(evalCommand.mock.calls[0][1].arguments).toEqual(['60000', '10', '0']);
@@ -43,7 +45,11 @@ describe('RedisThrottlerStorage', () => {
   });
 
   it('rejects malformed Redis responses instead of silently disabling limits', async () => {
-    const client = { eval: vi.fn().mockResolvedValue('unexpected'), isOpen: false, quit: vi.fn() };
+    const client = {
+      eval: vi.fn().mockResolvedValue('unexpected'),
+      isOpen: false,
+      quit: vi.fn(),
+    };
     const storage = new RedisThrottlerStorage(client as never);
 
     await expect(storage.increment('tracker', 60_000, 10, 0, 'default')).rejects.toThrow(
