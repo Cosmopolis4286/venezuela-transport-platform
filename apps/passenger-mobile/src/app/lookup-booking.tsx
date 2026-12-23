@@ -15,7 +15,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share } from 'react-native';
 import { lookupLink } from '@/components/share-tickets';
-import { QrCode } from '@/components/qr-code';
+import { TicketQr } from '@/components/ticket-qr';
 import { TicketCard } from '@/components/ticket-card';
 import { TicketPin } from '@/components/ticket-pin';
 import { useT } from '@/i18n/use-t';
@@ -108,7 +108,11 @@ export default function LookupBookingScreen() {
             name={`${p.firstName} ${p.lastName}`}
             document={`${p.documentType}-${p.documentNumber}`}
           >
-            <QrCode value={p.ticket.qr} />
+            <TicketQr
+              value={p.ticket.qr}
+              pin={p.ticket.pin}
+              name={`${p.firstName} ${p.lastName}`}
+            />
             {p.ticket.pin ? <TicketPin pin={p.ticket.pin} /> : null}
           </TicketCard>
         ) : null,
