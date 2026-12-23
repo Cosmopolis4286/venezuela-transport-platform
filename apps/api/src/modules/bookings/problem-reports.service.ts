@@ -64,7 +64,9 @@ export class ProblemReportsService {
       .select()
       .from(problemReports)
       .where(and(eq(problemReports.bookingId, bookingId), eq(problemReports.userId, userId)));
-    return row ? mine(row) : null;
+    if (!row) return null;
+    const history = await this.historyByBooking([bookingId]);
+    return { ...mine(row), history: this.historyForReport(row, history) };
   }
 
   async create(
@@ -136,7 +138,8 @@ export class ProblemReportsService {
       ip: meta.ip,
       metadata: { organizationId: booking.organizationId, kind: input.kind },
     });
-    return mine(row);
+    const history = await this.historyByBooking([bookingId]);
+    return { ...mine(row), history: this.historyForReport(row, history) };
   }
 
   /** Read the append-only audit trail for the report's booking. */
@@ -392,6 +395,7 @@ export class ProblemReportsService {
       ip: meta.ip,
       metadata: { organizationId: access.organization.id },
     });
-    return mine(row!);
+    const history = await this.historyByBooking([row!.bookingId]);
+    return { ...mine(row!), history: this.historyForReport(row!, history) };
   }
 }
