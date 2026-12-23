@@ -49,7 +49,9 @@ En la página de la organización:
    salen del catálogo de VTP; si falta un terminal, pídeselo a la administración.
    Si tu empresa corre **lanchas** además de buses, elige el **tipo de vehículo** (Bus o Lancha) al
    crear la ruta y al agregar cada vehículo. Una lancha se vende por número de puestos (con o sin
-   mapa). Si la marea mueve la hora de salida, usa **Sale con retraso** en el despacho.
+   mapa). Si la marea mueve la hora de salida, usa **Sale con retraso** en el despacho. Las paradas de una
+   lancha son **embarcaderos**; si falta uno, pídeselo a la administración. La matrícula de una lancha
+   puede tener de 3 a 12 letras o cifras (la placa de un vehículo de carretera, de 5 a 8).
 3. **Tarifas** por tramo (US$ o Bs.). Si VTP tiene cargada la **tarifa oficial** de un tramo, la ves
    al lado de tu precio y se te avisa si lo superas; los pasajeros también ven la oficial y se marca
    a la línea que cobra más (no se bloquea la venta).

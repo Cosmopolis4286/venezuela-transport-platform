@@ -268,6 +268,15 @@ describe.runIf(expectDatabase)('Road reports (e2e)', () => {
           .expect(201)
       ).body as { id: string; hasEvidence: boolean };
       expect(created.hasEvidence).toBe(false);
+      // River categories are accepted like any other (ADR-203).
+      const river = (
+        await http()
+          .post('/api/v1/me/road-reports')
+          .set('Authorization', reporter.auth)
+          .send({ category: 'water_low', place: `Caño ${randomUUID().slice(0, 6)}` })
+          .expect(201)
+      ).body as { category: string };
+      expect(river.category).toBe('water_low');
       const evidence = `/api/v1/me/road-reports/${created.id}/evidence`;
 
       // By content: a text file named .png is refused; only the reporter can attach.

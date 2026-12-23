@@ -167,13 +167,21 @@ async function Vehicles({
               resetOnSuccess
             >
               <div className="grid gap-3 sm:grid-cols-3">
-                <Field label="Placa" htmlFor="plate" hint="De 5 a 8 letras o cifras, ej. AB123CD">
+                <Field
+                  label={modes.includes('boat') ? 'Placa o matrícula' : 'Placa'}
+                  htmlFor="plate"
+                  hint={
+                    modes.includes('boat')
+                      ? 'Placa: de 5 a 8 letras o cifras, ej. AB123CD. Lancha: matrícula de 3 a 12.'
+                      : 'De 5 a 8 letras o cifras, ej. AB123CD'
+                  }
+                >
                   <Input
                     id="plate"
                     name="plate"
                     required
                     maxLength={20}
-                    minLength={5}
+                    minLength={modes.includes('boat') ? 3 : 5}
                     placeholder="AB123CD"
                     autoCapitalize="characters"
                     autoComplete="off"

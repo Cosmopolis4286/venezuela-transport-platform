@@ -157,6 +157,9 @@ const KIND_STOP_NAMES: Record<string, StopKind> = {
   terminal: 'terminal',
   stop: 'stop',
   parada: 'stop',
+  dock: 'dock',
+  embarcadero: 'dock',
+  muelle: 'dock',
 };
 const CLASS_NAMES: Record<string, ServiceClass> = {
   standard: 'standard',
@@ -214,7 +217,8 @@ export function parseImport(text: string): ParsedImport {
 
     if (kind === 'parada') {
       const stopKind = KIND_STOP_NAMES[plain(cell(0))];
-      if (!stopKind) return fail(line, kind, 'El tipo de parada es «terminal» o «parada»');
+      if (!stopKind)
+        return fail(line, kind, 'El tipo de parada es «terminal», «parada» o «embarcadero»');
       const [name, city, state] = [cell(1), cell(2), cell(3)];
       if (!name || !city || !state) return fail(line, kind, 'Faltan nombre, ciudad o estado');
       const lat = cell(4) ? Number(cell(4).replace(',', '.')) : null;
