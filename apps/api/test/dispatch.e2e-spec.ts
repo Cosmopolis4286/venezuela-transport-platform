@@ -36,7 +36,7 @@ import {
   tripDeviations,
   trips as tripsTable,
 } from '../src/modules/bookings/bookings.schema.js';
-import { stops } from '../src/modules/network/network.schema.js';
+import { routes as routesTable, stops } from '../src/modules/network/network.schema.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
 import { inboxNotices, notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
@@ -1213,6 +1213,100 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .set('Authorization', owner.auth)
         .expect(404);
       await delayFirst(0).expect(200);
+
+      // --- A boat takes a departure only with a known capacity, a life jacket per seat and its
+      // own papers; the RCV policy of road vehicles is not asked of it (ADR-202). The river
+      // switch is global and another spec flips it, so the route is published as a bus and turned
+      // into a boat in the database.
+      const riverRoute = (
+        await http()
+          .post(`${org}/routes`)
+          .set('Authorization', owner.auth)
+          .send({
+            name: 'Lancha del río',
+            stops: [
+              { stopId: caracas.id, minutesFromOrigin: 0 },
+              { stopId: maracaibo.id, minutesFromOrigin: 90 },
+            ],
+          })
+          .expect(201)
+      ).body as Route;
+      const riverUrl = `${org}/routes/${riverRoute.id}`;
+      await http()
+        .put(`${riverUrl}/fares`)
+        .set('Authorization', owner.auth)
+        .send({
+          fares: [{ fromStopId: caracas.id, toStopId: maracaibo.id, amount: '5', currency: 'USD' }],
+        })
+        .expect(200);
+      await http()
+        .post(`${riverUrl}/schedules`)
+        .set('Authorization', owner.auth)
+        .send({
+          departureTime: '10:30',
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          validFrom: today,
+          serviceClass: 'executive',
+          seats: 12,
+        })
+        .expect(201);
+      await http()
+        .post(`${riverUrl}/status`)
+        .set('Authorization', owner.auth)
+        .send({ status: 'active' })
+        .expect(200);
+      await db.update(routesTable).set({ mode: 'boat' }).where(eq(routesTable.id, riverRoute.id));
+      const [launch] = await db
+        .insert(vehicles)
+        .values({ organizationId: organization.id, plate: 'LN200AB', mode: 'boat' })
+        .returning({ id: vehicles.id });
+      const riverBoard = (
+        await http()
+          .get(`${org}/dispatch`)
+          .query({ date })
+          .set('Authorization', dispatcher.auth)
+          .expect(200)
+      ).body as DispatchBoard;
+      const riverTrip = riverBoard.departures.find((d) => d.route.id === riverRoute.id)!;
+      expect(riverTrip).toMatchObject({ mode: 'boat', capacity: 12 });
+      const boatDetails = (body: object) =>
+        http().patch(`${org}/vehicles/${launch!.id}`).set('Authorization', owner.auth).send(body);
+      const boatPaper = (kind: string, expiresOn: string) =>
+        http()
+          .put(`${org}/vehicles/${launch!.id}/documents/${kind}`)
+          .set('Authorization', owner.auth)
+          .send({ number: `${kind}-${run}`, expiresOn });
+      const boatAssign = () => assign(riverTrip, launch!.id, null);
+
+      expect(await reason(boatAssign().expect(409))).toBe('VEHICLE_CAPACITY_MISSING');
+      expect(
+        (await boatDetails({ passengerCapacity: 10, lifeJackets: 12 }).expect(200)).body,
+      ).toMatchObject({ mode: 'boat', passengerCapacity: 10, lifeJackets: 12 });
+      expect(await reason(boatAssign().expect(409))).toBe('VEHICLE_CAPACITY_EXCEEDED');
+      await boatDetails({ passengerCapacity: 12, lifeJackets: 8 }).expect(200);
+      expect(await reason(boatAssign().expect(409))).toBe('VEHICLE_LIFE_JACKETS_MISSING');
+      await boatDetails({ lifeJackets: 12 }).expect(200);
+      expect(await reason(boatAssign().expect(409))).toBe('VEHICLE_BOAT_PAPERS_MISSING');
+      // The road papers do not count; one boat paper expired on the day of the trip still blocks.
+      await boatPaper('insurance', addDays(today, 30)).expect(200);
+      await boatPaper('boat_registration', addDays(today, 30)).expect(200);
+      expect(await reason(boatAssign().expect(409))).toBe('VEHICLE_BOAT_PAPERS_MISSING');
+      await boatPaper('boat_navigability', today).expect(200);
+      expect(await reason(boatAssign().expect(409))).toBe('VEHICLE_BOAT_PAPERS_EXPIRED');
+      await boatPaper('boat_navigability', addDays(today, 30)).expect(200);
+      expect((await boatAssign().expect(200)).body).toMatchObject({
+        vehicle: { plate: 'LN200AB' },
+      });
+      // Capacity and life jackets are recorded only for boats.
+      expect(
+        await reason(
+          http()
+            .patch(`${org}/vehicles/${bus.id}`)
+            .set('Authorization', owner.auth)
+            .send({ passengerCapacity: 30 })
+            .expect(409),
+        ),
+      ).toBe('VEHICLE_BOAT_ONLY');
     },
   );
 });

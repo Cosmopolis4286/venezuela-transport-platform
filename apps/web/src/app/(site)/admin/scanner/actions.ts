@@ -31,6 +31,8 @@ const DOCUMENTS = {
   registration: 'Registro',
   insurance: 'Seguro (RCV)',
   transport_permit: 'Permiso de transporte',
+  boat_registration: 'Matrícula de la embarcación',
+  boat_navigability: 'Certificado de navegabilidad',
 } as const;
 
 const DOCUMENT_STATUS = { valid: 'vigente', expiring: 'por vencer', expired: 'VENCIDO' } as const;

@@ -56,7 +56,9 @@ un pasajero, sin mapa de puestos (`MOTORCYCLE_ONE_PASSENGER`). `GET /stops?zoneI
 paradas de una zona (la usa la app para elegir un tramo).
 
 Una empresa de transporte también puede correr rutas de **lancha** (`boat`, [ADR-179](decisions.md)): la
-capacidad es el número de puestos de la salida, con o sin mapa.
+capacidad es el número de puestos de la salida, con o sin mapa. Para asignar una lancha a una salida hay que
+escribir su capacidad y sus chalecos y tener vigentes su matrícula y su certificado de navegabilidad
+([ADR-202](decisions.md)).
 
 ## Zonas operativas
 

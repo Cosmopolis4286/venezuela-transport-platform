@@ -195,6 +195,10 @@ export interface FleetVehicle {
   model: string | null;
   color: string | null;
   year: number | null;
+  /** Boats only: how many passengers it may carry (ADR-202); null until it is written down. */
+  passengerCapacity: number | null;
+  /** Boats only: how many life jackets it carries (ADR-202); null until it is written down. */
+  lifeJackets: number | null;
   /** Retired from the fleet, kept with its history; only listed under the `archived` filter (ADR-197). */
   archived: boolean;
   /** Registration, insurance and transport permit, each with its expiry. */
@@ -237,15 +241,36 @@ export interface VehicleAvailabilityEntry {
   days: number;
 }
 
-/** Papers a vehicle must carry. */
-export const VEHICLE_DOCUMENT_KINDS = ['registration', 'insurance', 'transport_permit'] as const;
+/** Papers a vehicle must carry. The two `boat_*` kinds are the ones a boat needs (ADR-202). */
+export const VEHICLE_DOCUMENT_KINDS = [
+  'registration',
+  'insurance',
+  'transport_permit',
+  'boat_registration',
+  'boat_navigability',
+] as const;
 export type VehicleDocumentKind = (typeof VEHICLE_DOCUMENT_KINDS)[number];
 
 export const VEHICLE_DOCUMENT_LABELS: Record<VehicleDocumentKind, string> = {
   registration: 'Certificado de circulación',
   insurance: 'Póliza de seguro (RCV)',
   transport_permit: 'Permiso de transporte',
+  boat_registration: 'Matrícula de la embarcación',
+  boat_navigability: 'Certificado de navegabilidad',
 };
+
+/** The papers a boat must have valid on the day of the trip, instead of the RCV policy. */
+export const BOAT_REQUIRED_DOCUMENT_KINDS = ['boat_registration', 'boat_navigability'] as const;
+
+/** The papers worth showing for a vehicle: a boat has its own, road vehicles keep the usual three. */
+export function documentKindsFor(mode: TransportMode): readonly VehicleDocumentKind[] {
+  return mode === 'boat'
+    ? ['boat_registration', 'boat_navigability', 'transport_permit']
+    : ['registration', 'insurance', 'transport_permit'];
+}
+
+/** Most passengers one boat can be registered for (a sanity bound, not a legal figure). */
+export const BOAT_MAX_PASSENGERS = 200;
 
 /** `expiring`: within `VEHICLE_DOCUMENT_WARNING_DAYS` days. */
 export type VehicleDocumentStatus = 'valid' | 'expiring' | 'expired';
@@ -340,6 +365,9 @@ export interface VehicleInput {
   model?: string | null;
   color?: string | null;
   year?: number | null;
+  /** Boats only (ADR-202): passengers it may carry and life jackets on board; 1 to `BOAT_MAX_PASSENGERS`. */
+  passengerCapacity?: number | null;
+  lifeJackets?: number | null;
   /** Only on PATCH: archiving also makes it inactive; un-archiving leaves it inactive. */
   archived?: boolean;
 }

@@ -426,6 +426,7 @@ export class VehiclesService {
     }
     if (mode === 'motorcycle' && input.seatLayoutId) throw motorcycleWithLayout();
     if (mode === 'boat') await assertRiverTransportEnabled(this.database.db);
+    if (mode !== 'boat') assertBoatOnly(input);
     const values = await this.values(access.organization.id, input);
     const row = await this.save(() =>
       this.database.db
@@ -446,6 +447,7 @@ export class VehiclesService {
   ): Promise<FleetVehicle> {
     const current = await this.require(access.organization.id, vehicleId);
     if (current.mode === 'motorcycle' && input.seatLayoutId) throw motorcycleWithLayout();
+    if (current.mode !== 'boat') assertBoatOnly(input);
     const values = await this.values(access.organization.id, input);
     const row = await this.save(() =>
       this.database.db
@@ -614,6 +616,8 @@ export class VehiclesService {
         | 'model'
         | 'color'
         | 'year'
+        | 'passengerCapacity'
+        | 'lifeJackets'
         | 'archivedAt'
       >
     > = {};
@@ -641,6 +645,8 @@ export class VehiclesService {
       }
       values.year = input.year;
     }
+    if (input.passengerCapacity !== undefined) values.passengerCapacity = input.passengerCapacity;
+    if (input.lifeJackets !== undefined) values.lifeJackets = input.lifeJackets;
     if (input.archived !== undefined) {
       values.archivedAt = input.archived ? new Date() : null;
       // Archiving retires the vehicle; bringing it back leaves it inactive until someone reactivates it.
@@ -700,6 +706,19 @@ export interface DocumentUpload {
   size: number;
 }
 
+/** Capacity and life jackets only make sense on a boat (ADR-202). */
+function assertBoatOnly(input: { passengerCapacity?: number | null; lifeJackets?: number | null }) {
+  if (
+    (input.passengerCapacity !== undefined && input.passengerCapacity !== null) ||
+    (input.lifeJackets !== undefined && input.lifeJackets !== null)
+  ) {
+    throw ApiException.conflict(
+      'Capacity and life jackets are only recorded for boats',
+      'VEHICLE_BOAT_ONLY',
+    );
+  }
+}
+
 /** Taxi and moto lines: an active vehicle without a valid RCV policy takes no rides (ADR-072). */
 function lacksPolicy(vehicle: FleetVehicle, needsPolicy: boolean): boolean {
   if (!needsPolicy || !vehicle.active) return false;
@@ -741,6 +760,8 @@ function toVehicle(
     model: row.model,
     color: row.color,
     year: row.year,
+    passengerCapacity: row.passengerCapacity,
+    lifeJackets: row.lifeJackets,
     archived: row.archivedAt !== null,
     documents,
     documentAlert: worstDocumentStatus(documents.map((d) => d.status)),

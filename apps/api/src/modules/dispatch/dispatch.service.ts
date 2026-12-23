@@ -38,6 +38,7 @@ import {
   tripStopArrivals,
   type TripRow,
 } from '../bookings/bookings.schema.js';
+import { boatSafetyProblem } from './boat-safety.js';
 import { ConnectionsService } from '../bookings/connections.service.js';
 import { BookingsService, summary } from '../bookings/bookings.service.js';
 import { TripsService } from '../bookings/trips.service.js';
@@ -268,6 +269,21 @@ export class DispatchService {
       .where(eq(routeSchedules.id, trip.scheduleId));
     if (vehicle && schedule && vehicle.mode !== schedule.mode) {
       throw conflict('This vehicle is of a different kind than the route', 'VEHICLE_MODE_MISMATCH');
+    }
+    // A boat needs a known capacity, a life jacket per seat and its own papers (ADR-202).
+    if (vehicle?.mode === 'boat') {
+      const papers = await this.database.db
+        .select({ kind: vehicleDocuments.kind, expiresOn: vehicleDocuments.expiresOn })
+        .from(vehicleDocuments)
+        .where(eq(vehicleDocuments.vehicleId, vehicle.id));
+      const problem = boatSafetyProblem({
+        passengerCapacity: vehicle.passengerCapacity,
+        lifeJackets: vehicle.lifeJackets,
+        seats: trip.capacity,
+        documents: papers,
+        serviceDate: input.serviceDate,
+      });
+      if (problem) throw conflict(problem.message, problem.reason);
     }
     if (
       vehicle?.seatLayoutId &&

@@ -224,6 +224,17 @@ const es: SharedMessages = {
     PAYMENT_NOT_REPORTED: 'Este pago no está esperando verificación.',
     VEHICLE_PLATE_TAKEN: 'Ya tienes un vehículo con esa placa.',
     VEHICLE_INACTIVE: 'Ese vehículo está inactivo.',
+    VEHICLE_CAPACITY_MISSING:
+      'La lancha no tiene escrito cuántos pasajeros puede llevar. Complétalo en Vehículos o elige otra unidad.',
+    VEHICLE_CAPACITY_EXCEEDED:
+      'La salida tiene más puestos de los que la lancha puede llevar. Baja los puestos de la salida o elige otra lancha.',
+    VEHICLE_LIFE_JACKETS_MISSING:
+      'La lancha no tiene chalecos para todos los puestos de la salida. Actualiza los chalecos en Vehículos o elige otra lancha.',
+    VEHICLE_BOAT_PAPERS_MISSING:
+      'A la lancha le falta la matrícula o el certificado de navegabilidad. Cárgalos en Vehículos o elige otra lancha.',
+    VEHICLE_BOAT_PAPERS_EXPIRED:
+      'La matrícula o el certificado de navegabilidad de la lancha está vencido para la fecha del viaje. Actualízalo en Vehículos o elige otra lancha.',
+    VEHICLE_BOAT_ONLY: 'La capacidad y los chalecos solo se registran en lanchas.',
     VEHICLE_UNAVAILABLE:
       'Ese vehículo está averiado o en mantenimiento. Márcalo disponible para asignarlo.',
     VEHICLE_LAYOUT_MISMATCH: 'Ese vehículo tiene otro mapa de puestos que esta salida.',
@@ -515,6 +526,17 @@ const en: SharedMessages = {
     PAYMENT_NOT_REPORTED: 'This payment is not waiting for verification.',
     VEHICLE_PLATE_TAKEN: 'You already have a vehicle with that plate.',
     VEHICLE_INACTIVE: 'That vehicle is inactive.',
+    VEHICLE_CAPACITY_MISSING:
+      'The boat has no passenger capacity written down. Fill it in under Vehicles or choose another vehicle.',
+    VEHICLE_CAPACITY_EXCEEDED:
+      'The departure has more seats than the boat may carry. Lower the departure seats or choose another boat.',
+    VEHICLE_LIFE_JACKETS_MISSING:
+      'The boat does not have life jackets for every seat of the departure. Update the life jackets under Vehicles or choose another boat.',
+    VEHICLE_BOAT_PAPERS_MISSING:
+      'The boat is missing its registration or navigability certificate. Add them under Vehicles or choose another boat.',
+    VEHICLE_BOAT_PAPERS_EXPIRED:
+      "The boat's registration or navigability certificate is expired on the trip date. Update it under Vehicles or choose another boat.",
+    VEHICLE_BOAT_ONLY: 'Capacity and life jackets are only recorded for boats.',
     VEHICLE_UNAVAILABLE:
       'That vehicle is broken down or in maintenance. Mark it available to assign it.',
     VEHICLE_LAYOUT_MISMATCH: 'That vehicle has a different seat map than this departure.',
@@ -803,6 +825,17 @@ const ptBR: SharedMessages = {
     PAYMENT_NOT_REPORTED: 'Este pagamento não está aguardando verificação.',
     VEHICLE_PLATE_TAKEN: 'Você já tem um veículo com essa placa.',
     VEHICLE_INACTIVE: 'Esse veículo está inativo.',
+    VEHICLE_CAPACITY_MISSING:
+      'A lancha não tem registrado quantos passageiros pode levar. Preencha em Veículos ou escolha outro veículo.',
+    VEHICLE_CAPACITY_EXCEEDED:
+      'A saída tem mais lugares do que a lancha pode levar. Reduza os lugares da saída ou escolha outra lancha.',
+    VEHICLE_LIFE_JACKETS_MISSING:
+      'A lancha não tem coletes para todos os lugares da saída. Atualize os coletes em Veículos ou escolha outra lancha.',
+    VEHICLE_BOAT_PAPERS_MISSING:
+      'A lancha está sem a matrícula ou o certificado de navegabilidade. Cadastre-os em Veículos ou escolha outra lancha.',
+    VEHICLE_BOAT_PAPERS_EXPIRED:
+      'A matrícula ou o certificado de navegabilidade da lancha está vencido na data da viagem. Atualize em Veículos ou escolha outra lancha.',
+    VEHICLE_BOAT_ONLY: 'A capacidade e os coletes só são registrados em lanchas.',
     VEHICLE_UNAVAILABLE:
       'Esse veículo está com defeito ou em manutenção. Marque-o como disponível para atribuí-lo.',
     VEHICLE_LAYOUT_MISMATCH: 'Esse veículo tem outro mapa de assentos que esta partida.',

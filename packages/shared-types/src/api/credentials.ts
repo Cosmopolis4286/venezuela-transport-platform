@@ -1,3 +1,4 @@
+import type { VehicleDocumentKind } from './fleet.js';
 import type { OrganizationRole } from './organizations.js';
 
 /**
@@ -118,7 +119,7 @@ export const VEHICLE_QR_RESULTS = [
 export type VehicleQrResult = (typeof VEHICLE_QR_RESULTS)[number];
 
 export interface VehicleQrDocument {
-  kind: 'registration' | 'insurance' | 'transport_permit';
+  kind: VehicleDocumentKind;
   /** Last valid day. The number of the paper is never shown. */
   expiresOn: string;
   status: 'valid' | 'expiring' | 'expired';

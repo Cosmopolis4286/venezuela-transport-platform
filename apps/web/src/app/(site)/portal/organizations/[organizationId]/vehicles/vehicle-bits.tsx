@@ -1,7 +1,8 @@
 import {
   VEHICLE_AVAILABILITY_LABELS,
-  VEHICLE_DOCUMENT_KINDS,
+  BOAT_MAX_PASSENGERS,
   VEHICLE_DOCUMENT_LABELS,
+  documentKindsFor,
   type FleetVehicle,
   type VehicleDocumentKind,
   type VehicleDocumentStatus,
@@ -23,6 +24,8 @@ const SHORT_DOCUMENT_LABELS: Record<VehicleDocumentKind, string> = {
   registration: 'Certificado',
   insurance: 'Seguro',
   transport_permit: 'Permiso',
+  boat_registration: 'Matrícula',
+  boat_navigability: 'Navegabilidad',
 };
 
 /** Whole days from `today` to `expiresOn` (negative once it has passed). */
@@ -49,11 +52,11 @@ export function AvailabilityChip({ vehicle }: { vehicle: FleetVehicle }) {
   return <Badge variant="destructive">{VEHICLE_AVAILABILITY_LABELS[vehicle.availability]}</Badge>;
 }
 
-/** Three traffic-light chips: certificate, insurance and permit (grey when not registered). */
+/** Three traffic-light chips: the papers of its kind of vehicle (grey when not registered). */
 export function DocumentChips({ vehicle }: { vehicle: FleetVehicle }) {
   return (
     <span className="flex flex-wrap gap-1">
-      {VEHICLE_DOCUMENT_KINDS.map((kind) => {
+      {documentKindsFor(vehicle.mode).map((kind) => {
         const doc = vehicle.documents.find((d) => d.kind === kind);
         return (
           <Badge
@@ -121,6 +124,38 @@ export function SpecFields({ vehicle }: { vehicle?: FleetVehicle }) {
           max={2100}
           defaultValue={vehicle?.year ?? ''}
           placeholder="2018"
+        />
+      </Field>
+    </>
+  );
+}
+
+/** Passengers and life jackets of a boat (ADR-202): the dispatch refuses a boat without them. */
+export function BoatFields({ vehicle }: { vehicle?: FleetVehicle }) {
+  return (
+    <>
+      <Field label="Pasajeros que puede llevar (solo lanchas)" htmlFor="passengerCapacity">
+        <Input
+          id="passengerCapacity"
+          name="passengerCapacity"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={BOAT_MAX_PASSENGERS}
+          defaultValue={vehicle?.passengerCapacity ?? ''}
+          placeholder="12"
+        />
+      </Field>
+      <Field label="Chalecos a bordo (solo lanchas)" htmlFor="lifeJackets">
+        <Input
+          id="lifeJackets"
+          name="lifeJackets"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={BOAT_MAX_PASSENGERS}
+          defaultValue={vehicle?.lifeJackets ?? ''}
+          placeholder="12"
         />
       </Field>
     </>

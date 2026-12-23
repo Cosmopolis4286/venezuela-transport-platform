@@ -19,14 +19,21 @@ import { parseVehicleCsv } from '@/lib/vehicle-csv';
 const vehiclesPath = (form: FormData) =>
   `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/vehicles`;
 
-/** Brand, model, color and year are optional; empty fields clear them. */
-function details(form: FormData): Pick<VehicleInput, 'brand' | 'model' | 'color' | 'year'> {
-  const year = text(form, 'year');
+/**
+ * Brand, model, color and year are optional; empty fields clear them. Boats also carry their
+ * passenger capacity and life jackets (ADR-202); the fields are empty (so null) for other vehicles.
+ */
+function details(
+  form: FormData,
+): Pick<VehicleInput, 'brand' | 'model' | 'color' | 'year' | 'passengerCapacity' | 'lifeJackets'> {
+  const number = (name: string) => (text(form, name) ? Number(text(form, name)) : null);
   return {
     brand: text(form, 'brand') || null,
     model: text(form, 'model') || null,
     color: text(form, 'color') || null,
-    year: year ? Number(year) : null,
+    year: number('year'),
+    passengerCapacity: number('passengerCapacity'),
+    lifeJackets: number('lifeJackets'),
   };
 }
 
