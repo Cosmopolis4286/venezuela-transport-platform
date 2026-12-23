@@ -179,6 +179,204 @@ export class ProblemReportsService {
     return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
   }
 
+  /** Upload one private evidence file to the passenger's own open report. */
+  async uploadEvidence(
+    userId: string,
+    bookingId: string,
+    file: UploadedProblemReportEvidence | undefined,
+    ip?: string | null,
+  ): Promise<ProblemReportAttachment> {
+    if (!file || file.size === 0) throw invalidEvidence();
+    if (file.size > this.config.get('FILE_UPLOAD_MAX_BYTES')) {
+      throw new ApiException(
+        'PAYLOAD_TOO_LARGE',
+        'El archivo supera el tamaño permitido.',
+        HttpStatus.PAYLOAD_TOO_LARGE,
+      );
+    }
+    const contentType = detectDocumentType(file.buffer);
+    if (!contentType) throw invalidEvidence();
+    const [report] = await this.database.db
+      .select({ id: problemReports.id, status: problemReports.status })
+      .from(problemReports)
+      .where(and(eq(problemReports.bookingId, bookingId), eq(problemReports.userId, userId)));
+    if (!report) throw notFound();
+    if (report.status !== 'open') {
+      throw ApiException.conflict('This report was already answered', 'RELOAD_AND_RETRY');
+    }
+    const existing = await this.attachmentRecordsByBooking([bookingId]);
+    const count = (existing.get(bookingId) ?? []).filter((item) => item.reportId === report.id).length;
+    if (count >= MAX_EVIDENCE_ATTACHMENTS) {
+      throw ApiException.conflict(
+        `You can attach at most ${MAX_EVIDENCE_ATTACHMENTS} files`,
+        'PROBLEM_ATTACHMENT_LIMIT',
+      );
+    }
+    const attachmentId = randomUUID();
+    const storageKey = `problem-report-evidence/${report.id}/${attachmentId}.${EXTENSION_FOR[contentType]}`;
+    await this.storage.put(storageKey, file.buffer, contentType);
+    try {
+      await this.audit.record({
+        action: ATTACHMENT_ACTION,
+        actorUserId: userId,
+        targetType: 'booking',
+        targetId: bookingId,
+        ip,
+        metadata: {
+          reportId: report.id,
+          attachmentId,
+          storageKey,
+          contentType,
+          size: file.size,
+        },
+      });
+      const saved = (await this.attachmentRecordsByBooking([bookingId]))
+        .get(bookingId)
+        ?.find((item) => item.reportId === report.id && item.attachment.id === attachmentId);
+      if (!saved) {
+        throw new ApiException(
+          'INTERNAL_ERROR',
+          'Could not save the evidence metadata',
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+      return saved.attachment;
+    } catch (error) {
+      await this.storage.delete(storageKey).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  /** Download evidence only for the passenger who owns the booking. */
+  async evidenceForPassenger(
+    userId: string,
+    bookingId: string,
+    attachmentId: string,
+  ): Promise<ProblemReportEvidenceFile> {
+    const [report] = await this.database.db
+      .select({ id: problemReports.id })
+      .from(problemReports)
+      .where(and(eq(problemReports.bookingId, bookingId), eq(problemReports.userId, userId)));
+    if (!report) throw notFound();
+    return this.evidenceFile(bookingId, report.id, attachmentId);
+  }
+
+  /** Download evidence only for the organization that owns the report. */
+  async evidenceForOrganization(
+    access: OrganizationAccess,
+    reportId: string,
+    attachmentId: string,
+  ): Promise<ProblemReportEvidenceFile> {
+    const [report] = await this.database.db
+      .select({ id: problemReports.id, bookingId: problemReports.bookingId })
+      .from(problemReports)
+      .where(
+        and(
+          eq(problemReports.id, reportId),
+          eq(problemReports.organizationId, access.organization.id),
+        ),
+      );
+    if (!report) throw notFound();
+    return this.evidenceFile(report.bookingId, report.id, attachmentId);
+  }
+
+  /** Platform support can read evidence without seeing passenger contact details. */
+  async evidenceForPlatform(
+    reportId: string,
+    attachmentId: string,
+  ): Promise<ProblemReportEvidenceFile> {
+    const [report] = await this.database.db
+      .select({ id: problemReports.id, bookingId: problemReports.bookingId })
+      .from(problemReports)
+      .where(eq(problemReports.id, reportId));
+    if (!report) throw notFound();
+    return this.evidenceFile(report.bookingId, report.id, attachmentId);
+  }
+
+  private async evidenceFile(
+    bookingId: string,
+    reportId: string,
+    attachmentId: string,
+  ): Promise<ProblemReportEvidenceFile> {
+    const record = (await this.attachmentRecordsByBooking([bookingId]))
+      .get(bookingId)
+      ?.find((item) => item.reportId === reportId && item.attachment.id === attachmentId);
+    if (!record) throw notFound();
+    return {
+      stream: await this.storage.read(record.storageKey),
+      contentType: record.attachment.contentType,
+      size: record.attachment.size,
+    };
+  }
+
+  private async attachmentsByBooking(
+    bookingIds: string[],
+  ): Promise<Map<string, ProblemReportAttachment[]>> {
+    const records = await this.attachmentRecordsByBooking(bookingIds);
+    return new Map(
+      [...records.entries()].map(([bookingId, items]) => [
+        bookingId,
+        items.map((item) => item.attachment),
+      ]),
+    );
+  }
+
+  /** Internal storage keys stay server-side; only safe metadata is returned to clients. */
+  private async attachmentRecordsByBooking(
+    bookingIds: string[],
+  ): Promise<Map<string, ProblemReportAttachmentRecord[]>> {
+    if (bookingIds.length === 0) return new Map();
+    const events = await this.database.db
+      .select({
+        bookingId: auditEvents.targetId,
+        metadata: auditEvents.metadata,
+        createdAt: auditEvents.createdAt,
+      })
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.targetType, 'booking'),
+          eq(auditEvents.action, ATTACHMENT_ACTION),
+          inArray(auditEvents.targetId, bookingIds),
+        ),
+      )
+      .orderBy(asc(auditEvents.createdAt));
+    const grouped = new Map<string, ProblemReportAttachmentRecord[]>();
+    for (const event of events) {
+      if (!event.bookingId || !event.metadata) continue;
+      const metadata = event.metadata;
+      const reportId = metadata.reportId;
+      const id = metadata.attachmentId;
+      const storageKey = metadata.storageKey;
+      const contentType = metadata.contentType;
+      const size = metadata.size;
+      if (
+        typeof reportId !== 'string' ||
+        typeof id !== 'string' ||
+        typeof storageKey !== 'string' ||
+        (contentType !== 'image/jpeg' &&
+          contentType !== 'image/png' &&
+          contentType !== 'application/pdf') ||
+        typeof size !== 'number'
+      ) {
+        continue;
+      }
+      const items = grouped.get(event.bookingId) ?? [];
+      items.push({
+        reportId,
+        storageKey,
+        attachment: {
+          id,
+          contentType,
+          size,
+          createdAt: event.createdAt.toISOString(),
+        },
+      });
+      grouped.set(event.bookingId, items);
+    }
+    return grouped;
+  }
+
   /** Read the append-only audit trail for the report's booking. */
   private async historyByBooking(
     bookingIds: string[],
