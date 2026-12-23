@@ -3111,7 +3111,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Alternativas descartadas.** Exigirlo siempre: rompe los entornos de desarrollo y las pruebas que aprueban organizaciones sin papeles; por eso es una opción que se enciende en producción. Reutilizar `application_documents`: cuelga de una solicitud de persona, no de una organización.
 
-**Consecuencias.** **Qué papeles exige de verdad cada tipo de línea en Venezuela hay que confirmarlo con un abogado**: la lista es una propuesta. No hay avisos de vencimiento del permiso todavía (suspender sola a una organización por vencimiento queda para después); el revisor ve la fecha y la aprobación no pasa si el permiso ya venció. Los archivos de una organización borrada quedan en el almacenamiento hasta limpiarlos a mano.
+**Consecuencias.** **Qué papeles exige de verdad cada tipo de línea en Venezuela hay que confirmarlo con un abogado**: la lista es una propuesta. El permiso de transporte vigente avisa a quienes administran la organización (push y correo) 30 días antes y al vencer, con el mismo barrido horario de vencimientos (ADR-042; sin migración); suspender sola a una organización por vencimiento queda para después; el revisor ve la fecha y la aprobación no pasa si el permiso ya venció. Los archivos de una organización borrada quedan en el almacenamiento hasta limpiarlos a mano.
 
 ## ADR-203 — Lo propio del río: embarcaderos, reportes fluviales y sin alertas de desvío (seguridad fluvial, parte 2)
 

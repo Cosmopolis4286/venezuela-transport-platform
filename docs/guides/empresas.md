@@ -17,7 +17,7 @@ ver
 
 ### Documentos de tu empresa o línea
 
-En **Organización → Documentos** sube una foto o un PDF del RIF, del acta constitutiva (empresas de autobuses y terminales), del permiso de transporte (con su fecha de vencimiento) y de la cédula del representante legal. El equipo de VTP los revisa uno por uno; si rechaza alguno verás el motivo y puedes **Reemplazar** el archivo. Sin todos los documentos aceptados la plataforma puede no aprobar tu organización.
+En **Organización → Documentos** sube una foto o un PDF del RIF, del acta constitutiva (empresas de autobuses y terminales), del permiso de transporte (con su fecha de vencimiento) y de la cédula del representante legal. Quienes administran la organización reciben un aviso 30 días antes de que venza el permiso y otro el día que vence: sube la copia renovada en el mismo lugar. El equipo de VTP los revisa uno por uno; si rechaza alguno verás el motivo y puedes **Reemplazar** el archivo. Sin todos los documentos aceptados la plataforma puede no aprobar tu organización.
 
 ### Tu panel de inicio
 

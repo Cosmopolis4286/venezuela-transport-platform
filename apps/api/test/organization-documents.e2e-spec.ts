@@ -10,10 +10,14 @@ import type {
   OrganizationMembershipSummary,
   OtpChallengeResponse,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { DocumentExpiryService } from '../src/modules/onboarding/document-expiry.service.js';
+import { inboxNotices } from '../src/modules/notifications/notifications.schema.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import { organizationDocuments } from '../src/modules/organizations/organizations.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -213,5 +217,37 @@ describe.runIf(expectDatabase)('Organization documents (e2e)', () => {
     expect(approved.body.status).toBe('active');
     // The owner can read their own file back.
     await http().get(`${base}/${again.id}/file`).set('Authorization', owner).expect(200);
+
+    // The permit is about to expire: the sweep reminds the managers once (ADR-204).
+    const soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    await app
+      .get(DatabaseService)
+      .db.update(organizationDocuments)
+      .set({ expiresOn: soon })
+      .where(
+        and(
+          eq(organizationDocuments.organizationId, organization.id),
+          eq(organizationDocuments.kind, 'transport_permit'),
+        ),
+      );
+    const sweeper = app.get(DocumentExpiryService);
+    expect((await sweeper.sweep()).reminded).toBeGreaterThanOrEqual(1);
+    await app.get(NotificationsService).settled();
+    const notices = () =>
+      app
+        .get(DatabaseService)
+        .db.select({ userId: inboxNotices.userId })
+        .from(inboxNotices)
+        .where(
+          and(
+            eq(inboxNotices.kind, 'document_expiring'),
+            eq(inboxNotices.referenceId, organization.id),
+          ),
+        );
+    expect((await notices()).length).toBeGreaterThanOrEqual(1);
+    const before = (await notices()).length;
+    await sweeper.sweep();
+    await app.get(NotificationsService).settled();
+    expect((await notices()).length).toBe(before);
   });
 });
