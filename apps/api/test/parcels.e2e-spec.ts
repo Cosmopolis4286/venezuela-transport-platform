@@ -165,7 +165,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       await http()
         .put(`${org}/vehicles/${bus.id}/documents/insurance`)
         .set('Authorization', owner.auth)
-        .send({ number: `RCV-${run}`, expiresOn: addDays(todayInVenezuela(), 30) })
+        .send({ number: `RCV-${run}`, expiresOn: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) })
         .expect(200);
       const confirmParcelDeparture = async (date: string) => {
         await http()
