@@ -81,6 +81,8 @@ export default function PassengersScreen() {
   const [payWith, setPayWith] = useState<string | null>(null);
   // At the door (ADR-054): a landmark (the last one used is suggested) and, if shared, the location.
   const [atDoor, setAtDoor] = useState(false);
+  // Pay the free seats too (ADR-220): leave now or ride alone.
+  const [buyEmpty, setBuyEmpty] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationNote, setLocationNote] = useState<string | null>(null);
@@ -103,7 +105,14 @@ export default function PassengersScreen() {
   // A door pickup is paid with money only; its surcharge goes on each passenger's fare.
   const door = atDoor && !pack && trip.doorPickupSurcharge !== null;
   const unitFare = Number(trip.fare!.amount) + (door ? Number(trip.doorPickupSurcharge ?? 0) : 0);
-  const fares = (unitFare * passengers.length).toFixed(2);
+  // The free seats left after the ones chosen; the API counts them again and checks the price.
+  const emptyLeft =
+    trip.emptySeatsOffer && !pack && seats.every(Boolean)
+      ? Math.max(0, trip.emptySeatsOffer.seats - seats.length)
+      : 0;
+  const emptyOn = buyEmpty && emptyLeft > 0;
+  const emptyFares = emptyOn ? (Number(trip.emptySeatsOffer!.each) * emptyLeft).toFixed(2) : '0.00';
+  const fares = (unitFare * passengers.length + Number(emptyFares)).toFixed(2);
   // Paying with money: the fares plus the platform's service fee (ADR-029).
   const total = formatMoney(
     withServiceFee(fares, trip.serviceFeeRate).total,
@@ -178,6 +187,7 @@ export default function PassengersScreen() {
           idempotencyKey: pickToken,
           ...(contactPhone.trim() ? { contactPhone: contactPhone.trim() } : {}),
           ...(pack ? { tripPackId: pack.id } : {}),
+          ...(emptyOn ? { buyEmptySeats: true, expectedEmptyFares: emptyFares } : {}),
           ...(door ? { pickup: { reference: landmark.trim(), ...(coords ?? {}) } } : {}),
         },
       });
@@ -350,6 +360,26 @@ export default function PassengersScreen() {
               {locationNote ? <Body muted>{locationNote}</Body> : null}
             </>
           ) : null}
+        </Card>
+      ) : null}
+      {emptyLeft > 0 ? (
+        <Card>
+          <Segmented
+            label={t.passengers.emptySeatsTitle}
+            options={[
+              { value: 'no', label: t.passengers.emptySeatsNo },
+              {
+                value: 'yes',
+                label: t.passengers.emptySeatsYes(
+                  emptyLeft,
+                  formatMoney(trip.emptySeatsOffer!.each, trip.fare!.currency, locale),
+                ),
+              },
+            ]}
+            value={buyEmpty ? 'yes' : 'no'}
+            onChange={(value) => setBuyEmpty(value === 'yes')}
+          />
+          {buyEmpty ? <Body muted>{t.passengers.emptySeatsHint}</Body> : null}
         </Card>
       ) : null}
       {/* Paid with a pack: no fares and no service fee to show. */}

@@ -3309,3 +3309,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Decisión.** En la compra web (`/reservar`) aparece «Salir ya o viajar solo» cuando `emptySeatsOffer` trae puestos libres y la persona ya eligió el suyo: el resumen suma «N × puesto vacío» y se envía `expectedEmptyFares` (los puestos que quedan tras los suyos × `each`); si no coincide con lo que cuenta la API, `RELOAD_AND_RETRY` (texto ya traducido). En el portal, los horarios de la línea de la plataforma (salida única, hasta 8 puestos) tienen el alta y la edición «Puestos vacíos» con su porcentaje; en Liquidaciones (admin) el porcentaje por defecto. Textos de la compra en es/en/pt-BR.
 
 **Consecuencias.** Las apps móviles aún no ofrecen la compra (siguen sin verla: la oferta es opcional y la API no cambia para ellas). La guía del pasajero, de empresas y de administración lo explican.
+
+## ADR-222 — Puestos vacíos pagados: conductor y app del pasajero
+
+**Contexto.** Faltaba que el conductor supiera que el carro es de un solo pasajero, y que la app (no solo la web) pudiera comprarlo.
+
+**Decisión.** `TripManifest` y `DriverManifest` traen `emptySeatsPaid` (puestos vacíos de reservas **confirmadas**; las apartadas no cuentan). La app del conductor y la página del viaje en el portal muestran un aviso «Un pasajero pagó los N puestos vacíos: puede salir ya»; la lista de recogida sigue siendo solo de personas. En la app del pasajero (`passengers`), un selector «Solo mi puesto / Pagar también N vacío(s)» aparece cuando la oferta trae puestos libres, nunca con paquete de viajes, y envía `expectedEmptyFares`.
+
+**Consecuencias.** Sin migraciones ni cambios de contrato para las apps que no se actualicen. Las apps necesitan una versión nueva (EAS) para ofrecerlo; hasta entonces solo la web.
