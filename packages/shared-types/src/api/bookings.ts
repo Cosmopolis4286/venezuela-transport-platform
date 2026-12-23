@@ -6,6 +6,7 @@ import type { IdentityDocumentType } from './onboarding.js';
 import type { LayoutSeat } from './fleet.js';
 import type {
   Currency,
+  Departure,
   RouteScope,
   ServiceClass,
   ServiceNotice,
@@ -268,7 +269,28 @@ export interface Booking {
   invoice: BookingInvoice | null;
   /** Reviewing the company after the trip (ADR-073). */
   review: LineReviewStatus;
+  /** The earlier leg this booking connects from, when the passenger bought a journey with a change (ADR-201). */
+  connection: BookingConnection | null;
   createdAt: string;
+}
+
+/** Minutes of margin to change vehicles before a delayed first leg counts as missing the next (ADR-201). */
+export const CONNECTION_MARGIN_MINUTES = 10;
+
+/** A booking that continues an earlier one of the same journey (ADR-201). */
+export interface BookingConnection {
+  fromBooking: { id: string; code: string; routeName: string };
+  /** When the first leg is expected to arrive, counting the delay the company announced. */
+  expectedArrival: string;
+  /** The first leg is late enough that this departure may leave before the passenger arrives. */
+  atRisk: boolean;
+}
+
+/** `GET /me/bookings/:id/connection-alternatives` (ADR-201): other ways to finish the journey. */
+export interface ConnectionAlternatives {
+  expectedArrival: string;
+  /** Departures on the same stops, after the expected arrival; the soonest first. */
+  departures: Departure[];
 }
 
 export interface BookingInvoice {

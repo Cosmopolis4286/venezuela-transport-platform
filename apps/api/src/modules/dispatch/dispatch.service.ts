@@ -38,6 +38,7 @@ import {
   tripStopArrivals,
   type TripRow,
 } from '../bookings/bookings.schema.js';
+import { ConnectionsService } from '../bookings/connections.service.js';
 import { BookingsService, summary } from '../bookings/bookings.service.js';
 import { TripsService } from '../bookings/trips.service.js';
 import { vehicleDocuments, vehicles } from '../fleet/fleet.schema.js';
@@ -90,6 +91,7 @@ export class DispatchService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly bookings: BookingsService,
+    private readonly connections: ConnectionsService,
     private readonly trips: TripsService,
     private readonly vehicles: VehiclesService,
     private readonly stops: StopsService,
@@ -483,6 +485,8 @@ export class DispatchService {
           ),
       });
     }
+    // Passengers who change vehicles after this one and may now miss the next (ADR-201).
+    await this.connections.notifyDelay(trip.id, input.minutes);
     return {
       delay: late ? { minutes: input.minutes, reason, at: now.toISOString() } : null,
       notified: byUser.size,

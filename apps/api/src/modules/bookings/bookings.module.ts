@@ -16,6 +16,7 @@ import {
   OrganizationTripsController,
 } from './bookings.controller.js';
 import { BookingSharingService } from './booking-sharing.service.js';
+import { ConnectionsService } from './connections.service.js';
 import { BookingsService } from './bookings.service.js';
 import { SeatPicksService } from './seat-picks.service.js';
 import { TicketsService } from './tickets.service.js';
@@ -47,11 +48,12 @@ import { TripsService } from './trips.service.js';
     OfflineIncidentsService,
     TripsService,
     BookingsService,
+    ConnectionsService,
     BookingSharingService,
     SeatPicksService,
     TicketsService,
     ProblemReportsService,
   ],
-  exports: [TripsService, BookingsService],
+  exports: [TripsService, BookingsService, ConnectionsService],
 })
 export class BookingsModule {}

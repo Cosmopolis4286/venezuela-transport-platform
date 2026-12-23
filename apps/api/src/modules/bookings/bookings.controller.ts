@@ -21,6 +21,7 @@ import type {
   OfflineTicketList,
   Booking,
   CancellationQuote,
+  ConnectionAlternatives,
   TicketValidation,
   ValidateTicketRequest,
   TripAvailability,
@@ -57,6 +58,7 @@ import {
   EmailTicketsDto,
   LookupBookingDto,
 } from './bookings.dto.js';
+import { ConnectionsService } from './connections.service.js';
 import { BookingSharingService } from './booking-sharing.service.js';
 import { BookingsService } from './bookings.service.js';
 import { ProblemReportsService } from './problem-reports.service.js';
@@ -73,6 +75,7 @@ export class BookingsController {
     private readonly problems: ProblemReportsService,
     private readonly sharing: BookingSharingService,
     private readonly picks: SeatPicksService,
+    private readonly connections: ConnectionsService,
   ) {}
 
   /**
@@ -178,6 +181,16 @@ export class BookingsController {
     @Param('bookingId', ParseUUIDPipe) bookingId: string,
   ): Promise<Booking> {
     return this.bookings.getMine(auth.user.id, bookingId);
+  }
+
+  /** Other departures to finish a journey whose first leg is late (ADR-201). */
+  @ApiBearerAuth()
+  @Get('me/bookings/:bookingId/connection-alternatives')
+  connectionAlternatives(
+    @CurrentAuth() auth: Authenticated,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ): Promise<ConnectionAlternatives> {
+    return this.connections.alternatives(auth.user.id, bookingId);
   }
 
   @ApiBearerAuth()

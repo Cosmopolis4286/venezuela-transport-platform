@@ -7,6 +7,7 @@ import {
   type DispatchBoard,
   type DispatchDeparture,
   type DriverExpense,
+  type ConnectionAlternatives,
   type ExpenseTrip,
   type FareSuggestionReport,
   type ProfitabilityReport,
@@ -1091,6 +1092,127 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(
         (await http().get('/api/v1/me/driving').set('Authorization', driver.auth).expect(200)).body,
       ).toEqual([]);
+
+      const ben = { ...(await signIn()), day: addDays(today, 3) };
+      const firstLeg = (
+        await http()
+          .post('/api/v1/bookings')
+          .set('Authorization', ben.auth)
+          .send({
+            scheduleId: morning.scheduleId,
+            serviceDate: ben.day,
+            fromStopId: caracas.id,
+            toStopId: maracaibo.id,
+            passengers: [passenger('5')],
+          })
+          .expect(201)
+      ).body as Booking;
+      expect(firstLeg.connection).toBeNull();
+      // --- A journey with a change (ADR-201): the way back leaves Maracaibo at 20:00, two hours
+      // after the morning bus arrives. Buying it links the two; a delay warns the passenger.
+      const returnRoute = (
+        await http()
+          .post(`${org}/routes`)
+          .set('Authorization', owner.auth)
+          .send({
+            name: 'Maracaibo – Caracas',
+            stops: [
+              { stopId: maracaibo.id, minutesFromOrigin: 0 },
+              { stopId: caracas.id, minutesFromOrigin: 600 },
+            ],
+          })
+          .expect(201)
+      ).body as Route;
+      const backUrl = `${org}/routes/${returnRoute.id}`;
+      await http()
+        .put(`${backUrl}/fares`)
+        .set('Authorization', owner.auth)
+        .send({
+          fares: [
+            { fromStopId: maracaibo.id, toStopId: caracas.id, amount: '25', currency: 'USD' },
+          ],
+        })
+        .expect(200);
+      const backRoute = (
+        await http()
+          .post(`${backUrl}/schedules`)
+          .set('Authorization', owner.auth)
+          .send({
+            departureTime: '20:00',
+            daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+            validFrom: today,
+            serviceClass: 'executive',
+            seatLayoutId: sleeper.id,
+          })
+          .expect(201)
+      ).body as Route;
+      await http()
+        .post(`${backUrl}/status`)
+        .set('Authorization', owner.auth)
+        .send({ status: 'active' })
+        .expect(200);
+      const secondLeg = (
+        await http()
+          .post('/api/v1/bookings')
+          .set('Authorization', ben.auth)
+          .send({
+            scheduleId: backRoute.schedules[0]!.id,
+            serviceDate: ben.day,
+            fromStopId: maracaibo.id,
+            toStopId: caracas.id,
+            passengers: [passenger('6')],
+          })
+          .expect(201)
+      ).body as Booking;
+      expect(secondLeg.connection).toMatchObject({
+        fromBooking: { id: firstLeg.id, code: firstLeg.code },
+        atRisk: false,
+      });
+      const delayFirst = (minutes: number) =>
+        http()
+          .post(`${org}/dispatch/delay`)
+          .set('Authorization', owner.auth)
+          .send({ tripId: firstLeg.trip.id, minutes });
+      const connectionNotices = async () =>
+        (
+          await db
+            .select({ kind: inboxNotices.kind })
+            .from(inboxNotices)
+            .where(eq(inboxNotices.userId, ben.user.id))
+        ).filter((n) => n.kind === 'connection_at_risk').length;
+      // 30 minutes late still leaves time to change; 120 does not, and the passenger is warned once.
+      await delayFirst(30).expect(200);
+      await app.get(NotificationsService).settled();
+      expect(await connectionNotices()).toBe(0);
+      await delayFirst(120).expect(200);
+      await delayFirst(120).expect(200);
+      await app.get(NotificationsService).settled();
+      expect(await connectionNotices()).toBe(1);
+      const warnedLeg = (
+        await http()
+          .get(`/api/v1/me/bookings/${secondLeg.id}`)
+          .set('Authorization', ben.auth)
+          .expect(200)
+      ).body as Booking;
+      expect(warnedLeg.connection).toMatchObject({ atRisk: true });
+      const options = (
+        await http()
+          .get(`/api/v1/me/bookings/${secondLeg.id}/connection-alternatives`)
+          .set('Authorization', ben.auth)
+          .expect(200)
+      ).body as ConnectionAlternatives;
+      expect(options.expectedArrival).toBe(`${ben.day}T20:00:00-04:00`);
+      expect(Array.isArray(options.departures)).toBe(true);
+      // A booking that connects to nothing has no alternatives, and nobody else may ask.
+      await http()
+        .get(`/api/v1/me/bookings/${firstLeg.id}/connection-alternatives`)
+        .set('Authorization', ben.auth)
+        .expect(404);
+      await http()
+        .get(`/api/v1/me/bookings/${secondLeg.id}/connection-alternatives`)
+        .set('Authorization', owner.auth)
+        .expect(404);
+      await delayFirst(0).expect(200);
     },
   );
 });

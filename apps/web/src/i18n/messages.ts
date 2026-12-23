@@ -406,7 +406,7 @@ const es = {
     journeysTitle: 'Con conexión',
     journeysIntro: 'Viajes en dos o tres tramos, con cambio de vehículo en paradas intermedias.',
     journeysNotice:
-      'Cada tramo es una compra aparte y la conexión no está garantizada: si el primer tramo se retrasa, el segundo puede salir sin ti.',
+      'Cada tramo es una compra aparte y la conexión no está garantizada: si el primer tramo se retrasa, el segundo puede salir sin ti. Si compras los dos tramos, te avisamos si el primero se retrasa y te mostramos otras salidas.',
     journeyLeg: (n: number) => `Tramo ${n}`,
     journeyChange: (stop: string, wait: string) => `Cambio en ${stop} · espera de ${wait}`,
     journeyTotal: (duration: string) => `Total ${duration}`,
@@ -706,6 +706,10 @@ const es = {
     pickupAt: 'Te recogen en: {reference}',
     crewPending: 'La empresa asigna conductor y vehículo antes de la salida; aparecerán aquí.',
     delayTitle: 'La salida se retrasó {minutes} min',
+    connectionTitle: 'Tu conexión puede fallar',
+    connectionBody:
+      'Tu tramo anterior ({route}) llegaría {arrival}, muy cerca de la salida de esta reserva: puede que no alcances.',
+    connectionSearch: 'Ver otras salidas',
     cancelledTrip: 'La empresa canceló esta salida: te devolvemos el pago completo.',
     beforeTitle: 'Antes de viajar',
     before1: 'Llega a la parada 15 minutos antes de la salida.',
@@ -1147,7 +1151,7 @@ const en: Messages = {
     journeysTitle: 'With connections',
     journeysIntro: 'Trips in two or three legs, changing vehicles at stops in between.',
     journeysNotice:
-      'Each leg is a separate purchase and the connection is not guaranteed: if the first leg runs late, the second may leave without you.',
+      'Each leg is a separate purchase and the connection is not guaranteed: if the first leg runs late, the second may leave without you. If you buy both legs, we warn you if the first one runs late and show you other departures.',
     journeyLeg: (n: number) => `Leg ${n}`,
     journeyChange: (stop: string, wait: string) => `Change at ${stop} · ${wait} wait`,
     journeyTotal: (duration: string) => `Total ${duration}`,
@@ -1447,6 +1451,10 @@ const en: Messages = {
     pickupAt: 'Pick-up at: {reference}',
     crewPending: 'The company assigns driver and vehicle before departure; they will appear here.',
     delayTitle: 'The departure is {minutes} min late',
+    connectionTitle: 'Your connection may fail',
+    connectionBody:
+      'Your earlier leg ({route}) would arrive {arrival}, very close to this booking’s departure: you may miss it.',
+    connectionSearch: 'See other departures',
     cancelledTrip: 'The company cancelled this departure: we refund the full payment.',
     beforeTitle: 'Before you travel',
     before1: 'Get to the stop 15 minutes before departure.',
@@ -1882,7 +1890,7 @@ const ptBR: Messages = {
     journeysIntro:
       'Viagens em dois ou três trechos, com troca de veículo em paradas intermediárias.',
     journeysNotice:
-      'Cada trecho é uma compra separada e a conexão não é garantida: se o primeiro trecho atrasar, o segundo pode sair sem você.',
+      'Cada trecho é uma compra separada e a conexão não é garantida: se o primeiro trecho atrasar, o segundo pode sair sem você. Se você comprar os dois trechos, avisamos se o primeiro atrasar e mostramos outras saídas.',
     journeyLeg: (n: number) => `Trecho ${n}`,
     journeyChange: (stop: string, wait: string) => `Troca em ${stop} · espera de ${wait}`,
     journeyTotal: (duration: string) => `Total ${duration}`,
@@ -2182,6 +2190,10 @@ const ptBR: Messages = {
     pickupAt: 'Buscamos você em: {reference}',
     crewPending: 'A empresa designa motorista e veículo antes da saída; aparecerão aqui.',
     delayTitle: 'A saída está atrasada {minutes} min',
+    connectionTitle: 'Sua conexão pode falhar',
+    connectionBody:
+      'Seu trecho anterior ({route}) chegaria {arrival}, muito perto da saída desta reserva: você pode não alcançar.',
+    connectionSearch: 'Ver outras saídas',
     cancelledTrip: 'A empresa cancelou esta saída: devolvemos o pagamento completo.',
     beforeTitle: 'Antes de viajar',
     before1: 'Chegue à parada 15 minutos antes da saída.',
