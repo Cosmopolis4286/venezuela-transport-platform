@@ -27,7 +27,7 @@ import { useT } from '@/i18n/use-t';
  */
 export function ProblemReport({ booking }: { booking: Booking }) {
   const { api } = useAuth();
-  const { t } = useT();
+  const { t, locale } = useT();
   const report = useApi<MyProblemReport | null>(`/me/bookings/${booking.id}/problem-report`);
   const [kind, setKind] = useState<ProblemKind>('overcharged');
   const [comment, setComment] = useState('');
@@ -66,8 +66,14 @@ export function ProblemReport({ booking }: { booking: Booking }) {
           <Body>
             {report.data.history
               .map((entry) => {
-                const label = entry.action === 'created' ? 'Reporte enviado' : 'Respuesta de la empresa';
-                const date = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' }).format(Date.parse(entry.occurredAt));
+                const label =
+                  entry.action === 'created'
+                    ? t.booking.problemEventCreated
+                    : t.booking.problemEventResolved;
+                const date = new Intl.DateTimeFormat(locale, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }).format(Date.parse(entry.occurredAt));
                 return `${label} · ${date}${entry.details ? `\n${entry.details}` : ''}`;
               })
               .join('\n\n')}

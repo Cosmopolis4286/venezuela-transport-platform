@@ -66,7 +66,7 @@ export class ProblemReportsService {
       .where(and(eq(problemReports.bookingId, bookingId), eq(problemReports.userId, userId)));
     if (!row) return null;
     const history = await this.historyByBooking([bookingId]);
-    return { ...mine(row), history: this.historyForReport(row, history) };
+    return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
   }
 
   async create(
@@ -139,7 +139,7 @@ export class ProblemReportsService {
       metadata: { organizationId: booking.organizationId, kind: input.kind },
     });
     const history = await this.historyByBooking([bookingId]);
-    return { ...mine(row), history: this.historyForReport(row, history) };
+    return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
   }
 
   /** Read the append-only audit trail for the report's booking. */
@@ -182,6 +182,11 @@ export class ProblemReportsService {
       grouped.set(event.bookingId, entries);
     }
     return grouped;
+  }
+
+  /** The passenger sees when it happened and the answer, never which staff member acted. */
+  private forPassenger(entries: ProblemReportHistoryEntry[]): ProblemReportHistoryEntry[] {
+    return entries.map((entry) => ({ ...entry, actorName: null }));
   }
 
   /** Keep older reports readable if their best-effort audit write was unavailable. */
@@ -396,6 +401,6 @@ export class ProblemReportsService {
       metadata: { organizationId: access.organization.id },
     });
     const history = await this.historyByBooking([row!.bookingId]);
-    return { ...mine(row!), history: this.historyForReport(row!, history) };
+    return { ...mine(row!), history: this.forPassenger(this.historyForReport(row!, history)) };
   }
 }

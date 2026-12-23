@@ -135,9 +135,14 @@ export function BookingProblemReport({
             <ol aria-label={t.history} className="flex flex-col gap-2 border-l pl-3 text-xs">
               {report.history.map((entry, index) => (
                 <li key={`${entry.action}-${entry.occurredAt}-${index}`}>
-                  <p className="font-medium">{entry.action === 'created' ? t.created : t.resolvedAt}</p>
+                  <p className="font-medium">
+                    {entry.action === 'created' ? t.created : t.resolvedAt}
+                  </p>
                   <time dateTime={entry.occurredAt} className="text-muted-foreground">
-                    {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(Date.parse(entry.occurredAt))}
+                    {new Intl.DateTimeFormat(locale, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }).format(Date.parse(entry.occurredAt))}
                   </time>
                   {entry.details ? <p className="mt-1">{entry.details}</p> : null}
                 </li>
