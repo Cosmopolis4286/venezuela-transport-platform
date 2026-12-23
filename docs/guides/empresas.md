@@ -185,6 +185,8 @@ queda parada, y en la página de la empresa aparece la tarjeta «Unidades parada
    paquete ("Pagado con paquete": no cobres); VTP te paga tu tarifa del tramo al terminarlos.
    Al guardar tarifas, una fila a medio llenar se marca en rojo (no se pierde en silencio) y, si vas a
    quitar la mayoría de las tarifas, hay que marcar «Confirmo quitar las tarifas».
+   Si otra persona de tu equipo guardó tarifas mientras tú editabas, tu guardado se rechaza con el aviso
+   «Otra persona cambió las tarifas…»: recarga la página y vuelve a hacer tus cambios.
 5. **Tablero del despachador**: se actualiza solo cada 10 segundos (cada minuto si la pestaña está
    oculta, y el título muestra cuántas solicitudes esperan). Si pierde la conexión o la sesión vence,
    avisa en rojo; con la sesión vencida te lleva a iniciar sesión. «Liberar» pide confirmación, y una

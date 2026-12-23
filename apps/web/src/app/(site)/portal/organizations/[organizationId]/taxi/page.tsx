@@ -1,5 +1,6 @@
 import {
   formatMoney,
+  onDemandFaresVersion,
   type OnDemandFare,
   type OrganizationMembershipSummary,
   type OperatingZone,
@@ -17,6 +18,16 @@ import { saveStretchFares, saveTaxiTerminals, setAvailabilityMap } from './actio
 import { FareRows } from './fare-rows';
 import { BoardPanel, BoardProvider, BoardStats } from './live-board';
 import { LoadingBlock } from '@/components/ui/loading-block';
+
+const faresVersion = (fares: OnDemandFare[]) =>
+  onDemandFaresVersion(
+    fares.map((f) => ({
+      stopIds: [f.stops[0].id, f.stops[1].id] as [string, string],
+      mode: f.mode,
+      amount: f.amount,
+      currency: f.currency,
+    })),
+  );
 
 export default function TaxiPage({
   params,
@@ -89,7 +100,8 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
             <p className="text-sm text-muted-foreground">Todavía no hay zonas que vendan.</p>
           ) : canManage ? (
             <ActionForm action={saveStretchFares} hidden={{ ...hidden, mode }}>
-              <FareRows fares={fares} stops={zoneStopList} />
+              {/* Remounted when the saved fares change, so its version is the saved one. */}
+              <FareRows key={faresVersion(fares)} fares={fares} stops={zoneStopList} />
               <div>
                 <SubmitButton variant="outline">Guardar tarifas</SubmitButton>
               </div>

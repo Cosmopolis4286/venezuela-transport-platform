@@ -1,6 +1,6 @@
 'use client';
 
-import type { OnDemandFare, StopSummary } from '@vtp/shared-types';
+import { onDemandFaresVersion, type OnDemandFare, type StopSummary } from '@vtp/shared-types';
 import { Plus, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -28,12 +28,24 @@ export function FareRows({ fares, stops }: { fares: OnDemandFare[]; stops: ZoneS
       : // With no fares yet, one empty row shows what to fill in.
         [{ key: 0, fare: null }],
   );
+  // Fixed when the form is shown (the page remounts it after a save): the fares being edited.
+  const [version] = useState(() =>
+    onDemandFaresVersion(
+      fares.map((f) => ({
+        stopIds: [f.stops[0].id, f.stops[1].id] as [string, string],
+        mode: f.mode,
+        amount: f.amount,
+        currency: f.currency,
+      })),
+    ),
+  );
   const areas = [...new Set(stops.map((s) => s.area))];
   const add = () => setRows((current) => [...current, { key: next.current++, fare: null }]);
   const remove = (key: number) => setRows((current) => current.filter((r) => r.key !== key));
   return (
     <div className="flex flex-col gap-3">
       <input type="hidden" name="existing" value={fares.length} />
+      <input type="hidden" name="version" value={version} />
       <p id="fare-format-hint" className="sr-only">
         La tarifa lleva solo números, hasta dos decimales. Ejemplo: 4,00.
       </p>

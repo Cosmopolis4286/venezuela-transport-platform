@@ -15,6 +15,7 @@ import type {
   StretchOption,
   TaxiRide,
 } from '@vtp/shared-types';
+import { onDemandFaresVersion } from '@vtp/shared-types';
 import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
@@ -211,6 +212,34 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
         ((await motos.fares(fare('motorcycle', '2')).expect(200)).body as OnDemandFare[])[0],
       ).toMatchObject({ mode: 'motorcycle', amount: '2.00', zoneId: area.id });
       await taxis.fares(fare('car', '5.00', [b.id, a.id])).expect(200);
+      await cheaper.fares(fare('car', '4.00')).expect(200);
+
+      // --- Two people editing the same fares: the second save is refused, not merged over.
+      const versionOf = async (l: typeof cheaper) =>
+        onDemandFaresVersion(
+          (
+            (
+              await http()
+                .get(`${l.url}/taxi/stretch-fares`)
+                .set('Authorization', l.owner.auth)
+                .expect(200)
+            ).body as OnDemandFare[]
+          ).map((f) => ({
+            stopIds: [f.stops[0].id, f.stops[1].id] as [string, string],
+            mode: f.mode,
+            amount: f.amount,
+            currency: f.currency,
+          })),
+        );
+      const loaded = await versionOf(cheaper);
+      await cheaper.fares({ ...fare('car', '4.50'), expectedVersion: loaded }).expect(200);
+      expect(
+        reason(
+          await cheaper.fares({ ...fare('car', '9.00'), expectedVersion: loaded }).expect(409),
+        ),
+      ).toBe('FARES_CHANGED');
+      expect(await versionOf(cheaper)).not.toBe(loaded);
+      // Without a version nothing is checked (other clients); this restores the fare used below.
       await cheaper.fares(fare('car', '4.00')).expect(200);
       const options = (
         await http().get('/api/v1/taxi/stretch-options').query({ from: b.id, to: a.id }).expect(200)

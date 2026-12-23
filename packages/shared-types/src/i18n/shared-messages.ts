@@ -300,6 +300,8 @@ const es: SharedMessages = {
       'Ya no quedan puestos vacíos en esta salida: reserva los puestos normales.',
     EMPTY_SEATS_HOLD_PENDING:
       'Ya tienes un apartado de puestos vacíos sin pagar. Págalo o cancélalo antes de apartar otro.',
+    FARES_CHANGED:
+      'Otra persona cambió las tarifas mientras las editabas. Recarga la página para ver los cambios y vuelve a hacer los tuyos.',
     RATE_CHANGE_TOO_BIG:
       'La tasa cambia demasiado de una vez (más de 50 %). Revisa que esté bien escrita; si el cambio es real, hazlo en dos pasos.',
     PAYOUT_CANNOT_APPROVE_OWN:
@@ -630,6 +632,8 @@ const en: SharedMessages = {
     EMPTY_SEATS_NONE_LEFT: 'No empty seats are left on this departure: book the regular seats.',
     EMPTY_SEATS_HOLD_PENDING:
       'You already have an unpaid empty-seats hold. Pay or cancel it before holding another.',
+    FARES_CHANGED:
+      'Someone else changed the fares while you were editing. Reload the page to see the changes and redo yours.',
     RATE_CHANGE_TOO_BIG:
       'The rate changes too much at once (over 50 %). Check it is typed correctly; if the change is real, do it in two steps.',
     PAYOUT_CANNOT_APPROVE_OWN:
@@ -959,6 +963,8 @@ const ptBR: SharedMessages = {
     EMPTY_SEATS_NONE_LEFT: 'Não restam lugares vazios nesta saída: reserve os lugares normais.',
     EMPTY_SEATS_HOLD_PENDING:
       'Você já tem uma reserva de lugares vazios sem pagar. Pague ou cancele antes de reservar outra.',
+    FARES_CHANGED:
+      'Outra pessoa alterou as tarifas enquanto você editava. Recarregue a página para ver as mudanças e refaça as suas.',
     RATE_CHANGE_TOO_BIG:
       'A taxa muda demais de uma vez (mais de 50 %). Verifique se está digitada corretamente; se a mudança é real, faça em duas etapas.',
     PAYOUT_CANNOT_APPROVE_OWN:
