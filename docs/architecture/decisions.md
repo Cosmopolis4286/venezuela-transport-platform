@@ -3310,14 +3310,6 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** La web, las apps y el portal (alta del horario, interruptor de «Salir ya») van en los siguientes PR; hasta entonces nada en la web ofrece esto y el interruptor por API está apagado por defecto. Un abuso (apartar y no pagar) lo frena el apartado de 5 minutos y el tope de uno por persona; el aviso de varios vencidos por día queda para cuando haya datos.
 
-## ADR-221 — Puestos vacíos pagados: web, administración y portal
-
-**Contexto.** El ADR-220 dejó la API lista y apagada; faltaba que alguien pudiera usarla.
-
-**Decisión.** En la compra web (`/reservar`) aparece «Salir ya o viajar solo» cuando `emptySeatsOffer` trae puestos libres y la persona ya eligió el suyo: el resumen suma «N × puesto vacío» y se envía `expectedEmptyFares` (los puestos que quedan tras los suyos × `each`); si no coincide con lo que cuenta la API, `RELOAD_AND_RETRY` (texto ya traducido). En el portal, los horarios de la línea de la plataforma (salida única, hasta 8 puestos) tienen el alta y la edición «Puestos vacíos» con su porcentaje; en Liquidaciones (admin) el porcentaje por defecto. Textos de la compra en es/en/pt-BR.
-
-**Consecuencias.** Las apps móviles aún no ofrecen la compra (siguen sin verla: la oferta es opcional y la API no cambia para ellas). La guía del pasajero, de empresas y de administración lo explican.
-
 ## ADR-222: Señales para el revisor del KYC, y fotos de documentos más livianas
 
 **Contexto.** El revisor decidía solo con lo que veía en cada archivo. Hay trampas que un humano no ve fácil: la misma foto subida como cédula y como licencia, el mismo archivo en la solicitud de otra persona, un documento que vence en semanas, una cuenta sin contacto verificado. Y en el teléfono, una foto de 12 megapíxeles pesa unos 5 MB: con poca señal (Casacoima) la subida falla o tarda.
@@ -3335,3 +3327,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Decisión.** `TripManifest` y `DriverManifest` traen `emptySeatsPaid` (puestos vacíos de reservas **confirmadas**; las apartadas no cuentan). La app del conductor y la página del viaje en el portal muestran un aviso «Un pasajero pagó los N puestos vacíos: puede salir ya»; la lista de recogida sigue siendo solo de personas. En la app del pasajero (`passengers`), un selector «Solo mi puesto / Pagar también N vacío(s)» aparece cuando la oferta trae puestos libres, nunca con paquete de viajes, y envía `expectedEmptyFares`.
 
 **Consecuencias.** Sin migraciones ni cambios de contrato para las apps que no se actualicen. Las apps necesitan una versión nueva (EAS) para ofrecerlo; hasta entonces solo la web.
+
+## ADR-224 — Puestos vacíos pagados: web, administración y portal
+
+**Contexto.** El ADR-220 dejó la API lista y apagada; faltaba que alguien pudiera usarla.
+
+**Decisión.** En la compra web (`/reservar`) aparece «Salir ya o viajar solo» cuando `emptySeatsOffer` trae puestos libres y la persona ya eligió el suyo: el resumen suma «N × puesto vacío» y se envía `expectedEmptyFares` (los puestos que quedan tras los suyos × `each`); si no coincide con lo que cuenta la API, `RELOAD_AND_RETRY` (texto ya traducido). En el portal, los horarios de la línea de la plataforma (salida única, hasta 8 puestos) tienen el alta y la edición «Puestos vacíos» con su porcentaje; en Liquidaciones (admin) el porcentaje por defecto. Textos de la compra en es/en/pt-BR.
+
+**Consecuencias.** Las apps móviles aún no ofrecen la compra (siguen sin verla: la oferta es opcional y la API no cambia para ellas). La guía del pasajero, de empresas y de administración lo explican.
