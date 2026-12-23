@@ -76,7 +76,7 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShu
     throttlerName: string,
   ): Promise<ThrottlerStorageRecord> {
     const digest = createHash('sha256').update(key).digest('hex');
-    const prefix = `vtp:rate-limit:v1:${throttlerName}:${digest}`;
+    const prefix = `vtp:rate-limit:v1:${throttlerName}:{${digest}}`;
     const result = (await this.client.eval(INCREMENT_SCRIPT, {
       keys: [`${prefix}:hits`, `${prefix}:blocked`, `${prefix}:sequence`, `${prefix}:window`],
       arguments: [String(ttl), String(limit), String(blockDuration)],
