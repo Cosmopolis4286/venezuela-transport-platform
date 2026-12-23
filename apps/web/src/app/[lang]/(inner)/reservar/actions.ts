@@ -37,6 +37,10 @@ export async function reserveSeats(_state: FormState, form: FormData): Promise<F
     ...(text(form, 'idempotencyKey') ? { idempotencyKey: text(form, 'idempotencyKey') } : {}),
     ...(text(form, 'pickToken') ? { pickToken: text(form, 'pickToken') } : {}),
     ...(text(form, 'contactPhone') ? { contactPhone: text(form, 'contactPhone') } : {}),
+    // Also pay the free seats (ADR-220); the price the person saw travels with it.
+    ...(form.get('buyEmptySeats') === 'on' && text(form, 'expectedEmptyFares')
+      ? { buyEmptySeats: true, expectedEmptyFares: text(form, 'expectedEmptyFares') }
+      : {}),
   };
   let booking: Booking;
   try {
