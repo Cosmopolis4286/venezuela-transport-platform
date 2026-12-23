@@ -204,6 +204,14 @@ export class ReplaceOnDemandFaresDto implements ReplaceOnDemandFaresRequest {
   @ValidateNested({ each: true })
   @Type(() => OnDemandFareDto)
   fares!: OnDemandFareDto[];
+
+  @ApiPropertyOptional({
+    description: 'Version of the fares being edited; a 409 FARES_CHANGED if they changed since.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  expectedVersion?: string;
 }
 
 export class StretchOptionsQueryDto {

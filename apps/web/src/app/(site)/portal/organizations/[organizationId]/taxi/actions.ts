@@ -134,7 +134,10 @@ export async function saveStretchFares(_: FormState, form: FormData): Promise<Fo
     };
   }
   try {
-    await apiRequest(`${taxiPath(form)}/stretch-fares`, { method: 'PUT', body: { fares } });
+    await apiRequest(`${taxiPath(form)}/stretch-fares`, {
+      method: 'PUT',
+      body: { fares, expectedVersion: text(form, 'version') || undefined },
+    });
   } catch (error) {
     const state = failure(error, {
       VALIDATION_FAILED:
