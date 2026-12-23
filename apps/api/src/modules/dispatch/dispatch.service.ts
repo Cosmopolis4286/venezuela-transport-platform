@@ -1103,7 +1103,13 @@ export class DispatchService {
       .select({ passengers: sql<number>`count(${bookingPassengers.id})::int` })
       .from(bookingPassengers)
       .innerJoin(bookings, eq(bookings.id, bookingPassengers.bookingId))
-      .where(and(eq(bookings.tripId, trip.id), inArray(bookings.status, ['held', 'confirmed'])));
+      .where(
+        and(
+          eq(bookings.tripId, trip.id),
+          inArray(bookings.status, ['held', 'confirmed']),
+          eq(bookingPassengers.kind, 'person'),
+        ),
+      );
     if (!held?.passengers) return;
     const [schedule] = await this.database.db
       .select({ time: routeSchedules.departureTime, route: routes.name })
@@ -1307,6 +1313,7 @@ export class DispatchService {
             eq(bookingPassengers.tripId, tripId),
             eq(bookingPassengers.active, true),
             isNull(bookingPassengers.boardedAt),
+            eq(bookingPassengers.kind, 'person'),
             eq(bookings.status, 'confirmed'),
             eq(bookings.fromStopId, stopId),
           ),

@@ -178,6 +178,10 @@ export interface Schedule {
   lastDepartureTime: string | null;
   /** "Sale cuando se llena" (ADR-132): leaves once this many passengers have paid; null: fixed time. */
   minPassengers: number | null;
+  /** A passenger may pay the free seats to leave now (ADR-219); only on the platform's own line. */
+  allowEmptySeats?: boolean;
+  /** Price of each empty seat as a percentage of the fare (50 to 100); null: the platform's default. */
+  emptySeatsPercent?: number | null;
   active: boolean;
   /** Published by a driver with "Voy saliendo" (ADR-056): one departure, that day only. */
   publishedByDriver: boolean;
@@ -198,6 +202,10 @@ export interface ScheduleInput {
   lastDepartureTime?: string | null;
   /** 2 up to the seats; not for frequency schedules. */
   minPassengers?: number | null;
+  /** ADR-219: only on cars of up to 8 seats, not on frequency schedules. */
+  allowEmptySeats?: boolean;
+  /** 50 to 100, or null for the platform's default. */
+  emptySeatsPercent?: number | null;
   active?: boolean;
 }
 

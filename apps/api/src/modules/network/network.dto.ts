@@ -336,6 +336,24 @@ export class ScheduleDto implements ScheduleInput {
   @Max(100)
   minPassengers?: number | null;
 
+  @ApiPropertyOptional({
+    description: 'A passenger may pay the free seats to leave now (ADR-219); cars of up to 8 seats',
+  })
+  @IsOptional()
+  @IsBoolean()
+  allowEmptySeats?: boolean;
+
+  @ApiPropertyOptional({
+    example: 100,
+    nullable: true,
+    description: 'Price of each empty seat, % of the fare (50 to 100); null: the platform default',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(50)
+  @Max(100)
+  emptySeatsPercent?: number | null;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

@@ -104,7 +104,7 @@ export interface MovePassengersResult {
   tripId: string;
   moved: number;
   /** Not moved: a passenger already boarded, or the new departure does not serve their stops. */
-  skipped: { bookingCode: string; reason: 'boarded' | 'not_served' }[];
+  skipped: { bookingCode: string; reason: 'boarded' | 'not_served' | 'empty_seats' }[];
 }
 
 /**

@@ -4,6 +4,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   BUYER_ID_TYPES,
   formatPaymentAmount,
+  EMPTY_SEATS_HOLD_MINUTES,
   MAX_SEATS_PER_BOOKING,
   TICKET_QR_PREFIX,
   toNetworkIso,
@@ -90,7 +91,19 @@ import {
   type BookingRow,
   type TripRow,
 } from './bookings.schema.js';
-import { expireHolds, occupiesSeat, picksOfOthers, WHOLE_TRIP } from './occupancy.js';
+import {
+  defaultEmptySeatsPercent,
+  emptySeatCents,
+  emptySeatsOf,
+  hasOpenEmptySeatsHold,
+} from './empty-seats.js';
+import {
+  expireHolds,
+  occupiesSeat,
+  overlapsSegment,
+  picksOfOthers,
+  WHOLE_TRIP,
+} from './occupancy.js';
 import { compareSeats, isBookable, seatNumbersOf, TripsService } from './trips.service.js';
 
 /** A person may keep a few unpaid holds at once, so seats cannot be hoarded. */
@@ -224,6 +237,20 @@ export class BookingsService {
     const fare = context.fare;
     const packId = input.tripPackId ?? null;
     if (packId) await this.assertPackFits(auth.user.id, packId, context, options.week ?? false);
+    // Paying the free seats too (ADR-219): only where the line allows it, and always with money.
+    const buyEmpty = input.buyEmptySeats === true;
+    if (buyEmpty && (open || !context.schedule.allowEmptySeats)) {
+      throw conflict(
+        'This departure does not allow paying for the empty seats',
+        'EMPTY_SEATS_NOT_ALLOWED',
+      );
+    }
+    if (buyEmpty && packId) {
+      throw conflict(
+        'Empty seats are paid online, not with a trip pack',
+        'EMPTY_SEATS_NEED_PAYMENT',
+      );
+    }
 
     // Three independent queries, asked together instead of one after the other.
     const [[{ active }], holdMinutes, serviceFeeRate] = (await Promise.all([
@@ -261,7 +288,6 @@ export class BookingsService {
     if (pickup && packId) throw invalid('A door pickup is paid with money, not with a trip pack');
     const unitFare = surcharge ? fromCents(cents(fare.amount) + cents(surcharge)) : fare.amount;
     const fares = fromCents(cents(unitFare) * passengerCount);
-    const priced = withServiceFee(fares, serviceFeeRate);
     let booking: BookingRow | undefined;
     for (let attempt = 0; !booking && attempt < 5; attempt++) {
       try {
@@ -286,6 +312,12 @@ export class BookingsService {
                 'TOO_MANY_HOLDS',
               );
             }
+          }
+          if (buyEmpty && (await hasOpenEmptySeatsHold(tx, auth.user.id))) {
+            throw conflict(
+              'Pay or cancel your pending empty-seats booking first',
+              'EMPTY_SEATS_HOLD_PENDING',
+            );
           }
           const trip = await this.trips.getOrCreate(tx, context);
           const [lockedTrip] = await tx
@@ -323,6 +355,43 @@ export class BookingsService {
             : chosen;
           const unknown = seats.find((seat) => !valid.has(seat));
           if (unknown) throw invalid(`Seat ${unknown} does not exist on this vehicle`);
+          // The free seats of this stretch, counted now that the trip is locked (ADR-219): the price
+          // is frozen with the hold, and the buyer must have seen it (`expectedEmptyFares`).
+          let emptySeatNumbers: string[] = [];
+          let emptyCents = 0;
+          if (buyEmpty) {
+            const busy = await tx
+              .select({ seatNumber: bookingPassengers.seatNumber })
+              .from(bookingPassengers)
+              .innerJoin(
+                bookings,
+                and(eq(bookings.id, bookingPassengers.bookingId), occupiesSeat()),
+              )
+              .where(
+                and(
+                  eq(bookingPassengers.tripId, trip.id),
+                  eq(bookingPassengers.active, true),
+                  overlapsSegment(context.fromSequence, context.toSequence),
+                ),
+              );
+            const picked = await picksOfOthers(tx, trip.id, input.pickToken ?? null);
+            emptySeatNumbers = emptySeatsOf(valid, [
+              ...busy.map((b) => b.seatNumber),
+              ...picked,
+              ...seats,
+            ]);
+            if (!emptySeatNumbers.length) {
+              throw conflict('No empty seats are left on this departure', 'EMPTY_SEATS_NONE_LEFT');
+            }
+            const percent =
+              context.schedule.emptySeatsPercent ?? (await defaultEmptySeatsPercent(tx));
+            emptyCents = emptySeatCents(cents(fare.amount), percent) * emptySeatNumbers.length;
+            if (input.expectedEmptyFares && cents(input.expectedEmptyFares) !== emptyCents) {
+              throw conflict('The empty seats changed: reload the price', 'RELOAD_AND_RETRY');
+            }
+          }
+          const faresAll = fromCents(cents(fares) + emptyCents);
+          const priced = withServiceFee(faresAll, serviceFeeRate);
           if (packId) {
             const [same] = await tx
               .select({ id: bookings.id })
@@ -358,7 +427,7 @@ export class BookingsService {
           // An invitation waiver (ADR-113) takes the service fee off this booking.
           const credit = packId ? null : await this.referrals.reserve(tx, auth.user.id);
           const waived = credit !== null && Number(serviceFeeRate) > 0;
-          const { fee: serviceFee, total } = waived ? withServiceFee(fares, '0.00') : priced;
+          const { fee: serviceFee, total } = waived ? withServiceFee(faresAll, '0.00') : priced;
           const feeRate = waived ? '0.00' : serviceFeeRate;
           const [row] = await tx
             .insert(bookings)
@@ -378,13 +447,18 @@ export class BookingsService {
               pickupLongitude: pickup?.longitude ?? null,
               pickupSurcharge: surcharge,
               totalAmount: total,
+              emptySeats: emptySeatNumbers.length,
               contactPhone: input.contactPhone?.replace(/[^\d+]/g, '') || null,
               serviceFee,
               serviceFeeRate: feeRate,
               currency: fare.currency,
               ...(packId
                 ? { status: 'confirmed' as const, confirmedAt: new Date(), tripPackId: packId }
-                : { expiresAt: sql`now() + make_interval(mins => ${holdMinutes})` }),
+                : {
+                    expiresAt: sql`now() + make_interval(mins => ${
+                      buyEmpty ? Math.min(holdMinutes, EMPTY_SEATS_HOLD_MINUTES) : holdMinutes
+                    })`,
+                  }),
             })
             .returning();
           if (waived) await this.referrals.attach(tx, credit, row!.id);
@@ -406,6 +480,23 @@ export class BookingsService {
               documentNumber: passenger.documentNumber.replace(/[\s.-]/g, '').toUpperCase(),
             })),
           );
+          if (emptySeatNumbers.length) {
+            // Free seats paid for (ADR-219): they take the seat for the stretch, but are no person.
+            await tx.insert(bookingPassengers).values(
+              emptySeatNumbers.map((seatNumber) => ({
+                bookingId: row!.id,
+                tripId: trip.id,
+                seatNumber,
+                kind: 'empty' as const,
+                fromSequence: context.fromSequence,
+                toSequence: context.toSequence,
+                firstName: 'Puesto',
+                lastName: 'pagado',
+                documentType: 'V' as const,
+                documentNumber: 'PUESTO-PAGADO',
+              })),
+            );
+          }
           // A journey with a change: link this leg to the one before or after it (ADR-201).
           row!.connectsFromBookingId = await this.connections.link(tx, row!);
           // The operator earns its normal fare for each trip used; the platform collected (ADR-028).
@@ -449,6 +540,7 @@ export class BookingsService {
       metadata: {
         tripId: booking.tripId,
         seats: passengerCount,
+        emptySeats: buyEmpty ? booking.emptySeats : undefined,
         open,
         tripPackId: packId ?? undefined,
       },
@@ -537,7 +629,12 @@ export class BookingsService {
     const passengers = await this.database.db
       .select()
       .from(bookingPassengers)
-      .where(eq(bookingPassengers.bookingId, prior.booking.id));
+      .where(
+        and(
+          eq(bookingPassengers.bookingId, prior.booking.id),
+          eq(bookingPassengers.kind, 'person'),
+        ),
+      );
     const requested = input.passengers
       .map((p) => ({
         seat: p.seatNumber?.trim().toUpperCase() ?? null,
@@ -819,6 +916,11 @@ export class BookingsService {
           skipped.push({ bookingCode: booking.code, reason: 'boarded' });
           continue;
         }
+        if (booking.emptySeats > 0) {
+          // The paid empty seats belong to this car and departure (ADR-219): they do not move.
+          skipped.push({ bookingCode: booking.code, reason: 'empty_seats' });
+          continue;
+        }
         const context = await this.trips
           .resolve(input.scheduleId, input.serviceDate, booking.fromStopId, booking.toStopId)
           .catch(() => null);
@@ -1021,6 +1123,9 @@ export class BookingsService {
         'This booking is no longer waiting for payment',
         'BOOKING_NOT_AWAITING_PAYMENT',
       );
+    }
+    if (booking.emptySeats > 0) {
+      throw conflict('Empty seats are paid online', 'EMPTY_SEATS_NEED_PAYMENT');
     }
     if (booking.departsAt.getTime() - Date.now() < CASH_RESERVATION_CLOSES_HOURS * 3_600_000) {
       throw conflict('Too close to the departure', 'CASH_RESERVATION_TOO_LATE');
@@ -1600,6 +1705,7 @@ export class BookingsService {
     return {
       ...summary(row, counts),
       passengers: passengers
+        .filter(({ passenger }) => passenger.kind === 'person')
         .map(({ passenger, booking }) => ({
           seatNumber: passenger.seatNumber,
           firstName: passenger.firstName,
@@ -1808,7 +1914,7 @@ export class BookingsService {
         from: stops.get(booking.fromStopId)!,
         to: stops.get(booking.toStopId)!,
         passengers: passengers
-          .filter((p) => p.bookingId === booking.id)
+          .filter((p) => p.bookingId === booking.id && p.kind === 'person')
           .sort((a, b) => compareSeats(a.seatNumber, b.seatNumber))
           .map((p: BookingPassengerRow) => ({
             seatNumber: p.seatNumber,
@@ -1826,6 +1932,7 @@ export class BookingsService {
                   }
                 : null,
           })),
+        emptySeats: booking.emptySeats,
         total: { amount: booking.totalAmount, currency: booking.currency },
         fares: faresOf(booking),
         serviceFee:

@@ -79,6 +79,8 @@ export const platformSettings = pgTable(
     payoutApprovalVes: numeric({ precision: 14, scale: 2 }).notNull().default('4000.00'),
     /** People besides the one who recorded it: 1 to 3. */
     payoutApprovalsRequired: smallint().notNull().default(1),
+    /** What each empty seat a passenger pays for costs, as a % of the fare (ADR-219). */
+    emptySeatsPercent: smallint().notNull().default(100),
     updatedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },
