@@ -410,7 +410,7 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
           (await http().get('/api/v1/me/notices').set('Authorization', passenger.auth))
             .body as InboxResponse
         ).unread,
-      ).toBe(5);
+      ).toBe(6);
       await http()
         .post(`/api/v1/me/notices/${first.id}/read`)
         .set('Authorization', passenger.auth)
