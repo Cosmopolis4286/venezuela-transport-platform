@@ -3218,3 +3218,13 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Decisión.** La bandeja (`GET /me/notices?group=1`, que usan las apps y la campana web) pliega en una sola entrada, con `×N`, los avisos del mismo tipo, con el mismo estado de lectura y a menos de 6 horas del más nuevo del grupo (`groupInboxNotices`). Los avisos sin grupo que se pueda apagar (seguridad, estado de cuenta…) nunca se pliegan. Cada entrada trae `count` e `ids`; abrirla marca todos como leídos (`POST /me/notices/read` con `{ ids }`, hasta 100; sin `ids` marca todos). El contador de no leídos sigue contando avisos, no entradas.
 
 **Consecuencias.** Sin migraciones. El push no se agrupa: cada aviso sigue llegando al teléfono (con las horas de silencio, ADR-212, para no molestar). Sin `group=1` la API devuelve la lista completa, como antes.
+
+## ADR-215 — Avisos al cambiar dónde se cobra y límite a las tasas manuales
+
+**Contexto.** La revisión de dinero de ADR-213 encontró que cambiar las cuentas donde cobra la plataforma o una empresa quedaba en el historial pero no avisaba a nadie, que la tasa BRL (PIX) que fija a mano la empresa no tenía ningún tope, y que el cobro de comisiones a conductores heredaba la segunda aprobación de ADR-211 sin necesitarla.
+
+**Decisión.** Sin migración. Guardar o quitar una cuenta de cobro, y guardar las tasas de cambio (de una empresa o de la plataforma), avisa por correo y notificación a las demás personas de finanzas de la plataforma y, si es de una empresa, a sus dueños y personas con `finance.manage`, nunca a quien hizo el cambio (aviso `safety_alert`, que no se puede silenciar). Una tasa a mano no puede moverse más de `RATE_MAX_CHANGE_PERCENT` (50 %) respecto a la guardada en un mismo guardado (`RATE_CHANGE_TOO_BIG`): atrapa un dígito mal escrito; un cambio real se hace en dos pasos, cada uno auditado y avisado. Los cobros de comisiones a conductores (`from_operator`) ya no piden segunda aprobación: es dinero que entra y finanzas lo verifica contra el banco.
+
+**Alternativas descartadas.** Retener el cambio de cuenta como con la cuenta de conductores (ADR-207): aquí cobra la empresa y frenar cobros reales de pasajeros costaría más que avisar. Rango fijo para el BRL: la moneda se mueve y habría que mantenerlo.
+
+**Consecuencias.** El aviso llega después del cambio: avisa, no impide. Los textos del aviso nombran la configuración en español. Sigue sin resolverse el cierre de meses fiscales (emitir con fecha pasada) ni la segunda persona para anular facturas emitidas o borrar compras.

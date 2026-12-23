@@ -747,8 +747,12 @@ export class SettlementsService {
       if (await payoutReferenceUsed(tx, input.reference, input.method)) {
         throw ApiException.conflict('This bank reference was already recorded in another payout');
       }
-      // A big payout needs another finance person to approve it (ADR-211); it counts meanwhile.
-      const approvalsNeeded = await approvalsNeededFor(tx, input.currency, input.amount);
+      // A big payout to a company needs another finance person to approve it (ADR-211); it counts
+      // meanwhile. A collection from a driver or company is money coming in, checked in the bank.
+      const approvalsNeeded =
+        direction === 'to_operator'
+          ? await approvalsNeededFor(tx, input.currency, input.amount)
+          : 0;
       if (input.driverUserId) {
         const [owed] = (await this.driverBalances([organizationId], tx))
           .get(organizationId)

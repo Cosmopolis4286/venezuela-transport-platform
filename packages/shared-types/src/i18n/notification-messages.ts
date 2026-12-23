@@ -191,6 +191,8 @@ export interface NotificationMessages {
   payoutAccountChanged: (hoursOnHold: number) => NotificationText;
   /** To finance: the daily reconciliation found differences (ADR-213); one line per difference. */
   reconciliationMismatch: (lines: string[]) => NotificationText;
+  /** To finance and owners: someone changed where passengers pay or a hand-set exchange rate (ADR-215). */
+  moneySettingChanged: (what: string, by: string) => NotificationText;
   /** To finance (ADR-046): a driver reported paying their commission debt. */
   debtPaymentReported: (driver: string, amount: string) => NotificationText;
   /** To the driver: finance confirmed or rejected their reported payment. */
@@ -579,6 +581,10 @@ const es: NotificationMessages = {
     title: 'La conciliación diaria no cuadra',
     body: `${lines.join(' ')} Revísalo en Liquidaciones.`,
   }),
+  moneySettingChanged: (what, by) => ({
+    title: 'Cambió una configuración de dinero',
+    body: `${by} cambió: ${what}. Si no lo esperabas, revisa el historial de cambios y avisa a soporte.`,
+  }),
   payoutSent: (amount, reference) => ({
     title: 'Te pagamos',
     body: `Te transferimos ${amount} a tu cuenta de Mis cobros. Referencia: ${reference}.`,
@@ -937,6 +943,10 @@ const en: NotificationMessages = {
   reconciliationMismatch: (lines) => ({
     title: 'The daily reconciliation does not add up',
     body: `${lines.join(' ')} Check it in Settlements.`,
+  }),
+  moneySettingChanged: (what, by) => ({
+    title: 'A money setting changed',
+    body: `${by} changed: ${what}. If you did not expect it, check the change history and tell support.`,
   }),
   payoutSent: (amount, reference) => ({
     title: 'We paid you',
@@ -1299,6 +1309,10 @@ const ptBR: NotificationMessages = {
   reconciliationMismatch: (lines) => ({
     title: 'A conciliação diária não fecha',
     body: `${lines.join(' ')} Verifique em Liquidações.`,
+  }),
+  moneySettingChanged: (what, by) => ({
+    title: 'Uma configuração de dinheiro mudou',
+    body: `${by} alterou: ${what}. Se você não esperava, verifique o histórico de alterações e avise o suporte.`,
   }),
   payoutSent: (amount, reference) => ({
     title: 'Pagamos você',

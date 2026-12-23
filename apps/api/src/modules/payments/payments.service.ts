@@ -4,6 +4,10 @@ import {
   PAYMENT_METHOD_CURRENCY,
   PAYMENT_METHODS,
   PLATFORM_RATE_MAX_HOURS,
+  PLATFORM_ROLES,
+  platformRoleHasPermission,
+  RATE_MAX_CHANGE_PERCENT,
+  rolesWith,
   REFERRAL_CREDIT_DAYS,
   MAX_REVIEW_HOLDS_PER_USER,
   PAYMENT_REVIEW_HOLD_HOURS,
@@ -38,7 +42,7 @@ import type { Authenticated, RequestMeta } from '../identity/sessions.service.js
 import { recordChanges } from '../history/history.js';
 import { holdMinutesFor } from '../network/hold-time.js';
 import { routes } from '../network/network.schema.js';
-import { organizations } from '../organizations/organizations.schema.js';
+import { memberships, organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { departureText } from '../notifications/format.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -82,6 +86,10 @@ export interface IncomingPayment {
   currency: PaymentCurrency;
   providerReference: string;
 }
+
+/** Platform roles that handle the money: they hear about changes to where it is collected. */
+const financeRoles = () =>
+  PLATFORM_ROLES.filter((role) => platformRoleHasPermission(role, 'finance.manage'));
 
 /** What changed, currency by currency, between the saved rates and the ones sent. */
 function rateDeltas(
@@ -140,6 +148,7 @@ export class PaymentsService {
         .select()
         .from(exchangeRates)
         .where(eq(exchangeRates.organizationId, organizationId));
+      assertRateJump(before, input.rates);
       await recordChanges(tx, {
         entity: 'exchange_rate',
         organizationId,
@@ -166,6 +175,7 @@ export class PaymentsService {
       ip: meta.ip,
       metadata: Object.fromEntries(input.rates.map((r) => [r.currency, r.unitsPerUsd])),
     });
+    this.tellMoneySetting(organizationId, 'las tasas de cambio', auth);
     return this.rates(organizationId);
   }
 
@@ -190,6 +200,7 @@ export class PaymentsService {
     assertRates(input);
     await this.database.db.transaction(async (tx) => {
       const before = await tx.select().from(platformExchangeRates);
+      assertRateJump(before, input.rates);
       await recordChanges(tx, {
         entity: 'platform_exchange_rate',
         userId: auth.user.id,
@@ -212,6 +223,7 @@ export class PaymentsService {
       ip: meta.ip,
       metadata: Object.fromEntries(input.rates.map((r) => [r.currency, r.unitsPerUsd])),
     });
+    this.tellMoneySetting(null, 'las tasas de cambio de la plataforma', auth);
     return this.platformRates();
   }
 
@@ -990,6 +1002,7 @@ export class PaymentsService {
       ip: meta.ip,
       metadata: { organizationId: owner, method, active: input.active },
     });
+    this.tellMoneySetting(owner, `la cuenta donde se cobra (${method})`, auth);
     return toAccount(row!);
   }
 
@@ -1017,6 +1030,45 @@ export class PaymentsService {
       targetId: row.id,
       ip: meta.ip,
       metadata: { organizationId: owner, method },
+    });
+    this.tellMoneySetting(owner, `se quitó la cuenta donde se cobra (${method})`, auth);
+  }
+
+  /**
+   * Whoever holds the session is not always the owner: the other people who handle the money
+   * hear about a change to where passengers pay or to a hand-set rate (ADR-215). Never the
+   * person who made it. `owner` null is the platform's own setting.
+   */
+  private tellMoneySetting(owner: string | null, what: string, actor: Authenticated): void {
+    const by = [actor.user.firstName, actor.user.lastName].filter(Boolean).join(' ') || 'Alguien';
+    this.notifications.later(async () => {
+      const staff = await this.database.db
+        .select({ id: users.id })
+        .from(users)
+        .where(inArray(users.platformRole, financeRoles()));
+      const members = owner
+        ? await this.database.db
+            .select({ id: memberships.userId })
+            .from(memberships)
+            .where(
+              and(
+                eq(memberships.organizationId, owner),
+                inArray(memberships.role, [
+                  ...new Set(['owner' as const, ...rolesWith('finance.manage')]),
+                ]),
+              ),
+            )
+        : [];
+      const userIds = [...new Set([...staff, ...members].map((u) => u.id))].filter(
+        (id) => id !== actor.user.id,
+      );
+      return {
+        kind: 'safety_alert',
+        userIds,
+        app: 'transport',
+        email: true,
+        text: (m) => m.moneySettingChanged(what, by),
+      };
     });
   }
 
@@ -1199,6 +1251,23 @@ export const collectedBy = (collector: string | null) =>
   collector
     ? eq(payments.collectorOrganizationId, collector)
     : isNull(payments.collectorOrganizationId);
+
+/** Rejects a rate more than `RATE_MAX_CHANGE_PERCENT` away from the one saved (ADR-215). */
+export function assertRateJump(
+  before: { currency: string; unitsPerUsd: string }[],
+  sent: { currency: string; unitsPerUsd: string }[],
+) {
+  const was = new Map(before.map((r) => [r.currency, toScaled(r.unitsPerUsd, 4)]));
+  for (const rate of sent) {
+    const old = was.get(rate.currency);
+    if (!old || old <= 0n) continue;
+    const next = toScaled(rate.unitsPerUsd, 4);
+    const diff = next > old ? next - old : old - next;
+    if (diff * 100n > old * BigInt(RATE_MAX_CHANGE_PERCENT)) {
+      throw ApiException.conflict('That rate changes too much at once', 'RATE_CHANGE_TOO_BIG');
+    }
+  }
+}
 
 function assertRates(input: ReplaceExchangeRatesRequest) {
   const currencies = input.rates.map((r) => r.currency);
