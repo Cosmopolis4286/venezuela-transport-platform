@@ -33,18 +33,18 @@ export class OtpService {
 
   async issue(input: OtpIssueInput): Promise<IssuedOtp> {
     const db = this.database.db;
-    const now = new Date();
     const resendMs = this.config.get('OTP_RESEND_SECONDS') * 1000;
     const id = randomUUID();
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
-    const expiresAt = new Date(now.getTime() + this.config.get('OTP_TTL_MINUTES') * 60_000);
 
     // Serialize issuance per destination. The transaction lock makes the hourly and resend
     // checks plus challenge insert one atomic operation across concurrent API requests/instances.
-    const challenge = await db.transaction(async (tx) => {
+    const { challenge, issuedAt, expiresAt } = await db.transaction(async (tx) => {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${input.destination}, 0))`,
       );
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + this.config.get('OTP_TTL_MINUTES') * 60_000);
 
       const [latest] = await tx
         .select({ createdAt: otpChallenges.createdAt })
@@ -89,7 +89,7 @@ export class OtpService {
           expiresAt,
         })
         .returning();
-      return created!;
+      return { challenge: created!, issuedAt: now, expiresAt };
     });
 
     try {
@@ -99,7 +99,7 @@ export class OtpService {
       await db.delete(otpChallenges).where(eq(otpChallenges.id, id));
       throw error;
     }
-    return { challenge, resendAvailableAt: new Date(now.getTime() + resendMs) };
+    return { challenge, resendAvailableAt: new Date(issuedAt.getTime() + resendMs) };
   }
 
   /** Consumes the challenge on success. Every attempt counts toward OTP_MAX_ATTEMPTS. */
