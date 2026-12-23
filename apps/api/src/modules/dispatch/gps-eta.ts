@@ -77,7 +77,11 @@ export function estimateGpsEta(input: {
   // A range is more honest than a minute-perfect promise on roads with variable traffic.
   const uncertaintyMinutes = Math.max(5, remainingMinutes * 0.15);
   return {
-    earliestAt: new Date(now.getTime() + Math.max(0, remainingMinutes - uncertaintyMinutes) * 60_000).toISOString(),
-    latestAt: new Date(now.getTime() + (remainingMinutes + uncertaintyMinutes) * 60_000).toISOString(),
+    earliestAt: new Date(
+      now.getTime() + Math.max(0, remainingMinutes - uncertaintyMinutes) * 60_000,
+    ).toISOString(),
+    latestAt: new Date(
+      now.getTime() + (remainingMinutes + uncertaintyMinutes) * 60_000,
+    ).toISOString(),
   };
 }
