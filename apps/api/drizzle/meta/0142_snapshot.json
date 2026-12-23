@@ -16539,6 +16539,7 @@
         "taxi_picked_up",
         "taxi_cancelled",
         "trip_departed",
+        "trip_arrived",
         "taxi_completed",
         "terminal_link_changed",
         "referral_reward",
@@ -16546,8 +16547,7 @@
         "vehicle_unavailable",
         "profitability_weekly",
         "connection_at_risk",
-        "problem_report_answered",
-        "trip_arrived"
+        "problem_report_answered"
       ]
     },
     "public.notification_locale": {
