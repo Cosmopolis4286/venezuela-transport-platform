@@ -27,7 +27,7 @@ const CHANNEL_LABELS: Record<string, string> = {
 };
 const STATUS_LABELS: Record<string, string> = { sent: 'Enviado', failed: 'Falló' };
 
-/** Support: what happened to the notices (sent, failed, waiting to retry) — no message text (ADR-215). */
+/** Support: what happened to the notices (sent, failed, waiting to retry) — no message text (ADR-216). */
 export default function NotificationDeliveryPage({
   searchParams,
 }: PageProps<'/admin/notification-delivery'>) {

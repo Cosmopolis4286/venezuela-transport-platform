@@ -150,7 +150,7 @@ export class QuietHoursController {
   }
 }
 
-/** Support sees what happened to the notices of a person: sent, failed, waiting to retry (ADR-215). */
+/** Support sees what happened to the notices of a person: sent, failed, waiting to retry (ADR-216). */
 @ApiTags('admin')
 @ApiBearerAuth()
 @RequirePlatformPermission('accounts.block')

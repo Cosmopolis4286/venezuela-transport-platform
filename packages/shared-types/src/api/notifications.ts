@@ -454,7 +454,7 @@ export function noticeTitle(kind: NotificationKind, locale: Locale): string {
   return locale === 'es' ? NOTICE_TITLES[kind] : NOTICE_TITLES_OTHER[locale][kind];
 }
 
-// --- Delivery status for support (ADR-215) -----------------------------------------------------
+// --- Delivery status for support (ADR-216) -----------------------------------------------------
 
 export const DELIVERY_STATUSES = ['sent', 'failed'] as const;
 export const DELIVERY_CHANNELS = ['push', 'email', 'telegram'] as const;

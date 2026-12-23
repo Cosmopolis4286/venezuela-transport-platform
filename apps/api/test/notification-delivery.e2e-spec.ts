@@ -14,7 +14,7 @@ import {
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 const PASSWORD = 'una frase larga de prueba';
 
-/** Support sees the delivery log and the retry queue of the notices (ADR-215). */
+/** Support sees the delivery log and the retry queue of the notices (ADR-216). */
 describe.runIf(expectDatabase)('Notification delivery status (e2e)', () => {
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());

@@ -276,7 +276,7 @@ export async function runNetworkImport(_: FormState, form: FormData): Promise<Fo
   return { success: `Todo en orden: ${summary} Ya puedes cargarlo.` };
 }
 
-/** Puts a notice that gave up back in the retry queue (ADR-215). */
+/** Puts a notice that gave up back in the retry queue (ADR-216). */
 export async function retryNotice(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(
