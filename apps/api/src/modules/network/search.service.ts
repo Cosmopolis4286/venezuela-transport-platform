@@ -379,7 +379,7 @@ export class SearchService {
         })
         .filter((trip) => !cancelled.has(`${row.schedule.id}:${trip.serviceDate}`))
         .filter((trip) => !closed.get(row.schedule.id)?.has(trip.serviceDate))
-                .map((trip) => {
+        .map((trip) => {
           const run = runOf.get(`${row.schedule.id}:${trip.serviceDate}`);
           const vehicleUnavailable =
             Boolean(run?.vehicleAvailability && run.vehicleAvailability !== 'available') ||
