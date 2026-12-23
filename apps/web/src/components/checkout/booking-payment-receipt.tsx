@@ -78,8 +78,8 @@ export function BookingPaymentReceipt({
 }) {
   const t = copy[locale];
   const hasRefund = payment.status === 'refund_due' || payment.status === 'refunded';
-  const hasExcess = Boolean(payment.excessAmount);
   const hasExcessRefund = Boolean(payment.excessRefundedAt);
+  const hasExcess = Boolean(payment.excessAmount) || hasExcessRefund;
   const visible = payment.status === 'confirmed' || hasRefund || hasExcess;
   if (!visible) return null;
 
@@ -107,7 +107,7 @@ export function BookingPaymentReceipt({
         {payment.providerReference || payment.payerReference ? (
           <div>
             <dt className="text-muted-foreground">{t.paymentReference}</dt>
-            <dd className="font-medium">{payment.providerReference ?? payment.payerReference}</dd>
+            <dd className="font-medium">{payment.providerReference || payment.payerReference}</dd>
           </div>
         ) : null}
         {payment.confirmedAt ? (
