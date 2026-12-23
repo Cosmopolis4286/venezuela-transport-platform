@@ -189,6 +189,8 @@ export interface NotificationMessages {
   payoutSent: (amount: string, reference: string) => NotificationText;
   /** To a driver: the account where they get paid was changed (a security notice, ADR-207). */
   payoutAccountChanged: (hoursOnHold: number) => NotificationText;
+  /** To finance: the daily reconciliation found differences (ADR-213); one line per difference. */
+  reconciliationMismatch: (lines: string[]) => NotificationText;
   /** To finance (ADR-046): a driver reported paying their commission debt. */
   debtPaymentReported: (driver: string, amount: string) => NotificationText;
   /** To the driver: finance confirmed or rejected their reported payment. */
@@ -573,6 +575,10 @@ const es: NotificationMessages = {
     title: 'Cambiaron tu cuenta de cobro',
     body: `Se cambió la cuenta donde recibes tus pagos. Por seguridad, el primer pago a esta cuenta espera ${hoursOnHold} horas. Si no fuiste tú, cierra tus sesiones y avisa a soporte.`,
   }),
+  reconciliationMismatch: (lines) => ({
+    title: 'La conciliación diaria no cuadra',
+    body: `${lines.join(' ')} Revísalo en Liquidaciones.`,
+  }),
   payoutSent: (amount, reference) => ({
     title: 'Te pagamos',
     body: `Te transferimos ${amount} a tu cuenta de Mis cobros. Referencia: ${reference}.`,
@@ -927,6 +933,10 @@ const en: NotificationMessages = {
   payoutAccountChanged: (hoursOnHold) => ({
     title: 'Your payout account was changed',
     body: `The account where you get paid was changed. For security, the first payment to this account waits ${hoursOnHold} hours. If it was not you, sign out your other sessions and tell support.`,
+  }),
+  reconciliationMismatch: (lines) => ({
+    title: 'The daily reconciliation does not add up',
+    body: `${lines.join(' ')} Check it in Settlements.`,
   }),
   payoutSent: (amount, reference) => ({
     title: 'We paid you',
@@ -1285,6 +1295,10 @@ const ptBR: NotificationMessages = {
   payoutAccountChanged: (hoursOnHold) => ({
     title: 'Sua conta de recebimento foi alterada',
     body: `A conta onde você recebe seus pagamentos foi alterada. Por segurança, o primeiro pagamento para esta conta espera ${hoursOnHold} horas. Se não foi você, encerre suas sessões e avise o suporte.`,
+  }),
+  reconciliationMismatch: (lines) => ({
+    title: 'A conciliação diária não fecha',
+    body: `${lines.join(' ')} Verifique em Liquidações.`,
   }),
   payoutSent: (amount, reference) => ({
     title: 'Pagamos você',
