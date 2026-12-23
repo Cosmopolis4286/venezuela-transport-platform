@@ -14,6 +14,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { contactKindFor, maskContact, normalizeContact, normalizeEmail } from './contact.js';
 import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from './crypto/password-hasher.js';
 import type { User } from './identity.schema.js';
+import { TokenService } from './crypto/token.service.js';
 import { OtpService } from './otp/otp.service.js';
 import { SessionsService, type Authenticated, type RequestMeta } from './sessions.service.js';
 import { UsersService } from './users.service.js';
@@ -26,7 +27,29 @@ export class AuthService {
     private readonly otp: OtpService,
     private readonly audit: AuditService,
     private readonly config: AppConfigService,
+    private readonly tokens: TokenService,
   ) {}
+
+  private tooMany(message: string): ApiException {
+    return new ApiException('RATE_LIMITED', message, HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  /** Codes asked from one address in the last hour, whatever the destination (ADR-206). */
+  private async assertOtpBudget(meta: RequestMeta): Promise<void> {
+    if (!meta.ip) return;
+    const asked = await this.audit.countRecent({
+      actions: [
+        'auth.otp.requested',
+        'auth.password_reset.requested',
+        'auth.password_reset.unknown',
+      ],
+      ip: meta.ip,
+      since: new Date(Date.now() - 3_600_000),
+    });
+    if (asked >= this.config.get('OTP_MAX_PER_IP_HOUR')) {
+      throw this.tooMany('Too many codes requested from this connection, try again later');
+    }
+  }
 
   async register(
     input: {
@@ -59,6 +82,17 @@ export class AuthService {
     meta: RequestMeta,
   ): Promise<AuthResponse> {
     const email = normalizeEmail(input.email);
+    // Failures are counted per e-mail (a keyed hash, never the address), so bots that rotate IPs
+    // still hit the limit, and unknown addresses behave like real ones (ADR-206).
+    const attemptKey = this.tokens.hash(`login:${email ?? input.email.trim().toLowerCase()}`);
+    const failures = await this.audit.countRecent({
+      actions: ['auth.login.password_failed'],
+      targetId: attemptKey,
+      since: new Date(Date.now() - this.config.get('LOGIN_LOCK_MINUTES') * 60_000),
+    });
+    if (failures >= this.config.get('LOGIN_MAX_FAILURES')) {
+      throw this.tooMany('Too many failed sign-in attempts, try again in a few minutes');
+    }
     const user = email ? await this.users.findByEmail(email) : undefined;
     // Always run the hash so response time does not reveal whether the e-mail exists.
     const valid = await verifyPassword(input.password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
@@ -66,6 +100,8 @@ export class AuthService {
       await this.audit.record({
         action: 'auth.login.password_failed',
         actorUserId: user?.id ?? null,
+        targetType: 'login_attempt',
+        targetId: attemptKey,
         ip: meta.ip,
       });
       throw ApiException.invalidCredentials();
@@ -79,6 +115,7 @@ export class AuthService {
     input: { channel: OtpChannel; destination: string },
     meta: RequestMeta,
   ): Promise<OtpChallengeResponse> {
+    await this.assertOtpBudget(meta);
     const response = await this.issueOtp(input.channel, input.destination, 'login');
     await this.audit.record({
       action: 'auth.otp.requested',
@@ -154,6 +191,7 @@ export class AuthService {
    */
   async forgotPassword(rawEmail: string, meta: RequestMeta): Promise<OtpChallengeResponse> {
     const email = this.requireEmail(rawEmail);
+    await this.assertOtpBudget(meta);
     const user = await this.users.findByEmail(email);
     if (!user || user.status !== 'active') {
       await this.audit.record({ action: 'auth.password_reset.unknown', ip: meta.ip });

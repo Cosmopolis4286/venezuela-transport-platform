@@ -39,3 +39,11 @@ No sustituye una auditoría profesional (pentest), recomendable cuando haya volu
 
 Repetir esta revisión antes de cada versión importante: `pnpm audit --prod`, revisar este
 documento y las cabeceras (`curl -sI https://<web>/es`).
+
+## Auditoría de diciembre de 2026 (ADR-206)
+
+Revisión de código de inicio de sesión, sesiones, antispam, webhooks, web, contenedores y dependencias.
+Sin hallazgos críticos. Corregido: límite de contraseñas incorrectas por correo, tope de códigos y de
+invitados por IP, espera por código de reserva y `es-toolkit` actualizado. Sigue pendiente: límite por
+minuto en memoria (antes de varias instancias), segundo factor para `admin` y `finance`, avisos de
+`expo/@expo/cli` (solo herramientas de compilación) y las pruebas en teléfonos y servidor reales.

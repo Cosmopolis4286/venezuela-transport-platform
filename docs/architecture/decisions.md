@@ -3132,3 +3132,13 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Alternativas descartadas.** Dejar solo al despacho: no escala con muchos independientes. Tomar salidas de empresas normales: un conductor empleado no se asigna solo.
 
 **Consecuencias.** Si el conductor devuelve una salida con pasajeros ya reservados, la salida queda sin conductor y el despacho debe reasignarla: **falta avisar al despacho** y definir si hay penalización por devolver tarde. No hay todavía un tope de salidas por conductor ni prioridad por nivel.
+
+## ADR-206 — Límites por cuenta, por IP y por código contra bots (auditoría de seguridad)
+
+**Contexto.** La auditoría de seguridad de diciembre de 2026 encontró que los límites de peticiones eran solo por IP y en memoria: un bot que rota de IP podía probar contraseñas de un mismo correo sin tope, pedir códigos a muchos destinos distintos, abrir invitados sin freno y adivinar cédulas contra un código de reserva.
+
+**Decisión.** Sin migración ni servicios nuevos: los contadores se leen de `audit_events` (`AuditService.countRecent`, índice `action + createdAt`), que ya registra cada acción. (1) **Contraseña:** `LOGIN_MAX_FAILURES` (10) fallos por correo en `LOGIN_LOCK_MINUTES` (15) y el inicio de sesión responde `RATE_LIMITED` aunque la IP cambie; el correo se cuenta como HMAC (`targetId`), nunca en claro, y un correo desconocido se comporta igual que uno real. (2) **Códigos:** `OTP_MAX_PER_IP_HOUR` (30) por IP, sea cual sea el destino, en pedir código y en olvidé mi contraseña. (3) **Invitados:** `GUEST_MAX_PER_IP_HOUR` (30) por IP. (4) **Buscar reserva:** 10 cédulas falladas en 15 minutos por código y el código espera (`booking.lookup_failed`). (5) `es-toolkit` ≥ 1.53.1 por un aviso alto en `@nestjs/config` (override en `pnpm-workspace.yaml`).
+
+**Alternativas descartadas.** Redis para el límite de peticiones: otro servicio que mantener con una sola instancia. Bloquear la cuenta de forma permanente: permite que un tercero deje fuera al dueño; aquí la espera es corta y se levanta sola. CAPTCHA: costo y fricción para personas con poca alfabetización digital.
+
+**Consecuencias.** Quien se equivoque 10 veces espera 15 minutos aunque cambie de teléfono; alguien que conozca un código de reserva y falle 10 cédulas lo deja en espera 15 minutos para el dueño (aceptado: necesita conocer el código). Si el registro de auditoría falla, ese intento no se cuenta (el registro es de mejor esfuerzo). Con varias instancias de la API estos contadores sí se comparten (están en la base), a diferencia del límite por minuto, que sigue en memoria.
