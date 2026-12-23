@@ -31,6 +31,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsIn,
   IsISO8601,
@@ -166,6 +167,16 @@ export class CreateBookingDto implements CreateBookingRequest {
   @ValidateNested()
   @Type(() => PickupDto)
   pickup?: PickupDto;
+
+  @ApiPropertyOptional({ description: 'Also pay every free seat of the stretch (ADR-219)' })
+  @IsOptional()
+  @IsBoolean()
+  buyEmptySeats?: boolean;
+
+  @ApiPropertyOptional({ example: '24.00', description: 'The empty-seats price the buyer saw' })
+  @IsOptional()
+  @Matches(/^\d{1,10}(\.\d{1,2})?$/, { message: 'expectedEmptyFares must be an amount' })
+  expectedEmptyFares?: string;
 }
 
 export class SeatPickDto implements SeatPickRequest {

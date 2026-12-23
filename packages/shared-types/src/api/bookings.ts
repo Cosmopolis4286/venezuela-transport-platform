@@ -25,6 +25,20 @@ import type { RefundTier } from './settlements.js';
 
 export const MAX_SEATS_PER_BOOKING = 6;
 
+/** Empty seats can be paid for only on vehicles of up to this many seats: a car, not a bus (ADR-219). */
+export const EMPTY_SEATS_MAX_CAPACITY = 8;
+/** Each empty seat costs this percentage of the fare, between these two limits; 100 by default. */
+export const EMPTY_SEATS_MIN_PERCENT = 50;
+export const EMPTY_SEATS_MAX_PERCENT = 100;
+/** `GET/PUT /admin/empty-seats` (ADR-219): the default price of an empty seat. */
+export interface EmptySeatsSettings {
+  /** Percentage of the fare each empty seat costs when a schedule sets none (50 to 100). */
+  percent: number;
+}
+
+/** Minutes the seats of an "empty seats" booking stay held waiting for payment (ADR-219). */
+export const EMPTY_SEATS_HOLD_MINUTES = 5;
+
 /** Minutes a seat stays reserved for the person who picked it while they fill in the form (ADR-175). */
 export const SEAT_PICK_MINUTES = 5;
 
@@ -95,6 +109,13 @@ export interface TripAvailability {
   serviceNotice: ServiceNotice | null;
   /** Minutes the dispatcher announced the departure leaves late; absent or null: on time (ADR-184). */
   delayMinutes?: number | null;
+  /**
+   * What it costs to pay every free seat of this stretch to leave now or ride alone (ADR-219).
+   * `seats` free seats (the buyer's own included) at `each` apiece (the fare times `percent`),
+   * `fares` for all of them, in the fare's currency; null when the departure does not offer it or
+   * no seat is free. With `n` passengers the empty seats are `seats - n`.
+   */
+  emptySeatsOffer?: { seats: number; each: string; fares: string; percent: number } | null;
 }
 
 export interface PassengerInput {
@@ -132,6 +153,17 @@ export interface CreateBookingRequest {
    * (ADR-054): each pays the route's surcharge on top of the fare. Not with a trip pack.
    */
   pickup?: PickupRequest;
+  /**
+   * Also pay every free seat of the stretch, at the price `emptySeatsOffer` showed, so the car
+   * leaves without waiting or without strangers (ADR-219). Online payment only.
+   */
+  buyEmptySeats?: boolean;
+  /**
+   * What the passenger saw for the empty seats alone (`each` times the seats left after their own).
+   * If the seats or the price changed meanwhile the API answers `RELOAD_AND_RETRY` instead of
+   * charging something else.
+   */
+  expectedEmptyFares?: string;
 }
 
 /**
@@ -234,6 +266,8 @@ export interface Booking {
   from: StopSummary;
   to: StopSummary;
   passengers: BookingPassenger[];
+  /** Free seats this booking also paid for (ADR-219); they are not passengers and have no ticket. */
+  emptySeats?: number;
   /** What the passenger pays: the fares plus the service fee. */
   total: { amount: string; currency: Currency };
   /** The fares alone (what the operator earns), in the fare's currency. */
