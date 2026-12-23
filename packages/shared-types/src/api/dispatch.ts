@@ -152,7 +152,8 @@ export interface AssignTripRequest {
 
 /** `GET /me/driving` — trips assigned to the signed-in driver, from 12 hours ago on. */
 export interface DriverTrip extends Omit<TripSummary, 'vehicle' | 'driver'> {
-  organization: Pick<Organization, 'id' | 'legalName' | 'tradeName'>;
+  /** `operatedByPlatform`: an independent driver's line, whose trips the driver may give back (ADR-205). */
+  organization: Pick<Organization, 'id' | 'legalName' | 'tradeName' | 'operatedByPlatform'>;
   departsAt: string;
   arrivesAt: string;
   from: StopSummary;
@@ -220,6 +221,35 @@ export interface PublishDepartureRequest {
   /** Today, `HH:MM` at the route's origin; from now to 6 hours ahead. */
   departureTime: string;
   seats: number;
+}
+
+/** How many days ahead (today included) an independent driver may take a free departure. */
+export const DRIVER_CLAIM_AHEAD_DAYS = 2;
+
+/**
+ * `GET /me/driving/open`: departures of a line the platform runs (independent drivers) that have
+ * no driver yet, which the driver may take with their own vehicle (ADR-205).
+ */
+export interface OpenDeparture {
+  scheduleId: string;
+  /** `YYYY-MM-DD`, Venezuelan calendar day. */
+  serviceDate: string;
+  route: { id: string; name: string };
+  organization: { id: string; name: string };
+  from: StopSummary;
+  to: StopSummary;
+  mode: string;
+  departsAt: string;
+  arrivesAt: string;
+  seats: number;
+  /** The driver's own vehicle that would run it; null when none fits the route. */
+  vehicle: { id: string; plate: string; label: string | null } | null;
+}
+
+/** `POST /me/driving/claims`: take a free departure; the first request wins. */
+export interface ClaimDepartureRequest {
+  scheduleId: string;
+  serviceDate: string;
 }
 
 /**
