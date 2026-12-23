@@ -38,8 +38,26 @@ primera reserva. Reglas:
   asignaciones simultáneas.
 - Solo viajes desde ayer en adelante, y no cancelados.
 
-Cada asignación queda en la auditoría como `trip.assigned`. Los viajes del portal y la lista de
-pasajeros muestran el vehículo y el conductor.
+Cada asignación queda en la auditoría como `trip.assigned`. Si cambia el vehículo o el conductor,
+se invalida la confirmación anterior y la salida vuelve a quedar pendiente.
+
+## Confirmación operativa
+
+Asignar no significa que la empresa haya confirmado que el servicio se realizará. Después de
+asignar un vehículo disponible y un conductor, un usuario con `operations.dispatch` confirma la
+salida exacta con `POST /organizations/:id/dispatch/confirm` (`scheduleId`, `serviceDate`). Se
+registra `confirmedAt` y `confirmedByUserId`, y la acción queda en auditoría como
+`trip.operationally_confirmed`. La confirmación no se hereda a otras fechas.
+
+El tablero muestra **Pendiente de confirmar**, **Confirmada** o **Vehículo no disponible**.
+Si la unidad confirmada pasa a averiada o mantenimiento, la salida queda bloqueada para nuevas
+reservas sin borrar el historial de confirmación. Cuando vuelve a estar disponible, la confirmación
+sigue vigente; si se cambia la asignación, debe confirmarse de nuevo.
+
+La búsqueda pública muestra el mismo estado. Mientras esté pendiente o el vehículo no esté
+disponible, no permite reservar; la API vuelve a comprobarlo dentro de la transacción de reserva.
+El conductor que publica una salida con **Voy saliendo** confirma explícitamente esa salida al
+publicarla, porque esa acción ya representa su compromiso operativo.
 
 ## Los conductores
 
@@ -113,7 +131,7 @@ producto. Los documentos se cargan en **Vehículos** ([fleet.md](fleet.md#docume
 | `GET /organizations/:id/vehicles`                | Miembros                               |
 | `POST`/`PATCH /organizations/:id/vehicles…`      | `fleet.manage`                         |
 | `GET /organizations/:id/dispatch?date=`          | `operations.dispatch`                  |
-| `PUT /organizations/:id/dispatch/assignment`     | `operations.dispatch`                  |
+| `PUT /organizations/:id/dispatch/assignment`     | `operations.dispatch`                  |\n| `POST /organizations/:id/dispatch/confirm`       | `operations.dispatch`                  |
 | `POST /organizations/:id/dispatch/cancel`        | `operations.dispatch`                  |
 | `GET /me/driving`                                | Con sesión — sus viajes como conductor |
 | `GET /me/driving/:tripId/passengers`             | El conductor asignado                  |
