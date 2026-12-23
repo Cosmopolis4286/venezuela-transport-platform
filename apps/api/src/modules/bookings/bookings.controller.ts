@@ -9,8 +9,14 @@ import {
   Post,
   Put,
   Query,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { OfflineIncidentsService } from './offline-incidents.service.js';
 import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
@@ -30,6 +36,7 @@ import type {
   TripSummary,
   BookWeekResult,
   MyProblemReport,
+  ProblemReportAttachment,
   ProblemReport,
   PlatformProblemReport,
 } from '@vtp/shared-types';
@@ -61,10 +68,30 @@ import {
 import { ConnectionsService } from './connections.service.js';
 import { BookingSharingService } from './booking-sharing.service.js';
 import { BookingsService } from './bookings.service.js';
-import { ProblemReportsService } from './problem-reports.service.js';
+import {
+  ProblemReportsService,
+  type ProblemReportEvidenceFile,
+} from './problem-reports.service.js';
 import { SeatPicksService } from './seat-picks.service.js';
 import { TicketsService } from './tickets.service.js';
 import { TripsService } from './trips.service.js';
+
+function sendEvidence(res: Response, file: ProblemReportEvidenceFile): StreamableFile {
+  const extension =
+    file.contentType === 'image/jpeg'
+      ? 'jpg'
+      : file.contentType === 'image/png'
+        ? 'png'
+        : 'pdf';
+  res.set({
+    'Content-Type': file.contentType,
+    'Content-Length': String(file.size),
+    'Content-Disposition': `inline; filename="evidence.${extension}"`,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  return new StreamableFile(file.stream);
+}
 
 @ApiTags('bookings')
 @Controller({ version: '1' })
