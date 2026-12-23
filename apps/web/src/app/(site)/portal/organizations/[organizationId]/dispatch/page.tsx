@@ -365,7 +365,9 @@ async function Dispatch({
                           departure.operationalStatus === 'confirmed' ? (
                             <p className="text-sm text-green-700 dark:text-green-400">
                               Salida confirmada por el transportista
-                              {departure.confirmedAt ? ` · ${formatDate(departure.confirmedAt)}` : ''}.
+                              {departure.confirmedAt
+                                ? ` · ${formatDate(departure.confirmedAt)}`
+                                : ''}.
                               Las reservas están habilitadas.
                             </p>
                           ) : (
