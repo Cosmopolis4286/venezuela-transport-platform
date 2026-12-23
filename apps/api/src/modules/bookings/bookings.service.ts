@@ -827,7 +827,18 @@ export class BookingsService {
           continue;
         }
         targetTrip ??= await this.trips.getOrCreate(tx, context);
-        if (targetTrip.status !== 'scheduled' || targetTrip.departedAt || !targetTrip.confirmedAt) {
+        const [lockedTargetTrip] = await tx
+          .select()
+          .from(trips)
+          .where(eq(trips.id, targetTrip.id))
+          .for('update');
+        if (!lockedTargetTrip) throw conflict('The other departure was not found', 'DEPARTURE_NOT_BOOKABLE');
+        targetTrip = lockedTargetTrip;
+        if (
+          targetTrip.status !== 'scheduled' ||
+          targetTrip.departedAt ||
+          !targetTrip.confirmedAt
+        ) {
           throw conflict(
             'The other departure is not confirmed and cannot take passengers',
             'DEPARTURE_NOT_BOOKABLE',
