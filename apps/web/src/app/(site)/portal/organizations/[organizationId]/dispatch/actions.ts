@@ -17,21 +17,32 @@ import { failure, text } from '@/lib/server/form-actions';
 // its refusals carry a reason that `failure` turns into Spanish.
 
 /** Confirms that the carrier will operate this exact departure. */
-export async function confirmDeparture(_: FormState, form: FormData): Promise<FormState> {
+export async function confirmDeparture(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
   try {
     await apiRequest<DispatchDeparture>(
       `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/dispatch/confirm`,
-      { method: 'POST', body: { scheduleId: text(form, 'scheduleId'), serviceDate: text(form, 'serviceDate') } },
+      {
+        method: 'POST',
+        body: {
+          scheduleId: text(form, 'scheduleId'),
+          serviceDate: text(form, 'serviceDate'),
+        },
+      },
     );
   } catch (error) {
     return failure(error, {
-      DEPARTURE_ASSIGNMENT_REQUIRED: 'Asigna un vehículo disponible y un conductor antes de confirmar.',
+      DEPARTURE_ASSIGNMENT_REQUIRED:
+        'Asigna un vehículo disponible y un conductor antes de confirmar.',
       VEHICLE_UNAVAILABLE: 'El vehículo no está disponible. Asigna otra unidad.',
     });
   }
   refresh();
   return { success: 'Salida confirmada. Ya puede recibir reservas.' };
 }
+
 export async function assignTrip(_: FormState, form: FormData): Promise<FormState> {
   const body: AssignTripRequest = {
     scheduleId: text(form, 'scheduleId'),
