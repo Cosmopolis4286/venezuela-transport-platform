@@ -279,6 +279,7 @@ function DepartureCard({ departure }: { departure: Departure }) {
   const frequency = departure.headwayMinutes !== null && departure.lastDepartsAt !== null;
   const bookable =
     departure.operationalStatus === 'confirmed' &&
+    !departure.serviceNotice &&
     departure.fare !== null &&
     departure.seatsAvailable > 0;
   const time = { color: colors.text, fontSize: 24, fontWeight: '700' as const };
