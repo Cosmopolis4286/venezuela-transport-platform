@@ -77,6 +77,7 @@ export class BookingSharingService {
         and(
           eq(bookings.code, code),
           eq(bookingPassengers.active, true),
+          eq(bookingPassengers.kind, 'person'),
           sql`regexp_replace(${bookingPassengers.documentNumber}, '^[VEJGP](?=[0-9])', '') = ${document}`,
         ),
       )

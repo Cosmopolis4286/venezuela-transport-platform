@@ -17,12 +17,14 @@ import {
   type ServiceNotice,
   type ScheduleInput,
   defaultPayee,
+  EMPTY_SEATS_MAX_CAPACITY,
 } from '@vtp/shared-types';
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { trips } from '../bookings/bookings.schema.js';
+import { isEmptySeatsPercent } from '../bookings/empty-seats.js';
 import { FleetService } from '../fleet/fleet.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -375,6 +377,10 @@ export class RoutesService {
           seating.seats,
           frequency.headwayMinutes,
         ),
+        ...emptySeatsOf(access, input.allowEmptySeats ?? false, input.emptySeatsPercent ?? null, {
+          seats: seating.seats,
+          headwayMinutes: frequency.headwayMinutes,
+        }),
         active: input.active ?? true,
       })
       .returning();
@@ -424,6 +430,16 @@ export class RoutesService {
           seating.seats,
           frequency.headwayMinutes,
         ),
+        ...(input.allowEmptySeats === undefined && input.emptySeatsPercent === undefined
+          ? emptySeatsKept(current, seating.seats, frequency.headwayMinutes)
+          : emptySeatsOf(
+              access,
+              input.allowEmptySeats ?? current.allowEmptySeats,
+              input.emptySeatsPercent === undefined
+                ? current.emptySeatsPercent
+                : input.emptySeatsPercent,
+              { seats: seating.seats, headwayMinutes: frequency.headwayMinutes },
+            )),
         ...(input.active === undefined ? {} : { active: input.active }),
       })
       .where(eq(routeSchedules.id, current.id));
@@ -671,9 +687,47 @@ export function toSchedule(row: RouteScheduleRow): Schedule {
     headwayMinutes: row.headwayMinutes,
     lastDepartureTime: row.lastDepartureTime?.slice(0, 5) ?? null,
     minPassengers: row.minPassengers,
+    allowEmptySeats: row.allowEmptySeats,
+    emptySeatsPercent: row.emptySeatsPercent,
     active: row.active,
     publishedByDriver: row.publishedByUserId !== null,
   };
+}
+
+/**
+ * "Pay the empty seats" (ADR-219): only on the platform's own line, cars of up to 8 seats and not
+ * on a frequency service; the price is a whole percentage from 50 to 100 (null: the default).
+ */
+function emptySeatsOf(
+  access: OrganizationAccess,
+  allow: boolean,
+  percent: number | null,
+  schedule: { seats: number; headwayMinutes: number | null },
+): { allowEmptySeats: boolean; emptySeatsPercent: number | null } {
+  if (!allow) return { allowEmptySeats: false, emptySeatsPercent: null };
+  if (!access.organization.operatedByPlatform) {
+    throw invalid('Paying the empty seats is only available on the platform line');
+  }
+  if (schedule.headwayMinutes !== null || schedule.seats > EMPTY_SEATS_MAX_CAPACITY) {
+    throw invalid(
+      `Empty seats apply to one departure of a vehicle of up to ${EMPTY_SEATS_MAX_CAPACITY} seats`,
+    );
+  }
+  if (percent !== null && !isEmptySeatsPercent(percent)) {
+    throw invalid('emptySeatsPercent must be a whole number from 50 to 100');
+  }
+  return { allowEmptySeats: true, emptySeatsPercent: percent };
+}
+
+/** An edit that leaves the setting alone must still turn it off if the schedule stops fitting. */
+function emptySeatsKept(
+  current: { allowEmptySeats: boolean; emptySeatsPercent: number | null },
+  seats: number,
+  headwayMinutes: number | null,
+): { allowEmptySeats: boolean; emptySeatsPercent: number | null } {
+  return current.allowEmptySeats && (headwayMinutes !== null || seats > EMPTY_SEATS_MAX_CAPACITY)
+    ? { allowEmptySeats: false, emptySeatsPercent: null }
+    : { allowEmptySeats: current.allowEmptySeats, emptySeatsPercent: current.emptySeatsPercent };
 }
 
 /** "Sale cuando se llena": between 2 and the seats, and never on a frequency schedule. */

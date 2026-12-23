@@ -206,6 +206,9 @@ export const routeSchedules = pgTable(
     lastDepartureTime: time(),
     /** "Sale cuando se llena" (ADR-132): leaves once this many passengers have paid; null: fixed time. */
     minPassengers: smallint(),
+    /** A passenger may pay the free seats to leave now (ADR-219); null percent: the platform's. */
+    allowEmptySeats: boolean().notNull().default(false),
+    emptySeatsPercent: smallint(),
     active: boolean().notNull().default(true),
     /** A one-day departure a driver published with "Voy saliendo" (ADR-056). */
     publishedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
@@ -216,6 +219,10 @@ export const routeSchedules = pgTable(
     check(
       'route_schedules_min_passengers_check',
       sql`${t.minPassengers} is null or (${t.minPassengers} between 2 and ${t.seats} and ${t.headwayMinutes} is null)`,
+    ),
+    check(
+      'route_schedules_empty_seats_check',
+      sql`(not ${t.allowEmptySeats} or (${t.seats} <= 8 and ${t.headwayMinutes} is null)) and (${t.emptySeatsPercent} is null or ${t.emptySeatsPercent} between 50 and 100)`,
     ),
     check('route_schedules_seats_check', sql`${t.seats} between 1 and 100`),
     check(

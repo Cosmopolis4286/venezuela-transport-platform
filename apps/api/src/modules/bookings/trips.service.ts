@@ -37,6 +37,7 @@ import {
   type TripRow,
 } from './bookings.schema.js';
 import { commissionFor, policyFor } from '../settlements/ledger.js';
+import { emptySeatsOfferFor } from './empty-seats.js';
 import { occupiesSeat, overlapsSegment, picksOfOthers } from './occupancy.js';
 
 /** Everything needed to show or book one departure between two stops. */
@@ -258,6 +259,17 @@ export class TripsService {
           )
       : [];
     const layout = trip ? trip.layout : context.layout;
+    const capacity = trip ? trip.capacity : scheduleCapacity(context.schedule);
+    const pickedSeats = trip
+      ? (await picksOfOthers(this.database.db, trip.id, null)).sort(compareSeats)
+      : [];
+    const emptySeatsOffer = await emptySeatsOfferFor(this.database.db, {
+      schedule: context.schedule,
+      operatorId: context.operator.id,
+      fare: context.fare?.amount ?? null,
+      validSeats: seatNumbersOf({ layout, capacity }),
+      unavailable: [...taken.map((t) => t.seatNumber), ...pickedSeats],
+    });
     return {
       scheduleId,
       serviceDate,
@@ -269,11 +281,9 @@ export class TripsService {
       arrivesAt: context.occurrence.arrivesAt,
       serviceClass: context.schedule.serviceClass,
       layout,
-      capacity: trip ? trip.capacity : scheduleCapacity(context.schedule),
+      capacity,
       takenSeats: taken.map((t) => t.seatNumber).sort(compareSeats),
-      pickedSeats: trip
-        ? (await picksOfOthers(this.database.db, trip.id, null)).sort(compareSeats)
-        : [],
+      pickedSeats,
       fare: context.fare,
       serviceFeeRate,
       delayMinutes: context.delayMinutes,
@@ -289,6 +299,7 @@ export class TripsService {
       doorPickupSurcharge: context.route.doorPickupSurcharge,
       serviceNotice: context.route.serviceNotice,
       acceptsTripPacks: policy.acceptsTripPacks,
+      emptySeatsOffer,
     };
   }
 

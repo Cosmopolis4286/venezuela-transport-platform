@@ -3286,10 +3286,26 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Las organizaciones no se borran por la API; si alguna vez se borra una fila de `organizations` (cascada), sus archivos quedan huérfanos en el almacenamiento: borrarlos antes. El plazo de 5 años lo debe confirmar un abogado, como el resto de la política (`docs/legal`). La sección de la política no cambia obligaciones de los usuarios, así que no se subió la versión de los textos.
 
-## ADR-220 — Despacho de taxis: tablero propio que se refresca solo y formularios accesibles
+## ADR-221 — Despacho de taxis: tablero propio que se refresca solo y formularios accesibles
 
 **Contexto.** La página de taxis del portal recargaba entera cada 10 s (`router.refresh()`), el tablero escribía en la base al leerse (`expireTaxiRequests`) y los formularios no avisaban a lectores de pantalla qué campo fallaba.
 
 **Decisión.** (1) El tablero se lee por `GET /portal/organizations/:id/taxi/board` (JSON, sin caché) y solo él se refresca cada 10 s, con pausa (WCAG 2.2.2), «actualizado hace X s», anuncio `aria-live` de solicitudes nuevas y su conteo en el título de la pestaña. (2) `dispatchBoard` vence solicitudes como máximo cada 20 s por instancia y oculta con `expiresAt > now` las ya vencidas. (3) Las tarifas por tramo se editan con filas que se agregan y quitan (`fieldset` por tramo); la acción lee las filas por índice, no contiguo. (4) `ActionForm` marca `aria-invalid`/`aria-describedby` y enfoca el primer campo con error del API (`fieldErrors`).
 
 **Consecuencias.** Sin migración ni cambio de contrato del API. Las demás pantallas con `ActionForm` ganan el marcado de campos inválidos.
+
+## ADR-220 — Pagar los puestos vacíos para salir ya o viajar solo (API)
+
+**Contexto.** En el por puesto el carro sale cuando se llena; quien tiene prisa paga los asientos que faltan por fuera, sin que la plataforma lo vea ni lo cobre. El diseño y las decisiones del dueño están en `docs/architecture/empty-seats.md`.
+
+**Decisión.** Migración 0149. Una reserva puede pedir `buyEmptySeats: true`: además de sus puestos paga **todos los puestos libres del tramo**, que quedan como filas de `booking_passengers` con `kind = 'empty'` (sin nombre real, sin PIN, sin boleto ni aviso) y `bookings.empty_seats`. Reglas:
+
+- Solo en horarios con `route_schedules.allow_empty_seats` (la línea de la plataforma, `operated_by_platform`; salida única, vehículo de hasta 8 puestos; lo exige la API y un `check`). El precio de cada puesto vacío es el porcentaje del horario (`empty_seats_percent`, 50–100) o el de la plataforma (`platform_settings.empty_seats_percent`, 100 por defecto; `GET/PUT /admin/empty-seats`, `finance.manage`).
+- Se cuenta **dentro de la transacción**, con la salida bloqueada y los apartados vencidos liberados: así el precio y los puestos son los de ese instante. Si el comprador mandó `expectedEmptyFares` y no coincide, `409 RELOAD_AND_RETRY` (no se cobra algo distinto de lo que vio). `GET /trips/availability` trae `emptySeatsOffer` (`seats`, `each`, `fares`, `percent`).
+- Siempre pago en línea: no admite pagar al abordar (`EMPTY_SEATS_NEED_PAYMENT`) ni paquete de viajes. El apartado dura 5 minutos (`EMPTY_SEATS_HOLD_MINUTES`) y cada persona tiene a lo sumo uno sin pagar (`EMPTY_SEATS_HOLD_PENDING`). Si ya no queda ningún puesto, `EMPTY_SEATS_NONE_LEFT`; si el horario no lo permite, `EMPTY_SEATS_NOT_ALLOWED`.
+- El cargo por servicio (ADR-029) se calcula sobre el total de pasajes, vacíos incluidos. La cancelación sigue la política normal de la reserva entera y la liberación de puestos es la de siempre (`active = false`); si la empresa cancela la salida, reembolso total (ADR-055).
+- Los puestos vacíos **cuentan** para ocupación, reportes, liquidación y «sale cuando se llena» (ADR-132), y **no** son personas: se filtran con `kind = 'person'` en boletos (validar, lista sin señal), lista del conductor y manifiesto, avisos de llegada/salida, resumen del conductor, cierre de viaje, compartir reserva y factura (comprador). Mover pasajeros a otra salida omite estas reservas (`empty_seats`).
+
+**Alternativas descartadas.** Un contador `empty_seats` sin filas: el choque de asientos (`booking_passengers_active_seat_excl`) ya garantiza que nadie más los compre. Cobrar al abordar al conductor: sin garantía de pago. Descuento por «todo el carro»: se decide con datos reales.
+
+**Consecuencias.** La web, las apps y el portal (alta del horario, interruptor de «Salir ya») van en los siguientes PR; hasta entonces nada en la web ofrece esto y el interruptor por API está apagado por defecto. Un abuso (apartar y no pagar) lo frena el apartado de 5 minutos y el tope de uno por persona; el aviso de varios vencidos por día queda para cuando haya datos.

@@ -11,6 +11,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -31,6 +32,8 @@ import { organizations } from '../organizations/organizations.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 
 export const bookingStatus = pgEnum('booking_status', BOOKING_STATUSES);
+/** A person with a ticket, or a free seat a passenger paid for (ADR-219). */
+export const passengerKind = pgEnum('passenger_kind', ['person', 'empty']);
 export const tripStatus = pgEnum('trip_status', ['scheduled', 'cancelled']);
 
 export type TripLayout = { decks: number; rows: number; columns: number; seats: LayoutSeat[] };
@@ -131,6 +134,8 @@ export const bookings = pgTable(
      * driver, since the day's trip has many units (ADR-032).
      */
     boardingDriverUserId: uuid().references(() => users.id, { onDelete: 'restrict' }),
+    /** Free seats this booking also paid for (ADR-219): rows of `booking_passengers` of kind `empty`. */
+    emptySeats: smallint().notNull().default(0),
     /** Phone or WhatsApp the buyer left to be reached (guests have no e-mail). */
     contactPhone: text(),
     /**
@@ -193,6 +198,8 @@ export const bookingPassengers = pgTable(
       .notNull()
       .references(() => trips.id, { onDelete: 'restrict' }),
     seatNumber: text().notNull(),
+    /** `empty`: a free seat paid for, not a person: no ticket, PIN or boarding (ADR-219). */
+    kind: passengerKind().notNull().default('person'),
     /**
      * The stretch of the route this seat is taken (ADR-163): order of the boarding and alighting
      * stops. Another passenger can take the same seat on a stretch that does not overlap. Open
