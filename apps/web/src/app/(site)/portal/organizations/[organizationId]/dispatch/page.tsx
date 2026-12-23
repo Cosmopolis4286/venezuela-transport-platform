@@ -26,7 +26,14 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
-import { assignTrip, cancelDeparture, movePassengers, setDelay, setServiceNotice } from './actions';
+import {
+  assignTrip,
+  cancelDeparture,
+  confirmDeparture,
+  movePassengers,
+  setDelay,
+  setServiceNotice,
+} from './actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function DispatchPage({
@@ -106,8 +113,8 @@ async function Dispatch({
         <PortalStat
           icon={CircleCheck}
           tint="green"
-          label="Asignadas"
-          value={board.departures.filter((d) => d.vehicle && d.driver).length}
+          label="Confirmadas"
+          value={board.departures.filter((d) => d.operationalStatus === 'confirmed').length}
         />
         <PortalStat
           icon={TriangleAlert}
@@ -264,8 +271,12 @@ async function Dispatch({
                           <Badge variant="destructive">{tripProgress(departure)}</Badge>
                         ) : tripProgress(departure) ? (
                           <Badge variant="secondary">{tripProgress(departure)}</Badge>
+                        ) : departure.operationalStatus === 'confirmed' ? (
+                          <Badge variant="success">Confirmada</Badge>
+                        ) : departure.operationalStatus === 'vehicle_unavailable' ? (
+                          <Badge variant="destructive">Vehículo no disponible</Badge>
                         ) : departure.vehicle && departure.driver ? (
-                          <Badge variant="success">Asignada</Badge>
+                          <Badge variant="warning">Pendiente de confirmar</Badge>
                         ) : (
                           <Badge variant="warning">Por asignar</Badge>
                         )}
@@ -348,6 +359,44 @@ async function Dispatch({
                             </SubmitButton>
                           </div>
                         </ActionForm>
+                        {departure.tripId &&
+                        departure.vehicle &&
+                        departure.driver &&
+                        !departure.departedAt ? (
+                          departure.operationalStatus === 'confirmed' ? (
+                            <p className="text-sm text-green-700 dark:text-green-400">
+                              Salida confirmada por el transportista
+                              {departure.confirmedAt
+                                ? ` · ${formatDate(departure.confirmedAt)}`
+                                : ''}
+                              . Las reservas están habilitadas.
+                            </p>
+                          ) : (
+                            <ActionForm
+                              action={confirmDeparture}
+                              hidden={{
+                                organizationId: organization.id,
+                                scheduleId: departure.scheduleId,
+                                serviceDate: departure.serviceDate,
+                              }}
+                            >
+                              <div className="flex flex-wrap items-center gap-2">
+                                {departure.operationalStatus === 'vehicle_unavailable' ? (
+                                  <p className="text-sm text-destructive">
+                                    La unidad asignada está averiada o en mantenimiento. Cambia el
+                                    vehículo y vuelve a confirmar.
+                                  </p>
+                                ) : (
+                                  <p className="text-sm text-muted-foreground">
+                                    La salida aún no acepta reservas. Confirma que el servicio se
+                                    realizará.
+                                  </p>
+                                )}
+                                <SubmitButton size="sm">Confirmar que saldrá</SubmitButton>
+                              </div>
+                            </ActionForm>
+                          )
+                        ) : null}
                         {departure.tripId &&
                         !departure.departedAt &&
                         departure.soldSeats + departure.heldSeats > 0 &&

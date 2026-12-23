@@ -3,6 +3,7 @@
 import type {
   AssignTripRequest,
   CancelDepartureResult,
+  DispatchDeparture,
   MovePassengersResult,
   SetDepartureDelayResult,
   SetServiceNoticeResult,
@@ -14,6 +15,26 @@ import { failure, text } from '@/lib/server/form-actions';
 
 // The API checks `operations.dispatch`, the seat map and that nobody is on two trips at once;
 // its refusals carry a reason that `failure` turns into Spanish.
+
+/** Confirms that the carrier will operate this exact departure. */
+export async function confirmDeparture(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest<DispatchDeparture>(
+      `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/dispatch/confirm`,
+      {
+        method: 'POST',
+        body: {
+          scheduleId: text(form, 'scheduleId'),
+          serviceDate: text(form, 'serviceDate'),
+        },
+      },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Salida confirmada. Ya puede recibir reservas.' };
+}
 
 export async function assignTrip(_: FormState, form: FormData): Promise<FormState> {
   const body: AssignTripRequest = {

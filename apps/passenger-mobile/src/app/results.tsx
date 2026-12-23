@@ -278,7 +278,11 @@ function DepartureCard({ departure }: { departure: Departure }) {
   const extraDays = daysBetween(departure.departsAt, departure.arrivesAt);
   const operator = departure.operator.tradeName ?? departure.operator.legalName;
   const frequency = departure.headwayMinutes !== null && departure.lastDepartsAt !== null;
-  const bookable = departure.fare !== null && departure.seatsAvailable > 0;
+  const bookable =
+    departure.operationalStatus === 'confirmed' &&
+    !departure.serviceNotice &&
+    departure.fare !== null &&
+    departure.seatsAvailable > 0;
   const time = { color: colors.text, fontSize: 24, fontWeight: '700' as const };
   const mapPoints =
     typeof departure.from.latitude === 'number' &&
@@ -354,6 +358,12 @@ function DepartureCard({ departure }: { departure: Departure }) {
             onPress={() => void notifyMe()}
           />
         </>
+      ) : departure.operationalStatus === 'vehicle_unavailable' ? (
+        <Banner tone="warning">
+          La unidad asignada no está disponible. Esta salida no acepta reservas.
+        </Banner>
+      ) : departure.operationalStatus === 'pending' ? (
+        <Banner tone="info">Pendiente de confirmación del transportista.</Banner>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Text style={time}>{localTime(departure.departsAt)}</Text>
@@ -486,6 +496,13 @@ function JourneyCard({ journey }: { journey: Journey }) {
           <Body>
             {localTime(leg.departsAt)} {leg.from.name} → {localTime(leg.arrivesAt)} {leg.to.name}
           </Body>
+          <Body muted>
+            {leg.operationalStatus === 'confirmed'
+              ? 'Salida confirmada'
+              : leg.operationalStatus === 'vehicle_unavailable'
+                ? 'Unidad no disponible'
+                : 'Pendiente de confirmación'}
+          </Body>
           {journey.changes[index] ? (
             <Body muted>
               {t.results.journeyChange(
@@ -502,16 +519,18 @@ function JourneyCard({ journey }: { journey: Journey }) {
               )}
             </Body>
           ) : null}
-          <Button
-            variant="secondary"
-            title={t.results.journeyBuyLeg(index + 1)}
-            onPress={() =>
-              router.push({
-                pathname: '/trip',
-                params: { scheduleId: leg.scheduleId, serviceDate: leg.serviceDate },
-              })
-            }
-          />
+          {leg.operationalStatus === 'confirmed' ? (
+            <Button
+              variant="secondary"
+              title={t.results.journeyBuyLeg(index + 1)}
+              onPress={() =>
+                router.push({
+                  pathname: '/trip',
+                  params: { scheduleId: leg.scheduleId, serviceDate: leg.serviceDate },
+                })
+              }
+            />
+          ) : null}
         </View>
       ))}
     </Card>
