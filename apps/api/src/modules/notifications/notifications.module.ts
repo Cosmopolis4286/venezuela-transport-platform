@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { AppConfigService } from '../../config/app-config.service.js';
 import {
   InboxController,
+  QuietHoursController,
   NotificationPreferencesController,
   PushDevicesController,
 } from './notifications.controller.js';
@@ -20,7 +21,12 @@ import { TripRemindersService } from './trip-reminders.service.js';
  */
 @Global()
 @Module({
-  controllers: [PushDevicesController, NotificationPreferencesController, InboxController],
+  controllers: [
+    PushDevicesController,
+    NotificationPreferencesController,
+    QuietHoursController,
+    InboxController,
+  ],
   providers: [
     NotificationsService,
     TripRemindersService,

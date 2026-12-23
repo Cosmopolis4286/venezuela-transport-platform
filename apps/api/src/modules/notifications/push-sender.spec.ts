@@ -38,4 +38,21 @@ describe('ExpoPushSender', () => {
       new ExpoPushSender('', down).send([{ to: 'ExponentPushToken[a1]', title: 't', body: 'b' }]),
     ).rejects.toThrow(/502/);
   });
+
+  it('sends quiet-hours messages without sound', async () => {
+    let body: Record<string, unknown>[] = [];
+    const fakeFetch = (async (_url: string, init: RequestInit) => {
+      body = JSON.parse(init.body as string) as Record<string, unknown>[];
+      return new Response(JSON.stringify({ data: body.map(() => ({ status: 'ok' })) }), {
+        status: 200,
+      });
+    }) as unknown as typeof fetch;
+    await new ExpoPushSender('', fakeFetch).send([
+      { to: 'ExponentPushToken[a]', title: 'x', body: 'y', silent: true },
+      { to: 'ExponentPushToken[b]', title: 'x', body: 'y' },
+    ]);
+    expect(body[0]).toMatchObject({ sound: null, priority: 'normal' });
+    expect(body[0]).not.toHaveProperty('silent');
+    expect(body[1]).toMatchObject({ sound: 'default' });
+  });
 });

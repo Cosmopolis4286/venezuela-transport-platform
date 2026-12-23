@@ -176,6 +176,29 @@ export interface SetNotificationPreferenceRequest {
 }
 
 /**
+ * Quiet hours (ADR-211): in this window of the day (Venezuelan time) the phone gets the notices of
+ * the groups that can be turned off without sound, so they do not wake anyone; they are still in
+ * the tray and in the inbox. Safety and account-status notices (`null` group) always ring.
+ * Minutes since midnight, 0–1439; the window may cross midnight (22:00 → 06:00).
+ */
+export interface QuietHours {
+  startMinute: number;
+  endMinute: number;
+}
+
+/** `GET /me/quiet-hours`: the person's window, or null when they have none. */
+export type QuietHoursResponse = QuietHours | null;
+
+/** Whether `minuteOfDay` falls inside the window (start inclusive, end exclusive; start = end is empty). */
+export function inQuietHours(hours: QuietHours, minuteOfDay: number): boolean {
+  const { startMinute: start, endMinute: end } = hours;
+  if (start === end) return false;
+  return start < end
+    ? minuteOfDay >= start && minuteOfDay < end
+    : minuteOfDay >= start || minuteOfDay < end;
+}
+
+/**
  * Telegram (ADR-086). A person connects a Telegram chat to their account with a one-time link
  * made in the app; then they get the same notices in Telegram and can use the bot. One chat per
  * account and app (passenger / transport).

@@ -67,6 +67,14 @@ const es = {
   notices: {
     title: 'Avisos',
     center: 'Mis avisos',
+    quietTitle: 'Horas de silencio',
+    quietHint:
+      'En este horario los avisos llegan al teléfono sin sonido. Los de seguridad y los del estado de tu cuenta suenan siempre.',
+    quietOn: 'Activar horas de silencio',
+    quietFrom: 'Desde',
+    quietTo: 'Hasta',
+    quietLess: 'Antes',
+    quietMore: 'Después',
     centerEmpty: 'Todavía no tienes avisos',
     centerEmptyHint: 'Aquí verás los pagos, viajes y novedades que te lleguen.',
     markAll: 'Marcar todo como leído',
@@ -208,6 +216,14 @@ const en: CoreMessages = {
   notices: {
     title: 'Notices',
     center: 'My notices',
+    quietTitle: 'Quiet hours',
+    quietHint:
+      'During this window notices reach your phone without sound. Safety and account-status notices always ring.',
+    quietOn: 'Turn on quiet hours',
+    quietFrom: 'From',
+    quietTo: 'To',
+    quietLess: 'Earlier',
+    quietMore: 'Later',
     centerEmpty: 'No notices yet',
     centerEmptyHint: 'Payments, trips and news will show up here.',
     markAll: 'Mark all as read',
@@ -347,6 +363,14 @@ const ptBR: CoreMessages = {
   notices: {
     title: 'Avisos',
     center: 'Meus avisos',
+    quietTitle: 'Horário de silêncio',
+    quietHint:
+      'Nesse horário os avisos chegam ao celular sem som. Os de segurança e do estado da sua conta tocam sempre.',
+    quietOn: 'Ativar horário de silêncio',
+    quietFrom: 'De',
+    quietTo: 'Até',
+    quietLess: 'Antes',
+    quietMore: 'Depois',
     centerEmpty: 'Você ainda não tem avisos',
     centerEmptyHint: 'Aqui você verá pagamentos, viagens e novidades.',
     markAll: 'Marcar tudo como lido',

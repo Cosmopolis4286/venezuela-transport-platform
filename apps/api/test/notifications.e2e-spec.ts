@@ -27,7 +27,13 @@ const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 
 class CapturingPushSender {
   readonly enabled = true;
-  readonly sent: { to: string; title: string; body: string; data?: Record<string, string> }[] = [];
+  readonly sent: {
+    to: string;
+    title: string;
+    body: string;
+    data?: Record<string, string>;
+    silent?: boolean;
+  }[] = [];
   /** Tokens the fake push service reports as uninstalled. */
   readonly gone = new Set<string>();
   async send(messages: CapturingPushSender['sent']) {
@@ -431,6 +437,58 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
             .body as InboxResponse
         ).unread,
       ).toBe(0);
+
+      // --- Quiet hours (ADR-211): inside the window push goes silent, except safety notices.
+      await http().get('/api/v1/me/quiet-hours').set('Authorization', passenger.auth).expect(200);
+      await http()
+        .put('/api/v1/me/quiet-hours')
+        .set('Authorization', passenger.auth)
+        .send({ startMinute: 1440, endMinute: 0 })
+        .expect(400);
+      const caracas = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Caracas',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(new Date());
+      const nowMinute =
+        Number(caracas.find((p) => p.type === 'hour')!.value) * 60 +
+        Number(caracas.find((p) => p.type === 'minute')!.value);
+      const around = {
+        startMinute: (nowMinute + 1440 - 120) % 1440,
+        endMinute: (nowMinute + 120) % 1440,
+      };
+      await http()
+        .put('/api/v1/me/quiet-hours')
+        .set('Authorization', passenger.auth)
+        .send(around)
+        .expect(204);
+      expect(
+        (await http().get('/api/v1/me/quiet-hours').set('Authorization', passenger.auth)).body,
+      ).toEqual(around);
+      const ping = (kind: 'payment_confirmed' | 'safety_alert') =>
+        notifier.send({
+          kind,
+          userIds: [passenger.user.id],
+          app: 'passenger',
+          text: (m) => m.paymentConfirmed('QH', 'A-B', 'hoy'),
+        });
+      const before = pushesTo(token('phone')).length;
+      ping('payment_confirmed');
+      ping('safety_alert');
+      await notifier.settled();
+      const quietPushes = pushesTo(token('phone')).slice(before);
+      // Both go out in parallel, so the order is not fixed: one silent, one with sound.
+      expect(quietPushes.filter((m) => m.silent)).toHaveLength(1);
+      expect(quietPushes.filter((m) => !m.silent)).toHaveLength(1);
+      // Without a window the notice rings again.
+      await http()
+        .delete('/api/v1/me/quiet-hours')
+        .set('Authorization', passenger.auth)
+        .expect(204);
+      ping('payment_confirmed');
+      await notifier.settled();
+      expect(pushesTo(token('phone')).at(-1)!.silent).toBeFalsy();
 
       // --- Signing out removes the device; nothing else reaches it.
       await http()

@@ -3182,3 +3182,11 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Decisión.** Las dos apps tienen «Mis avisos»: la lista de la misma bandeja de la web, filtrada por app (`?app=`), con no leídos marcados, «marcar todo como leído», pull to refresh y apertura de la pantalla a la que se refiere cada aviso. El número de no leídos se muestra en la portada y sobre el ícono de la app. Los títulos se escriben por tipo en los tres idiomas, sin datos personales.
 
 **Consecuencias.** Sin migraciones ni tablas nuevas. `/me/notices` acepta `app` y `limit` (máximo 100). Pruebas: `notifications.e2e-spec.ts`.
+
+## ADR-211 — Horas de silencio para los avisos del teléfono
+
+**Contexto.** Los avisos de reservas, taxis o trabajo podían sonar a cualquier hora, y apagar un grupo entero (ADR-158) era demasiado.
+
+**Decisión.** Cada persona puede definir una ventana diaria (hora de Venezuela, puede cruzar la medianoche, por defecto 22:00–06:00 al activarla). Dentro de ella el push de los grupos que se pueden apagar se envía **sin sonido** (`sound: null`, prioridad normal): llega a la bandeja del teléfono y a «Mis avisos», pero no despierta. Los avisos sin grupo (seguridad, estado de la cuenta, cambios legales) suenan siempre. No se difiere ni se pierde nada; el correo no cambia. La ventana es una sola por persona para las dos apps (`notification_quiet_hours`, migración 0144; se borra al eliminar la cuenta).
+
+**Consecuencias.** `GET/PUT/DELETE /me/quiet-hours`. Ajuste en Cuenta → Avisos de las dos apps, en pasos de 30 minutos. Sin sonido no garantiza que Android no vibre: depende del canal de notificación del teléfono.
