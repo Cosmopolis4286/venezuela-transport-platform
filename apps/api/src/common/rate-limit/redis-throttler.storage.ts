@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { createClient } from '@redis/client';
-import type { ThrottlerStorage } from '@nestjs/throttler';
+import { ThrottlerStorageService, type ThrottlerStorage } from '@nestjs/throttler';
 
 /** What `ThrottlerStorage.increment` returns (the package does not export the type). */
 interface ThrottlerStorageRecord {
@@ -69,8 +69,16 @@ return { count, math.max(redis.call('PTTL', windowKey), 0), 0, 0 }
 
 export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShutdown {
   private readonly logger = new Logger(RedisThrottlerStorage.name);
+  private lastFallbackLog = 0;
 
-  constructor(private readonly client: RedisClient) {}
+  /**
+   * `fallback` counts in this instance's memory while Redis is unreachable: limits stay on
+   * (per instance) and the API keeps answering, instead of every request failing with a 500.
+   */
+  constructor(
+    private readonly client: RedisClient,
+    private readonly fallback: ThrottlerStorage = new ThrottlerStorageService(),
+  ) {}
 
   static async connect(url: string): Promise<RedisThrottlerStorage> {
     const client = createClient({
@@ -78,7 +86,8 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShu
       disableOfflineQueue: true,
       socket: {
         connectTimeout: 5_000,
-        reconnectStrategy: (retries) => (retries >= 5 ? false : Math.min(retries * 250, 1_000)),
+        // Never give up: after a Redis restart the client must find it again by itself.
+        reconnectStrategy: (retries) => Math.min(retries * 250, 2_000),
       },
     });
     const logger = new Logger(RedisThrottlerStorage.name);
@@ -97,10 +106,22 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShu
   ): Promise<ThrottlerStorageRecord> {
     const digest = createHash('sha256').update(key).digest('hex');
     const prefix = `vtp:rate-limit:v1:${throttlerName}:{${digest}}`;
-    const result = (await this.client.eval(INCREMENT_SCRIPT, {
-      keys: [`${prefix}:hits`, `${prefix}:blocked`, `${prefix}:sequence`, `${prefix}:window`],
-      arguments: [String(ttl), String(limit), String(blockDuration)],
-    })) as number[];
+    let result: number[];
+    try {
+      result = (await this.client.eval(INCREMENT_SCRIPT, {
+        keys: [`${prefix}:hits`, `${prefix}:blocked`, `${prefix}:sequence`, `${prefix}:window`],
+        arguments: [String(ttl), String(limit), String(blockDuration)],
+      })) as number[];
+    } catch (error) {
+      const now = Date.now();
+      if (now - this.lastFallbackLog > 60_000) {
+        this.lastFallbackLog = now;
+        this.logger.error(
+          `Redis unavailable (${(error as Error).message}); counting rate limits in memory until it returns.`,
+        );
+      }
+      return this.fallback.increment(key, ttl, limit, blockDuration, throttlerName);
+    }
 
     if (!Array.isArray(result) || result.length !== 4) {
       throw new Error('Redis returned an invalid throttler storage response.');

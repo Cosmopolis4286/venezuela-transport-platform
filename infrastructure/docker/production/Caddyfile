@@ -8,6 +8,7 @@
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
 		-Server
@@ -16,6 +17,25 @@
 		output stdout
 		format json
 	}
+	# While api/web restart (a deploy, a crash) people see a clear message in Spanish instead of
+	# a bare gateway error, and the API's clients get a 503 they can retry.
+	handle_errors 502 503 504 {
+		header Retry-After "10"
+		header Cache-Control "no-store"
+		respond "Servicio en mantenimiento por unos segundos. Vuelve a intentarlo en un momento." 503
+	}
+}
+
+# Upstream settings shared by both services: fail fast on a dead backend, wait a few seconds
+# for one that is restarting (retry the connection, never an already-sent request body).
+(upstream) {
+	lb_try_duration 8s
+	lb_try_interval 500ms
+	transport http {
+		dial_timeout 5s
+		response_header_timeout 60s
+		keepalive 30s
+	}
 }
 
 {$VTP_WEB_DOMAIN} {
@@ -23,7 +43,11 @@
 	request_body {
 		max_size 1MB
 	}
-	reverse_proxy web:3000
+	reverse_proxy web:3000 {
+		import upstream
+		health_uri /es
+		health_interval 15s
+	}
 }
 
 {$VTP_API_DOMAIN} {
@@ -32,8 +56,14 @@
 	request_body {
 		max_size 11MB
 	}
+	# The API's documentation is not for the public: it is off in production (SWAGGER_ENABLED),
+	# and this refuses the path even if someone turns it on by mistake.
+	@docs path /api/docs /api/docs/*
+	respond @docs 404
 	reverse_proxy api:4000 {
+		import upstream
 		health_uri /api/v1/health/ready
 		health_interval 15s
+		health_timeout 5s
 	}
 }

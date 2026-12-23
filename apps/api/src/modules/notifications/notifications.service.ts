@@ -397,7 +397,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       })
       .where(eq(notificationOutbox.id, id));
     // Gave up: tell the operator once (no names, only the kind and the error) so it is not found
-    // days later; support retries it from «Entrega de avisos» (ADR-217).
+    // days later; support retries it from «Entrega de avisos» (ADR-218).
     if (dead) {
       reportJobFailure(
         'notifications-dead',

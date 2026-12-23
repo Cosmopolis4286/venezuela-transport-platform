@@ -54,4 +54,20 @@ describe('RedisThrottlerStorage', () => {
       'Redis returned an invalid throttler storage response.',
     );
   });
+
+  it('keeps counting in memory when Redis is unreachable instead of failing the request', async () => {
+    const client = {
+      eval: vi.fn().mockRejectedValue(new Error('connection closed')),
+      isOpen: false,
+      quit: vi.fn(),
+    };
+    const storage = new RedisThrottlerStorage(client as never);
+
+    const first = await storage.increment('198.51.100.7:/x', 60_000, 2, 0, 'default');
+    const second = await storage.increment('198.51.100.7:/x', 60_000, 2, 0, 'default');
+    const third = await storage.increment('198.51.100.7:/x', 60_000, 2, 0, 'default');
+
+    expect([first.totalHits, second.totalHits, third.totalHits]).toEqual([1, 2, 3]);
+    expect(third.isBlocked).toBe(true);
+  });
 });

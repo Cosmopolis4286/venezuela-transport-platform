@@ -71,8 +71,9 @@ es una alternativa válida si incluye copias de seguridad y PostGIS.
       producción).
 - [ ] Push: `PUSH_DELIVERY=expo` cuando las apps de producción tengan su proyecto de EAS
       (`EXPO_ACCESS_TOKEN` solo si se activa la seguridad de push mejorada).
-- [ ] Una sola instancia de la API mientras el límite de solicitudes viva en memoria; los
-      recordatorios de viaje sí soportan varias instancias.
+- [ ] Una sola instancia de la API: más de una necesita Redis para el límite de solicitudes (perfil
+      `redis` del Compose) **y** almacenamiento compartido para los documentos KYC (hoy solo
+      `local`); los recordatorios de viaje sí soportan varias instancias. Ver [resistencia](resilience.md).
 - [ ] `NEXT_PUBLIC_API_BASE_URL` se define al **compilar** la imagen de la web.
 - [ ] Rota cualquier secreto que alguna vez se haya pegado en un chat, un ticket o un log.
 
@@ -99,7 +100,7 @@ docker build -f infrastructure/docker/production/web.Dockerfile \
       como etiqueta: `.github/workflows/publish-images.yml`, después de cada CI verde en `main`.
       Se activa al definir la variable de Actions `VTP_API_DOMAIN`.
 - [x] Desplegar: `sudo bash infrastructure/docker/production/deploy.sh` (valida, descarga,
-      migra, actualiza y comprueba la API y la web por HTTPS). Ver
+      respalda, migra, actualiza, comprueba la API y la web por HTTPS y vuelve atrás sola si falla). Ver
       [infrastructure/docker/production/README.md](../../infrastructure/docker/production/README.md).
 
 ## 5. Migraciones de la base de datos
@@ -140,8 +141,8 @@ Scripts listos y probados: [copias de seguridad](backups.md).
 
 ## 8. Volver atrás
 
-- [ ] Conserva las etiquetas de las imágenes anteriores. Volver atrás = redesplegar el sha
-      anterior; no hace falta recompilar.
+- [x] Conserva las etiquetas de las imágenes anteriores. Volver atrás = `rollback.sh previous`
+      (o `rollback.sh <sha>`); no hace falta recompilar. `deploy.sh` lo hace solo si el despliegue falla.
 - [ ] Como las migraciones son compatibles hacia atrás, la versión anterior funciona con el
       esquema nuevo. Si hay que deshacer una migración, restaurar desde la copia de seguridad es
       el último recurso — documenta la decisión en las notas del incidente.

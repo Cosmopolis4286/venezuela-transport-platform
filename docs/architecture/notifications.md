@@ -123,6 +123,6 @@ La bandeja pliega los avisos parecidos (mismo tipo, mismo estado, a menos de 6 h
 
 En **Administración → Personas y empresas → Entrega de avisos** (permiso `accounts.block`) soporte ve cuántos avisos salieron o fallaron en las últimas 24 horas, la cola de reintentos (con los que se rindieron primero y el botón **Reintentar**) y el registro por persona, canal y estado, con el error de cada intento. Sirve para responder «¿por qué no me llegó?». No muestra el texto de los avisos.
 
-## Alerta cuando un aviso se rinde (ADR-217)
+## Alerta cuando un aviso se rinde (ADR-218)
 
 Cuando un aviso agota sus reintentos, el operador recibe un correo en `ALERT_EMAIL` (tipo de aviso, intentos y último error, sin datos de las personas), con el mismo límite de repetición que las demás alertas. La persona igual ve el aviso en «Mis avisos».
