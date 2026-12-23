@@ -296,7 +296,10 @@ export class BookingsService {
           if (!lockedTrip || lockedTrip.status !== 'scheduled')
             throw conflict('This departure was cancelled', 'DEPARTURE_NOT_BOOKABLE');
           if (!lockedTrip.confirmedAt)
-            throw conflict('The carrier has not confirmed this departure yet', 'DEPARTURE_NOT_CONFIRMED');
+            throw conflict(
+              'The carrier has not confirmed this departure yet',
+              'DEPARTURE_NOT_CONFIRMED',
+            );
           if (lockedTrip.vehicleId) {
             const [assignedVehicle] = await tx
               .select({ availability: vehicles.availability, active: vehicles.active })
@@ -825,7 +828,10 @@ export class BookingsService {
         }
         targetTrip ??= await this.trips.getOrCreate(tx, context);
         if (targetTrip.status !== 'scheduled' || targetTrip.departedAt || !targetTrip.confirmedAt) {
-          throw conflict('The other departure is not confirmed and cannot take passengers', 'DEPARTURE_NOT_BOOKABLE');
+          throw conflict(
+            'The other departure is not confirmed and cannot take passengers',
+            'DEPARTURE_NOT_BOOKABLE',
+          );
         }
         if (targetTrip.vehicleId) {
           const [targetVehicle] = await tx
