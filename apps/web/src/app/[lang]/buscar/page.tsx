@@ -556,6 +556,13 @@ async function JourneyCard({ journey }: { journey: Journey }) {
               </time>{' '}
               {leg.to.name}
             </p>
+            <p className={leg.operationalStatus === 'confirmed' ? 'text-xs text-green-700 dark:text-green-400' : 'text-xs text-amber-700 dark:text-amber-400'}>
+              {leg.operationalStatus === 'confirmed'
+                ? 'Salida confirmada'
+                : leg.operationalStatus === 'vehicle_unavailable'
+                  ? 'Unidad no disponible'
+                  : 'Pendiente de confirmación'}
+            </p>
             {journey.changes[index] ? (
               <p className="text-xs text-muted-foreground">
                 {t.results.journeyChange(
@@ -575,13 +582,19 @@ async function JourneyCard({ journey }: { journey: Journey }) {
           </li>
         ))}
       </ol>
-      <Link
-        href={`/${localeSegment(locale)}/app`}
-        className="inline-flex h-10 w-fit items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-      >
-        {t.results.reserveInApp}
-        <ArrowRight className="h-4 w-4" />
-      </Link>
+      {journey.legs.every((leg) => leg.operationalStatus === 'confirmed') ? (
+        <Link
+          href={`/${localeSegment(locale)}/app`}
+          className="inline-flex h-10 w-fit items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          {t.results.reserveInApp}
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          No puedes reservar el recorrido hasta que cada transportista confirme su salida.
+        </p>
+      )}
     </li>
   );
 }
