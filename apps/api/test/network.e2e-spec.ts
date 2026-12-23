@@ -141,6 +141,20 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
 
     const found = (await http().get('/api/v1/stops').query({ q: run }).expect(200)).body as Stop[];
     expect(found.map((s) => s.id).sort()).toEqual([caracas.id, valencia.id, maracaibo.id].sort());
+    // An embarcadero is a stop kind of its own, for the river routes (ADR-203).
+    const dockName = `Embarcadero ${randomUUID().slice(0, 8)}`;
+    const dock = (
+      await createStop(reviewer.auth, {
+        kind: 'dock',
+        name: dockName,
+        city: 'Casacoima',
+        state: 'Delta Amacuro',
+      }).expect(201)
+    ).body as Stop;
+    expect(dock.kind).toBe('dock');
+    const dockSearch = (await http().get('/api/v1/stops').query({ q: dockName }).expect(200))
+      .body as Stop[];
+    expect(dockSearch.map((s) => s.id)).toEqual([dock.id]);
     const staffView = (
       await http().get('/api/v1/admin/stops').query({ q: run }).set('Authorization', reviewer.auth)
     ).body as Stop[];

@@ -12,10 +12,12 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n/i18n-context';
 import { defaultMaxLength, sanitizerFor, type FieldMask } from './input-rules';
-import { radius, spacing, useColors } from './theme';
+import { radius, spacing, useColors, useShadow } from './theme';
 
 /** Scrollable page that keeps inputs above the keyboard. */
 export function Screen({
@@ -106,12 +108,17 @@ export function Heading({ children }: { children: ReactNode }) {
 export function Hero({ title, subtitle }: { title: string; subtitle?: string }) {
   const colors = useColors();
   return (
-    <View style={[styles.hero, { backgroundColor: colors.brand }]}>
+    <LinearGradient
+      colors={[colors.brand, colors.brandLight]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.hero}
+    >
       <Text accessibilityRole="header" style={[styles.heroTitle, { color: colors.brandText }]}>
         {title}
       </Text>
       {subtitle ? <Text style={styles.heroSubtitle}>{subtitle}</Text> : null}
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -303,45 +310,54 @@ export function Card({ children }: { children: ReactNode }) {
   );
 }
 
+/** An Ionicons name, for the icon of an option card. */
+export type IconName = ComponentProps<typeof Ionicons>['name'];
+
 /**
- * VenRuta's option card: a coloured icon tile (one symbol), a title and a line of help. The whole
- * card is the button, so it works for people who do not read much.
+ * VenRuta's option card: a coloured icon tile, a title and a line of help, with a soft shadow and a
+ * chevron. The whole card is the button, so it works for people who do not read much.
  */
 export function OptionCard({
-  glyph,
+  icon,
   title,
   subtitle,
   onPress,
   tone = 'primary',
 }: {
-  glyph: string;
+  icon: IconName;
   title: string;
   subtitle?: string;
   onPress: () => void;
   tone?: 'primary' | 'brand';
 }) {
   const colors = useColors();
+  const shadow = useShadow();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      android_ripple={{ color: colors.primarySoft }}
       onPress={onPress}
-      style={[styles.option, { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={({ pressed }) => [
+        styles.option,
+        shadow,
+        { backgroundColor: colors.card, borderColor: colors.border },
+        pressed && styles.pressed,
+      ]}
     >
       <View
         style={[
           styles.optionIcon,
-          { backgroundColor: tone === 'brand' ? colors.brand : colors.primary },
+          { backgroundColor: tone === 'brand' ? colors.brandLight : colors.primary },
         ]}
       >
-        <Text style={styles.optionGlyph} accessibilityElementsHidden>
-          {glyph}
-        </Text>
+        <Ionicons name={icon} size={24} color="#ffffff" accessibilityElementsHidden />
       </View>
       <View style={styles.optionText}>
         <Text style={[styles.optionTitle, { color: colors.text }]}>{title}</Text>
         {subtitle ? <Text style={{ color: colors.muted }}>{subtitle}</Text> : null}
       </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.faint} accessibilityElementsHidden />
     </Pressable>
   );
 }
@@ -461,11 +477,11 @@ const styles = StyleSheet.create({
   optionIcon: {
     width: 48,
     height: 48,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  optionGlyph: { color: '#ffffff', fontSize: 22, fontWeight: '700' },
+  pressed: { opacity: 0.85 },
   optionText: { flex: 1, gap: 2 },
   optionTitle: { fontSize: 16, fontWeight: '600' },
   card: { borderWidth: 1, borderRadius: radius, padding: spacing.lg, gap: spacing.sm },

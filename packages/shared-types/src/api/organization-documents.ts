@@ -3,7 +3,7 @@ import type { DocumentContentType } from './onboarding.js';
 
 /**
  * Documents a company, line or terminal hands in when it registers, so the platform can check who
- * it is affiliating (ADR-203). They are reviewed one by one by the platform's reviewers.
+ * it is affiliating (ADR-204). They are reviewed one by one by the platform's reviewers.
  */
 export const ORGANIZATION_DOCUMENT_KINDS = [
   'rif_certificate',

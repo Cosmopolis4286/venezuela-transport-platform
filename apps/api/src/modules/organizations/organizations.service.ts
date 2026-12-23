@@ -377,7 +377,7 @@ export class OrganizationsService {
         'ORGANIZATION_WRONG_STATUS',
       );
     }
-    // Approving asks for the company's papers when the platform requires them (ADR-203).
+    // Approving asks for the company's papers when the platform requires them (ADR-204).
     if (input.decision === 'approve')
       await this.documents.assertCompleteForApproval(organizationId);
     const [updated] = await this.database.db

@@ -5,7 +5,7 @@ import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
 import { failure, text } from '@/lib/server/form-actions';
 
-/** The line hands in (or replaces) one of its papers (ADR-203); the API checks the file by content. */
+/** The line hands in (or replaces) one of its papers (ADR-204); the API checks the file by content. */
 export async function uploadOrganizationDocument(_: FormState, form: FormData): Promise<FormState> {
   const file = form.get('file');
   if (!(file instanceof File) || file.size === 0) return { error: 'Elige el archivo a subir.' };

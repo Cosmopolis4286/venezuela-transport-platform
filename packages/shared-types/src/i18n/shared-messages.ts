@@ -34,7 +34,7 @@ export interface SharedMessages {
 }
 
 const es: SharedMessages = {
-  stopKind: { terminal: 'Terminal', stop: 'Parada' },
+  stopKind: { terminal: 'Terminal', stop: 'Parada', dock: 'Embarcadero' },
   serviceClass: { standard: 'Convencional', executive: 'Ejecutivo', sleeper: 'Buscama' },
   transportMode: { bus: 'Bus', car: 'Taxi', motorcycle: 'Moto', boat: 'Lancha' },
   organizationType: {
@@ -336,7 +336,7 @@ const es: SharedMessages = {
 };
 
 const en: SharedMessages = {
-  stopKind: { terminal: 'Terminal', stop: 'Stop' },
+  stopKind: { terminal: 'Terminal', stop: 'Stop', dock: 'Dock' },
   serviceClass: { standard: 'Standard', executive: 'Executive', sleeper: 'Sleeper' },
   transportMode: { bus: 'Bus', car: 'Taxi', motorcycle: 'Motorcycle', boat: 'Boat' },
   organizationType: {
@@ -641,7 +641,7 @@ const en: SharedMessages = {
 };
 
 const ptBR: SharedMessages = {
-  stopKind: { terminal: 'Terminal', stop: 'Parada' },
+  stopKind: { terminal: 'Terminal', stop: 'Parada', dock: 'Embarcadouro' },
   serviceClass: { standard: 'Convencional', executive: 'Executivo', sleeper: 'Leito' },
   transportMode: { bus: 'Ônibus', car: 'Táxi', motorcycle: 'Moto', boat: 'Lancha' },
   organizationType: {

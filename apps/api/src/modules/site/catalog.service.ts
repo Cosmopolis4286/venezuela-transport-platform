@@ -13,7 +13,7 @@ import {
   httpsImageUrl,
   pickImage,
 } from '@vtp/shared-types';
-import { and, asc, count, countDistinct, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, eq, inArray, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -110,7 +110,7 @@ export class CatalogService {
           eq(routes.scope, 'interurban'),
         ),
       )
-      .where(and(eq(stops.active, true), eq(stops.kind, 'terminal')))
+      .where(and(eq(stops.active, true), inArray(stops.kind, ['terminal', 'dock'])))
       .groupBy(stops.city)
       .orderBy(asc(stops.city));
     const profiles = await db
@@ -165,7 +165,7 @@ export class CatalogService {
       .from(stops)
       .leftJoin(routeStops, eq(routeStops.stopId, stops.id))
       .leftJoin(routes, and(eq(routes.id, routeStops.routeId), eq(routes.status, 'active')))
-      .where(and(eq(stops.active, true), eq(stops.kind, 'terminal')))
+      .where(and(eq(stops.active, true), inArray(stops.kind, ['terminal', 'dock'])))
       .groupBy(stops.id)
       .orderBy(asc(stops.state), asc(stops.city), asc(stops.name));
   }
@@ -245,7 +245,13 @@ export class CatalogService {
     const [stop] = await db
       .select({ city: stops.city, state: stops.state })
       .from(stops)
-      .where(and(eq(stops.id, stopId), eq(stops.active, true), eq(stops.kind, 'terminal')));
+      .where(
+        and(
+          eq(stops.id, stopId),
+          eq(stops.active, true),
+          inArray(stops.kind, ['terminal', 'dock']),
+        ),
+      );
     if (!stop) throw this.notFound('Destination');
     const [terminals, all, content] = await Promise.all([
       this.terminals().then((list) => list.filter((t) => t.city === stop.city)),

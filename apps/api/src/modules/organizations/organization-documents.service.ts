@@ -54,7 +54,7 @@ const toDto = (row: OrganizationDocumentRow): OrganizationDocument => ({
   reviewedAt: row.reviewedAt?.toISOString() ?? null,
 });
 
-/** The papers an organization hands in to be affiliated, and their review by the platform (ADR-203). */
+/** The papers an organization hands in to be affiliated, and their review by the platform (ADR-204). */
 @Injectable()
 export class OrganizationDocumentsService {
   constructor(

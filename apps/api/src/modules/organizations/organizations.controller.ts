@@ -249,7 +249,7 @@ export class AccessCodeAuthController {
   }
 }
 
-/** The company's own papers for affiliation (ADR-203): JPG, PNG or PDF, reviewed by the platform. */
+/** The company's own papers for affiliation (ADR-204): JPG, PNG or PDF, reviewed by the platform. */
 @ApiTags('organizations')
 @ApiBearerAuth()
 @Controller({ path: 'organizations/:organizationId/documents', version: '1' })

@@ -13,6 +13,12 @@ const light = {
   /** Navy, for headers and hero blocks. */
   brand: '#14213d',
   brandText: '#ffffff',
+  /** Lighter navy: the end of the header gradient and the second option tile. */
+  brandLight: '#1f2e4d',
+  /** Pale teal: ripple and highlights on option cards. */
+  primarySoft: '#e6f4f2',
+  /** Chevrons and secondary icons. */
+  faint: '#8a97ab',
   danger: '#dc2626',
   dangerSurface: '#fef2f2',
   success: '#15803d',
@@ -34,6 +40,9 @@ const dark: Palette = {
   primaryText: '#04201d',
   brand: '#14213d',
   brandText: '#ffffff',
+  brandLight: '#1f2e4d',
+  primarySoft: '#16363a',
+  faint: '#8a97ab',
   danger: '#f87171',
   dangerSurface: '#2a1212',
   success: '#4ade80',
@@ -48,6 +57,27 @@ export function useColors(): Palette {
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 export const radius = 12;
+
+/** Soft navy shadows of VenRuta's cards (flat in dark mode, where they would not show). */
+export function useShadow(level: 'card' | 'raised' = 'card') {
+  const dark = useColorScheme() === 'dark';
+  if (dark) return {};
+  return level === 'card'
+    ? {
+        shadowColor: '#14213d',
+        shadowOpacity: 0.08,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 3 },
+        elevation: 3,
+      }
+    : {
+        shadowColor: '#14213d',
+        shadowOpacity: 0.14,
+        shadowRadius: 14,
+        shadowOffset: { width: 0, height: 5 },
+        elevation: 5,
+      };
+}
 
 /** Navy header of every stack (VenRuta look): same in light and dark. */
 export function useHeaderOptions() {

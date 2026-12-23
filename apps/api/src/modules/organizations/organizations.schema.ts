@@ -170,7 +170,7 @@ export const accessCodes = pgTable(
 export type AccessCodeRow = typeof accessCodes.$inferSelect;
 
 /**
- * Papers an organization hands in to be affiliated (ADR-203): RIF, constitutive act, transport
+ * Papers an organization hands in to be affiliated (ADR-204): RIF, constitutive act, transport
  * permit, legal representative's ID. Bytes live in FileStorage under `storageKey`. One file per
  * kind: uploading again replaces it and sends it back to review.
  */

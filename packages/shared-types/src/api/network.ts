@@ -60,7 +60,8 @@ export const MOTORCYCLE_SEATS = 1;
 
 // --- Stops -------------------------------------------------------------------------------------
 
-export const STOP_KINDS = ['terminal', 'stop'] as const;
+/** `dock`: an embarcadero, where boats load and unload (ADR-203). */
+export const STOP_KINDS = ['terminal', 'stop', 'dock'] as const;
 export type StopKind = (typeof STOP_KINDS)[number];
 
 export const STOP_KIND_LABELS: Record<StopKind, string> = SHARED_MESSAGES.es.stopKind;

@@ -441,13 +441,13 @@ export default function Home() {
       {drives ? (
         <>
           <OptionCard
-            glyph="S"
+            icon="navigate"
             title="Voy saliendo"
             subtitle="Avisa a tus pasajeros que sales"
             onPress={() => router.push('/depart-now')}
           />
           <OptionCard
-            glyph="F"
+            icon="camera"
             tone="brand"
             title="Mi foto"
             subtitle="La que ven los pasajeros"
@@ -456,33 +456,33 @@ export default function Home() {
         </>
       ) : null}
       <OptionCard
-        glyph="$"
+        icon="cash"
         title="Mis cobros"
         subtitle="Lo que se te debe y lo que cobraste"
         onPress={() => router.push('/earnings')}
       />
       <OptionCard
-        glyph="G"
+        icon="trending-up"
         tone="brand"
         title="Mi ganancia"
         subtitle="Ingresos menos gastos"
         onPress={() => router.push('/profit')}
       />
       <OptionCard
-        glyph="C"
+        icon="car"
         title="Mi carro"
         subtitle="Mantenimiento y gastos"
         onPress={() => router.push('/maintenance')}
       />
       <OptionCard
-        glyph="V"
+        icon="warning"
         tone="brand"
         title="Estado de las vías"
         subtitle="Mira y reporta problemas del camino"
         onPress={() => router.push('/roads')}
       />
       <OptionCard
-        glyph="?"
+        icon="help-circle"
         title="Ayuda y soporte"
         subtitle="Preguntas, guías y novedades"
         onPress={() => router.push('/help')}

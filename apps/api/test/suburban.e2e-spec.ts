@@ -709,6 +709,11 @@ describe.runIf(expectDatabase)('Suburban frequency service and open tickets (e2e
         status: 'resolved',
         resolution: 'Hablamos con el conductor y te devolvemos la diferencia',
       });
+      // The passenger's history shows what happened and when, never which staff member acted.
+      const mine = (await http().get(reportPath).set('Authorization', passenger.auth).expect(200))
+        .body as MyProblemReport;
+      expect(mine.history?.map((entry) => entry.action)).toEqual(['created', 'resolved']);
+      expect(mine.history?.every((entry) => entry.actorName === null)).toBe(true);
 
       // --- Official fare (ADR-060): platform staff set it, the search and the line's page compare.
       const officialPath = '/api/v1/admin/official-fares';

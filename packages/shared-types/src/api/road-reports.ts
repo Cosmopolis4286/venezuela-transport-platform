@@ -17,6 +17,11 @@ export const ROAD_REPORT_CATEGORIES = [
   'incomplete_route',
   'security',
   'accessibility',
+  // River transport (ADR-203)
+  'water_low',
+  'water_rough',
+  'river_debris',
+  'dock_closed',
 ] as const;
 export type RoadReportCategory = (typeof ROAD_REPORT_CATEGORIES)[number];
 
@@ -32,6 +37,10 @@ export const ROAD_REPORT_CATEGORY_LABELS: Record<RoadReportCategory, string> = {
   incomplete_route: 'Recorrido incompleto',
   security: 'Problema de seguridad',
   accessibility: 'Problema de accesibilidad',
+  water_low: 'Río: poca agua',
+  water_rough: 'Río: oleaje fuerte',
+  river_debris: 'Río: troncos o escombros',
+  dock_closed: 'Embarcadero cerrado',
 };
 
 /** `pending` waits for moderation; the others are the moderator's decision. Expiry is derived. */

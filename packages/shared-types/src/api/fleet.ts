@@ -432,8 +432,17 @@ export function normalizePlate(plate: string): string {
   return plate.toUpperCase().replace(/[\s.-]/g, '');
 }
 
-/** Venezuelan plates have 5 to 8 letters and digits; returns a Spanish explanation or null. */
-export function plateProblem(plate: string): string | null {
+/**
+ * Venezuelan plates have 5 to 8 letters and digits; returns a Spanish explanation or null. A boat
+ * carries a registration (matrícula) whose format is not the plate's, so it only has to be 3 to 12
+ * letters and digits (ADR-203).
+ */
+export function plateProblem(plate: string, mode?: TransportMode): string | null {
+  if (mode === 'boat') {
+    return /^[A-Z0-9]{3,12}$/.test(normalizePlate(plate))
+      ? null
+      : 'La matrícula debe tener de 3 a 12 letras o cifras.';
+  }
   return /^[A-Z0-9]{5,8}$/.test(normalizePlate(plate))
     ? null
     : 'La placa debe tener de 5 a 8 letras o cifras.';

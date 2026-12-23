@@ -62,7 +62,8 @@ export class LiveMapService {
           locatedAt: new Date(),
         },
       });
-    await this.trackDeviation(tripId, trip.routeId, input);
+    // A river bends: the straight line between stops says nothing about a boat (ADR-203).
+    if (trip.mode !== 'boat') await this.trackDeviation(tripId, trip.routeId, input);
   }
 
   /**
@@ -263,6 +264,7 @@ export class LiveMapService {
     const [row] = await this.database.db
       .select({
         routeId: trips.routeId,
+        mode: routes.mode,
         departedAt: trips.departedAt,
         arrivedAt: trips.arrivedAt,
         liveMap: routes.liveMap,

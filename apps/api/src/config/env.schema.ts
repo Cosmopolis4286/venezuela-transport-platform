@@ -115,7 +115,7 @@ export const envSchema = z
 
     /**
      * When `true`, the platform cannot approve an organization until its required documents are
-     * uploaded and accepted (ADR-203). Off by default so local setups and tests work without them;
+     * uploaded and accepted (ADR-204). Off by default so local setups and tests work without them;
      * turn it on in production.
      */
     ORGANIZATION_DOCUMENTS_REQUIRED: optionalBoolean(false),

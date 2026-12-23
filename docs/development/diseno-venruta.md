@@ -91,3 +91,16 @@ funcionan sin JavaScript); el `Select` de Radix de VenRuta está en `ui/select`.
 ## Paleta exacta de VenRuta (ADR-120)
 
 La paleta de marca de ADR-118 se retiró: web y apps usan otra vez los colores, la fuente Inter y las fotos de VenRuta.
+
+## Ronda 3: apps móviles de VenRuta del 15 dic (iconos, portada y tarjetas)
+
+VenRuta renovó sus apps móviles: iconos Ionicons, portada con degradado, tarjetas con sombra suave y
+flecha. En VTP, `@vtp/mobile-core` lo aplica a las dos apps a la vez:
+
+- `OptionCard` recibe `icon` (nombre de Ionicons) en vez de una letra; lleva sombra, flecha `›` y efecto al presionar.
+- `Hero` usa un degradado `brand` → `brandLight` (`expo-linear-gradient`).
+- Tokens nuevos en `theme.ts`: `brandLight`, `primarySoft`, `faint`, y `useShadow()` (sin sombra en modo oscuro).
+- Dependencias nuevas en las dos apps: `@expo/vector-icons`, `expo-linear-gradient`.
+
+Pendiente de VenRuta (no copiado, agrega dependencias nativas): animaciones de entrada
+(`react-native-reanimated`) y mapas por ruta en los resultados.
