@@ -212,6 +212,25 @@ async function Reports({
                   ))}
                 </div>
                 <ReferenceNote reference={sales.reference} />
+                {chartCurrency &&
+                sales.byMethod.filter((m) => m.currency === chartCurrency).length > 1 ? (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm text-muted-foreground">
+                      Vendido por medio de pago ({chartCurrency})
+                    </p>
+                    <HBars
+                      label="Vendido por medio de pago"
+                      rows={sales.byMethod
+                        .filter((m) => m.currency === chartCurrency)
+                        .sort((x, y) => Number(y.gross) - Number(x.gross))
+                        .map((m) => ({
+                          name: m.method ? SALE_METHOD_LABELS[m.method] : 'Sin dato',
+                          value: Number(m.gross),
+                          text: formatPaymentAmount(m.gross, m.currency),
+                        }))}
+                    />
+                  </div>
+                ) : null}
                 {sales.byMethod.length ? (
                   <Table
                     head={['Medio de pago', 'Moneda', 'Operaciones', 'Vendido']}

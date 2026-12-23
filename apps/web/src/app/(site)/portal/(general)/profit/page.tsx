@@ -1,4 +1,5 @@
 import {
+  addDaysIso,
   CURRENCIES,
   formatMoney,
   MAX_OWN_RIDE_PASSENGERS,
@@ -12,6 +13,8 @@ import {
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { HBars } from '@/components/portal/hbars';
+import { WeekBars } from '@/components/portal/week-bars';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
@@ -38,6 +41,13 @@ export default function ProfitPage({
       </Suspense>
     </>
   );
+}
+
+/** Every day from `from` to `to`, oldest first (the range is at most 31 days). */
+function daysBetween(from: string, to: string): string[] {
+  const days: string[] = [];
+  for (let date = from; date <= to && days.length < 62; date = addDaysIso(date, 1)) days.push(date);
+  return days;
 }
 
 async function Books({
@@ -71,18 +81,68 @@ async function Books({
               </div>
             ))
           )}
-          {profit.ownByMethod.length > 0 && (
-            <ul className="flex flex-col gap-1 text-sm">
-              {profit.ownByMethod.map((row) => (
-                <li key={`${row.method}-${row.currency}`}>
-                  {OWN_RIDE_METHOD_LABELS[row.method]}: {formatMoney(row.amount, row.currency)} (
-                  {row.count})
-                </li>
-              ))}
-            </ul>
-          )}
+          {CURRENCIES.map((currency) => {
+            const rows = profit.ownByMethod.filter((m) => m.currency === currency);
+            return rows.length ? (
+              <div key={currency} className="flex flex-col gap-2">
+                <p className="text-sm text-muted-foreground">
+                  Por tu cuenta, por medio de pago ({currency})
+                </p>
+                <HBars
+                  label={`Por tu cuenta por medio de pago en ${currency}`}
+                  rows={rows
+                    .sort((a, b) => Number(b.amount) - Number(a.amount))
+                    .map((m) => ({
+                      name: OWN_RIDE_METHOD_LABELS[m.method],
+                      value: Number(m.amount),
+                      text: `${formatMoney(m.amount, m.currency)} (${m.count})`,
+                    }))}
+                />
+              </div>
+            ) : null;
+          })}
         </CardContent>
       </Card>
+
+      {profit.byCurrency.map((row) => {
+        const days = daysBetween(from, to).map((date) => {
+          const day = profit.byDay.find((d) => d.date === date && d.currency === row.currency);
+          return {
+            label: new Date(`${date}T12:00:00-04:00`).toLocaleDateString('es-VE', {
+              day: 'numeric',
+              month: 'short',
+            }),
+            income: Number(day?.income ?? 0),
+            expenses: Number(day?.expenses ?? 0),
+          };
+        });
+        const money = (value: number) => formatMoney(value.toFixed(2), row.currency);
+        return (
+          <Card key={row.currency}>
+            <CardContent className="flex flex-col gap-4 p-6">
+              <CardTitle>Día por día ({row.currency})</CardTitle>
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-muted-foreground">Lo que entró</p>
+                <WeekBars
+                  label={`Ingresos por día en ${row.currency}`}
+                  format={money}
+                  days={days.map((d) => ({ label: d.label, value: d.income }))}
+                />
+              </div>
+              {days.some((d) => d.expenses > 0) ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm text-muted-foreground">Gastos</p>
+                  <WeekBars
+                    label={`Gastos por día en ${row.currency}`}
+                    format={money}
+                    days={days.map((d) => ({ label: d.label, value: d.expenses }))}
+                  />
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        );
+      })}
 
       <Card>
         <CardContent className="flex flex-col gap-3 p-6">

@@ -141,3 +141,12 @@ una vibración corta para que el conductor sepa cómo salió sin mirar la pantal
 validar un boleto que puede abordar y uno de error si no (usado, otro viaje, vencido); al tomar una carrera
 de taxi y al registrar un cobro en efectivo (también guardado sin señal), y de error si falla. Un teléfono sin
 vibrador queda en silencio.
+
+## Ronda 7: gráficos en «Mi ganancia» y en los reportes
+
+- **API:** `GET /me/profit` trae `byDay` (por día venezolano y moneda: lo que entró —plataforma, efectivo
+  anotado y carreras por tu cuenta— y los gastos). Los días suman los totales (lo comprueba el e2e).
+- **App de transportistas:** `BarChart` y `HBarList` en `@vtp/mobile-core` (sin librería de gráficos): «Lo que
+  entró cada día» y las carreras por tu cuenta por medio de pago, en Mi ganancia.
+- **Portal web:** `/portal/profit` con «Día por día» (ingresos y gastos, barras por día) y el desglose por
+  medio de pago; los reportes de ventas de la empresa suman «Vendido por medio de pago».
