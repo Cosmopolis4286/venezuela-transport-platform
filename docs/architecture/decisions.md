@@ -3267,3 +3267,11 @@ petición daba 500.
 almacenamiento compartido de documentos (hoy solo `local`). Un solo VPS sigue siendo un punto único de
 falla, con pérdida máxima de 24 h; ver `docs/deployment/resilience.md` para lo que falta medir y las
 decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
+
+## ADR-218 — Alerta al operador cuando un aviso se rinde
+
+**Contexto.** Un aviso que agota sus reintentos (ADR-155) quedaba en la cola como «rendido» y solo se veía si alguien abría «Entrega de avisos» (ADR-216); un correo o un push caído podía pasar días sin que nadie lo notara.
+
+**Decisión.** Al pasar un aviso a «rendido», el servicio avisa por el mismo canal de alertas de errores (`reportJobFailure('notifications-dead', …)`, correo a `ALERT_EMAIL`, con su límite de repetición y de cantidad por hora) con el tipo de aviso, los intentos y el último error. No lleva nombres ni direcciones de las personas. La persona no pierde el aviso: ya está en «Mis avisos» desde que se encoló, aunque el push o el correo hayan fallado.
+
+**Consecuencias.** Sin migraciones. Sin `ALERT_EMAIL` o sin correo activo no hay alerta (como los demás avisos del operador). Un reintento manual que vuelve a rendirse alerta otra vez.

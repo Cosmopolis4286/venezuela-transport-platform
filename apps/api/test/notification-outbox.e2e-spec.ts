@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { NOTIFICATION_KINDS } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
+import { setErrorSink } from '../src/common/alerts/error-alerts.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import {
@@ -143,11 +144,22 @@ describe.runIf(expectDatabase)('Notification outbox (e2e)', () => {
       text: () => ({ title: 'T', body: 'B' }),
     });
     await service.settled();
+    // The operator hears of it, once, when it gives up (not on every failed retry).
+    const alerts: string[] = [];
+    setErrorSink((e, request) => alerts.push(`${request.path}: ${(e as Error).message}`));
     let at = Date.now();
     for (let i = 0; i < 6; i += 1) {
       at += 4 * 3_600_000;
       await service.sweep(new Date(at));
     }
+    setErrorSink(undefined);
+    const ours = alerts.filter((a) => a.startsWith('notifications-dead'));
+    expect(ours.length).toBeGreaterThanOrEqual(1);
+    // (Other files' notices in the shared database may give up in the same sweeps.)
+    expect(ours.some((a) => /A payment_confirmed notice gave up after 5 attempts/.test(a))).toBe(
+      true,
+    );
+    expect(ours.join()).not.toContain(email);
     const rows = (await db.select().from(notificationOutbox)).filter((r) =>
       (r.payload as { userIds: string[] }).userIds.includes(user!.id),
     );
