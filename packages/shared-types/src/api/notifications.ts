@@ -76,6 +76,7 @@ export const NOTIFICATION_KINDS = [
   'profitability_weekly',
   'connection_at_risk',
   'problem_report_answered',
+  'departure_released',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -140,6 +141,7 @@ export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCa
   profitability_weekly: 'money',
   connection_at_risk: 'bookings',
   problem_report_answered: 'bookings',
+  departure_released: 'work',
   maintenance_due: 'work',
   payout_sent: 'money',
   debt_payment: 'money',
@@ -261,6 +263,7 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   profitability_weekly: 'Rutas que perdieron dinero esta semana',
   connection_at_risk: 'Tu conexión puede fallar',
   problem_report_answered: 'La empresa respondió tu incidencia',
+  departure_released: 'Un conductor devolvió una salida con pasajeros',
   maintenance_due: 'Toca un mantenimiento del vehículo',
   payout_sent: 'Te enviamos un pago',
   debt_payment: 'Novedad en tus pagos o deudas',

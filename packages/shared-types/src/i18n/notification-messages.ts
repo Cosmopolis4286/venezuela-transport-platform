@@ -25,6 +25,7 @@ export interface NotificationMessages {
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
   /** The transport company answered a passenger's report; open the booking to read it. */
   problemReportAnswered: (bookingCode: string) => NotificationText;
+  departureReleased: (route: string, when: string, passengers: number) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
   tripFilled: (route: string, departs: string) => NotificationText;
@@ -256,6 +257,10 @@ const es: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Te devolvimos tu dinero',
     body: `Te devolvimos ${amount} de la reserva ${code}. Referencia de la devolución: ${reference}.`,
+  }),
+  departureReleased: (route, when, passengers) => ({
+    title: `Salida devuelta con pasajeros: ${route}`,
+    body: `Un conductor devolvió la salida del ${when}, que tiene ${passengers} ${passengers === 1 ? 'pasajero' : 'pasajeros'} con reserva. Asígnale otro conductor y vehículo cuanto antes.`,
   }),
   problemReportAnswered: (code) => ({
     title: 'Te respondieron tu reporte',
@@ -606,6 +611,10 @@ const en: NotificationMessages = {
     title: 'We refunded your money',
     body: `We refunded ${amount} for booking ${code}. Refund reference: ${reference}.`,
   }),
+  departureReleased: (route, when, passengers) => ({
+    title: `Departure given back with passengers: ${route}`,
+    body: `A driver gave back the ${when} departure, which has ${passengers} ${passengers === 1 ? 'passenger' : 'passengers'} booked. Assign another driver and vehicle as soon as you can.`,
+  }),
   problemReportAnswered: (code) => ({
     title: 'Your report has been answered',
     body: `The company answered your report for booking ${code}. Open My Booking to read the response.`,
@@ -952,6 +961,10 @@ const ptBR: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Devolvemos seu dinheiro',
     body: `Devolvemos ${amount} da reserva ${code}. Referência da devolução: ${reference}.`,
+  }),
+  departureReleased: (route, when, passengers) => ({
+    title: `Saída devolvida com passageiros: ${route}`,
+    body: `Um motorista devolveu a saída de ${when}, que tem ${passengers} ${passengers === 1 ? 'passageiro' : 'passageiros'} com reserva. Atribua outro motorista e veículo o quanto antes.`,
   }),
   problemReportAnswered: (code) => ({
     title: 'Seu relato foi respondido',
