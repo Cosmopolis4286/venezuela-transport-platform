@@ -60,6 +60,9 @@ export interface DispatchDeparture {
   /** When the driver marked the departure and the arrival (UTC ISO); null until then. */
   departedAt: string | null;
   arrivedAt: string | null;
+  /** Explicit carrier confirmation for this date; null until confirmed. */
+  confirmedAt: string | null;
+  operationalStatus: 'pending' | 'confirmed' | 'vehicle_unavailable';
   /** The operator cancelled this departure: why and when; null otherwise. */
   cancellation: { reason: string; at: string } | null;
   /** Announced late (ADR-142); null when on time. */
@@ -70,6 +73,12 @@ export interface DispatchDeparture {
  * `POST /organizations/:id/dispatch/cancel` — cancels one departure before it leaves. Every held
  * or paid booking is cancelled; paid ones are refunded in full (by whoever collected the money).
  */
+/** `POST /organizations/:id/dispatch/confirm`: explicitly confirms one departure on one date. */
+export interface ConfirmDepartureRequest {
+  scheduleId: string;
+  serviceDate: string;
+}
+
 export interface CancelDepartureRequest {
   scheduleId: string;
   serviceDate: string;
