@@ -425,6 +425,30 @@ describe.runIf(expectDatabase)('Driver applications / KYC (e2e)', () => {
       .expect(403);
   });
 
+  it('gives the reviewer signals (reused files), and never the applicant', async () => {
+    const staff = await reviewer();
+    await independentTaxiLine();
+    const driver = await newUser();
+    await http()
+      .post('/api/v1/me/application')
+      .set('Authorization', driver.auth)
+      .send(driverApplication())
+      .expect(201);
+    await upload(driver.auth, 'identity_document', PNG, 'cedula.png').expect(200);
+    const own = (await upload(driver.auth, 'driver_license', PNG, 'licencia.png').expect(200))
+      .body as ProviderApplication;
+    expect(own.reviewSignals).toEqual([]);
+
+    const seen = (
+      await http()
+        .get(`/api/v1/admin/applications/${own.id}`)
+        .set('Authorization', staff.auth)
+        .expect(200)
+    ).body as ProviderApplication;
+    const reused = seen.reviewSignals.find((s) => s.code === 'file_reused_in_application');
+    expect(reused?.kinds).toEqual(expect.arrayContaining(['identity_document', 'driver_license']));
+  });
+
   it('lets a rejected applicant start over', async () => {
     const staff = await reviewer();
     await independentTaxiLine();

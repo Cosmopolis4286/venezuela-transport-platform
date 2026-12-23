@@ -3286,6 +3286,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Las organizaciones no se borran por la API; si alguna vez se borra una fila de `organizations` (cascada), sus archivos quedan huérfanos en el almacenamiento: borrarlos antes. El plazo de 5 años lo debe confirmar un abogado, como el resto de la política (`docs/legal`). La sección de la política no cambia obligaciones de los usuarios, así que no se subió la versión de los textos.
 
+## ADR-221 — Despacho de taxis: tablero propio que se refresca solo y formularios accesibles
+
+**Contexto.** La página de taxis del portal recargaba entera cada 10 s (`router.refresh()`), el tablero escribía en la base al leerse (`expireTaxiRequests`) y los formularios no avisaban a lectores de pantalla qué campo fallaba.
+
+**Decisión.** (1) El tablero se lee por `GET /portal/organizations/:id/taxi/board` (JSON, sin caché) y solo él se refresca cada 10 s, con pausa (WCAG 2.2.2), «actualizado hace X s», anuncio `aria-live` de solicitudes nuevas y su conteo en el título de la pestaña. (2) `dispatchBoard` vence solicitudes como máximo cada 20 s por instancia y oculta con `expiresAt > now` las ya vencidas. (3) Las tarifas por tramo se editan con filas que se agregan y quitan (`fieldset` por tramo); la acción lee las filas por índice, no contiguo. (4) `ActionForm` marca `aria-invalid`/`aria-describedby` y enfoca el primer campo con error del API (`fieldErrors`).
+
+**Consecuencias.** Sin migración ni cambio de contrato del API. Las demás pantallas con `ActionForm` ganan el marcado de campos inválidos.
+
 ## ADR-220 — Pagar los puestos vacíos para salir ya o viajar solo (API)
 
 **Contexto.** En el por puesto el carro sale cuando se llena; quien tiene prisa paga los asientos que faltan por fuera, sin que la plataforma lo vea ni lo cobre. El diseño y las decisiones del dueño están en `docs/architecture/empty-seats.md`.
@@ -3310,7 +3318,17 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Las apps móviles aún no ofrecen la compra (siguen sin verla: la oferta es opcional y la API no cambia para ellas). La guía del pasajero, de empresas y de administración lo explican.
 
-## ADR-222 — Puestos vacíos pagados: conductor y app del pasajero
+## ADR-222: Señales para el revisor del KYC, y fotos de documentos más livianas
+
+**Contexto.** El revisor decidía solo con lo que veía en cada archivo. Hay trampas que un humano no ve fácil: la misma foto subida como cédula y como licencia, el mismo archivo en la solicitud de otra persona, un documento que vence en semanas, una cuenta sin contacto verificado. Y en el teléfono, una foto de 12 megapíxeles pesa unos 5 MB: con poca señal (Casacoima) la subida falla o tarda.
+
+**Decisión.** `GET /admin/applications/:id` (solo el detalle del revisor) devuelve `reviewSignals`: `file_reused_in_application`, `file_seen_in_other_application` (misma huella SHA-256 en otra persona), `document_expires_soon` (menos de 90 días), `previous_rejections` y `contact_unverified`. Son **avisos, no vetos**: nada se bloquea ni se aprueba solo; el revisor los ve arriba del formulario y decide. El solicitante siempre recibe la lista vacía, para no enseñarle cómo evadirlas ni mostrar que su archivo está en otra solicitud. La app del conductor ahora puede **tomar la foto con la cámara** y reduce las fotos a 1800 px de lado largo en JPEG antes de subirlas; el formulario valida cédula, mayoría de edad y placa al escribir con las mismas reglas del servidor (`normalizeDocumentNumber`, `ageOn`, ahora en `@vtp/shared-types`), y la pantalla de la solicitud muestra el avance (datos, documentos, envío).
+
+**Alternativas descartadas.** Bloquear al subir el mismo archivo dos veces: hay quien escanea una hoja con dos documentos, y un bloqueo sin salida frena a gente honesta. Una puntuación de riesgo: opaca y difícil de explicar a quien se rechaza. Reconocimiento de imagen o de texto (OCR) del documento: requiere un proveedor externo y datos personales fuera de la plataforma; sigue pendiente la verificación de identidad con prueba de vida.
+
+**Consecuencias.** La huella solo detecta archivos idénticos: una foto vuelta a tomar no coincide. Al reducir la foto en el teléfono, su huella cambia respecto al original, lo que no afecta la comparación entre solicitudes subidas desde la app (todas se reducen igual). Las señales se calculan al abrir el detalle, no se guardan.
+
+## ADR-223 — Puestos vacíos pagados: conductor y app del pasajero
 
 **Contexto.** Faltaba que el conductor supiera que el carro es de un solo pasajero, y que la app (no solo la web) pudiera comprarlo.
 

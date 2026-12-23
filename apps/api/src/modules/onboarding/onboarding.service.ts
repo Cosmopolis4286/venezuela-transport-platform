@@ -18,6 +18,8 @@ import {
   type OnDemandMode,
   type ProviderApplication,
   type ReviewApplicationRequest,
+  APPLICANT_MAX_AGE,
+  APPLICANT_MIN_AGE,
   APPLICATION_MAX_REJECTIONS,
   APPLICATION_RETRY_DAYS,
 } from '@vtp/shared-types';
@@ -47,6 +49,7 @@ import {
   type DocumentRenewalRow,
 } from './onboarding.schema.js';
 import { exceptionsOf, syncInsuranceException, waivedKinds } from './document-exceptions.js';
+import { reviewSignals } from './review-signals.js';
 import { ageOn, normalizeDocumentNumber, normalizePlate, sanitizeFileName } from './validation.js';
 
 const EDITABLE = ['draft', 'changes_requested'] as const;
@@ -545,7 +548,49 @@ export class OnboardingService {
   }
 
   async getForReview(applicationId: string): Promise<ProviderApplication> {
-    return this.toDto(await this.requireApplication(applicationId));
+    const row = await this.requireApplication(applicationId);
+    return { ...(await this.toDto(row)), reviewSignals: await this.signalsFor(row) };
+  }
+
+  /** What the platform noticed, for the reviewer's detail view (ADR-220). */
+  private async signalsFor(row: ApplicationRow) {
+    const documents = await this.database.db
+      .select({
+        kind: applicationDocuments.kind,
+        sha256: applicationDocuments.sha256,
+        expiresOn: applicationDocuments.expiresOn,
+      })
+      .from(applicationDocuments)
+      .where(eq(applicationDocuments.applicationId, row.id));
+    const hashes = documents.map((d) => d.sha256);
+    const elsewhere = hashes.length
+      ? await this.database.db
+          .select({ sha256: applicationDocuments.sha256 })
+          .from(applicationDocuments)
+          .innerJoin(applications, eq(applications.id, applicationDocuments.applicationId))
+          .where(
+            and(inArray(applicationDocuments.sha256, hashes), ne(applications.userId, row.userId)),
+          )
+      : [];
+    const seen = new Set(elsewhere.map((e) => e.sha256));
+    const [counted] = await this.database.db
+      .select({ rejected: sql<number>`count(*)::int` })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.userId, row.userId),
+          eq(applications.status, 'rejected'),
+          ne(applications.id, row.id),
+        ),
+      );
+    const user = await this.users.findById(row.userId);
+    return reviewSignals({
+      documents,
+      kindsSeenElsewhere: documents.filter((d) => seen.has(d.sha256)).map((d) => d.kind),
+      rejectedBefore: counted?.rejected ?? 0,
+      contactVerified: Boolean(user?.emailVerifiedAt || user?.phoneVerifiedAt),
+      today: this.today(),
+    });
   }
 
   /** Every reviewer access to a document is audited: they contain personal data. */
@@ -856,7 +901,7 @@ export class OnboardingService {
     const documentNumber = normalizeDocumentNumber(input.documentType, input.documentNumber);
     if (!documentNumber) throw badRequest('Enter a valid identity document number');
     const age = ageOn(input.birthDate);
-    if (Number.isNaN(age) || age < 18 || age > 100)
+    if (Number.isNaN(age) || age < APPLICANT_MIN_AGE || age > APPLICANT_MAX_AGE)
       throw badRequest('Applicants must be at least 18 years old');
 
     // Only independent drivers apply (ADR-039): staff of a company or line join by its invitation.
@@ -1087,6 +1132,7 @@ export class OnboardingService {
         const latest = renewals.find((r) => r.kind === kind);
         return latest && latest.status !== 'accepted' ? [toRenewal(latest)] : [];
       }),
+      reviewSignals: [],
       reviewNotes: row.reviewNotes,
       submittedAt: row.submittedAt?.toISOString() ?? null,
       reviewedAt: row.reviewedAt?.toISOString() ?? null,

@@ -94,6 +94,68 @@ export function isRenewableDocument(kind: DocumentKind): kind is RenewableDocume
   return (RENEWABLE_DOCUMENT_KINDS as readonly DocumentKind[]).includes(kind);
 }
 
+/**
+ * Strips separators: `V-12.345.678` → `12345678`; passports are upper-cased. Null if it cannot be
+ * a real number of that type. The API and the apps apply the same rule.
+ */
+export function normalizeDocumentNumber(type: IdentityDocumentType, input: string): string | null {
+  const value = input.toUpperCase().replace(/[\s.-]/g, '');
+  if (type === 'P') return /^[A-Z0-9]{6,12}$/.test(value) ? value : null;
+  const digits = value.replace(/^[VE]/, '');
+  return /^\d{6,9}$/.test(digits) ? digits : null;
+}
+
+/** Whole years between an ISO date (YYYY-MM-DD) and `today`. */
+export function ageOn(birthDate: string, today = new Date()): number {
+  const [year, month, day] = birthDate.split('-').map(Number) as [number, number, number];
+  let age = today.getUTCFullYear() - year;
+  const beforeBirthday =
+    today.getUTCMonth() + 1 < month ||
+    (today.getUTCMonth() + 1 === month && today.getUTCDate() < day);
+  if (beforeBirthday) age -= 1;
+  return age;
+}
+
+/** Applicants must be adults, and a birth date older than this is a typo. */
+export const APPLICANT_MIN_AGE = 18;
+export const APPLICANT_MAX_AGE = 100;
+
+/**
+ * Signals the platform computes for the reviewer (not a verdict: a person decides). Only the
+ * reviewer routes fill them; the applicant always gets an empty list.
+ */
+export const REVIEW_SIGNAL_CODES = [
+  'file_reused_in_application',
+  'file_seen_in_other_application',
+  'document_expires_soon',
+  'previous_rejections',
+  'contact_unverified',
+] as const;
+export type ReviewSignalCode = (typeof REVIEW_SIGNAL_CODES)[number];
+
+export interface ReviewSignal {
+  code: ReviewSignalCode;
+  /** `warning`: look at it before accepting. `info`: context only. */
+  severity: 'warning' | 'info';
+  /** Documents the signal is about, when it is about some. */
+  kinds?: DocumentKind[];
+  /** How many, for `previous_rejections`. */
+  count?: number;
+}
+
+/** A document whose expiry is this close is flagged to the reviewer. */
+export const REVIEW_EXPIRY_WARNING_DAYS = 90;
+
+export const REVIEW_SIGNAL_LABELS: Record<ReviewSignalCode, string> = {
+  file_reused_in_application:
+    'El mismo archivo se subió como más de un documento. Confirma que cada uno es el correcto.',
+  file_seen_in_other_application:
+    'Este archivo idéntico aparece en otra solicitud. Puede ser un error o un intento de repetir una cuenta.',
+  document_expires_soon: 'Vence en menos de 90 días: pedirá renovarlo muy pronto.',
+  previous_rejections: 'La persona tiene solicitudes rechazadas antes.',
+  contact_unverified: 'Ni el correo ni el teléfono de la cuenta están verificados.',
+};
+
 /** Accepted upload formats (checked by content, not by file name). */
 export const DOCUMENT_CONTENT_TYPES = ['image/jpeg', 'image/png', 'application/pdf'] as const;
 export type DocumentContentType = (typeof DOCUMENT_CONTENT_TYPES)[number];
@@ -186,6 +248,8 @@ export interface ProviderApplication {
   renewals: DocumentRenewal[];
   /** Temporary exceptions to a required document (ADR-072). */
   exceptions: DocumentException[];
+  /** Computed for the reviewer's detail view only (empty everywhere else). */
+  reviewSignals: ReviewSignal[];
   reviewNotes: string | null;
   submittedAt: string | null;
   reviewedAt: string | null;

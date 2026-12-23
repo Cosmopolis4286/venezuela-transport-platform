@@ -107,6 +107,8 @@ export default function ApplicationScreen() {
         </Banner>
       ) : null}
 
+      {editable ? <Progress application={application} kinds={kinds} /> : null}
+
       <ExceptionsCard
         exceptions={application.exceptions}
         onChange={(exceptions) => resource.mutate({ ...application, exceptions })}
@@ -174,6 +176,39 @@ export default function ApplicationScreen() {
         </>
       ) : null}
     </Screen>
+  );
+}
+
+/** Where the applicant is: data, documents, send. Counts a waived document as done. */
+function Progress({
+  application,
+  kinds,
+}: {
+  application: ProviderApplication;
+  kinds: ReturnType<typeof requiredDocuments>;
+}) {
+  const done = kinds.length - application.missingDocuments.length;
+  const rejected = application.documents.filter((d) => d.status === 'rejected').length;
+  return (
+    <Card>
+      <Subheading>Tu avance</Subheading>
+      <Body>✔ 1. Tus datos y los de tu vehículo</Body>
+      <Body>
+        {done === kinds.length ? '✔' : '•'} 2. Documentos: {done} de {kinds.length} subidos
+      </Body>
+      {rejected ? (
+        <Banner tone="error">
+          {rejected === 1
+            ? 'Un documento fue rechazado: reemplázalo abajo.'
+            : `${rejected} documentos fueron rechazados: reemplázalos abajo.`}
+        </Banner>
+      ) : null}
+      <Body muted>
+        {application.missingDocuments.length === 0 && rejected === 0
+          ? '3. Todo listo: envía la solicitud a revisión.'
+          : '3. Cuando estén todos, podrás enviarla a revisión.'}
+      </Body>
+    </Card>
   );
 }
 

@@ -6,6 +6,7 @@ import {
   useActionState,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
@@ -51,6 +52,23 @@ export function ActionForm({
   );
   const [offline, setOffline] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const errorId = useId();
+  // Field errors from the API: mark the controls they name, point them at the error message and
+  // move the focus to the first one, so a keyboard or screen-reader user lands on what to fix.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || !state.fieldErrors) return;
+    let first: HTMLElement | null = null;
+    for (const name of Object.keys(state.fieldErrors)) {
+      const control = form.elements.namedItem(name);
+      if (control instanceof HTMLElement && !(control instanceof RadioNodeList)) {
+        control.setAttribute('aria-invalid', 'true');
+        control.setAttribute('aria-describedby', errorId);
+        first ??= control;
+      }
+    }
+    first?.focus();
+  }, [state, errorId]);
   useEffect(() => {
     if (resetOnSuccess && state.success) formRef.current?.reset();
     // A success is a passing confirmation (toast); an error stays next to the fields to fix.
@@ -73,6 +91,14 @@ export function ActionForm({
         const data = new FormData(event.currentTarget, submitter);
         startTransition(() => formAction(data));
       }}
+      onInput={(event) => {
+        // Typing in a field marked invalid clears the mark: the person is already fixing it.
+        const target = event.target as HTMLElement;
+        if (target.getAttribute?.('aria-invalid') === 'true') {
+          target.removeAttribute('aria-invalid');
+          target.removeAttribute('aria-describedby');
+        }
+      }}
       className={cn('flex flex-col gap-3', className)}
     >
       {Object.entries(hidden ?? {}).map(([name, value]) => (
@@ -85,7 +111,7 @@ export function ActionForm({
         </Alert>
       ) : null}
       {state.error && !offline ? (
-        <Alert variant="destructive" className="whitespace-pre-line">
+        <Alert variant="destructive" id={errorId} className="whitespace-pre-line">
           {state.error}
         </Alert>
       ) : null}

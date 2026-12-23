@@ -21,7 +21,7 @@ import {
   userMessage,
 } from '@vtp/mobile-core';
 import { useState } from 'react';
-import { documentForm, pickDocument } from '@/lib/upload';
+import { captureDocument, documentForm, pickDocument, type UploadAsset } from '@/lib/upload';
 import { isDateBetween } from '@/lib/validation';
 
 /**
@@ -52,9 +52,19 @@ export function DocumentRow({
   const [error, setError] = useState<string | null>(null);
   const invalidDate = expiresOn !== '' && !isDateBetween(expiresOn, '2000-01-01', '2100-12-31');
 
-  const upload = async () => {
+  const upload = async (source: 'file' | 'camera' = 'file') => {
     setError(null);
-    const asset = await pickDocument();
+    let asset: UploadAsset | null;
+    if (source === 'camera') {
+      const taken = await captureDocument();
+      if (taken.status === 'denied') {
+        setError('Sin permiso para usar la cámara. Actívalo en los ajustes del teléfono.');
+        return;
+      }
+      asset = taken.status === 'photo' ? taken.asset : null;
+    } else {
+      asset = await pickDocument();
+    }
     if (!asset) return;
     setBusy(true);
     try {
@@ -160,6 +170,12 @@ export function DocumentRow({
             loading={busy}
             disabled={invalidDate}
             onPress={() => void upload()}
+          />
+          <Button
+            variant="link"
+            title="Tomar foto con la cámara"
+            disabled={invalidDate || busy}
+            onPress={() => void upload('camera')}
           />
         </>
       ) : null}

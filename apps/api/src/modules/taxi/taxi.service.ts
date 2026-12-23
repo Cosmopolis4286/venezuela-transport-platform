@@ -178,6 +178,22 @@ export async function expireTaxiRequests(db: Database, now = new Date()) {
   await closeAbandonedRides(db, now);
 }
 
+let lastSweep = 0;
+/** How often a dispatcher's board may trigger the sweep (the board is polled every few seconds). */
+const BOARD_SWEEP_MS = 20_000;
+
+/**
+ * `expireTaxiRequests` for the dispatchers' board, which is polled by every open tab: it writes,
+ * so it runs at most once per `BOARD_SWEEP_MS` in this process (the board itself hides requests
+ * past their `expiresAt`, so nothing expired shows meanwhile). Always runs in tests.
+ */
+async function expireTaxiRequestsOften(db: Database) {
+  const now = Date.now();
+  if (process.env.NODE_ENV !== 'test' && now - lastSweep < BOARD_SWEEP_MS) return;
+  lastSweep = now;
+  await expireTaxiRequests(db);
+}
+
 /**
  * Rides left open close on their own, so the passenger can ask for another: taken but never
  * picked up are cancelled (free; pack trips go back), picked up but never completed are
@@ -1656,7 +1672,7 @@ export class TaxiService {
 
   async dispatchBoard(access: OrganizationAccess): Promise<TaxiDispatchBoard> {
     const organizationId = assertOnDemandLine(access.organization).id;
-    await expireTaxiRequests(this.database.db);
+    await expireTaxiRequestsOften(this.database.db);
     const [terminalIds, requests, rides, drivers, fleet] = await Promise.all([
       this.terminalIdsOf(organizationId),
       this.openRequests([organizationId]),
@@ -2131,6 +2147,8 @@ export class TaxiService {
   ): Promise<TaxiRequest[]> {
     const filters = and(
       anyStatus ? undefined : eq(taxiRides.status, 'requested'),
+      // Past its time a request is no longer open, even before the sweep marks it expired.
+      anyStatus ? undefined : gt(taxiRides.expiresAt, new Date()),
       rideId ? eq(taxiRides.id, rideId) : undefined,
       excludePassengerId ? ne(taxiRides.passengerUserId, excludePassengerId) : undefined,
     );
