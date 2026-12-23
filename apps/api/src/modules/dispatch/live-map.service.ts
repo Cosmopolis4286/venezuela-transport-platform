@@ -19,7 +19,7 @@ import { bookings, tripDeviations, tripPositions, trips } from '../bookings/book
 import { BookingsService } from '../bookings/bookings.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
 import { metersOffRoute, type PathPoint } from './off-route.js';
-import { estimateGpsEta, type GpsEtaStop } from './gps-eta.js';
+import { estimateGpsEta } from './gps-eta.js';
 import { organizations } from '../organizations/organizations.schema.js';
 
 const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
@@ -302,7 +302,7 @@ export class LiveMapService {
       .orderBy(asc(routeStops.sequence));
     const estimate = estimateGpsEta({
       position: { x: position.longitude, y: position.latitude },
-      stops: rows as GpsEtaStop[],
+      stops: rows,
       destinationStopId,
       departedAt,
     });
