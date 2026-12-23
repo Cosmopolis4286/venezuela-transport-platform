@@ -459,6 +459,13 @@ function JourneyCard({ journey }: { journey: Journey }) {
           <Body>
             {localTime(leg.departsAt)} {leg.from.name} → {localTime(leg.arrivesAt)} {leg.to.name}
           </Body>
+          <Body muted>
+            {leg.operationalStatus === 'confirmed'
+              ? 'Salida confirmada'
+              : leg.operationalStatus === 'vehicle_unavailable'
+                ? 'Unidad no disponible'
+                : 'Pendiente de confirmación'}
+          </Body>
           {journey.changes[index] ? (
             <Body muted>
               {t.results.journeyChange(
@@ -475,16 +482,18 @@ function JourneyCard({ journey }: { journey: Journey }) {
               )}
             </Body>
           ) : null}
-          <Button
-            variant="secondary"
-            title={t.results.journeyBuyLeg(index + 1)}
-            onPress={() =>
-              router.push({
-                pathname: '/trip',
-                params: { scheduleId: leg.scheduleId, serviceDate: leg.serviceDate },
-              })
-            }
-          />
+          {leg.operationalStatus === 'confirmed' ? (
+            <Button
+              variant="secondary"
+              title={t.results.journeyBuyLeg(index + 1)}
+              onPress={() =>
+                router.push({
+                  pathname: '/trip',
+                  params: { scheduleId: leg.scheduleId, serviceDate: leg.serviceDate },
+                })
+              }
+            />
+          ) : null}
         </View>
       ))}
     </Card>
