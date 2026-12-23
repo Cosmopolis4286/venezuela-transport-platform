@@ -479,7 +479,10 @@ export class DispatchService {
       if (!locked) return false;
       if (step === 'depart') {
         if (!locked.confirmedAt) {
-          throw conflict('The carrier has not confirmed this departure', 'DEPARTURE_NOT_CONFIRMED');
+          throw conflict(
+            'The carrier has not confirmed this departure',
+            'DEPARTURE_NOT_CONFIRMED',
+          );
         }
         if (locked.vehicleId) {
           const [assignedVehicle] = await tx
