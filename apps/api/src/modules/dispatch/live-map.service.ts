@@ -287,12 +287,7 @@ export class LiveMapService {
         : null;
     const eta =
       position && row.departedAt && row.mode !== 'boat'
-        ? await this.estimateBookingEta(
-            row.routeId,
-            row.toStopId,
-            position,
-            row.departedAt,
-          )
+        ? await this.estimateBookingEta(row.routeId, row.toStopId, position, row.departedAt)
         : null;
     return { visibility, status, position, eta };
   }
