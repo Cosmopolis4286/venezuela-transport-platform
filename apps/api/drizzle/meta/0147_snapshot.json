@@ -1,5 +1,5 @@
 {
-  "id": "6b06319f-5fbe-433a-b8a2-edb7d0f25357",
+  "id": "237ee765-e7ed-41fd-b420-479ddc75e691",
   "prevId": "4c0a2485-8721-4935-9ef6-5ae44e93e531",
   "version": "7",
   "dialect": "postgresql",
@@ -1239,6 +1239,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "erased_at": {
+          "name": "erased_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3574,19 +3580,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "allow_empty_seats": {
-          "name": "allow_empty_seats",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "empty_seats_percent": {
-          "name": "empty_seats_percent",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "active": {
           "name": "active",
           "type": "boolean",
@@ -3680,10 +3673,6 @@
         "route_schedules_min_passengers_check": {
           "name": "route_schedules_min_passengers_check",
           "value": "\"route_schedules\".\"min_passengers\" is null or (\"route_schedules\".\"min_passengers\" between 2 and \"route_schedules\".\"seats\" and \"route_schedules\".\"headway_minutes\" is null)"
-        },
-        "route_schedules_empty_seats_check": {
-          "name": "route_schedules_empty_seats_check",
-          "value": "(not \"route_schedules\".\"allow_empty_seats\" or (\"route_schedules\".\"seats\" <= 8 and \"route_schedules\".\"headway_minutes\" is null)) and (\"route_schedules\".\"empty_seats_percent\" is null or \"route_schedules\".\"empty_seats_percent\" between 50 and 100)"
         },
         "route_schedules_seats_check": {
           "name": "route_schedules_seats_check",
@@ -4373,14 +4362,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "kind": {
-          "name": "kind",
-          "type": "passenger_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'person'"
-        },
         "from_sequence": {
           "name": "from_sequence",
           "type": "integer",
@@ -4660,13 +4641,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "empty_seats": {
-          "name": "empty_seats",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         },
         "contact_phone": {
           "name": "contact_phone",
@@ -9695,13 +9669,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 1
-        },
-        "empty_seats_percent": {
-          "name": "empty_seats_percent",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 100
         },
         "updated_by_user_id": {
           "name": "updated_by_user_id",
@@ -16483,14 +16450,6 @@
         "confirmed",
         "cancelled",
         "expired"
-      ]
-    },
-    "public.passenger_kind": {
-      "name": "passenger_kind",
-      "schema": "public",
-      "values": [
-        "person",
-        "empty"
       ]
     },
     "public.problem_kind": {

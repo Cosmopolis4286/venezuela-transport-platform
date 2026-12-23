@@ -1034,8 +1034,15 @@
     {
       "idx": 147,
       "version": "7",
-      "when": 1798058567756,
-      "tag": "0147_empty_seats",
+      "when": 1798046596774,
+      "tag": "0147_organization_documents_erased",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1798058950786,
+      "tag": "0148_empty_seats",
       "breakpoints": true
     }
   ]
