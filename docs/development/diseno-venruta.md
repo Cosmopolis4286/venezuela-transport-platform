@@ -133,3 +133,11 @@ Animaciones y mapas (misma ronda):
   un check animado, el aviso «¡Pago confirmado!» y una vibración de éxito (`expo-haptics`) durante 8 segundos.
   Abrir una reserva que ya estaba confirmada no lo repite.
 - Textos en es/en/pt-BR (`apps/passenger-mobile/src/i18n/messages.ts`).
+
+## Ronda 6: vibración en la app de transportistas
+
+`feedback('success' | 'warning' | 'error')` (`apps/transport-mobile/src/lib/feedback.ts`, `expo-haptics`) da
+una vibración corta para que el conductor sepa cómo salió sin mirar la pantalla: un pulso de éxito al
+validar un boleto que puede abordar y uno de error si no (usado, otro viaje, vencido); al tomar una carrera
+de taxi y al registrar un cobro en efectivo (también guardado sin señal), y de error si falla. Un teléfono sin
+vibrador queda en silencio.

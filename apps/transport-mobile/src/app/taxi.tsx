@@ -32,6 +32,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Linking, RefreshControl } from 'react-native';
 import { RatePassengerCard } from '@/components/rate-passenger-card';
 import { RouteLine } from '@/components/trip-timeline';
+import { feedback } from '@/lib/feedback';
 import { parseFare, requestSummary, rideEnds, feesNotice } from '@/lib/taxi-board';
 import { useDriverLocation } from '@/lib/use-driver-location';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
@@ -72,10 +73,12 @@ export default function TaxiScreen() {
     try {
       const result = await action();
       setMessage({ tone: 'success', text: success });
+      feedback('success');
       setTaking(null);
       return result;
     } catch (e) {
       setMessage({ tone: 'error', text: userMessage(e) });
+      feedback('error');
       return undefined;
     } finally {
       setBusy(false);

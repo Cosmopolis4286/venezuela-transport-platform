@@ -1,10 +1,15 @@
 import { Badge, Banner, Body, Card, Heading, Row } from '@vtp/mobile-core';
 import { localTime, type TicketValidation } from '@vtp/shared-types';
+import { useEffect } from 'react';
+import { feedback } from './feedback';
 import { ticketVerdict } from './ticket-result';
 
 /** Whether the passenger may board, and whose ticket it is (scanner and trip screen). */
 export function ResultCard({ result }: { result: TicketValidation }) {
   const verdict = ticketVerdict(result);
+  // Boarding allowed: one pulse. Anything else (used, wrong trip, expired): a harder one.
+  const ok = verdict.ok;
+  useEffect(() => feedback(ok ? 'success' : 'error'), [result, ok]);
   return (
     <>
       <Banner tone={verdict.tone}>

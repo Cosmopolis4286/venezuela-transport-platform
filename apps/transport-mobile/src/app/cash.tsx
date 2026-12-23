@@ -30,6 +30,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { noSignal, withTimeout } from '@/lib/no-signal';
+import { feedback } from '@/lib/feedback';
 import { newClientId } from '@/lib/outbox';
 import { enqueue, useOutbox } from '@/lib/outbox-store';
 import { SavedAt } from '@/lib/saved-at';
@@ -91,6 +92,7 @@ export default function CashScreen() {
         text: `Registrado: ${sale.passengers} × ${sale.from.name} → ${sale.to.name}, ${formatPaymentAmount(sale.amount, sale.currency)}.`,
       });
       setCount('1');
+      feedback('success');
       await today.reload();
     } catch (e) {
       if (noSignal(e) && fare && amount) {
@@ -108,8 +110,10 @@ export default function CashScreen() {
           text: 'Guardada sin señal. Se enviará sola cuando vuelva la señal.',
         });
         setCount('1');
+        feedback('success');
       } else {
         setMessage({ tone: 'error', text: userMessage(e) });
+        feedback('error');
       }
     } finally {
       setBusy(false);
