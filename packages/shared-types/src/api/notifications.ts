@@ -238,6 +238,7 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   booking_moved: 'Cambiaron tu reserva a otra salida',
   trip_delayed: 'Tu viaje saldrá con retraso',
   trip_departed: 'Tu viaje salió',
+  trip_arrived: 'Llegaste a tu destino',
   departure_available: 'Hay lugar en una salida que esperabas',
   trip_reminder: 'Recordatorio: tu viaje es pronto',
   trip_pack_expiring: 'Tu paquete de viajes está por vencer',
