@@ -400,6 +400,8 @@ export interface Departure {
   fare: Pick<Fare, 'amount' | 'currency'> | null;
   /** Extra per passenger to be picked up at the door (ADR-054); null when not offered. */
   doorPickupSurcharge: string | null;
+  /** Carrier confirmation for this exact service date; only confirmed departures can be booked. */
+  operationalStatus: 'pending' | 'confirmed' | 'vehicle_unavailable';
   /** The line says this route is not running now (ADR-058): it cannot be booked. */
   serviceNotice: ServiceNotice | null;
   /** Minutes the dispatcher announced the departure leaves late; absent or null: on time (ADR-184). */
