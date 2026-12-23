@@ -65,4 +65,5 @@ Por dónde empezar según lo que necesites.
 - [Guía de lanzamiento de la v1](deployment/launch-guide.md) ·
   [Preparación del VPS](deployment/vps-preparation.md) · [Monitoreo](deployment/monitoring.md) ·
   [Copias de seguridad](deployment/backups.md) ·
+  [Resistencia y resiliencia](deployment/resilience.md) ·
   [Revisión de seguridad](deployment/security-review.md)

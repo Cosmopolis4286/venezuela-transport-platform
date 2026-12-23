@@ -27,6 +27,8 @@ const databaseEnvShape = {
   DATABASE_PASSWORD: z.string().min(1),
   DATABASE_SSL: optionalBoolean(false),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  /** A query running longer is cancelled by PostgreSQL, so one bad query cannot hold the pool. */
+  DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(30_000),
 };
 
 export const databaseEnvSchema = z.object(databaseEnvShape);

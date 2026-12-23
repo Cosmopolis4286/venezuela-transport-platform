@@ -3236,3 +3236,34 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Decisión.** `GET /admin/notification-delivery` (permiso `accounts.block`: soporte y administración) devuelve el resumen de las últimas 24 h (enviados/fallidos), los avisos esperando reintento o que se rindieron (tipo, cuántas personas, intentos, último error) y el registro filtrable por estado, canal, tipo y persona, con el correo de la persona. `POST /admin/notification-delivery/:id/retry` devuelve a la cola un aviso que se rindió. Pantalla «Entrega de avisos» en Personas y empresas. No se guarda ni se muestra el texto de los avisos.
 
 **Consecuencias.** Sin migraciones. El reintento manual reinicia los intentos y lo toma el siguiente barrido; si el canal sigue caído volverá a rendirse. Los avisos que se rindieron se borran a los 30 días, como antes.
+
+## ADR-217 — Producción lista: solo faltan las credenciales de terceros
+
+**Contexto.** El Compose de producción era una referencia: había que escribir a mano cuatro archivos
+de entorno con secretos, el despliegue no comprobaba nada antes de actuar, no había forma ordenada de
+volver atrás y la CI no levantaba el stack real. Además, si se activaba Redis y este caía, cada
+petición daba 500.
+
+**Decisión.**
+
+- `init-env.sh` genera los cuatro archivos de entorno con todos los secretos del servidor (clave de
+  sesión, contraseñas de la base) al azar y nunca sobrescribe; lo único que queda por escribir son
+  las credenciales que solo emiten terceros (SMTP, Expo, WhatsApp, Telegram), en bloques marcados.
+- `deploy.sh` comprueba antes de tocar nada (permisos, contraseñas coherentes, disco, memoria, DNS,
+  puertos y `check-env` con la imagen nueva), hace copia de seguridad si ya hay datos, migra,
+  actualiza, verifica por HTTPS y vuelve solo a las imágenes anteriores si falla. `rollback.sh` lo
+  hace a mano. Las migraciones siguen siendo compatibles hacia atrás, por eso no se deshacen.
+- `compose.yml`: red de datos interna (sin internet), contenedores propios sin privilegios y de solo
+  lectura, límites de memoria, healthchecks de _readiness_, PostgreSQL dimensionado para 4 GB con
+  registro de consultas lentas, Redis como perfil opcional. Caddy muestra un mensaje de
+  mantenimiento y reintenta mientras un servicio se reinicia.
+- API: `DATABASE_STATEMENT_TIMEOUT_MS` (30 s) y cierre de transacciones inactivas a 60 s, tiempos de
+  espera de SMTP, _keep-alive_ de Node por encima del de Caddy, y el limitador de peticiones con Redis
+  degrada a memoria (por instancia) si Redis no responde, en vez de fallar cada petición.
+- La CI levanta base, migración, API y web con el Compose de producción, comprueba que la web no llega
+  a la base de datos, valida el Caddyfile y pasa `shellcheck` a los scripts.
+
+**Consecuencias.** Se mantiene **una sola instancia** de la API: más de una exige Redis y
+almacenamiento compartido de documentos (hoy solo `local`). Un solo VPS sigue siendo un punto único de
+falla, con pérdida máxima de 24 h; ver `docs/deployment/resilience.md` para lo que falta medir y las
+decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
