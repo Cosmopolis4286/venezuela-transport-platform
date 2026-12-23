@@ -1,5 +1,5 @@
 {
-  "id": "ab8eb003-c5ae-479f-a87c-052bbda397cc",
+  "id": "bb28a556-029b-4445-8c49-277e039ca731",
   "prevId": "a4bb190f-1093-4d0a-b34d-fbddfd4d12b2",
   "version": "7",
   "dialect": "postgresql",
@@ -9361,52 +9361,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "approvals_needed": {
-          "name": "approvals_needed",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "approved_by": {
-          "name": "approved_by",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "void_requested_at": {
-          "name": "void_requested_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "void_requested_by_user_id": {
-          "name": "void_requested_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "void_request_reason": {
-          "name": "void_request_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "void_approvals_needed": {
-          "name": "void_approvals_needed",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "void_approved_by": {
-          "name": "void_approved_by",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9524,19 +9478,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "payouts_void_requested_by_user_id_users_id_fk": {
-          "name": "payouts_void_requested_by_user_id_users_id_fk",
-          "tableFrom": "payouts",
-          "tableTo": "users",
-          "columnsFrom": [
-            "void_requested_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9642,27 +9583,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "payout_approval_usd": {
-          "name": "payout_approval_usd",
-          "type": "numeric(12, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'100.00'"
-        },
-        "payout_approval_ves": {
-          "name": "payout_approval_ves",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'4000.00'"
-        },
-        "payout_approvals_required": {
-          "name": "payout_approvals_required",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
         },
         "updated_by_user_id": {
           "name": "updated_by_user_id",
@@ -16633,7 +16553,8 @@
         "vehicle_unavailable",
         "profitability_weekly",
         "connection_at_risk",
-        "problem_report_answered"
+        "problem_report_answered",
+        "departure_released"
       ]
     },
     "public.notification_locale": {

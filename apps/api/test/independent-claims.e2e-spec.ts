@@ -11,10 +11,16 @@ import type {
   Route,
   Stop,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
-import { trips as tripsTable } from '../src/modules/bookings/bookings.schema.js';
+import {
+  bookingPassengers,
+  bookings,
+  trips as tripsTable,
+} from '../src/modules/bookings/bookings.schema.js';
+import { inboxNotices } from '../src/modules/notifications/notifications.schema.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { vehicleDocuments, vehicles } from '../src/modules/fleet/fleet.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
@@ -247,10 +253,46 @@ describe.runIf(expectDatabase)('Independent drivers take departures (e2e)', () =
       .delete(`/api/v1/me/driving/claims/${taken.id}`)
       .set('Authorization', loser.auth)
       .expect(404);
+    // A ticket holder on the trip: giving it back warns the line's staff (ADR-205).
+    const passenger = await person();
+    const [booking] = await db
+      .insert(bookings)
+      .values({
+        code: `CL${run}`.toUpperCase(),
+        tripId: taken.id,
+        userId: passenger.user.id,
+        fromStopId: a.id,
+        toStopId: b.id,
+        status: 'confirmed',
+        departsAt: new Date(takenRow!.departsAt),
+        arrivesAt: new Date(takenRow!.departsAt),
+        fareAmount: '5.00',
+        totalAmount: '5.00',
+        currency: 'USD',
+      })
+      .returning({ id: bookings.id });
+    await db.insert(bookingPassengers).values({
+      bookingId: booking!.id,
+      tripId: taken.id,
+      seatNumber: '1',
+      firstName: 'Pasajero',
+      lastName: 'Prueba',
+      documentType: 'V',
+      documentNumber: '12345678',
+    });
     await http()
       .delete(`/api/v1/me/driving/claims/${taken.id}`)
       .set('Authorization', winner.auth)
       .expect(204);
+    await app.get(NotificationsService).settled();
+    const warned = await db
+      .select({ userId: inboxNotices.userId })
+      .from(inboxNotices)
+      .where(
+        and(eq(inboxNotices.kind, 'departure_released'), eq(inboxNotices.referenceId, line.id)),
+      );
+    expect(warned.map((w) => w.userId)).toContain(admin.user.id);
+    expect(warned.map((w) => w.userId)).not.toContain(winner.user.id);
     const [freed] = await db.select().from(tripsTable).where(eq(tripsTable.id, taken.id));
     expect(freed).toMatchObject({ driverUserId: null, confirmedAt: null });
     expect(mine(await open(loser)).some((d) => d.serviceDate === target.serviceDate)).toBe(true);
