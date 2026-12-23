@@ -42,7 +42,7 @@ describe.runIf(expectDatabase)('Authentication (e2e)', () => {
     // ConfigModule reads the environment on first import of AppModule (imports are hoisted).
     process.env.AUTH_RATE_LIMIT_MAX = '1000';
     process.env.OTP_RESEND_SECONDS = '0';
-    process.env.OTP_MAX_PER_HOUR = '100';
+    process.env.OTP_MAX_PER_HOUR = '5';
     const { AppModule } = await import('../src/app.module.js');
     const { configureApp } = await import('../src/app.setup.js');
     const { OTP_SENDER } = await import('../src/modules/identity/otp/otp-sender.js');
@@ -362,6 +362,21 @@ describe.runIf(expectDatabase)('Authentication (e2e)', () => {
         .send({ challengeId: challenge.challengeId, code, client: 'passenger' })
         .expect(400);
       expect(res.body.error.code).toBe('OTP_EXPIRED');
+    });
+
+    it('enforces the hourly issuance limit under concurrent requests', async () => {
+      const phone = uniquePhone();
+      const results = await Promise.all(
+        Array.from({ length: 6 }, () =>
+          http()
+            .post('/api/v1/auth/otp/request')
+            .send({ channel: 'sms', destination: phone.local }),
+        ),
+      );
+
+      expect(results.filter((result) => result.status === 202)).toHaveLength(5);
+      expect(results.filter((result) => result.status === 429)).toHaveLength(1);
+      expect(otp.sent.filter((message) => message.destination === phone.e164)).toHaveLength(5);
     });
 
     it('rejects invalid destinations', async () => {
