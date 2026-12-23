@@ -191,6 +191,13 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         .send({ status: 'active' })
         .expect(200);
       const date = addDays(today, 2);
+      const pendingAvailability = (
+        await http()
+          .get('/api/v1/trips/availability')
+          .query({ scheduleId, serviceDate: date, from: caracas.id, to: maracaibo.id })
+          .expect(200)
+      ).body as TripAvailability;
+      expect(pendingAvailability.bookable).toBe(false);
       // A published timetable is only a proposal until the carrier assigns its unit and driver
       // and explicitly confirms this service date.
       const bus = (
