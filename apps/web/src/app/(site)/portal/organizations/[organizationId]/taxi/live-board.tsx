@@ -13,6 +13,7 @@ import {
 } from '@vtp/shared-types';
 import { CarTaxiFront, ClipboardList, Pause, Play, Users } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
@@ -24,6 +25,10 @@ import { Field } from '@/components/ui/label';
 import { assignTaxiRide, releaseTaxiRide } from './actions';
 
 const POLL_MS = 10_000;
+/** In a hidden tab it still refreshes, slower, so the tab title keeps counting. */
+const HIDDEN_POLL_MS = 60_000;
+/** Older than this the figures are no longer «live»: the person is told. */
+const STALE_S = 30;
 
 interface BoardState {
   board: TaxiDispatchBoard;
@@ -31,8 +36,8 @@ interface BoardState {
   at: number;
   paused: boolean;
   togglePause: () => void;
-  /** Seconds since `at`, ticking. */
-  age: number;
+  /** The last refresh failed (no signal, or the session ended). */
+  failed: boolean;
   /** The last thing worth announcing to a screen reader. */
   announcement: string;
   organizationId: string;
@@ -64,35 +69,56 @@ export function BoardProvider({
 }) {
   const [fetched, setFetched] = useState<{ board: TaxiDispatchBoard; at: number } | null>(null);
   const [paused, setPaused] = useState(false);
-  const [now, setNow] = useState(() => Date.parse(renderedAt));
+  const router = useRouter();
+  const [failed, setFailed] = useState(false);
+  const lastPoll = useRef(0);
   const [announcement, setAnnouncement] = useState('');
   const seen = useRef(new Set(initial.requests.map((r) => r.id)));
   const renderedMs = Date.parse(renderedAt);
+  // After an action the server render brings its own requests: they are not «new» either.
+  useEffect(() => {
+    for (const r of initial.requests) seen.current.add(r.id);
+  }, [initial]);
   const current = fetched && fetched.at > renderedMs ? fetched : { board: initial, at: renderedMs };
 
   useEffect(() => {
     if (paused) return;
     let alive = true;
     const poll = async () => {
-      if (document.visibilityState !== 'visible') return;
+      const hidden = document.visibilityState !== 'visible';
+      if (hidden && Date.now() - lastPoll.current < HIDDEN_POLL_MS) return;
+      lastPoll.current = Date.now();
       try {
         const response = await fetch(`/portal/organizations/${organizationId}/taxi/board`, {
           cache: 'no-store',
         });
-        if (!response.ok || !alive) return;
+        if (!alive) return;
+        if (response.status === 401) {
+          router.push('/login?expired=1');
+          return;
+        }
+        if (!response.ok) {
+          setFailed(true);
+          return;
+        }
+        setFailed(false);
         const board = (await response.json()) as TaxiDispatchBoard;
         const fresh = board.requests.filter((r) => !seen.current.has(r.id));
         for (const r of board.requests) seen.current.add(r.id);
         if (fresh.length) {
           setAnnouncement(
-            fresh.length === 1
-              ? `Nueva solicitud: ${route(fresh[0]!)}`
-              : `${fresh.length} solicitudes nuevas`,
+            // The time makes two equal messages in a row different, so both are read out.
+            `${
+              fresh.length === 1
+                ? `Nueva solicitud: ${route(fresh[0]!)}`
+                : `${fresh.length} solicitudes nuevas`
+            } (${networkClock(new Date().toISOString())})`,
           );
         }
         setFetched({ board, at: Date.now() });
       } catch {
-        // Without signal the board keeps what it had; «actualizado hace…» shows it is old.
+        // Without signal the board keeps what it had; the freshness line says it is old.
+        if (alive) setFailed(true);
       }
     };
     const timer = setInterval(() => void poll(), POLL_MS);
@@ -103,12 +129,7 @@ export function BoardProvider({
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [paused, organizationId]);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  }, [paused, organizationId, router]);
 
   // The tab shows how many requests wait, so a dispatcher on another tab notices.
   const open = current.board.requests.length;
@@ -125,11 +146,31 @@ export function BoardProvider({
     at: current.at,
     paused,
     togglePause: () => setPaused((p) => !p),
-    age: Math.max(0, Math.round((now - current.at) / 1000)),
+    failed,
     announcement,
     organizationId,
   };
   return <BoardContext value={value}>{children}</BoardContext>;
+}
+
+/**
+ * A typo like 800 for 8,00 passes the field's pattern: with at least three rides in the same
+ * currency, a fare over three times their median asks for confirmation.
+ */
+function oddFare(form: HTMLFormElement, rides: TaxiDispatchBoard['rides']): string | null {
+  const data = new FormData(form);
+  const amount = Number(String(data.get('fareAmount') ?? '').replace(',', '.'));
+  const currency = String(data.get('fareCurrency') ?? '');
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const same = rides
+    .filter((r) => r.fare.currency === currency)
+    .map((r) => Number(r.fare.amount))
+    .sort((a, b) => a - b);
+  if (same.length < 3) return null;
+  const median = same[Math.floor(same.length / 2)]!;
+  return amount > median * 3
+    ? `La tarifa ${amount} es más de 3 veces lo habitual de la línea (${median}). ¿Es correcta?`
+    : null;
 }
 
 const person = (p: { firstName: string | null; lastName: string | null }) =>
@@ -183,6 +224,29 @@ export function BoardStats() {
   );
 }
 
+/**
+ * «Actualizado hace N s», ticking on its own so only this line re-renders every second, and an
+ * alert when the figures are old (no signal or the session ended) so nobody trusts a stale board.
+ */
+function Freshness() {
+  const { at, paused, failed } = useBoard();
+  const [now, setNow] = useState(at);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const age = Math.max(0, Math.round((now - at) / 1000));
+  if (paused) return <span>Actualización en pausa.</span>;
+  if (failed && age > STALE_S) {
+    return (
+      <span role="alert" className="font-medium text-destructive">
+        Sin conexión o la sesión venció: estos datos tienen {age} s. Recarga la página.
+      </span>
+    );
+  }
+  return <span>Actualizado hace {age} s.</span>;
+}
+
 /** Open requests and the line's rides, with the pause control and what screen readers hear. */
 export function BoardPanel() {
   const board = useBoard();
@@ -192,14 +256,8 @@ export function BoardPanel() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-        <span>{board.paused ? 'Actualización en pausa.' : `Actualizado hace ${board.age} s.`}</span>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-pressed={board.paused}
-          onClick={board.togglePause}
-        >
+        <Freshness />
+        <Button type="button" variant="outline" size="sm" onClick={board.togglePause}>
           {board.paused ? <Play aria-hidden /> : <Pause aria-hidden />}
           {board.paused ? 'Reanudar actualización' : 'Pausar actualización'}
         </Button>
@@ -210,6 +268,9 @@ export function BoardPanel() {
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
+          <p id="fare-format-hint" className="sr-only">
+            La tarifa lleva solo números, hasta dos decimales. Ejemplo: 4,00.
+          </p>
           <div className="flex flex-col gap-1">
             <CardTitle>Solicitudes ({data.requests.length})</CardTitle>
             <CardDescription>
@@ -243,7 +304,8 @@ export function BoardPanel() {
                     ) : null}
                   </div>
                   <ActionForm action={assignTaxiRide} hidden={{ ...hidden, rideId: request.id }}>
-                    <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_8rem_6rem_auto]">
+                    <fieldset className="grid min-w-0 items-end gap-3 lg:grid-cols-[1fr_1fr_8rem_6rem_auto]">
+                      <legend className="sr-only">Asignar la solicitud {route(request)}</legend>
                       <Field label="Conductor" htmlFor={`driver-${request.id}`}>
                         <Select id={`driver-${request.id}`} name="driverUserId" required>
                           {[...data.drivers]
@@ -295,6 +357,7 @@ export function BoardPanel() {
                               required
                               placeholder="8,00"
                               pattern="\d{1,9}([.,]\d{1,2})?"
+                              aria-describedby="fare-format-hint"
                               title="Solo números, hasta dos decimales. Ejemplo: 4,00"
                             />
                           </Field>
@@ -306,8 +369,10 @@ export function BoardPanel() {
                           </Field>
                         </>
                       )}
-                      <SubmitButton size="sm">Asignar</SubmitButton>
-                    </div>
+                      <SubmitButton size="sm" confirm={(form) => oddFare(form, data.rides)}>
+                        Asignar
+                      </SubmitButton>
+                    </fieldset>
                   </ActionForm>
                 </li>
               ))}
@@ -371,7 +436,11 @@ export function BoardPanel() {
                   </div>
                   {ride.status === 'accepted' ? (
                     <ActionForm action={releaseTaxiRide} hidden={{ ...hidden, rideId: ride.id }}>
-                      <SubmitButton size="sm" variant="outline">
+                      <SubmitButton
+                        size="sm"
+                        variant="outline"
+                        confirm="¿Liberar este viaje? El conductor lo pierde y la solicitud vuelve a la lista."
+                      >
                         Liberar
                       </SubmitButton>
                     </ActionForm>

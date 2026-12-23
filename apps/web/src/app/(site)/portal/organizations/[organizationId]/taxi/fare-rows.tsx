@@ -33,13 +33,20 @@ export function FareRows({ fares, stops }: { fares: OnDemandFare[]; stops: ZoneS
   const remove = (key: number) => setRows((current) => current.filter((r) => r.key !== key));
   return (
     <div className="flex flex-col gap-3">
+      <input type="hidden" name="existing" value={fares.length} />
+      <p id="fare-format-hint" className="sr-only">
+        La tarifa lleva solo números, hasta dos decimales. Ejemplo: 4,00.
+      </p>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Sin tramos. Agrega uno, o guarda así para quitar todas las tarifas.
         </p>
       ) : null}
       {rows.map(({ key, fare }, index) => (
-        <fieldset key={key} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_8rem_6rem_auto]">
+        <fieldset
+          key={key}
+          className="grid min-w-0 items-end gap-2 lg:grid-cols-[1fr_1fr_8rem_6rem_auto]"
+        >
           <legend className="sr-only">Tramo {index + 1}</legend>
           <Field label="Entre" htmlFor={`a-${key}`}>
             <StopChoice
@@ -67,6 +74,7 @@ export function FareRows({ fares, stops }: { fares: OnDemandFare[]; stops: ZoneS
               defaultValue={fare?.amount ?? ''}
               placeholder="4,00"
               pattern="\d{1,9}([.,]\d{1,2})?"
+              aria-describedby="fare-format-hint"
               title="Solo números, hasta dos decimales. Ejemplo: 4,00"
             />
           </Field>
@@ -97,6 +105,13 @@ export function FareRows({ fares, stops }: { fares: OnDemandFare[]; stops: ZoneS
           <Plus aria-hidden /> Agregar tramo
         </Button>
       </div>
+      {/* Saving replaces all the fares: removing most of them has to be confirmed. */}
+      {rows.length * 2 < fares.length ? (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="confirmShrink" />
+          Confirmo quitar las tarifas ({fares.length - rows.length} de {fares.length})
+        </label>
+      ) : null}
     </div>
   );
 }
