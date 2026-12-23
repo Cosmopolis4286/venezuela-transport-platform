@@ -22,13 +22,15 @@ export function LiveCar({ booking }: { booking: Booking }) {
     now <= Date.parse(booking.trip.arrivesAt) + WINDOW_MS;
   const live = useApi<BookingLive>(inWindow ? `/me/bookings/${booking.id}/live` : null);
   const { reload } = live;
+  const shouldPoll =
+    inWindow && live.data?.status !== 'arrived' && live.data?.status !== 'unavailable';
   usePolling(
     () => {
       setNow(Date.now());
       void reload();
     },
     POLL_MS,
-    inWindow,
+    shouldPoll,
   );
 
   if (!inWindow || !live.data) return null;
