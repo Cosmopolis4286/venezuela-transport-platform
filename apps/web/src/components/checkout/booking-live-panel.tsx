@@ -47,6 +47,7 @@ const copy: Record<
     noSignal: 'Não recebemos uma localização recente. O GPS será atualizado quando o sinal voltar.',
     sharing: 'O motorista está compartilhando a localização do veículo.',
     arrived: 'O motorista registrou a chegada do veículo.',
+    openMap: 'Ver localização no mapa',
     updated: (time) => `Última localização GPS: ${time}.`,
     eta: (earliest, latest) => `Chegada estimada entre ${earliest} e ${latest} (GPS).`,
   },
