@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { estimateGpsEta, type GpsEtaStop } from './gps-eta.js';
+
+const stops: GpsEtaStop[] = [
+  { stopId: 'origin', minutesFromOrigin: 0, location: { x: 0, y: 0 } },
+  { stopId: 'middle', minutesFromOrigin: 30, location: { x: 0.5, y: 0 } },
+  { stopId: 'destination', minutesFromOrigin: 60, location: { x: 1, y: 0 } },
+];
+
+describe('estimateGpsEta', () => {
+  it('returns a range using route progress and actual departure time', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    const eta = estimateGpsEta({
+      position: { x: 0.25, y: 0 },
+      stops,
+      destinationStopId: 'destination',
+      departedAt: new Date(now.getTime() - 20 * 60_000),
+      now,
+    });
+
+    expect(eta).not.toBeNull();
+    expect(Date.parse(eta!.earliestAt)).toBeGreaterThan(now.getTime());
+    expect(Date.parse(eta!.latestAt)).toBeGreaterThan(Date.parse(eta!.earliestAt));
+  });
+
+  it('does not estimate when the GPS fix is far from the route', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    expect(
+      estimateGpsEta({
+        position: { x: 0.25, y: 0.1 },
+        stops,
+        destinationStopId: 'destination',
+        departedAt: new Date(now.getTime() - 20 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+  });
+
+  it('does not estimate when any stop before the destination has no coordinates', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    expect(
+      estimateGpsEta({
+        position: { x: 0.25, y: 0 },
+        stops: [stops[0]!, { ...stops[1]!, location: null }, stops[2]!],
+        destinationStopId: 'destination',
+        departedAt: new Date(now.getTime() - 20 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+  });
+
+  it('does not estimate for invalid route timing or a destination before the origin', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    expect(
+      estimateGpsEta({
+        position: { x: 0.25, y: 0 },
+        stops: [
+          stops[0]!,
+          { ...stops[1]!, minutesFromOrigin: 0 },
+          stops[2]!,
+        ],
+        destinationStopId: 'destination',
+        departedAt: new Date(now.getTime() - 20 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+    expect(
+      estimateGpsEta({
+        position: { x: 0.25, y: 0 },
+        stops,
+        destinationStopId: 'origin',
+        departedAt: new Date(now.getTime() - 20 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+  });
+});
