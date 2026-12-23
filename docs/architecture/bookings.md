@@ -115,7 +115,6 @@ otras paradas.
 | `GET /trips/availability?scheduleId=&serviceDate=&from=&to=`               | Público — mapa de puestos, puestos ocupados, tarifa, si se puede reservar              |
 | `POST /bookings`                                                           | Con sesión — apartar puestos                                                           |
 | `GET /me/bookings`, `GET /me/bookings/:id`, `POST /me/bookings/:id/cancel` | El dueño de la reserva                                                                 |
-| `GET /me/bookings/:id/live`                                                | El dueño de una reserva confirmada — estado GPS y ETA aproximada                       |
 | `GET /me/bookings/:id/cancellation` (reembolso si cancela ahora)           | El dueño de una reserva pagada                                                         |
 | `GET /organizations/:id/trips?date=`                                       | `bookings.view` (dueño, administrador, despachador, taquillero, inspector)             |
 | `GET /organizations/:id/trips/:tripId/manifest`                            | `bookings.view` — lista de pasajeros con nombres, documentos y hora de abordaje        |
