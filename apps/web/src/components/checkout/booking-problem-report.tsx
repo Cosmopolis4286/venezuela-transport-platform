@@ -24,6 +24,9 @@ const copy: Record<
     sentAt: string;
     answer: string;
     closed: string;
+    history: string;
+    created: string;
+    resolvedAt: string;
   }
 > = {
   es: {
@@ -38,6 +41,9 @@ const copy: Record<
     sentAt: 'Enviado',
     answer: 'Respuesta de la empresa',
     closed: 'El plazo para reportar este viaje ya terminó.',
+    history: 'Historial del reporte',
+    created: 'Reporte enviado',
+    resolvedAt: 'Reporte respondido',
   },
   en: {
     title: 'Did something go wrong during your trip?',
@@ -51,6 +57,9 @@ const copy: Record<
     sentAt: 'Submitted',
     answer: 'Operator response',
     closed: 'The reporting window for this trip has ended.',
+    history: 'Report history',
+    created: 'Report submitted',
+    resolvedAt: 'Report answered',
   },
   'pt-BR': {
     title: 'Ocorreu algum problema durante a viagem?',
@@ -64,6 +73,9 @@ const copy: Record<
     sentAt: 'Enviado',
     answer: 'Resposta da empresa',
     closed: 'O prazo para relatar esta viagem terminou.',
+    history: 'Histórico do relato',
+    created: 'Relato enviado',
+    resolvedAt: 'Relato respondido',
   },
 };
 
@@ -119,6 +131,19 @@ export function BookingProblemReport({
           <p className="text-xs text-muted-foreground">
             {t.sentAt}: {new Intl.DateTimeFormat(locale).format(Date.parse(report.createdAt))}
           </p>
+          {report.history?.length ? (
+            <ol aria-label={t.history} className="flex flex-col gap-2 border-l pl-3 text-xs">
+              {report.history.map((entry, index) => (
+                <li key={`${entry.action}-${entry.occurredAt}-${index}`}>
+                  <p className="font-medium">{entry.action === 'created' ? t.created : t.resolvedAt}</p>
+                  <time dateTime={entry.occurredAt} className="text-muted-foreground">
+                    {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(Date.parse(entry.occurredAt))}
+                  </time>
+                  {entry.details ? <p className="mt-1">{entry.details}</p> : null}
+                </li>
+              ))}
+            </ol>
+          ) : null}
           {report.resolution ? (
             <div className="rounded-md bg-muted/50 p-3">
               <p className="mb-1 font-medium">{t.answer}</p>
