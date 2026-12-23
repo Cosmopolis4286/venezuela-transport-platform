@@ -122,3 +122,14 @@ Animaciones y mapas (misma ronda):
   dos apps. Sin internet avisa; en la app de transportistas dice que lo que se anote se guarda y se envía
   al volver la señal, y muestra cuántos registros esperan en la cola (ADR-051) hasta que salen.
 - Textos de la franja en es/en/pt-BR en `mobile-core/src/i18n/core-messages.ts`.
+
+## Ronda 5: el boleto y el momento del pago (app de pasajeros)
+
+- **Boleto a pantalla completa:** `TicketQr` muestra el QR junto al botón «Mostrar en pantalla completa»:
+  QR grande sobre blanco (siempre, también en modo oscuro), con el nombre, el asiento y el PIN. Mientras está
+  abierto la pantalla queda encendida (`expo-keep-awake`) y con el brillo al máximo (`expo-brightness`); al
+  cerrar vuelve el brillo del pasajero. Está en Mi reserva, Mis boletos guardados y la consulta por código.
+- **Pago confirmado:** si el pasajero está mirando su reserva y esta pasa de retenida a confirmada, aparece
+  un check animado, el aviso «¡Pago confirmado!» y una vibración de éxito (`expo-haptics`) durante 8 segundos.
+  Abrir una reserva que ya estaba confirmada no lo repite.
+- Textos en es/en/pt-BR (`apps/passenger-mobile/src/i18n/messages.ts`).
