@@ -343,6 +343,10 @@ No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/porta
 
 Si iniciaste sesión, el **Pasajero 1** ya viene con tu nombre y apellido (casilla **Yo soy el pasajero**) y el teléfono de contacto con el de tu cuenta: solo escribes tu documento, y lo recordamos para la próxima si dejas marcada la casilla de recordar. Para reservar a otra persona, desmarca **Yo soy el pasajero**. En pantallas grandes el resumen con el total (también en bolívares) te acompaña a la derecha mientras llenas los datos.
 
+### Mi cuenta en la web (`/portal/account`)
+
+Arriba ves tu foto, tu nombre y un círculo con el avance de tu perfil. Si falta algo, **Siguiente paso** te lleva directo a completarlo (nombre, correo o teléfono por verificar, términos). Al elegir una foto ves cómo quedará antes de subirla. Debajo están los accesos a **Seguridad**, **Avisos** y **Privacidad**. Los cargos y permisos que tengas en empresas aparecen al final, plegados: toca para abrirlos.
+
 ### Mis avisos (app)
 
 Si te llegan varios avisos parecidos seguidos (por ejemplo, varios pagos confirmados), se juntan en uno solo con **×2**, **×3**… Tocarlo los marca todos como leídos.
