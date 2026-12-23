@@ -9,7 +9,7 @@ import type {
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
-import { seatLayouts } from '../fleet/fleet.schema.js';
+import { seatLayouts, vehicles } from '../fleet/fleet.schema.js';
 import {
   hasLeft,
   runShiftMs,
