@@ -21,6 +21,7 @@ import type { Authenticated, RequestMeta } from '../identity/sessions.service.js
 import { routes, routeStops, stops } from '../network/network.schema.js';
 import { tripStopArrivals, trips, type TripRow } from '../bookings/bookings.schema.js';
 import { TripsService } from '../bookings/trips.service.js';
+import { vehicles } from '../fleet/fleet.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { parcels, type ParcelRow } from './parcels.schema.js';
@@ -125,6 +126,25 @@ export class ParcelsService {
           const [locked] = await tx.select().from(trips).where(eq(trips.id, tripId)).for('update');
           if (!locked || locked.status !== 'scheduled' || locked.departedAt || locked.arrivedAt) {
             throw ApiException.conflict('The selected departure is no longer available');
+          }
+          if (!locked.confirmedAt) {
+            throw ApiException.conflict(
+              'The carrier has not confirmed this departure',
+              'DEPARTURE_NOT_CONFIRMED',
+            );
+          }
+          if (locked.vehicleId) {
+            const [vehicle] = await tx
+              .select({ active: vehicles.active, availability: vehicles.availability })
+              .from(vehicles)
+              .where(eq(vehicles.id, locked.vehicleId))
+              .for('share');
+            if (!vehicle?.active || vehicle.availability !== 'available') {
+              throw ApiException.conflict(
+                'The assigned vehicle is unavailable',
+                'VEHICLE_UNAVAILABLE',
+              );
+            }
           }
           const [originArrival] = await tx
             .select({ stopId: tripStopArrivals.stopId })
