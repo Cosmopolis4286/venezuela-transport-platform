@@ -207,6 +207,9 @@ const es: SharedMessages = {
     DEPARTURES_EXIST: 'Ese día ya hay salidas: búscalas y reserva.',
     TOO_MANY_ALERTS: 'Ya esperas demasiadas búsquedas. Quita alguna para agregar otra.',
     DEPARTURE_NOT_BOOKABLE: 'Esta salida ya no se puede reservar.',
+    DEPARTURE_NOT_CONFIRMED: 'El transportista todavía no confirmó esta salida.',
+    DEPARTURE_ASSIGNMENT_REQUIRED:
+      'La empresa debe asignar un vehículo y un conductor antes de confirmar.',
     BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva ya no está esperando el pago.',
     PAYMENT_METHOD_UNAVAILABLE: 'Ese método de pago no está disponible para esta reserva.',
     PAYMENT_UNDER_REVIEW: 'Estamos verificando el pago que reportaste; espera la respuesta.',
@@ -509,6 +512,9 @@ const en: SharedMessages = {
     DEPARTURES_EXIST: 'There are departures that day: search them and book.',
     TOO_MANY_ALERTS: 'You are already waiting for too many searches. Remove one to add another.',
     DEPARTURE_NOT_BOOKABLE: 'This departure can no longer be booked.',
+    DEPARTURE_NOT_CONFIRMED: 'The carrier has not confirmed this departure yet.',
+    DEPARTURE_ASSIGNMENT_REQUIRED:
+      'The operator must assign a vehicle and driver before confirming.',
     BOOKING_NOT_AWAITING_PAYMENT: 'This booking is no longer waiting for payment.',
     PAYMENT_METHOD_UNAVAILABLE: 'That payment method is not available for this booking.',
     PAYMENT_UNDER_REVIEW: 'We are checking the payment you reported; please wait for the answer.',
@@ -808,6 +814,9 @@ const ptBR: SharedMessages = {
     DEPARTURES_EXIST: 'Nesse dia já há saídas: procure e reserve.',
     TOO_MANY_ALERTS: 'Você já espera muitas buscas. Remova uma para adicionar outra.',
     DEPARTURE_NOT_BOOKABLE: 'Esta partida não pode mais ser reservada.',
+    DEPARTURE_NOT_CONFIRMED: 'A transportadora ainda não confirmou esta saída.',
+    DEPARTURE_ASSIGNMENT_REQUIRED:
+      'A empresa precisa atribuir um veículo e um motorista antes de confirmar.',
     BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva não está mais aguardando pagamento.',
     PAYMENT_METHOD_UNAVAILABLE: 'Essa forma de pagamento não está disponível para esta reserva.',
     PAYMENT_UNDER_REVIEW: 'Estamos verificando o pagamento que você informou; aguarde a resposta.',
