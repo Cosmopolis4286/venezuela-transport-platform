@@ -36,6 +36,10 @@ function newCode(): string {
   ).join('');
 }
 
+/** Wrong delivery PINs tolerated per parcel in the lock window (ADR-207). */
+const PIN_MAX_FAILURES = 5;
+const PIN_LOCK_MINUTES = 60;
+
 const newPin = () => String(randomInt(10000)).padStart(4, '0');
 
 /** Parcels sent on an operator's routes (ADR-126). */
@@ -326,7 +330,28 @@ export class ParcelsService {
           : 'The parcel cannot be delivered from its current status',
       );
     }
+    // Only 10,000 PINs exist: after a few wrong ones the parcel waits, so nobody can try them all
+    // (ADR-207). Counted per parcel, whoever tries.
+    const wrong = await this.audit.countRecent({
+      actions: ['parcel.pin_failed'],
+      targetId: current.id,
+      since: new Date(Date.now() - PIN_LOCK_MINUTES * 60_000),
+    });
+    if (wrong >= PIN_MAX_FAILURES) {
+      throw new ApiException(
+        'RATE_LIMITED',
+        'Too many wrong PINs for this parcel, try again later',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     if (current.pin !== pin) {
+      await this.audit.record({
+        action: 'parcel.pin_failed',
+        actorUserId: actor.user.id,
+        targetType: 'parcel',
+        targetId: current.id,
+        ip: meta.ip,
+      });
       throw invalid('The PIN does not match');
     }
     const [row] = await this.database.db

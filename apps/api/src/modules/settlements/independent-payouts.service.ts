@@ -11,6 +11,7 @@ import {
   DRIVER_DEBT_LIMIT,
   DRIVER_PAYOUT_MINIMUM,
   INDEPENDENT_COMMISSION_NOTICE_DAYS,
+  PAYOUT_ACCOUNT_HOLD_HOURS,
   formatMoney,
   longDate,
   toNetworkIso,
@@ -19,7 +20,7 @@ import {
   type Payout,
   type PendingDriverPayout,
 } from '@vtp/shared-types';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
@@ -33,7 +34,7 @@ import { memberships, organizations } from '../organizations/organizations.schem
 import { independentCommission, independentCommissionAt } from './ledger.js';
 import { recordSettingChanges } from './settings-history.js';
 import { driverPayoutAccounts, payouts, platformSettings } from './settlements.schema.js';
-import { SettlementsService, toPayout } from './settlements.service.js';
+import { SettlementsService, payoutReferenceUsed, toPayout } from './settlements.service.js';
 
 const SWEEP_EVERY_MS = 60 * 60_000;
 /** Payouts go out on Mondays from this hour, Venezuelan time. */
@@ -191,6 +192,20 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
       .select({ id: organizations.id })
       .from(organizations)
       .where(eq(organizations.operatedByPlatform, true));
+    // Accounts set or changed recently wait: a stolen session cannot divert this week's payment.
+    const onHold = new Set(
+      (
+        await this.database.db
+          .select({ userId: driverPayoutAccounts.userId })
+          .from(driverPayoutAccounts)
+          .where(
+            gt(
+              driverPayoutAccounts.updatedAt,
+              new Date(now.getTime() - PAYOUT_ACCOUNT_HOLD_HOURS * 3_600_000),
+            ),
+          )
+      ).map((row) => row.userId),
+    );
     const created: (typeof payouts.$inferSelect)[] = [];
     for (const line of lines) {
       await this.database.db.transaction(async (tx) => {
@@ -202,7 +217,7 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
           .for('update');
         const balances = (await this.settlements.driverBalances([line.id], tx)).get(line.id) ?? [];
         for (const b of balances) {
-          if (!b.driver || !b.payoutAccount) continue;
+          if (!b.driver || !b.payoutAccount || onHold.has(b.driver.id)) continue;
           if (toScaled(b.balance, 2) < toScaled(DRIVER_PAYOUT_MINIMUM[b.currency], 2)) continue;
           const [row] = await tx
             .insert(payouts)
@@ -227,7 +242,7 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
     let sent = 0;
     if (this.config.get('PAYOUT_PROVIDER') === 'simulated') {
       for (const row of created) {
-        await this.send(row.id, `SIM-${randomBytes(4).toString('hex').toUpperCase()}`);
+        await this.send(row.id, `SIM-${randomBytes(4).toString('hex').toUpperCase()}`, true);
         sent += 1;
       }
     }
@@ -288,7 +303,19 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
     return toPayout(row);
   }
 
-  private async send(payoutId: string, reference: string) {
+  private async send(payoutId: string, reference: string, simulated = false) {
+    if (!simulated) {
+      const [method] = await this.database.db
+        .select({ method: payouts.method })
+        .from(payouts)
+        .where(eq(payouts.id, payoutId));
+      if (
+        method &&
+        (await payoutReferenceUsed(this.database.db, reference, method.method, payoutId))
+      ) {
+        throw conflict('That bank reference was already recorded in another payout');
+      }
+    }
     const [row] = await this.database.db
       .update(payouts)
       .set({ status: 'sent', reference, sentAt: new Date() })

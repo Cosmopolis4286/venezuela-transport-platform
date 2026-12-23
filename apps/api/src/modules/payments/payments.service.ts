@@ -63,6 +63,9 @@ import {
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const conflict = ApiException.conflict;
+
+/** Rejected payment reports one person may have per day before waiting (ADR-207). */
+const MAX_REJECTED_REPORTS_PER_DAY = 5;
 const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
 
 const uniqueViolation = (error: unknown): string | undefined => {
@@ -630,6 +633,25 @@ export class PaymentsService {
         const expired = row.payment.status === 'cancelled' && !waiting;
         if (row.payment.status !== 'pending' && !expired) {
           throw conflict('This payment can no longer be reported', 'PAYMENT_NOT_REPORTABLE');
+        }
+        // Staff lose time with every made-up operation number: after a few rejected reports in a
+        // day the person waits (ADR-207).
+        const [rejected] = await tx
+          .select({ total: count() })
+          .from(payments)
+          .where(
+            and(
+              eq(payments.userId, auth.user.id),
+              eq(payments.status, 'rejected'),
+              gt(payments.reportedAt, new Date(Date.now() - 86_400_000)),
+            ),
+          );
+        if ((rejected?.total ?? 0) >= MAX_REJECTED_REPORTS_PER_DAY) {
+          throw new ApiException(
+            'RATE_LIMITED',
+            'Too many payment reports were rejected today, try again tomorrow',
+            HttpStatus.TOO_MANY_REQUESTS,
+          );
         }
         // One bank transfer cannot pay two things: the same operation number is refused if another
         // payment already reported or had it confirmed.

@@ -27,6 +27,10 @@ import {
   recordRideCommission,
   recordRideEarning,
 } from '../src/modules/settlements/ledger.js';
+import {
+  driverPayoutAccounts,
+  payouts as payoutRows,
+} from '../src/modules/settlements/settlements.schema.js';
 import { IndependentPayoutsService } from '../src/modules/settlements/independent-payouts.service.js';
 import { taxiRides } from '../src/modules/taxi/taxi.schema.js';
 
@@ -292,6 +296,31 @@ describe.runIf(expectDatabase)('Independent commission and payouts (e2e)', () =>
 
       // --- The weekly run creates a pending payout to their account, once per week.
       const payouts = app.get(IndependentPayoutsService);
+      // A payout account set moments ago waits (ADR-207): the driver is told, and nothing is
+      // created for them yet.
+      await app.get(NotificationsService).settled();
+      expect(
+        (
+          await db
+            .select({ id: notifications.id })
+            .from(notifications)
+            .where(
+              and(
+                eq(notifications.userId, driver.user.id),
+                eq(notifications.kind, 'safety_alert'),
+                eq(notifications.channel, 'email'),
+              ),
+            )
+        ).length,
+      ).toBe(1);
+      await payouts.run();
+      expect(
+        await db.select().from(payoutRows).where(eq(payoutRows.driverUserId, driver.user.id)),
+      ).toHaveLength(0);
+      await db
+        .update(driverPayoutAccounts)
+        .set({ updatedAt: new Date(Date.now() - 49 * 3_600_000) })
+        .where(eq(driverPayoutAccounts.userId, driver.user.id));
       const runResult: DriverPayoutRun = await payouts.run();
       expect(runResult.created).toBeGreaterThanOrEqual(1);
       expect(runResult.sent).toBe(0);

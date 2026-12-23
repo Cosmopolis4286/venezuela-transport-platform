@@ -13,6 +13,7 @@ import {
   type CreatePayoutRequest,
   type Currency,
   type PaymentCollection,
+  PAYOUT_ACCOUNT_HOLD_HOURS,
   refundTiersProblem,
   type OrganizationSettlement,
   type Payout,
@@ -415,6 +416,21 @@ export class SettlementsService {
       holderId: input.holderId.trim().toUpperCase(),
       holderName: input.holderName.trim(),
     };
+    const [current] = await this.database.db
+      .select()
+      .from(driverPayoutAccounts)
+      .where(eq(driverPayoutAccounts.userId, userId));
+    // Saving the same data again changes nothing: no new hold, no notice.
+    if (
+      current &&
+      current.method === values.method &&
+      current.bank === values.bank &&
+      current.account === values.account &&
+      current.holderId === values.holderId &&
+      current.holderName === values.holderName
+    ) {
+      return toPayoutAccount(current);
+    }
     const [row] = await this.database.db
       .insert(driverPayoutAccounts)
       .values({ userId, ...values })
@@ -429,7 +445,16 @@ export class SettlementsService {
       targetType: 'user',
       targetId: userId,
       ip: meta.ip,
-      metadata: { method: values.method },
+      metadata: { method: values.method, replaced: Boolean(current) },
+    });
+    // Whoever has the session is not necessarily the owner: the driver hears about it, and the
+    // first payment to this account waits (ADR-207).
+    this.notifications.send({
+      kind: 'safety_alert',
+      userIds: [userId],
+      app: 'transport',
+      email: true,
+      text: (m) => m.payoutAccountChanged(PAYOUT_ACCOUNT_HOLD_HOURS),
     });
     return toPayoutAccount(row!);
   }
@@ -683,6 +708,9 @@ export class SettlementsService {
         .for('update');
       if (!organization) throw notFound('Organization not found');
       const direction = input.direction ?? 'to_operator';
+      if (await payoutReferenceUsed(tx, input.reference, input.method)) {
+        throw ApiException.conflict('This bank reference was already recorded in another payout');
+      }
       if (input.driverUserId) {
         const [owed] = (await this.driverBalances([organizationId], tx))
           .get(organizationId)
@@ -1132,6 +1160,31 @@ function toPayoutAccount(row: typeof driverPayoutAccounts.$inferSelect): DriverP
     holderId: row.holderId,
     holderName: row.holderName,
   };
+}
+
+/**
+ * A bank reference that already backs another payout (not voided). The same transfer cannot be
+ * recorded twice, so one payout cannot hide inside another (ADR-207).
+ */
+export async function payoutReferenceUsed(
+  db: Pick<DatabaseService['db'], 'select'>,
+  reference: string,
+  method: string,
+  exceptPayoutId?: string,
+): Promise<boolean> {
+  const [used] = await db
+    .select({ id: payouts.id })
+    .from(payouts)
+    .where(
+      and(
+        sql`lower(${payouts.reference}) = lower(${reference.trim()})`,
+        sql`${payouts.method}::text = ${method}`,
+        sql`${payouts.voidedAt} is null`,
+        exceptPayoutId ? sql`${payouts.id} <> ${exceptPayoutId}` : undefined,
+      ),
+    )
+    .limit(1);
+  return Boolean(used);
 }
 
 export function toPayout(row: PayoutRow, driverName?: string | null): Payout {
