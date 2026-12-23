@@ -1,3 +1,4 @@
+
 import { formatPaymentAmount, localTime, type Locale, type Payment } from '@vtp/shared-types';
 
 const copy: Record<
@@ -69,13 +70,7 @@ const copy: Record<
   },
 };
 
-export function BookingPaymentReceipt({
-  payment,
-  locale,
-}: {
-  payment: Payment;
-  locale: Locale;
-}) {
+export function BookingPaymentReceipt({ payment, locale }: { payment: Payment; locale: Locale }) {
   const t = copy[locale];
   const hasRefund = payment.status === 'refund_due' || payment.status === 'refunded';
   const hasExcessRefund = Boolean(payment.excessRefundedAt);
@@ -93,7 +88,10 @@ export function BookingPaymentReceipt({
         : t.paymentTitle;
 
   return (
-    <section aria-labelledby="booking-payment-receipt-title" className="rounded-xl border p-4 sm:p-5">
+    <section
+      aria-labelledby="booking-payment-receipt-title"
+      className="rounded-xl border p-4 sm:p-5"
+    >
       <h2 id="booking-payment-receipt-title" className="mb-2 text-lg font-semibold">
         {title}
       </h2>
