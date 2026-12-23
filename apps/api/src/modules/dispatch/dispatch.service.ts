@@ -118,7 +118,12 @@ export class DispatchService {
     ]);
     const operationalRows = booked.length
       ? await this.database.db
-          .select({ id: trips.id, confirmedAt: trips.confirmedAt, vehicleAvailability: vehicles.availability })
+          .select({
+            id: trips.id,
+            confirmedAt: trips.confirmedAt,
+            vehicleAvailability: vehicles.availability,
+            vehicleActive: vehicles.active,
+          })
           .from(trips)
           .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
           .where(inArray(trips.id, booked.map((trip) => trip.id)))
@@ -131,7 +136,7 @@ export class DispatchService {
       const departsAt = `${trip.serviceDate}T${trip.departureTime}:00${NETWORK_UTC_OFFSET}`;
       const operational = operationalById.get(trip.id);
       const operationalStatus = operational?.confirmedAt
-        ? operational.vehicleAvailability && operational.vehicleAvailability !== 'available'
+        ? (operational.vehicleAvailability && operational.vehicleAvailability !== 'available') || operational.vehicleActive === false
           ? 'vehicle_unavailable' as const
           : 'confirmed' as const
         : 'pending' as const;
@@ -459,10 +464,10 @@ export class DispatchService {
       }
       if (row.trip.vehicleId) {
         const [assignedVehicle] = await this.database.db
-          .select({ availability: vehicles.availability })
+          .select({ availability: vehicles.availability, active: vehicles.active })
           .from(vehicles)
           .where(eq(vehicles.id, row.trip.vehicleId));
-        if (!assignedVehicle || assignedVehicle.availability !== 'available') {
+        if (!assignedVehicle?.active || assignedVehicle.availability !== 'available') {
           throw conflict('The assigned vehicle is unavailable', 'VEHICLE_UNAVAILABLE');
         }
       }
