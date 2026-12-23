@@ -458,35 +458,45 @@ export class DispatchService {
       // The phone's clock was behind: never arrive before leaving.
       now = row.trip.departedAt;
     }
-    if (step === 'depart') {
-      if (!row.trip.confirmedAt) {
-        throw conflict('The carrier has not confirmed this departure', 'DEPARTURE_NOT_CONFIRMED');
-      }
-      if (row.trip.vehicleId) {
-        const [assignedVehicle] = await this.database.db
-          .select({ availability: vehicles.availability, active: vehicles.active })
-          .from(vehicles)
-          .where(eq(vehicles.id, row.trip.vehicleId));
-        if (!assignedVehicle?.active || assignedVehicle.availability !== 'available') {
-          throw conflict('The assigned vehicle is unavailable', 'VEHICLE_UNAVAILABLE');
-        }
-      }
-      if (+row.trip.departsAt - DEPART_EARLY_HOURS * 3_600_000 > +now) {
-        throw conflict('Too early to mark the departure', 'TRIP_TOO_EARLY');
-      }
+    if (step === 'depart' && +row.trip.departsAt - DEPART_EARLY_HOURS * 3_600_000 > +now) {
+      throw conflict('Too early to mark the departure', 'TRIP_TOO_EARLY');
     }
-    const [updated] = await this.database.db
-      .update(trips)
-      .set(step === 'depart' ? { departedAt: now } : { arrivedAt: now })
-      .where(
-        and(
-          eq(trips.id, tripId),
-          step === 'depart'
-            ? isNull(trips.departedAt)
-            : and(isNotNull(trips.departedAt), isNull(trips.arrivedAt)),
-        ),
-      )
-      .returning({ id: trips.id });
+    const updated = await this.database.db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({
+          confirmedAt: trips.confirmedAt,
+          vehicleId: trips.vehicleId,
+          departedAt: trips.departedAt,
+          arrivedAt: trips.arrivedAt,
+        })
+        .from(trips)
+        .where(eq(trips.id, tripId))
+        .for('update');
+      if (!locked) return false;
+      if (step === 'depart') {
+        if (!locked.confirmedAt) {
+          throw conflict('The carrier has not confirmed this departure', 'DEPARTURE_NOT_CONFIRMED');
+        }
+        if (locked.vehicleId) {
+          const [assignedVehicle] = await tx
+            .select({ availability: vehicles.availability, active: vehicles.active })
+            .from(vehicles)
+            .where(eq(vehicles.id, locked.vehicleId))
+            .for('share');
+          if (!assignedVehicle?.active || assignedVehicle.availability !== 'available') {
+            throw conflict('The assigned vehicle is unavailable', 'VEHICLE_UNAVAILABLE');
+          }
+        }
+        if (locked.departedAt) return false;
+      } else if (!locked.departedAt || locked.arrivedAt) {
+        return false;
+      }
+      await tx
+        .update(trips)
+        .set(step === 'depart' ? { departedAt: now } : { arrivedAt: now })
+        .where(eq(trips.id, tripId));
+      return true;
+    });
     if (!updated) {
       throw conflict(
         step === 'depart' ? 'The departure was already marked' : 'Mark the departure first, once',
