@@ -221,6 +221,7 @@ export async function BookingView({
       {live && live.status !== 'arrived' && live.status !== 'unavailable' ? (
         <AutoRefresh seconds={LIVE_REFRESH_SECONDS} />
       ) : null}
+      <BookingRefundReceipt payment={booking.payment} locale={locale} />
       {canReportProblem || problemReport ? (
         <BookingProblemReport
           bookingId={booking.id}
@@ -673,5 +674,61 @@ function Instructions({
         </p>
       ) : null}
     </div>
+  );
+}
+
+
+function BookingRefundReceipt({
+  payment,
+  locale,
+}: {
+  payment: Payment | null;
+  locale: Locale;
+}) {
+  if (!payment || (payment.status !== 'refund_due' && payment.status !== 'refunded')) {
+    return null;
+  }
+  const copy = {
+    es: {
+      pending: 'Reembolso pendiente',
+      completed: 'Reembolso realizado',
+      amount: 'Monto',
+      date: 'Fecha',
+      reference: 'Referencia bancaria',
+    },
+    en: {
+      pending: 'Refund pending',
+      completed: 'Refund completed',
+      amount: 'Amount',
+      date: 'Date',
+      reference: 'Bank reference',
+    },
+    'pt-BR': {
+      pending: 'Reembolso pendente',
+      completed: 'Reembolso realizado',
+      amount: 'Valor',
+      date: 'Data',
+      reference: 'Referência bancária',
+    },
+  }[locale];
+  return (
+    <section className="flex flex-col gap-2 rounded-lg border p-4 text-sm">
+      <p className="font-semibold">
+        {payment.status === 'refunded' ? copy.completed : copy.pending}
+      </p>
+      <p>
+        {copy.amount}: {formatPaymentAmount(payment.refundAmount ?? payment.amount, payment.currency, locale)}
+      </p>
+      {payment.status === 'refunded' && payment.refundedAt ? (
+        <p>
+          {copy.date}: {localTime(payment.refundedAt)}
+        </p>
+      ) : null}
+      {payment.status === 'refunded' && payment.refundReference ? (
+        <p>
+          {copy.reference}: <span className="font-mono">{payment.refundReference}</span>
+        </p>
+      ) : null}
+    </section>
   );
 }
