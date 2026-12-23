@@ -24,9 +24,9 @@ import {
 } from '../bookings/bookings.schema.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
-import { metersOffRoute, type PathPoint } from './off-route.js';
-import { estimateGpsEta } from './gps-eta.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { estimateGpsEta } from './gps-eta.js';
+import { metersOffRoute, type PathPoint } from './off-route.js';
 
 const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
 
@@ -285,10 +285,10 @@ export class LiveMapService {
             updatedAt: row.locatedAt.toISOString(),
           }
         : null;
-    const eta =
-      position && row.departedAt && row.mode !== 'boat'
-        ? await this.estimateBookingEta(row.routeId, row.toStopId, position, row.departedAt)
-        : null;
+    let eta: BookingLiveEta | null = null;
+    if (position && row.departedAt && row.mode !== 'boat') {
+      eta = await this.estimateBookingEta(row.routeId, row.toStopId, position, row.departedAt);
+    }
     return { visibility, status, position, eta };
   }
 
