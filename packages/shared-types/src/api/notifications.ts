@@ -72,6 +72,7 @@ export const NOTIFICATION_KINDS = [
   'referral_reward',
   'road_report_verified',
   'vehicle_unavailable',
+  'profitability_weekly',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -132,6 +133,7 @@ export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCa
   trip_filled: 'work',
   terminal_link_changed: 'work',
   vehicle_unavailable: 'work',
+  profitability_weekly: 'money',
   maintenance_due: 'work',
   payout_sent: 'money',
   debt_payment: 'money',
@@ -249,6 +251,7 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   trip_filled: 'Se llenó una de tus salidas',
   terminal_link_changed: 'Cambió tu vínculo con un terminal',
   vehicle_unavailable: 'Un vehículo quedó no disponible',
+  profitability_weekly: 'Rutas que perdieron dinero esta semana',
   maintenance_due: 'Toca un mantenimiento del vehículo',
   payout_sent: 'Te enviamos un pago',
   debt_payment: 'Novedad en tus pagos o deudas',

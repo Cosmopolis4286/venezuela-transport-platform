@@ -140,6 +140,7 @@ export class RoutesService {
           scope,
           payeeOverride: input.payeeOverride ?? null,
           doorPickupSurcharge: input.doorPickupSurcharge ?? null,
+          distanceKm: input.distanceKm ?? null,
           driverDepartures: input.driverDepartures ?? false,
           liveMap: input.liveMap ?? 'off',
           liveSharing: input.liveSharing ?? 'auto',
@@ -174,6 +175,7 @@ export class RoutesService {
         input.scope ||
         input.payeeOverride !== undefined ||
         input.doorPickupSurcharge !== undefined ||
+        input.distanceKm !== undefined ||
         input.driverDepartures !== undefined ||
         input.liveMap !== undefined ||
         input.liveSharing !== undefined
@@ -187,6 +189,7 @@ export class RoutesService {
             ...(input.doorPickupSurcharge !== undefined
               ? { doorPickupSurcharge: input.doorPickupSurcharge }
               : {}),
+            ...(input.distanceKm !== undefined ? { distanceKm: input.distanceKm } : {}),
             ...(input.driverDepartures !== undefined
               ? { driverDepartures: input.driverDepartures }
               : {}),
@@ -225,6 +228,7 @@ export class RoutesService {
       ...(input.doorPickupSurcharge !== undefined
         ? { doorPickupSurcharge: input.doorPickupSurcharge }
         : {}),
+      ...(input.distanceKm !== undefined ? { distanceKm: input.distanceKm } : {}),
       ...(input.liveMap !== undefined ? { liveMap: input.liveMap } : {}),
       ...(input.liveSharing !== undefined ? { liveSharing: input.liveSharing } : {}),
       droppedFares,
@@ -554,6 +558,7 @@ export class RoutesService {
       payeeOverride: row.payeeOverride,
       payee: row.payeeOverride ?? defaultPayee(row.scope),
       doorPickupSurcharge: row.doorPickupSurcharge,
+      distanceKm: row.distanceKm,
       driverDepartures: row.driverDepartures,
       liveMap: row.liveMap as LiveMapVisibility,
       liveSharing: row.liveSharing as LiveSharing,

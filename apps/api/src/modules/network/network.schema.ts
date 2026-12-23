@@ -120,6 +120,8 @@ export const routes = pgTable(
     payeeOverride: payee(),
     /** Extra per passenger to be picked up at the door (ADR-054); null: not offered. */
     doorPickupSurcharge: numeric({ precision: 12, scale: 2 }),
+    /** Kilometers of the route, written by the company; feeds the fare suggestion (ADR-200). */
+    distanceKm: numeric({ precision: 7, scale: 1 }),
     /** Its drivers may publish departures with "Voy saliendo" (ADR-056). */
     driverDepartures: boolean().notNull().default(false),
     /** "Sin servicio" (ADR-058): why the line says the route is not running, and since when. */
@@ -133,6 +135,7 @@ export const routes = pgTable(
   },
   (t) => [
     index('routes_organization_idx').on(t.organizationId, t.status),
+    check('routes_distance_km_check', sql`${t.distanceKm} is null or ${t.distanceKm} > 0`),
     check('routes_live_map_check', sql`${t.liveMap} in ('off', 'public', 'ticket_holders')`),
     check('routes_live_sharing_check', sql`${t.liveSharing} in ('auto', 'driver')`),
   ],

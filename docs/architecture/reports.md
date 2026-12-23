@@ -10,11 +10,13 @@ hasta 366 días. Sin fechas, los últimos 30 días. Un rango invertido o más la
 
 ## Para las empresas
 
-| Reporte     | Endpoint                                     | Permiso         | Fuente y regla                                                                                                                                                            |
-| ----------- | -------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ventas      | `GET /organizations/:id/reports/sales`       | `finance.view`  | El libro de liquidaciones: reservas pagadas menos cancelaciones, por el día en que se pagó o canceló                                                                      |
-| Ocupación   | `GET /organizations/:id/reports/occupancy`   | `bookings.view` | Las salidas del rango (por su fecha de servicio) con al menos una reserva: capacidad, vendidos, abordaron                                                                 |
-| Puntualidad | `GET /organizations/:id/reports/punctuality` | `reports.view`  | Salida y llegada a cada parada contra el horario, por ruta, según lo que marcan los conductores (ADR-157); además los reportes de los pasajeros por ruta y tipo (ADR-160) |
+| Reporte         | Endpoint                                          | Permiso         | Fuente y regla                                                                                                                                                            |
+| --------------- | ------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ventas          | `GET /organizations/:id/reports/sales`            | `finance.view`  | El libro de liquidaciones: reservas pagadas menos cancelaciones, por el día en que se pagó o canceló                                                                      |
+| Ocupación       | `GET /organizations/:id/reports/occupancy`        | `bookings.view` | Las salidas del rango (por su fecha de servicio) con al menos una reserva: capacidad, vendidos, abordaron                                                                 |
+| Puntualidad     | `GET /organizations/:id/reports/punctuality`      | `reports.view`  | Salida y llegada a cada parada contra el horario, por ruta, según lo que marcan los conductores (ADR-157); además los reportes de los pasajeros por ruta y tipo (ADR-160) |
+| Rentabilidad    | `GET /organizations/:id/reports/profitability`    | `finance.view`  | Por salida, lo ganado (libro de la empresa) contra los costos que el conductor decidió compartir (ADR-199)                                                                |
+| Tarifa sugerida | `GET /organizations/:id/reports/fare-suggestions` | `finance.view`  | Por ruta con kilómetros, la tarifa por pasajero que cubre los costos compartidos de los últimos 90 días (ADR-200)                                                         |
 
 **Ventas** trae los totales por moneda, por ruta y por día: reservas pagadas, puestos (vendidos
 menos cancelados), vendido, comisión, lo que gana la empresa, cuántas se cancelaron y cuánto se

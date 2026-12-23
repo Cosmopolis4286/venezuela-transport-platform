@@ -194,6 +194,18 @@ export class RouteDto implements RouteInput {
   })
   doorPickupSurcharge?: string | null;
 
+  @ApiPropertyOptional({
+    example: '410.5',
+    nullable: true,
+    description: 'Kilometers of the route (ADR-200); null clears it',
+  })
+  @IsOptional()
+  @ValidateIf((o: { distanceKm?: string | null }) => o.distanceKm !== null)
+  @Matches(/^(?!0+(\.0)?$)\d{1,5}(\.\d)?$/, {
+    message: 'distanceKm must be a positive number with up to 1 decimal',
+  })
+  distanceKm?: string | null;
+
   @ApiPropertyOptional({ description: 'Its drivers may publish departures (ADR-056)' })
   @IsOptional()
   @IsBoolean()

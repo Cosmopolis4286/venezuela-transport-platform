@@ -1,5 +1,5 @@
 {
-  "id": "01340000-0000-4000-8000-000000000001",
+  "id": "3bdaca70-4e9a-4488-a52c-075ac41595c2",
   "prevId": "e7944b49-cb70-41fb-a54a-65f1d2700f34",
   "version": "7",
   "dialect": "postgresql",
@@ -3670,6 +3670,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "distance_km": {
+          "name": "distance_km",
+          "type": "numeric(7, 1)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "driver_departures": {
           "name": "driver_departures",
           "type": "boolean",
@@ -3779,6 +3785,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "routes_distance_km_check": {
+          "name": "routes_distance_km_check",
+          "value": "\"routes\".\"distance_km\" is null or \"routes\".\"distance_km\" > 0"
+        },
         "routes_live_map_check": {
           "name": "routes_live_map_check",
           "value": "\"routes\".\"live_map\" in ('off', 'public', 'ticket_holders')"
@@ -11822,18 +11832,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "collected_at": {
-          "name": "collected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "collected_by_user_id": {
-          "name": "collected_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -11991,19 +11989,6 @@
             "id"
           ],
           "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "parcels_collected_by_user_id_users_id_fk": {
-          "name": "parcels_collected_by_user_id_users_id_fk",
-          "tableFrom": "parcels",
-          "tableTo": "users",
-          "columnsFrom": [
-            "collected_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -15710,6 +15695,60 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.profitability_digests": {
+      "name": "profitability_digests",
+      "schema": "",
+      "columns": {
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "week_start": {
+          "name": "week_start",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "profitability_digests_organization_id_organizations_id_fk": {
+          "name": "profitability_digests_organization_id_organizations_id_fk",
+          "tableFrom": "profitability_digests",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "profitability_digests_organization_id_week_start_pk": {
+          "name": "profitability_digests_organization_id_week_start_pk",
+          "columns": [
+            "organization_id",
+            "week_start"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -16231,7 +16270,8 @@
         "terminal_link_changed",
         "referral_reward",
         "road_report_verified",
-        "vehicle_unavailable"
+        "vehicle_unavailable",
+        "profitability_weekly"
       ]
     },
     "public.notification_locale": {

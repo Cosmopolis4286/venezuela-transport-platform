@@ -8,6 +8,7 @@ import {
   type DispatchDeparture,
   type DriverExpense,
   type ExpenseTrip,
+  type FareSuggestionReport,
   type ProfitabilityReport,
   type DriverManifest,
   type DriverSummary,
@@ -36,8 +37,9 @@ import {
 } from '../src/modules/bookings/bookings.schema.js';
 import { stops } from '../src/modules/network/network.schema.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
-import { notifications } from '../src/modules/notifications/notifications.schema.js';
+import { inboxNotices, notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import { ProfitabilityDigestService } from '../src/modules/reports/profitability-digest.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 import { addDays, todayInVenezuela } from '../src/modules/network/departures.js';
@@ -396,6 +398,47 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         net: [{ currency: 'USD', amount: '-12.50' }],
         atLoss: true,
       });
+      // Kilometers on the route (ADR-200): validated, shown, and one shared departure is too
+      // little to suggest a fare.
+      await http()
+        .patch(routeUrl)
+        .set('Authorization', owner.auth)
+        .send({ distanceKm: '0' })
+        .expect(400);
+      expect(
+        (
+          await http()
+            .patch(routeUrl)
+            .set('Authorization', owner.auth)
+            .send({ distanceKm: '410.5' })
+            .expect(200)
+        ).body,
+      ).toMatchObject({ distanceKm: '410.5' });
+      const suggestions = (
+        await http()
+          .get(`${org}/reports/fare-suggestions`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as FareSuggestionReport;
+      expect(suggestions).toMatchObject({ tripsWithCosts: 1, suggestions: [] });
+      await http()
+        .get(`${org}/reports/fare-suggestions`)
+        .set('Authorization', dispatcher.auth)
+        .expect(403);
+      // The weekly note: the week after this departure's week, told once to the owner.
+      const digestOn = new Date(
+        `${addDays(date, 7 - ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7))}T12:00:00-04:00`,
+      );
+      const digests = app.get(ProfitabilityDigestService);
+      expect(await digests.run(digestOn)).toBe(1);
+      expect(await digests.run(digestOn)).toBe(0);
+      await app.get(NotificationsService).settled();
+      expect(
+        await db
+          .select({ kind: inboxNotices.kind })
+          .from(inboxNotices)
+          .where(eq(inboxNotices.userId, owner.user.id)),
+      ).toContainEqual({ kind: 'profitability_weekly' });
       // Staff without finance access do not see it; hiding the cost removes it again.
       await profitability(dispatcher.auth).expect(403);
       await http()
@@ -568,17 +611,82 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       // The pickup list goes stop by stop, in the route's order (ADR-052).
       expect(manifest.stops[0]).toMatchObject({ id: caracas.id, arrivedAt: null });
       expect(manifest.stops.at(-1)).toMatchObject({ id: maracaibo.id, arrivedAt: null });
-      // "Llegué" at a stop: kept once, said again changes nothing.
+      // A parcel changes state only when the assigned driver reaches its actual stop.
+      const parcel = (
+        await http()
+          .post(`${org}/parcels`)
+          .set('Authorization', owner.auth)
+          .send({
+            routeId: route.id,
+            tripId: assigned.tripId,
+            fromStopId: caracas.id,
+            toStopId: maracaibo.id,
+            senderName: 'María Pérez',
+            senderPhone: '0414-1234567',
+            receiverName: 'José Rojas',
+            receiverPhone: '0424-7654321',
+            description: 'Caja de repuestos',
+            size: 'medium',
+            amount: '10',
+            currency: 'USD',
+            payer: 'sender',
+          })
+          .expect(201)
+      ).body as { id: string; status: string };
+      expect(parcel.status).toBe('registered');
+      // "Llegué" at a later stop cannot skip the origin.
       const atStop = (path: string, auth = driver.auth) =>
         http()
           .post(`/api/v1/me/driving/${assigned.tripId}/stops/${path}/arrived`)
           .set('Authorization', auth);
+      await atStop(maracaibo.id).expect(409);
       const first = (await atStop(caracas.id).expect(200)).body as DriverManifest['stops'];
       expect(first[0]!.arrivedAt).toEqual(expect.any(String));
+      await http()
+        .post(`${org}/parcels`)
+        .set('Authorization', owner.auth)
+        .send({
+          routeId: route.id,
+          tripId: assigned.tripId,
+          fromStopId: caracas.id,
+          toStopId: maracaibo.id,
+          senderName: 'Pedro Pérez',
+          senderPhone: '0414-1234568',
+          receiverName: 'Luis Rojas',
+          receiverPhone: '0424-7654322',
+          description: 'Encomienda tardía',
+          size: 'small',
+          amount: '5',
+          currency: 'USD',
+          payer: 'sender',
+        })
+        .expect(409);
+      const manifestAfterOrigin = (
+        await http()
+          .get(`/api/v1/me/driving/${assigned.tripId}/parcels`)
+          .set('Authorization', driver.auth)
+          .expect(200)
+      ).body as { id: string; status: string; loadedAt: string | null }[];
+      expect(manifestAfterOrigin.find((p) => p.id === parcel.id)).toMatchObject({
+        status: 'in_transit',
+        loadedAt: expect.any(String),
+      });
       const again = (await atStop(caracas.id).expect(200)).body as DriverManifest['stops'];
       expect(again[0]!.arrivedAt).toBe(first[0]!.arrivedAt);
       await atStop(caracas.id, ana.auth).expect(404);
       await atStop('00000000-0000-4000-8000-000000000002').expect(404);
+      const finalStops = (await atStop(maracaibo.id).expect(200)).body as DriverManifest['stops'];
+      expect(finalStops[1]!.arrivedAt).toEqual(expect.any(String));
+      const manifestAtDestination = (
+        await http()
+          .get(`/api/v1/me/driving/${assigned.tripId}/parcels`)
+          .set('Authorization', driver.auth)
+          .expect(200)
+      ).body as { id: string; status: string; arrivedAt: string | null }[];
+      expect(manifestAtDestination.find((p) => p.id === parcel.id)).toMatchObject({
+        status: 'arrived',
+        arrivedAt: expect.any(String),
+      });
       await http()
         .get(`/api/v1/me/driving/${assigned.tripId}/passengers`)
         .set('Authorization', ana.auth)

@@ -284,3 +284,34 @@ export function maintenanceStatus(
     (kmLeft !== null && kmLeft <= MAINTENANCE_NOTICE_KM);
   return { dueOn, dueKm, daysLeft, kmLeft, status: overdue ? 'overdue' : soon ? 'soon' : 'ok' };
 }
+
+/** Fewest departures with shared costs before a fare suggestion is shown (ADR-200). */
+export const FARE_SUGGESTION_MIN_TRIPS = 3;
+/** Days of departures a fare suggestion looks at. */
+export const FARE_SUGGESTION_DAYS = 90;
+
+/** One route's break-even fare in one currency (ADR-200). */
+export interface FareSuggestion {
+  routeId: string;
+  routeName: string;
+  distanceKm: string;
+  currency: Currency;
+  /** Shared cost per kilometer across the company's routes that have kilometers. */
+  costPerKm: string;
+  /** Average paying passengers per departure of this route. */
+  averageSeats: string;
+  /** Per passenger, to cover the shared costs of a departure; no margin included. */
+  breakEvenFare: string;
+  /** The end-to-end fare today, when it is in the same currency. */
+  currentFare: string | null;
+}
+
+/** `GET /organizations/:id/reports/fare-suggestions` */
+export interface FareSuggestionReport {
+  days: number;
+  /** Departures with shared costs on routes that have kilometers. */
+  tripsWithCosts: number;
+  /** Routes that cannot be priced yet, and why. */
+  missing: { routeId: string; routeName: string; reason: 'no_km' | 'no_sales' }[];
+  suggestions: FareSuggestion[];
+}

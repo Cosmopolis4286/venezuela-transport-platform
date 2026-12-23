@@ -2,6 +2,8 @@ import {
   formatPaymentAmount,
   MAX_REPORT_DAYS,
   todayInVenezuela,
+  FARE_SUGGESTION_MIN_TRIPS,
+  type FareSuggestionReport,
   type ProfitabilityReport,
 } from '@vtp/shared-types';
 import Link from 'next/link';
@@ -42,9 +44,11 @@ async function Profitability({
   const { organizationId } = await params;
   const { from, to } = periodFromQuery(await searchParams);
   const { organization } = await requireOrganizationPermission(organizationId, 'finance.view');
-  const report = await apiFetch<ProfitabilityReport>(
-    `/organizations/${encodeURIComponent(organization.id)}/reports/profitability?from=${from}&to=${to}`,
-  );
+  const base = `/organizations/${encodeURIComponent(organization.id)}`;
+  const [report, fares] = await Promise.all([
+    apiFetch<ProfitabilityReport>(`${base}/reports/profitability?from=${from}&to=${to}`),
+    apiFetch<FareSuggestionReport>(`${base}/reports/fare-suggestions`),
+  ]);
   const losses = report.trips.filter((t) => t.atLoss).length;
 
   return (
@@ -141,6 +145,57 @@ async function Profitability({
               ))}
             </ul>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Tarifa para cubrir los costos</CardTitle>
+            <CardDescription>
+              Últimos {fares.days} días. Cuánto cobrar por pasajero para cubrir los costos que los
+              conductores compartieron, sin ganancia: es un piso, no un precio. Sale del costo por
+              kilómetro de tu empresa, los kilómetros de cada ruta (se escriben en la ruta) y los
+              pasajeros que suele llevar. Hacen falta {FARE_SUGGESTION_MIN_TRIPS} salidas con costos
+              compartidos; hoy hay {fares.tripsWithCosts}.
+            </CardDescription>
+          </div>
+          {fares.suggestions.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Todavía no hay datos para sugerir una tarifa.
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {fares.suggestions.map((s) => (
+                <li key={`${s.routeId}-${s.currency}`} className="flex flex-col gap-1 py-3">
+                  <span className="font-medium">{s.routeName}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {s.distanceKm} km · {formatPaymentAmount(s.costPerKm, s.currency)} por km ·{' '}
+                    {s.averageSeats} pasajeros por salida → cubrir costos:{' '}
+                    <strong className="text-foreground">
+                      {formatPaymentAmount(s.breakEvenFare, s.currency)}
+                    </strong>{' '}
+                    por pasajero
+                    {s.currentFare
+                      ? ` (hoy cobras ${formatPaymentAmount(s.currentFare, s.currency)} de punta a punta)`
+                      : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {fares.missing.length ? (
+            <p className="text-sm text-muted-foreground">
+              Sin sugerencia:{' '}
+              {fares.missing
+                .map(
+                  (m) =>
+                    `${m.routeName} (${m.reason === 'no_km' ? 'faltan los kilómetros' : 'sin pasajeros en el periodo'})`,
+                )
+                .join(' · ')}
+              .
+            </p>
+          ) : null}
         </CardContent>
       </Card>
     </>

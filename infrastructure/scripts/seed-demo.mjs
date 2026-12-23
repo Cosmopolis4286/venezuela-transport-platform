@@ -1929,21 +1929,30 @@ async function ensureCasacoimaTucupita(admin) {
   ];
 
   let createdCount = 0;
+  let updatedCount = 0;
   for (const definition of definitions) {
-    if (existingRoutes.some((item) => item.name === definition.name)) continue;
-    const route = await call('POST', `${org.url}/routes`, {
-      auth: org.auth,
-      body: {
-        name: definition.name,
-        scope: 'interurban',
-        mode: 'bus',
-        stops: definition.stops.map(([stopRow, minutesFromOrigin]) => ({
-          stopId: stopRow.id,
-          minutesFromOrigin,
-        })),
-      },
-      what: `crear ${definition.name}`,
-    });
+    // Reconcile by stable route name: older demo databases may already contain a route but
+    // still be missing fares, one direction, schedules, or its active status.
+    let route = existingRoutes.find((item) => item.name === definition.name);
+    if (!route) {
+      route = await call('POST', `${org.url}/routes`, {
+        auth: org.auth,
+        body: {
+          name: definition.name,
+          scope: 'interurban',
+          mode: 'bus',
+          stops: definition.stops.map(([stopRow, minutesFromOrigin]) => ({
+            stopId: stopRow.id,
+            minutesFromOrigin,
+          })),
+        },
+        what: `crear ${definition.name}`,
+      });
+      existingRoutes.push(route);
+      createdCount++;
+    } else {
+      updatedCount++;
+    }
     await call('PUT', `${org.url}/routes/${route.id}/fares`, {
       auth: org.auth,
       body: {
@@ -1954,9 +1963,18 @@ async function ensureCasacoimaTucupita(admin) {
           currency: 'USD',
         })),
       },
-      what: `cargar tarifas demo de ${definition.name}`,
+      what: `conciliar tarifas demo de ${definition.name}`,
     });
+
+    const fullRoute = await call('GET', `${org.url}/routes/${route.id}`, {
+      auth: org.auth,
+      what: `consultar horarios de ${definition.name}`,
+    });
+    const existingTimes = new Set(
+      (fullRoute.schedules ?? []).map((schedule) => schedule.time.slice(0, 5)),
+    );
     for (const departureTime of definition.departures) {
+      if (existingTimes.has(departureTime)) continue;
       await call('POST', `${org.url}/routes/${route.id}/schedules`, {
         auth: org.auth,
         body: {
@@ -1969,12 +1987,13 @@ async function ensureCasacoimaTucupita(admin) {
         what: `crear salida demo ${departureTime} de ${definition.name}`,
       });
     }
-    await call('POST', `${org.url}/routes/${route.id}/status`, {
-      auth: org.auth,
-      body: { status: 'active' },
-      what: `publicar ${definition.name}`,
-    });
-    createdCount++;
+    if (route.status !== 'active') {
+      await call('POST', `${org.url}/routes/${route.id}/status`, {
+        auth: org.auth,
+        body: { status: 'active' },
+        what: `publicar ${definition.name}`,
+      });
+    }
   }
 
   const corridorRoutes = await call('GET', `${org.url}/routes`, { auth: org.auth });

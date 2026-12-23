@@ -46,14 +46,40 @@ export interface MyProblemReport {
   resolvedAt: string | null;
 }
 
+export interface RouteDeviationSummary {
+  episodes: number;
+  /** Greatest distance from the route line across recorded episodes. */
+  maxMeters: number;
+  latest: {
+    startedAt: string;
+    lastSeenAt: string;
+    endedAt: string | null;
+  } | null;
+}
+
 /** A report for the company: `GET /organizations/:id/problem-reports?status=open|resolved`. */
+export interface ProblemReportHistoryEntry {
+  action: 'created' | 'resolved';
+  /** Display name only; never expose contact details in the audit timeline. */
+  actorName: string | null;
+  occurredAt: string;
+  previousStatus: ProblemStatus | null;
+  newStatus: ProblemStatus;
+  /** The company's response, when the action closed the report. */
+  details: string | null;
+}
+
 export interface ProblemReport extends MyProblemReport {
+  /** Append-only actions recorded for this report, oldest first. */
+  history: ProblemReportHistoryEntry[];
   bookingCode: string;
   route: { id: string; name: string };
   serviceDate: string;
   comment: string | null;
   /** Who drove the trip, if the company had assigned a driver. */
   driverName: string | null;
+  /** GPS deviation summary, without precise coordinates. */
+  routeDeviation: RouteDeviationSummary | null;
   /** How to reach the passenger: the phone they left when booking. */
   contactPhone: string | null;
 }

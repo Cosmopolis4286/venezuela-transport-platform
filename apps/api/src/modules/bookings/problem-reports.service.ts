@@ -6,13 +6,16 @@ import {
   type MyProblemReport,
   type ProblemReport,
   type PlatformProblemReport,
+  type ProblemReportHistoryEntry,
   type ProblemStatus,
   type ResolveProblemReportRequest,
 } from '@vtp/shared-types';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { auditEvents } from '../audit/audit.schema.js';
+import { users } from '../identity/identity.schema.js';
 import { drivers } from './bookings.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { routes } from '../network/network.schema.js';
@@ -22,10 +25,12 @@ import type { OrganizationAccess } from '../organizations/organization-access.js
 import {
   bookings,
   problemReports,
+  tripDeviations,
   tripStopArrivals,
   trips,
   type ProblemReportRow,
 } from './bookings.schema.js';
+import { summarizeRouteDeviations } from './route-deviation-summary.js';
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -134,6 +139,79 @@ export class ProblemReportsService {
     return mine(row);
   }
 
+  /** Read the append-only audit trail for the report's booking. */
+  private async historyByBooking(
+    bookingIds: string[],
+  ): Promise<Map<string, ProblemReportHistoryEntry[]>> {
+    if (bookingIds.length === 0) return new Map();
+    const events = await this.database.db
+      .select({
+        bookingId: auditEvents.targetId,
+        action: auditEvents.action,
+        createdAt: auditEvents.createdAt,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(auditEvents)
+      .leftJoin(users, eq(users.id, auditEvents.actorUserId))
+      .where(
+        and(
+          eq(auditEvents.targetType, 'booking'),
+          inArray(auditEvents.targetId, bookingIds),
+          inArray(auditEvents.action, ['problem_report.created', 'problem_report.resolved']),
+        ),
+      )
+      .orderBy(asc(auditEvents.createdAt));
+    const grouped = new Map<string, ProblemReportHistoryEntry[]>();
+    for (const event of events) {
+      if (!event.bookingId) continue;
+      const created = event.action === 'problem_report.created';
+      const entry: ProblemReportHistoryEntry = {
+        action: created ? 'created' : 'resolved',
+        actorName: [event.firstName, event.lastName].filter(Boolean).join(' ') || null,
+        occurredAt: event.createdAt.toISOString(),
+        previousStatus: created ? null : 'open',
+        newStatus: created ? 'open' : 'resolved',
+        details: null,
+      };
+      const entries = grouped.get(event.bookingId) ?? [];
+      entries.push(entry);
+      grouped.set(event.bookingId, entries);
+    }
+    return grouped;
+  }
+
+  /** Keep older reports readable if their best-effort audit write was unavailable. */
+  private historyForReport(
+    report: ProblemReportRow,
+    history: Map<string, ProblemReportHistoryEntry[]>,
+  ): ProblemReportHistoryEntry[] {
+    const entries = [...(history.get(report.bookingId) ?? [])];
+    if (!entries.some((entry) => entry.action === 'created')) {
+      entries.unshift({
+        action: 'created',
+        actorName: null,
+        occurredAt: report.createdAt.toISOString(),
+        previousStatus: null,
+        newStatus: 'open',
+        details: null,
+      });
+    }
+    const resolvedEntry = entries.find((entry) => entry.action === 'resolved');
+    if (resolvedEntry && !resolvedEntry.details) resolvedEntry.details = report.resolution;
+    if (report.status === 'resolved' && !resolvedEntry) {
+      entries.push({
+        action: 'resolved',
+        actorName: null,
+        occurredAt: report.resolvedAt?.toISOString() ?? report.createdAt.toISOString(),
+        previousStatus: 'open',
+        newStatus: 'resolved',
+        details: report.resolution,
+      });
+    }
+    return entries.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  }
+
   /** The company's reports, newest first (open ones by default). */
   async list(access: OrganizationAccess, status: ProblemStatus = 'open'): Promise<ProblemReport[]> {
     const rows = await this.database.db
@@ -141,6 +219,7 @@ export class ProblemReportsService {
         report: problemReports,
         bookingCode: bookings.code,
         serviceDate: trips.serviceDate,
+        tripId: trips.id,
         contactPhone: bookings.contactPhone,
         route: { id: routes.id, name: routes.name },
         driverFirstName: drivers.firstName,
@@ -159,11 +238,29 @@ export class ProblemReportsService {
       )
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
+    const historyByBooking = await this.historyByBooking(rows.map((row) => row.report.bookingId));
+    const tripIds = [...new Set(rows.map((row) => row.tripId))];
+    const deviationRows = tripIds.length
+      ? await this.database.db
+          .select({
+            tripId: tripDeviations.tripId,
+            startedAt: tripDeviations.startedAt,
+            lastSeenAt: tripDeviations.lastSeenAt,
+            endedAt: tripDeviations.endedAt,
+            maxMeters: tripDeviations.maxMeters,
+          })
+          .from(tripDeviations)
+          .where(inArray(tripDeviations.tripId, tripIds))
+          .orderBy(desc(tripDeviations.startedAt))
+      : [];
+    const deviationsByTrip = summarizeRouteDeviations(deviationRows);
     return rows.map((r) => ({
       ...mine(r.report),
+      history: this.historyForReport(r.report, historyByBooking),
       bookingCode: r.bookingCode,
       route: r.route,
       serviceDate: r.serviceDate,
+      routeDeviation: deviationsByTrip.get(r.tripId) ?? null,
       comment: r.report.comment,
       driverName: [r.driverFirstName, r.driverLastName].filter(Boolean).join(' ') || null,
       contactPhone: r.contactPhone,
@@ -207,12 +304,30 @@ export class ProblemReportsService {
       .where(eq(problemReports.status, status))
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
+    const historyByBooking = await this.historyByBooking(rows.map((row) => row.report.bookingId));
+    const tripIds = [...new Set(rows.map((row) => row.tripId))];
+    const deviationRows = tripIds.length
+      ? await this.database.db
+          .select({
+            tripId: tripDeviations.tripId,
+            startedAt: tripDeviations.startedAt,
+            lastSeenAt: tripDeviations.lastSeenAt,
+            endedAt: tripDeviations.endedAt,
+            maxMeters: tripDeviations.maxMeters,
+          })
+          .from(tripDeviations)
+          .where(inArray(tripDeviations.tripId, tripIds))
+          .orderBy(desc(tripDeviations.startedAt))
+      : [];
+    const deviationsByTrip = summarizeRouteDeviations(deviationRows);
     return rows.map((r) => ({
       ...mine(r.report),
+      history: this.historyForReport(r.report, historyByBooking),
       bookingCode: r.bookingCode,
       route: r.route,
       serviceDate: r.serviceDate,
       tripId: r.tripId,
+      routeDeviation: deviationsByTrip.get(r.tripId) ?? null,
       tripStatus: {
         status: r.tripStatus.status,
         departedAt: r.tripStatus.departedAt?.toISOString() ?? null,
