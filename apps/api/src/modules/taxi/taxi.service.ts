@@ -35,6 +35,7 @@ import {
   type ReviewRequest,
   type TaxiChannel,
   type OnDemandFare,
+  onDemandFaresVersion,
   ON_DEMAND_MODES,
   type OnDemandMode,
   type ReplaceOnDemandFaresRequest,
@@ -754,6 +755,29 @@ export class TaxiService {
       });
     }
     await this.database.db.transaction(async (tx) => {
+      // One save at a time per line: the version is read and the rows replaced under this lock.
+      await tx
+        .select({ id: organizations.id })
+        .from(organizations)
+        .where(eq(organizations.id, line.id))
+        .for('update');
+      if (input.expectedVersion !== undefined) {
+        const stored = await tx
+          .select()
+          .from(onDemandFares)
+          .where(eq(onDemandFares.organizationId, line.id));
+        const current = onDemandFaresVersion(
+          stored.map((r) => ({
+            stopIds: [r.stopAId, r.stopBId] as [string, string],
+            mode: r.mode,
+            amount: r.amount,
+            currency: r.currency,
+          })),
+        );
+        if (current !== input.expectedVersion) {
+          throw conflict('The fares changed since they were loaded', 'FARES_CHANGED');
+        }
+      }
       await tx.delete(onDemandFares).where(eq(onDemandFares.organizationId, line.id));
       if (values.length) await tx.insert(onDemandFares).values(values);
     });

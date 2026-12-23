@@ -389,6 +389,39 @@ export interface OnDemandFare {
 /** `PUT /organizations/:id/taxi/stretch-fares` replaces all of them. */
 export interface ReplaceOnDemandFaresRequest {
   fares: { stopIds: [string, string]; mode: OnDemandMode; amount: string; currency: Currency }[];
+  /**
+   * `onDemandFaresVersion` of the fares the person was editing. If someone else saved in between
+   * the API answers 409 `FARES_CHANGED` instead of overwriting their work. Omitted: no check.
+   */
+  expectedVersion?: string;
+}
+
+/**
+ * A short fingerprint of a line's fares (stops in storage order, mode, amount, currency; the
+ * order of the list does not matter). The page computes it from what it shows and the API from
+ * what is stored, so the two agree exactly when nobody saved in between. Not a security token.
+ */
+export function onDemandFaresVersion(
+  fares: { stopIds: readonly [string, string]; mode: string; amount: string; currency: string }[],
+): string {
+  const text = fares
+    .map(
+      (f) =>
+        `${f.stopIds[0]}:${f.stopIds[1]}:${f.mode}:${Number(f.amount).toFixed(2)}:${f.currency}`,
+    )
+    .sort()
+    .join('|');
+  // cyrb53: 53 bits, plenty to notice a change; no crypto needed (shared-types is framework-free).
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
 /**

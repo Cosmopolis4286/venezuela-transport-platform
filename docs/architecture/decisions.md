@@ -3345,3 +3345,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Pedir cédula y foto al pasajero: fricción y riesgo de privacidad desproporcionados para un boleto. Exigir teléfono verificado a todos para siempre: frena a quien ya demostró que aborda. Guardar un puntaje: se calcula de los viajes reales, así no se desincroniza ni hay que explicarlo.
 
 **Consecuencias.** Las cuentas que ya tenían reservas en efectivo abordadas pasan a `regular` sin hacer nada; las nuevas sin teléfono verán el aviso en la app. La web pública aún no ofrece reservar en efectivo, así que el cambio solo se ve en la app de pasajeros. Otras acciones de riesgo (encomiendas, reembolsos grandes) pueden usar el mismo nivel después. Un teléfono verificado no prueba identidad: prueba que alguien lo controla.
+
+## ADR-226: Tarifas por tramo con control de versión
+
+**Contexto.** Guardar las tarifas por tramo de una línea (`PUT /organizations/:id/taxi/stretch-fares`) las reemplaza todas. Con dos personas editando a la vez, la última en guardar borraba sin aviso el trabajo de la otra.
+
+**Decisión.** Control de concurrencia optimista sin columna nueva. `onDemandFaresVersion` (`@vtp/shared-types`) calcula una huella corta de las tarifas (paradas en orden de almacenamiento, vehículo, monto y moneda; no depende del orden de la lista). La página la calcula de lo que muestra y la manda como `expectedVersion`; la API la recalcula de lo guardado, dentro de la transacción y con la fila de la organización bloqueada (`FOR UPDATE`), y si difiere responde **409 `FARES_CHANGED`** sin tocar nada. El formulario (`FareRows`) congela la versión al mostrarse y se vuelve a montar tras cada guardado; si hay conflicto no se refresca sola, para que la persona no sobrescriba al recargar sin querer. Sin `expectedVersion` no se verifica (otros clientes, pruebas). Es una huella para detectar cambios, no un token de seguridad.
+
+**Alternativas descartadas.** Columna `version` o `updatedAt` en la organización: una migración y un campo más que mantener por algo que se deduce de las propias filas. Fusionar los cambios de las dos personas: ambigua (¿quién borró un tramo, y quién lo cambió?); avisar y recargar es más simple y seguro.
+
+**Consecuencias.** La segunda persona ve «Otra persona cambió las tarifas mientras las editabas. Recarga la página…» (es/en/pt-BR) y rehace sus cambios. Dos tramos idénticos guardados por dos personas no chocan (misma huella).
