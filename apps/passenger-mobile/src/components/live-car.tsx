@@ -15,7 +15,7 @@ const WINDOW_MS = 30 * 60_000;
  * line has no map; before the driver shares, a short note.
  */
 export function LiveCar({ booking }: { booking: Booking }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [now, setNow] = useState(() => Date.now());
   const inWindow =
     now >= Date.parse(booking.trip.departsAt) - WINDOW_MS &&
@@ -33,6 +33,16 @@ export function LiveCar({ booking }: { booking: Booking }) {
 
   if (!inWindow || !live.data) return null;
   const { position, status } = live.data;
+  const etaText = live.data.eta
+    ? t.liveMap.eta(
+        new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
+          Date.parse(live.data.eta.earliestAt),
+        ),
+        new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
+          Date.parse(live.data.eta.latestAt),
+        ),
+      )
+    : null;
   const statusMessage = {
     unavailable: t.liveMap.off,
     not_started: t.liveMap.notStarted,
@@ -70,6 +80,7 @@ export function LiveCar({ booking }: { booking: Booking }) {
       ) : (
         <Body muted>{statusMessage}</Body>
       )}
+      {etaText ? <Body>{etaText}</Body> : null}
     </Card>
   );
 }
