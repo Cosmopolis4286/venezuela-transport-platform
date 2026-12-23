@@ -25,6 +25,10 @@ const es = {
   liveMap: {
     title: 'Dónde viene tu carro',
     waiting: 'Cuando el conductor salga y comparta su ubicación, verás aquí por dónde viene.',
+    notStarted: 'El conductor aún no ha marcado la salida.',
+    paused: 'El conductor pausó el envío de su ubicación.',
+    noSignal: 'No recibimos una ubicación reciente. Se actualizará cuando vuelva la señal GPS.',
+    arrived: 'El conductor registró la llegada del vehículo.',
     car: 'Tu carro',
     updated: (seconds: number) => `Actualizado hace ${seconds} s`,
     viewRoute: 'Ver los carros en el mapa',
@@ -777,6 +781,10 @@ const en: Messages = {
   liveMap: {
     title: 'Where your car is',
     waiting: 'Once the driver leaves and shares their location, you will see where they are here.',
+    notStarted: 'The driver has not marked the departure yet.',
+    paused: 'The driver paused location sharing.',
+    noSignal: 'We have not received a recent location. GPS will update when the signal returns.',
+    arrived: 'The driver marked the vehicle as arrived.',
     car: 'Your car',
     updated: (seconds: number) => `Updated ${seconds} s ago`,
     viewRoute: 'See the cars on the map',
@@ -1509,6 +1517,10 @@ const ptBR: Messages = {
     title: 'Onde está o seu carro',
     waiting:
       'Quando o motorista sair e compartilhar a localização, você verá aqui por onde ele vem.',
+    notStarted: 'O motorista ainda não marcou a saída.',
+    paused: 'O motorista pausou o compartilhamento da localização.',
+    noSignal: 'Não recebemos uma localização recente. O GPS será atualizado quando o sinal voltar.',
+    arrived: 'O motorista registrou a chegada do veículo.',
     car: 'Seu carro',
     updated: (seconds: number) => `Atualizado há ${seconds} s`,
     viewRoute: 'Ver os carros no mapa',
