@@ -737,6 +737,11 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await assign(afternoon, bus.id, driver.user.id).expect(409);
       await assign(night, null, null).expect(200);
       await assign(afternoon, bus.id, driver.user.id).expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', dispatcher.auth)
+        .send({ scheduleId: afternoon.scheduleId, serviceDate: date })
+        .expect(200);
       expect(
         (
           (await http().get('/api/v1/me/driving').set('Authorization', driver.auth).expect(200))
@@ -1076,6 +1081,26 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await move(toNight, ana.auth).expect(404);
       await move({ ...toNight, scheduleId: morning.scheduleId }).expect(400);
       await move({ ...toNight, serviceDate: addDays(date, 1) }).expect(400);
+      await http()
+        .patch(`${org}/vehicles/${spare.id}`)
+        .set('Authorization', owner.auth)
+        .send({ active: true })
+        .expect(200);
+      await http()
+        .put(`${org}/dispatch/assignment`)
+        .set('Authorization', owner.auth)
+        .send({
+          scheduleId: night.scheduleId,
+          serviceDate: date,
+          vehicleId: spare.id,
+          driverUserId: owner.user.id,
+        })
+        .expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId: night.scheduleId, serviceDate: date })
+        .expect(200);
       await http()
         .post('/api/v1/me/push-devices')
         .set('Authorization', ana.auth)
