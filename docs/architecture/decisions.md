@@ -3103,6 +3103,16 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Los nombres y los vencimientos de los dos papeles son los que la plataforma da por buenos hoy; **hay que confirmar con la autoridad acuática y con un abogado qué exige de verdad para llevar pasajeros** y ajustar `BOAT_REQUIRED_DOCUMENT_KINDS` si hace falta. Que la lancha tenga la capacidad y los chalecos escritos no prueba que existan: el dato lo declara la empresa. Nada cambia mientras el transporte fluvial siga apagado en el admin. Una salida con boletos ya vendidos no se vuelve a revisar si después se baja la capacidad de la lancha: se revisa en cada asignación.
 
+## ADR-204 — Papeles de la empresa o línea al afiliarse, con revisión de la plataforma
+
+**Contexto.** Registrar una organización solo pedía RIF y nombre: la plataforma aprobaba a una línea de buses o de taxis sin ver ningún papel. Los conductores y los vehículos sí tienen documentos revisados ([ADR-161](#)), la empresa que los opera no.
+
+**Decisión.** Migración 0139: tabla `organization_documents` (un archivo por tipo; subir otra vez lo reemplaza y lo devuelve a «en revisión»). Tipos: RIF, acta constitutiva (empresas de autobuses y terminales), permiso de transporte (con vencimiento, todo menos terminales) y cédula del representante legal. La empresa los sube en `/portal/organizations/:id/documents` (permiso `organization.manage`); el revisor los abre (cada apertura queda en la auditoría) y los acepta o rechaza con motivo desde `/admin/organizations/:id/documents`. Con `ORGANIZATION_DOCUMENTS_REQUIRED=true` la aprobación de la organización responde `409 ORGANIZATION_DOCUMENTS_INCOMPLETE` mientras falte alguno por subir, aceptar o renovar. El tipo de archivo se valida por contenido, como en el resto de la plataforma.
+
+**Alternativas descartadas.** Exigirlo siempre: rompe los entornos de desarrollo y las pruebas que aprueban organizaciones sin papeles; por eso es una opción que se enciende en producción. Reutilizar `application_documents`: cuelga de una solicitud de persona, no de una organización.
+
+**Consecuencias.** **Qué papeles exige de verdad cada tipo de línea en Venezuela hay que confirmarlo con un abogado**: la lista es una propuesta. No hay avisos de vencimiento del permiso todavía (suspender sola a una organización por vencimiento queda para después); el revisor ve la fecha y la aprobación no pasa si el permiso ya venció. Los archivos de una organización borrada quedan en el almacenamiento hasta limpiarlos a mano.
+
 ## ADR-203 — Lo propio del río: embarcaderos, reportes fluviales y sin alertas de desvío (seguridad fluvial, parte 2)
 
 **Contexto.** Tras el [ADR-202](#), una lancha ya no sale sin capacidad, chalecos ni papeles propios, pero casi todo lo demás seguía pensado para la carretera: no existía el «embarcadero», los reportes de vía solo hablaban de carreteras y puentes, la matrícula de una embarcación tenía que parecerse a una placa, y la detección de desvíos medía la distancia a la línea recta entre paradas, que en un río que serpentea habría dado alertas falsas en cada viaje.
@@ -3112,3 +3122,23 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Alternativas descartadas.** Restringir las categorías fluviales a rutas de lancha (y las de carretera a las demás): el reporte ya nace de una ruta que el pasajero viajó y moderar un reporte raro cuesta menos que mantener la regla. Medir el desvío de una lancha contra el trazado del río: no hay trazado que mantener. Un título de piloto como documento del conductor: la plataforma hoy no exige licencia a los conductores de una empresa de buses (solo a los independientes de taxi y moto), así que no hay a qué parecerse; queda para cuando se decida qué exige la autoridad.
 
 **Consecuencias.** Los textos de las categorías llevan el prefijo «Río:» para que se entiendan en la misma lista que las de carretera; la lista se hace más larga para todos. El formato de matrícula de 3 a 12 es una suposición generosa, no el de la autoridad. Sigue pendiente la confirmación del piloto antes de zarpar.
+
+## ADR-205 — Salidas libres: el independiente toma una salida interurbana con su propio vehículo
+
+**Contexto.** En la línea que la plataforma opera para independientes ([ADR-039](#)), cada salida programada la tenía que asignar el despacho a un conductor con su vehículo; «Voy saliendo» ([ADR-056](#)) solo publica salidas de hoy que el propio conductor inventa. Un independiente no podía tomar una salida ya programada de la ruta Casacoima–Tucupita.
+
+**Decisión.** Sin migración. `GET /me/driving/open` lista las salidas sin conductor, no canceladas ni salidas, de hoy a 2 días (`DRIVER_CLAIM_AHEAD_DAYS`), de las líneas de la plataforma donde el usuario es conductor, con su vehículo propio, activo y disponible del mismo tipo que la ruta. `POST /me/driving/claims` la toma con ese vehículo: reutiliza `assign` (RCV vigente, mapa de asientos, lancha, solapes) y bloquea la fila del viaje, así que si dos piden a la vez gana el primero (`DEPARTURE_ALREADY_TAKEN`; sin vehículo, `NO_VEHICLE_FOR_ROUTE`; ya no libre, `DEPARTURE_NOT_OPEN`). `DELETE /me/driving/claims/:tripId` la devuelve mientras no haya salido. En la app de transporte: tarjeta **Salidas libres** en el inicio cuando hay alguna.
+
+**Alternativas descartadas.** Dejar solo al despacho: no escala con muchos independientes. Tomar salidas de empresas normales: un conductor empleado no se asigna solo.
+
+**Consecuencias.** Si el conductor devuelve una salida con pasajeros ya reservados, la salida queda sin conductor y el despacho debe reasignarla: **falta avisar al despacho** y definir si hay penalización por devolver tarde. No hay todavía un tope de salidas por conductor ni prioridad por nivel.
+
+## ADR-206 — Límites por cuenta, por IP y por código contra bots (auditoría de seguridad)
+
+**Contexto.** La auditoría de seguridad de diciembre de 2026 encontró que los límites de peticiones eran solo por IP y en memoria: un bot que rota de IP podía probar contraseñas de un mismo correo sin tope, pedir códigos a muchos destinos distintos, abrir invitados sin freno y adivinar cédulas contra un código de reserva.
+
+**Decisión.** Sin migración ni servicios nuevos: los contadores se leen de `audit_events` (`AuditService.countRecent`, índice `action + createdAt`), que ya registra cada acción. (1) **Contraseña:** `LOGIN_MAX_FAILURES` (10) fallos por correo en `LOGIN_LOCK_MINUTES` (15) y el inicio de sesión responde `RATE_LIMITED` aunque la IP cambie; el correo se cuenta como HMAC (`targetId`), nunca en claro, y un correo desconocido se comporta igual que uno real. (2) **Códigos:** `OTP_MAX_PER_IP_HOUR` (30) por IP, sea cual sea el destino, en pedir código y en olvidé mi contraseña. (3) **Invitados:** `GUEST_MAX_PER_IP_HOUR` (30) por IP. (4) **Buscar reserva:** 10 cédulas falladas en 15 minutos por código y el código espera (`booking.lookup_failed`). (5) `es-toolkit` ≥ 1.53.1 por un aviso alto en `@nestjs/config` (override en `pnpm-workspace.yaml`).
+
+**Alternativas descartadas.** Redis para el límite de peticiones: otro servicio que mantener con una sola instancia. Bloquear la cuenta de forma permanente: permite que un tercero deje fuera al dueño; aquí la espera es corta y se levanta sola. CAPTCHA: costo y fricción para personas con poca alfabetización digital.
+
+**Consecuencias.** Quien se equivoque 10 veces espera 15 minutos aunque cambie de teléfono; alguien que conozca un código de reserva y falle 10 cédulas lo deja en espera 15 minutos para el dueño (aceptado: necesita conocer el código). Si el registro de auditoría falla, ese intento no se cuenta (el registro es de mejor esfuerzo). Con varias instancias de la API estos contadores sí se comparten (están en la base), a diferencia del límite por minuto, que sigue en memoria.

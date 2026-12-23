@@ -14,6 +14,8 @@ import {
   useAuth,
   userMessage,
   useToast,
+  EmptyState,
+  SkeletonList,
 } from '@vtp/mobile-core';
 import {
   ROAD_REPORT_CATEGORIES,
@@ -28,7 +30,6 @@ import {
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 
@@ -81,8 +82,10 @@ export default function RoadsScreen() {
           {list.error.userMessage}
         </LoadError>
       ) : null}
-      {!list.data && list.loading ? <ActivityIndicator /> : null}
-      {list.data?.length === 0 ? <Body muted>{t.roads.empty}</Body> : null}
+      {!list.data && list.loading ? <SkeletonList /> : null}
+      {list.data?.length === 0 ? (
+        <EmptyState icon="trail-sign-outline" title={t.roads.empty} />
+      ) : null}
       {list.data?.map((report) => (
         <Card key={report.id}>
           <Subheading>{t.roads.categories[report.category]}</Subheading>

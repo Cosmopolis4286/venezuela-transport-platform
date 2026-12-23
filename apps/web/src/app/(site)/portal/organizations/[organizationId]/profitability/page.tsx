@@ -19,13 +19,14 @@ import { periodFromQuery } from '@/lib/period';
 import { periodShortcuts } from '@/lib/report-charts';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function ProfitabilityPage({
   params,
   searchParams,
 }: PageProps<'/portal/organizations/[organizationId]/profitability'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Profitability params={params} searchParams={searchParams} />
     </Suspense>
   );

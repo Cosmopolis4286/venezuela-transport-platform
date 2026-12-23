@@ -9,6 +9,9 @@ import {
   rolesWith,
   toNetworkIso,
   type AssignTripRequest,
+  type ClaimDepartureRequest,
+  type OpenDeparture,
+  DRIVER_CLAIM_AHEAD_DAYS,
   type DispatchBoard,
   type DispatchDeparture,
   type DriverManifest,
@@ -127,7 +130,12 @@ export class DispatchService {
           })
           .from(trips)
           .leftJoin(vehicles, eq(vehicles.id, trips.vehicleId))
-          .where(inArray(trips.id, booked.map((trip) => trip.id)))
+          .where(
+            inArray(
+              trips.id,
+              booked.map((trip) => trip.id),
+            ),
+          )
       : [];
     const operationalById = new Map(operationalRows.map((row) => [row.id, row]));
     const ends = await this.routeEnds(schedules.map((s) => s.route.id));
@@ -236,6 +244,7 @@ export class DispatchService {
     input: AssignTripRequest,
     actor: Authenticated,
     meta: RequestMeta,
+    options: { onlyIfFree?: boolean } = {},
   ): Promise<DispatchDeparture> {
     const organizationId = access.organization.id;
     assertDate(input.serviceDate, 1);
@@ -330,6 +339,17 @@ export class DispatchService {
       for (const key of [input.vehicleId, input.driverUserId].filter(Boolean).sort()) {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
       }
+      if (options.onlyIfFree) {
+        // Taking a free departure: lock its row so only the first driver gets it (ADR-205).
+        const [current] = await tx
+          .select({ driverUserId: trips.driverUserId })
+          .from(trips)
+          .where(eq(trips.id, trip.id))
+          .for('update');
+        if (current?.driverUserId) {
+          throw conflict('Another driver already took this departure', 'DEPARTURE_ALREADY_TAKEN');
+        }
+      }
       if (
         input.vehicleId &&
         (await this.busy(tx, trips.vehicleId, input.vehicleId, trip, window))
@@ -402,11 +422,7 @@ export class DispatchService {
     const trip = await this.trips.ensure(organizationId, input.scheduleId, input.serviceDate);
     const now = new Date();
     const confirmed = await this.database.db.transaction(async (tx) => {
-      const [locked] = await tx
-        .select()
-        .from(trips)
-        .where(eq(trips.id, trip.id))
-        .for('update');
+      const [locked] = await tx.select().from(trips).where(eq(trips.id, trip.id)).for('update');
       if (!locked || locked.status !== 'scheduled' || locked.departedAt) {
         throw conflict('This departure can no longer be confirmed', 'TRIP_WRONG_STEP');
       }
@@ -495,10 +511,7 @@ export class DispatchService {
       if (!locked) return false;
       if (step === 'depart') {
         if (!locked.confirmedAt) {
-          throw conflict(
-            'The carrier has not confirmed this departure',
-            'DEPARTURE_NOT_CONFIRMED',
-          );
+          throw conflict('The carrier has not confirmed this departure', 'DEPARTURE_NOT_CONFIRMED');
         }
         if (locked.vehicleId) {
           const [assignedVehicle] = await tx
@@ -862,6 +875,167 @@ export class DispatchService {
     return trip!;
   }
 
+  /** Lines the platform runs where the user drives (independent drivers, ADR-039). */
+  private async independentLines(userId: string) {
+    return this.database.db
+      .select({ organization: organizations, membership: memberships })
+      .from(memberships)
+      .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
+      .where(
+        and(
+          eq(memberships.userId, userId),
+          inArray(memberships.role, DRIVING_ROLES),
+          eq(organizations.operatedByPlatform, true),
+          eq(organizations.status, 'active'),
+        ),
+      );
+  }
+
+  /** The user's own active, available vehicle of `mode` in the organization. */
+  private async ownVehicle(organizationId: string, userId: string, mode: string) {
+    const [vehicle] = await this.database.db
+      .select({ id: vehicles.id, plate: vehicles.plate, label: vehicles.label })
+      .from(vehicles)
+      .where(
+        and(
+          eq(vehicles.organizationId, organizationId),
+          eq(vehicles.ownerUserId, userId),
+          eq(vehicles.active, true),
+          eq(vehicles.availability, 'available'),
+          eq(vehicles.mode, mode as never),
+        ),
+      )
+      .orderBy(asc(vehicles.plate))
+      .limit(1);
+    return vehicle ?? null;
+  }
+
+  /**
+   * Departures with no driver on the lines the platform runs, from now to
+   * `DRIVER_CLAIM_AHEAD_DAYS` days ahead, that an independent driver may take (ADR-205).
+   */
+  async openDepartures(userId: string, now = new Date()): Promise<OpenDeparture[]> {
+    const lines = await this.independentLines(userId);
+    const result: OpenDeparture[] = [];
+    for (const { organization } of lines) {
+      for (let day = 0; day < DRIVER_CLAIM_AHEAD_DAYS + 1; day++) {
+        const date = todayInVenezuela(new Date(+now + day * 86_400_000));
+        const board = await this.board(organization.id, date);
+        const free = board.departures.filter(
+          (d) => !d.driver && !d.cancellation && !d.departedAt && +new Date(d.departsAt) > +now,
+        );
+        if (!free.length) continue;
+        const ends = await this.routeEnds(free.map((d) => d.route.id));
+        const summaries = await this.stops.summaries(
+          [...ends.values()].flatMap((e) => [e.firstStopId, e.lastStopId]),
+        );
+        const mine = new Map<string, OpenDeparture['vehicle']>();
+        for (const departure of free) {
+          const end = ends.get(departure.route.id);
+          if (!end) continue;
+          if (!mine.has(departure.mode)) {
+            mine.set(
+              departure.mode,
+              await this.ownVehicle(organization.id, userId, departure.mode),
+            );
+          }
+          result.push({
+            scheduleId: departure.scheduleId,
+            serviceDate: departure.serviceDate,
+            route: departure.route,
+            organization: {
+              id: organization.id,
+              name: organization.tradeName ?? organization.legalName,
+            },
+            from: summaries.get(end.firstStopId)!,
+            to: summaries.get(end.lastStopId)!,
+            mode: departure.mode,
+            departsAt: departure.departsAt,
+            arrivesAt: departure.arrivesAt,
+            seats: departure.capacity,
+            vehicle: mine.get(departure.mode) ?? null,
+          });
+        }
+      }
+    }
+    return result.sort((a, b) => a.departsAt.localeCompare(b.departsAt));
+  }
+
+  /**
+   * An independent driver takes a free departure of the platform's line with their own vehicle
+   * (ADR-205). The same checks as dispatch assigning it (insurance, seat map, overlaps) apply;
+   * if two drivers ask at once, the first wins.
+   */
+  async claimDeparture(
+    actor: Authenticated,
+    input: ClaimDepartureRequest,
+    meta: RequestMeta,
+    now = new Date(),
+  ): Promise<DriverTrip> {
+    const open = (await this.openDepartures(actor.user.id, now)).find(
+      (d) => d.scheduleId === input.scheduleId && d.serviceDate === input.serviceDate,
+    );
+    if (!open) throw conflict('This departure can no longer be taken', 'DEPARTURE_NOT_OPEN');
+    if (!open.vehicle) {
+      throw conflict('You need your own vehicle of this kind', 'NO_VEHICLE_FOR_ROUTE');
+    }
+    const line = (await this.independentLines(actor.user.id)).find(
+      (l) => l.organization.id === open.organization.id,
+    )!;
+    const departure = await this.assign(
+      line,
+      {
+        scheduleId: input.scheduleId,
+        serviceDate: input.serviceDate,
+        vehicleId: open.vehicle.id,
+        driverUserId: actor.user.id,
+      },
+      actor,
+      meta,
+      { onlyIfFree: true },
+    );
+    await this.audit.record({
+      action: 'trip.claimed_by_driver',
+      actorUserId: actor.user.id,
+      targetType: 'trip',
+      targetId: departure.tripId!,
+      ip: meta.ip,
+      metadata: { organizationId: open.organization.id, scheduleId: input.scheduleId },
+    });
+    const [trip] = await this.toDriverTrips(
+      await this.drivenTrips(actor.user.id, null, departure.tripId!),
+      null,
+    );
+    return trip!;
+  }
+
+  /** The driver gives back a departure they took, if it has not left yet (ADR-205). */
+  async releaseDeparture(actor: Authenticated, tripId: string, meta: RequestMeta): Promise<void> {
+    const [row] = await this.database.db
+      .select({
+        trip: trips,
+        platform: organizations.operatedByPlatform,
+      })
+      .from(trips)
+      .innerJoin(organizations, eq(organizations.id, trips.organizationId))
+      .where(and(eq(trips.id, tripId), eq(trips.driverUserId, actor.user.id)));
+    if (!row || !row.platform) throw tripNotFound();
+    if (row.trip.departedAt) {
+      throw conflict('This trip already left', 'DEPARTURE_NOT_OPEN');
+    }
+    await this.database.db
+      .update(trips)
+      .set({ driverUserId: null, vehicleId: null })
+      .where(and(eq(trips.id, tripId), isNull(trips.departedAt)));
+    await this.audit.record({
+      action: 'trip.released_by_driver',
+      actorUserId: actor.user.id,
+      targetType: 'trip',
+      targetId: tripId,
+      ip: meta.ip,
+    });
+  }
+
   /** Trips assigned to the user, while they are still a driving member of the organization. */
   async driving(userId: string, now = new Date()): Promise<DriverTrip[]> {
     const rows = await this.drivenTrips(userId, now);
@@ -1144,6 +1318,7 @@ export class DispatchService {
           id: organizations.id,
           legalName: organizations.legalName,
           tradeName: organizations.tradeName,
+          operatedByPlatform: organizations.operatedByPlatform,
         },
         vehicle: { id: vehicles.id, plate: vehicles.plate, label: vehicles.label },
       })

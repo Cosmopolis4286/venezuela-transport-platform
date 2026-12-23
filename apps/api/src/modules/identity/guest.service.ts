@@ -8,6 +8,7 @@ import {
 } from '@vtp/shared-types';
 import { and, eq } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { bookings } from '../bookings/bookings.schema.js';
@@ -43,9 +44,24 @@ export class GuestService {
     private readonly sessions: SessionsService,
     private readonly users: UsersService,
     private readonly audit: AuditService,
+    private readonly config: AppConfigService,
   ) {}
 
   async create(client: AuthClient, meta: RequestMeta): Promise<AuthResponse> {
+    if (meta.ip) {
+      const opened = await this.audit.countRecent({
+        actions: ['auth.guest'],
+        ip: meta.ip,
+        since: new Date(Date.now() - 3_600_000),
+      });
+      if (opened >= this.config.get('GUEST_MAX_PER_IP_HOUR')) {
+        throw new ApiException(
+          'RATE_LIMITED',
+          'Too many sessions opened from this connection, try again later',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+    }
     const [user] = await this.database.db
       .insert(users)
       .values({ guest: true, termsVersion: LEGAL_VERSION, termsAcceptedAt: new Date() })

@@ -9,10 +9,11 @@ import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/c
 import { describeDevice, lastSeenText } from '@/lib/devices';
 import { apiFetch } from '@/lib/server/api';
 import { closeOtherSessions, closeSession } from '../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function SecurityPage() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <CrumbLabel label="Seguridad" />
       <Security />
     </Suspense>

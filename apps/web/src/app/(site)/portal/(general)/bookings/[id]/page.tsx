@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { BookingView } from '@/components/checkout/booking-view';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Mi reserva' };
 
@@ -13,7 +14,7 @@ export default function PortalBookingPage({
   searchParams,
 }: PageProps<'/portal/bookings/[id]'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Booking params={params} searchParams={searchParams} />
     </Suspense>
   );

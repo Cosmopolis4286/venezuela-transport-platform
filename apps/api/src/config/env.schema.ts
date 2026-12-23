@@ -106,12 +106,26 @@ export const envSchema = z
     OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     OTP_RESEND_SECONDS: z.coerce.number().int().min(0).max(600).default(60),
     OTP_MAX_PER_HOUR: z.coerce.number().int().min(1).max(100).default(5),
+    /** Codes one IP address may ask for per hour, whatever the destination (mobile IPs are shared). */
+    OTP_MAX_PER_IP_HOUR: z.coerce.number().int().min(1).max(100_000).default(30),
+    /** Wrong passwords per e-mail before sign-in waits, whatever the IP, within the lock window. */
+    LOGIN_MAX_FAILURES: z.coerce.number().int().min(3).max(100).default(10),
+    LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    /** Guest sessions one IP address may open per hour. */
+    GUEST_MAX_PER_IP_HOUR: z.coerce.number().int().min(1).max(100_000).default(30),
 
     /** Where uploaded KYC documents are stored. Only `local` exists today; see docs/architecture/onboarding.md. */
     FILE_STORAGE_DRIVER: z.enum(['local']).default('local'),
     /** Directory for the local driver. Relative paths resolve from the API's working directory. */
     FILE_STORAGE_LOCAL_DIR: z.string().min(1).default('var/uploads'),
     FILE_UPLOAD_MAX_BYTES: z.coerce.number().int().min(1024).max(52_428_800).default(10_485_760),
+
+    /**
+     * When `true`, the platform cannot approve an organization until its required documents are
+     * uploaded and accepted (ADR-204). Off by default so local setups and tests work without them;
+     * turn it on in production.
+     */
+    ORGANIZATION_DOCUMENTS_REQUIRED: optionalBoolean(false),
 
     /** How long held seats wait for payment before they are released. */
     BOOKING_HOLD_MINUTES: z.coerce.number().int().min(5).max(60).default(15),

@@ -14,6 +14,8 @@ import {
   useColors,
   useToast,
   userMessage,
+  EmptyState,
+  SkeletonList,
 } from '@vtp/mobile-core';
 import {
   daysBetween,
@@ -31,9 +33,10 @@ import {
 } from '@vtp/shared-types';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
+import { RefreshControl, Text, View } from 'react-native';
 import { useRateText } from '@/components/price-breakdown';
 import { LoadError } from '@/components/load-error';
+import { TripMap } from '@/components/trip-map';
 import { useT } from '@/i18n/use-t';
 import {
   DAY_SLOTS,
@@ -48,7 +51,6 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 export default function Results() {
   const { from, to, date, setDate, scope, setScope } = useSearch();
-  const colors = useColors();
   const { t, shared, locale } = useT();
   const [mode, setMode] = useState<TransportMode | 'all'>('all');
   const [slot, setSlot] = useState<DaySlot | 'all'>('all');
@@ -148,9 +150,7 @@ export default function Results() {
                 : departures.error.userMessage}
             </LoadError>
           ) : null}
-          {departures.loading && !departures.data ? (
-            <ActivityIndicator color={colors.text} />
-          ) : null}
+          {departures.loading && !departures.data ? <SkeletonList /> : null}
           {departures.data && ofScope?.length === 0 && others > 0 ? (
             <Banner tone="info">{t.results.otherScope(others)}</Banner>
           ) : null}
@@ -207,7 +207,7 @@ export default function Results() {
             <Banner tone="info">{t.results.noMatch}</Banner>
           ) : null}
           {shown?.length === 0 && others === 0 && ofScope?.length === 0 ? (
-            <Banner tone="info">{t.results.none}</Banner>
+            <EmptyState icon="bus-outline" title={t.results.none} />
           ) : null}
           {empty ? <FollowSearch fromId={from.id} toId={to.id} date={date} /> : null}
           {empty && next.data?.date ? (
@@ -258,6 +258,7 @@ function FollowSearch({ fromId, toId, date }: { fromId: string; toId: string; da
 
 function DepartureCard({ departure }: { departure: Departure }) {
   const colors = useColors();
+  const [showMap, setShowMap] = useState(false);
   const { t, shared, locale } = useT();
   const rateText = useRateText();
   const { api } = useAuth();
@@ -283,6 +284,24 @@ function DepartureCard({ departure }: { departure: Departure }) {
     departure.fare !== null &&
     departure.seatsAvailable > 0;
   const time = { color: colors.text, fontSize: 24, fontWeight: '700' as const };
+  const mapPoints =
+    typeof departure.from.latitude === 'number' &&
+    typeof departure.from.longitude === 'number' &&
+    typeof departure.to.latitude === 'number' &&
+    typeof departure.to.longitude === 'number'
+      ? {
+          origin: {
+            latitude: departure.from.latitude,
+            longitude: departure.from.longitude,
+            title: departure.from.name,
+          },
+          destination: {
+            latitude: departure.to.latitude,
+            longitude: departure.to.longitude,
+            title: departure.to.name,
+          },
+        }
+      : null;
   return (
     <Card>
       <Row>
@@ -405,6 +424,23 @@ function DepartureCard({ departure }: { departure: Departure }) {
           </Body>
         ) : null}
       </View>
+      {mapPoints ? (
+        <>
+          <Button
+            variant="link"
+            title={showMap ? t.results.hideMap : t.results.showMap}
+            onPress={() => setShowMap((value) => !value)}
+          />
+          {showMap ? (
+            <TripMap
+              origin={mapPoints.origin}
+              destination={mapPoints.destination}
+              label={t.results.mapLabel(departure.from.name, departure.to.name)}
+              color={colors.primary}
+            />
+          ) : null}
+        </>
+      ) : null}
       {departure.aboveOfficialFare ? (
         <Banner tone="warning">{t.results.aboveOfficial}</Banner>
       ) : null}

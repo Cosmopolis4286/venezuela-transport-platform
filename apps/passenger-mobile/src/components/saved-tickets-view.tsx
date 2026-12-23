@@ -1,7 +1,7 @@
 import { Badge, Banner, Body, Button, Card, Heading, Row, Screen } from '@vtp/mobile-core';
 import { localTime, longDate } from '@vtp/shared-types';
 import { View } from 'react-native';
-import { QrCode } from '@/components/qr-code';
+import { TicketQr } from '@/components/ticket-qr';
 import { TicketLockGate } from '@/components/ticket-lock-gate';
 import { TicketPin } from '@/components/ticket-pin';
 import { useT } from '@/i18n/use-t';
@@ -46,7 +46,7 @@ export function SavedTicketsView({ onBack }: { onBack?: () => void }) {
               <Body muted>{p.document}</Body>
               <TicketLockGate>
                 <View style={{ paddingVertical: 8 }}>
-                  <QrCode value={p.qr} />
+                  <TicketQr value={p.qr} pin={p.pin} name={p.name} />
                 </View>
                 {p.pin ? <TicketPin pin={p.pin} /> : null}
               </TicketLockGate>

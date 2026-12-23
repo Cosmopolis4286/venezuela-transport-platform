@@ -4,6 +4,8 @@ import {
   ROUTE_DEVIATION_METERS,
   PUBLIC_MAP_LAG_SECONDS,
   type BookingLive,
+  type BookingLiveEta,
+  type BookingLiveStatus,
   type DriverPositionRequest,
   type LiveMapVisibility,
   type LiveSharing,
@@ -13,11 +15,18 @@ import {
 import { and, asc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { bookings, tripDeviations, tripPositions, trips } from '../bookings/bookings.schema.js';
+import {
+  bookings,
+  tripDeviations,
+  tripPositions,
+  tripStopArrivals,
+  trips,
+} from '../bookings/bookings.schema.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
-import { metersOffRoute, type PathPoint } from './off-route.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { estimateGpsEta } from './gps-eta.js';
+import { metersOffRoute, type PathPoint } from './off-route.js';
 
 const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
 
@@ -222,8 +231,14 @@ export class LiveMapService {
     const [row] = await this.database.db
       .select({
         liveMap: routes.liveMap,
+        liveSharing: routes.liveSharing,
+        sharing: tripPositions.sharing,
+        routeId: trips.routeId,
+        mode: routes.mode,
+        toStopId: bookings.toStopId,
         departedAt: trips.departedAt,
         arrivedAt: trips.arrivedAt,
+        destinationArrivedAt: tripStopArrivals.arrivedAt,
         latitude: tripPositions.latitude,
         longitude: tripPositions.longitude,
         locatedAt: tripPositions.locatedAt,
@@ -232,6 +247,10 @@ export class LiveMapService {
       .innerJoin(trips, eq(trips.id, bookings.tripId))
       .innerJoin(routes, eq(routes.id, trips.routeId))
       .leftJoin(tripPositions, eq(tripPositions.tripId, trips.id))
+      .leftJoin(
+        tripStopArrivals,
+        and(eq(tripStopArrivals.tripId, trips.id), eq(tripStopArrivals.stopId, bookings.toStopId)),
+      )
       .where(
         and(
           eq(bookings.id, bookingId),
@@ -241,22 +260,59 @@ export class LiveMapService {
       );
     if (!row) throw notFound('Booking not found');
     const visibility = row.liveMap as LiveMapVisibility;
-    const fresh =
-      visibility !== 'off' &&
-      row.departedAt &&
-      !row.arrivedAt &&
-      row.locatedAt &&
-      row.locatedAt.getTime() > freshSince().getTime();
-    return {
-      visibility,
-      position: fresh
+    const sharing = row.sharing ?? row.liveSharing === 'auto';
+    const fresh = Boolean(row.locatedAt && row.locatedAt.getTime() > freshSince().getTime());
+    const status: BookingLiveStatus =
+      visibility === 'off'
+        ? 'unavailable'
+        : row.destinationArrivedAt || row.arrivedAt
+          ? 'arrived'
+          : !row.departedAt
+            ? 'not_started'
+            : !sharing
+              ? 'paused'
+              : !fresh
+                ? 'no_signal'
+                : 'sharing';
+    const position =
+      status === 'sharing' && row.latitude !== null && row.longitude !== null && row.locatedAt
         ? {
-            latitude: row.latitude!,
-            longitude: row.longitude!,
-            updatedAt: row.locatedAt!.toISOString(),
+            latitude: row.latitude,
+            longitude: row.longitude,
+            updatedAt: row.locatedAt.toISOString(),
           }
-        : null,
-    };
+        : null;
+    let eta: BookingLiveEta | null = null;
+    if (position && row.departedAt && row.mode !== 'boat') {
+      eta = await this.estimateBookingEta(row.routeId, row.toStopId, position, row.departedAt);
+    }
+    return { visibility, status, position, eta };
+  }
+
+  /** Estimate only when the route geometry and the latest GPS progress are trustworthy. */
+  private async estimateBookingEta(
+    routeId: string,
+    destinationStopId: string,
+    position: NonNullable<BookingLive['position']>,
+    departedAt: Date,
+  ): Promise<BookingLiveEta | null> {
+    const rows = await this.database.db
+      .select({
+        stopId: routeStops.stopId,
+        minutesFromOrigin: routeStops.minutesFromOrigin,
+        location: stops.location,
+      })
+      .from(routeStops)
+      .innerJoin(stops, eq(stops.id, routeStops.stopId))
+      .where(eq(routeStops.routeId, routeId))
+      .orderBy(asc(routeStops.sequence));
+    const estimate = estimateGpsEta({
+      position: { x: position.longitude, y: position.latitude },
+      stops: rows,
+      destinationStopId,
+      departedAt,
+    });
+    return estimate ? { ...estimate, updatedAt: position.updatedAt } : null;
   }
 
   /** A trip the user drives, with the route's map settings and the driver's choice for it. */

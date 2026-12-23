@@ -100,7 +100,9 @@ export interface StopInput {
 }
 
 /** Compact stop shown inside routes and departures. */
-export type StopSummary = Pick<Stop, 'id' | 'kind' | 'name' | 'city' | 'state'>;
+export type StopSummary = Pick<Stop, 'id' | 'kind' | 'name' | 'city' | 'state'> &
+  /** Where the stop is, for the route map in search results; absent or null when not set. */
+  Partial<Pick<Stop, 'latitude' | 'longitude'>>;
 
 // --- Routes ------------------------------------------------------------------------------------
 

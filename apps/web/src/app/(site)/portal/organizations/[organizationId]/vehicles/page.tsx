@@ -30,13 +30,14 @@ import {
   SpecFields,
   vehicleSpec,
 } from './vehicle-bits';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function VehiclesPage({
   params,
   searchParams,
 }: PageProps<'/portal/organizations/[organizationId]/vehicles'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Vehicles params={params} searchParams={searchParams} />
     </Suspense>
   );

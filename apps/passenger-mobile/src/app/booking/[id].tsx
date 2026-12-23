@@ -37,7 +37,8 @@ import { PriceBreakdown } from '@/components/price-breakdown';
 import { LineReviewCard } from '@/components/line-review-card';
 import { ProblemReport } from '@/components/problem-report';
 import { PaymentPanel } from '@/components/payment-panel';
-import { QrCode } from '@/components/qr-code';
+import { PaymentConfirmed, useJustConfirmed } from '@/components/payment-confirmed';
+import { TicketQr } from '@/components/ticket-qr';
 import { ShareTickets } from '@/components/share-tickets';
 import { TicketCard } from '@/components/ticket-card';
 import { TicketLockGate } from '@/components/ticket-lock-gate';
@@ -63,6 +64,7 @@ export default function BookingScreen() {
     if (booking.data) saveBooking(user.id, booking.data);
   }, [booking.data, user.id]);
   const secondsLeft = useSecondsLeft(booking.data?.expiresAt ?? null);
+  const justConfirmed = useJustConfirmed(booking.data?.status);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,6 +130,7 @@ export default function BookingScreen() {
 
   return (
     <Screen>
+      {justConfirmed ? <PaymentConfirmed /> : null}
       <Body muted>{t.booking.code}</Body>
       <Text
         accessibilityLabel={t.booking.codeA11y(data.code)}
@@ -267,7 +270,12 @@ export default function BookingScreen() {
             badge={p.ticket.boardedAt ? <Badge label={t.booking.boarded} tone="success" /> : null}
           >
             <TicketLockGate>
-              <QrCode value={p.ticket.qr} />
+              <TicketQr
+                value={p.ticket.qr}
+                pin={p.ticket.pin}
+                name={`${p.firstName} ${p.lastName}`}
+                seat={seatLabel(p.seatNumber)}
+              />
               {p.ticket.pin ? <TicketPin pin={p.ticket.pin} /> : null}
             </TicketLockGate>
           </TicketCard>

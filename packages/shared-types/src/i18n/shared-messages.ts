@@ -112,6 +112,8 @@ const es: SharedMessages = {
     LAST_OWNER: 'La organización debe conservar al menos un dueño.',
     INVITATION_PENDING: 'Ya hay una invitación pendiente para esa persona.',
     ORGANIZATION_WRONG_STATUS: 'La organización no está en un estado que permita esa acción.',
+    ORGANIZATION_DOCUMENTS_INCOMPLETE:
+      'Faltan documentos de la organización por subir, aceptar o renovar. Revísalos antes de aprobarla.',
     ORGANIZATION_NOT_APPROVED: 'La organización debe estar aprobada para publicar rutas.',
     ORGANIZATION_NOT_ACTIVE:
       'La organización no está activa (en revisión, suspendida o rechazada): no puede operar viajes, ventas ni boletos.',
@@ -257,6 +259,10 @@ const es: SharedMessages = {
     DRIVER_NO_LINE:
       'Para conectarte debes ser conductor de una línea de taxis o de mototaxis, o conducir con VTP.',
     VEHICLE_NOT_YOURS: 'En la línea de independientes solo puedes usar tu propio vehículo.',
+    DEPARTURE_ALREADY_TAKEN: 'Otro conductor ya tomó esta salida.',
+    DEPARTURE_NOT_OPEN: 'Esta salida ya no se puede tomar.',
+    NO_VEHICLE_FOR_ROUTE:
+      'Necesitas un vehículo tuyo, activo y de este tipo para tomar esta salida.',
     INDEPENDENT_LINE_EXISTS: 'Ya existe la línea de independientes para ese tipo de vehículo.',
     INDEPENDENTS_NOT_AVAILABLE:
       'VTP todavía no recibe conductores con ese tipo de vehículo. Inténtalo más adelante.',
@@ -415,6 +421,8 @@ const en: SharedMessages = {
     LAST_OWNER: 'The organization must keep at least one owner.',
     INVITATION_PENDING: 'That person already has a pending invitation.',
     ORGANIZATION_WRONG_STATUS: 'The organization is not in a state that allows that.',
+    ORGANIZATION_DOCUMENTS_INCOMPLETE:
+      'The organization still has documents to upload, accept or renew. Check them before approving it.',
     ORGANIZATION_NOT_APPROVED: 'The organization must be approved to publish routes.',
     ORGANIZATION_NOT_ACTIVE:
       'The organization is not active (in review, suspended or rejected): it cannot run trips, sales or tickets.',
@@ -563,6 +571,9 @@ const en: SharedMessages = {
       'Your licence or medical certificate expired: renew them in Drive with VTP to go online again.',
     DRIVER_NO_LINE: 'To go online you must drive for a taxi or motorcycle line, or drive with VTP.',
     VEHICLE_NOT_YOURS: 'On the independent drivers line you can only use your own vehicle.',
+    DEPARTURE_ALREADY_TAKEN: 'Another driver already took this departure.',
+    DEPARTURE_NOT_OPEN: 'This departure can no longer be taken.',
+    NO_VEHICLE_FOR_ROUTE: 'You need your own active vehicle of this kind to take this departure.',
     INDEPENDENT_LINE_EXISTS:
       'There is already an independent drivers line for that kind of vehicle.',
     INDEPENDENTS_NOT_AVAILABLE:
@@ -720,6 +731,8 @@ const ptBR: SharedMessages = {
     LAST_OWNER: 'A organização deve manter pelo menos um dono.',
     INVITATION_PENDING: 'Essa pessoa já tem um convite pendente.',
     ORGANIZATION_WRONG_STATUS: 'A organização não está em um estado que permita isso.',
+    ORGANIZATION_DOCUMENTS_INCOMPLETE:
+      'A organização ainda tem documentos para enviar, aceitar ou renovar. Confira-os antes de aprová-la.',
     ORGANIZATION_NOT_APPROVED: 'A organização deve estar aprovada para publicar rotas.',
     ORGANIZATION_NOT_ACTIVE:
       'A organização não está ativa (em análise, suspensa ou rejeitada): não pode operar viagens, vendas nem passagens.',
@@ -866,6 +879,10 @@ const ptBR: SharedMessages = {
     DRIVER_NO_LINE:
       'Para ficar online você precisa dirigir para uma linha de táxis ou mototáxis, ou dirigir com a VTP.',
     VEHICLE_NOT_YOURS: 'Na linha de independentes você só pode usar o seu próprio veículo.',
+    DEPARTURE_ALREADY_TAKEN: 'Outro motorista já pegou esta saída.',
+    DEPARTURE_NOT_OPEN: 'Esta saída não pode mais ser pega.',
+    NO_VEHICLE_FOR_ROUTE:
+      'Você precisa de um veículo seu, ativo e deste tipo para pegar esta saída.',
     INDEPENDENT_LINE_EXISTS: 'Já existe a linha de independentes para esse tipo de veículo.',
     INDEPENDENTS_NOT_AVAILABLE:
       'A VTP ainda não recebe motoristas com esse tipo de veículo. Tente mais tarde.',

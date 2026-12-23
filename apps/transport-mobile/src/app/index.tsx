@@ -7,6 +7,7 @@ import {
   localTime,
   runsRoutes,
   type DriverTrip,
+  type OpenDeparture,
   type OrganizationMembershipSummary,
   type ProviderApplication,
   type ReceivedInvitation,
@@ -74,6 +75,7 @@ export default function Home() {
   const application = useApi<ProviderApplication>('/me/application');
   const drives = organizations.data?.some((m) => m.permissions.includes('trips.drive')) ?? false;
   const driving = useApi<DriverTrip[]>(drives ? '/me/driving' : null);
+  const openDepartures = useApi<OpenDeparture[]>(drives ? '/me/driving/open' : null);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -441,13 +443,21 @@ export default function Home() {
       {drives ? (
         <>
           <OptionCard
-            glyph="S"
+            icon="navigate"
             title="Voy saliendo"
             subtitle="Avisa a tus pasajeros que sales"
             onPress={() => router.push('/depart-now')}
           />
+          {openDepartures.data?.length ? (
+            <OptionCard
+              icon="calendar"
+              title="Salidas libres"
+              subtitle={`${openDepartures.data.length} sin conductor: toma la que te sirva`}
+              onPress={() => router.push('/open-departures')}
+            />
+          ) : null}
           <OptionCard
-            glyph="F"
+            icon="camera"
             tone="brand"
             title="Mi foto"
             subtitle="La que ven los pasajeros"
@@ -456,33 +466,33 @@ export default function Home() {
         </>
       ) : null}
       <OptionCard
-        glyph="$"
+        icon="cash"
         title="Mis cobros"
         subtitle="Lo que se te debe y lo que cobraste"
         onPress={() => router.push('/earnings')}
       />
       <OptionCard
-        glyph="G"
+        icon="trending-up"
         tone="brand"
         title="Mi ganancia"
         subtitle="Ingresos menos gastos"
         onPress={() => router.push('/profit')}
       />
       <OptionCard
-        glyph="C"
+        icon="car"
         title="Mi carro"
         subtitle="Mantenimiento y gastos"
         onPress={() => router.push('/maintenance')}
       />
       <OptionCard
-        glyph="V"
+        icon="warning"
         tone="brand"
         title="Estado de las vías"
         subtitle="Mira y reporta problemas del camino"
         onPress={() => router.push('/roads')}
       />
       <OptionCard
-        glyph="?"
+        icon="help-circle"
         title="Ayuda y soporte"
         subtitle="Preguntas, guías y novedades"
         onPress={() => router.push('/help')}

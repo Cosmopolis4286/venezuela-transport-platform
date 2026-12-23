@@ -94,6 +94,10 @@ En la pantalla del viaje, toca **Marcar salida** cuando el autobús deja el term
 2 horas antes de la hora programada) y **Marcar llegada** al terminar. La empresa ve el estado en
 su tablero, y desde la salida los pasajeros ya no pueden cancelar.
 
+### Salidas libres (conductores independientes)
+
+Si conduces por tu cuenta con VTP, en el inicio aparece **Salidas libres** cuando hay salidas programadas sin conductor (hoy y los dos días siguientes). Cada tarjeta dice el trayecto, la hora y los puestos; toca **Tomar esta salida** y sale con tu vehículo. Necesitas un vehículo tuyo, activo y del mismo tipo que la ruta, con el seguro (RCV) vigente ese día. Si otro conductor la tomó antes, te lo dice. Puedes devolverla desde el viaje mientras no haya salido.
+
 ### Voy saliendo
 
 Si tu empresa lo permite en una ruta, toca **Voy saliendo** en el inicio: elige la ruta (tu sector),

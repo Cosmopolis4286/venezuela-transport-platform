@@ -12,7 +12,12 @@ import { AccessCodesService } from './access-codes.service.js';
 import { InvitationsService } from './invitations.service.js';
 import { MeOrganizationsController } from './me-organizations.controller.js';
 import { OrganizationAccessGuard } from './organization-access.js';
-import { AccessCodeAuthController, OrganizationsController } from './organizations.controller.js';
+import {
+  AccessCodeAuthController,
+  OrganizationDocumentsController,
+  OrganizationsController,
+} from './organizations.controller.js';
+import { OrganizationDocumentsService } from './organization-documents.service.js';
 import { OrganizationsService } from './organizations.service.js';
 import { OrganizationBrandLogosService } from './organization-brand-logos.service.js';
 
@@ -31,6 +36,7 @@ import { OrganizationBrandLogosService } from './organization-brand-logos.servic
   ],
   controllers: [
     OrganizationsController,
+    OrganizationDocumentsController,
     MeOrganizationsController,
     AdminOrganizationsController,
     AdminIndependentLinesController,
@@ -40,6 +46,7 @@ import { OrganizationBrandLogosService } from './organization-brand-logos.servic
   providers: [
     OrganizationsService,
     OrganizationBrandLogosService,
+    OrganizationDocumentsService,
     InvitationsService,
     AccessCodesService,
     OrganizationAccessGuard,

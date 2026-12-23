@@ -21,6 +21,7 @@ import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { issueInvoice, updateInvoiceBuyer, voidInvoice } from '../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Facturas' };
 
@@ -38,7 +39,7 @@ const VARIANT: Record<InvoiceStatus, 'secondary' | 'success' | 'outline'> = {
 
 export default function InvoicesPage({ searchParams }: PageProps<'/admin/fiscal/invoices'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Invoices searchParams={searchParams} />
     </Suspense>
   );

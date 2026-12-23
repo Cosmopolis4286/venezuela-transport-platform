@@ -91,3 +91,45 @@ funcionan sin JavaScript); el `Select` de Radix de VenRuta está en `ui/select`.
 ## Paleta exacta de VenRuta (ADR-120)
 
 La paleta de marca de ADR-118 se retiró: web y apps usan otra vez los colores, la fuente Inter y las fotos de VenRuta.
+
+## Ronda 3: apps móviles de VenRuta del 15 dic (iconos, portada y tarjetas)
+
+VenRuta renovó sus apps móviles: iconos Ionicons, portada con degradado, tarjetas con sombra suave y
+flecha. En VTP, `@vtp/mobile-core` lo aplica a las dos apps a la vez:
+
+- `OptionCard` recibe `icon` (nombre de Ionicons) en vez de una letra; lleva sombra, flecha `›` y efecto al presionar.
+- `Hero` usa un degradado `brand` → `brandLight` (`expo-linear-gradient`).
+- Tokens nuevos en `theme.ts`: `brandLight`, `primarySoft`, `faint`, y `useShadow()` (sin sombra en modo oscuro).
+- Dependencias nuevas en las dos apps: `@expo/vector-icons`, `expo-linear-gradient`.
+
+Animaciones y mapas (misma ronda):
+
+- `CardReveal` y `PressableScale` (`@vtp/mobile-core`, `react-native-reanimated`): las listas (`ListScreen`) entran
+  una tras otra y las tarjetas de opción se encogen al presionar. Siguen el ajuste «reducir movimiento» del teléfono.
+- Mapa del trayecto en los resultados de búsqueda (app de pasajeros): botón «Ver el trayecto en el mapa» que
+  muestra las dos paradas y una línea recta entre ellas (no es la carretera). Se pinta solo al pedirlo, para no
+  cargar un mapa por cada tarjeta. Para eso `StopSummary` trae `latitude`/`longitude` (opcionales).
+
+## Ronda 4: carga, listas vacías y conexión
+
+- **Esqueletos en vez de «Cargando…»:** en las apps, `Skeleton`, `SkeletonCard` y `SkeletonList`
+  (`@vtp/mobile-core`) reemplazan el círculo de carga en resultados, reservas, lista de espera, vías y
+  paradas. En la web, `LoadingBlock` reemplaza el texto «Cargando…» de los 56 `Suspense`; los lectores de
+  pantalla siguen oyendo «Cargando…».
+- **Listas vacías con acción:** `EmptyState` (icono, título, ayuda y un botón). Se usa en Mis reservas
+  (con «Buscar un viaje»), resultados sin salidas, lista de espera y estado de las vías.
+- **Estado de la conexión:** `ConnectionBar` (`@react-native-community/netinfo`) en una franja al pie de las
+  dos apps. Sin internet avisa; en la app de transportistas dice que lo que se anote se guarda y se envía
+  al volver la señal, y muestra cuántos registros esperan en la cola (ADR-051) hasta que salen.
+- Textos de la franja en es/en/pt-BR en `mobile-core/src/i18n/core-messages.ts`.
+
+## Ronda 5: el boleto y el momento del pago (app de pasajeros)
+
+- **Boleto a pantalla completa:** `TicketQr` muestra el QR junto al botón «Mostrar en pantalla completa»:
+  QR grande sobre blanco (siempre, también en modo oscuro), con el nombre, el asiento y el PIN. Mientras está
+  abierto la pantalla queda encendida (`expo-keep-awake`) y con el brillo al máximo (`expo-brightness`); al
+  cerrar vuelve el brillo del pasajero. Está en Mi reserva, Mis boletos guardados y la consulta por código.
+- **Pago confirmado:** si el pasajero está mirando su reserva y esta pasa de retenida a confirmada, aparece
+  un check animado, el aviso «¡Pago confirmado!» y una vibración de éxito (`expo-haptics`) durante 8 segundos.
+  Abrir una reserva que ya estaba confirmada no lo repite.
+- Textos en es/en/pt-BR (`apps/passenger-mobile/src/i18n/messages.ts`).

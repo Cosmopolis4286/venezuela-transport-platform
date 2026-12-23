@@ -25,6 +25,12 @@ const es = {
   liveMap: {
     title: 'Dónde viene tu carro',
     waiting: 'Cuando el conductor salga y comparta su ubicación, verás aquí por dónde viene.',
+    notStarted: 'El conductor aún no ha marcado la salida.',
+    paused: 'El conductor pausó el envío de su ubicación.',
+    noSignal: 'No recibimos una ubicación reciente. Se actualizará cuando vuelva la señal GPS.',
+    arrived: 'El conductor registró la llegada del vehículo.',
+    eta: (earliest: string, latest: string) =>
+      `Llegada estimada entre ${earliest} y ${latest} (GPS).`,
     car: 'Tu carro',
     updated: (seconds: number) => `Actualizado hace ${seconds} s`,
     viewRoute: 'Ver los carros en el mapa',
@@ -130,6 +136,9 @@ const es = {
   },
   results: {
     timeOfDay: 'Horario de salida',
+    showMap: 'Ver el trayecto en el mapa',
+    hideMap: 'Ocultar el mapa',
+    mapLabel: (from: string, to: string) => `Mapa del trayecto de ${from} a ${to}`,
     slotAll: 'Todos',
     slotDawn: 'Madrugada',
     slotMorning: 'Mañana',
@@ -368,6 +377,12 @@ const es = {
       `Pagado con ${method}: ${amount} · ref. ${reference}`,
     cancel: 'Cancelar reserva',
     qrA11y: 'Código QR del boleto',
+    qrFullScreen: 'Mostrar en pantalla completa',
+    qrFullScreenHint:
+      'Acércalo al lector del conductor. La pantalla queda encendida y con el brillo al máximo.',
+    closeTicket: 'Cerrar',
+    confirmedTitle: '¡Pago confirmado!',
+    confirmedHint: 'Tu boleto ya está listo. Lo guardamos en tu teléfono para mostrarlo sin señal.',
     shareTickets: 'Compartir boletos',
     shareTicketsMessage: (route: string, when: string, code: string, link: string) =>
       `Mi boleto: ${route}, ${when}. Reserva ${code}. Míralo aquí: ${link}`,
@@ -774,6 +789,12 @@ const en: Messages = {
   liveMap: {
     title: 'Where your car is',
     waiting: 'Once the driver leaves and shares their location, you will see where they are here.',
+    notStarted: 'The driver has not marked the departure yet.',
+    paused: 'The driver paused location sharing.',
+    noSignal: 'We have not received a recent location. GPS will update when the signal returns.',
+    arrived: 'The driver marked the vehicle as arrived.',
+    eta: (earliest: string, latest: string) =>
+      `Estimated arrival between ${earliest} and ${latest} (GPS).`,
     car: 'Your car',
     updated: (seconds: number) => `Updated ${seconds} s ago`,
     viewRoute: 'See the cars on the map',
@@ -878,6 +899,9 @@ const en: Messages = {
   },
   results: {
     timeOfDay: 'Departure time',
+    showMap: 'See the trip on the map',
+    hideMap: 'Hide the map',
+    mapLabel: (from, to) => `Map of the trip from ${from} to ${to}`,
     slotAll: 'All',
     slotDawn: 'Early morning',
     slotMorning: 'Morning',
@@ -1104,6 +1128,11 @@ const en: Messages = {
     paidWith: (method, amount, reference) => `Paid with ${method}: ${amount} · ref. ${reference}`,
     cancel: 'Cancel booking',
     qrA11y: 'Ticket QR code',
+    qrFullScreen: 'Show full screen',
+    qrFullScreenHint: "Hold it up to the driver's reader. The screen stays on at full brightness.",
+    closeTicket: 'Close',
+    confirmedTitle: 'Payment confirmed!',
+    confirmedHint: 'Your ticket is ready. We saved it on your phone to show without signal.',
     shareTickets: 'Share tickets',
     shareTicketsMessage: (route, when, code, link) =>
       `My ticket: ${route}, ${when}. Booking ${code}. See it here: ${link}`,
@@ -1503,6 +1532,12 @@ const ptBR: Messages = {
     title: 'Onde está o seu carro',
     waiting:
       'Quando o motorista sair e compartilhar a localização, você verá aqui por onde ele vem.',
+    notStarted: 'O motorista ainda não marcou a saída.',
+    paused: 'O motorista pausou o compartilhamento da localização.',
+    noSignal: 'Não recebemos uma localização recente. O GPS será atualizado quando o sinal voltar.',
+    arrived: 'O motorista registrou a chegada do veículo.',
+    eta: (earliest: string, latest: string) =>
+      `Chegada estimada entre ${earliest} e ${latest} (GPS).`,
     car: 'Seu carro',
     updated: (seconds: number) => `Atualizado há ${seconds} s`,
     viewRoute: 'Ver os carros no mapa',
@@ -1608,6 +1643,9 @@ const ptBR: Messages = {
   },
   results: {
     timeOfDay: 'Horário de saída',
+    showMap: 'Ver o trajeto no mapa',
+    hideMap: 'Ocultar o mapa',
+    mapLabel: (from, to) => `Mapa do trajeto de ${from} a ${to}`,
     slotAll: 'Todos',
     slotDawn: 'Madrugada',
     slotMorning: 'Manhã',
@@ -1836,6 +1874,12 @@ const ptBR: Messages = {
     paidWith: (method, amount, reference) => `Pago com ${method}: ${amount} · ref. ${reference}`,
     cancel: 'Cancelar reserva',
     qrA11y: 'QR code da passagem',
+    qrFullScreen: 'Mostrar em tela cheia',
+    qrFullScreenHint:
+      'Aproxime do leitor do motorista. A tela fica ligada e com o brilho no máximo.',
+    closeTicket: 'Fechar',
+    confirmedTitle: 'Pagamento confirmado!',
+    confirmedHint: 'Sua passagem está pronta. Guardamos no seu celular para mostrar sem sinal.',
     shareTickets: 'Compartilhar passagens',
     shareTicketsMessage: (route, when, code, link) =>
       `Minha passagem: ${route}, ${when}. Reserva ${code}. Veja aqui: ${link}`,

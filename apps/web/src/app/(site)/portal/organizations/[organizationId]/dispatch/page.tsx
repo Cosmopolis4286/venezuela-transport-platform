@@ -34,13 +34,14 @@ import {
   setDelay,
   setServiceNotice,
 } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function DispatchPage({
   params,
   searchParams,
 }: PageProps<'/portal/organizations/[organizationId]/dispatch'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Dispatch params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -359,16 +360,16 @@ async function Dispatch({
                           </div>
                         </ActionForm>
                         {departure.tripId &&
-                          departure.vehicle &&
-                          departure.driver &&
-                          !departure.departedAt ? (
+                        departure.vehicle &&
+                        departure.driver &&
+                        !departure.departedAt ? (
                           departure.operationalStatus === 'confirmed' ? (
                             <p className="text-sm text-green-700 dark:text-green-400">
                               Salida confirmada por el transportista
                               {departure.confirmedAt
                                 ? ` · ${formatDate(departure.confirmedAt)}`
-                                : ''}.
-                              Las reservas están habilitadas.
+                                : ''}
+                              . Las reservas están habilitadas.
                             </p>
                           ) : (
                             <ActionForm

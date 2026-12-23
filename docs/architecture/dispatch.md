@@ -85,6 +85,38 @@ El conductor asignado marca en su app **Marcar salida** al dejar el origen
 
 Eventos de auditoría: `trip.departed`, `trip.arrived`.
 
+## Seguimiento GPS de una reserva (ADR-062)
+
+La línea configura si comparte el mapa (`liveMap`: apagado, público o solo titulares de boleto) y
+si el envío es automático o lo activa el conductor (`liveSharing`). Mientras el viaje está en
+curso, la app del conductor puede enviar una posición con
+`PUT /me/driving/:tripId/position` cada pocos segundos; también puede pausar o reanudar con
+`PUT /me/driving/:tripId/sharing`. El envío requiere permiso de ubicación en primer plano y señal
+del dispositivo.
+
+El pasajero autenticado consulta únicamente su propia reserva confirmada mediante
+`GET /me/bookings/:bookingId/live`. La respuesta incluye `status` para distinguir por qué no
+hay una posición visible:
+
+- `unavailable`: la línea no habilitó el mapa;
+- `not_started`: el conductor aún no marcó la salida;
+- `paused`: el conductor pausó el envío;
+- `no_signal`: no hay una posición reciente (máximo 120 segundos);
+- `sharing`: hay una posición reciente y se devuelve con su hora;
+- `arrived`: el conductor registró la llegada del viaje.
+
+La API no devuelve la posición cuando el estado no es `sharing`. La ausencia de señal no se
+presenta como retraso ni como llegada. Esta información de estado describe el GPS existente; no
+es una ETA.
+
+Cuando el viaje comparte una posición reciente, la API puede incluir `eta` en esa misma respuesta.
+La estima proyectando el GPS sobre los tramos entre paradas y comparando el avance con los minutos
+programados desde la salida real. Solo calcula para buses, carros y motos cuando todas las paradas
+hasta el destino tienen coordenadas y el vehículo está a menos de 2 km del trazado aproximado.
+Devuelve una ventana de llegada (margen mínimo de 5 minutos o 15 % del tiempo restante), no una
+hora exacta. Si la geometría, el horario o el desfase no son fiables, `eta` es `null`. No se inventa
+una ETA a partir de la demora anunciada ni se calcula para embarcaciones.
+
 ## Cancelar una salida
 
 Un despachador (`operations.dispatch`) puede cancelar una salida que todavía no salió, con un

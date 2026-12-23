@@ -15,7 +15,7 @@ const WINDOW_MS = 30 * 60_000;
  * line has no map; before the driver shares, a short note.
  */
 export function LiveCar({ booking }: { booking: Booking }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [now, setNow] = useState(() => Date.now());
   const inWindow =
     now >= Date.parse(booking.trip.departsAt) - WINDOW_MS &&
@@ -31,12 +31,30 @@ export function LiveCar({ booking }: { booking: Booking }) {
     inWindow,
   );
 
-  if (!inWindow || !live.data || live.data.visibility === 'off') return null;
-  const { position } = live.data;
+  if (!inWindow || !live.data) return null;
+  const { position, status } = live.data;
+  const etaText = live.data.eta
+    ? t.liveMap.eta(
+        new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
+          Date.parse(live.data.eta.earliestAt),
+        ),
+        new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
+          Date.parse(live.data.eta.latestAt),
+        ),
+      )
+    : null;
+  const statusMessage = {
+    unavailable: t.liveMap.off,
+    not_started: t.liveMap.notStarted,
+    paused: t.liveMap.paused,
+    no_signal: t.liveMap.noSignal,
+    arrived: t.liveMap.arrived,
+    sharing: t.liveMap.waiting,
+  }[status];
   return (
     <Card>
       <Subheading>{t.liveMap.title}</Subheading>
-      {position ? (
+      {status === 'sharing' && position ? (
         <>
           {Platform.OS === 'web' ? (
             <Body muted>{t.liveMap.webOnly}</Body>
@@ -60,8 +78,9 @@ export function LiveCar({ booking }: { booking: Booking }) {
           </Body>
         </>
       ) : (
-        <Body muted>{t.liveMap.waiting}</Body>
+        <Body muted>{statusMessage}</Body>
       )}
+      {etaText ? <Body>{etaText}</Body> : null}
     </Card>
   );
 }

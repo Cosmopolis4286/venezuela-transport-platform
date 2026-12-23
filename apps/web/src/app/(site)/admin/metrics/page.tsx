@@ -20,6 +20,7 @@ import { WeekBars } from '@/components/portal/week-bars';
 import { bucketFor, daysInRange, periodShortcuts, sumByBucket } from '@/lib/report-charts';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 /** The icon of a metric tile, by what its label talks about. */
 function tileLook(label: string): { icon: LucideIcon; tint: 'blue' | 'teal' | 'green' | 'amber' } {
@@ -34,7 +35,7 @@ function tileLook(label: string): { icon: LucideIcon; tint: 'blue' | 'teal' | 'g
 
 export default function AdminMetricsPage({ searchParams }: PageProps<'/admin/metrics'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Metrics searchParams={searchParams} />
     </Suspense>
   );

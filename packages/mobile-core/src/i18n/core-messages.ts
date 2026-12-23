@@ -102,6 +102,13 @@ const es = {
     deleted: 'Borramos tu cuenta y tus datos personales.',
   },
   splash: { retry: 'Reintentar', signOut: 'Cerrar sesión' },
+  connection: {
+    offline: 'Sin conexión a internet.',
+    offlineSaving: 'Sin conexión. Lo que anotes se guarda y se envía al volver la señal.',
+    pending: (n: number) =>
+      n === 1 ? '1 registro espera para enviarse.' : `${n} registros esperan para enviarse.`,
+    loading: 'Cargando',
+  },
   appLock: {
     title: 'Seguridad',
     lockedTitle: 'La app está bloqueada',
@@ -231,6 +238,13 @@ const en: CoreMessages = {
     deleted: 'We deleted your account and your personal data.',
   },
   splash: { retry: 'Try again', signOut: 'Sign out' },
+  connection: {
+    offline: 'No internet connection.',
+    offlineSaving: 'No connection. What you record is saved and sent when the signal returns.',
+    pending: (n) =>
+      n === 1 ? '1 record is waiting to be sent.' : `${n} records are waiting to be sent.`,
+    loading: 'Loading',
+  },
   appLock: {
     title: 'Security',
     lockedTitle: 'The app is locked',
@@ -358,6 +372,12 @@ const ptBR: CoreMessages = {
     deleted: 'Excluímos sua conta e seus dados pessoais.',
   },
   splash: { retry: 'Tentar novamente', signOut: 'Sair' },
+  connection: {
+    offline: 'Sem conexão com a internet.',
+    offlineSaving: 'Sem conexão. O que você registrar é salvo e enviado quando o sinal voltar.',
+    pending: (n) => (n === 1 ? '1 registro aguarda envio.' : `${n} registros aguardam envio.`),
+    loading: 'Carregando',
+  },
   appLock: {
     title: 'Segurança',
     lockedTitle: 'O app está bloqueado',

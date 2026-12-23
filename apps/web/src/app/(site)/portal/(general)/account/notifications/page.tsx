@@ -10,6 +10,7 @@ import { NoticeSwitch } from '@/components/portal/notice-switch';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { portalKind } from '@/lib/server/portal-access';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 const GROUPS: Record<NotificationCategory, { title: string; hint: string }> = {
   bookings: {
@@ -30,7 +31,7 @@ const GROUPS: Record<NotificationCategory, { title: string; hint: string }> = {
 
 export default function NotificationsPage() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <CrumbLabel label="Avisos" />
       <Notices />
     </Suspense>

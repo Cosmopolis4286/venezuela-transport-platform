@@ -10,11 +10,13 @@ import {
   useApi,
   useColors,
   useCurrentUser,
+  EmptyState,
+  SkeletonList,
 } from '@vtp/mobile-core';
 import { localTime, longDate, todayInVenezuela, type Booking } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { Fragment, useEffect } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, Text } from 'react-native';
+import { Pressable, RefreshControl, Text } from 'react-native';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
@@ -90,12 +92,14 @@ export default function MyBookings() {
           />
         </>
       ) : null}
-      {bookings.loading && !bookings.data ? <ActivityIndicator color={colors.text} /> : null}
+      {bookings.loading && !bookings.data ? <SkeletonList /> : null}
       {bookings.data?.length === 0 ? (
-        <>
-          <Body muted>{t.bookings.none}</Body>
-          <Button title={t.bookings.searchTrip} onPress={() => router.push('/')} />
-        </>
+        <EmptyState
+          icon="ticket-outline"
+          title={t.bookings.none}
+          actionTitle={t.bookings.searchTrip}
+          onAction={() => router.push('/')}
+        />
       ) : null}
       {history.items.map((booking) => {
         const tripState = booking.trip.cancellation

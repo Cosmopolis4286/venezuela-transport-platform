@@ -30,11 +30,7 @@ export async function confirmDeparture(_: FormState, form: FormData): Promise<Fo
       },
     );
   } catch (error) {
-    return failure(error, {
-      DEPARTURE_ASSIGNMENT_REQUIRED:
-        'Asigna un vehículo disponible y un conductor antes de confirmar.',
-      VEHICLE_UNAVAILABLE: 'El vehículo no está disponible. Asigna otra unidad.',
-    });
+    return failure(error);
   }
   refresh();
   return { success: 'Salida confirmada. Ya puede recibir reservas.' };

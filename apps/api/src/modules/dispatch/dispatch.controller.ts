@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -20,6 +21,7 @@ import type {
   DriverRouteOption,
   DriverSummary,
   DriverTrip,
+  OpenDeparture,
   MovePassengersResult,
   RouteLive,
   SetDepartureDelayResult,
@@ -41,6 +43,7 @@ import {
   DriverPositionDto,
   DriverSharingDto,
   MovePassengersDto,
+  ClaimDepartureDto,
   PublishDepartureDto,
   SetDepartureDelayDto,
   SetServiceNoticeDto,
@@ -185,6 +188,33 @@ export class DriverController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<DriverTrip> {
     return this.dispatch.publishDeparture(auth, body, meta);
+  }
+
+  /** Free departures of the platform's line that the driver may take (ADR-205). */
+  @Get('open')
+  open(@CurrentAuth() auth: Authenticated): Promise<OpenDeparture[]> {
+    return this.dispatch.openDepartures(auth.user.id);
+  }
+
+  /** Takes a free departure with the driver's own vehicle; the first request wins (ADR-205). */
+  @Post('claims')
+  claim(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: ClaimDepartureDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<DriverTrip> {
+    return this.dispatch.claimDeparture(auth, body, meta);
+  }
+
+  /** Gives back a departure taken, before it leaves (ADR-205). */
+  @Delete('claims/:tripId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async release(
+    @CurrentAuth() auth: Authenticated,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.dispatch.releaseDeparture(auth, tripId, meta);
   }
 
   /** The phone reports where the car is, every few seconds while sharing (ADR-062). */

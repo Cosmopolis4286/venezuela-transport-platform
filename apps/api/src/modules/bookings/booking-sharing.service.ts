@@ -36,6 +36,10 @@ export function normalizeDocumentNumber(input: string): string {
  * Sharing a paid booking (ADR-168): a public lookup by code and ID number, for a guest on another
  * browser or a companion who got the code by WhatsApp, and the e-mail with the link to it.
  */
+/** Failed lookups of one booking code tolerated per window (ADR-206). */
+const LOOKUP_MAX_MISSES = 10;
+const LOOKUP_LOCK_MINUTES = 15;
+
 @Injectable()
 export class BookingSharingService {
   constructor(
@@ -47,11 +51,24 @@ export class BookingSharingService {
   ) {}
 
   /** The booking without its payment, or 404 for any wrong code or number (never says which). */
-  async lookup(input: LookupBookingRequest): Promise<Booking> {
+  async lookup(input: LookupBookingRequest, meta?: RequestMeta): Promise<Booking> {
     const code = normalizeBookingCode(input.code);
     const document = normalizeDocumentNumber(input.documentNumber);
     // Anything that cannot be a code or an ID number is a miss without touching the database.
     if (!code || !/^[A-Z0-9]{5,14}$/.test(document)) throw notFound();
+    // Guessing ID numbers against one code: after a few misses the code waits (ADR-206).
+    const misses = await this.audit.countRecent({
+      actions: ['booking.lookup_failed'],
+      targetId: code,
+      since: new Date(Date.now() - LOOKUP_LOCK_MINUTES * 60_000),
+    });
+    if (misses >= LOOKUP_MAX_MISSES) {
+      throw new ApiException(
+        'RATE_LIMITED',
+        'Too many failed lookups for this code, try again in a few minutes',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     const [row] = await this.database.db
       .select({ booking: bookings })
       .from(bookings)
@@ -64,7 +81,15 @@ export class BookingSharingService {
         ),
       )
       .limit(1);
-    if (!row) throw notFound();
+    if (!row) {
+      await this.audit.record({
+        action: 'booking.lookup_failed',
+        targetType: 'booking_code',
+        targetId: code,
+        ip: meta?.ip,
+      });
+      throw notFound();
+    }
     const [booking] = await this.bookings.toBookings([row.booking]);
     if (booking!.status === 'confirmed' && booking!.trip.destinationArrivedAt) {
       throw notFound();

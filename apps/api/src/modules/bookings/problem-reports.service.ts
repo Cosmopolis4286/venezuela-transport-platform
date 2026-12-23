@@ -14,6 +14,7 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { auditEvents } from '../audit/audit.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { drivers } from './bookings.service.js';
@@ -56,6 +57,7 @@ export class ProblemReportsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** The passenger's report on a booking of theirs, or null. */
@@ -390,17 +392,31 @@ export class ProblemReportsService {
         resolvedByUserId: actor.user.id,
         resolvedAt: new Date(),
       })
-      .where(eq(problemReports.id, reportId))
+      .where(and(eq(problemReports.id, reportId), eq(problemReports.status, 'open')))
       .returning();
+    if (!row) {
+      throw ApiException.conflict('This report was already answered', 'RELOAD_AND_RETRY');
+    }
     await this.audit.record({
       action: 'problem_report.resolved',
       actorUserId: actor.user.id,
       targetType: 'booking',
-      targetId: row!.bookingId,
+      targetId: row.bookingId,
       ip: meta.ip,
       metadata: { organizationId: access.organization.id },
     });
-    const history = await this.historyByBooking([row!.bookingId]);
-    return { ...mine(row!), history: this.forPassenger(this.historyForReport(row!, history)) };
+    this.notifications.later(async () => {
+      const booking = await this.notifications.booking(row.bookingId);
+      return {
+        kind: 'problem_report_answered',
+        userIds: [booking.userId],
+        text: (messages) => messages.problemReportAnswered(booking.code),
+        app: 'passenger',
+        email: true,
+        reference: { key: 'bookingId', id: row.bookingId },
+      };
+    });
+    const history = await this.historyByBooking([row.bookingId]);
+    return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
   }
 }
