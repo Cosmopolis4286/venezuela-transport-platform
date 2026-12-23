@@ -1030,6 +1030,13 @@
       "when": 1798042742618,
       "tag": "0146_notification_quiet_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1798046400000,
+      "tag": "0147_mfa_persistence",
+      "breakpoints": true
     }
   ]
 }
