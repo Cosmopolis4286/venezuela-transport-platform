@@ -15,7 +15,13 @@ import {
 import { and, asc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { bookings, tripDeviations, tripPositions, trips } from '../bookings/bookings.schema.js';
+import {
+  bookings,
+  tripDeviations,
+  tripPositions,
+  tripStopArrivals,
+  trips,
+} from '../bookings/bookings.schema.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
 import { metersOffRoute, type PathPoint } from './off-route.js';
@@ -232,6 +238,7 @@ export class LiveMapService {
         toStopId: bookings.toStopId,
         departedAt: trips.departedAt,
         arrivedAt: trips.arrivedAt,
+        destinationArrivedAt: tripStopArrivals.arrivedAt,
         latitude: tripPositions.latitude,
         longitude: tripPositions.longitude,
         locatedAt: tripPositions.locatedAt,
@@ -240,6 +247,13 @@ export class LiveMapService {
       .innerJoin(trips, eq(trips.id, bookings.tripId))
       .innerJoin(routes, eq(routes.id, trips.routeId))
       .leftJoin(tripPositions, eq(tripPositions.tripId, trips.id))
+      .leftJoin(
+        tripStopArrivals,
+        and(
+          eq(tripStopArrivals.tripId, trips.id),
+          eq(tripStopArrivals.stopId, bookings.toStopId),
+        ),
+      )
       .where(
         and(
           eq(bookings.id, bookingId),
@@ -254,7 +268,7 @@ export class LiveMapService {
     const status: BookingLiveStatus =
       visibility === 'off'
         ? 'unavailable'
-        : row.arrivedAt
+        : row.destinationArrivedAt || row.arrivedAt
           ? 'arrived'
           : !row.departedAt
             ? 'not_started'
