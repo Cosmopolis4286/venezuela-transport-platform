@@ -1,5 +1,5 @@
 {
-  "id": "c88ad564-5be0-4e78-b0d5-fb3cd8f1d474",
+  "id": "bb28a556-029b-4445-8c49-277e039ca731",
   "prevId": "a4bb190f-1093-4d0a-b34d-fbddfd4d12b2",
   "version": "7",
   "dialect": "postgresql",
@@ -10381,58 +10381,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.notification_quiet_hours": {
-      "name": "notification_quiet_hours",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "start_minute": {
-          "name": "start_minute",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "end_minute": {
-          "name": "end_minute",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "notification_quiet_hours_user_id_users_id_fk": {
-          "name": "notification_quiet_hours_user_id_users_id_fk",
-          "tableFrom": "notification_quiet_hours",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.notifications": {
       "name": "notifications",
       "schema": "",
@@ -16605,7 +16553,8 @@
         "vehicle_unavailable",
         "profitability_weekly",
         "connection_at_risk",
-        "problem_report_answered"
+        "problem_report_answered",
+        "departure_released"
       ]
     },
     "public.notification_locale": {

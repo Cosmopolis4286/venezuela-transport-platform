@@ -1013,8 +1013,15 @@
     {
       "idx": 144,
       "version": "7",
-      "when": 1798041239518,
-      "tag": "0144_notification_quiet_hours",
+      "when": 1798041103568,
+      "tag": "0144_departure_released_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1798041897591,
+      "tag": "0145_notification_quiet_hours",
       "breakpoints": true
     }
   ]

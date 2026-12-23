@@ -76,6 +76,7 @@ export const NOTIFICATION_KINDS = [
   'profitability_weekly',
   'connection_at_risk',
   'problem_report_answered',
+  'departure_released',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -140,6 +141,7 @@ export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCa
   profitability_weekly: 'money',
   connection_at_risk: 'bookings',
   problem_report_answered: 'bookings',
+  departure_released: 'work',
   maintenance_due: 'work',
   payout_sent: 'money',
   debt_payment: 'money',
@@ -284,6 +286,7 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   profitability_weekly: 'Rutas que perdieron dinero esta semana',
   connection_at_risk: 'Tu conexión puede fallar',
   problem_report_answered: 'La empresa respondió tu incidencia',
+  departure_released: 'Un conductor devolvió una salida con pasajeros',
   maintenance_due: 'Toca un mantenimiento del vehículo',
   payout_sent: 'Te enviamos un pago',
   debt_payment: 'Novedad en tus pagos o deudas',
@@ -340,6 +343,7 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
     trip_filled: 'One of your departures is full',
     terminal_link_changed: 'Your link with a terminal changed',
     vehicle_unavailable: 'A vehicle became unavailable',
+    departure_released: 'A driver gave back a departure with passengers',
     profitability_weekly: 'Routes that lost money this week',
     connection_at_risk: 'Your connection may fail',
     problem_report_answered: 'The company answered your report',
@@ -388,6 +392,7 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
     trip_filled: 'Uma das suas saídas lotou',
     terminal_link_changed: 'Seu vínculo com um terminal mudou',
     vehicle_unavailable: 'Um veículo ficou indisponível',
+    departure_released: 'Um motorista devolveu uma saída com passageiros',
     profitability_weekly: 'Rotas que perderam dinheiro esta semana',
     connection_at_risk: 'Sua conexão pode falhar',
     problem_report_answered: 'A empresa respondeu seu relato',

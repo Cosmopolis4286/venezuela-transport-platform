@@ -3133,7 +3133,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 Tomar una salida cuenta como la confirmación operativa del propio conductor (la salida queda reservable al instante); devolverla quita la asignación y la confirmación.
 
-**Consecuencias.** Si el conductor devuelve una salida con pasajeros ya reservados, la salida queda sin conductor y el despacho debe reasignarla: **falta avisar al despacho** y definir si hay penalización por devolver tarde. No hay todavía un tope de salidas por conductor ni prioridad por nivel.
+**Consecuencias.** Si el conductor devuelve una salida con pasajeros ya reservados, la salida queda sin conductor y el despacho debe reasignarla: desde la migración 0144 se avisa (`departure_released`, app de transporte) a dueños, administradores y despachadores de la línea con el número de pasajeros; falta definir si hay penalización por devolver tarde. No hay todavía un tope de salidas por conductor ni prioridad por nivel.
 
 ## ADR-206 — Límites por cuenta, por IP y por código contra bots (auditoría de seguridad)
 
@@ -3187,6 +3187,6 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 
 **Contexto.** Los avisos de reservas, taxis o trabajo podían sonar a cualquier hora, y apagar un grupo entero (ADR-158) era demasiado.
 
-**Decisión.** Cada persona puede definir una ventana diaria (hora de Venezuela, puede cruzar la medianoche, por defecto 22:00–06:00 al activarla). Dentro de ella el push de los grupos que se pueden apagar se envía **sin sonido** (`sound: null`, prioridad normal): llega a la bandeja del teléfono y a «Mis avisos», pero no despierta. Los avisos sin grupo (seguridad, estado de la cuenta, cambios legales) suenan siempre. No se difiere ni se pierde nada; el correo no cambia. La ventana es una sola por persona para las dos apps (`notification_quiet_hours`, migración 0144; se borra al eliminar la cuenta).
+**Decisión.** Cada persona puede definir una ventana diaria (hora de Venezuela, puede cruzar la medianoche, por defecto 22:00–06:00 al activarla). Dentro de ella el push de los grupos que se pueden apagar se envía **sin sonido** (`sound: null`, prioridad normal): llega a la bandeja del teléfono y a «Mis avisos», pero no despierta. Los avisos sin grupo (seguridad, estado de la cuenta, cambios legales) suenan siempre. No se difiere ni se pierde nada; el correo no cambia. La ventana es una sola por persona para las dos apps (`notification_quiet_hours`, migración 0145; se borra al eliminar la cuenta).
 
 **Consecuencias.** `GET/PUT/DELETE /me/quiet-hours`. Ajuste en Cuenta → Avisos de las dos apps, en pasos de 30 minutos. Sin sonido no garantiza que Android no vibre: depende del canal de notificación del teléfono.
