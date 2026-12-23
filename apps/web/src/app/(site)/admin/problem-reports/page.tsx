@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import {
   PROBLEM_KIND_LABELS,
   type PlatformProblemReport,
+  type ProblemReportHistoryEntry,
   type ProblemStatus,
 } from '@vtp/shared-types';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
@@ -15,6 +16,36 @@ import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/c
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+
+function ReportHistory({ history }: { history: ProblemReportHistoryEntry[] }) {
+  return (
+    <div className="rounded-md border bg-muted/20 p-3">
+      <p className="mb-2 text-sm font-medium">Historial de acciones registradas</p>
+      <ol className="flex flex-col gap-3">
+        {history.map((entry, index) => (
+          <li key={`${entry.action}-${entry.occurredAt}-${index}`} className="text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium">
+                {entry.action === 'created' ? 'Reporte recibido' : 'Empresa respondió y cerró'}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {formatDateTime(entry.occurredAt)}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Responsable: {entry.actorName ?? 'No disponible en el registro histórico'}
+              {' · Estado: '}
+              {entry.previousStatus ?? '—'}
+              {' → '}
+              {entry.newStatus}
+            </p>
+            {entry.details ? <p className="mt-1">Respuesta registrada: {entry.details}</p> : null}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 export const metadata: Metadata = { title: 'Incidencias de pasajeros' };
 
@@ -193,15 +224,8 @@ async function Reports({
                   ) : null}
                   <p className="text-xs text-muted-foreground">ID del viaje: {report.tripId}</p>
                   {report.comment ? <p className="text-sm">«{report.comment}»</p> : null}
-                  {report.status === 'resolved' ? (
-                    <div className="rounded-md bg-muted/50 p-3 text-sm">
-                      <p className="font-medium">Respuesta de la empresa</p>
-                      <p>{report.resolution}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {report.resolvedAt ? formatDateTime(report.resolvedAt) : ''}
-                      </p>
-                    </div>
-                  ) : (
+                  <ReportHistory history={report.history} />
+                  {report.status === 'resolved' ? null : (
                     <p className="text-sm text-muted-foreground">
                       Pendiente: la empresa debe responder desde su bandeja de incidencias.
                     </p>
