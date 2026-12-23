@@ -35,6 +35,19 @@ describe('estimateGpsEta', () => {
     ).toBeNull();
   });
 
+  it('does not estimate when the vehicle has passed the passenger destination', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    expect(
+      estimateGpsEta({
+        position: { x: 1.1, y: 0 },
+        stops,
+        destinationStopId: 'destination',
+        departedAt: new Date(now.getTime() - 70 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+  });
+
   it('does not estimate when any stop before the destination has no coordinates', () => {
     const now = new Date('2026-12-23T12:00:00.000Z');
     expect(
