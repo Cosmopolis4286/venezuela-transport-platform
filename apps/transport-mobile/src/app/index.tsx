@@ -7,6 +7,7 @@ import {
   localTime,
   runsRoutes,
   type DriverTrip,
+  type OpenDeparture,
   type OrganizationMembershipSummary,
   type ProviderApplication,
   type ReceivedInvitation,
@@ -74,6 +75,7 @@ export default function Home() {
   const application = useApi<ProviderApplication>('/me/application');
   const drives = organizations.data?.some((m) => m.permissions.includes('trips.drive')) ?? false;
   const driving = useApi<DriverTrip[]>(drives ? '/me/driving' : null);
+  const openDepartures = useApi<OpenDeparture[]>(drives ? '/me/driving/open' : null);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -446,6 +448,14 @@ export default function Home() {
             subtitle="Avisa a tus pasajeros que sales"
             onPress={() => router.push('/depart-now')}
           />
+          {openDepartures.data?.length ? (
+            <OptionCard
+              icon="calendar"
+              title="Salidas libres"
+              subtitle={`${openDepartures.data.length} sin conductor: toma la que te sirva`}
+              onPress={() => router.push('/open-departures')}
+            />
+          ) : null}
           <OptionCard
             icon="camera"
             tone="brand"

@@ -3122,3 +3122,13 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 **Alternativas descartadas.** Restringir las categorías fluviales a rutas de lancha (y las de carretera a las demás): el reporte ya nace de una ruta que el pasajero viajó y moderar un reporte raro cuesta menos que mantener la regla. Medir el desvío de una lancha contra el trazado del río: no hay trazado que mantener. Un título de piloto como documento del conductor: la plataforma hoy no exige licencia a los conductores de una empresa de buses (solo a los independientes de taxi y moto), así que no hay a qué parecerse; queda para cuando se decida qué exige la autoridad.
 
 **Consecuencias.** Los textos de las categorías llevan el prefijo «Río:» para que se entiendan en la misma lista que las de carretera; la lista se hace más larga para todos. El formato de matrícula de 3 a 12 es una suposición generosa, no el de la autoridad. Sigue pendiente la confirmación del piloto antes de zarpar.
+
+## ADR-205 — Salidas libres: el independiente toma una salida interurbana con su propio vehículo
+
+**Contexto.** En la línea que la plataforma opera para independientes ([ADR-039](#)), cada salida programada la tenía que asignar el despacho a un conductor con su vehículo; «Voy saliendo» ([ADR-056](#)) solo publica salidas de hoy que el propio conductor inventa. Un independiente no podía tomar una salida ya programada de la ruta Casacoima–Tucupita.
+
+**Decisión.** Sin migración. `GET /me/driving/open` lista las salidas sin conductor, no canceladas ni salidas, de hoy a 2 días (`DRIVER_CLAIM_AHEAD_DAYS`), de las líneas de la plataforma donde el usuario es conductor, con su vehículo propio, activo y disponible del mismo tipo que la ruta. `POST /me/driving/claims` la toma con ese vehículo: reutiliza `assign` (RCV vigente, mapa de asientos, lancha, solapes) y bloquea la fila del viaje, así que si dos piden a la vez gana el primero (`DEPARTURE_ALREADY_TAKEN`; sin vehículo, `NO_VEHICLE_FOR_ROUTE`; ya no libre, `DEPARTURE_NOT_OPEN`). `DELETE /me/driving/claims/:tripId` la devuelve mientras no haya salido. En la app de transporte: tarjeta **Salidas libres** en el inicio cuando hay alguna.
+
+**Alternativas descartadas.** Dejar solo al despacho: no escala con muchos independientes. Tomar salidas de empresas normales: un conductor empleado no se asigna solo.
+
+**Consecuencias.** Si el conductor devuelve una salida con pasajeros ya reservados, la salida queda sin conductor y el despacho debe reasignarla: **falta avisar al despacho** y definir si hay penalización por devolver tarde. No hay todavía un tope de salidas por conductor ni prioridad por nivel.

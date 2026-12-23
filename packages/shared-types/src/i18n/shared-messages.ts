@@ -256,6 +256,10 @@ const es: SharedMessages = {
     DRIVER_NO_LINE:
       'Para conectarte debes ser conductor de una línea de taxis o de mototaxis, o conducir con VTP.',
     VEHICLE_NOT_YOURS: 'En la línea de independientes solo puedes usar tu propio vehículo.',
+    DEPARTURE_ALREADY_TAKEN: 'Otro conductor ya tomó esta salida.',
+    DEPARTURE_NOT_OPEN: 'Esta salida ya no se puede tomar.',
+    NO_VEHICLE_FOR_ROUTE:
+      'Necesitas un vehículo tuyo, activo y de este tipo para tomar esta salida.',
     INDEPENDENT_LINE_EXISTS: 'Ya existe la línea de independientes para ese tipo de vehículo.',
     INDEPENDENTS_NOT_AVAILABLE:
       'VTP todavía no recibe conductores con ese tipo de vehículo. Inténtalo más adelante.',
@@ -561,6 +565,9 @@ const en: SharedMessages = {
       'Your licence or medical certificate expired: renew them in Drive with VTP to go online again.',
     DRIVER_NO_LINE: 'To go online you must drive for a taxi or motorcycle line, or drive with VTP.',
     VEHICLE_NOT_YOURS: 'On the independent drivers line you can only use your own vehicle.',
+    DEPARTURE_ALREADY_TAKEN: 'Another driver already took this departure.',
+    DEPARTURE_NOT_OPEN: 'This departure can no longer be taken.',
+    NO_VEHICLE_FOR_ROUTE: 'You need your own active vehicle of this kind to take this departure.',
     INDEPENDENT_LINE_EXISTS:
       'There is already an independent drivers line for that kind of vehicle.',
     INDEPENDENTS_NOT_AVAILABLE:
@@ -863,6 +870,10 @@ const ptBR: SharedMessages = {
     DRIVER_NO_LINE:
       'Para ficar online você precisa dirigir para uma linha de táxis ou mototáxis, ou dirigir com a VTP.',
     VEHICLE_NOT_YOURS: 'Na linha de independentes você só pode usar o seu próprio veículo.',
+    DEPARTURE_ALREADY_TAKEN: 'Outro motorista já pegou esta saída.',
+    DEPARTURE_NOT_OPEN: 'Esta saída não pode mais ser pega.',
+    NO_VEHICLE_FOR_ROUTE:
+      'Você precisa de um veículo seu, ativo e deste tipo para pegar esta saída.',
     INDEPENDENT_LINE_EXISTS: 'Já existe a linha de independentes para esse tipo de veículo.',
     INDEPENDENTS_NOT_AVAILABLE:
       'A VTP ainda não recebe motoristas com esse tipo de veículo. Tente mais tarde.',

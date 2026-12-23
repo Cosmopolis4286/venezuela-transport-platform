@@ -3,6 +3,7 @@ import {
   DRIVER_DEPARTURE_MAX_SEATS,
   type AssignTripRequest,
   type CancelDepartureRequest,
+  type ClaimDepartureRequest,
   type DriverPositionRequest,
   type DriverSharingRequest,
   type MarkTripRequest,
@@ -168,4 +169,14 @@ export class DriverSharingDto implements DriverSharingRequest {
   @ApiProperty({ description: 'true: share the position now; false: pause' })
   @IsBoolean()
   on!: boolean;
+}
+
+export class ClaimDepartureDto implements ClaimDepartureRequest {
+  @ApiProperty()
+  @IsUUID()
+  scheduleId!: string;
+
+  @ApiProperty({ example: '2026-12-24' })
+  @IsCalendarDate({ message: 'serviceDate must be YYYY-MM-DD' })
+  serviceDate!: string;
 }

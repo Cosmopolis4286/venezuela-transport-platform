@@ -24,7 +24,7 @@ import {
   userMessage,
 } from '@vtp/mobile-core';
 import { useEffect, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
 import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
@@ -109,6 +109,23 @@ export default function TripScreen() {
       setSharingChoice(on);
     } catch (e) {
       setError(noSignal(e) ? 'Sin señal: no se pudo cambiar. Inténtalo de nuevo.' : userMessage(e));
+    }
+  };
+
+  // An independent driver gives back a departure they took, before it leaves (ADR-205).
+  const release = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await withTimeout(
+        api.request(`/me/driving/claims/${encodeURIComponent(tripId)}`, { method: 'DELETE' }),
+      );
+      router.replace('/');
+    } catch (e) {
+      setError(
+        noSignal(e) ? 'Sin señal: no se pudo devolver. Inténtalo de nuevo.' : userMessage(e),
+      );
+      setBusy(false);
     }
   };
 
@@ -200,6 +217,14 @@ export default function TripScreen() {
                 <Button title="Marcar salida" loading={busy} onPress={() => void mark('depart')} />
               </>
             )}
+            {trip.organization.operatedByPlatform && !trip.departedAt ? (
+              <Button
+                variant="secondary"
+                title="Devolver esta salida"
+                loading={busy}
+                onPress={() => void release()}
+              />
+            ) : null}
             {trip.pendingStep ? (
               <Banner tone="warning">
                 Marcado sin señal: se enviará solo cuando vuelva la señal.
