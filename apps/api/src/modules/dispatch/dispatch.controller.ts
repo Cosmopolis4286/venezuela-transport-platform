@@ -84,7 +84,6 @@ export class DispatchController {
   @Post('confirm')
   @RequireOrganizationAccess('operations.dispatch')
   @HttpCode(HttpStatus.OK)
-  @HttpCode(HttpStatus.OK)
   confirm(
     @CurrentOrganization() access: OrganizationAccess,
     @Body() body: ConfirmDepartureDto,
