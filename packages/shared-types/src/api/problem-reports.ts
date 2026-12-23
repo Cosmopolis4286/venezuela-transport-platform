@@ -80,6 +80,17 @@ export interface PlatformProblemReport extends Omit<ProblemReport, 'contactPhone
   vehicle: { id: string; plate: string; label: string | null } | null;
   /** Stable trip reference for cross-checking dispatch and audit records. */
   tripId: string;
+  /** Route deviation episodes detected from shared GPS positions; no coordinates are exposed. */
+  routeDeviation: {
+    episodes: number;
+    /** Greatest distance from the route line across recorded episodes. */
+    maxMeters: number;
+    latest: {
+      startedAt: string;
+      lastSeenAt: string;
+      endedAt: string | null;
+    } | null;
+  } | null;
   /** Operational events recorded by the assigned driver or dispatcher. */
   tripStatus: {
     status: 'scheduled' | 'cancelled';
