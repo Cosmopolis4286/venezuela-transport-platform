@@ -71,6 +71,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       this.logger.error(
         exception instanceof Error ? (exception.stack ?? exception.message) : String(exception),
       );
+      // Drizzle wraps the database error: its code and message say why the query failed.
+      const cause = exception instanceof Error ? databaseCause(exception) : undefined;
+      if (cause) this.logger.error(`Database error: ${cause}`);
       reportUnexpectedError(exception, request);
     }
 
@@ -86,4 +89,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
     };
     response.status(status).json(body);
   }
+}
+
+/** `code constraint: message` of the PostgreSQL error wrapped by a failed query, if any. */
+export function databaseCause(error: Error): string | undefined {
+  const cause = (error as { cause?: unknown }).cause as
+    { code?: unknown; message?: unknown; constraint?: unknown; detail?: unknown } | undefined;
+  if (!cause || typeof cause.code !== 'string') return undefined;
+  const where = typeof cause.constraint === 'string' ? ` ${cause.constraint}` : '';
+  const detail = typeof cause.detail === 'string' ? ` (${cause.detail})` : '';
+  return `${cause.code}${where}: ${String(cause.message ?? '')}${detail}`;
 }

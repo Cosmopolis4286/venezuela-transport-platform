@@ -120,6 +120,24 @@ export const sessions = pgTable(
   ],
 );
 
+/** One-time recovery codes for MFA: only their hash is stored; a used code keeps its `usedAt`. */
+export const mfaRecoveryCodes = pgTable(
+  'mfa_recovery_codes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text().notNull(),
+    usedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('mfa_recovery_codes_code_hash_key').on(t.codeHash),
+    index('mfa_recovery_codes_user_used_idx').on(t.userId, t.usedAt),
+  ],
+);
+
 export const otpChallenges = pgTable(
   'otp_challenges',
   {

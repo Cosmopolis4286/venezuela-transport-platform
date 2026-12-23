@@ -245,6 +245,41 @@ export interface InboxNotice {
   reference: NoticeReference | null;
   createdAt: string;
   read: boolean;
+  /** How many similar notices this one stands for (1 when not grouped; ADR-214). */
+  count: number;
+  /** The ids of every notice it stands for, newest first (this one's own id included). */
+  ids: string[];
+}
+
+/** Similar notices this close in time fold into one entry. */
+export const NOTICE_GROUP_WINDOW_HOURS = 6;
+
+/**
+ * Folds similar notices of the inbox (newest first) into one entry with a count (ADR-214): the
+ * same kind, the same read state and within `NOTICE_GROUP_WINDOW_HOURS` of the group's newest.
+ * Notices that cannot be turned off (safety, account status…) are never folded: each one matters.
+ */
+export function groupInboxNotices(items: InboxNotice[]): InboxNotice[] {
+  const windowMs = NOTICE_GROUP_WINDOW_HOURS * 3_600_000;
+  const out: InboxNotice[] = [];
+  const open = new Map<string, InboxNotice>();
+  for (const item of items) {
+    const key = `${item.kind}:${item.read ? 'r' : 'u'}`;
+    const group = open.get(key);
+    if (
+      group &&
+      NOTIFICATION_KIND_CATEGORY[item.kind] !== null &&
+      Date.parse(group.createdAt) - Date.parse(item.createdAt) <= windowMs
+    ) {
+      group.count += item.count;
+      group.ids.push(...item.ids);
+      continue;
+    }
+    const entry = { ...item, ids: [...item.ids] };
+    open.set(key, entry);
+    out.push(entry);
+  }
+  return out;
 }
 
 export interface InboxResponse {
@@ -417,4 +452,46 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
 /** The headline of a kind of notice in the person's language (Spanish is `NOTICE_TITLES`). */
 export function noticeTitle(kind: NotificationKind, locale: Locale): string {
   return locale === 'es' ? NOTICE_TITLES[kind] : NOTICE_TITLES_OTHER[locale][kind];
+}
+
+// --- Delivery status for support (ADR-216) -----------------------------------------------------
+
+export const DELIVERY_STATUSES = ['sent', 'failed'] as const;
+export const DELIVERY_CHANNELS = ['push', 'email', 'telegram'] as const;
+
+/** One delivery attempt of the log, as support sees it. No message text is stored or shown. */
+export interface DeliveryRecord {
+  id: string;
+  userId: string;
+  email: string | null;
+  kind: NotificationKind;
+  channel: (typeof DELIVERY_CHANNELS)[number];
+  status: (typeof DELIVERY_STATUSES)[number];
+  reference: string | null;
+  error: string | null;
+  createdAt: string;
+}
+
+/** A notice still waiting to be delivered, or one that gave up. */
+export interface PendingNotice {
+  id: string;
+  kind: NotificationKind | null;
+  /** How many people it is for. */
+  recipients: number;
+  status: 'pending' | 'dead';
+  attempts: number;
+  nextAttemptAt: string;
+  lastError: string | null;
+  createdAt: string;
+}
+
+/** `GET /admin/notification-delivery` */
+export interface DeliveryOverview {
+  /** The last 24 hours, by status. */
+  last24h: { sent: number; failed: number };
+  pending: number;
+  dead: number;
+  /** Waiting or given-up notices, the ones that need a look first. */
+  queue: PendingNotice[];
+  records: DeliveryRecord[];
 }

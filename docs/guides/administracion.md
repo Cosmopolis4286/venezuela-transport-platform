@@ -111,6 +111,10 @@ de la pantalla aparece un aviso con la dirección y los últimos ids. No bloquea
 teléfonos comparten una dirección (datos móviles, wifi de un terminal). Si hay pedidos falsos,
 pega uno de los ids en el buscador y bloquea esa cuenta. Los invitados de WhatsApp no entran.
 
+## Entrega de avisos (`/admin/notification-delivery`, administradores y soporte)
+
+Para responder «¿por qué no me llegó el aviso?». Arriba verás cuántos avisos salieron y cuántos fallaron en las últimas 24 horas, y cuántos esperan un reintento o se rindieron. En **Cola de reintentos** los que se rindieron van primero, con el último error: si el problema ya se arregló (por ejemplo, el correo estaba caído), toca **Reintentar**. Abajo, el **Registro** se filtra por estado y canal; toca el correo de una persona para ver solo sus avisos. No se muestra el texto de los avisos.
+
 ## Pólizas RCV (`/admin/rcv`, todo el personal)
 
 Lista los vehículos activos de las líneas de taxi y moto que **no pueden tomar viajes** porque su
@@ -284,6 +288,21 @@ avisa y queda anotado en la auditoría). Agrega a otra persona con el rol **fina
 control funcione. Puedes pedir de 1 a 3 aprobadores además de quien registra.
 
 La empresa ve cada pago en su portal.
+
+### Avisos al cambiar cuentas de cobro y tasas (ADR-215)
+
+Cuando alguien guarda o quita una cuenta donde se cobra, o cambia las tasas de cambio, las demás
+personas de finanzas (y los dueños de la empresa, si es de una empresa) reciben un aviso por
+correo. Si no esperabas el cambio, revisa el historial de cambios y avisa a soporte. Una tasa
+escrita a mano no puede moverse más de 50 % de una vez: si el cambio es real, hazlo en dos pasos.
+
+### Conciliación (ADR-213)
+
+En **Liquidaciones → Conciliación** ves si los registros de dinero cuadran: pagos confirmados sin la
+ganancia de la empresa, ganancias sin un pago confirmado y pagos que llevan más de 2 días
+esperando su segunda aprobación. Si algo no cuadra, finanzas recibe un correo (una vez por cada
+diferencia nueva; si sigue sin arreglarse, se repite a la semana). Con los códigos de ejemplo
+busca la reserva o el pago en el soporte.
 
 ### Conductores independientes: comisión y pagos semanales (ADR-045)
 

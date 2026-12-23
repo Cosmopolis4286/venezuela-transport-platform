@@ -1,5 +1,5 @@
 {
-  "id": "f147a000-0000-4000-8000-000000000147",
+  "id": "237ee765-e7ed-41fd-b420-479ddc75e691",
   "prevId": "4c0a2485-8721-4935-9ef6-5ae44e93e531",
   "version": "7",
   "dialect": "postgresql",
@@ -207,12 +207,6 @@
         "revoked_reason": {
           "name": "revoked_reason",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mfa_verified_at": {
-          "name": "mfa_verified_at",
-          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
@@ -449,18 +443,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "mfa_secret_encrypted": {
-          "name": "mfa_secret_encrypted",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mfa_enabled_at": {
-          "name": "mfa_enabled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -1257,6 +1239,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "erased_at": {
+          "name": "erased_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -16171,102 +16159,6 @@
           ]
         }
       },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.mfa_recovery_codes": {
-      "name": "mfa_recovery_codes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code_hash": {
-          "name": "code_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "used_at": {
-          "name": "used_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "mfa_recovery_codes_code_hash_key": {
-          "name": "mfa_recovery_codes_code_hash_key",
-          "columns": [
-            {
-              "expression": "code_hash",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "mfa_recovery_codes_user_used_idx": {
-          "name": "mfa_recovery_codes_user_used_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "used_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "mfa_recovery_codes_user_id_users_id_fk": {
-          "name": "mfa_recovery_codes_user_id_users_id_fk",
-          "tableFrom": "mfa_recovery_codes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
