@@ -51,7 +51,7 @@ export function NoticeCenter({
         <Pressable
           accessibilityRole="button"
           onPress={() => {
-            if (!notice.read) void markRead(notice.id);
+            if (!notice.read) void markRead(notice.ids);
             onOpen(noticeData(notice));
           }}
           style={[
@@ -85,6 +85,7 @@ export function NoticeCenter({
               }}
             >
               {noticeTitle(notice.kind, locale)}
+              {notice.count > 1 ? `  ×${notice.count}` : ''}
             </Text>
             <Text style={{ color: colors.muted, fontSize: 13 }}>
               {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(

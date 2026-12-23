@@ -10,6 +10,7 @@ const copy: Record<
     noSignal: string;
     sharing: string;
     arrived: string;
+    openMap: string;
     updated: (time: string) => string;
     eta: (earliest: string, latest: string) => string;
   }
@@ -22,6 +23,7 @@ const copy: Record<
     noSignal: 'No recibimos una ubicación reciente. Se actualizará cuando vuelva la señal GPS.',
     sharing: 'El conductor está compartiendo la ubicación del vehículo.',
     arrived: 'El conductor registró la llegada del vehículo.',
+    openMap: 'Ver ubicación en el mapa',
     updated: (time) => `Última ubicación GPS: ${time}.`,
     eta: (earliest, latest) => `Llegada estimada entre ${earliest} y ${latest} (GPS).`,
   },
@@ -33,6 +35,7 @@ const copy: Record<
     noSignal: 'We have not received a recent location. GPS will update when the signal returns.',
     sharing: 'The driver is sharing the vehicle location.',
     arrived: 'The driver marked the vehicle as arrived.',
+    openMap: 'View location on map',
     updated: (time) => `Last GPS location: ${time}.`,
     eta: (earliest, latest) => `Estimated arrival between ${earliest} and ${latest} (GPS).`,
   },
@@ -44,6 +47,7 @@ const copy: Record<
     noSignal: 'Não recebemos uma localização recente. O GPS será atualizado quando o sinal voltar.',
     sharing: 'O motorista está compartilhando a localização do veículo.',
     arrived: 'O motorista registrou a chegada do veículo.',
+    openMap: 'Ver localização no mapa',
     updated: (time) => `Última localização GPS: ${time}.`,
     eta: (earliest, latest) => `Chegada estimada entre ${earliest} e ${latest} (GPS).`,
   },
@@ -67,9 +71,19 @@ export function BookingLivePanel({ live, locale }: { live: BookingLive; locale: 
       </h2>
       <p className="text-sm text-muted-foreground">{status}</p>
       {live.position ? (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t.updated(localTime(live.position.updatedAt))}
-        </p>
+        <>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t.updated(localTime(live.position.updatedAt))}
+          </p>
+          <a
+            className="mt-3 inline-flex text-sm font-medium text-primary underline underline-offset-4"
+            href={`https://www.openstreetmap.org/?mlat=${live.position.latitude}&mlon=${live.position.longitude}#map=16/${live.position.latitude}/${live.position.longitude}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t.openMap}
+          </a>
+        </>
       ) : null}
       {live.eta ? (
         <p className="mt-2 text-sm font-medium">

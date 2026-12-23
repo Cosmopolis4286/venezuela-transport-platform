@@ -63,12 +63,18 @@ async function Documents({ params }: { params: Promise<{ organizationId: string 
                   <Badge variant={statusVariant(document.status)}>
                     {STATUS_LABELS[document.status]}
                   </Badge>
-                  <a
-                    className="text-sm underline"
-                    href={`/admin/organizations/${organizationId}/documents/${document.id}/file`}
-                  >
-                    {document.fileName}
-                  </a>
+                  {document.erased ? (
+                    <span className="text-sm text-muted-foreground">
+                      {document.fileName} (archivo borrado por plazo de conservación)
+                    </span>
+                  ) : (
+                    <a
+                      className="text-sm underline"
+                      href={`/admin/organizations/${organizationId}/documents/${document.id}/file`}
+                    >
+                      {document.fileName}
+                    </a>
+                  )}
                   <span className="text-sm text-muted-foreground">
                     subido {formatDate(document.uploadedAt)}
                     {document.expiresOn ? ` · vence ${document.expiresOn}` : ''}

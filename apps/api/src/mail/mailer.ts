@@ -40,6 +40,10 @@ export class SmtpMailer implements Mailer {
       port: options.port,
       secure: options.secure,
       auth: options.user ? { user: options.user, pass: options.password } : undefined,
+      // Nodemailer waits minutes by default; a slow SMTP server must not pile up requests.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     });
   }
 
