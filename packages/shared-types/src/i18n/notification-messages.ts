@@ -23,6 +23,8 @@ export interface NotificationMessages {
   paymentConfirmed: (bookingCode: string, route: string, departs: string) => NotificationText;
   bookingCancelled: (bookingCode: string, refund: string | null) => NotificationText;
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
+  /** The transport company answered a passenger's report; open the booking to read it. */
+  problemReportAnswered: (bookingCode: string) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
   tripFilled: (route: string, departs: string) => NotificationText;
@@ -250,6 +252,10 @@ const es: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Te devolvimos tu dinero',
     body: `Te devolvimos ${amount} de la reserva ${code}. Referencia de la devolución: ${reference}.`,
+  }),
+  problemReportAnswered: (code) => ({
+    title: 'Te respondieron tu reporte',
+    body: `La empresa respondió tu reporte de la reserva ${code}. Entra en Mi Reserva para leer la respuesta.`,
   }),
   taxiDriverReleased: () => ({
     title: 'Tu conductor no pudo hacer el viaje',
@@ -588,6 +594,10 @@ const en: NotificationMessages = {
     title: 'We refunded your money',
     body: `We refunded ${amount} for booking ${code}. Refund reference: ${reference}.`,
   }),
+  problemReportAnswered: (code) => ({
+    title: 'Your report has been answered',
+    body: `The company answered your report for booking ${code}. Open My Booking to read the response.`,
+  }),
   taxiDriverReleased: () => ({
     title: 'Your driver could not make the ride',
     body: 'Your request is still open and another driver can take it. You do not need to do or pay anything.',
@@ -922,6 +932,10 @@ const ptBR: NotificationMessages = {
   refundSent: (code, amount, reference) => ({
     title: 'Devolvemos seu dinheiro',
     body: `Devolvemos ${amount} da reserva ${code}. Referência da devolução: ${reference}.`,
+  }),
+  problemReportAnswered: (code) => ({
+    title: 'Seu relato foi respondido',
+    body: `A empresa respondeu ao seu relato da reserva ${code}. Abra Minha Reserva para ler a resposta.`,
   }),
   taxiDriverReleased: () => ({
     title: 'Seu motorista não pôde fazer a viagem',
