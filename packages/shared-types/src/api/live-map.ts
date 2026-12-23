@@ -56,12 +56,24 @@ export interface RouteLive {
 export type BookingLiveStatus =
   'unavailable' | 'not_started' | 'paused' | 'no_signal' | 'sharing' | 'arrived';
 
+/** Approximate arrival range for a passenger's destination, based on GPS progress. */
+export interface BookingLiveEta {
+  /** Earliest plausible arrival based on GPS progress and scheduled stop times. */
+  earliestAt: string;
+  /** Latest plausible arrival, allowing for traffic and route geometry. */
+  latestAt: string;
+  /** Timestamp of the GPS fix used to calculate this estimate. */
+  updatedAt: string;
+}
+
 /** `GET /me/bookings/:bookingId/live`: where the passenger's car is. */
 export interface BookingLive {
   visibility: LiveMapVisibility;
   status: BookingLiveStatus;
   /** Null while the car has not left, has arrived, or is not sharing / has no signal. */
   position: LivePosition | null;
+  /** Null when route coordinates or GPS progress are not reliable. */
+  eta: BookingLiveEta | null;
 }
 
 /** `PUT /me/driving/:tripId/position`. */
