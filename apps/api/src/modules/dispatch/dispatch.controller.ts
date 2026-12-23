@@ -14,7 +14,6 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
   BookingLive,
   CancelDepartureResult,
-  ConfirmDepartureRequest,
   DispatchBoard,
   DispatchDeparture,
   DriverManifest,
