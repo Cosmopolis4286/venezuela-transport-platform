@@ -385,6 +385,11 @@ export interface TripSummary {
 
 /** `GET /organizations/:id/trips/:tripId/manifest` — passenger list for boarding. */
 export interface TripManifest extends TripSummary {
+  /**
+   * Free seats paid for with a confirmed booking (ADR-220): the car is theirs. They are not in
+   * `passengers`: nobody boards in them.
+   */
+  emptySeatsPaid: number;
   passengers: (PassengerInput & {
     seatNumber: string;
     bookingCode: string;

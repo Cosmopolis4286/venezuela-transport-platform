@@ -194,6 +194,13 @@ export default function TripScreen() {
             />
             <Body muted>{tripLoad(trip)}</Body>
             {tripFill(trip) ? <Banner tone="info">{tripFill(trip)}</Banner> : null}
+            {trip.emptySeatsPaid > 0 ? (
+              <Banner tone="info">
+                {trip.emptySeatsPaid === 1
+                  ? 'Un pasajero pagó el puesto vacío: el carro es suyo y puede salir ya, sin esperar a que se llene.'
+                  : `Un pasajero pagó los ${trip.emptySeatsPaid} puestos vacíos: el carro es suyo y puede salir ya, sin esperar a que se llene.`}
+              </Banner>
+            ) : null}
           </Card>
 
           <Card>

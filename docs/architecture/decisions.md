@@ -3327,3 +3327,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Bloquear al subir el mismo archivo dos veces: hay quien escanea una hoja con dos documentos, y un bloqueo sin salida frena a gente honesta. Una puntuación de riesgo: opaca y difícil de explicar a quien se rechaza. Reconocimiento de imagen o de texto (OCR) del documento: requiere un proveedor externo y datos personales fuera de la plataforma; sigue pendiente la verificación de identidad con prueba de vida.
 
 **Consecuencias.** La huella solo detecta archivos idénticos: una foto vuelta a tomar no coincide. Al reducir la foto en el teléfono, su huella cambia respecto al original, lo que no afecta la comparación entre solicitudes subidas desde la app (todas se reducen igual). Las señales se calculan al abrir el detalle, no se guardan.
+
+## ADR-223 — Puestos vacíos pagados: conductor y app del pasajero
+
+**Contexto.** Faltaba que el conductor supiera que el carro es de un solo pasajero, y que la app (no solo la web) pudiera comprarlo.
+
+**Decisión.** `TripManifest` y `DriverManifest` traen `emptySeatsPaid` (puestos vacíos de reservas **confirmadas**; las apartadas no cuentan). La app del conductor y la página del viaje en el portal muestran un aviso «Un pasajero pagó los N puestos vacíos: puede salir ya»; la lista de recogida sigue siendo solo de personas. En la app del pasajero (`passengers`), un selector «Solo mi puesto / Pagar también N vacío(s)» aparece cuando la oferta trae puestos libres, nunca con paquete de viajes, y envía `expectedEmptyFares`.
+
+**Consecuencias.** Sin migraciones ni cambios de contrato para las apps que no se actualicen. Las apps necesitan una versión nueva (EAS) para ofrecerlo; hasta entonces solo la web.

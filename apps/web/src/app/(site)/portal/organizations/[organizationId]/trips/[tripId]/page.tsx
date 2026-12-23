@@ -57,6 +57,12 @@ async function Manifest({
           {manifest.capacity}
         </p>
         <p className="text-sm text-muted-foreground">{assignmentText(manifest)}</p>
+        {manifest.emptySeatsPaid > 0 ? (
+          <p className="text-sm font-medium text-teal">
+            Un pasajero pagó {manifest.emptySeatsPaid} puesto(s) vacío(s): el carro puede salir ya.
+            Esos puestos no llevan boleto ni aparecen en la lista.
+          </p>
+        ) : null}
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">

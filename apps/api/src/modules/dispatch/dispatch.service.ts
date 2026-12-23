@@ -1152,6 +1152,7 @@ export class DispatchService {
     const manifest = await this.bookings.manifest(trip.organization.id, tripId);
     return {
       ...trip,
+      emptySeatsPaid: manifest.emptySeatsPaid,
       stops: await this.tripStops(trip.route.id, tripId),
       // Drivers see who boards and alights where; documents stay with the inspectors.
       passengers: manifest.passengers.map((p) => ({

@@ -43,6 +43,8 @@ Los puestos quedan apartados **15 minutos** mientras pagas. Si no pagas a tiempo
 
 En las salidas de la línea **Conduce con VTP** que lo permiten, después de elegir tu puesto aparece **Salir ya o viajar solo**. Si lo marcas, además de tu puesto pagas todos los puestos que faltan (cada uno cuesta lo mismo que el tuyo, salvo que la línea fije otro porcentaje; el resumen muestra el desglose). El carro queda apartado 5 minutos para que pagues, y solo se paga en línea (no al abordar ni con paquete). Pagaste por esos puestos, no hay boletos extra: tu boleto es uno solo. Si cancelas, se aplica la política normal de reembolso a toda la reserva. Si alguien tomó un puesto mientras decidías, te pedimos revisar el precio y volver a intentarlo.
 
+Lo mismo en la app: después de los datos de los pasajeros aparece «Salir ya o viajar solo» con «Solo mi puesto» o «Pagar también N vacío(s)».
+
 ### Rutas urbanas y suburbanas (boleto abierto)
 
 Si la ruta tiene salidas **cada pocos minutos**, el resultado dice "Cada N min, de 05:00 a 20:00 ·
