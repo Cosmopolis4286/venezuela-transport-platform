@@ -1,3 +1,4 @@
+
 import { formatPaymentAmount, localTime, type Locale, type Payment } from '@vtp/shared-types';
 import { Body, Card, Subheading } from '@vtp/mobile-core';
 
@@ -70,13 +71,7 @@ const copy: Record<
   },
 };
 
-export function PaymentReceipt({
-  payment,
-  locale,
-}: {
-  payment: Payment;
-  locale: Locale;
-}) {
+export function PaymentReceipt({ payment, locale }: { payment: Payment; locale: Locale }) {
   const t = copy[locale];
   const hasRefund = payment.status === 'refund_due' || payment.status === 'refunded';
   const hasExcessRefund = Boolean(payment.excessRefundedAt);
@@ -97,30 +92,52 @@ export function PaymentReceipt({
     <Card>
       <Subheading>{title}</Subheading>
       {payment.receivedAmount ? (
-        <Body>{t.received}: {amount(payment.receivedAmount)}</Body>
+        <Body>
+          {t.received}: {amount(payment.receivedAmount)}
+        </Body>
       ) : null}
       {payment.providerReference || payment.payerReference ? (
-        <Body>{t.paymentReference}: {payment.providerReference || payment.payerReference}</Body>
+        <Body>
+          {t.paymentReference}: {payment.providerReference || payment.payerReference}
+        </Body>
       ) : null}
-      {payment.confirmedAt ? <Body>{t.confirmedAt}: {localTime(payment.confirmedAt)}</Body> : null}
+      {payment.confirmedAt ? (
+        <Body>
+          {t.confirmedAt}: {localTime(payment.confirmedAt)}
+        </Body>
+      ) : null}
       {hasRefund && payment.refundAmount ? (
-        <Body>{t.refundAmount}: {amount(payment.refundAmount)}</Body>
+        <Body>
+          {t.refundAmount}: {amount(payment.refundAmount)}
+        </Body>
       ) : null}
-      {payment.refundedAt ? <Body>{t.refundDate}: {localTime(payment.refundedAt)}</Body> : null}
+      {payment.refundedAt ? (
+        <Body>
+          {t.refundDate}: {localTime(payment.refundedAt)}
+        </Body>
+      ) : null}
       {payment.refundReference ? (
-        <Body>{t.refundReference}: {payment.refundReference}</Body>
+        <Body>
+          {t.refundReference}: {payment.refundReference}
+        </Body>
       ) : null}
       {hasExcess ? (
         <>
           <Subheading>{hasExcessRefund ? t.excessTitle : t.excessPendingTitle}</Subheading>
           {payment.excessAmount ? (
-            <Body>{t.excessAmount}: {amount(payment.excessAmount)}</Body>
+            <Body>
+              {t.excessAmount}: {amount(payment.excessAmount)}
+            </Body>
           ) : null}
           {payment.excessRefundedAt ? (
-            <Body>{t.excessDate}: {localTime(payment.excessRefundedAt)}</Body>
+            <Body>
+              {t.excessDate}: {localTime(payment.excessRefundedAt)}
+            </Body>
           ) : null}
           {payment.excessRefundReference ? (
-            <Body>{t.excessReference}: {payment.excessRefundReference}</Body>
+            <Body>
+              {t.excessReference}: {payment.excessRefundReference}
+            </Body>
           ) : null}
         </>
       ) : null}
