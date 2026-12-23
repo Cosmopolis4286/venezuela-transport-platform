@@ -249,10 +249,7 @@ export class LiveMapService {
       .leftJoin(tripPositions, eq(tripPositions.tripId, trips.id))
       .leftJoin(
         tripStopArrivals,
-        and(
-          eq(tripStopArrivals.tripId, trips.id),
-          eq(tripStopArrivals.stopId, bookings.toStopId),
-        ),
+        and(eq(tripStopArrivals.tripId, trips.id), eq(tripStopArrivals.stopId, bookings.toStopId)),
       )
       .where(
         and(
