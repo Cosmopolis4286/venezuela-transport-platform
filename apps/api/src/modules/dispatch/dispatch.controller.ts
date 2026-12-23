@@ -14,6 +14,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
   BookingLive,
   CancelDepartureResult,
+  ConfirmDepartureRequest,
   DispatchBoard,
   DispatchDeparture,
   DriverManifest,
@@ -36,6 +37,7 @@ import { BookingsService } from '../bookings/bookings.service.js';
 import {
   AssignTripDto,
   CancelDepartureDto,
+  ConfirmDepartureDto,
   DispatchDateQueryDto,
   DriverPositionDto,
   DriverSharingDto,
@@ -77,6 +79,19 @@ export class DispatchController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<DispatchDeparture> {
     return this.dispatch.assign(access, body, auth, meta);
+  }
+
+  /** The carrier explicitly confirms that this assigned departure will operate. */
+  @Post('confirm')
+  @RequireOrganizationAccess('operations.dispatch')
+  @HttpCode(HttpStatus.OK)
+  confirm(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Body() body: ConfirmDepartureDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<DispatchDeparture> {
+    return this.dispatch.confirmDeparture(access, body, auth, meta);
   }
 
   /** "Sale con retraso" (ADR-142): a departure leaves late, or on time again. */
