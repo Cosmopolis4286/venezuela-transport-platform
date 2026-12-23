@@ -215,7 +215,10 @@ describe.runIf(expectDatabase)('Independent drivers take departures (e2e)', () =
     const winner = x.status === 201 ? one : two;
     const loser = x.status === 201 ? two : one;
     expect([x.status, y.status].sort()).toEqual([201, 409]);
-    expect(reason(x.status === 201 ? y : x)).toBe('DEPARTURE_ALREADY_TAKEN');
+    // The loser lost the race at the lock, or read the list after the winner and found it closed.
+    expect(['DEPARTURE_ALREADY_TAKEN', 'DEPARTURE_NOT_OPEN']).toContain(
+      reason(x.status === 201 ? y : x),
+    );
     const trips = (
       await http().get('/api/v1/me/driving').set('Authorization', winner.auth).expect(200)
     ).body as DriverTrip[];
