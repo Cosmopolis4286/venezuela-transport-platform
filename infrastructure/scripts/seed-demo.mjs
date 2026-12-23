@@ -1188,7 +1188,8 @@ async function activity(admin, sub, net) {
               scheduleId: departure.scheduleId,
               serviceDate: departure.serviceDate,
               vehicleId: vehicle.id,
-              driverUserId: departure.driver?.userId ?? (count === 0 ? (driver?.userId ?? null) : null),
+              driverUserId:
+                departure.driver?.userId ?? (count === 0 ? (driver?.userId ?? null) : null),
             },
           }),
       );
