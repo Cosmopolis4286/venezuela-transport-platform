@@ -1,4 +1,3 @@
-
 export interface GpsEtaStop {
   stopId: string;
   minutesFromOrigin: number;
