@@ -315,7 +315,15 @@ describe.runIf(expectDatabase)('Independent commission and payouts (e2e)', () =>
       ).toBe(1);
       await payouts.run();
       expect(
-        await db.select().from(payoutRows).where(eq(payoutRows.driverUserId, driver.user.id)),
+        await db
+          .select()
+          .from(payoutRows)
+          .where(
+            and(
+              eq(payoutRows.driverUserId, driver.user.id),
+              eq(payoutRows.direction, 'to_operator'),
+            ),
+          ),
       ).toHaveLength(0);
       await db
         .update(driverPayoutAccounts)

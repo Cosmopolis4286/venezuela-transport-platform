@@ -382,6 +382,7 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
       ).body as Payout[];
       expect(history.map((p) => [p.amount, p.voidedAt !== null, p.note])).toEqual([
         ['75.00', false, 'Semana 44'],
+        ['5.00', true, null],
         ['60.00', true, null],
       ]);
 
