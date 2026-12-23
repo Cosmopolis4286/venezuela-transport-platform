@@ -191,6 +191,30 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         .send({ status: 'active' })
         .expect(200);
       const date = addDays(today, 2);
+      // A published timetable is only a proposal until the carrier assigns its unit and driver
+      // and explicitly confirms this service date.
+      const bus = (
+        await http()
+          .post(`${org}/vehicles`)
+          .set('Authorization', owner.auth)
+          .send({ plate: `BK${run.slice(0, 6).toUpperCase()}`, seatLayoutId: layout.id })
+          .expect(201)
+      ).body as { id: string };
+      await http()
+        .put(`${org}/vehicles/${bus.id}/documents/insurance`)
+        .set('Authorization', owner.auth)
+        .send({ number: `RCV-${run}`, expiresOn: addDays(today, 30) })
+        .expect(200);
+      await http()
+        .put(`${org}/dispatch/assignment`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId, serviceDate: date, vehicleId: bus.id, driverUserId: owner.user.id })
+        .expect(200);
+      await http()
+        .post(`${org}/dispatch/confirm`)
+        .set('Authorization', owner.auth)
+        .send({ scheduleId, serviceDate: date })
+        .expect(200);
 
       // --- Public availability.
       const availability = (query: object) => http().get('/api/v1/trips/availability').query(query);
