@@ -960,6 +960,13 @@
       "when": 1797985915185,
       "tag": "0136_booking_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1797986000000,
+      "tag": "0137_departure_operational_confirmation",
+      "breakpoints": true
     }
   ]
 }
