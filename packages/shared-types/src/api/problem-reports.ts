@@ -46,6 +46,17 @@ export interface MyProblemReport {
   resolvedAt: string | null;
 }
 
+export interface RouteDeviationSummary {
+  episodes: number;
+  /** Greatest distance from the route line across recorded episodes. */
+  maxMeters: number;
+  latest: {
+    startedAt: string;
+    lastSeenAt: string;
+    endedAt: string | null;
+  } | null;
+}
+
 /** A report for the company: `GET /organizations/:id/problem-reports?status=open|resolved`. */
 export interface ProblemReport extends MyProblemReport {
   bookingCode: string;
@@ -54,6 +65,8 @@ export interface ProblemReport extends MyProblemReport {
   comment: string | null;
   /** Who drove the trip, if the company had assigned a driver. */
   driverName: string | null;
+  /** GPS deviation summary, without precise coordinates. */
+  routeDeviation: RouteDeviationSummary | null;
   /** How to reach the passenger: the phone they left when booking. */
   contactPhone: string | null;
 }
@@ -80,17 +93,6 @@ export interface PlatformProblemReport extends Omit<ProblemReport, 'contactPhone
   vehicle: { id: string; plate: string; label: string | null } | null;
   /** Stable trip reference for cross-checking dispatch and audit records. */
   tripId: string;
-  /** Route deviation episodes detected from shared GPS positions; no coordinates are exposed. */
-  routeDeviation: {
-    episodes: number;
-    /** Greatest distance from the route line across recorded episodes. */
-    maxMeters: number;
-    latest: {
-      startedAt: string;
-      lastSeenAt: string;
-      endedAt: string | null;
-    } | null;
-  } | null;
   /** Operational events recorded by the assigned driver or dispatcher. */
   tripStatus: {
     status: 'scheduled' | 'cancelled';
