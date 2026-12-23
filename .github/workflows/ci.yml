@@ -196,7 +196,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Lint the deployment scripts
-        run: shellcheck -x infrastructure/docker/production/*.sh
+        working-directory: infrastructure/docker/production
+        run: shellcheck -x ./*.sh
       - name: Validate Caddyfile
         run: |
           docker run --rm \

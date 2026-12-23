@@ -1,5 +1,6 @@
 # Shared by deploy.sh and rollback.sh (sourced, not executed).
 # shellcheck shell=bash
+# shellcheck disable=SC2034 # variables are used by the scripts that source this file
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMPOSE_FILE="${VTP_COMPOSE_FILE:-$ROOT_DIR/compose.yml}"
@@ -40,8 +41,8 @@ running_image() {
 }
 
 wait_for_url() {
-  local url="$1" description="$2" attempt
-  for attempt in $(seq 1 30); do
+  local url="$1" description="$2"
+  for _ in $(seq 1 30); do
     if curl --fail --silent --show-error --max-time 10 "$url" >/dev/null 2>&1; then
       echo "OK: $description"
       return 0
