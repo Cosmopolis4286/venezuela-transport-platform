@@ -878,9 +878,8 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         status: 'sharing',
         position: { latitude: 8.4, longitude: -62.64 },
       });
-      const eta = (
-        await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
-      ).body.eta as { earliestAt: string; latestAt: string } | null;
+      const eta = (await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)).body
+        .eta as { earliestAt: string; latestAt: string } | null;
       expect(eta).not.toBeNull();
       expect(Date.parse(eta!.latestAt)).toBeGreaterThan(Date.parse(eta!.earliestAt));
       await db
