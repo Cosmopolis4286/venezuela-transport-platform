@@ -79,8 +79,8 @@ export function PaymentReceipt({
 }) {
   const t = copy[locale];
   const hasRefund = payment.status === 'refund_due' || payment.status === 'refunded';
-  const hasExcess = Boolean(payment.excessAmount);
   const hasExcessRefund = Boolean(payment.excessRefundedAt);
+  const hasExcess = Boolean(payment.excessAmount) || hasExcessRefund;
   const visible = payment.status === 'confirmed' || hasRefund || hasExcess;
   if (!visible) return null;
 
@@ -100,7 +100,7 @@ export function PaymentReceipt({
         <Body>{t.received}: {amount(payment.receivedAmount)}</Body>
       ) : null}
       {payment.providerReference || payment.payerReference ? (
-        <Body>{t.paymentReference}: {payment.providerReference ?? payment.payerReference}</Body>
+        <Body>{t.paymentReference}: {payment.providerReference || payment.payerReference}</Body>
       ) : null}
       {payment.confirmedAt ? <Body>{t.confirmedAt}: {localTime(payment.confirmedAt)}</Body> : null}
       {hasRefund && payment.refundAmount ? (
