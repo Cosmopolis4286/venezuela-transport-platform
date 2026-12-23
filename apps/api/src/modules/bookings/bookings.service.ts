@@ -1704,6 +1704,9 @@ export class BookingsService {
     ).map(([status, seats]) => ({ tripId, status: status as BookingRow['status'], seats }));
     return {
       ...summary(row, counts),
+      emptySeatsPaid: passengers.filter(
+        ({ passenger, booking }) => passenger.kind === 'empty' && booking.status === 'confirmed',
+      ).length,
       passengers: passengers
         .filter(({ passenger }) => passenger.kind === 'person')
         .map(({ passenger, booking }) => ({

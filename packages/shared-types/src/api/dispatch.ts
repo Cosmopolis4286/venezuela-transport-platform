@@ -176,6 +176,8 @@ export interface DriverTrip extends Omit<TripSummary, 'vehicle' | 'driver'> {
 
 /** `GET /me/driving/:tripId/passengers` — who boards and alights where, for the driver. */
 export interface DriverManifest extends DriverTrip {
+  /** Free seats paid for by a passenger (ADR-220): nobody boards in them; the car may leave now. */
+  emptySeatsPaid: number;
   /**
    * The route's stops in order, from where the trip starts: the pickup list goes stop by stop
    * (ADR-052). `arrivedAt` is when the driver said "Llegué" there (UTC ISO), null before.
