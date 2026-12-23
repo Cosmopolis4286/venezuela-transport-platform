@@ -35,53 +35,62 @@ export class OtpService {
     const db = this.database.db;
     const now = new Date();
     const resendMs = this.config.get('OTP_RESEND_SECONDS') * 1000;
-
-    // Throttle per destination so nobody can flood a phone or inbox (and run up SMS costs).
-    const [latest] = await db
-      .select({ createdAt: otpChallenges.createdAt })
-      .from(otpChallenges)
-      .where(eq(otpChallenges.destination, input.destination))
-      .orderBy(desc(otpChallenges.createdAt))
-      .limit(1);
-    if (latest && now.getTime() - latest.createdAt.getTime() < resendMs) {
-      throw new ApiException(
-        'RATE_LIMITED',
-        'Please wait before requesting another code',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-    const [hourly] = await db
-      .select({ total: count() })
-      .from(otpChallenges)
-      .where(
-        and(
-          eq(otpChallenges.destination, input.destination),
-          gt(otpChallenges.createdAt, new Date(now.getTime() - 3_600_000)),
-        ),
-      );
-    if ((hourly?.total ?? 0) >= this.config.get('OTP_MAX_PER_HOUR')) {
-      throw new ApiException(
-        'RATE_LIMITED',
-        'Too many codes requested, try again later',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
     const id = randomUUID();
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     const expiresAt = new Date(now.getTime() + this.config.get('OTP_TTL_MINUTES') * 60_000);
-    const [challenge] = await db
-      .insert(otpChallenges)
-      .values({
-        id,
-        channel: input.channel,
-        destination: input.destination,
-        purpose: input.purpose,
-        userId: input.userId,
-        codeHash: this.codeHash(id, code),
-        expiresAt,
-      })
-      .returning();
+
+    // Serialize issuance per destination. The transaction lock makes the hourly and resend
+    // checks plus challenge insert one atomic operation across concurrent API requests/instances.
+    const challenge = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${input.destination}, 0))`,
+      );
+
+      const [latest] = await tx
+        .select({ createdAt: otpChallenges.createdAt })
+        .from(otpChallenges)
+        .where(eq(otpChallenges.destination, input.destination))
+        .orderBy(desc(otpChallenges.createdAt))
+        .limit(1);
+      if (latest && now.getTime() - latest.createdAt.getTime() < resendMs) {
+        throw new ApiException(
+          'RATE_LIMITED',
+          'Please wait before requesting another code',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+
+      const [hourly] = await tx
+        .select({ total: count() })
+        .from(otpChallenges)
+        .where(
+          and(
+            eq(otpChallenges.destination, input.destination),
+            gt(otpChallenges.createdAt, new Date(now.getTime() - 3_600_000)),
+          ),
+        );
+      if ((hourly?.total ?? 0) >= this.config.get('OTP_MAX_PER_HOUR')) {
+        throw new ApiException(
+          'RATE_LIMITED',
+          'Too many codes requested, try again later',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+
+      const [created] = await tx
+        .insert(otpChallenges)
+        .values({
+          id,
+          channel: input.channel,
+          destination: input.destination,
+          purpose: input.purpose,
+          userId: input.userId,
+          codeHash: this.codeHash(id, code),
+          expiresAt,
+        })
+        .returning();
+      return created!;
+    });
 
     try {
       await this.sender.send({ ...input, code, expiresAt });
@@ -90,7 +99,7 @@ export class OtpService {
       await db.delete(otpChallenges).where(eq(otpChallenges.id, id));
       throw error;
     }
-    return { challenge: challenge!, resendAvailableAt: new Date(now.getTime() + resendMs) };
+    return { challenge, resendAvailableAt: new Date(now.getTime() + resendMs) };
   }
 
   /** Consumes the challenge on success. Every attempt counts toward OTP_MAX_ATTEMPTS. */
