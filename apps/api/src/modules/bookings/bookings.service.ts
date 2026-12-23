@@ -288,8 +288,23 @@ export class BookingsService {
             }
           }
           const trip = await this.trips.getOrCreate(tx, context);
-          if (trip.status !== 'scheduled')
+          const [lockedTrip] = await tx
+            .select()
+            .from(trips)
+            .where(eq(trips.id, trip.id))
+            .for('update');
+          if (!lockedTrip || lockedTrip.status !== 'scheduled')
             throw conflict('This departure was cancelled', 'DEPARTURE_NOT_BOOKABLE');
+          if (!lockedTrip.confirmedAt)
+            throw conflict('The carrier has not confirmed this departure yet', 'DEPARTURE_NOT_CONFIRMED');
+          if (lockedTrip.vehicleId) {
+            const [assignedVehicle] = await tx
+              .select({ availability: vehicles.availability })
+              .from(vehicles)
+              .where(eq(vehicles.id, lockedTrip.vehicleId));
+            if (!assignedVehicle || assignedVehicle.availability !== 'available')
+              throw conflict('The assigned vehicle is not available', 'VEHICLE_UNAVAILABLE');
+          }
           await expireHolds(tx, { tripId: trip.id });
           // Seats other people are filling in the form for (ADR-175); the caller's own picks pass.
           if (!open) {
@@ -808,8 +823,16 @@ export class BookingsService {
           continue;
         }
         targetTrip ??= await this.trips.getOrCreate(tx, context);
-        if (targetTrip.status !== 'scheduled' || targetTrip.departedAt) {
-          throw conflict('The other departure cannot take passengers', 'DEPARTURE_NOT_BOOKABLE');
+        if (targetTrip.status !== 'scheduled' || targetTrip.departedAt || !targetTrip.confirmedAt) {
+          throw conflict('The other departure is not confirmed and cannot take passengers', 'DEPARTURE_NOT_BOOKABLE');
+        }
+        if (targetTrip.vehicleId) {
+          const [targetVehicle] = await tx
+            .select({ availability: vehicles.availability })
+            .from(vehicles)
+            .where(eq(vehicles.id, targetTrip.vehicleId));
+          if (!targetVehicle || targetVehicle.availability !== 'available')
+            throw conflict('The other departure vehicle is unavailable', 'VEHICLE_UNAVAILABLE');
         }
         await expireHolds(tx, { tripId: targetTrip.id });
         const takenRows = await tx
