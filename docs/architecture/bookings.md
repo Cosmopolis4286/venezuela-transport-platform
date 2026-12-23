@@ -108,6 +108,16 @@ no es fiable. No se calcula para embarcaciones ni se usa el retraso anunciado co
 La llegada a la parada destino del pasajero se refleja como `arrived`, aunque el viaje siga hacia
 otras paradas.
 
+### Comprobante de pago y reembolso
+
+El detalle de una reserva incluye la referencia del proveedor y el monto realmente recibido cuando
+están disponibles. Si el pago pasa a `refund_due`, muestra el importe que debe devolverse; solo
+cuando pasa a `refunded` expone la fecha y referencia bancaria del reembolso. Las devoluciones de
+excedentes muestran su importe y, al completarse, su fecha y referencia.
+
+Estos datos ya se guardan en el registro de pago; la respuesta del pasajero solo los presenta en
+Mi Reserva web y móvil. No se expone quién del equipo registró el reembolso ni datos de otros pagos.
+
 ## Endpoints (`/api/v1`)
 
 | Método y ruta                                                              | Quién                                                                                  |
