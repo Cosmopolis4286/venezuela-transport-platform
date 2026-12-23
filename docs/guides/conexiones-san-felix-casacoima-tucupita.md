@@ -10,7 +10,7 @@ El seed prepara tres tramos conceptuales:
 2. Casacoima ↔ El Triunfo ↔ Tucupita: servicio interurbano de autobús.
 3. Casacoima ↔ El Triunfo ↔ Tucupita: ofertas de taxi interurbano de líneas comerciales e independientes.
 
-La ruta suburbana de regreso **San Félix → Casacoima** se incorpora como ruta separada para que la búsqueda pueda encontrar conexiones en ambos sentidos. Se conserva el trayecto existente Casacoima → San Félix.
+El seed completa los dos retornos que faltaban: **Puerto Ordaz → San Félix** y **San Félix → Casacoima**. Así quedan disponibles los dos sentidos del corredor suburbano sin alterar las rutas originales Casacoima → San Félix y San Félix → Puerto Ordaz.
 
 ## Conexiones que debe resolver la búsqueda
 
@@ -35,7 +35,7 @@ Las combinaciones son sugerencias de viaje, no una reserva integrada. Cada tramo
 ## Validación funcional pendiente en entorno local
 
 1. Cargar los datos demo en una base vacía.
-2. Ejecutar nuevamente el seed y comprobar que no duplique la ruta de retorno ni su frecuencia.
+2. Ejecutar nuevamente el seed y comprobar que no duplique las dos rutas de retorno ni sus frecuencias.
 3. Buscar San Félix → Tucupita y Tucupita → San Félix.
 4. Buscar Puerto Ordaz → Tucupita y comprobar la composición de dos transbordos cuando los horarios lo permitan.
 5. Probar un horario sin conexión y confirmar que no se muestra un itinerario imposible.
