@@ -386,19 +386,43 @@ export class DispatchService {
       throw conflict('The assigned vehicle is not available', 'VEHICLE_UNAVAILABLE');
     }
     const now = new Date();
-    const [updated] = await this.database.db
-      .update(trips)
-      .set({ confirmedAt: now, confirmedByUserId: actor.user.id })
-      .where(and(eq(trips.id, trip.id), isNull(trips.confirmedAt), isNull(trips.departedAt)))
-      .returning({ id: trips.id });
-    if (updated) {
+    const confirmed = await this.database.db.transaction(async (tx) => {
+      const [locked] = await tx.select().from(trips).where(eq(trips.id, trip.id)).for('update');
+      if (!locked || locked.status !== 'scheduled' || locked.departedAt) {
+        throw conflict('This departure can no longer be confirmed', 'TRIP_WRONG_STEP');
+      }
+      if (!locked.vehicleId || !locked.driverUserId) {
+        throw conflict('Assign both a vehicle and a driver before confirming', 'DEPARTURE_ASSIGNMENT_REQUIRED');
+      }
+      const [assignedVehicle] = await tx
+        .select({ active: vehicles.active, availability: vehicles.availability })
+        .from(vehicles)
+        .where(eq(vehicles.id, locked.vehicleId))
+        .for('share');
+      if (!assignedVehicle?.active || assignedVehicle.availability !== 'available') {
+        throw conflict('The assigned vehicle is not available', 'VEHICLE_UNAVAILABLE');
+      }
+      if (locked.confirmedAt) return false;
+      await tx
+        .update(trips)
+        .set({ confirmedAt: now, confirmedByUserId: actor.user.id })
+        .where(eq(trips.id, locked.id));
+      return true;
+    });
+    if (confirmed) {
       await this.audit.record({
         action: 'trip.operationally_confirmed',
         actorUserId: actor.user.id,
         targetType: 'trip',
         targetId: trip.id,
         ip: meta.ip,
-        metadata: { organizationId, scheduleId: input.scheduleId, serviceDate: input.serviceDate, vehicleId: trip.vehicleId, driverUserId: trip.driverUserId },
+        metadata: {
+          organizationId,
+          scheduleId: input.scheduleId,
+          serviceDate: input.serviceDate,
+          vehicleId: trip.vehicleId,
+          driverUserId: trip.driverUserId,
+        },
       });
     }
     const board = await this.board(organizationId, input.serviceDate);
@@ -430,6 +454,18 @@ export class DispatchService {
       now = row.trip.departedAt;
     }
     if (step === 'depart') {
+      if (!row.trip.confirmedAt) {
+        throw conflict('The carrier has not confirmed this departure', 'DEPARTURE_NOT_CONFIRMED');
+      }
+      if (row.trip.vehicleId) {
+        const [assignedVehicle] = await this.database.db
+          .select({ availability: vehicles.availability })
+          .from(vehicles)
+          .where(eq(vehicles.id, row.trip.vehicleId));
+        if (!assignedVehicle || assignedVehicle.availability !== 'available') {
+          throw conflict('The assigned vehicle is unavailable', 'VEHICLE_UNAVAILABLE');
+        }
+      }
       if (+row.trip.departsAt - DEPART_EARLY_HOURS * 3_600_000 > +now) {
         throw conflict('Too early to mark the departure', 'TRIP_TOO_EARLY');
       }
@@ -766,6 +802,8 @@ export class DispatchService {
           capacity: input.seats,
           driverUserId: actor.user.id,
           vehicleId: vehicle?.id ?? null,
+          confirmedAt: now,
+          confirmedByUserId: actor.user.id,
         })
         .returning({ id: trips.id });
       return trip!.id;
@@ -859,6 +897,7 @@ export class DispatchService {
           driverUserId: trips.driverUserId,
           status: trips.status,
           arrivedAt: trips.arrivedAt,
+          confirmedAt: trips.confirmedAt,
         })
         .from(trips)
         .where(eq(trips.id, tripId))
@@ -867,7 +906,8 @@ export class DispatchService {
         !lockedTrip ||
         lockedTrip.driverUserId !== actor.user.id ||
         lockedTrip.status !== 'scheduled' ||
-        lockedTrip.arrivedAt
+        lockedTrip.arrivedAt ||
+        !lockedTrip.confirmedAt
       ) {
         throw tripNotFound();
       }
