@@ -1,8 +1,11 @@
 import {
+  DOCUMENT_KIND_LABELS,
   ORGANIZATION_ROLE_LABELS,
+  REVIEW_SIGNAL_LABELS,
   type DocumentExceptionRule,
   type ProviderApplication,
 } from '@vtp/shared-types';
+import { AlertTriangle, Info } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -73,6 +76,41 @@ async function Application({ params }: { params: Promise<{ applicationId: string
           </dl>
         </CardContent>
       </Card>
+      {application.reviewSignals.length ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-6">
+            <CardTitle>Señales para la revisión</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Avisos automáticos para mirar con más cuidado. No deciden nada: la decisión es tuya.
+            </p>
+            <ul className="flex flex-col gap-2">
+              {application.reviewSignals.map((signal) => (
+                <li
+                  key={signal.code}
+                  className={`flex items-start gap-2 rounded-md border p-3 text-sm ${
+                    signal.severity === 'warning'
+                      ? 'border-amber-300 bg-amber-50 text-amber-950'
+                      : 'bg-muted/40'
+                  }`}
+                >
+                  {signal.severity === 'warning' ? (
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  ) : (
+                    <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  )}
+                  <span>
+                    {REVIEW_SIGNAL_LABELS[signal.code]}
+                    {signal.kinds?.length
+                      ? ` (${signal.kinds.map((kind) => DOCUMENT_KIND_LABELS[kind]).join(', ')})`
+                      : ''}
+                    {signal.count ? ` (${signal.count})` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
       <Exceptions
         applicationId={application.id}
         exceptions={application.exceptions}

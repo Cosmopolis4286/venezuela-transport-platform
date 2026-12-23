@@ -1,6 +1,10 @@
 import {
+  APPLICANT_MIN_AGE,
   IDENTITY_DOCUMENT_TYPES,
   LEGAL_PAGES,
+  ageOn,
+  normalizeDocumentNumber,
+  plateProblem,
   type ApplicationInput,
   type IdentityDocumentType,
   type OnDemandMode,
@@ -82,6 +86,15 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
 
   const badBirthDate =
     form.birthDate !== '' && !isDateBetween(form.birthDate, '1900-01-01', todayIso());
+  const badDocumentNumber =
+    form.documentNumber.trim() !== '' &&
+    normalizeDocumentNumber(documentType, form.documentNumber) === null;
+  const underage =
+    form.birthDate.length === 10 &&
+    !badBirthDate &&
+    !Number.isNaN(ageOn(form.birthDate)) &&
+    ageOn(form.birthDate) < APPLICANT_MIN_AGE;
+  const badPlate = form.plate.trim() !== '' && plateProblem(form.plate) !== null;
   const badYear =
     form.year.length === 4 &&
     (Number(form.year) < 1950 || Number(form.year) > Number(todayIso().slice(0, 4)) + 1);
@@ -89,9 +102,12 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
     form.firstName.trim() &&
     form.lastName.trim() &&
     form.documentNumber.trim() &&
+    !badDocumentNumber &&
     form.birthDate !== '' &&
     !badBirthDate &&
+    !underage &&
     form.plate.trim() &&
+    !badPlate &&
     form.make.trim() &&
     form.model.trim() &&
     /^\d{4}$/.test(form.year) &&
@@ -170,6 +186,13 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
         keyboardType={documentType === 'P' ? 'default' : 'number-pad'}
         autoCapitalize="characters"
         maxLength={20}
+        error={
+          badDocumentNumber
+            ? documentType === 'P'
+              ? 'El pasaporte lleva de 6 a 12 letras o números.'
+              : 'La cédula lleva de 6 a 9 números, como 12345678.'
+            : undefined
+        }
       />
       <Field
         label="Fecha de nacimiento"
@@ -177,7 +200,13 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
         mask="date"
         value={form.birthDate}
         onChangeText={set('birthDate')}
-        error={badBirthDate ? 'Escribe una fecha de nacimiento real, como 1990-04-21.' : undefined}
+        error={
+          badBirthDate
+            ? 'Escribe una fecha de nacimiento real, como 1990-04-21.'
+            : underage
+              ? `Debes tener al menos ${APPLICANT_MIN_AGE} años para conducir con VTP.`
+              : undefined
+        }
       />
       <Field label="Estado (opcional)" value={form.state} onChangeText={set('state')} />
       <Field label="Ciudad (opcional)" value={form.city} onChangeText={set('city')} />
@@ -191,6 +220,9 @@ function ApplicationForm({ existing }: { existing: ProviderApplication | null })
         value={form.plate}
         onChangeText={set('plate')}
         autoCapitalize="characters"
+        error={
+          badPlate ? 'Escribe la placa como aparece en el carnet, por ejemplo AB123CD.' : undefined
+        }
       />
       <Field label="Marca" value={form.make} onChangeText={set('make')} />
       <Field label="Modelo" value={form.model} onChangeText={set('model')} />
