@@ -9,7 +9,7 @@ import {
   type ProblemStatus,
   type ResolveProblemReportRequest,
 } from '@vtp/shared-types';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -22,10 +22,12 @@ import type { OrganizationAccess } from '../organizations/organization-access.js
 import {
   bookings,
   problemReports,
+  tripDeviations,
   tripStopArrivals,
   trips,
   type ProblemReportRow,
 } from './bookings.schema.js';
+import { summarizeRouteDeviations } from './route-deviation-summary.js';
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -207,12 +209,28 @@ export class ProblemReportsService {
       .where(eq(problemReports.status, status))
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
+    const tripIds = [...new Set(rows.map((row) => row.tripId))];
+    const deviationRows = tripIds.length
+      ? await this.database.db
+          .select({
+            tripId: tripDeviations.tripId,
+            startedAt: tripDeviations.startedAt,
+            lastSeenAt: tripDeviations.lastSeenAt,
+            endedAt: tripDeviations.endedAt,
+            maxMeters: tripDeviations.maxMeters,
+          })
+          .from(tripDeviations)
+          .where(inArray(tripDeviations.tripId, tripIds))
+          .orderBy(desc(tripDeviations.startedAt))
+      : [];
+    const deviationsByTrip = summarizeRouteDeviations(deviationRows);
     return rows.map((r) => ({
       ...mine(r.report),
       bookingCode: r.bookingCode,
       route: r.route,
       serviceDate: r.serviceDate,
       tripId: r.tripId,
+      routeDeviation: deviationsByTrip.get(r.tripId) ?? null,
       tripStatus: {
         status: r.tripStatus.status,
         departedAt: r.tripStatus.departedAt?.toISOString() ?? null,
