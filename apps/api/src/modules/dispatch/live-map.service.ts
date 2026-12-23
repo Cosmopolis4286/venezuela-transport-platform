@@ -4,6 +4,7 @@ import {
   ROUTE_DEVIATION_METERS,
   PUBLIC_MAP_LAG_SECONDS,
   type BookingLive,
+  type BookingLiveEta,
   type BookingLiveStatus,
   type DriverPositionRequest,
   type LiveMapVisibility,
@@ -18,6 +19,7 @@ import { bookings, tripDeviations, tripPositions, trips } from '../bookings/book
 import { BookingsService } from '../bookings/bookings.service.js';
 import { routes, routeStops, stops } from '../network/network.schema.js';
 import { metersOffRoute, type PathPoint } from './off-route.js';
+import { estimateGpsEta, type GpsEtaStop } from './gps-eta.js';
 import { organizations } from '../organizations/organizations.schema.js';
 
 const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
@@ -225,6 +227,9 @@ export class LiveMapService {
         liveMap: routes.liveMap,
         liveSharing: routes.liveSharing,
         sharing: tripPositions.sharing,
+        routeId: trips.routeId,
+        mode: routes.mode,
+        toStopId: bookings.toStopId,
         departedAt: trips.departedAt,
         arrivedAt: trips.arrivedAt,
         latitude: tripPositions.latitude,
@@ -258,18 +263,50 @@ export class LiveMapService {
               : !fresh
                 ? 'no_signal'
                 : 'sharing';
-    return {
-      visibility,
-      status,
-      position:
-        status === 'sharing' && row.latitude !== null && row.longitude !== null && row.locatedAt
-          ? {
-              latitude: row.latitude,
-              longitude: row.longitude,
-              updatedAt: row.locatedAt.toISOString(),
-            }
-          : null,
-    };
+    const position =
+      status === 'sharing' && row.latitude !== null && row.longitude !== null && row.locatedAt
+        ? {
+            latitude: row.latitude,
+            longitude: row.longitude,
+            updatedAt: row.locatedAt.toISOString(),
+          }
+        : null;
+    const eta =
+      position && row.departedAt && row.mode !== 'boat'
+        ? await this.estimateBookingEta(
+            row.routeId,
+            row.toStopId,
+            position,
+            row.departedAt,
+          )
+        : null;
+    return { visibility, status, position, eta };
+  }
+
+  /** Estimate only when the route geometry and the latest GPS progress are trustworthy. */
+  private async estimateBookingEta(
+    routeId: string,
+    destinationStopId: string,
+    position: NonNullable<BookingLive['position']>,
+    departedAt: Date,
+  ): Promise<BookingLiveEta | null> {
+    const rows = await this.database.db
+      .select({
+        stopId: routeStops.stopId,
+        minutesFromOrigin: routeStops.minutesFromOrigin,
+        location: stops.location,
+      })
+      .from(routeStops)
+      .innerJoin(stops, eq(stops.id, routeStops.stopId))
+      .where(eq(routeStops.routeId, routeId))
+      .orderBy(asc(routeStops.sequence));
+    const estimate = estimateGpsEta({
+      position: { x: position.longitude, y: position.latitude },
+      stops: rows as GpsEtaStop[],
+      destinationStopId,
+      departedAt,
+    });
+    return estimate ? { ...estimate, updatedAt: position.updatedAt } : null;
   }
 
   /** A trip the user drives, with the route's map settings and the driver's choice for it. */
