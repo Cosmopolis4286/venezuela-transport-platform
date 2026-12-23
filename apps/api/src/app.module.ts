@@ -1,6 +1,11 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import type { ThrottlerStorage } from '@nestjs/throttler';
+import {
+  REDIS_THROTTLER_STORAGE,
+  RedisThrottlerStorageModule,
+} from './common/rate-limit/redis-throttler-storage.module.js';
 import { LoggerModule } from 'nestjs-pino';
 import { AppConfigModule } from './config/config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
@@ -56,13 +61,17 @@ import { StorageModule } from './storage/storage.module.js';
       useFactory: (config: AppConfigService) =>
         buildLoggerParams({ LOG_LEVEL: config.get('LOG_LEVEL'), NODE_ENV: config.get('NODE_ENV') }),
     }),
-    // In-memory store: correct for a single API instance. Switch to a Redis storage
-    // adapter before running more than one instance.
+    // Redis gives every API replica a shared rate-limit counter. Without REDIS_URL,
+    // the built-in in-memory store remains available for single-instance development.
     ThrottlerModule.forRootAsync({
-      inject: [AppConfigService],
-      useFactory: (config: AppConfigService) => [
-        { ttl: config.get('RATE_LIMIT_TTL_SECONDS') * 1000, limit: config.get('RATE_LIMIT_MAX') },
-      ],
+      imports: [RedisThrottlerStorageModule],
+      inject: [AppConfigService, REDIS_THROTTLER_STORAGE],
+      useFactory: (config: AppConfigService, storage: ThrottlerStorage | null) => ({
+        throttlers: [
+          { ttl: config.get('RATE_LIMIT_TTL_SECONDS') * 1000, limit: config.get('RATE_LIMIT_MAX') },
+        ],
+        ...(storage ? { storage } : {}),
+      }),
     }),
     DatabaseModule,
     StorageModule,

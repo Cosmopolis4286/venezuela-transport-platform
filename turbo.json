@@ -44,6 +44,7 @@
         "AUTH_*",
         "OTP_*",
         "RATE_LIMIT_*",
+        "REDIS_URL",
         "CORS_ORIGINS",
         "LOG_LEVEL",
         "SWAGGER_ENABLED"

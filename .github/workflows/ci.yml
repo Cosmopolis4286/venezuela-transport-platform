@@ -60,7 +60,13 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U vtp -d vtp_ci"
           --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:8.10-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
     env:
+      REDIS_URL: redis://redis:6379
       NODE_ENV: test
       # The service is reached by its name from the job container.
       DATABASE_HOST: postgres
