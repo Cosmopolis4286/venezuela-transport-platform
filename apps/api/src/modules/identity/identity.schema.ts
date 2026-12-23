@@ -39,6 +39,10 @@ export const users = pgTable(
     phoneVerifiedAt: timestamp({ withTimezone: true }),
     /** Null for passwordless (OTP-only) accounts. */
     passwordHash: text(),
+    /** AES-256-GCM encrypted TOTP secret; null until MFA enrollment starts. */
+    mfaSecretEncrypted: text(),
+    /** Set only after the first valid TOTP confirmation. */
+    mfaEnabledAt: timestamp({ withTimezone: true }),
     firstName: text(),
     lastName: text(),
     /** Private profile photo stored through FILE_STORAGE; never a public URL. */
@@ -105,6 +109,8 @@ export const sessions = pgTable(
     lastUsedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     revokedAt: timestamp({ withTimezone: true }),
     revokedReason: text(),
+    /** Set after this device/session completes the second factor. */
+    mfaVerifiedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     uniqueIndex('sessions_access_token_hash_key').on(t.accessTokenHash),
