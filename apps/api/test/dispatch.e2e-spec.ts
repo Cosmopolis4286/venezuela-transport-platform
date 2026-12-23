@@ -757,6 +757,18 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .update(bookings)
         .set({ tripId: afternoonTrip!.id, status: 'confirmed' })
         .where(eq(bookings.id, anasBooking!.id));
+      await db
+        .update(tripsTable)
+        .set({ departedAt: sql`now() - interval '320 minutes'` })
+        .where(eq(tripsTable.id, afternoonTrip!.id));
+      await db
+        .update(stops)
+        .set({ location: { x: -62.64, y: 8.3 } })
+        .where(eq(stops.id, caracas.id));
+      await db
+        .update(stops)
+        .set({ location: { x: -62.64, y: 8.5 } })
+        .where(eq(stops.id, maracaibo.id));
       const departed = (
         await mark('depart', driver.auth, { at: tappedAt.toISOString() }).expect(200)
       ).body as DriverTrip;
@@ -865,6 +877,11 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         status: 'sharing',
         position: { latitude: 8.4, longitude: -62.64 },
       });
+      const eta = (
+        await http().get(bookingLiveUrl).set('Authorization', ana.auth).expect(200)
+      ).body.eta as { earliestAt: string; latestAt: string } | null;
+      expect(eta).not.toBeNull();
+      expect(Date.parse(eta!.latestAt)).toBeGreaterThan(Date.parse(eta!.earliestAt));
       await db
         .update(bookings)
         .set({ tripId: anasBooking!.tripId, status: anasBooking!.status })
