@@ -245,6 +245,41 @@ export interface InboxNotice {
   reference: NoticeReference | null;
   createdAt: string;
   read: boolean;
+  /** How many similar notices this one stands for (1 when not grouped; ADR-213). */
+  count: number;
+  /** The ids of every notice it stands for, newest first (this one's own id included). */
+  ids: string[];
+}
+
+/** Similar notices this close in time fold into one entry. */
+export const NOTICE_GROUP_WINDOW_HOURS = 6;
+
+/**
+ * Folds similar notices of the inbox (newest first) into one entry with a count (ADR-213): the
+ * same kind, the same read state and within `NOTICE_GROUP_WINDOW_HOURS` of the group's newest.
+ * Notices that cannot be turned off (safety, account status…) are never folded: each one matters.
+ */
+export function groupInboxNotices(items: InboxNotice[]): InboxNotice[] {
+  const windowMs = NOTICE_GROUP_WINDOW_HOURS * 3_600_000;
+  const out: InboxNotice[] = [];
+  const open = new Map<string, InboxNotice>();
+  for (const item of items) {
+    const key = `${item.kind}:${item.read ? 'r' : 'u'}`;
+    const group = open.get(key);
+    if (
+      group &&
+      NOTIFICATION_KIND_CATEGORY[item.kind] !== null &&
+      Date.parse(group.createdAt) - Date.parse(item.createdAt) <= windowMs
+    ) {
+      group.count += item.count;
+      group.ids.push(...item.ids);
+      continue;
+    }
+    const entry = { ...item, ids: [...item.ids] };
+    open.set(key, entry);
+    out.push(entry);
+  }
+  return out;
 }
 
 export interface InboxResponse {

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   DEFAULT_LOCALE,
+  groupInboxNotices,
   inQuietHours,
   NETWORK_TIME_ZONE,
   LOCALES,
@@ -224,7 +225,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
   // --- Inbox (the bell in the web panels) ------------------------------------------------------
 
   /** The latest notices of a person and how many are unread. */
-  async inbox(userId: string, limit = 30, app?: PushApp): Promise<InboxResponse> {
+  async inbox(userId: string, limit = 30, app?: PushApp, grouped = false): Promise<InboxResponse> {
     // An app lists its own notices plus the ones that always arrive (`app` omitted: all of them).
     const mine = and(
       eq(inboxNotices.userId, userId),
@@ -240,23 +241,23 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       .select({ n: count() })
       .from(inboxNotices)
       .where(and(mine, isNull(inboxNotices.readAt)));
-    return {
-      unread: unread?.n ?? 0,
-      items: rows.map((row) => ({
-        id: row.id,
-        kind: row.kind,
-        reference:
-          row.referenceKey && row.referenceId
-            ? { key: row.referenceKey, id: row.referenceId }
-            : null,
-        createdAt: row.createdAt.toISOString(),
-        read: row.readAt !== null,
-      })),
-    };
+    const items = rows.map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      reference:
+        row.referenceKey && row.referenceId ? { key: row.referenceKey, id: row.referenceId } : null,
+      createdAt: row.createdAt.toISOString(),
+      read: row.readAt !== null,
+      count: 1,
+      ids: [row.id],
+    }));
+    // `unread` counts notices, not entries, so it does not change with the grouping.
+    return { unread: unread?.n ?? 0, items: grouped ? groupInboxNotices(items) : items };
   }
 
   /** Marks one notice (or all of them) as read; never touches someone else's. */
-  async markRead(userId: string, noticeId?: string): Promise<void> {
+  async markRead(userId: string, noticeIds?: string[]): Promise<void> {
+    if (noticeIds && !noticeIds.length) return;
     await this.database.db
       .update(inboxNotices)
       .set({ readAt: new Date() })
@@ -264,7 +265,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
         and(
           eq(inboxNotices.userId, userId),
           isNull(inboxNotices.readAt),
-          noticeId ? eq(inboxNotices.id, noticeId) : undefined,
+          noticeIds ? inArray(inboxNotices.id, noticeIds) : undefined,
         ),
       );
   }
