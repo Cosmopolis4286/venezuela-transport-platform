@@ -26,9 +26,7 @@ export function estimateGpsEta(input: {
   departedAt: Date;
   now?: Date;
 }): GpsEtaRange | null {
-  const destinationIndex = input.stops.findIndex(
-    (stop) => stop.stopId === input.destinationStopId,
-  );
+  const destinationIndex = input.stops.findIndex((stop) => stop.stopId === input.destinationStopId);
   if (destinationIndex < 1) return null;
 
   const route = input.stops.slice(0, destinationIndex + 1);
@@ -46,10 +44,7 @@ export function estimateGpsEta(input: {
   const elapsedMinutes = (now.getTime() - input.departedAt.getTime()) / 60_000;
   if (!Number.isFinite(elapsedMinutes) || elapsedMinutes < 0) return null;
 
-  const destinationDistance = Math.hypot(
-    local[destinationIndex]!.x,
-    local[destinationIndex]!.y,
-  );
+  const destinationDistance = Math.hypot(local[destinationIndex]!.x, local[destinationIndex]!.y);
   if (destinationDistance <= NEAR_DESTINATION_METERS) {
     return {
       earliestAt: now.toISOString(),
