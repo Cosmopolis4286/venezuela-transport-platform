@@ -593,7 +593,10 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           .query({ from: caracas.id, to: maracaibo.id, date })
           .expect(200)
       ).body as { scheduleId: string; operationalStatus: string }[];
-      expect(blockedSearch.find((departure) => departure.scheduleId === morning.scheduleId)?.operationalStatus).toBe('vehicle_unavailable');
+      expect(
+        blockedSearch.find((departure) => departure.scheduleId === morning.scheduleId)
+          ?.operationalStatus,
+      ).toBe('vehicle_unavailable');
       const unavailableBooking = await http()
         .post('/api/v1/bookings')
         .set('Authorization', anaBeforeConfirmation.auth)
