@@ -4,6 +4,7 @@ import {
   ROUTE_DEVIATION_METERS,
   PUBLIC_MAP_LAG_SECONDS,
   type BookingLive,
+  type BookingLiveStatus,
   type DriverPositionRequest,
   type LiveMapVisibility,
   type LiveSharing,
@@ -222,6 +223,8 @@ export class LiveMapService {
     const [row] = await this.database.db
       .select({
         liveMap: routes.liveMap,
+        liveSharing: routes.liveSharing,
+        sharing: tripPositions.sharing,
         departedAt: trips.departedAt,
         arrivedAt: trips.arrivedAt,
         latitude: tripPositions.latitude,
@@ -241,21 +244,31 @@ export class LiveMapService {
       );
     if (!row) throw notFound('Booking not found');
     const visibility = row.liveMap as LiveMapVisibility;
-    const fresh =
-      visibility !== 'off' &&
-      row.departedAt &&
-      !row.arrivedAt &&
-      row.locatedAt &&
-      row.locatedAt.getTime() > freshSince().getTime();
+    const sharing = row.sharing ?? row.liveSharing === 'auto';
+    const fresh = Boolean(row.locatedAt && row.locatedAt.getTime() > freshSince().getTime());
+    const status: BookingLiveStatus =
+      visibility === 'off'
+        ? 'unavailable'
+        : row.arrivedAt
+          ? 'arrived'
+          : !row.departedAt
+            ? 'not_started'
+            : !sharing
+              ? 'paused'
+              : !fresh
+                ? 'no_signal'
+                : 'sharing';
     return {
       visibility,
-      position: fresh
-        ? {
-            latitude: row.latitude!,
-            longitude: row.longitude!,
-            updatedAt: row.locatedAt!.toISOString(),
-          }
-        : null,
+      status,
+      position:
+        status === 'sharing' && row.latitude !== null && row.longitude !== null && row.locatedAt
+          ? {
+              latitude: row.latitude,
+              longitude: row.longitude,
+              updatedAt: row.locatedAt.toISOString(),
+            }
+          : null,
     };
   }
 

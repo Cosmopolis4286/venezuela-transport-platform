@@ -31,12 +31,20 @@ export function LiveCar({ booking }: { booking: Booking }) {
     inWindow,
   );
 
-  if (!inWindow || !live.data || live.data.visibility === 'off') return null;
-  const { position } = live.data;
+  if (!inWindow || !live.data) return null;
+  const { position, status } = live.data;
+  const statusMessage = {
+    unavailable: t.liveMap.off,
+    not_started: t.liveMap.notStarted,
+    paused: t.liveMap.paused,
+    no_signal: t.liveMap.noSignal,
+    arrived: t.liveMap.arrived,
+    sharing: t.liveMap.waiting,
+  }[status];
   return (
     <Card>
       <Subheading>{t.liveMap.title}</Subheading>
-      {position ? (
+      {status === 'sharing' && position ? (
         <>
           {Platform.OS === 'web' ? (
             <Body muted>{t.liveMap.webOnly}</Body>
@@ -60,7 +68,7 @@ export function LiveCar({ booking }: { booking: Booking }) {
           </Body>
         </>
       ) : (
-        <Body muted>{t.liveMap.waiting}</Body>
+        <Body muted>{statusMessage}</Body>
       )}
     </Card>
   );
