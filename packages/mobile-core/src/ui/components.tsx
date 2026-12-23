@@ -17,6 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n/i18n-context';
 import { defaultMaxLength, sanitizerFor, type FieldMask } from './input-rules';
+import { CardReveal, PressableScale } from './motion';
 import { radius, spacing, useColors, useShadow } from './theme';
 
 /** Scrollable page that keeps inputs above the keyboard. */
@@ -80,7 +81,9 @@ export function ListScreen<T>({
       >
         <FlatList
           data={data}
-          renderItem={({ item }) => <>{renderItem(item)}</>}
+          renderItem={({ item, index }) => (
+            <CardReveal index={index}>{renderItem(item)}</CardReveal>
+          )}
           keyExtractor={keyExtractor}
           ListHeaderComponent={header ? <View style={styles.listGap}>{header}</View> : undefined}
           ListFooterComponent={footer ? <View style={styles.listGap}>{footer}</View> : undefined}
@@ -333,17 +336,12 @@ export function OptionCard({
   const colors = useColors();
   const shadow = useShadow();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       android_ripple={{ color: colors.primarySoft }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.option,
-        shadow,
-        { backgroundColor: colors.card, borderColor: colors.border },
-        pressed && styles.pressed,
-      ]}
+      style={[styles.option, shadow, { backgroundColor: colors.card, borderColor: colors.border }]}
     >
       <View
         style={[
@@ -358,7 +356,7 @@ export function OptionCard({
         {subtitle ? <Text style={{ color: colors.muted }}>{subtitle}</Text> : null}
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.faint} accessibilityElementsHidden />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -481,7 +479,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.85 },
   optionText: { flex: 1, gap: 2 },
   optionTitle: { fontSize: 16, fontWeight: '600' },
   card: { borderWidth: 1, borderRadius: radius, padding: spacing.lg, gap: spacing.sm },

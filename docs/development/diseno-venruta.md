@@ -102,5 +102,10 @@ flecha. En VTP, `@vtp/mobile-core` lo aplica a las dos apps a la vez:
 - Tokens nuevos en `theme.ts`: `brandLight`, `primarySoft`, `faint`, y `useShadow()` (sin sombra en modo oscuro).
 - Dependencias nuevas en las dos apps: `@expo/vector-icons`, `expo-linear-gradient`.
 
-Pendiente de VenRuta (no copiado, agrega dependencias nativas): animaciones de entrada
-(`react-native-reanimated`) y mapas por ruta en los resultados.
+Animaciones y mapas (misma ronda):
+
+- `CardReveal` y `PressableScale` (`@vtp/mobile-core`, `react-native-reanimated`): las listas (`ListScreen`) entran
+  una tras otra y las tarjetas de opción se encogen al presionar. Siguen el ajuste «reducir movimiento» del teléfono.
+- Mapa del trayecto en los resultados de búsqueda (app de pasajeros): botón «Ver el trayecto en el mapa» que
+  muestra las dos paradas y una línea recta entre ellas (no es la carretera). Se pinta solo al pedirlo, para no
+  cargar un mapa por cada tarjeta. Para eso `StopSummary` trae `latitude`/`longitude` (opcionales).
