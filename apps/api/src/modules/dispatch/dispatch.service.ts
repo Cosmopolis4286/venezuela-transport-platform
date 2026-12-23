@@ -136,9 +136,9 @@ export class DispatchService {
       const departsAt = `${trip.serviceDate}T${trip.departureTime}:00${NETWORK_UTC_OFFSET}`;
       const operational = operationalById.get(trip.id);
       const vehicleUnavailable =
-        Boolean(
-          operational?.vehicleAvailability && operational.vehicleAvailability !== 'available',
-        ) || operational?.vehicleActive === false;
+        (operational?.vehicleAvailability != null &&
+          operational.vehicleAvailability !== 'available') ||
+        operational?.vehicleActive === false;
       const operationalStatus: DispatchDeparture['operationalStatus'] = vehicleUnavailable
         ? 'vehicle_unavailable'
         : operational?.confirmedAt
