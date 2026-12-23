@@ -476,7 +476,8 @@ export class ReportsService {
    */
   async fareSuggestions(organizationId: string): Promise<FareSuggestionReport> {
     const db = this.database.db;
-    const to = todayInVenezuela();
+    // Up to tomorrow: drivers can already note the costs of the next departure (ADR-199).
+    const to = addDays(todayInVenezuela(), 1);
     const range = reportRange(addDays(to, -(FARE_SUGGESTION_DAYS - 1)), to);
     const inRange = and(
       eq(trips.organizationId, organizationId),
