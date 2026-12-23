@@ -54,12 +54,7 @@ export interface RouteLive {
 
 /** Why a live position is or is not currently available. */
 export type BookingLiveStatus =
-  | 'unavailable'
-  | 'not_started'
-  | 'paused'
-  | 'no_signal'
-  | 'sharing'
-  | 'arrived';
+  'unavailable' | 'not_started' | 'paused' | 'no_signal' | 'sharing' | 'arrived';
 
 /** Approximate arrival range for a passenger's destination, based on GPS progress. */
 export interface BookingLiveEta {
