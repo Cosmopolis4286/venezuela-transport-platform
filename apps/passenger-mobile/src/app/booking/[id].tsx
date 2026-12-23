@@ -32,6 +32,7 @@ import { ConnectionWarning } from '@/components/connection-warning';
 import { DriverCard } from '@/components/driver-card';
 import { BookingTimeline } from '@/components/booking-timeline';
 import { LiveCar } from '@/components/live-car';
+import { PaymentReceipt } from '@/components/payment-receipt';
 import { InvoicePanel } from '@/components/invoice-panel';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { LineReviewCard } from '@/components/line-review-card';
@@ -149,6 +150,7 @@ export default function BookingScreen() {
       {status === 'expired' ? <Banner tone="error">{t.booking.expired}</Banner> : null}
       {refundDue ? <Banner tone="warning">{t.booking.refundDue}</Banner> : null}
       {refunded ? <Banner tone="info">{t.booking.refunded}</Banner> : null}
+      {data.payment ? <PaymentReceipt payment={data.payment} locale={locale} /> : null}
       {data.trip.delay && !data.trip.cancellation && status === 'confirmed' ? (
         <Banner tone="warning">
           {t.booking.delayed(data.trip.delay.minutes, data.trip.delay.reason)}
