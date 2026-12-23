@@ -408,14 +408,21 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
     }
   }
 
-  /** Takes the due notices (one instance each, even with several) and delivers what is left. */
-  async sweep(now = new Date()): Promise<number> {
+  /**
+   * Takes the due notices (one instance each, even with several) and delivers what is left.
+   * `only` limits it to those notices (tests, which share a database with other test files).
+   */
+  async sweep(now = new Date(), only?: string[]): Promise<number> {
     const due = await this.database.db.transaction(async (tx) => {
       const rows = await tx
         .select()
         .from(notificationOutbox)
         .where(
-          and(eq(notificationOutbox.status, 'pending'), lte(notificationOutbox.nextAttemptAt, now)),
+          and(
+            eq(notificationOutbox.status, 'pending'),
+            lte(notificationOutbox.nextAttemptAt, now),
+            only ? inArray(notificationOutbox.id, only) : undefined,
+          ),
         )
         .orderBy(notificationOutbox.nextAttemptAt)
         .limit(50)
