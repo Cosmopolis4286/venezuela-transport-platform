@@ -100,7 +100,7 @@ describe.runIf(expectDatabase)('Organization documents (e2e)', () => {
     ).organization;
     const base = `/api/v1/organizations/${organization.id}/documents`;
 
-    // Nothing handed in yet: three papers are missing and approval is refused.
+    // Nothing handed in yet (a non-member does not even see that the organization exists): three papers are missing and approval is refused.
     const empty = (await http().get(base).set('Authorization', owner).expect(200))
       .body as OrganizationDocumentsResponse;
     expect(empty.required).toEqual([
@@ -110,7 +110,7 @@ describe.runIf(expectDatabase)('Organization documents (e2e)', () => {
     ]);
     expect(empty.missing).toHaveLength(3);
     expect(empty.complete).toBe(false);
-    await http().get(base).set('Authorization', stranger).expect(403);
+    await http().get(base).set('Authorization', stranger).expect(404);
     const refused = await http()
       .post(`/api/v1/admin/organizations/${organization.id}/review`)
       .set('Authorization', reviewer)
