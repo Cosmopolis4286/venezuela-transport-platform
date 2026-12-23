@@ -273,6 +273,12 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
                         registrada {formatDate(organization.createdAt)}
                       </span>
                     </div>
+                    <Link
+                      href={`/admin/organizations/${organization.id}/documents`}
+                      className="text-sm underline"
+                    >
+                      Ver documentos
+                    </Link>
                     {can('organizations.review') ? (
                       <ActionForm
                         action={reviewOrganization}

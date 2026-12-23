@@ -149,6 +149,7 @@ export function organizationNavGroups(membership: OrganizationMembershipSummary)
       label: 'Organización',
       items: can('organization.manage')
         ? [
+            { href: `${base}/documents`, label: 'Documentos', icon: 'settings' },
             { href: `${base}/brand`, label: 'Identidad comercial', icon: 'settings' },
             ...(routes
               ? [{ href: `${base}/terminal-links`, label: 'Terminales', icon: 'settings' }]

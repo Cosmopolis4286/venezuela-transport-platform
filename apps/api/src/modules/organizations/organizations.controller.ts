@@ -19,6 +19,7 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import type {
+  OrganizationDocumentsResponse,
   AccessCode,
   AuthResponse,
   CreatedAccessCode,
@@ -29,6 +30,7 @@ import type {
 } from '@vtp/shared-types';
 import { AuthThrottle, CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { sendDocument } from '../onboarding/document-response.js';
 import { AccessCodesService } from './access-codes.service.js';
 import { InvitationsService } from './invitations.service.js';
 import {
@@ -37,6 +39,8 @@ import {
   type OrganizationAccess,
 } from './organization-access.js';
 import {
+  OrganizationDocumentKindParamDto,
+  UploadOrganizationDocumentDto,
   CreateAccessCodeDto,
   CreateInvitationDto,
   CreateOrganizationDto,
@@ -45,6 +49,10 @@ import {
   UseAccessCodeDto,
 } from './organizations.dto.js';
 import { OrganizationsService } from './organizations.service.js';
+import {
+  OrganizationDocumentsService,
+  type UploadedOrganizationFile,
+} from './organization-documents.service.js';
 import {
   OrganizationBrandLogosService,
   type OrganizationBrandLogoFile,
@@ -238,5 +246,67 @@ export class AccessCodeAuthController {
   @HttpCode(HttpStatus.OK)
   use(@Body() body: UseAccessCodeDto, @ReqMeta() meta: RequestMeta): Promise<AuthResponse> {
     return this.accessCodes.use(body.code, meta);
+  }
+}
+
+/** The company's own papers for affiliation (ADR-203): JPG, PNG or PDF, reviewed by the platform. */
+@ApiTags('organizations')
+@ApiBearerAuth()
+@Controller({ path: 'organizations/:organizationId/documents', version: '1' })
+export class OrganizationDocumentsController {
+  constructor(private readonly documents: OrganizationDocumentsService) {}
+
+  @Get()
+  @RequireOrganizationAccess('organization.manage')
+  list(@CurrentOrganization() access: OrganizationAccess): Promise<OrganizationDocumentsResponse> {
+    return this.documents.list(access.organization.id);
+  }
+
+  /** Uploads or replaces one document (multipart field `file`); a replaced one is reviewed again. */
+  @Put(':kind')
+  @RequireOrganizationAccess('organization.manage')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 52_428_800, files: 1 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: { type: 'string', format: 'binary' },
+        expiresOn: { type: 'string', example: '2028-12-31' },
+      },
+    },
+  })
+  upload(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @Param() params: OrganizationDocumentKindParamDto,
+    @UploadedFile() file: UploadedOrganizationFile | undefined,
+    @Body() body: UploadOrganizationDocumentDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<OrganizationDocumentsResponse> {
+    return this.documents.upload(
+      access.organization.id,
+      params.kind,
+      file,
+      body.expiresOn,
+      auth,
+      meta,
+    );
+  }
+
+  @Get(':documentId/file')
+  @RequireOrganizationAccess('organization.manage')
+  async file(
+    @CurrentOrganization() access: OrganizationAccess,
+    @CurrentAuth() auth: Authenticated,
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @ReqMeta() meta: RequestMeta,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    return sendDocument(
+      res,
+      await this.documents.download(access.organization.id, documentId, auth, meta, false),
+    );
   }
 }

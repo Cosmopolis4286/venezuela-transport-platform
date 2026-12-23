@@ -17,6 +17,7 @@ import {
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
+import { OrganizationDocumentsService } from './organization-documents.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { normalizeEmail, normalizePhone } from '../identity/contact.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -46,6 +47,7 @@ export class OrganizationsService {
     private readonly users: UsersService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly documents: OrganizationDocumentsService,
   ) {}
 
   /** Anyone signed in may register an organization; it stays `pending_review` until approved. */
@@ -375,6 +377,9 @@ export class OrganizationsService {
         'ORGANIZATION_WRONG_STATUS',
       );
     }
+    // Approving asks for the company's papers when the platform requires them (ADR-203).
+    if (input.decision === 'approve')
+      await this.documents.assertCompleteForApproval(organizationId);
     const [updated] = await this.database.db
       .update(organizations)
       .set({

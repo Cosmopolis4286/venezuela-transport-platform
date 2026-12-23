@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ORGANIZATION_DOCUMENT_KINDS,
   ORGANIZATION_ROLES,
   ORGANIZATION_STATUSES,
   IDENTITY_DOCUMENT_TYPES,
@@ -12,14 +13,17 @@ import {
   type CreateIndependentLineRequest,
   type CreateInvitationRequest,
   type CreateOrganizationRequest,
+  type OrganizationDocumentKind,
   type OrganizationRole,
   type OrganizationStatus,
   type OrganizationType,
+  type ReviewOrganizationDocumentRequest,
   type ReviewOrganizationRequest,
   type UpdateMemberRoleRequest,
   type UpdateOrganizationRequest,
   type UseAccessCodeRequest,
 } from '@vtp/shared-types';
+import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 import { Equals, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
 
 export class CreateOrganizationDto implements CreateOrganizationRequest {
@@ -225,4 +229,32 @@ export class UseAccessCodeDto implements UseAccessCodeRequest {
   @ApiProperty({ enum: [true], description: 'Using the code accepts the Terms and Privacy Policy' })
   @Equals(true, { message: 'Accept the Terms and the Privacy Policy to continue' })
   acceptTerms!: true;
+}
+
+export class OrganizationDocumentKindParamDto {
+  @IsIn(ORGANIZATION_DOCUMENT_KINDS)
+  kind!: OrganizationDocumentKind;
+}
+
+/** Multipart text field sent alongside the file. */
+export class UploadOrganizationDocumentDto {
+  @ApiPropertyOptional({
+    example: '2028-12-31',
+    description: 'Expiry date, if the document has one',
+  })
+  @IsOptional()
+  @IsCalendarDate({ message: 'expiresOn must be YYYY-MM-DD' })
+  expiresOn?: string;
+}
+
+export class ReviewOrganizationDocumentDto implements ReviewOrganizationDocumentRequest {
+  @ApiProperty({ enum: ['accept', 'reject'] })
+  @IsIn(['accept', 'reject'])
+  decision!: 'accept' | 'reject';
+
+  @ApiPropertyOptional({ description: 'Required when rejecting' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
 }

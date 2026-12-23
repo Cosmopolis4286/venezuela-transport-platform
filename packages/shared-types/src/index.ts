@@ -7,6 +7,7 @@ export * from './api/passenger-validation.js';
 export * from './api/ves-conversion.js';
 export * from './api/organizations.js';
 export * from './api/onboarding.js';
+export * from './api/organization-documents.js';
 export * from './api/closures.js';
 export * from './api/network.js';
 export * from './api/trip-packs.js';

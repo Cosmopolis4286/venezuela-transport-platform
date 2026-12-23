@@ -15,6 +15,10 @@ ver
    flota y rutas en borrador, pero no vender, despachar ni validar boletos. Si VTP suspende la
    empresa, el portal sigue mostrando los datos pero no deja operar.
 
+### Documentos de tu empresa o línea
+
+En **Organización → Documentos** sube una foto o un PDF del RIF, del acta constitutiva (empresas de autobuses y terminales), del permiso de transporte (con su fecha de vencimiento) y de la cédula del representante legal. El equipo de VTP los revisa uno por uno; si rechaza alguno verás el motivo y puedes **Reemplazar** el archivo. Sin todos los documentos aceptados la plataforma puede no aprobar tu organización.
+
 ### Tu panel de inicio
 
 Al entrar al portal ves **Mis organizaciones**: arriba, los totales de hoy en todas tus organizaciones (salidas por hacer, puestos vendidos, salidas sin vehículo o conductor); si hay algo pendiente, el bloque **Requiere tu atención** (invitaciones que puedes aceptar o rechazar ahí mismo, organizaciones en revisión o suspendidas, y salidas de hoy sin asignar con un botón a **Despacho**). Cada organización tiene su tarjeta con las salidas de hoy, la ocupación, la próxima salida y accesos directos a **Viajes**, **Despacho** y **Ventas** según tu rol. Con 4 o más organizaciones puedes buscar por nombre o RIF.
