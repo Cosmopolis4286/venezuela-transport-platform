@@ -30,6 +30,7 @@ import { formatDate, formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { AccountCard } from './account-card';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Usuarios' };
 
@@ -50,7 +51,7 @@ const SEGMENTS: { label: string; filters: Record<string, string> }[] = [
 
 export default function AccountsPage({ searchParams }: PageProps<'/admin/accounts'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Accounts searchParams={searchParams} />
     </Suspense>
   );

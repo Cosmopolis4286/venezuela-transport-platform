@@ -10,6 +10,7 @@ import type { NavGroup, NavItem } from '@/components/layout/dashboard-shell';
 import { AdminAlerts, AdminSearch } from '@/components/layout/admin-tools';
 import { UserCard, UserMenu } from '@/components/layout/user-card';
 import { requirePlatformStaff } from '@/lib/server/session';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = {
   title: 'Administración',
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
  */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<p className="p-6 text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <StaffShell>{children}</StaffShell>
     </Suspense>
   );
@@ -158,7 +159,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
         </>
       }
     >
-      <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>{children}</Suspense>
+      <Suspense fallback={<LoadingBlock />}>{children}</Suspense>
     </BrandedDashboardShell>
   );
 }

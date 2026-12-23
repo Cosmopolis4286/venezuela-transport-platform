@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/c
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 function ReportHistory({ history }: { history: ProblemReportHistoryEntry[] }) {
   return (
@@ -53,7 +54,7 @@ export default function PassengerProblemReportsPage({
   searchParams,
 }: PageProps<'/admin/problem-reports'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Reports searchParams={searchParams} />
     </Suspense>
   );

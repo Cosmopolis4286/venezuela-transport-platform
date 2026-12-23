@@ -9,13 +9,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/data-table';
 import { ApiError, apiFetch } from '@/lib/server/api';
 import { requireDriver } from '@/lib/server/portal-access';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata = { title: 'Pasajeros de la salida' };
 
 /** `/portal/driving/<tripId>`: who boards and alights where on one of the driver's departures. */
 export default function DrivingManifestPage({ params }: PageProps<'/portal/driving/[tripId]'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Manifest params={params} />
     </Suspense>
   );

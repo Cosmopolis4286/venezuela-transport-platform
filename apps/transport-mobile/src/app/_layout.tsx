@@ -6,14 +6,16 @@ import {
   useAuth,
   useHeaderOptions,
   usePushNotifications,
+  ConnectionBar,
 } from '@vtp/mobile-core';
+import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppLockGate } from '@/components/app-lock-gate';
 import { api } from '@/lib/api';
 import { clearLocalData } from '@/lib/local-data';
-import { useSendPending } from '@/lib/outbox-store';
+import { useOutbox, useSendPending } from '@/lib/outbox-store';
 import { responseCache } from '@/lib/response-cache';
 
 function RootNavigator() {
@@ -46,37 +48,43 @@ function RootNavigator() {
   }, [state]);
   // Cash sales, departures and arrivals done without signal go out when it comes back (ADR-051).
   useSendPending(api, signedIn ? state.user.id : null);
+  const outbox = useOutbox();
   if (state.status === 'loading' || state.status === 'unavailable') return <SplashScreen />;
   return (
-    <Stack screenOptions={headerOptions}>
-      <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="index" options={{ title: 'VTP Transportistas' }} />
-        <Stack.Screen name="application/index" options={{ title: 'Mi solicitud' }} />
-        <Stack.Screen name="application/edit" options={{ title: 'Datos de la solicitud' }} />
-        <Stack.Screen name="scan" options={{ title: 'Validar boletos' }} />
-        <Stack.Screen name="credential" options={{ title: 'Mi credencial' }} />
-        <Stack.Screen name="scanner" options={{ title: 'Escanear QR' }} />
-        <Stack.Screen name="trip/[tripId]" options={{ title: 'Mi viaje' }} />
-        <Stack.Screen name="taxi" options={{ title: 'Taxis y motos' }} />
-        <Stack.Screen name="earnings" options={{ title: 'Mis cobros' }} />
-        <Stack.Screen name="profit" options={{ title: 'Mi ganancia' }} />
-        <Stack.Screen name="maintenance" options={{ title: 'Mi carro' }} />
-        <Stack.Screen name="operations" options={{ title: 'Operaciones' }} />
-        <Stack.Screen name="finances" options={{ title: 'Cobros' }} />
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
+        <Stack screenOptions={headerOptions}>
+          <Stack.Protected guard={signedIn}>
+            <Stack.Screen name="index" options={{ title: 'VTP Transportistas' }} />
+            <Stack.Screen name="application/index" options={{ title: 'Mi solicitud' }} />
+            <Stack.Screen name="application/edit" options={{ title: 'Datos de la solicitud' }} />
+            <Stack.Screen name="scan" options={{ title: 'Validar boletos' }} />
+            <Stack.Screen name="credential" options={{ title: 'Mi credencial' }} />
+            <Stack.Screen name="scanner" options={{ title: 'Escanear QR' }} />
+            <Stack.Screen name="trip/[tripId]" options={{ title: 'Mi viaje' }} />
+            <Stack.Screen name="taxi" options={{ title: 'Taxis y motos' }} />
+            <Stack.Screen name="earnings" options={{ title: 'Mis cobros' }} />
+            <Stack.Screen name="profit" options={{ title: 'Mi ganancia' }} />
+            <Stack.Screen name="maintenance" options={{ title: 'Mi carro' }} />
+            <Stack.Screen name="operations" options={{ title: 'Operaciones' }} />
+            <Stack.Screen name="finances" options={{ title: 'Cobros' }} />
 
-        <Stack.Screen name="supervision" options={{ title: 'Supervisión' }} />
-        <Stack.Screen name="cash" options={{ title: 'Ventas en efectivo' }} />
-        <Stack.Screen name="photo" options={{ title: 'Mi foto' }} />
-        <Stack.Screen name="depart-now" options={{ title: 'Voy saliendo' }} />
-        <Stack.Screen name="open-departures" options={{ title: 'Salidas libres' }} />
-        <Stack.Screen name="roads" options={{ title: 'Estado de las vías' }} />
-        <Stack.Screen name="help" options={{ title: 'Ayuda y soporte' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="register" options={{ headerShown: false }} />
-      </Stack.Protected>
-    </Stack>
+            <Stack.Screen name="supervision" options={{ title: 'Supervisión' }} />
+            <Stack.Screen name="cash" options={{ title: 'Ventas en efectivo' }} />
+            <Stack.Screen name="photo" options={{ title: 'Mi foto' }} />
+            <Stack.Screen name="depart-now" options={{ title: 'Voy saliendo' }} />
+            <Stack.Screen name="open-departures" options={{ title: 'Salidas libres' }} />
+            <Stack.Screen name="roads" options={{ title: 'Estado de las vías' }} />
+            <Stack.Screen name="help" options={{ title: 'Ayuda y soporte' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={!signedIn}>
+            <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+            <Stack.Screen name="register" options={{ headerShown: false }} />
+          </Stack.Protected>
+        </Stack>
+      </View>
+      <ConnectionBar saves pending={outbox.pending.length} />
+    </View>
   );
 }
 

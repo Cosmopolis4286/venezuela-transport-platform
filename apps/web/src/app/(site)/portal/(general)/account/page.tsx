@@ -23,10 +23,11 @@ import { Label } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { getCurrentUser } from '@/lib/server/session';
 import { removeProfilePhoto, updateProfile, uploadProfilePhoto } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function AccountPage({ searchParams }: PageProps<'/portal/account'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Profile searchParams={searchParams} />
     </Suspense>
   );

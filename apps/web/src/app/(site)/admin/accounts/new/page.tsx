@@ -7,12 +7,13 @@ import { Card, CardContent, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { createAccount } from '../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Nuevo usuario' };
 
 export default function NewUserPage() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <NewUser />
     </Suspense>
   );

@@ -18,12 +18,13 @@ import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { closeAccountSessions, deleteAccount, setPlatformRole, updateAccount } from '../actions';
 import { AccountCard } from '../account-card';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Usuario' };
 
 export default function UserPage({ params }: PageProps<'/admin/accounts/[userId]'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <User params={params} />
     </Suspense>
   );

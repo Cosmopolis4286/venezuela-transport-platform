@@ -12,6 +12,7 @@ import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { createPurchase, deletePurchase } from '../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Libros fiscales' };
 
@@ -19,7 +20,7 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export default function BooksPage({ searchParams }: PageProps<'/admin/fiscal/books'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Books searchParams={searchParams} />
     </Suspense>
   );

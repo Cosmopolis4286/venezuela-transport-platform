@@ -8,10 +8,11 @@ import {
   useAuth,
   useToast,
   userMessage,
+  EmptyState,
+  SkeletonList,
 } from '@vtp/mobile-core';
 import type { WaitlistEntry } from '@vtp/shared-types';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 
@@ -43,8 +44,10 @@ export default function WaitlistScreen() {
           {list.error.userMessage}
         </LoadError>
       ) : null}
-      {!list.data && list.loading ? <ActivityIndicator /> : null}
-      {list.data?.length === 0 ? <Body muted>{t.waitlist.empty}</Body> : null}
+      {!list.data && list.loading ? <SkeletonList /> : null}
+      {list.data?.length === 0 ? (
+        <EmptyState icon="notifications-outline" title={t.waitlist.empty} />
+      ) : null}
       {list.data?.map((entry) => (
         <Card key={entry.routeId}>
           <Subheading>{entry.routeName}</Subheading>

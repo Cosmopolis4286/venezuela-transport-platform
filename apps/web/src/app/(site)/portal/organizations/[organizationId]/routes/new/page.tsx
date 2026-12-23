@@ -12,12 +12,13 @@ import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/c
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { createRoute } from '../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function NewRoutePage({
   params,
 }: PageProps<'/portal/organizations/[organizationId]/routes/new'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <NewRoute params={params} />
     </Suspense>
   );

@@ -8,10 +8,11 @@ import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/c
 import { Input } from '@/components/ui/input';
 import { getCurrentUser } from '@/lib/server/session';
 import { deleteAccount } from '../../../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function PrivacyPage() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <CrumbLabel label="Privacidad" />
       <Privacy />
     </Suspense>

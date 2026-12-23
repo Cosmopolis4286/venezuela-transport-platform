@@ -33,12 +33,13 @@ import {
   saveTaxiTerminals,
   setAvailabilityMap,
 } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function TaxiPage({
   params,
 }: PageProps<'/portal/organizations/[organizationId]/taxi'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Taxi params={params} />
     </Suspense>
   );

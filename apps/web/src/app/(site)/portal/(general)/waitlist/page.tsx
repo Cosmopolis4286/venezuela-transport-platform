@@ -5,13 +5,14 @@ import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { ApiError, apiRequest } from '@/lib/server/api';
 import { joinWaitlist, leaveWaitlist } from '../../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata = { title: 'Mi lista de espera' };
 
 /** `/portal/waitlist`: routes the passenger waits for; `?route=<id>` offers to join one. */
 export default function WaitlistPage({ searchParams }: PageProps<'/portal/waitlist'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Waitlist searchParams={searchParams} />
     </Suspense>
   );

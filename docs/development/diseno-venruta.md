@@ -109,3 +109,16 @@ Animaciones y mapas (misma ronda):
 - Mapa del trayecto en los resultados de búsqueda (app de pasajeros): botón «Ver el trayecto en el mapa» que
   muestra las dos paradas y una línea recta entre ellas (no es la carretera). Se pinta solo al pedirlo, para no
   cargar un mapa por cada tarjeta. Para eso `StopSummary` trae `latitude`/`longitude` (opcionales).
+
+## Ronda 4: carga, listas vacías y conexión
+
+- **Esqueletos en vez de «Cargando…»:** en las apps, `Skeleton`, `SkeletonCard` y `SkeletonList`
+  (`@vtp/mobile-core`) reemplazan el círculo de carga en resultados, reservas, lista de espera, vías y
+  paradas. En la web, `LoadingBlock` reemplaza el texto «Cargando…» de los 56 `Suspense`; los lectores de
+  pantalla siguen oyendo «Cargando…».
+- **Listas vacías con acción:** `EmptyState` (icono, título, ayuda y un botón). Se usa en Mis reservas
+  (con «Buscar un viaje»), resultados sin salidas, lista de espera y estado de las vías.
+- **Estado de la conexión:** `ConnectionBar` (`@react-native-community/netinfo`) en una franja al pie de las
+  dos apps. Sin internet avisa; en la app de transportistas dice que lo que se anote se guarda y se envía
+  al volver la señal, y muestra cuántos registros esperan en la cola (ADR-051) hasta que salen.
+- Textos de la franja en es/en/pt-BR en `mobile-core/src/i18n/core-messages.ts`.

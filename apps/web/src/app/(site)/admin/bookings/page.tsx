@@ -21,12 +21,13 @@ import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/labels';
 import { ApiError, apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Buscar reserva' };
 
 export default function BookingLookupPage({ searchParams }: PageProps<'/admin/bookings'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Lookup searchParams={searchParams} />
     </Suspense>
   );
