@@ -284,6 +284,11 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       ).body as Parcel;
       expect(explicitlyAssigned.tripId).toBe(parcel.tripId);
 
+      // Simulate a dispatcher changing the driver: this invalidates the previous confirmation.
+      await db
+        .update(trips)
+        .set({ driverUserId: null, confirmedAt: null, confirmedByUserId: null })
+        .where(eq(trips.id, parcel.tripId!));
       // A driver cannot read the manifest until assigned; the assigned driver sees only cargo data.
       await http()
         .get(`/api/v1/me/driving/${parcel.tripId}/parcels`)
