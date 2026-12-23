@@ -39,6 +39,10 @@ export const users = pgTable(
     phoneVerifiedAt: timestamp({ withTimezone: true }),
     /** Null for passwordless (OTP-only) accounts. */
     passwordHash: text(),
+    /** AES-256-GCM encrypted TOTP secret; null until MFA enrollment starts. */
+    mfaSecretEncrypted: text(),
+    /** Set only after the first valid TOTP confirmation. */
+    mfaEnabledAt: timestamp({ withTimezone: true }),
     firstName: text(),
     lastName: text(),
     /** Private profile photo stored through FILE_STORAGE; never a public URL. */
@@ -105,12 +109,30 @@ export const sessions = pgTable(
     lastUsedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     revokedAt: timestamp({ withTimezone: true }),
     revokedReason: text(),
+    /** Set after this device/session completes the second factor. */
+    mfaVerifiedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     uniqueIndex('sessions_access_token_hash_key').on(t.accessTokenHash),
     uniqueIndex('sessions_refresh_token_hash_key').on(t.refreshTokenHash),
     index('sessions_previous_refresh_token_hash_idx').on(t.previousRefreshTokenHash),
     index('sessions_user_idx').on(t.userId),
+  ],
+);
+
+/** Hashed, single-use recovery codes. Plain codes are shown only once at generation. */
+export const mfaRecoveryCodes = pgTable(
+  'mfa_recovery_codes',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid().notNull().references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text().notNull(),
+    usedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('mfa_recovery_codes_code_hash_key').on(t.codeHash),
+    index('mfa_recovery_codes_user_used_idx').on(t.userId, t.usedAt),
   ],
 );
 
@@ -136,3 +158,4 @@ export const otpChallenges = pgTable(
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type OtpChallenge = typeof otpChallenges.$inferSelect;
+export type MfaRecoveryCode = typeof mfaRecoveryCodes.$inferSelect;

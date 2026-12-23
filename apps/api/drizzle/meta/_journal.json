@@ -1002,6 +1002,13 @@
       "when": 1798002896741,
       "tag": "0142_trip_arrival_notification",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1798040460000,
+      "tag": "0143_mfa_persistence",
+      "breakpoints": true
     }
   ]
 }
