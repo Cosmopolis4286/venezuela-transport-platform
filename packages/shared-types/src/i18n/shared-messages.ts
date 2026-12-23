@@ -288,6 +288,8 @@ const es: SharedMessages = {
       'El cobro es mayor que lo que la empresa le debe a la plataforma en esa moneda.',
     PAYOUT_EXCEEDS_BALANCE: 'El pago es mayor que el saldo de la empresa en esa moneda.',
     PAYOUT_ALREADY_VOIDED: 'Este pago a la empresa ya fue anulado.',
+    RATE_CHANGE_TOO_BIG:
+      'La tasa cambia demasiado de una vez (más de 50 %). Revisa que esté bien escrita; si el cambio es real, hazlo en dos pasos.',
     PAYOUT_CANNOT_APPROVE_OWN:
       'Quien registró el pago no puede aprobarlo: debe aprobarlo otra persona de finanzas.',
     PAYOUT_APPROVAL_NOT_NEEDED: 'Este pago no necesita aprobación.',
@@ -605,6 +607,8 @@ const en: SharedMessages = {
       'The amount is larger than what the company owes the platform in that currency.',
     PAYOUT_EXCEEDS_BALANCE: "The payout is larger than the company's balance in that currency.",
     PAYOUT_ALREADY_VOIDED: 'This payout was already voided.',
+    RATE_CHANGE_TOO_BIG:
+      'The rate changes too much at once (over 50 %). Check it is typed correctly; if the change is real, do it in two steps.',
     PAYOUT_CANNOT_APPROVE_OWN:
       'The person who recorded the payout cannot approve it: another finance person must.',
     PAYOUT_APPROVAL_NOT_NEEDED: 'This payout does not need approval.',
@@ -921,6 +925,8 @@ const ptBR: SharedMessages = {
     COLLECTION_EXCEEDS_DEBT: 'O valor é maior do que a empresa deve à plataforma nessa moeda.',
     PAYOUT_EXCEEDS_BALANCE: 'O repasse é maior que o saldo da empresa nessa moeda.',
     PAYOUT_ALREADY_VOIDED: 'Este repasse já foi anulado.',
+    RATE_CHANGE_TOO_BIG:
+      'A taxa muda demais de uma vez (mais de 50 %). Verifique se está digitada corretamente; se a mudança é real, faça em duas etapas.',
     PAYOUT_CANNOT_APPROVE_OWN:
       'Quem registrou o repasse não pode aprová-lo: outra pessoa de finanças deve aprová-lo.',
     PAYOUT_APPROVAL_NOT_NEEDED: 'Este repasse não precisa de aprovação.',

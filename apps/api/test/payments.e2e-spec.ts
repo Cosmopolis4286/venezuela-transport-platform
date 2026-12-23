@@ -264,6 +264,13 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
           .expect(200)
       ).body as ExchangeRate[];
       expect(saved.map((r) => [r.currency, r.unitsPerUsd])).toEqual([['BRL', '5.4321']]);
+      // A wrong digit (5.4 typed as 54) is refused; the rate stays as it was (ADR-214).
+      await http()
+        .put(rates)
+        .set('Authorization', owner.auth)
+        .send({ rates: [{ currency: 'BRL', unitsPerUsd: '54.321' }] })
+        .expect(409)
+        .expect((res) => expect(res.body.error.reason).toBe('RATE_CHANGE_TOO_BIG'));
       expect((await options(ana.auth, held.id).expect(200)).body as PaymentOption[]).toEqual([
         { method: 'pago_movil', amount: '1679.00', currency: 'VES', rate: '36.500000' },
         { method: 'bank_transfer', amount: '1679.00', currency: 'VES', rate: '36.500000' },
