@@ -24,6 +24,8 @@ export function toPayment(row: PaymentRow): Payment {
       row.status === 'refund_due' || row.status === 'refunded'
         ? (row.refundAmount ?? row.receivedAmount ?? row.amount)
         : null,
+    refundedAt: row.status === 'refunded' ? row.refundedAt?.toISOString() ?? null : null,
+    refundReference: row.status === 'refunded' ? row.refundReference : null,
     createdAt: row.createdAt.toISOString(),
   };
 }
