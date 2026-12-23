@@ -118,3 +118,7 @@ En **Cuenta → Avisos → Horas de silencio** cada persona elige una ventana de
 ## Avisos agrupados
 
 La bandeja pliega los avisos parecidos (mismo tipo, mismo estado, a menos de 6 horas) en una entrada «×N»; abrirla marca todos como leídos. Los avisos de seguridad y del estado de la cuenta nunca se agrupan. El push no se agrupa.
+
+## Estado de entrega (soporte)
+
+En **Administración → Personas y empresas → Entrega de avisos** (permiso `accounts.block`) soporte ve cuántos avisos salieron o fallaron en las últimas 24 horas, la cola de reintentos (con los que se rindieron primero y el botón **Reintentar**) y el registro por persona, canal y estado, con el error de cada intento. Sirve para responder «¿por qué no me llegó?». No muestra el texto de los avisos.

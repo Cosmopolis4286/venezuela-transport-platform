@@ -3228,3 +3228,11 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Alternativas descartadas.** Retener el cambio de cuenta como con la cuenta de conductores (ADR-207): aquí cobra la empresa y frenar cobros reales de pasajeros costaría más que avisar. Rango fijo para el BRL: la moneda se mueve y habría que mantenerlo.
 
 **Consecuencias.** El aviso llega después del cambio: avisa, no impide. Los textos del aviso nombran la configuración en español. Sigue sin resolverse el cierre de meses fiscales (emitir con fecha pasada) ni la segunda persona para anular facturas emitidas o borrar compras.
+
+## ADR-216 — Estado de entrega de los avisos para soporte
+
+**Contexto.** El registro de envíos (`notifications`) y la cola de reintentos (`notification_outbox`, ADR-155) existían, pero solo se podían ver con SQL; soporte no podía responder «¿por qué no me llegó?».
+
+**Decisión.** `GET /admin/notification-delivery` (permiso `accounts.block`: soporte y administración) devuelve el resumen de las últimas 24 h (enviados/fallidos), los avisos esperando reintento o que se rindieron (tipo, cuántas personas, intentos, último error) y el registro filtrable por estado, canal, tipo y persona, con el correo de la persona. `POST /admin/notification-delivery/:id/retry` devuelve a la cola un aviso que se rindió. Pantalla «Entrega de avisos» en Personas y empresas. No se guarda ni se muestra el texto de los avisos.
+
+**Consecuencias.** Sin migraciones. El reintento manual reinicia los intentos y lo toma el siguiente barrido; si el canal sigue caído volverá a rendirse. Los avisos que se rindieron se borran a los 30 días, como antes.
