@@ -2,8 +2,8 @@
 
 import type {
   AssignTripRequest,
-  DispatchDeparture,
   CancelDepartureResult,
+  DispatchDeparture,
   MovePassengersResult,
   SetDepartureDelayResult,
   SetServiceNoticeResult,
