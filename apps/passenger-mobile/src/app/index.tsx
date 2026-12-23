@@ -223,7 +223,7 @@ export default function SearchScreen() {
       {/* Trip packs, where a zone sells them (ADR-035). */}
       {zones.length ? (
         <OptionCard
-          glyph="P"
+          icon="ticket"
           title={t.packs.homeTitle}
           subtitle={t.packs.homeIntro}
           onPress={() => router.push(state.status === 'signedIn' ? '/trip-packs' : '/sign-in')}
