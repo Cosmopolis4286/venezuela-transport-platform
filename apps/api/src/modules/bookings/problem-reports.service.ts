@@ -216,7 +216,6 @@ export class ProblemReportsService {
     if (count >= MAX_EVIDENCE_ATTACHMENTS) {
       throw ApiException.conflict(
         `You can attach at most ${MAX_EVIDENCE_ATTACHMENTS} files`,
-        'PROBLEM_ATTACHMENT_LIMIT',
       );
     }
     const attachmentId = randomUUID();
