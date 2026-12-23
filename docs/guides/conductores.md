@@ -96,7 +96,7 @@ su tablero, y desde la salida los pasajeros ya no pueden cancelar.
 
 ### Salidas libres (conductores independientes)
 
-Si conduces por tu cuenta con VTP, en el inicio aparece **Salidas libres** cuando hay salidas programadas sin conductor (hoy y los dos días siguientes). Cada tarjeta dice el trayecto, la hora y los puestos; toca **Tomar esta salida** y sale con tu vehículo. Necesitas un vehículo tuyo, activo y del mismo tipo que la ruta, con el seguro (RCV) vigente ese día. Si otro conductor la tomó antes, te lo dice. Puedes devolverla desde el viaje mientras no haya salido.
+Si conduces por tu cuenta con VTP, en el inicio aparece **Salidas libres** cuando hay salidas programadas sin conductor (hoy y los dos días siguientes). Cada tarjeta dice el trayecto, la hora y los puestos; toca **Tomar esta salida** y sale con tu vehículo. Necesitas un vehículo tuyo, activo y del mismo tipo que la ruta, con el seguro (RCV) vigente ese día. Si otro conductor la tomó antes, te lo dice. Puedes devolverla desde el viaje mientras no haya salido. Si ya tenía pasajeros con reserva, el despacho recibe un aviso para asignar a otro conductor; devuélvela con tiempo.
 
 ### Voy saliendo
 

@@ -1009,6 +1009,13 @@
       "when": 1798040163273,
       "tag": "0143_vehicle_partner_name",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1798041103568,
+      "tag": "0144_departure_released_notice",
+      "breakpoints": true
     }
   ]
 }
