@@ -1023,13 +1023,21 @@ async function activity(admin, sub, net) {
   const llanosOwnerDriver = llanosBoard.drivers.find((d) => d.userId !== llanosDriver?.userId) ?? llanosDriver;
   const orienteBoard = await call('GET', `${net.oriente.url}/dispatch?date=${inTwoDays}`, { auth: net.oriente.auth });
   const orienteDriver = orienteBoard.drivers[0];
-  await attempt('confirmar salidas de demo antes de vender', async () => {
-    await confirmDemoDeparture(net.llanos, tomorrow, net.ccsVal.schedules[0], net.llanosFleet.vehicles[0], llanosDriver.userId);
-    await confirmDemoDeparture(net.llanos, inTwoDays, net.ccsBqto.schedules[1], net.llanosFleet.vehicles[2], llanosOwnerDriver.userId);
-    await confirmDemoDeparture(net.llanos, inTwoDays, net.valCcs.schedules[1], net.llanosFleet.vehicles[0], llanosOwnerDriver.userId);
-    await confirmDemoDeparture(net.oriente, inTwoDays, net.ccsPlc.schedules[0], net.orienteFleet.vehicles[0], orienteDriver.userId);
-    await confirmDemoDeparture(net.oriente, inTwoDays, net.poCcs.schedules[0], net.orienteFleet.vehicles[1], orienteDriver.userId);
-  });
+  await attempt('confirmar Caracas – Valencia (mañana)', () =>
+    confirmDemoDeparture(net.llanos, tomorrow, net.ccsVal.schedules[0], net.llanosFleet.vehicles[0], llanosDriver.userId),
+  );
+  await attempt('confirmar Caracas – Barquisimeto', () =>
+    confirmDemoDeparture(net.llanos, inTwoDays, net.ccsBqto.schedules[1], net.llanosFleet.vehicles[2], llanosOwnerDriver.userId),
+  );
+  await attempt('confirmar Valencia – Caracas', () =>
+    confirmDemoDeparture(net.llanos, inTwoDays, net.valCcs.schedules[1], net.llanosFleet.vehicles[0], llanosOwnerDriver.userId),
+  );
+  await attempt('confirmar Caracas – Puerto La Cruz', () =>
+    confirmDemoDeparture(net.oriente, inTwoDays, net.ccsPlc.schedules[0], net.orienteFleet.vehicles[0], orienteDriver.userId),
+  );
+  await attempt('confirmar Puerto Ordaz – Caracas', () =>
+    confirmDemoDeparture(net.oriente, inTwoDays, net.poCcs.schedules[0], net.orienteFleet.vehicles[1], orienteDriver.userId),
+  );
   let tickets = 0;
   const paid = [];
   // Pedro: Caracas → Valencia tomorrow at 06:00 (two seats) and Caracas → Barquisimeto by night.
