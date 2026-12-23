@@ -215,7 +215,7 @@ export class ProblemReportsService {
     const count = (existing.get(bookingId) ?? []).filter((item) => item.reportId === report.id).length;
     if (count >= MAX_EVIDENCE_ATTACHMENTS) {
       throw ApiException.conflict(
-        `You can attach at most ${MAX_EVIDENCE_ATTACHMENTS} files`,
+        `Puedes adjuntar hasta ${MAX_EVIDENCE_ATTACHMENTS} archivos`,
       );
     }
     const attachmentId = randomUUID();
