@@ -64,7 +64,7 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await expect(page).toHaveURL(/\/portal/);
 });
 
-test('my account: change the name and the password, then sign in with the new one', async ({
+test('my account: the name is fixed; change the password, then sign in with the new one', async ({
   page,
 }) => {
   const email = `pw-${randomUUID().slice(0, 8)}@example.test`;
@@ -80,13 +80,12 @@ test('my account: change the name and the password, then sign in with the new on
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL(/\/portal$/);
 
-  // Profile: the name is editable and the contact starts unverified.
+  // Profile: the name is shown but not editable, and the contact starts unverified.
   await page.goto('/portal/account');
   await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible();
   await expect(page.getByText('Sin verificar')).toBeVisible();
-  await page.getByLabel('Nombre', { exact: true }).fill('Rosana');
-  await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByText('Guardamos tu nombre.').first()).toBeVisible();
+  await expect(page.getByText('Tu nombre no se puede cambiar')).toBeVisible();
+  await expect(page.getByLabel('Nombre', { exact: true })).toHaveCount(0);
 
   // Security: a wrong current password is refused; the right one changes it.
   await page

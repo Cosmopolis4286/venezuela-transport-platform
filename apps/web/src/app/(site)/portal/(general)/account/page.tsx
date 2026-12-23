@@ -244,35 +244,59 @@ async function Profile({
                 Así aparecerás en tus boletos y ante los conductores.
               </CardDescription>
             </div>
-            <ActionForm action={updateProfile}>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="firstName">Nombre</Label>
-                  <Input
-                    id="firstName"
-                    name="firstName"
-                    defaultValue={user.firstName ?? ''}
-                    required
-                    maxLength={80}
-                    autoComplete="given-name"
-                  />
+            {user.firstName && user.lastName ? (
+              // The name is on tickets and in the paperwork: it is not edited here.
+              <>
+                <dl className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1">
+                    <dt className="text-sm text-muted-foreground">Nombre</dt>
+                    <dd className="font-medium">{user.firstName}</dd>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <dt className="text-sm text-muted-foreground">Apellido</dt>
+                    <dd className="font-medium">{user.lastName}</dd>
+                  </div>
+                </dl>
+                <p className="text-sm text-muted-foreground">
+                  Tu nombre no se puede cambiar porque aparece en tus boletos. Si tiene un error,
+                  escribe a soporte desde{' '}
+                  <Link href="/portal/help" className="underline">
+                    Ayuda
+                  </Link>
+                  .
+                </p>
+              </>
+            ) : (
+              <ActionForm action={updateProfile}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="firstName">Nombre</Label>
+                    <Input
+                      id="firstName"
+                      name="firstName"
+                      defaultValue={user.firstName ?? ''}
+                      required
+                      maxLength={80}
+                      autoComplete="given-name"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="lastName">Apellido</Label>
+                    <Input
+                      id="lastName"
+                      name="lastName"
+                      defaultValue={user.lastName ?? ''}
+                      required
+                      maxLength={80}
+                      autoComplete="family-name"
+                    />
+                  </div>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="lastName">Apellido</Label>
-                  <Input
-                    id="lastName"
-                    name="lastName"
-                    defaultValue={user.lastName ?? ''}
-                    required
-                    maxLength={80}
-                    autoComplete="family-name"
-                  />
+                <div>
+                  <SubmitButton>Guardar</SubmitButton>
                 </div>
-              </div>
-              <div>
-                <SubmitButton>Guardar</SubmitButton>
-              </div>
-            </ActionForm>
+              </ActionForm>
+            )}
           </CardContent>
         </Card>
 

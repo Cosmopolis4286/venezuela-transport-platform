@@ -8,7 +8,7 @@ import { failure, text } from '@/lib/server/form-actions';
 
 // Every action calls the API with the caller's session; the API authorizes each request.
 
-/** Saves the name (the only profile data a person edits; contacts are verified with a code). */
+/** Fills in the name once, if the account has none; afterwards the API refuses to change it. */
 export async function updateProfile(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest('/me', {

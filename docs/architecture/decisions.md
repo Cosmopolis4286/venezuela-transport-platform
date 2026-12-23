@@ -3345,3 +3345,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Pedir cédula y foto al pasajero: fricción y riesgo de privacidad desproporcionados para un boleto. Exigir teléfono verificado a todos para siempre: frena a quien ya demostró que aborda. Guardar un puntaje: se calcula de los viajes reales, así no se desincroniza ni hay que explicarlo.
 
 **Consecuencias.** Las cuentas que ya tenían reservas en efectivo abordadas pasan a `regular` sin hacer nada; las nuevas sin teléfono verán el aviso en la app. La web pública aún no ofrece reservar en efectivo, así que el cambio solo se ve en la app de pasajeros. Otras acciones de riesgo (encomiendas, reembolsos grandes) pueden usar el mismo nivel después. Un teléfono verificado no prueba identidad: prueba que alguien lo controla.
+
+## ADR-226 — El nombre de la cuenta no lo cambia el usuario
+
+**Contexto.** El nombre y el apellido salen en boletos, facturas y manifiestos; dejar que cualquiera los cambie cuando quiera rompe esa trazabilidad (y la verificación de identidad, ADR-225).
+
+**Decisión.** `PATCH /me` solo escribe el nombre mientras esté vacío (cuentas creadas con un código, sin nombre); si ya hay uno y es distinto responde 409 con la razón `NAME_LOCKED` (textos es/en/pt-BR). Enviar el mismo nombre es inofensivo. Mi cuenta (web) muestra el nombre fijo con la indicación de escribir a soporte; soporte lo corrige con `PATCH /admin/accounts/:id` (`staff.manage`), que ya existía y deja auditoría. Las apps móviles no editaban el nombre.
+
+**Consecuencias.** Sin migración. Los nombres que corrige soporte quedan en la auditoría de la cuenta.
