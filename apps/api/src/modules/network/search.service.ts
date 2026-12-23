@@ -12,6 +12,7 @@ import {
 } from '@vtp/shared-types';
 import { and, eq, gt, gte, inArray, lte, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { trips } from '../bookings/bookings.schema.js';
@@ -59,6 +60,7 @@ export class SearchService {
     private readonly database: DatabaseService,
     private readonly stops: StopsService,
     private readonly officialFares: OfficialFaresService,
+    private readonly config: AppConfigService,
   ) {}
 
   /**
@@ -386,7 +388,7 @@ export class SearchService {
             run?.vehicleActive === false;
           const operationalStatus = vehicleUnavailable
             ? ('vehicle_unavailable' as const)
-            : run?.confirmedAt
+            : run?.confirmedAt || !this.config.get('DEPARTURE_CONFIRMATION_REQUIRED')
               ? ('confirmed' as const)
               : ('pending' as const);
           return {

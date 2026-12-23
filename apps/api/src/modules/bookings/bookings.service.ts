@@ -295,7 +295,7 @@ export class BookingsService {
             .for('update');
           if (!lockedTrip || lockedTrip.status !== 'scheduled')
             throw conflict('This departure was cancelled', 'DEPARTURE_NOT_BOOKABLE');
-          if (!lockedTrip.confirmedAt)
+          if (this.config.get('DEPARTURE_CONFIRMATION_REQUIRED') && !lockedTrip.confirmedAt)
             throw conflict(
               'The carrier has not confirmed this departure yet',
               'DEPARTURE_NOT_CONFIRMED',

@@ -7,6 +7,7 @@ import type {
   TripAvailability,
 } from '@vtp/shared-types';
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
 import { seatLayouts, vehicles } from '../fleet/fleet.schema.js';
@@ -78,6 +79,7 @@ export class TripsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly stops: StopsService,
+    private readonly config: AppConfigService,
   ) {}
 
   /**
@@ -237,7 +239,7 @@ export class TripsService {
           .where(eq(vehicles.id, trip.vehicleId))
       : [];
     const operationallyConfirmed =
-      Boolean(trip?.confirmedAt) &&
+      (!this.config.get('DEPARTURE_CONFIRMATION_REQUIRED') || Boolean(trip?.confirmedAt)) &&
       (!trip?.vehicleId ||
         (assignedVehicle?.active === true && assignedVehicle.availability === 'available'));
     const taken = trip

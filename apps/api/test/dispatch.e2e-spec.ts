@@ -70,6 +70,8 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
     process.env.RATE_LIMIT_MAX = '10000';
     process.env.OTP_RESEND_SECONDS = '0';
     process.env.OTP_MAX_PER_HOUR = '100';
+    // The carrier confirms each departure before it can be booked (ADR-207).
+    process.env.DEPARTURE_CONFIRMATION_REQUIRED = 'true';
     const { AppModule } = await import('../src/app.module.js');
     const { configureApp } = await import('../src/app.setup.js');
     const { OTP_SENDER } = await import('../src/modules/identity/otp/otp-sender.js');
@@ -83,6 +85,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
   });
 
   afterAll(async () => {
+    delete process.env.DEPARTURE_CONFIRMATION_REQUIRED;
     await app?.close();
   });
 

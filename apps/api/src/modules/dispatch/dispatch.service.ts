@@ -27,6 +27,7 @@ import {
   type TripDriver,
 } from '@vtp/shared-types';
 import { and, asc, eq, gt, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -102,6 +103,7 @@ export class DispatchService {
     private readonly notifications: NotificationsService,
     private readonly liveMap: LiveMapService,
     private readonly waitlist: WaitlistService,
+    private readonly config: AppConfigService,
   ) {}
 
   /** Every departure of the organization on `date`, booked or not, with its assignment. */
@@ -509,7 +511,7 @@ export class DispatchService {
         .for('update');
       if (!locked) return false;
       if (step === 'depart') {
-        if (!locked.confirmedAt) {
+        if (this.config.get('DEPARTURE_CONFIRMATION_REQUIRED') && !locked.confirmedAt) {
           throw conflict('The carrier has not confirmed this departure', 'DEPARTURE_NOT_CONFIRMED');
         }
         if (locked.vehicleId) {

@@ -14,6 +14,7 @@ import {
 } from '@vtp/shared-types';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -46,6 +47,7 @@ export class ParcelsService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly tripsService: TripsService,
+    private readonly config: AppConfigService,
   ) {}
 
   async create(
@@ -127,7 +129,7 @@ export class ParcelsService {
           if (!locked || locked.status !== 'scheduled' || locked.departedAt || locked.arrivedAt) {
             throw ApiException.conflict('The selected departure is no longer available');
           }
-          if (!locked.confirmedAt) {
+          if (this.config.get('DEPARTURE_CONFIRMATION_REQUIRED') && !locked.confirmedAt) {
             throw ApiException.conflict(
               'The carrier has not confirmed this departure',
               'DEPARTURE_NOT_CONFIRMED',

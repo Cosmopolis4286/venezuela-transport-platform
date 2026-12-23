@@ -3144,3 +3144,13 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 **Alternativas descartadas.** Redis para el límite de peticiones: otro servicio que mantener con una sola instancia. Bloquear la cuenta de forma permanente: permite que un tercero deje fuera al dueño; aquí la espera es corta y se levanta sola. CAPTCHA: costo y fricción para personas con poca alfabetización digital.
 
 **Consecuencias.** Quien se equivoque 10 veces espera 15 minutos aunque cambie de teléfono; alguien que conozca un código de reserva y falle 10 cédulas lo deja en espera 15 minutos para el dueño (aceptado: necesita conocer el código). Si el registro de auditoría falla, ese intento no se cuenta (el registro es de mejor esfuerzo). Con varias instancias de la API estos contadores sí se comparten (están en la base), a diferencia del límite por minuto, que sigue en memoria.
+
+## ADR-207 — Confirmación operativa de la salida antes de reservar
+
+**Contexto.** Asignar un vehículo y un conductor no significaba que el transportista confirmara el servicio: se podían vender puestos de una salida que nadie había aceptado hacer.
+
+**Decisión.** Migración 0141: `trips.confirmed_at` y `confirmed_by_user_id`. `POST /organizations/:id/dispatch/confirm` confirma una salida con vehículo y conductor asignados (cambiar la asignación quita la confirmación). Con `DEPARTURE_CONFIRMATION_REQUIRED=true` no se puede reservar, registrar una encomienda ni marcar la salida sin esa confirmación (`DEPARTURE_NOT_CONFIRMED`), y la búsqueda muestra el estado operativo de cada salida (`confirmed`, `pending`, `vehicle_unavailable`). Las salidas que publica el propio conductor («Voy saliendo») y las que toma un independiente (ADR-205) nacen confirmadas.
+
+**Alternativas descartadas.** Exigirla siempre: obligaba a todas las líneas a confirmar cada salida a diario, justo cuando una línea nueva con poca gente de oficina puede no hacerlo y venderse cero. Por eso se enciende con `DEPARTURE_CONFIRMATION_REQUIRED` (apagada por defecto); las pruebas de reservas, despacho y encomiendas la encienden.
+
+**Consecuencias.** Antes de encenderla en producción hay que decidir quién confirma cada día en una línea pequeña (por ejemplo, confirmar solas las salidas ya asignadas) y avisarle a la línea.
