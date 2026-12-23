@@ -301,7 +301,8 @@ export class BookingsService {
             const [assignedVehicle] = await tx
               .select({ availability: vehicles.availability })
               .from(vehicles)
-              .where(eq(vehicles.id, lockedTrip.vehicleId));
+              .where(eq(vehicles.id, lockedTrip.vehicleId))
+              .for('share');
             if (!assignedVehicle || assignedVehicle.availability !== 'available')
               throw conflict('The assigned vehicle is not available', 'VEHICLE_UNAVAILABLE');
           }
@@ -830,7 +831,8 @@ export class BookingsService {
           const [targetVehicle] = await tx
             .select({ availability: vehicles.availability })
             .from(vehicles)
-            .where(eq(vehicles.id, targetTrip.vehicleId));
+            .where(eq(vehicles.id, targetTrip.vehicleId))
+            .for('share');
           if (!targetVehicle || targetVehicle.availability !== 'available')
             throw conflict('The other departure vehicle is unavailable', 'VEHICLE_UNAVAILABLE');
         }
