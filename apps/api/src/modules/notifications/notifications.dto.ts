@@ -11,11 +11,12 @@ import {
   type NotificationChannelChoice,
   type PushApp,
   type PushPlatform,
+  type QuietHours,
   type RegisterPushDeviceRequest,
   type SetNotificationPreferenceRequest,
   type UnregisterPushDeviceRequest,
 } from '@vtp/shared-types';
-import { IsBoolean, IsIn, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, Matches, Max, MaxLength, Min } from 'class-validator';
 
 const tokenMessage = { message: 'token must be an Expo push token' };
 
@@ -57,4 +58,18 @@ export class SetNotificationPreferenceDto implements SetNotificationPreferenceRe
   @ApiProperty()
   @IsBoolean()
   enabled!: boolean;
+}
+
+export class SetQuietHoursDto implements QuietHours {
+  @ApiProperty({ minimum: 0, maximum: 1439 })
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  startMinute!: number;
+
+  @ApiProperty({ minimum: 0, maximum: 1439 })
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  endMinute!: number;
 }

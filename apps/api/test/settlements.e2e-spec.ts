@@ -548,7 +548,7 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
       // Nothing was earned for the unpaid booking.
       expect((await settlement()).balances[0]).toMatchObject({ gross: '82.13' });
 
-      // The daily reconciliation (ADR-212): reviewers cannot read it, finance sees what differs.
+      // The daily reconciliation (ADR-213): reviewers cannot read it, finance sees what differs.
       await http()
         .get('/api/v1/admin/reconciliation')
         .set('Authorization', reviewer.auth)

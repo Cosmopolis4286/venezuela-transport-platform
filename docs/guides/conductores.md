@@ -243,6 +243,8 @@ Si debes dinero a la plataforma por más de los días de prórroga (2 por defect
 nivel hasta ponerte al día: paga o reporta tu pago desde **Mis deudas**. Si la plataforma ofrece
 financiamiento, te lo indica el nivel; si no, no aparece nada.
 
+**Horas de silencio.** En **Cuenta → Avisos** (al final) activa _Horas de silencio_ para que los avisos de trabajo lleguen sin sonido a esas horas, por ejemplo de noche. Las carreras nuevas también llegan sin sonido: déjalas apagadas solo si no quieres trabajar a esa hora. Los avisos de seguridad siempre suenan.
+
 **Mis avisos.** En la portada, **Mis avisos** (con cuántos no leíste) lista tus avisos de trabajo: viajes asignados, carreras nuevas, documentos por vencer, pagos. Tócalos para abrir el viaje o el tablero de taxis; **Marcar todo como leído** los apaga. El número sin leer también se ve sobre el ícono de la app.
 
 ## 6. Ventas en efectivo (urbano y suburbano)

@@ -3193,7 +3193,15 @@ Tomar una salida cuenta como la confirmación operativa del propio conductor (la
 
 **Consecuencias.** El control solo protege con dos personas de finanzas. El umbral en bolívares es un valor de partida que hay que ajustar a la tasa del día. Sigue pendiente la conciliación diaria.
 
-## ADR-212 — Conciliación diaria de los registros de dinero
+## ADR-212 — Horas de silencio para los avisos del teléfono
+
+**Contexto.** Los avisos de reservas, taxis o trabajo podían sonar a cualquier hora, y apagar un grupo entero (ADR-158) era demasiado.
+
+**Decisión.** Cada persona puede definir una ventana diaria (hora de Venezuela, puede cruzar la medianoche, por defecto 22:00–06:00 al activarla). Dentro de ella el push de los grupos que se pueden apagar se envía **sin sonido** (`sound: null`, prioridad normal): llega a la bandeja del teléfono y a «Mis avisos», pero no despierta. Los avisos sin grupo (seguridad, estado de la cuenta, cambios legales) suenan siempre. No se difiere ni se pierde nada; el correo no cambia. La ventana es una sola por persona para las dos apps (`notification_quiet_hours`, migración 0146; se borra al eliminar la cuenta).
+
+**Consecuencias.** `GET/PUT/DELETE /me/quiet-hours`. Ajuste en Cuenta → Avisos de las dos apps, en pasos de 30 minutos. Sin sonido no garantiza que Android no vibre: depende del canal de notificación del teléfono.
+
+## ADR-213 — Conciliación diaria de los registros de dinero
 
 **Contexto.** Los pagos, las ganancias de las empresas y los pagos a empresas se escriben en transacciones distintas; si una falla a medias o alguien toca la base, nadie lo notaba hasta que una empresa reclamaba.
 

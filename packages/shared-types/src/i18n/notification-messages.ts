@@ -187,7 +187,7 @@ export interface NotificationMessages {
   payoutSent: (amount: string, reference: string) => NotificationText;
   /** To a driver: the account where they get paid was changed (a security notice, ADR-207). */
   payoutAccountChanged: (hoursOnHold: number) => NotificationText;
-  /** To finance: the daily reconciliation found differences (ADR-212); one line per difference. */
+  /** To finance: the daily reconciliation found differences (ADR-213); one line per difference. */
   reconciliationMismatch: (lines: string[]) => NotificationText;
   /** To finance (ADR-046): a driver reported paying their commission debt. */
   debtPaymentReported: (driver: string, amount: string) => NotificationText;

@@ -41,7 +41,7 @@ export function fingerprint(findings: readonly ReconciliationFinding[]): string 
 }
 
 /**
- * Daily reconciliation of the money records (ADR-212): confirmed payments against the earnings
+ * Daily reconciliation of the money records (ADR-213): confirmed payments against the earnings
  * written for them, and payouts waiting too long for their second approval. It only reads and
  * tells; it never changes a balance. Finance gets an e-mail only when something does not add up,
  * and an unchanged set of differences is not told again for a week.

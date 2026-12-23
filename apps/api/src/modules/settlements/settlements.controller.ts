@@ -127,7 +127,7 @@ export class AdminSettlementsController {
     private readonly reconciliation: ReconciliationService,
   ) {}
 
-  /** Compares confirmed payments, earnings and payouts right now (ADR-212). */
+  /** Compares confirmed payments, earnings and payouts right now (ADR-213). */
   @Get('reconciliation')
   reconcile(): Promise<ReconciliationReport> {
     return this.reconciliation.check();

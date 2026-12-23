@@ -285,7 +285,7 @@ control funcione. Puedes pedir de 1 a 3 aprobadores además de quien registra.
 
 La empresa ve cada pago en su portal.
 
-### Conciliación (ADR-212)
+### Conciliación (ADR-213)
 
 En **Liquidaciones → Conciliación** ves si los registros de dinero cuadran: pagos confirmados sin la
 ganancia de la empresa, ganancias sin un pago confirmado y pagos que llevan más de 2 días

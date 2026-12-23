@@ -694,7 +694,7 @@ export interface MarkRefundedRequest {
   reference: string;
 }
 
-/** What the daily reconciliation compares (ADR-212). */
+/** What the daily reconciliation compares (ADR-213). */
 export const RECONCILIATION_CHECKS = [
   'payment_without_earning',
   'earning_without_payment',
@@ -719,7 +719,7 @@ export interface ReconciliationFinding {
   examples: string[];
 }
 
-/** `GET /admin/reconciliation` (ADR-212): empty `findings` means everything adds up. */
+/** `GET /admin/reconciliation` (ADR-213): empty `findings` means everything adds up. */
 export interface ReconciliationReport {
   checkedAt: string;
   findings: ReconciliationFinding[];
