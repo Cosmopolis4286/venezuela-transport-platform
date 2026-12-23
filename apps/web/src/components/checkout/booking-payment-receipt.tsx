@@ -1,4 +1,3 @@
-
 import { formatPaymentAmount, localTime, type Locale, type Payment } from '@vtp/shared-types';
 
 const copy: Record<
