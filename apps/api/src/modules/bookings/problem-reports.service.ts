@@ -102,8 +102,15 @@ export class ProblemReportsService {
       .from(problemReports)
       .where(and(eq(problemReports.bookingId, bookingId), eq(problemReports.userId, userId)));
     if (!row) return null;
-    const history = await this.historyByBooking([bookingId]);
-    return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
+    const [history, attachments] = await Promise.all([
+      this.historyByBooking([bookingId]),
+      this.attachmentsByBooking([bookingId]),
+    ]);
+    return {
+      ...mine(row),
+      attachments: attachments.get(bookingId) ?? [],
+      history: this.forPassenger(this.historyForReport(row, history)),
+    };
   }
 
   async create(
@@ -481,7 +488,11 @@ export class ProblemReportsService {
       )
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
-    const historyByBooking = await this.historyByBooking(rows.map((row) => row.report.bookingId));
+    const bookingIds = rows.map((row) => row.report.bookingId);
+    const [historyByBooking, attachmentsByBooking] = await Promise.all([
+      this.historyByBooking(bookingIds),
+      this.attachmentsByBooking(bookingIds),
+    ]);
     const tripIds = [...new Set(rows.map((row) => row.tripId))];
     const deviationRows = tripIds.length
       ? await this.database.db
@@ -500,6 +511,7 @@ export class ProblemReportsService {
     return rows.map((r) => ({
       ...mine(r.report),
       history: this.historyForReport(r.report, historyByBooking),
+      attachments: attachmentsByBooking.get(r.report.bookingId) ?? [],
       bookingCode: r.bookingCode,
       route: r.route,
       serviceDate: r.serviceDate,
@@ -649,7 +661,14 @@ export class ProblemReportsService {
         reference: { key: 'bookingId', id: row.bookingId },
       };
     });
-    const history = await this.historyByBooking([row.bookingId]);
-    return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
+    const [history, attachments] = await Promise.all([
+      this.historyByBooking([row.bookingId]),
+      this.attachmentsByBooking([row.bookingId]),
+    ]);
+    return {
+      ...mine(row),
+      attachments: attachments.get(row.bookingId) ?? [],
+      history: this.forPassenger(this.historyForReport(row, history)),
+    };
   }
 }
