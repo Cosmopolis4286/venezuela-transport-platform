@@ -789,10 +789,6 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .where(eq(stops.id, caracas.id));
       await db
         .update(stops)
-        .set({ location: { x: -62.64, y: 8.4 } })
-        .where(eq(stops.id, valencia.id));
-      await db
-        .update(stops)
         .set({ location: { x: -62.64, y: 8.5 } })
         .where(eq(stops.id, maracaibo.id));
       expect(
