@@ -52,7 +52,7 @@ export interface OrganizationDocument {
   rejectionReason: string | null;
   uploadedAt: string;
   reviewedAt: string | null;
-  /** The file was erased by the retention policy (ADR-217); only the record remains. */
+  /** The file was erased by the retention policy (ADR-218); only the record remains. */
   erased: boolean;
 }
 

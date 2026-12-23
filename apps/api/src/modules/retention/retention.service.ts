@@ -52,7 +52,7 @@ export const RETENTION = {
   taxiRidesYears: 5,
   /** After the review of an application that no longer works (rejected, or account deleted). */
   kycYears: 5,
-  /** Papers of an organization that was rejected: the file goes this long after the decision (ADR-217). */
+  /** Papers of an organization that was rejected: the file goes this long after the decision (ADR-218). */
   rejectedOrganizationYears: 5,
   /** Guests that never bought nor asked for a taxi (ADR-034) are removed after a month. */
   emptyGuestsDays: 30,
@@ -309,7 +309,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
         .where(eq(roadReports.id, item.id));
     }
 
-    // Papers of rejected organizations (ADR-217): the file first, then the mark; the record of
+    // Papers of rejected organizations (ADR-218): the file first, then the mark; the record of
     // what was handed in and decided stays.
     const organizationFiles = await this.eraseRejectedOrganizationFiles(
       yearsAgo(RETENTION.rejectedOrganizationYears),

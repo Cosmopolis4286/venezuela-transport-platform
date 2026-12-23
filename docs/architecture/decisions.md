@@ -3267,3 +3267,13 @@ petición daba 500.
 almacenamiento compartido de documentos (hoy solo `local`). Un solo VPS sigue siendo un punto único de
 falla, con pérdida máxima de 24 h; ver `docs/deployment/resilience.md` para lo que falta medir y las
 decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
+
+## ADR-218 — Conservación de los documentos de las organizaciones para auditoría
+
+**Contexto.** Los documentos que una organización entrega al afiliarse (RIF, acta, permiso, cédula del representante legal; ADR-204) no tenían plazo: los de una organización rechazada quedaban para siempre en el almacenamiento, con datos personales del representante. Pero tampoco conviene borrarlo todo: hay que poder probar qué se entregó y qué se decidió.
+
+**Decisión.** Migración 0147: `organization_documents.erased_at`. Mientras la organización exista (en revisión, activa o suspendida) los archivos se conservan: son la base de la afiliación. Si fue **rechazada**, `RetentionService` borra los archivos a los 5 años de la decisión (`RETENTION.rejectedOrganizationYears`, el mismo plazo que los expedientes KYC rechazados) y marca `erased_at`; **el registro queda para siempre** (tipo, nombre, tamaño, huella SHA-256, estado, motivo y quién revisó), que prueba qué se entregó sin guardar el contenido. Un archivo borrado responde 404 y las pantallas lo dicen. Al subir una copia nueva se registra su huella y nombre en la auditoría (`organization.document_uploaded`, 2 años), porque la copia anterior se borra al reemplazarla. La tabla de `conservacion-y-borrado.md` lleva la nueva fila.
+
+**Alternativas descartadas.** Guardar cada versión reemplazada: duplica datos personales sin que nadie los pida. Borrar el registro con el archivo: se pierde la prueba. Un plazo distinto del KYC: dos plazos para el mismo tipo de expediente.
+
+**Consecuencias.** Las organizaciones no se borran por la API; si alguna vez se borra una fila de `organizations` (cascada), sus archivos quedan huérfanos en el almacenamiento: borrarlos antes. El plazo de 5 años lo debe confirmar un abogado, como el resto de la política (`docs/legal`). La sección de la política no cambia obligaciones de los usuarios, así que no se subió la versión de los textos.
