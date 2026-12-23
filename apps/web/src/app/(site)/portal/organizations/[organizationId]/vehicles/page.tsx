@@ -23,7 +23,13 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { createVehicle, importVehicles } from './actions';
-import { AvailabilityChip, DocumentChips, SpecFields, vehicleSpec } from './vehicle-bits';
+import {
+  AvailabilityChip,
+  BoatFields,
+  DocumentChips,
+  SpecFields,
+  vehicleSpec,
+} from './vehicle-bits';
 
 export default function VehiclesPage({
   params,
@@ -200,6 +206,7 @@ async function Vehicles({
                   </Field>
                 ) : null}
                 <SpecFields />
+                {modes.includes('boat') ? <BoatFields /> : null}
               </div>
               <div>
                 <SubmitButton>Agregar</SubmitButton>

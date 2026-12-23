@@ -80,6 +80,9 @@ export const vehicles = pgTable(
     model: text(),
     color: text(),
     year: integer(),
+    /** Boats only (ADR-202): passengers it may carry and life jackets on board. */
+    passengerCapacity: integer(),
+    lifeJackets: integer(),
     /** Retired from the fleet but kept with its history; hidden from lists (ADR-197). */
     archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,

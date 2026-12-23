@@ -203,6 +203,8 @@ const DOCUMENT_NAMES: Record<
     registration: 'certificado de circulación',
     insurance: 'póliza de seguro (RCV)',
     transport_permit: 'permiso de transporte',
+    boat_registration: 'matrícula de la embarcación',
+    boat_navigability: 'certificado de navegabilidad',
   },
   en: {
     driver_license: 'driving licence',
@@ -211,6 +213,8 @@ const DOCUMENT_NAMES: Record<
     registration: 'vehicle registration',
     insurance: 'insurance policy (RCV)',
     transport_permit: 'transport permit',
+    boat_registration: 'boat registration',
+    boat_navigability: 'navigability certificate',
   },
   'pt-BR': {
     driver_license: 'carteira de motorista',
@@ -219,6 +223,8 @@ const DOCUMENT_NAMES: Record<
     registration: 'documento do veículo',
     insurance: 'apólice de seguro (RCV)',
     transport_permit: 'licença de transporte',
+    boat_registration: 'matrícula da embarcação',
+    boat_navigability: 'certificado de navegabilidade',
   },
 };
 

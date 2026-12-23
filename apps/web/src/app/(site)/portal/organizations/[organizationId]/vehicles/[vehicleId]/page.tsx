@@ -1,9 +1,10 @@
 import {
+  BOAT_REQUIRED_DOCUMENT_KINDS,
   TRANSPORT_MODE_LABELS,
   todayInVenezuela,
   VEHICLE_AVAILABILITIES,
   VEHICLE_AVAILABILITY_LABELS,
-  VEHICLE_DOCUMENT_KINDS,
+  documentKindsFor,
   VEHICLE_DOCUMENT_LABELS,
   type FleetVehicle,
   type OrganizationMembershipSummary,
@@ -32,6 +33,7 @@ import {
   AvailabilityChip,
   DOCUMENT_BADGE,
   expiryText,
+  BoatFields,
   SpecFields,
   vehicleSpec,
 } from '../vehicle-bits';
@@ -70,6 +72,18 @@ async function Vehicle({
   const policy = vehicle.documents.find((d) => d.kind === 'insurance');
   const noPolicy = needsPolicy && vehicle.active && (!policy || policy.status === 'expired');
   const today = todayInVenezuela();
+  // A boat takes no departure until these are written down and valid (ADR-202).
+  const boatMissing =
+    vehicle.mode === 'boat'
+      ? [
+          vehicle.passengerCapacity === null ? 'cuántos pasajeros puede llevar' : null,
+          vehicle.lifeJackets === null ? 'los chalecos a bordo' : null,
+          ...BOAT_REQUIRED_DOCUMENT_KINDS.filter((kind) => {
+            const paper = vehicle.documents.find((d) => d.kind === kind);
+            return !paper || paper.status === 'expired';
+          }).map((kind) => `${VEHICLE_DOCUMENT_LABELS[kind].toLowerCase()} vigente`),
+        ].filter(Boolean)
+      : [];
   const root = `/portal/organizations/${organization.id}/vehicles`;
   const hidden = { organizationId: organization.id, vehicleId: vehicle.id };
 
@@ -102,6 +116,12 @@ async function Vehicle({
             </Link>
           ) : null}
         </div>
+        {boatMissing.length ? (
+          <p className="rounded-md border border-destructive/50 px-3 py-2 text-sm">
+            Esta lancha no toma salidas hasta que registres: {boatMissing.join(', ')}. Los chalecos
+            deben alcanzar para todos los puestos de la salida.
+          </p>
+        ) : null}
         {noPolicy ? (
           <p className="rounded-md border border-destructive/50 px-3 py-2 text-sm">
             Sin póliza RCV vigente: este vehículo no toma viajes hasta que la registres abajo.
@@ -144,6 +164,7 @@ async function Vehicle({
               </div>
               <div className="grid items-end gap-3 sm:grid-cols-4">
                 <SpecFields vehicle={vehicle} />
+                {vehicle.mode === 'boat' ? <BoatFields vehicle={vehicle} /> : null}
               </div>
               <div className="flex flex-wrap items-center gap-4">
                 <label className="flex h-9 items-center gap-2 text-sm">
@@ -264,7 +285,7 @@ async function Vehicle({
         <CardContent className="flex flex-col gap-4 p-6">
           <CardTitle>Documentos</CardTitle>
           <ul className="flex flex-col divide-y">
-            {VEHICLE_DOCUMENT_KINDS.map((kind) => {
+            {documentKindsFor(vehicle.mode).map((kind) => {
               const doc = vehicle.documents.find((d) => d.kind === kind);
               const ids = { ...hidden, kind };
               return (

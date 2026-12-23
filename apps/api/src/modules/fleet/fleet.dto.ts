@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs
 import {
   SEAT_LAYOUT_LIMITS,
   TRANSPORT_MODES,
+  BOAT_MAX_PASSENGERS,
   VEHICLE_AVAILABILITIES,
   VEHICLE_FILTERS,
   VEHICLE_IMPORT_MAX_ROWS,
@@ -154,6 +155,30 @@ export class VehicleDto implements VehicleInput {
   @Min(VEHICLE_YEAR_MIN)
   @Max(2100)
   year?: number | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 12,
+    description: 'Boats only (ADR-202)',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(BOAT_MAX_PASSENGERS)
+  passengerCapacity?: number | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 12,
+    description: 'Boats only (ADR-202)',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(BOAT_MAX_PASSENGERS)
+  lifeJackets?: number | null;
 
   @ApiProperty({ required: false, description: 'Only on PATCH: retires the vehicle (ADR-197)' })
   @IsOptional()

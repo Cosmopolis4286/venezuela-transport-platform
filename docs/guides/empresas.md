@@ -91,11 +91,18 @@ En la página de la organización:
   marcan **por vencer** (30 días o menos) y **vencidos**, y el despacho los avisa al elegir el
   vehículo. En cada documento registrado puedes **subir la foto o el PDF** (en el mismo paso que el número y el vencimiento) y verlo con «Ver archivo». Quienes manejan la flota reciben además un aviso (push y correo) 30 días antes de que
   venza cada documento y otra vez el día que vence.
+  Una **lancha** no lleva póliza RCV: en su lugar pide la **matrícula de la embarcación** y el
+  **certificado de navegabilidad** (con vencimiento), y en sus datos hay que escribir **cuántos
+  pasajeros puede llevar** y **cuántos chalecos lleva**. Sin eso la lancha no toma salidas (ver
+  Despacho).
   En una línea de **taxis o motos**, un vehículo sin póliza RCV vigente muestra «Sin póliza RCV: no
   toma viajes» y sus conductores no pueden aceptar viajes con él hasta que se registre.
 - **Despacho**: para cada salida del día, elige vehículo y conductor. El sistema no deja poner un
   vehículo o un conductor en dos viajes a la vez, ni un vehículo con la **póliza RCV vencida** ese
-  día. El conductor recibe un aviso en su app.
+  día. Una **lancha** no sale si no tiene escrita su capacidad, si la salida tiene más puestos de los
+  que la lancha puede llevar, si le faltan chalecos para todos los puestos o si la matrícula o el
+  certificado de navegabilidad faltan o vencen antes de ese día: el sistema dice cuál es el motivo.
+  El conductor recibe un aviso en su app.
 - **Cancelar una salida** (en Despacho, antes de que salga): escribe el motivo. Se cancelan todas
   sus reservas, las pagadas se reembolsan **completas** (la comisión de VTP la asume tu empresa),
   y cada pasajero recibe un aviso con el motivo. La salida deja de venderse.
