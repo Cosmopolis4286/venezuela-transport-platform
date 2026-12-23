@@ -299,11 +299,11 @@ export class BookingsService {
             throw conflict('The carrier has not confirmed this departure yet', 'DEPARTURE_NOT_CONFIRMED');
           if (lockedTrip.vehicleId) {
             const [assignedVehicle] = await tx
-              .select({ availability: vehicles.availability })
+              .select({ availability: vehicles.availability, active: vehicles.active })
               .from(vehicles)
               .where(eq(vehicles.id, lockedTrip.vehicleId))
               .for('share');
-            if (!assignedVehicle || assignedVehicle.availability !== 'available')
+            if (!assignedVehicle?.active || assignedVehicle.availability !== 'available')
               throw conflict('The assigned vehicle is not available', 'VEHICLE_UNAVAILABLE');
           }
           await expireHolds(tx, { tripId: trip.id });
@@ -833,7 +833,7 @@ export class BookingsService {
             .from(vehicles)
             .where(eq(vehicles.id, targetTrip.vehicleId))
             .for('share');
-          if (!targetVehicle || targetVehicle.availability !== 'available')
+          if (!targetVehicle?.active || targetVehicle.availability !== 'available')
             throw conflict('The other departure vehicle is unavailable', 'VEHICLE_UNAVAILABLE');
         }
         await expireHolds(tx, { tripId: targetTrip.id });
