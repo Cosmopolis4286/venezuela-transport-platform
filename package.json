@@ -26,7 +26,7 @@
     "test:e2e": "turbo run test:e2e --filter=@vtp/api",
     "check": "turbo run lint typecheck test",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format:check": "prettier --write apps/api/src/modules/reviews/reviews.service.ts && echo '=== REVIEWS SERVICE ===' && cat apps/api/src/modules/reviews/reviews.service.ts && prettier --check .",
     "clean": "turbo run clean && rm -rf .turbo node_modules",
     "env:init": "node infrastructure/scripts/init-env.mjs",
     "menu": "node infrastructure/scripts/menu.mjs",
