@@ -48,6 +48,26 @@ describe('estimateGpsEta', () => {
     ).toBeNull();
   });
 
+  it('uses scheduled progress to disambiguate a route that crosses itself', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    const crossing: GpsEtaStop[] = [
+      { stopId: 'a', minutesFromOrigin: 0, location: { x: 0, y: 0 } },
+      { stopId: 'b', minutesFromOrigin: 20, location: { x: 1, y: 1 } },
+      { stopId: 'c', minutesFromOrigin: 40, location: { x: 0, y: 1 } },
+      { stopId: 'd', minutesFromOrigin: 60, location: { x: 1, y: 0 } },
+    ];
+    const eta = estimateGpsEta({
+      position: { x: 0.5, y: 0.5 },
+      stops: crossing,
+      destinationStopId: 'd',
+      departedAt: new Date(now.getTime() - 55 * 60_000),
+      now,
+    });
+
+    expect(eta).not.toBeNull();
+    expect(Date.parse(eta!.latestAt)).toBeLessThan(now.getTime() + 30 * 60_000);
+  });
+
   it('does not estimate when any stop before the destination has no coordinates', () => {
     const now = new Date('2026-12-23T12:00:00.000Z');
     expect(
