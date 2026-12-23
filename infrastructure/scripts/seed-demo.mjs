@@ -1168,9 +1168,16 @@ async function activity(admin, sub, net) {
       const from = Date.parse(departure.departsAt);
       // Back at the terminal and cleaned: one hour between trips.
       const to = Date.parse(departure.arrivesAt) + 3600_000;
-      const vehicle = board.vehicles.find(
-        (v) => v.seatLayoutId === departure.seatLayoutId && free(v, from, to),
-      );
+      const vehicle =
+        board.vehicles.find(
+          (v) =>
+            v.id === departure.vehicle?.id &&
+            v.availability === 'available' &&
+            free(v, from, to),
+        ) ??
+        board.vehicles.find(
+          (v) => v.seatLayoutId === departure.seatLayoutId && free(v, from, to),
+        );
       if (!vehicle) continue;
       const ok = await attempt(
         `asignar ${departure.route.name} ${departure.departsAt.slice(11, 16)}`,
@@ -1181,7 +1188,7 @@ async function activity(admin, sub, net) {
               scheduleId: departure.scheduleId,
               serviceDate: departure.serviceDate,
               vehicleId: vehicle.id,
-              driverUserId: count === 0 ? (driver?.userId ?? null) : null,
+              driverUserId: departure.driver?.userId ?? (count === 0 ? (driver?.userId ?? null) : null),
             },
           }),
       );
