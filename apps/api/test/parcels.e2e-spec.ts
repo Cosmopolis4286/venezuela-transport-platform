@@ -154,9 +154,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
         .select()
         .from(routeSchedules)
         .where(eq(routeSchedules.routeId, route.id));
-      const serviceDate = new Date(Date.now() + 72 * 60 * 60 * 1000)
-        .toISOString()
-        .slice(0, 10);
+      const serviceDate = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const bus = (
         await http()
           .post(`${org}/vehicles`)
@@ -397,9 +395,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       expect(all).toHaveLength(3);
 
       // Cancelling a departure must cancel its undelivered parcels atomically.
-      const departureDate = new Date(Date.now() + 96 * 60 * 60 * 1000)
-        .toISOString()
-        .slice(0, 10);
+      const departureDate = new Date(Date.now() + 96 * 60 * 60 * 1000).toISOString().slice(0, 10);
       await confirmParcelDeparture(departureDate);
       const departureParcel = (
         await http()
