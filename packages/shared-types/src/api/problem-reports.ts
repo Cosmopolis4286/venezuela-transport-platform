@@ -44,6 +44,8 @@ export interface MyProblemReport {
   resolution: string | null;
   createdAt: string;
   resolvedAt: string | null;
+  /** Passenger-safe status changes, oldest first. */
+  history?: ProblemReportHistoryEntry[];
 }
 
 export interface RouteDeviationSummary {
