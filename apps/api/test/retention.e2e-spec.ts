@@ -190,7 +190,7 @@ describe.runIf(expectDatabase)('Retention purge (e2e)', () => {
     await storage.delete(keys[1]!);
   });
 
-  it('erases the files of organizations rejected long ago and keeps the record (ADR-218)', async () => {
+  it('erases the files of organizations rejected long ago and keeps the record (ADR-219)', async () => {
     const db = app.get(DatabaseService).db;
     const storage = app.get<FileStorage>(FILE_STORAGE);
     const now = new Date();

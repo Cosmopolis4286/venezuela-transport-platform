@@ -196,7 +196,7 @@ export const organizationDocuments = pgTable(
     uploadedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /**
-     * Set when retention erased the file (ADR-218). The row stays as evidence of what was handed
+     * Set when retention erased the file (ADR-219). The row stays as evidence of what was handed
      * in and reviewed: kind, name, size, SHA-256 and the decision.
      */
     erasedAt: timestamp({ withTimezone: true }),
