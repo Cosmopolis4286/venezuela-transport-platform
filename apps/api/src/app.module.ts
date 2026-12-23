@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { REDIS_THROTTLER_STORAGE, RedisThrottlerStorageModule } from './common/rate-limit/redis-throttler-storage.module.js';
+import type { ThrottlerStorage } from '@nestjs/throttler';
+import {
+  REDIS_THROTTLER_STORAGE,
+  RedisThrottlerStorageModule,
+} from './common/rate-limit/redis-throttler-storage.module.js';
 import { LoggerModule } from 'nestjs-pino';
 import { AppConfigModule } from './config/config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
@@ -62,7 +66,7 @@ import { StorageModule } from './storage/storage.module.js';
     ThrottlerModule.forRootAsync({
       imports: [RedisThrottlerStorageModule],
       inject: [AppConfigService, REDIS_THROTTLER_STORAGE],
-      useFactory: (config: AppConfigService, storage: import('@nestjs/throttler').ThrottlerStorage | null) => ({
+      useFactory: (config: AppConfigService, storage: ThrottlerStorage | null) => ({
         throttlers: [
           { ttl: config.get('RATE_LIMIT_TTL_SECONDS') * 1000, limit: config.get('RATE_LIMIT_MAX') },
         ],
