@@ -32,7 +32,9 @@ Para taxistas y mototaxistas independientes, con su propio carro o moto:
    Conductores Independientes: VTP conecta tus viajes con los pasajeros; no es tu empleador.
 3. Sube los documentos (foto o PDF de hasta 10 MB, con su vencimiento si lo tiene): cédula,
    licencia (del grado para moto si eres mototaxista), certificado médico, carnet de circulación y
-   póliza RCV.
+   póliza RCV. Puedes elegir un archivo o **Tomar foto con la cámara** (con buena luz, el documento
+   completo y sin reflejos); la app reduce la foto para que suba aun con poca señal. En **Tu avance**
+   ves cuántos documentos faltan.
 4. **Enviar a revisión**. Te avisamos (push y correo) cuando VTP la revisa; si pide cambios o
    rechaza un documento, lo verás con el motivo.
 5. Cuando la aprueban, ya eres conductor de VTP: en el inicio aparece **VTP · Conductor

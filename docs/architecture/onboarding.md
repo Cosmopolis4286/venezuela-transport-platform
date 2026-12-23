@@ -116,6 +116,15 @@ Una vez aprobado, el conductor mantiene al día su licencia, su certificado méd
 - Con la licencia o el certificado médico vencidos, el conductor queda desconectado y no puede
   conectarse ni aceptar viajes (`DRIVER_DOCUMENTS_EXPIRED`).
 
+## Ayudas al revisor y a quien postula (ADR-221)
+
+- El detalle de la solicitud del revisor trae `reviewSignals` (archivo repetido entre documentos o
+  en otra solicitud, vencimiento a menos de 90 días, rechazos anteriores, contacto sin verificar).
+  Son avisos; el solicitante nunca los recibe.
+- En la app del conductor cada documento se puede subir desde archivos o **tomándole foto**; las
+  fotos se reducen a 1800 px y se envían en JPEG. El formulario valida cédula/pasaporte, mayoría de
+  edad (`APPLICANT_MIN_AGE`) y placa antes de enviar, y la solicitud muestra el avance.
+
 ## Todavía no implementado
 
 Proveedores de verificación de identidad (prueba de vida / selfie) y el driver de almacenamiento

@@ -32,7 +32,10 @@ La pantalla de inicio se llama **Por decidir**: arriba dice cuántos asuntos esp
   **Rechazar** o **Suspender** exige una nota que el dueño verá.
 - **Solicitudes KYC**: abre cada solicitud, descarga y revisa los documentos (cada descarga queda
   registrada), marca cada documento con **Aceptar** o **Rechazar** (al rechazar escribes el motivo ahí mismo; «Aceptar todos» marca todos de una vez) viendo la foto al lado (los PDF se abren en otra pestaña) y decide: aprobar,
-  pedir cambios o rechazar. Para conductores de una **línea de mototaxis**, verifica que la
+  pedir cambios o rechazar. Arriba del formulario, **Señales para la revisión** avisa si el mismo
+  archivo se subió como dos documentos o aparece en otra solicitud, si algo vence en menos de 90
+  días, si hay rechazos anteriores o el contacto no está verificado: son avisos, la decisión es tuya.
+  Para conductores de una **línea de mototaxis**, verifica que la
   licencia sea del grado que permite conducir motos.
 - **Documentos renovados** (ADR-042): los conductores aprobados suben una copia nueva de su
   licencia, certificado médico o póliza RCV cuando vence o está por vencer. Ábrela con **Ver
