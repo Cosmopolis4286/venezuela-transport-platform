@@ -12,6 +12,7 @@ import { cursorFromQuery } from '@/lib/period';
 import { describeChange, SETTING_LABELS } from '@/lib/setting-history';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Historial de comisiones y reembolsos' };
 
@@ -21,7 +22,7 @@ export default function SettingsHistoryPage({
   searchParams,
 }: PageProps<'/admin/settlements/history'>) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <History searchParams={searchParams} />
     </Suspense>
   );

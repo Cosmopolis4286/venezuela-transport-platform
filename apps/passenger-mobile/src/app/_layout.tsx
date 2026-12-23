@@ -8,7 +8,9 @@ import {
   useAuth,
   useHeaderOptions,
   usePushNotifications,
+  ConnectionBar,
 } from '@vtp/mobile-core';
+import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
@@ -82,38 +84,43 @@ function RootNavigator() {
     );
   }
   return (
-    <Stack screenOptions={headerOptions}>
-      {/* Searching is public: no account needed to look up departures. */}
-      <Stack.Screen name="index" options={{ title: t.nav.home }} />
-      <Stack.Screen name="results" options={{ title: t.nav.results }} />
-      <Stack.Screen name="trip" options={{ title: t.nav.trip }} />
-      <Stack.Screen name="saved-tickets" options={{ title: t.nav.savedTickets }} />
-      <Stack.Screen name="route-live" options={{ title: t.liveMap.routeTitle }} />
-      <Stack.Screen name="roads" options={{ title: t.nav.roads }} />
-      <Stack.Screen name="lookup-booking" options={{ title: t.nav.lookup }} />
-      <Stack.Screen name="help" options={{ title: t.nav.help }} />
-      <Stack.Screen
-        name="stop-picker"
-        options={{ title: t.nav.stopPicker, presentation: 'modal' }}
-      />
-      <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="account" options={{ title: t.nav.account }} />
-        <Stack.Screen name="referrals" options={{ title: t.nav.referrals }} />
-        <Stack.Screen name="waitlist" options={{ title: t.nav.waitlist }} />
-        <Stack.Screen name="passengers" options={{ title: t.nav.passengers }} />
-        <Stack.Screen name="booking/[id]" options={{ title: t.nav.booking }} />
-        <Stack.Screen name="bookings" options={{ title: t.nav.bookings }} />
-        <Stack.Screen name="taxi/index" options={{ title: t.nav.taxiRequest }} />
-        <Stack.Screen name="taxi/[id]" options={{ title: t.nav.taxiRide }} />
-        <Stack.Screen name="trip-packs/index" options={{ title: t.nav.tripPacks }} />
-        <Stack.Screen name="trip-packs/[id]" options={{ title: t.nav.tripPack }} />
-        <Stack.Screen name="trip-packs/week" options={{ title: t.packs.weekTitle }} />
-      </Stack.Protected>
-      <Stack.Protected guard={!registered}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="register" options={{ headerShown: false }} />
-      </Stack.Protected>
-    </Stack>
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
+        <Stack screenOptions={headerOptions}>
+          {/* Searching is public: no account needed to look up departures. */}
+          <Stack.Screen name="index" options={{ title: t.nav.home }} />
+          <Stack.Screen name="results" options={{ title: t.nav.results }} />
+          <Stack.Screen name="trip" options={{ title: t.nav.trip }} />
+          <Stack.Screen name="saved-tickets" options={{ title: t.nav.savedTickets }} />
+          <Stack.Screen name="route-live" options={{ title: t.liveMap.routeTitle }} />
+          <Stack.Screen name="roads" options={{ title: t.nav.roads }} />
+          <Stack.Screen name="lookup-booking" options={{ title: t.nav.lookup }} />
+          <Stack.Screen name="help" options={{ title: t.nav.help }} />
+          <Stack.Screen
+            name="stop-picker"
+            options={{ title: t.nav.stopPicker, presentation: 'modal' }}
+          />
+          <Stack.Protected guard={signedIn}>
+            <Stack.Screen name="account" options={{ title: t.nav.account }} />
+            <Stack.Screen name="referrals" options={{ title: t.nav.referrals }} />
+            <Stack.Screen name="waitlist" options={{ title: t.nav.waitlist }} />
+            <Stack.Screen name="passengers" options={{ title: t.nav.passengers }} />
+            <Stack.Screen name="booking/[id]" options={{ title: t.nav.booking }} />
+            <Stack.Screen name="bookings" options={{ title: t.nav.bookings }} />
+            <Stack.Screen name="taxi/index" options={{ title: t.nav.taxiRequest }} />
+            <Stack.Screen name="taxi/[id]" options={{ title: t.nav.taxiRide }} />
+            <Stack.Screen name="trip-packs/index" options={{ title: t.nav.tripPacks }} />
+            <Stack.Screen name="trip-packs/[id]" options={{ title: t.nav.tripPack }} />
+            <Stack.Screen name="trip-packs/week" options={{ title: t.packs.weekTitle }} />
+          </Stack.Protected>
+          <Stack.Protected guard={!registered}>
+            <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+            <Stack.Screen name="register" options={{ headerShown: false }} />
+          </Stack.Protected>
+        </Stack>
+      </View>
+      <ConnectionBar />
+    </View>
   );
 }
 

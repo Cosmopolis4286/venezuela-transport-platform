@@ -8,12 +8,13 @@ import { qrSvg } from '@/lib/qr-svg';
 import { apiFetch } from '@/lib/server/api';
 import { rotateVehicleSticker } from '../../actions';
 import { PrintButton } from './print-button';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function VehicleStickerPage({
   params,
 }: PageProps<'/portal/organizations/[organizationId]/vehicles/[vehicleId]/sticker'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Sticker params={params} />
     </Suspense>
   );

@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { departsIn } from '@/lib/relative-time';
 import { apiRequest } from '@/lib/server/api';
 import { cn } from '@/lib/utils';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata = { title: 'Mis viajes' };
 
@@ -48,7 +49,7 @@ export default function MyBookingsPage({ searchParams }: PageProps<'/portal/book
           </Link>
         </Button>
       </div>
-      <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <Suspense fallback={<LoadingBlock />}>
         <Bookings searchParams={searchParams} />
       </Suspense>
     </>

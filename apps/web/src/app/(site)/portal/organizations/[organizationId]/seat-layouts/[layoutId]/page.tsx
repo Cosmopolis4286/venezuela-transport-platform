@@ -7,12 +7,13 @@ import { SeatLayoutEditor, SeatLayoutView } from '@/components/portal/seat-layou
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { deleteSeatLayout, updateSeatLayout } from '../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function SeatLayoutPage({
   params,
 }: PageProps<'/portal/organizations/[organizationId]/seat-layouts/[layoutId]'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <SeatLayoutDetail params={params} />
     </Suspense>
   );

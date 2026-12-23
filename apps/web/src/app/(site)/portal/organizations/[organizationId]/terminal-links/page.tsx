@@ -11,12 +11,13 @@ import { Select } from '@/components/ui/input';
 import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { acceptTerminalLink, endTerminalLink, requestTerminalLink } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function TerminalLinksPage({
   params,
 }: PageProps<'/portal/organizations/[organizationId]/terminal-links'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Links params={params} />
     </Suspense>
   );

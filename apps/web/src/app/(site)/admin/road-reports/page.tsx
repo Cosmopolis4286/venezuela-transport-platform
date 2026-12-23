@@ -11,12 +11,13 @@ import { Input } from '@/components/ui/input';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { rejectRoadReport, resolveRoadReport, verifyRoadReport } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Estado de las vías' };
 
 export default function AdminRoadReportsPage() {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <RoadReports />
     </Suspense>
   );

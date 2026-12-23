@@ -24,13 +24,14 @@ import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { collectParcel, createParcel, deliverParcel, moveParcel } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function ParcelsPage({
   params,
   searchParams,
 }: PageProps<'/portal/organizations/[organizationId]/parcels'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Parcels params={params} searchParams={searchParams} />
     </Suspense>
   );

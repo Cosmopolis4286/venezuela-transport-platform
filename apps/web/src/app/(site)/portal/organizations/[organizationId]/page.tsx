@@ -46,13 +46,14 @@ import {
 } from '../../actions';
 import { saveExchangeRates } from './exchange-rates/actions';
 import { OfficialRate } from '@/components/portal/official-rate';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function OrganizationPage({
   params,
   searchParams,
 }: PageProps<'/portal/organizations/[organizationId]'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Organization params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -115,7 +116,7 @@ async function Organization({
 
       {runsRoutes(organization.type) &&
       (permissions.includes('bookings.view') || permissions.includes('reports.view')) ? (
-        <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+        <Suspense fallback={<LoadingBlock />}>
           <OrgDashboard membership={membership} />
         </Suspense>
       ) : (

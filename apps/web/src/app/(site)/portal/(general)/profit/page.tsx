@@ -20,6 +20,7 @@ import { periodFromQuery } from '@/lib/period';
 import { apiFetch } from '@/lib/server/api';
 import { requireDriver } from '@/lib/server/portal-access';
 import { addOwnRide, voidOwnRide } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata = { title: 'Mi ganancia' };
 
@@ -32,7 +33,7 @@ export default function ProfitPage({
   return (
     <>
       <PageTitle>Mi ganancia</PageTitle>
-      <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+      <Suspense fallback={<LoadingBlock />}>
         <Books searchParams={searchParams} />
       </Suspense>
     </>

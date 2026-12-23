@@ -4,10 +4,11 @@ import { OperatorHome } from '@/components/portal/operator-home';
 import { PassengerHome } from '@/components/portal/passenger-home';
 import { portalKind } from '@/lib/server/portal-access';
 import { getCurrentUser } from '@/lib/server/session';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function PortalHomePage({ searchParams }: PageProps<'/portal'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Home searchParams={searchParams} />
     </Suspense>
   );

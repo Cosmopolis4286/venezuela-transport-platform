@@ -33,13 +33,14 @@ import { requirePlatformPermission } from '@/lib/server/session';
 import { setMethodRule } from '../../payments/actions';
 import { createPayout, setOrganizationPolicy, voidPayout } from '../actions';
 import { ScheduleForm, ScheduledList } from '../scheduled-settings';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function AdminOrganizationSettlementPage({
   params,
   searchParams,
 }: PageProps<'/admin/settlements/[organizationId]'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <OrganizationSettlementView params={params} searchParams={searchParams} />
     </Suspense>
   );

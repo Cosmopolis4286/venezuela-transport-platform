@@ -55,12 +55,13 @@ import {
   setLiveMap,
   setRoutePayee,
 } from '../actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function RoutePage({
   params,
 }: PageProps<'/portal/organizations/[organizationId]/routes/[routeId]'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <RouteDetail params={params} />
     </Suspense>
   );

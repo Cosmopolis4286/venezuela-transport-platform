@@ -15,12 +15,13 @@ import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { reviewClosure } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function ClosuresPage({
   params,
 }: PageProps<'/portal/organizations/[organizationId]/closures'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Closures params={params} />
     </Suspense>
   );

@@ -27,13 +27,14 @@ import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { assignTrip, cancelDeparture, movePassengers, setDelay, setServiceNotice } from './actions';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function DispatchPage({
   params,
   searchParams,
 }: PageProps<'/portal/organizations/[organizationId]/dispatch'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Dispatch params={params} searchParams={searchParams} />
     </Suspense>
   );

@@ -20,13 +20,14 @@ import { Input } from '@/components/ui/input';
 import { monthParam } from '@/lib/month';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
+import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function SettlementPage({
   params,
   searchParams,
 }: PageProps<'/portal/organizations/[organizationId]/settlement'>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+    <Suspense fallback={<LoadingBlock />}>
       <Settlement params={params} searchParams={searchParams} />
     </Suspense>
   );
