@@ -1,0 +1,121 @@
+import { estimateGpsEta, type GpsEtaStop } from './gps-eta.js';
+
+const stops: GpsEtaStop[] = [
+  { stopId: 'origin', minutesFromOrigin: 0, location: { x: 0, y: 0 } },
+  { stopId: 'middle', minutesFromOrigin: 30, location: { x: 0.5, y: 0 } },
+  { stopId: 'destination', minutesFromOrigin: 60, location: { x: 1, y: 0 } },
+];
+
+describe('estimateGpsEta', () => {
+  it('returns a range using route progress and actual departure time', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    const eta = estimateGpsEta({
+      position: { x: 0.25, y: 0 },
+      stops,
+      destinationStopId: 'destination',
+      departedAt: new Date(now.getTime() - 20 * 60_000),
+      now,
+    });
+
+    expect(eta).not.toBeNull();
+    expect(Date.parse(eta!.earliestAt)).toBeGreaterThan(now.getTime());
+    expect(Date.parse(eta!.latestAt)).toBeGreaterThan(Date.parse(eta!.earliestAt));
+  });
+
+  it('does not estimate when the GPS fix is far from the route', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    expect(
+      estimateGpsEta({
+        position: { x: 0.25, y: 0.1 },
+        stops,
+        destinationStopId: 'destination',
+        departedAt: new Date(now.getTime() - 20 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+  });
+
+  it('does not estimate when the vehicle has passed the passenger destination', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    expect(
+      estimateGpsEta({
+        position: { x: 1.1, y: 0 },
+        stops,
+        destinationStopId: 'destination',
+        departedAt: new Date(now.getTime() - 70 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+  });
+
+  it('returns a short arrival window when the vehicle is near the destination', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    const eta = estimateGpsEta({
+      position: { x: 0.999, y: 0 },
+      stops,
+      destinationStopId: 'destination',
+      departedAt: new Date(now.getTime() - 60 * 60_000),
+      now,
+    });
+
+    expect(eta).toEqual({
+      earliestAt: now.toISOString(),
+      latestAt: new Date(now.getTime() + 5 * 60_000).toISOString(),
+    });
+  });
+
+  it('uses scheduled progress to disambiguate a route that crosses itself', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    const crossing: GpsEtaStop[] = [
+      { stopId: 'a', minutesFromOrigin: 0, location: { x: 0, y: 0 } },
+      { stopId: 'b', minutesFromOrigin: 20, location: { x: 1, y: 1 } },
+      { stopId: 'c', minutesFromOrigin: 40, location: { x: 0, y: 1 } },
+      { stopId: 'd', minutesFromOrigin: 60, location: { x: 1, y: 0 } },
+    ];
+    const eta = estimateGpsEta({
+      position: { x: 0.5, y: 0.5 },
+      stops: crossing,
+      destinationStopId: 'd',
+      departedAt: new Date(now.getTime() - 55 * 60_000),
+      now,
+    });
+
+    expect(eta).not.toBeNull();
+    expect(Date.parse(eta!.latestAt)).toBeLessThan(now.getTime() + 30 * 60_000);
+  });
+
+  it('does not estimate when any stop before the destination has no coordinates', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    expect(
+      estimateGpsEta({
+        position: { x: 0.25, y: 0 },
+        stops: [stops[0]!, { ...stops[1]!, location: null }, stops[2]!],
+        destinationStopId: 'destination',
+        departedAt: new Date(now.getTime() - 20 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+  });
+
+  it('does not estimate for invalid route timing or a destination before the origin', () => {
+    const now = new Date('2026-12-23T12:00:00.000Z');
+    expect(
+      estimateGpsEta({
+        position: { x: 0.25, y: 0 },
+        stops: [stops[0]!, { ...stops[1]!, minutesFromOrigin: 0 }, stops[2]!],
+        destinationStopId: 'destination',
+        departedAt: new Date(now.getTime() - 20 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+    expect(
+      estimateGpsEta({
+        position: { x: 0.25, y: 0 },
+        stops,
+        destinationStopId: 'origin',
+        departedAt: new Date(now.getTime() - 20 * 60_000),
+        now,
+      }),
+    ).toBeNull();
+  });
+});
