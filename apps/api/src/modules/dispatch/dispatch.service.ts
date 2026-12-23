@@ -993,6 +993,11 @@ export class DispatchService {
       meta,
       { onlyIfFree: true },
     );
+    // Taking it is the driver's own confirmation: passengers may book it right away (ADR-205).
+    await this.database.db
+      .update(trips)
+      .set({ confirmedAt: now, confirmedByUserId: actor.user.id })
+      .where(eq(trips.id, departure.tripId!));
     await this.audit.record({
       action: 'trip.claimed_by_driver',
       actorUserId: actor.user.id,
@@ -1024,7 +1029,7 @@ export class DispatchService {
     }
     await this.database.db
       .update(trips)
-      .set({ driverUserId: null, vehicleId: null })
+      .set({ driverUserId: null, vehicleId: null, confirmedAt: null, confirmedByUserId: null })
       .where(and(eq(trips.id, tripId), isNull(trips.departedAt)));
     await this.audit.record({
       action: 'trip.released_by_driver',

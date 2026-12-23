@@ -3131,6 +3131,8 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Alternativas descartadas.** Dejar solo al despacho: no escala con muchos independientes. Tomar salidas de empresas normales: un conductor empleado no se asigna solo.
 
+Tomar una salida cuenta como la confirmación operativa del propio conductor (la salida queda reservable al instante); devolverla quita la asignación y la confirmación.
+
 **Consecuencias.** Si el conductor devuelve una salida con pasajeros ya reservados, la salida queda sin conductor y el despacho debe reasignarla: **falta avisar al despacho** y definir si hay penalización por devolver tarde. No hay todavía un tope de salidas por conductor ni prioridad por nivel.
 
 ## ADR-206 — Límites por cuenta, por IP y por código contra bots (auditoría de seguridad)
