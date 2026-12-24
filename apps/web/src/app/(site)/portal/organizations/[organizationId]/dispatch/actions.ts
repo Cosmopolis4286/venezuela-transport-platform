@@ -53,6 +53,28 @@ export async function assignTrip(_: FormState, form: FormData): Promise<FormStat
       VALIDATION_FAILED: 'Elige un conductor del equipo y una fecha de hoy en adelante.',
     });
   }
+  // «Asignar y confirmar»: one step when vehicle and driver are both set.
+  if (text(form, 'intent') === 'confirm') {
+    if (!body.vehicleId || !body.driverUserId) {
+      refresh();
+      return { error: 'Para confirmar elige un vehículo y un conductor.' };
+    }
+    try {
+      await apiRequest<DispatchDeparture>(
+        `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/dispatch/confirm`,
+        { method: 'POST', body: { scheduleId: body.scheduleId, serviceDate: body.serviceDate } },
+      );
+    } catch (error) {
+      refresh();
+      const state = failure(error);
+      return {
+        ...state,
+        error: `Se guardó la asignación, pero no se pudo confirmar. ${state.error ?? ''}`.trim(),
+      };
+    }
+    refresh();
+    return { success: 'Asignada y confirmada. Ya puede recibir reservas.' };
+  }
   refresh();
   return { success: 'Asignación guardada.' };
 }
