@@ -372,7 +372,7 @@ En la portada de la app, **Mis avisos** (con cuántos no leíste) abre la lista 
 
 ### La campana de avisos (web)
 
-En la barra superior, la **campana** junta tus avisos (pago confirmado, recordatorio del viaje, cambios o retrasos…). El número rojo son los que no leíste; toca uno para abrir lo que cuenta: la reserva, tu taxi (**Mi taxi**, por ejemplo si nadie lo aceptó a tiempo) o tu paquete de viajes (**Mi paquete de viajes**); o toca **Marcar todo como leído**. Se actualiza sola cada minuto. Elige cuáles quieres recibir en el teléfono o por correo en **Mi cuenta → Avisos**.
+En la barra superior, la **campana** junta tus avisos (pago confirmado, recordatorio del viaje, cambios o retrasos…). Cada aviso dice de qué viaje, taxi o paquete trata (la ruta y el código). El número rojo son los que no leíste; toca uno para abrir lo que cuenta: la reserva, tu taxi (**Mi taxi**, por ejemplo si nadie lo aceptó a tiempo) o tu paquete de viajes (**Mi paquete de viajes**); o toca **Marcar todo como leído**. Se actualiza sola cada minuto. Elige cuáles quieres recibir en el teléfono o por correo en **Mi cuenta → Avisos**.
 
 ### Mis viajes (web)
 

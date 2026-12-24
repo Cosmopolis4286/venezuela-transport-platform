@@ -34,7 +34,9 @@ import { DatabaseService } from '../../database/database.service.js';
 import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
-import { routes } from '../network/network.schema.js';
+import { routes, stops } from '../network/network.schema.js';
+import { taxiRides } from '../taxi/taxi.schema.js';
+import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import {
   inboxNotices,
   notificationMutes,
@@ -242,6 +244,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       .select({ n: count() })
       .from(inboxNotices)
       .where(and(mine, isNull(inboxNotices.readAt)));
+    const details = await this.noticeDetails(userId, rows);
     const items = rows.map((row) => ({
       id: row.id,
       kind: row.kind,
@@ -251,9 +254,96 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       read: row.readAt !== null,
       count: 1,
       ids: [row.id],
+      detail: details.get(row.id) ?? null,
     }));
     // `unread` counts notices, not entries, so it does not change with the grouping.
     return { unread: unread?.n ?? 0, items: grouped ? groupInboxNotices(items) : items };
+  }
+
+  /**
+   * What each notice is about in a few words (ADR-231): the stops of the ride, the route of the
+   * booking, the code of the pack. Only for what belongs to the same person: a driver's notice
+   * about a passenger's ride gets no detail. Language free (names and codes), so the apps and the
+   * web show the same text; three queries at most, whatever the number of notices.
+   */
+  private async noticeDetails(
+    userId: string,
+    rows: { id: string; referenceKey: string | null; referenceId: string | null }[],
+  ): Promise<Map<string, string>> {
+    const idsOf = (key: string) => [
+      ...new Set(
+        rows.filter((r) => r.referenceKey === key && r.referenceId).map((r) => r.referenceId!),
+      ),
+    ];
+    const rideIds = idsOf('rideId');
+    const packIds = idsOf('tripPackId');
+    const bookingIds = idsOf('bookingId');
+    const { db } = this.database;
+    const [rides, packs, books] = await Promise.all([
+      rideIds.length
+        ? db
+            .select({
+              id: taxiRides.id,
+              terminal: taxiRides.terminalStopId,
+              from: taxiRides.fromStopId,
+              to: taxiRides.toStopId,
+              address: taxiRides.address,
+            })
+            .from(taxiRides)
+            .where(and(inArray(taxiRides.id, rideIds), eq(taxiRides.passengerUserId, userId)))
+        : [],
+      packIds.length
+        ? db
+            .select({
+              id: tripPacks.id,
+              code: tripPacks.code,
+              a: tripPacks.stopAId,
+              b: tripPacks.stopBId,
+            })
+            .from(tripPacks)
+            .where(and(inArray(tripPacks.id, packIds), eq(tripPacks.userId, userId)))
+        : [],
+      bookingIds.length
+        ? db
+            .select({
+              id: bookings.id,
+              code: bookings.code,
+              from: bookings.fromStopId,
+              to: bookings.toStopId,
+            })
+            .from(bookings)
+            .where(and(inArray(bookings.id, bookingIds), eq(bookings.userId, userId)))
+        : [],
+    ]);
+    const stopIds = new Set<string>();
+    for (const r of rides) for (const s of [r.terminal, r.from, r.to]) if (s) stopIds.add(s);
+    for (const k of packs) for (const s of [k.a, k.b]) stopIds.add(s);
+    for (const b of books) for (const s of [b.from, b.to]) stopIds.add(s);
+    const names = new Map(
+      stopIds.size
+        ? (
+            await db
+              .select({ id: stops.id, name: stops.name })
+              .from(stops)
+              .where(inArray(stops.id, [...stopIds]))
+          ).map((s) => [s.id, s.name] as const)
+        : [],
+    );
+    const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+    const text = new Map<string, string>();
+    for (const r of rides) {
+      const from = name(r.from) ?? name(r.terminal);
+      const to = name(r.to);
+      text.set(r.id, from && to ? `${from} → ${to}` : (from ?? r.address));
+    }
+    for (const k of packs) text.set(k.id, `${name(k.a)} ↔ ${name(k.b)} · ${k.code}`);
+    for (const b of books) text.set(b.id, `${name(b.from)} → ${name(b.to)} · ${b.code}`);
+    const out = new Map<string, string>();
+    for (const row of rows) {
+      const detail = row.referenceId ? text.get(row.referenceId) : undefined;
+      if (detail) out.set(row.id, detail);
+    }
+    return out;
   }
 
   /** Marks one notice (or all of them) as read; never touches someone else's. */
