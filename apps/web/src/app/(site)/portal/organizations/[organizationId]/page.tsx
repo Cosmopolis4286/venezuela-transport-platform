@@ -78,6 +78,7 @@ async function Organization({
           roleLabel={ORGANIZATION_ROLE_LABELS[role]}
           brandLogoUrl={organization.brandLogoUrl}
           organizationType={organization.type}
+          logoHref={permissions.includes('organization.manage') ? `${base}/brand` : null}
         />
         {denied ? (
           <p role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-sm">

@@ -1,4 +1,5 @@
 import {
+  Camera,
   ChartColumn,
   ChevronRight,
   MapPin,
@@ -50,6 +51,7 @@ export function OrgHeader({
   roleLabel,
   brandLogoUrl,
   organizationType,
+  logoHref,
 }: {
   /** The panel's name: "Panel de transporte" for lines, the organization's name otherwise. */
   title: string;
@@ -65,6 +67,8 @@ export function OrgHeader({
   roleLabel: string;
   brandLogoUrl?: string | null;
   organizationType: OrganizationType;
+  /** Where the logo leads to change it; only for people who can manage the organization. */
+  logoHref?: string | null;
 }) {
   const facts: { icon: LucideIcon; text: string; title: string }[] = [
     { icon: Route, text: typeLabel, title: 'Tipo de organización' },
@@ -76,12 +80,35 @@ export function OrgHeader({
     <header className="overflow-hidden rounded-xl bg-navy text-white">
       <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-4">
         <div className="flex min-w-0 items-center gap-4">
-          <OrganizationLogo
-            name={name}
-            type={organizationType}
-            logoUrl={brandLogoUrl}
-            className="h-14 w-14 rounded-xl ring-1 ring-white/20"
-          />
+          {logoHref ? (
+            <Link
+              href={logoHref}
+              title="Cambiar el logo"
+              aria-label={`Cambiar el logo de ${name}`}
+              className="group relative shrink-0 rounded-xl focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+            >
+              <OrganizationLogo
+                name={name}
+                type={organizationType}
+                logoUrl={brandLogoUrl}
+                className="h-14 w-14 rounded-xl ring-1 ring-white/20 transition group-hover:brightness-90"
+              />
+              {/* Always visible: on a phone there is no hover to tell that it can be tapped. */}
+              <span
+                aria-hidden
+                className="absolute -right-1.5 -bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-navy shadow-sm ring-1 ring-black/10"
+              >
+                <Camera className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+          ) : (
+            <OrganizationLogo
+              name={name}
+              type={organizationType}
+              logoUrl={brandLogoUrl}
+              className="h-14 w-14 rounded-xl ring-1 ring-white/20"
+            />
+          )}
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-xs font-medium tracking-wide text-white/70 uppercase">{title}</p>
             <h1 className="truncate text-2xl font-semibold tracking-tight">{name}</h1>
