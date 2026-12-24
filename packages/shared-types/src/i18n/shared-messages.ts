@@ -103,6 +103,12 @@ const es: SharedMessages = {
     network: 'No pudimos conectar con el servidor. Revisa tu conexión.',
   },
   reasons: {
+    SUPPORT_TOO_MANY_OPEN:
+      'Ya tienes 5 solicitudes abiertas. Espera la respuesta o cierra alguna antes de enviar otra.',
+    SUPPORT_AWAITING_REPLY:
+      'Ya enviaste varios mensajes seguidos. Espera a que soporte te responda.',
+    SUPPORT_NOT_YOUR_BOOKING:
+      'Ese código de reserva no es de tu cuenta. Revísalo o déjalo en blanco.',
     EMAIL_TAKEN: 'Ya existe una cuenta con ese correo. Inicia sesión.',
     CONTACT_TAKEN: 'Ese correo o teléfono ya pertenece a otra cuenta.',
     WRONG_PASSWORD: 'La contraseña actual no es correcta.',
@@ -436,6 +442,12 @@ const en: SharedMessages = {
     network: 'We could not reach the server. Check your connection.',
   },
   reasons: {
+    SUPPORT_TOO_MANY_OPEN:
+      'You already have 5 open requests. Wait for an answer or close one before sending another.',
+    SUPPORT_AWAITING_REPLY:
+      'You already sent several messages in a row. Please wait for support to reply.',
+    SUPPORT_NOT_YOUR_BOOKING:
+      'That booking code is not on your account. Check it or leave it blank.',
     EMAIL_TAKEN: 'An account with that e-mail already exists. Sign in.',
     CONTACT_TAKEN: 'That e-mail or phone already belongs to another account.',
     WRONG_PASSWORD: 'The current password is not correct.',
@@ -770,6 +782,12 @@ const ptBR: SharedMessages = {
     network: 'Não conseguimos conectar ao servidor. Verifique sua conexão.',
   },
   reasons: {
+    SUPPORT_TOO_MANY_OPEN:
+      'Você já tem 5 solicitações abertas. Aguarde a resposta ou feche uma antes de enviar outra.',
+    SUPPORT_AWAITING_REPLY:
+      'Você já enviou várias mensagens seguidas. Aguarde o suporte responder.',
+    SUPPORT_NOT_YOUR_BOOKING:
+      'Esse código de reserva não é da sua conta. Confira ou deixe em branco.',
     EMAIL_TAKEN: 'Já existe uma conta com esse e-mail. Entre.',
     CONTACT_TAKEN: 'Esse e-mail ou telefone já pertence a outra conta.',
     WRONG_PASSWORD: 'A senha atual não está correta.',

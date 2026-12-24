@@ -8,6 +8,12 @@ cambia en **Idioma**, en el inicio o en **Mi cuenta**.
 
 En la app, una barra fija lleva a lo principal en un toque. Con sesión: **Inicio**, **Mis viajes**, **Avisos** (con el número de los que no leíste) y **Cuenta**. Sin sesión: **Inicio**, **Mi reserva** (consultar una reserva con su código), **Ayuda** y **Entrar**. La barra se esconde dentro de una reserva, un pago o un formulario, y mientras escribes.
 
+## Tu cuenta en el sitio público
+
+Si ya iniciaste sesión, el encabezado del sitio público muestra la **campana de avisos** (con cuántos no leíste) y un menú con tu nombre: **Mi panel**, **Mis viajes**, **Mi cuenta**, **Administración** (solo si trabajas en la plataforma) y **Salir**. En el teléfono están dentro del menú de las tres rayas. Sin sesión, el botón dice **Iniciar sesión**.
+
+El **idioma** se cambia con el botón del globo (muestra ES, EN o PT): abre la lista de idiomas y te deja en la misma página.
+
 ## 1. Buscar una salida
 
 En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ciudades, interurbano), **Bus de mi zona** (trayectos cortos dentro de tu zona, suburbano; aparece donde hay una zona activa) y **Moto o taxi** (ahora o para más tarde). Con una sesión iniciada, arriba ves tu nombre, el viaje de moto o taxi en curso (para abrirlo) y **Mis reservas**. Si buscas un tipo y solo hay salidas del otro ese día, la app te lo dice y te deja verlas.
@@ -303,8 +309,14 @@ En **Cuenta → Conectar Telegram** (aparece cuando Administración lo activa) u
 
 ## Ayuda
 
-En **Mi cuenta** y en cada reserva está **Escríbenos por WhatsApp**: abre un chat con soporte con
-el código de tu reserva ya escrito. También está al pie de la web.
+En **Ayuda** (menú de la web) puedes **buscar** una respuesta en las preguntas frecuentes y las guías, o
+**escribir a soporte**: eliges el tema, pones un asunto y cuentas qué pasó (si es de una reserva tuya,
+escribe su código). Recibes un número `SOP-XXXXXX` y sigues todo en **Mis solicitudes**: el estado
+(_Esperando a soporte_, _Te respondieron_, _Cerrada_), la conversación y un punto azul cuando hay una
+respuesta nueva. Cuando soporte responde te llega un aviso en la campana, en la app y por correo. Puedes
+contestar, marcar la solicitud como resuelta y **valorar** la atención; si el problema vuelve, escribe
+en la misma solicitud y se reabre. Puedes tener hasta 5 abiertas. Para algo urgente sigue el enlace
+**Escríbenos por WhatsApp** de la misma página, de **Mi cuenta** y de cada reserva.
 
 ## Preguntas frecuentes
 
@@ -365,6 +377,8 @@ Si iniciaste sesión, el **Pasajero 1** ya viene con tu nombre y apellido (casil
 ### Mi cuenta en la web (`/portal/account`)
 
 Arriba ves tu foto, tu nombre y un círculo con el avance de tu perfil. Si falta algo, **Siguiente paso** te lleva directo a completarlo (nombre, correo o teléfono por verificar, términos). Al elegir una foto ves cómo quedará antes de subirla. Debajo están los accesos a **Seguridad**, **Avisos** y **Privacidad**. Los cargos y permisos que tengas en empresas aparecen al final, plegados: toca para abrirlos.
+
+La tarjeta **Tu acceso en VTP** (cargos y permisos) solo aparece si tienes un cargo en VTP o en una empresa, línea o terminal; un pasajero no la ve. Cada persona ve sus propios cargos y permisos, y la estructura de cargos de su nivel hacia abajo, nunca los niveles superiores.
 
 ### Mis avisos (app)
 

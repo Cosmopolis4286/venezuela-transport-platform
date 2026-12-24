@@ -1,0 +1,113 @@
+/**
+ * Support requests (ADR-237): a person writes to VTP from the help center, follows the answer in
+ * a thread and is told when support replies. Spanish only (support is run in Spanish).
+ */
+export const SUPPORT_CATEGORIES = [
+  'booking',
+  'payment',
+  'account',
+  'organization',
+  'app',
+  'suggestion',
+  'other',
+] as const;
+export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number];
+
+export const SUPPORT_CATEGORY_LABELS: Record<SupportCategory, string> = {
+  booking: 'Una reserva o un viaje',
+  payment: 'Un pago o un reembolso',
+  account: 'Mi cuenta',
+  organization: 'Mi empresa, línea o terminal',
+  app: 'Algo no funciona en la app o la web',
+  suggestion: 'Una sugerencia',
+  other: 'Otra cosa',
+};
+
+/**
+ * `open`: waiting for support; `answered`: support replied, waiting for the person; `closed`:
+ * solved (the person can reopen it by writing again).
+ */
+export const SUPPORT_TICKET_STATUSES = ['open', 'answered', 'closed'] as const;
+export type SupportTicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
+
+export const SUPPORT_TICKET_STATUS_LABELS: Record<SupportTicketStatus, string> = {
+  open: 'Esperando a soporte',
+  answered: 'Te respondieron',
+  closed: 'Cerrada',
+};
+
+export const SUPPORT_SUBJECT_MAX = 120;
+export const SUPPORT_BODY_MAX = 2000;
+/** Requests a person may have open (not closed) at once. */
+export const SUPPORT_MAX_OPEN_TICKETS = 5;
+/** Messages in a row a person may send while support has not answered yet. */
+export const SUPPORT_MAX_UNANSWERED_MESSAGES = 3;
+
+/** What to tell the person about when they will hear back: no promises we cannot keep. */
+export const SUPPORT_RESPONSE_HINT =
+  'Te respondemos en horario de atención. Te avisamos aquí, en la campana y por correo.';
+
+export interface CreateSupportTicketRequest {
+  category: SupportCategory;
+  subject: string;
+  body: string;
+  /** The code of one of the person's own bookings (`VTP-7K3QXA`), when it is about one. */
+  bookingCode?: string;
+}
+
+export interface ReplySupportTicketRequest {
+  body: string;
+}
+
+export interface RateSupportTicketRequest {
+  /** 1 to 5. */
+  stars: number;
+  comment?: string;
+}
+
+export interface SupportMessage {
+  id: string;
+  /** From the support team (never names the person who wrote it) or from the requester. */
+  fromStaff: boolean;
+  body: string;
+  createdAt: string;
+}
+
+export interface SupportTicketSummary {
+  id: string;
+  /** Short code to quote, e.g. `SOP-4K7Q2M`. */
+  code: string;
+  category: SupportCategory;
+  subject: string;
+  status: SupportTicketStatus;
+  createdAt: string;
+  updatedAt: string;
+  /** Support wrote after the last time the person opened it. */
+  unread: boolean;
+}
+
+/** `GET /me/support/tickets/:id`. */
+export interface SupportTicketDetail extends SupportTicketSummary {
+  bookingCode: string | null;
+  messages: SupportMessage[];
+  /** The person's rating of the help they got; only once closed. */
+  rating: { stars: number; comment: string | null } | null;
+}
+
+/** An inbox row for the support team (`GET /admin/support/tickets`). */
+export interface AdminSupportTicketSummary extends SupportTicketSummary {
+  requester: { id: string; name: string };
+  /** Messages in the thread. */
+  messageCount: number;
+}
+
+/** `GET /admin/support/tickets/:id`: the thread with who is asking, to help them. */
+export interface AdminSupportTicketDetail extends Omit<SupportTicketDetail, 'unread'> {
+  requester: { id: string; name: string; email: string | null; phone: string | null };
+  bookingId: string | null;
+  /** Which app the person writes from, to reach them in the right one. */
+  app: 'passenger' | 'transport';
+}
+
+/** The web page of a ticket for the person who owns it. */
+export const supportTicketPath = (id: string) => `/portal/help/requests/${id}`;

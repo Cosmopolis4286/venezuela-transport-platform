@@ -3447,6 +3447,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Solo web (portal en español); cada entrega es un PR aparte.
 
+## ADR-238 — La tarjeta de acceso de Mi cuenta solo la ven quienes tienen un cargo
+
+**Contexto.** Mi cuenta mostraba a todos «Tu identidad y nivel de acceso», incluso a pasajeros, con la jerarquía completa de cargos de una organización (descripciones de lo que puede hacer un dueño o un administrador).
+
+**Decisión.** La tarjeta (`AccessCard`) solo se muestra a quien tiene un cargo de plataforma o pertenece a una organización. Cada quien ve sus cargos, el estado de su organización y sus permisos efectivos, y la estructura de cargos desde su nivel hacia abajo (`visibleRoleGroups`: nunca los niveles superiores), con «Tu cargo» marcado. Es solo presentación: la API ya autoriza cada acción y `GET /me/organizations` solo devuelve las membresías propias.
+
+**Consecuencias.** Sin cambios de API. Un pasajero ya no ve nada de roles internos.
+
 ## ADR-235: Consulta pública de reservas: límites que nadie puede usar para bloquear, datos mínimos y resultado completo
 
 **Contexto.** `POST /bookings/lookup` (ADR-168, ADR-206) bloqueaba un código tras 10 cédulas falladas **desde cualquier lugar**: quien conocía un código (se comparte por WhatsApp) podía dejar sin consulta al dueño, y una misma dirección podía probar códigos sin límite. La respuesta incluía el documento completo de cada pasajero, la factura, los datos de facturación y el teléfono de contacto de quien reservó; la web mostraba solo un boleto básico y el mensaje de «demasiados intentos» decía «espera un minuto» cuando el bloqueo dura 15.
@@ -3457,7 +3465,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Alguien que controle muchas direcciones aún puede gastar los 40 intentos de un código y bloquearlo 15 minutos; es mucho más caro que antes y no hay forma de evitarlo sin cuenta. Una oficina con una sola dirección pública comparte los 30 fallos por dirección.
 
-## ADR-237: Barra inferior en las dos apps móviles
+## ADR-240: Barra inferior en las dos apps móviles
 
 **Contexto.** Las apps no tenían navegación fija: pantallas apiladas y una portada larga. En la de transportistas la portada mezclaba trabajo, dinero, cuenta y ayuda en unas 530 líneas de desplazamiento; para llegar a «Mis cobros» o a los avisos había que volver y bajar. Es una barrera para quien lee poco.
 
@@ -3470,3 +3478,40 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un menú lateral deslizable (no se descubre y es peor con una mano); pestañas de `expo-router` con rutas en un grupo `(tabs)` (mueve rutas y arriesga los enlaces de avisos sin poder probarlo en un teléfono); solo ordenar la portada (no cambia que haya que volver para ir a otro lado).
 
 **Consecuencias.** Sin cambios de API ni migración. Hay que generar las apps de nuevo con EAS para verlo. No se probó en un teléfono: lo cubren el tipado, el lint, las pruebas de la lógica y el empaquetado de Android e iOS de la CI. Las opciones de la portada del pasajero (mis viajes, cuenta, avisos) se dejaron donde estaban; se pueden quitar cuando se confirme que la barra basta.
+
+## ADR-237: Solicitudes de soporte dentro de la plataforma
+
+**Contexto.** La única forma de pedir ayuda era un enlace a WhatsApp: la persona no sabía si su mensaje llegó, no veía la respuesta en la plataforma ni podía dar seguimiento, y soporte no tenía una bandeja con estado. La página de ayuda era una lista plana de preguntas.
+
+**Decisión.** Tabla `support_tickets` (código `SOP-XXXXXX`, categoría, asunto, estado `open` / `answered` / `closed`, reserva propia opcional, valoración 1–5) y `support_messages` (mensaje de la persona o del equipo). La persona abre una solicitud desde **Ayuda y soporte** (`POST /me/support/tickets`), ve su estado y la conversación (`/portal/help/requests/:id`), responde, la cierra y valora. Soporte (permiso nuevo `support.manage`, rol `support` y `admin`) tiene la bandeja `/admin/support`: las que llevan más tiempo esperando van primero; al responder, la persona recibe el aviso `support_replied` (campana, push y correo, no se puede apagar) que lleva a la solicitud. El hilo nunca muestra qué miembro del equipo escribió. Escribir de nuevo en una solicitud cerrada la reabre. Límites contra abuso: 5 abiertas por persona y 3 mensajes seguidos sin respuesta (`SUPPORT_TOO_MANY_OPEN`, `SUPPORT_AWAITING_REPLY`); el código de reserva debe ser de la propia cuenta (`SUPPORT_NOT_YOUR_BOOKING`); los invitados no pueden escribir. La ayuda gana un buscador sobre preguntas y guías, accesos rápidos y «Mis solicitudes» con punto de respuesta nueva; cada persona lee la ayuda de su público (pasajero, conductor u organización). WhatsApp queda para lo urgente. Borrar la cuenta borra sus solicitudes. No se prometen tiempos de respuesta.
+
+**Alternativas descartadas.** Chat en vivo (no hay equipo que lo atienda en vivo); correo como único canal (no se ve el estado); reutilizar las incidencias de reservas (esas las responde la empresa, no la plataforma).
+
+**Consecuencias.** Las solicitudes cerradas no se purgan todavía: pendiente una política de retención. Adjuntar archivos queda para después. Los textos son solo en español porque soporte se atiende en español; los avisos sí van en los tres idiomas.
+
+## ADR-236: Menú lateral: buscar, un submenú a la vez, contadores y grupos por tema
+
+**Contexto.** El menú de administración creció a 40 páginas. «Personas y empresas» tenía 10 entradas y no cabía en la pantalla; con la pantalla angosta el menú se reduce a íconos y cada grupo llevaba solo a su primera página, así que el resto quedaba fuera de alcance. Lo que espera una decisión (reembolsos, solicitudes) solo se veía en la campana, y el color del contador de esa campana (`bg-orange`) no existe en el tema.
+
+**Decisión.** Un solo componente, `DashboardShell`, sirve al administrador, al portal y a cada organización, así que mejora a todos los roles a la vez:
+
+- **Buscador** (desde 9 páginas): filtra al escribir, sin importar acentos ni mayúsculas, y cada palabra debe aparecer en la página, su bloque, su submenú o su grupo (`filterNav`, con pruebas). Se enfoca con `/` y Esc lo limpia. Solo filtra lo que el menú ya trae, que cada layout ya recortó por permisos: una búsqueda nunca muestra una página que el rol no puede abrir.
+- **Un submenú abierto a la vez** (el de la página actual); al cambiar de página vuelve al actual.
+- **Encabezados dentro del submenú** (`section`) para los largos (Operación, Red y tarifas); se ocultan si el rol ve un solo bloque.
+- **Contadores** (`badge`) en las páginas con trabajo pendiente: Resumen (empresas, solicitudes, renovaciones y fotos por revisar) y Reembolsos. Salen de `pendingCounts`, que comparte con la campana una sola lectura por petición (`cache` de React); si la API falla cuenta cero y el menú no se rompe.
+- **Contraer o expandir a mano**, recordado en el navegador (`vtp.sidebar`); sin elección decide el ancho de pantalla, como antes. Con íconos, cada grupo abre una lista flotante con todas sus páginas.
+- **Grupos nuevos en el administrador**: «Personas y empresas» se divide en **Cuentas y accesos**, **Transportistas** y **Comunidad**. El portal del pasajero, del conductor y del operador pasa de una lista plana a bloques con título.
+
+**Alternativas descartadas.** Un menú distinto por rol (duplica lo que ya recortan los permisos); guardar en el navegador los submenús abiertos (el de la página actual basta y no deja estados viejos); contadores por llamada desde el cliente (más tráfico y la API ya se lee al cargar el layout).
+
+**Consecuencias.** Sin cambios de API ni migración. El texto del menú sigue en español (portal). Las páginas y direcciones no cambian: solo cambian los títulos de los grupos. Las apps móviles no tienen barra lateral y se revisan aparte.
+
+## ADR-239: El encabezado público muestra la cuenta y los avisos de quien tiene sesión
+
+**Contexto.** Con la sesión iniciada, el sitio público mostraba solo un botón con el nombre que llevaba al panel: no había forma de ver los avisos ni de salir sin entrar antes a un panel. Los paneles ya tenían la campana y el menú de la cuenta.
+
+**Decisión.** Con sesión, el encabezado público muestra la campana (`NoticeBell`) y un menú desplegable con iniciales y nombre: Mi panel, Mis viajes, Mi cuenta, Administración (solo con rol de plataforma) y Salir. En teléfono, la campana queda junto al botón del menú y el bloque de la cuenta va dentro de él. El menú se arma en el servidor (`PublicAccountMenu`/`PublicAccountList`) porque lleva el formulario de salir; `loadHeaderProfile` lee `/me` una sola vez. Los textos del menú están traducidos (es, en, pt-BR) en `header.user`. El selector de idioma deja de ser una fila de enlaces `ES EN PT`: es un botón con globo y el idioma actual que abre una lista con el nombre de cada idioma en su propia lengua (`LanguageSwitcher`, sobre `TopMenu`). La lista sale de `LOCALES`, así que agregar un idioma solo pide su diccionario y el encabezado no crece; cada opción sigue siendo un enlace real a la misma página en ese idioma.
+
+**Alternativas descartadas.** Reutilizar `UserMenu` de los paneles (está en español fijo y no entiende el idioma de la página); dejar solo el botón (no resuelve avisos ni salir).
+
+**Consecuencias.** Sin cambios de API ni migración. Las páginas del portal a las que lleva el menú, y el contenido de la campana (títulos de avisos), siguen en español: lo traducido es el menú. El test e2e que buscaba el enlace con el nombre ahora comprueba el menú.

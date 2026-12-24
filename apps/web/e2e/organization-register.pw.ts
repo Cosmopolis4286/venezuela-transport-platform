@@ -33,8 +33,101 @@ test('registering an organization: the type is chosen on cards that say what it 
   await expect(page.getByText('Permiso o habilitación de transporte')).toBeVisible();
   await expect(page.getByText('Acta constitutiva o documento de la asociación')).toHaveCount(0);
 
-  await page.getByLabel('RIF').fill(randomRif());
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Datos legales' })).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+
+  // The RIF is masked as it is typed, and a wrong last digit warns without blocking.
+  const rif = page.getByLabel('RIF');
+  await rif.pressSequentially('j123456789');
+  await expect(rif).toHaveValue('J-12345678-9');
+  await expect(page.getByText('El último dígito debería ser 4.')).toBeVisible();
+  const taken = randomRif();
+  await rif.fill(taken);
   await page.getByLabel('Razón social').fill(`Taxis Prueba ${randomUUID().slice(0, 6)}`);
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByLabel('Teléfono').fill('0414-5551234');
+  // «Atrás» keeps what was typed.
+  await page.getByRole('button', { name: 'Atrás' }).click();
+  await expect(page.getByLabel('RIF')).toHaveValue(taken);
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  // The state is a list and it suggests the cities of that state.
+  await page.getByLabel('Estado').selectOption('Delta Amacuro');
+  await expect(page.locator('#city-suggestions option[value="Tucupita"]')).toHaveCount(1);
+  await page.getByLabel('Ciudad').fill('Tucupita');
+  await page.getByRole('button', { name: 'Registrar' }).click();
+
+  // What comes next: documents (with their count), team, the taxi setup and the brand.
+  await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}\/start$/);
+  await expect(
+    page.getByRole('heading', { name: /^Primeros pasos de Taxis Prueba/ }),
+  ).toBeVisible();
+  await expect(page.getByText('0 de 3 subidos')).toBeVisible();
+  await expect(page.getByText('5. Configura tus tarifas y terminales')).toBeVisible();
+  await page.getByRole('link', { name: /Subir documentos/ }).click();
+  await expect(page.getByText('Documentos de la empresa o línea', { exact: true })).toBeVisible();
+});
+
+test('the owner of an organization gets the access card, with their position and the structure', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/portal/organizations/new');
+  // Works with the one-page form and with the step-by-step one.
+  const next = page.getByRole('button', { name: 'Siguiente' });
+  const advance = async () => {
+    if (await next.isVisible()) await next.click();
+  };
+  await advance();
+  await page.getByLabel('RIF').fill(randomRif());
+  await page.getByLabel('Razón social').fill(`Cargos ${randomUUID().slice(0, 6)}`);
+  await advance();
   await page.getByRole('button', { name: 'Registrar' }).click();
   await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
+
+  await page.goto('/portal/account');
+  await expect(page.getByText('Tu acceso en VTP')).toBeVisible();
+  await expect(page.getByText('Tus cargos y organizaciones')).toBeVisible();
+  await page.getByText('Cómo se organizan los cargos').click();
+  await expect(page.getByText('Tu cargo', { exact: true })).toBeVisible();
+  await expect(page.getByText('Dirección', { exact: true })).toBeVisible();
+});
+
+test('a RIF that is already registered is reported on the RIF field', async ({ page }) => {
+  const rif = randomRif();
+  await signUp(page);
+  for (const attempt of [1, 2]) {
+    await page.goto('/portal/organizations/new');
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await page.getByLabel('RIF').fill(rif);
+    await page.getByLabel('Razón social').fill(`Duplicada ${attempt} ${randomUUID().slice(0, 6)}`);
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await page.getByRole('button', { name: 'Registrar' }).click();
+    if (attempt === 1)
+      await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}\/start/);
+  }
+  await expect(page.getByText('Ya hay una organización registrada con ese RIF.')).toBeVisible();
+  // The refusal is on step 2: the form goes back to it, keeps what was typed and focuses the RIF.
+  await expect(page.getByLabel('RIF')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('RIF')).toBeFocused();
+  await expect(page.getByLabel('RIF')).toHaveValue(rif);
+  await expect(page.getByLabel('Razón social')).toHaveValue(/^Duplicada 2 /);
+  await expect(page.getByLabel('RIF'))
+    .toHaveAttribute('aria-invalid', 'true')
+    .catch(() => {});
+});
+
+test('«Siguiente» does not move on while the step is incomplete', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/portal/organizations/new');
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  // Still on «Datos legales»: the RIF and the legal name are required.
+  await expect(page.getByRole('listitem').filter({ hasText: 'Datos legales' })).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  await expect(page.getByRole('button', { name: 'Registrar' })).toHaveCount(0);
 });

@@ -25,6 +25,8 @@ export interface NotificationMessages {
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
   /** The transport company answered a passenger's report; open the booking to read it. */
   problemReportAnswered: (bookingCode: string) => NotificationText;
+  /** VTP support answered a request; open it in the help center to read and reply. */
+  supportReplied: (code: string, subject: string) => NotificationText;
   departureReleased: (route: string, when: string, passengers: number) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
@@ -273,6 +275,10 @@ const es: NotificationMessages = {
   departureReleased: (route, when, passengers) => ({
     title: `Salida devuelta con pasajeros: ${route}`,
     body: `Un conductor devolvió la salida del ${when}, que tiene ${passengers} ${passengers === 1 ? 'pasajero' : 'pasajeros'} con reserva. Asígnale otro conductor y vehículo cuanto antes.`,
+  }),
+  supportReplied: (code, subject) => ({
+    title: 'Soporte respondió tu solicitud',
+    body: `Respondimos tu solicitud ${code} («${subject}»). Entra en Ayuda y soporte para leer la respuesta y contestar.`,
   }),
   problemReportAnswered: (code) => ({
     title: 'Te respondieron tu reporte',
@@ -646,6 +652,10 @@ const en: NotificationMessages = {
     title: `Departure given back with passengers: ${route}`,
     body: `A driver gave back the ${when} departure, which has ${passengers} ${passengers === 1 ? 'passenger' : 'passengers'} booked. Assign another driver and vehicle as soon as you can.`,
   }),
+  supportReplied: (code, subject) => ({
+    title: 'Support answered your request',
+    body: `We answered your request ${code} (“${subject}”). Open Help and support to read the reply and answer.`,
+  }),
   problemReportAnswered: (code) => ({
     title: 'Your report has been answered',
     body: `The company answered your report for booking ${code}. Open My Booking to read the response.`,
@@ -1015,6 +1025,10 @@ const ptBR: NotificationMessages = {
   departureReleased: (route, when, passengers) => ({
     title: `Saída devolvida com passageiros: ${route}`,
     body: `Um motorista devolveu a saída de ${when}, que tem ${passengers} ${passengers === 1 ? 'passageiro' : 'passageiros'} com reserva. Atribua outro motorista e veículo o quanto antes.`,
+  }),
+  supportReplied: (code, subject) => ({
+    title: 'O suporte respondeu à sua solicitação',
+    body: `Respondemos à sua solicitação ${code} (“${subject}”). Abra Ajuda e suporte para ler a resposta e responder.`,
   }),
   problemReportAnswered: (code) => ({
     title: 'Seu relato foi respondido',
