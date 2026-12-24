@@ -3616,3 +3616,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 - **Código.** Cada oferta tiene un código corto derivado de su id (`TUR-1A2B3C`, sin columna) que se ve en el detalle, en el panel y en el mensaje de WhatsApp, para que quien atiende sepa de cuál oferta se habla.
 
 **Consecuencias.** Una migración (`gallery`). Las fotos siguen dependiendo de sitios externos. Las ofertas con precio pero sin reserva siguen sin cupo ni fechas: eso es la fase 2.
+
+## ADR-250: El resumen de la organización muestra qué hacer y manda cada recurso a su página
+
+**Contexto.** El resumen de una organización era una página larga: cifras del día, pero también el equipo completo, el formulario de invitación, los códigos de acceso, la lista de rutas, los mapas de puestos y las tasas de cambio, todo uno debajo del otro. Quien entraba no veía qué le faltaba por hacer, y «Primeros pasos» marcaba casi todo como pendiente porque no sabía qué ya existía.
+
+**Decisión.** El resumen conserva lo que se mira a diario (cabecera, avance de primeros pasos, pendientes, accesos rápidos, cifras y próximas salidas, unidades paradas) y una fila de recursos con su conteo. Equipo (con invitaciones, códigos de acceso y fotos de conductores), Rutas, Mapas de puestos y Tasas de cambio pasan a `/team`, `/routes`, `/seat-layouts` y `/exchange-rates`, con su entrada en el menú; los enlaces `#rutas` y `#equipo` se reemplazan. Un solo endpoint, `GET /organizations/:id/overview`, devuelve los conteos (rutas, horarios, unidades activas y paradas, mapas, equipo, conductores, invitaciones pendientes, documentos que faltan): alimenta el avance, los pendientes, la fila de recursos, los números del menú y los pasos hechos de «Primeros pasos». Solo son conteos, así que lo ve cualquier miembro; cada página enlazada vuelve a comprobar el permiso.
+
+**Alternativas descartadas.** Pedir cada lista a su endpoint desde el servidor web para contar (varias llamadas y datos de más para mostrar un número); un tablero configurable por el usuario (el piloto necesita una guía fija, no opciones).
+
+**Consecuencias.** Sin migración. Las páginas y acciones son las mismas, solo cambian de lugar: quien tenía guardado el resumen para invitar ahora entra por «Equipo». Si el endpoint falla, el resumen y el menú muestran menos (sin avance ni números), no se rompen.

@@ -68,6 +68,30 @@ describe('portalNavGroups', () => {
 });
 
 describe('organizationNavGroups', () => {
+  it('gives the team, routes, rates and seat maps their own pages, and badges from the overview', () => {
+    const owner = links('owner', 'bus_company');
+    for (const page of ['team', 'routes', 'seat-layouts', 'exchange-rates']) {
+      expect(owner).toContain(`/portal/organizations/org/${page}`);
+    }
+    expect(links('owner', 'moto_line')).not.toContain('/portal/organizations/org/seat-layouts');
+    const badges = organizationNavGroups(membership('owner', 'bus_company'), {
+      routes: { total: 1, active: 1, schedules: 1 },
+      vehicles: { active: 3, stopped: 2 },
+      seatLayouts: 1,
+      members: 2,
+      drivers: 1,
+      pendingInvitations: 4,
+      documentsMissing: 1,
+    })
+      .flatMap((group) => group.items)
+      .filter((item) => item.badge)
+      .map((item) => [item.label, item.badge]);
+    expect(badges).toEqual([
+      ['Flota', 2],
+      ['Equipo', 4],
+      ['Documentos', 1],
+    ]);
+  });
   it('shows each role only what its permissions open', () => {
     expect(links('ticket_agent')).not.toContain('/portal/organizations/org/vehicles');
     expect(links('accountant')).not.toContain('/portal/organizations/org/dispatch');

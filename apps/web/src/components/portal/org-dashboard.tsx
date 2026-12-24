@@ -65,7 +65,7 @@ export async function OrgDashboard({ membership }: { membership: OrganizationMem
   const actions = [
     ...(canTrips ? [{ href: `${href}/trips`, label: 'Ver viajes', icon: Bus }] : []),
     ...(can('routes.manage') || can('routes.view')
-      ? [{ href: `${href}#rutas`, label: 'Gestionar rutas', icon: Route }]
+      ? [{ href: `${href}/routes`, label: 'Gestionar rutas', icon: Route }]
       : []),
     ...(can('operations.dispatch')
       ? [{ href: `${href}/dispatch`, label: 'Despachar', icon: ClipboardList }]

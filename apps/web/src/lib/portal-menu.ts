@@ -1,6 +1,7 @@
 import {
   runsRoutes,
   type OrganizationMembershipSummary,
+  type OrganizationOverview,
   type OrganizationRole,
 } from '@vtp/shared-types';
 import type { NavGroup, NavItem, NavLeaf } from '@/components/layout/dashboard-shell';
@@ -101,7 +102,10 @@ export function portalNav(kind: PortalKind): NavItem[] {
  * can open (the API checks the same). A submenu with a single page shows as a plain link, and a
  * group with nothing the role can open does not appear.
  */
-export function organizationNavGroups(membership: OrganizationMembershipSummary): NavGroup[] {
+export function organizationNavGroups(
+  membership: OrganizationMembershipSummary,
+  overview: OrganizationOverview | null = null,
+): NavGroup[] {
   const { organization, permissions } = membership;
   const base = `/portal/organizations/${organization.id}`;
   const can = (permission: string) => (permissions as string[]).includes(permission);
@@ -142,10 +146,28 @@ export function organizationNavGroups(membership: OrganizationMembershipSummary)
     },
     {
       label: 'Recursos',
-      items:
-        routes && (can('fleet.manage') || can('operations.dispatch'))
-          ? [{ href: `${base}/vehicles`, label: 'Flota', icon: 'fleet' }]
-          : [],
+      items: [
+        ...entry('Red y rutas', 'network', [
+          routes &&
+            (can('routes.manage') || can('bookings.view') || can('operations.dispatch')) && {
+              href: `${base}/routes`,
+              label: 'Rutas y horarios',
+            },
+          routes &&
+            organization.type !== 'moto_line' &&
+            can('fleet.manage') && { href: `${base}/seat-layouts`, label: 'Mapas de puestos' },
+        ]),
+        ...(routes && (can('fleet.manage') || can('operations.dispatch'))
+          ? [
+              {
+                href: `${base}/vehicles`,
+                label: 'Flota',
+                icon: 'fleet',
+                badge: overview?.vehicles.stopped || undefined,
+              },
+            ]
+          : []),
+      ],
     },
     {
       label: 'Finanzas',
@@ -153,6 +175,11 @@ export function organizationNavGroups(membership: OrganizationMembershipSummary)
         routes && can('finance.view') && { href: `${base}/payments`, label: 'Cobros' },
         routes && can('finance.view') && { href: `${base}/settlement`, label: 'Saldo' },
         routes && can('reports.view') && { href: `${base}/reports`, label: 'Reportes' },
+        routes &&
+          (can('finance.view') || can('routes.manage')) && {
+            href: `${base}/exchange-rates`,
+            label: 'Tasas de cambio',
+          },
         routes &&
           can('finance.view') && {
             href: `${base}/profitability`,
@@ -162,15 +189,32 @@ export function organizationNavGroups(membership: OrganizationMembershipSummary)
     },
     {
       label: 'Organización',
-      items: can('organization.manage')
-        ? [
-            { href: `${base}/documents`, label: 'Documentos', icon: 'settings' },
-            { href: `${base}/brand`, label: 'Identidad comercial', icon: 'settings' },
-            ...(routes
-              ? [{ href: `${base}/terminal-links`, label: 'Terminales', icon: 'settings' }]
-              : []),
-          ]
-        : [],
+      items: [
+        ...(can('members.view')
+          ? [
+              {
+                href: `${base}/team`,
+                label: 'Equipo',
+                icon: 'people',
+                badge: overview?.pendingInvitations || undefined,
+              },
+            ]
+          : []),
+        ...(can('organization.manage')
+          ? [
+              {
+                href: `${base}/documents`,
+                label: 'Documentos',
+                icon: 'settings',
+                badge: overview?.documentsMissing || undefined,
+              },
+              { href: `${base}/brand`, label: 'Identidad comercial', icon: 'settings' },
+              ...(routes
+                ? [{ href: `${base}/terminal-links`, label: 'Terminales', icon: 'settings' }]
+                : []),
+            ]
+          : []),
+      ],
     },
     {
       label: 'Ayuda',
