@@ -107,13 +107,39 @@ describe.runIf(expectDatabase)('Abuse limits (e2e)', () => {
   });
 
   it('makes a booking code wait after repeated wrong ID numbers', async () => {
+    const ip = ipOf();
     const lookup = (documentNumber: string) =>
       http()
         .post('/api/v1/bookings/lookup')
-        .set('X-Forwarded-For', ipOf())
+        .set('X-Forwarded-For', ip)
         .send({ code: 'VTP-ZZ9XQ4', documentNumber });
     for (let n = 0; n < 10; n += 1) await lookup(`V1000000${n}`).expect(404);
     const blocked = await lookup('V12345678').expect(429);
     expect(blocked.body.error.code).toBe('RATE_LIMITED');
+  });
+
+  it('does not let anybody lock a booking code, nor try codes without limit', async () => {
+    const lookup = (code: string, documentNumber: string, ip: string) =>
+      http()
+        .post('/api/v1/bookings/lookup')
+        .set('X-Forwarded-For', ip)
+        .send({ code, documentNumber });
+    // One address failing on a code locks it for that address only.
+    const code = 'VTP-QQ7XK2';
+    const noisy = ipOf();
+    for (let n = 0; n < 10; n += 1) await lookup(code, `V2000000${n}`, noisy).expect(404);
+    await lookup(code, 'V12345678', noisy).expect(429);
+    await lookup(code, 'V12345678', ipOf()).expect(404);
+    // Many addresses guessing the same code are stopped as a whole.
+    const guessed = 'VTP-QQ7XK3';
+    for (let n = 0; n < 40; n += 1)
+      await lookup(guessed, `V3000000${n % 10}${n}`, ipOf()).expect(404);
+    await lookup(guessed, 'V12345678', ipOf()).expect(429);
+    // One address trying many codes is stopped, whatever the code.
+    const scanner = ipOf();
+    for (let n = 0; n < 30; n += 1) {
+      await lookup(`VTP-SC${1000 + n}`, 'V12345678', scanner).expect(404);
+    }
+    await lookup('VTP-QQ7XK4', 'V12345678', scanner).expect(429);
   });
 });

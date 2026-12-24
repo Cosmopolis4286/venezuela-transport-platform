@@ -346,7 +346,7 @@ boleto.
 
 Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (en el menú de arriba y al pie de la página,
 `/es/buscar-reserva`) y escribe el **código de la reserva** y el **documento de cualquiera de los
-pasajeros**. Verás el estado y los boletos con su QR; no se muestran datos de pago.
+pasajeros**. Verás el estado, un pase de abordar por pasajero con su QR, el horario, el calendario y la línea de tiempo del viaje; si falta pagar, cuánto tiempo queda. No se muestran datos de pago ni el documento completo. Si escribes mal el documento 10 veces seguidas con el mismo código, espera 15 minutos. La consulta se cierra sola a los 30 minutos (la pantalla dice a qué hora); en un equipo compartido, usa **Cerrar esta consulta**.
 
 En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **Enviar por correo**, y en el inicio **Consultar una reserva con mi código** sirve sin iniciar sesión.
 
