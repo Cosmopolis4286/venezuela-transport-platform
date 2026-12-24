@@ -3657,6 +3657,20 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Una migración. Los cupos que ve la web pasan por la caché de unos minutos; al reservar (fase 3) se comprueban en vivo. Aún no se puede reservar ni pagar desde la plataforma.
 
+## ADR-260: Turismo, fase 3: reservar cupos y pagar a la plataforma
+
+**Contexto.** Con catálogo (ADR-253) y salidas con cupo (ADR-254), faltaba que alguien pudiera comprar. La plataforma ya cobra bus y paquetes de viajes con `payments`, así que se reutiliza el mismo motor (métodos, tasas oficiales, pago manual con verificación, simulado en pruebas, reembolsos) en vez de armar otro.
+
+**Decisión.**
+
+- **Reserva.** `tourism_bookings` (código `TB-XXXXXX`, cupos 1–10, precio por persona y total en US$ copiados al reservar, contacto, estado `pending_payment`, `confirmed`, `cancelled`, `expired`). Al reservar se bloquea la fila de la salida y se cuentan los cupos retenidos (confirmadas, o pendientes dentro de su plazo de 2 horas), así que dos personas nunca toman los últimos cupos. `booked` y `available` de la salida salen de ese conteo.
+- **Pago.** `payments` gana `tourism_booking_id` (exactamente uno de tres sujetos). Mismo flujo que los paquetes de viajes: opciones convertidas con las tasas de la plataforma, pago a las cuentas de la plataforma, «Ya pagué» con verificación del personal (que extiende el plazo mientras se verifica), rechazo con nuevo plazo, y reembolso si el dinero llega cuando ya no hay cupo. No genera ganancias de operador (vende la plataforma).
+- **Avisos.** `tourism_confirmed` (no se puede apagar) al confirmarse; el rechazo usa `payment_rejected`.
+- **Web.** Botón «Reservar» por salida, formulario en el portal, página de la reserva con el área de pago del bus (`PaymentArea`, ahora reutilizable con otras acciones) y «Mis reservas de turismo»; el panel lista los viajeros de cada salida.
+- **Cuenta.** Borrar la cuenta cancela las reservas sin pagar, se niega con una confirmada futura y anonimiza el contacto.
+
+**Límites.** Una reserva pagada no se cancela ni reembolsa sola: se hace por soporte (política de la oferta). Cancelar una salida con reservas pagadas requiere avisar y reembolsar a mano. Sin ganancias ni liquidación para operadores externos: los operadores locales siguen siendo la fase siguiente. Una migración (`tourism_bookings`, columna en `payments`, restricción de sujeto única, tipo de aviso).
+
 ## ADR-259: La página de rutas compara las empresas de cada recorrido
 
 **Contexto.** `/es/rutas` era una lista plana de tarjetas con origen, destino, empresa y número de paradas. Quien quería viajar de Casacoima a Tucupita no podía saber cuánto costaba, cuánto tardaba ni cuándo salía sin abrir cada ruta, y dos empresas con el mismo recorrido salían como tarjetas sueltas lejos una de otra.

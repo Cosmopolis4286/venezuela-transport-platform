@@ -24,6 +24,8 @@ export function noticeHref(notice: InboxNotice): string | null {
       return `/portal/organizations/${ref.id}`;
     case 'invitationId':
       return '/portal';
+    case 'tourismBookingId':
+      return `/portal/tourism/${id}`;
     case 'helpEntryId':
       return '/portal/help#novedades';
     case 'supportTicketId':

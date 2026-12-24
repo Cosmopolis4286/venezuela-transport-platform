@@ -134,6 +134,11 @@ const es: SharedMessages = {
     TRIP_PACK_UNPAID_LIMIT:
       'Ya tienes paquetes esperando el pago: págalos o espera a que venzan antes de comprar otro.',
     TRIP_PACK_NOT_AWAITING_PAYMENT: 'Ese paquete ya no espera un pago.',
+    TOURISM_DEPARTURE_CLOSED: 'Esta salida ya no está disponible.',
+    TOURISM_PRICE_ON_REQUEST: 'Esta oferta se consulta por WhatsApp.',
+    TOURISM_NOT_ENOUGH_SEATS: 'No quedan tantos cupos en esta salida.',
+    TOURISM_BOOKING_NOT_CANCELLABLE: 'Esta reserva no se puede cancelar aquí.',
+    TOURISM_BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva ya no espera un pago.',
     TRIP_PACK_NOT_VALID_HERE:
       'Ese paquete no sirve para esta salida: revisa el tramo, el tipo de vehículo y la empresa.',
     TRIP_PACK_EXHAUSTED: 'Al paquete no le quedan viajes suficientes o vence antes de esta salida.',
@@ -477,6 +482,11 @@ const en: SharedMessages = {
     TRIP_PACK_UNPAID_LIMIT:
       'You already have trip packs waiting for payment: pay them or let them lapse before buying another.',
     TRIP_PACK_NOT_AWAITING_PAYMENT: 'That trip pack is no longer waiting for a payment.',
+    TOURISM_DEPARTURE_CLOSED: 'This departure is no longer available.',
+    TOURISM_PRICE_ON_REQUEST: 'This offer is booked by asking on WhatsApp.',
+    TOURISM_NOT_ENOUGH_SEATS: 'There are not that many seats left on this departure.',
+    TOURISM_BOOKING_NOT_CANCELLABLE: 'This booking cannot be cancelled here.',
+    TOURISM_BOOKING_NOT_AWAITING_PAYMENT: 'This booking is no longer waiting for a payment.',
     TRIP_PACK_NOT_VALID_HERE:
       'That trip pack does not cover this departure: check the stretch, the vehicle and the company.',
     TRIP_PACK_EXHAUSTED:
@@ -820,6 +830,11 @@ const ptBR: SharedMessages = {
     TRIP_PACK_UNPAID_LIMIT:
       'Você já tem pacotes aguardando pagamento: pague-os ou espere que expirem antes de comprar outro.',
     TRIP_PACK_NOT_AWAITING_PAYMENT: 'Esse pacote não espera mais um pagamento.',
+    TOURISM_DEPARTURE_CLOSED: 'Esta saída não está mais disponível.',
+    TOURISM_PRICE_ON_REQUEST: 'Esta oferta é consultada pelo WhatsApp.',
+    TOURISM_NOT_ENOUGH_SEATS: 'Não restam tantas vagas nesta saída.',
+    TOURISM_BOOKING_NOT_CANCELLABLE: 'Esta reserva não pode ser cancelada aqui.',
+    TOURISM_BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva não espera mais um pagamento.',
     TRIP_PACK_NOT_VALID_HERE:
       'Esse pacote não serve para esta partida: verifique o trecho, o tipo de veículo e a empresa.',
     TRIP_PACK_EXHAUSTED: 'O pacote não tem viagens suficientes ou vence antes desta partida.',

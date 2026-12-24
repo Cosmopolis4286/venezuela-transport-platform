@@ -5,6 +5,7 @@ import { BookingsModule } from '../bookings/bookings.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { ReferralsModule } from '../referrals/referrals.module.js';
+import { TourismModule } from '../tourism/tourism.module.js';
 import { TripPacksModule } from '../trip-packs/trip-packs.module.js';
 import { DatabaseService } from '../../database/database.service.js';
 import {
@@ -39,6 +40,7 @@ import { PaymentsService } from './payments.service.js';
     OrganizationsModule,
     BookingsModule,
     TripPacksModule,
+    TourismModule,
     ReferralsModule,
   ],
   controllers: [

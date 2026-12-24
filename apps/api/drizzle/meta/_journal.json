@@ -1100,6 +1100,13 @@
       "when": 1798134381075,
       "tag": "0156_tourism_departures",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1798136050960,
+      "tag": "0157_tourism_bookings",
+      "breakpoints": true
     }
   ]
 }

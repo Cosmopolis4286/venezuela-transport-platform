@@ -1,4 +1,4 @@
-import type { TourismDeparture, TourismItem } from '@vtp/shared-types';
+import type { AdminTourismBooking, TourismDeparture, TourismItem } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -27,6 +27,19 @@ async function Edit({ params }: { params: Promise<{ itemId: string }> }) {
     apiFetch<TourismItem>(`/admin/tourism/${encodeURIComponent(itemId)}`),
     apiFetch<TourismDeparture[]>(`/admin/tourism/${encodeURIComponent(itemId)}/departures`),
   ]);
+  const travelers = Object.fromEntries(
+    await Promise.all(
+      departures.map(
+        async (departure) =>
+          [
+            departure.id,
+            await apiFetch<AdminTourismBooking[]>(
+              `/admin/tourism/departures/${encodeURIComponent(departure.id)}/bookings`,
+            ),
+          ] as const,
+      ),
+    ),
+  );
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -40,7 +53,7 @@ async function Edit({ params }: { params: Promise<{ itemId: string }> }) {
           <TourismForm action={updateTourismItem} item={item} submitLabel="Guardar" />
         </CardContent>
       </Card>
-      <Departures itemId={item.id} departures={departures} />
+      <Departures itemId={item.id} departures={departures} travelers={travelers} />
       <Card>
         <CardContent className="flex flex-col gap-3 p-6">
           <p className="text-sm text-muted-foreground">

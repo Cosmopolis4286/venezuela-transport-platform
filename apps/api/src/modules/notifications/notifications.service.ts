@@ -79,7 +79,8 @@ export interface Notice {
       | 'invitationId'
       | 'tripPackId'
       | 'supportTicketId'
-      | 'helpEntryId';
+      | 'helpEntryId'
+      | 'tourismBookingId';
     id: string;
   };
 }

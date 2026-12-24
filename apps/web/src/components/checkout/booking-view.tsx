@@ -285,7 +285,7 @@ export async function BookingView({
 
       {held ? (
         <PaymentArea
-          booking={booking}
+          subject={{ id: booking.id, currency: booking.total.currency }}
           payment={payment}
           options={options}
           change={change}
@@ -447,8 +447,22 @@ function SearchLink({ lang, label }: { lang: string; label: string }) {
   );
 }
 
-function PaymentArea({
-  booking,
+/** What is being paid and how the page talks to the API: a booking by default, or e.g. tourism. */
+export interface PaymentSubject {
+  id: string;
+  currency: Booking['total']['currency'];
+}
+
+export interface PaymentActions {
+  start: typeof startPayment;
+  report: typeof reportPayment;
+  simulate: typeof simulatePayment;
+}
+
+export function PaymentArea({
+  subject,
+  actions = { start: startPayment, report: reportPayment, simulate: simulatePayment },
+  hiddenFields,
   payment,
   options,
   change,
@@ -459,7 +473,10 @@ function PaymentArea({
   t,
   shared,
 }: {
-  booking: Booking;
+  subject: PaymentSubject;
+  actions?: PaymentActions;
+  /** Hidden form fields that tell the actions where to come back to (default: the booking's). */
+  hiddenFields?: Record<string, string>;
   payment: Payment | null;
   options: PaymentOption[];
   change: boolean;
@@ -470,7 +487,7 @@ function PaymentArea({
   t: Messages['checkout'];
   shared: ReturnType<typeof sharedMessages>;
 }) {
-  const hidden = returnTo(lang, booking.id, base);
+  const hidden = hiddenFields ?? returnTo(lang, subject.id, base);
   const pending = payment?.status === 'pending' ? payment : null;
   const reported = payment?.status === 'reported' ? payment : null;
   const active = pending ?? reported;
@@ -498,14 +515,14 @@ function PaymentArea({
         <>
           <Instructions
             payment={active}
-            fareCurrency={booking.total.currency}
+            fareCurrency={subject.currency}
             locale={locale}
             rate={rate}
             t={t}
             shared={shared}
           />
           {pending?.manual ? (
-            <ActionForm action={reportPayment} hidden={{ ...hidden, paymentId: pending.id }}>
+            <ActionForm action={actions.report} hidden={{ ...hidden, paymentId: pending.id }}>
               <Field label={t.operation} htmlFor="operationNumber" hint={t.operationHint}>
                 <Input
                   id="operationNumber"
@@ -523,7 +540,7 @@ function PaymentArea({
             </ActionForm>
           ) : null}
           {pending?.simulated ? (
-            <ActionForm action={simulatePayment} hidden={{ ...hidden, paymentId: pending.id }}>
+            <ActionForm action={actions.simulate} hidden={{ ...hidden, paymentId: pending.id }}>
               <SubmitButton variant="outline">{t.simulate}</SubmitButton>
             </ActionForm>
           ) : null}
@@ -542,7 +559,7 @@ function PaymentArea({
           {options.map((option) => (
             <ActionForm
               key={option.method}
-              action={startPayment}
+              action={actions.start}
               hidden={{ ...hidden, method: option.method }}
             >
               <SubmitButton variant="outline" size="lg" className="w-full justify-between">

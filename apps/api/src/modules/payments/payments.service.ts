@@ -26,6 +26,7 @@ import {
   type PaymentReview,
   type RateCurrency,
   type ReplaceExchangeRatesRequest,
+  type TourismBooking,
   type TripPack,
   type Currency,
 } from '@vtp/shared-types';
@@ -50,6 +51,8 @@ import type { OrganizationAccess } from '../organizations/organization-access.js
 import { departureText } from '../notifications/format.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { draftFeeInvoice } from '../fiscal/fiscal-ledger.js';
+import { TourismBookingsService } from '../tourism/tourism-bookings.service.js';
+import { tourismBookings } from '../tourism/tourism.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { ReferralsService } from '../referrals/referrals.service.js';
 import { TripPacksService } from '../trip-packs/trip-packs.service.js';
@@ -118,6 +121,7 @@ export class PaymentsService {
     private readonly config: AppConfigService,
     private readonly notifications: NotificationsService,
     private readonly packs: TripPacksService,
+    private readonly tourism: TourismBookingsService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider | null,
     private readonly bcv: BcvRatesService,
     private readonly brl: BrlRatesService,
@@ -426,8 +430,115 @@ export class PaymentsService {
     return toPayment(payment);
   }
 
+  // --- Paying a tourism booking (ADR-260) ----------------------------------------------------
+
+  /** Methods the traveler can use now for a tourism booking waiting for its payment. */
+  async tourismOptions(auth: Authenticated, id: string): Promise<PaymentOption[]> {
+    const booking = await this.requirePendingTourism(auth.user.id, id);
+    return this.packOptionsFor({ price: booking.total, currency: booking.currency });
+  }
+
+  /** Starts paying a tourism booking with one method; always into the platform's accounts. */
+  async createForTourism(
+    auth: Authenticated,
+    id: string,
+    method: PaymentMethod,
+    meta: RequestMeta,
+  ): Promise<Payment> {
+    const booking = await this.requirePendingTourism(auth.user.id, id);
+    const option = (
+      await this.packOptionsFor({ price: booking.total, currency: booking.currency })
+    ).find((o) => o.method === method);
+    const provider = this.provider;
+    const unavailable = () =>
+      conflict(
+        'This payment method is not available for this booking',
+        'PAYMENT_METHOD_UNAVAILABLE',
+      );
+    if (!option || !provider) throw unavailable();
+    let payment: PaymentRow | undefined;
+    for (let attempt = 0; !payment && attempt < 3; attempt++) {
+      const reference = `${booking.code}-${randomCode(2)}`;
+      const instructions = await provider.instructions({
+        method,
+        amount: option.amount,
+        currency: option.currency,
+        reference,
+        collector: null,
+      });
+      if (!instructions) throw unavailable();
+      try {
+        payment = await this.database.db.transaction(async (tx) => {
+          const locked = await this.tourism.lockPending(tx, booking.id);
+          if (!locked) {
+            throw conflict(
+              'This booking is no longer waiting for payment',
+              'TOURISM_BOOKING_NOT_AWAITING_PAYMENT',
+            );
+          }
+          const [underReview] = await tx
+            .select({ id: payments.id })
+            .from(payments)
+            .where(and(eq(payments.tourismBookingId, booking.id), eq(payments.status, 'reported')));
+          if (underReview)
+            throw conflict('A reported payment is being verified', 'PAYMENT_UNDER_REVIEW');
+          await tx
+            .update(payments)
+            .set({ status: 'cancelled' })
+            .where(and(eq(payments.tourismBookingId, booking.id), eq(payments.status, 'pending')));
+          const [row] = await tx
+            .insert(payments)
+            .values({
+              tourismBookingId: booking.id,
+              userId: auth.user.id,
+              method,
+              amount: option.amount,
+              currency: option.currency,
+              rate: option.rate,
+              reference,
+              collectorOrganizationId: null,
+              provider: provider.name,
+              instructions,
+              expiresAt: locked.paymentDueAt,
+            })
+            .returning();
+          return row!;
+        });
+      } catch (error) {
+        if (uniqueViolation(error) !== 'payments_reference_key') throw error;
+      }
+    }
+    if (!payment) throw new Error('Could not generate a unique payment reference');
+    await this.audit.record({
+      action: 'payment.created',
+      actorUserId: auth.user.id,
+      targetType: 'payment',
+      targetId: payment.id,
+      ip: meta.ip,
+      metadata: {
+        tourismBookingId: booking.id,
+        method,
+        amount: payment.amount,
+        currency: payment.currency,
+      },
+    });
+    return toPayment(payment);
+  }
+
+  private async requirePendingTourism(userId: string, id: string) {
+    const booking = await this.tourism.getMine(userId, id);
+    if (booking.status !== 'pending_payment') {
+      throw conflict(
+        'This booking is no longer waiting for payment',
+        'TOURISM_BOOKING_NOT_AWAITING_PAYMENT',
+      );
+    }
+    return booking;
+  }
+
   /** What a payment pays, as the passenger sees it after acting on the payment. */
-  private paid(userId: string, payment: PaymentRow): Promise<Booking | TripPack> {
+  private paid(userId: string, payment: PaymentRow): Promise<Booking | TripPack | TourismBooking> {
+    if (payment.tourismBookingId) return this.tourism.getMine(userId, payment.tourismBookingId);
     return payment.tripPackId
       ? this.packs.getMine(userId, payment.tripPackId)
       : this.bookings.getMine(userId, payment.bookingId!);
@@ -449,7 +560,7 @@ export class PaymentsService {
     auth: Authenticated,
     paymentId: string,
     amount: string | undefined,
-  ): Promise<Booking | TripPack> {
+  ): Promise<Booking | TripPack | TourismBooking> {
     const [payment] = await this.database.db
       .select()
       .from(payments)
@@ -494,9 +605,11 @@ export class PaymentsService {
       if (open && enough) {
         // A trip pack becomes usable; a booking is confirmed and earns its operator (packs earn
         // when each trip is used, ADR-035).
-        const done = payment.tripPackId
-          ? Boolean(await this.packs.activate(tx, payment.tripPackId))
-          : await this.bookings.confirmHeld(tx, payment.bookingId!);
+        const done = payment.tourismBookingId
+          ? Boolean(await this.tourism.confirm(tx, payment.tourismBookingId))
+          : payment.tripPackId
+            ? Boolean(await this.packs.activate(tx, payment.tripPackId))
+            : await this.bookings.confirmHeld(tx, payment.bookingId!);
         if (done) {
           if (payment.bookingId) {
             await recordEarning(
@@ -548,6 +661,7 @@ export class PaymentsService {
         metadata: {
           bookingId: result.payment.bookingId,
           tripPackId: result.payment.tripPackId,
+          tourismBookingId: result.payment.tourismBookingId,
           provider: incoming.provider,
           providerReference: incoming.providerReference,
           amount: incoming.amount,
@@ -566,6 +680,22 @@ export class PaymentsService {
           userIds: [referrer],
           app: 'passenger',
           text: (m) => m.referralReward(REFERRAL_CREDIT_DAYS),
+        };
+      });
+    }
+    if (result.outcome === 'confirmed' && result.payment.tourismBookingId) {
+      const tourismId = result.payment.tourismBookingId;
+      this.notifications.later(async () => {
+        const row = await this.tourism.row(this.database.db, tourismId);
+        if (!row) return null;
+        const what = await this.tourism.describe(row);
+        return {
+          kind: 'tourism_confirmed',
+          userIds: [row.userId],
+          app: 'passenger',
+          email: true,
+          reference: { key: 'tourismBookingId', id: tourismId },
+          text: (m) => m.tourismConfirmed(row.code, what),
         };
       });
     }
@@ -629,24 +759,33 @@ export class PaymentsService {
     paymentId: string,
     operationNumber: string,
     meta: RequestMeta,
-  ): Promise<Booking | TripPack> {
+  ): Promise<Booking | TripPack | TourismBooking> {
     await expireHolds(this.database.db, { userId: auth.user.id });
     await this.packs.sweep();
+    await this.tourism.sweep();
     await this.voidStale(auth.user.id);
     const payment = await this.database.db
       .transaction(async (tx) => {
         const [row] = await tx
-          .select({ payment: payments, booking: bookings, pack: tripPacks })
+          .select({
+            payment: payments,
+            booking: bookings,
+            pack: tripPacks,
+            tourism: tourismBookings,
+          })
           .from(payments)
           .leftJoin(bookings, eq(bookings.id, payments.bookingId))
           .leftJoin(tripPacks, eq(tripPacks.id, payments.tripPackId))
+          .leftJoin(tourismBookings, eq(tourismBookings.id, payments.tourismBookingId))
           .where(and(eq(payments.id, paymentId), eq(payments.userId, auth.user.id)))
           .for('update', { of: payments });
         if (!row || row.payment.provider !== 'manual') throw notFound('Payment not found');
         // Something no longer waiting for money can still be reported: if it arrived, it is refunded.
         const waiting = row.booking
           ? row.booking.status === 'held'
-          : row.pack?.status === 'pending_payment';
+          : row.tourism
+            ? row.tourism.status === 'pending_payment'
+            : row.pack?.status === 'pending_payment';
         const expired = row.payment.status === 'cancelled' && !waiting;
         if (row.payment.status !== 'pending' && !expired) {
           throw conflict('This payment can no longer be reported', 'PAYMENT_NOT_REPORTABLE');
@@ -718,6 +857,10 @@ export class PaymentsService {
               .where(eq(bookings.id, row.booking.id));
           }
         }
+        // A tourism booking keeps its seats while staff verify the payment.
+        if (row.tourism?.status === 'pending_payment') {
+          await this.tourism.extendPayment(tx, row.tourism.id);
+        }
         const [updated] = await tx
           .update(payments)
           .set({
@@ -746,6 +889,7 @@ export class PaymentsService {
       metadata: {
         bookingId: payment.bookingId,
         tripPackId: payment.tripPackId,
+        tourismBookingId: payment.tourismBookingId,
         operationNumber: payment.payerReference,
       },
     });
@@ -759,6 +903,7 @@ export class PaymentsService {
         payment: payments,
         booking: bookings,
         pack: tripPacks,
+        tourism: tourismBookings,
         route: routes.name,
         operator: {
           id: organizations.id,
@@ -778,6 +923,7 @@ export class PaymentsService {
       .leftJoin(routes, eq(routes.id, trips.routeId))
       .leftJoin(organizations, eq(organizations.id, trips.organizationId))
       .leftJoin(tripPacks, eq(tripPacks.id, payments.tripPackId))
+      .leftJoin(tourismBookings, eq(tourismBookings.id, payments.tourismBookingId))
       .innerJoin(users, eq(users.id, payments.userId))
       .where(
         and(
@@ -794,8 +940,23 @@ export class PaymentsService {
           .map(async (r) => [r.pack!.id, await this.packs.stretch(r.pack!)] as const),
       ),
     );
+    const tourismDescriptions = new Map(
+      await Promise.all(
+        rows
+          .filter((r) => r.tourism)
+          .map(async (r) => [r.tourism!.id, await this.tourism.describe(r.tourism!)] as const),
+      ),
+    );
     return rows.map((r) => ({
       payment: toPayment(r.payment),
+      tourismBooking: r.tourism
+        ? {
+            id: r.tourism.id,
+            code: r.tourism.code,
+            description: tourismDescriptions.get(r.tourism.id) ?? '',
+            status: r.tourism.status,
+          }
+        : null,
       booking: r.booking
         ? {
             id: r.booking.id,
@@ -884,7 +1045,9 @@ export class PaymentsService {
       if (locked.status !== 'reported') {
         throw conflict('This payment is not waiting for verification', 'PAYMENT_NOT_REPORTED');
       }
-      if (locked.tripPackId) {
+      if (locked.tourismBookingId) {
+        await this.tourism.extendPayment(tx, locked.tourismBookingId);
+      } else if (locked.tripPackId) {
         await this.packs.extendPayment(tx, locked.tripPackId);
       } else {
         const [held] = await tx
@@ -912,8 +1075,29 @@ export class PaymentsService {
       targetType: 'payment',
       targetId: paymentId,
       ip: meta.ip,
-      metadata: { bookingId: row.bookingId, tripPackId: row.tripPackId, reason: rejectionReason },
+      metadata: {
+        bookingId: row.bookingId,
+        tripPackId: row.tripPackId,
+        tourismBookingId: row.tourismBookingId,
+        reason: rejectionReason,
+      },
     });
+    if (row.tourismBookingId) {
+      const tourismId = row.tourismBookingId;
+      this.notifications.later(async () => {
+        const booking = await this.tourism.row(this.database.db, tourismId);
+        if (!booking) return null;
+        return {
+          kind: 'payment_rejected',
+          userIds: [booking.userId],
+          app: 'passenger',
+          email: true,
+          reference: { key: 'tourismBookingId', id: tourismId },
+          text: (m) => m.tourismPaymentRejected(booking.code, rejectionReason),
+        };
+      });
+      return toPayment(row);
+    }
     if (row.tripPackId) {
       const packId = row.tripPackId;
       this.notifications.later(async () => {
@@ -1102,6 +1286,7 @@ export class PaymentsService {
   async sweepExpired(): Promise<{ holds: number }> {
     const holds = await expireHolds(this.database.db);
     await this.packs.sweep();
+    await this.tourism.sweep();
     await this.voidStale();
     return { holds };
   }
@@ -1125,6 +1310,22 @@ export class PaymentsService {
               .select({ id: tripPacks.id })
               .from(tripPacks)
               .where(ne(tripPacks.status, 'pending_payment')),
+          ),
+        ),
+      );
+    await this.database.db
+      .update(payments)
+      .set({ status: 'cancelled' })
+      .where(
+        and(
+          eq(payments.status, 'pending'),
+          ofUser,
+          inArray(
+            payments.tourismBookingId,
+            this.database.db
+              .select({ id: tourismBookings.id })
+              .from(tourismBookings)
+              .where(ne(tourismBookings.status, 'pending_payment')),
           ),
         ),
       );
@@ -1304,10 +1505,12 @@ export class PaymentsService {
 }
 
 /** Other payments of the same booking or trip pack. */
-const sameSubject = (payment: Pick<PaymentRow, 'bookingId' | 'tripPackId'>) =>
-  payment.tripPackId
-    ? eq(payments.tripPackId, payment.tripPackId)
-    : eq(payments.bookingId, payment.bookingId!);
+const sameSubject = (payment: Pick<PaymentRow, 'bookingId' | 'tripPackId' | 'tourismBookingId'>) =>
+  payment.tourismBookingId
+    ? eq(payments.tourismBookingId, payment.tourismBookingId)
+    : payment.tripPackId
+      ? eq(payments.tripPackId, payment.tripPackId)
+      : eq(payments.bookingId, payment.bookingId!);
 
 /** Payments received by an operator, or (null) by the platform. */
 export const collectedBy = (collector: string | null) =>

@@ -6,6 +6,7 @@ export function toPayment(row: PaymentRow): Payment {
     id: row.id,
     bookingId: row.bookingId,
     tripPackId: row.tripPackId,
+    tourismBookingId: row.tourismBookingId,
     method: row.method,
     status: row.status,
     amount: row.amount,

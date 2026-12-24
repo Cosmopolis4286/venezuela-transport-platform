@@ -30,6 +30,7 @@ import { lineReviews } from '../reviews/reviews.schema.js';
 import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
 import { feeCredits, referralCodes } from '../referrals/referrals.schema.js';
 import { searchAlerts } from '../waitlist/search-alerts.schema.js';
+import { tourismBookings, tourismDepartures } from '../tourism/tourism.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { otpChallenges, sessions, users } from './identity.schema.js';
 import type { Authenticated, RequestMeta } from './sessions.service.js';
@@ -81,7 +82,18 @@ export class AccountDeletionService {
             inArray(taxiRides.status, ['requested', 'accepted', 'in_progress']),
           ),
         );
-      if ((trips?.n ?? 0) > 0 || (taxis?.n ?? 0) > 0) {
+      const [outings] = await tx
+        .select({ n: count() })
+        .from(tourismBookings)
+        .innerJoin(tourismDepartures, eq(tourismDepartures.id, tourismBookings.departureId))
+        .where(
+          and(
+            eq(tourismBookings.userId, userId),
+            eq(tourismBookings.status, 'confirmed'),
+            gt(tourismDepartures.startsAt, new Date()),
+          ),
+        );
+      if ((trips?.n ?? 0) > 0 || (taxis?.n ?? 0) > 0 || (outings?.n ?? 0) > 0) {
         throw conflict('Cancel or take your upcoming trips first', 'ACCOUNT_HAS_TRIPS');
       }
       const [money] = await tx
@@ -136,6 +148,33 @@ export class AccountDeletionService {
             ),
           );
       }
+
+      // Unpaid tourism bookings are cancelled and every one forgets who booked (ADR-260).
+      const unpaidTourism = await tx
+        .update(tourismBookings)
+        .set({ status: 'cancelled', paymentDueAt: null })
+        .where(
+          and(eq(tourismBookings.userId, userId), eq(tourismBookings.status, 'pending_payment')),
+        )
+        .returning({ id: tourismBookings.id });
+      if (unpaidTourism.length) {
+        await tx
+          .update(payments)
+          .set({ status: 'cancelled' })
+          .where(
+            and(
+              inArray(
+                payments.tourismBookingId,
+                unpaidTourism.map((b) => b.id),
+              ),
+              eq(payments.status, 'pending'),
+            ),
+          );
+      }
+      await tx
+        .update(tourismBookings)
+        .set({ contactName: 'Cuenta eliminada', contactPhone: '' })
+        .where(eq(tourismBookings.userId, userId));
 
       // Unpaid holds are released, as if the person cancelled them.
       const held = await tx

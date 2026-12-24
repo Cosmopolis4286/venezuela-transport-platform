@@ -1,10 +1,17 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { SaveTourismDepartureRequest, TourismDeparture, TourismItem } from '@vtp/shared-types';
+import type {
+  SaveTourismDepartureRequest,
+  TourismDeparture,
+  TourismDepartureDetail,
+  TourismItem,
+} from '@vtp/shared-types';
 import { and, asc, eq, gt } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { TourismService } from './tourism.service.js';
+import { seatsHeld } from './tourism-bookings.service.js';
 import { tourismDepartures, tourismItems } from './tourism.schema.js';
 
 type Row = typeof tourismDepartures.$inferSelect;
@@ -21,11 +28,12 @@ export class TourismDeparturesService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly items: TourismService,
   ) {}
 
-  /** Seats already sold or held on each departure (bookings arrive in ADR-255). */
-  private async bookedSeats(_ids: string[]): Promise<Map<string, number>> {
-    return new Map();
+  /** Seats sold, or held while a booking waits for its payment (ADR-260). */
+  private bookedSeats(ids: string[]): Promise<Map<string, number>> {
+    return seatsHeld(this.database.db, ids);
   }
 
   private async view(
@@ -75,6 +83,22 @@ export class TourismDeparturesService {
       .orderBy(asc(tourismDepartures.startsAt))
       .limit(24);
     return this.view(rows, item);
+  }
+
+  /** One departure of a published offer (what the booking form shows). */
+  async getPublic(id: string): Promise<TourismDepartureDetail> {
+    const [row] = await this.database.db
+      .select()
+      .from(tourismDepartures)
+      .where(eq(tourismDepartures.id, id));
+    const item = row ? await this.item(row.itemId) : null;
+    if (!row || !item?.published) {
+      throw new ApiException('NOT_FOUND', 'Departure not found', HttpStatus.NOT_FOUND);
+    }
+    return {
+      departure: (await this.view([row], item))[0]!,
+      offer: await this.items.get(item.id),
+    };
   }
 
   /** All the departures of an offer, past and cancelled included. */
