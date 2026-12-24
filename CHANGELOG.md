@@ -16,6 +16,8 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Página de estado de las vías, al siguiente nivel (ADR-264)**: resumen arriba, los avisos que pueden detener el viaje marcados y primero, hace cuánto se reportó y cuánto falta para que venza, enlace al mapa, búsqueda sin acentos, filtros por tipo, ruta y solo verificados, y orden por importancia, recientes o más confirmados, todo en la dirección. Sin cambios en la API.
+
 - **Página de terminales, al siguiente nivel (ADR-263)**: cada terminal muestra rutas, empresas y enlace al mapa; búsqueda sin acentos, filtros por estado y tipo, y orden. Nueva página de cada terminal (`/terminales/<id>`) con empresas, rutas con tarifa, duración, horarios y puntualidad, otras terminales de la ciudad y accesos a la búsqueda. `GET /catalog/terminals` devuelve además `kind`, `latitude`, `longitude` y `companies` (y cuenta solo rutas interurbanas) y nuevo `GET /catalog/terminals/:id`.
 
 - **Página de destinos, al siguiente nivel (ADR-261)**: tarjetas con foto, frase de la ciudad, rutas que llegan y salen, empresas y tarifa más baja; búsqueda sin acentos, filtro por estado y orden (nombre, rutas, empresas, precio) en la dirección. El detalle suma la foto, las empresas, tarifa y duración de cada ruta y los botones «Viajar a» y «Salir de». `GET /catalog/destinations` devuelve además `routesOut`, `companies`, `cheapestFare` y `summaries`.

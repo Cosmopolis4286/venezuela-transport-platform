@@ -3731,3 +3731,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un mapa incrustado (clave o teselas de terceros y datos móviles limitados en el delta); mostrar la próxima salida desde la terminal (hay que resolver días, vigencias y paradas intermedias: «Salidas desde aquí» abre la búsqueda, que ya lo hace); servicios de la terminal (baños, equipaje…) porque hoy no existe el dato.
 
 **Consecuencias.** Sin migración. Contar solo rutas interurbanas baja el número que antes veían algunas terminales con rutas suburbanas. La lista y el detalle consultan las rutas del catálogo en cada petición; si crece conviene cachearlas.
+
+## ADR-264: El estado de las vías se puede leer y filtrar
+
+**Contexto.** `/es/estado-vias` era una cuadrícula con los avisos activos, los verificados primero, sin buscador ni filtros. Con varios avisos de tipos muy distintos, un viajero no podía ver de un vistazo cuáles le impiden salir, cuáles son de su ruta ni cuánto tiempo les queda.
+
+**Decisión.** Solo cambia la web; el endpoint ya devolvía todo. La página muestra un resumen (avisos, verificados, los que pueden detener el viaje y rutas afectadas) y ordena por defecto: verificados, luego los de categorías que detienen un viaje (carretera intransitable, puente dañado, salidas suspendidas, seguridad y embarcadero cerrado; `SERIOUS_CATEGORIES`), luego los más recientes. Los graves llevan borde y una frase; cada aviso muestra hace cuánto se reportó, cuánto falta para que venza (o «vence pronto» por debajo de una hora), la foto solo si está verificado (como ya dice el contrato de `hasEvidence`) y un enlace a OpenStreetMap si trae ubicación. Búsqueda sin acentos por lugar, ruta y nota, filtros por tipo, ruta y «solo verificados», y orden por importancia, recientes o más confirmados (los que dicen que sigue menos los que dicen que ya pasó), en la dirección de un formulario `GET`. Un aviso sin verificar sigue sin suspender nada (ADR-128).
+
+**Alternativas descartadas.** Un mapa incrustado (claves o teselas de terceros y datos móviles limitados); refrescar la página sola cada minuto (la hora «Actualizado» y los tiempos relativos se calculan al cargar; la persona recarga); permitir reportar desde la web pública (exige cuenta y las reglas de ADR-128; se hace en el portal y la app).
+
+**Consecuencias.** Sin migración ni cambios de API. Los tiempos relativos dependen del reloj del servidor.
