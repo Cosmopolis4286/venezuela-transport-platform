@@ -3713,3 +3713,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un mapa (necesita una clave y red en el cliente, y la gente del delta usa datos limitados); paginar (el catálogo del piloto es pequeño); ordenar el precio convirtiendo monedas (se compara el monto de cada una, igual que en rutas y empresas).
 
 **Consecuencias.** Sin migración. La lista llama una vez a la consulta de rutas por petición; si el catálogo crece conviene cachearla.
+
+## ADR-263: Cada terminal tiene su página
+
+**Contexto.** `/es/terminales` era una lista de nombre, ciudad, dirección y número de rutas (incluidas las suburbanas, que no se venden en el catálogo), sin buscador, sin mapa y sin página propia: quien iba a una terminal no podía saber qué empresas paraban allí ni a qué precio.
+
+**Decisión.** `GET /catalog/terminals` devuelve además `kind` (terminal o muelle), `latitude`, `longitude` y `companies`, y cuenta solo rutas interurbanas activas, igual que destinos y rutas. Nuevo `GET /catalog/terminals/:id` con la terminal, las rutas que paran en ella (las mismas tarjetas del catálogo, con tarifa, duración, horarios y puntualidad) y las otras terminales de la ciudad. La lista tiene búsqueda sin acentos (nombre, ciudad, dirección), filtros por estado y tipo y orden por estado y ciudad, nombre, rutas o empresas, en la dirección de un formulario `GET`; con el orden por defecto se agrupa por estado. La ubicación es un enlace a OpenStreetMap, sin mapa incrustado. La terminal se enlaza desde el detalle de cada destino.
+
+**Alternativas descartadas.** Un mapa incrustado (clave o teselas de terceros y datos móviles limitados en el delta); mostrar la próxima salida desde la terminal (hay que resolver días, vigencias y paradas intermedias: «Salidas desde aquí» abre la búsqueda, que ya lo hace); servicios de la terminal (baños, equipaje…) porque hoy no existe el dato.
+
+**Consecuencias.** Sin migración. Contar solo rutas interurbanas baja el número que antes veían algunas terminales con rutas suburbanas. La lista y el detalle consultan las rutas del catálogo en cada petición; si crece conviene cachearlas.

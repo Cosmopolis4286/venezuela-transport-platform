@@ -8,6 +8,8 @@ import {
   type OtpChallengeResponse,
   type CatalogCompany,
   type CatalogRoute,
+  type CatalogTerminal,
+  type CatalogTerminalDetail,
   type CatalogRouteDetail,
   type WaitlistEntry,
   type WaitlistResumedEntry,
@@ -224,6 +226,16 @@ describe.runIf(expectDatabase)('Waitlist and reliability (e2e)', () => {
       const companies = (await http().get('/api/v1/catalog/companies').expect(200))
         .body as CatalogCompany[];
       expect(companies.find((c) => c.id === organization.id)?.reliability.level).toBeNull();
+      // The terminal page (ADR-263): the route that stops there, with its fare and companies.
+      const terminals = (await http().get('/api/v1/catalog/terminals').expect(200))
+        .body as CatalogTerminal[];
+      const here = terminals.find((item) => item.routes > 0 && item.companies > 0);
+      expect(here).toBeDefined();
+      const terminal = (await http().get(`/api/v1/catalog/terminals/${here!.id}`).expect(200))
+        .body as CatalogTerminalDetail;
+      expect(terminal.routeList.length).toBeGreaterThan(0);
+      expect(terminal.sameCity.every((item) => item.city === terminal.city)).toBe(true);
+
       // What the Empresas page compares (ADR-260).
       expect(companies.find((c) => c.id === organization.id)).toMatchObject({
         logoUrl: null,

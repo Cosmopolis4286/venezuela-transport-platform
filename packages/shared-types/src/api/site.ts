@@ -336,7 +336,15 @@ export interface CatalogTerminal {
   city: string;
   state: string;
   address: string | null;
+  /** `terminal` (bus) or `dock` (boats). */
+  kind: string;
+  /** WGS 84, null while the stop has no point (ADR-263). */
+  latitude: number | null;
+  longitude: number | null;
+  /** Interurban routes that stop here. */
   routes: number;
+  /** Companies with a route that stops here. */
+  companies: number;
 }
 
 // --- Detail pages ------------------------------------------------------------------------------
@@ -344,6 +352,15 @@ export interface CatalogTerminal {
 export interface CatalogRouteDetail extends CatalogRoute {
   stopList: { id: string; name: string; city: string; minutesFromOrigin: number }[];
   schedules: { time: string; days: number[]; serviceClass: string }[];
+}
+
+/** `GET /catalog/terminals/:id`: one terminal, the routes that stop there and its neighbours (ADR-263). */
+export interface CatalogTerminalDetail extends CatalogTerminal {
+  routeList: CatalogRoute[];
+  /** Other terminals of the same city. */
+  sameCity: CatalogTerminal[];
+  /** Id of one terminal of the city: the destination page and the search use it. */
+  cityStopId: string;
 }
 
 export interface CatalogCompanyDetail extends CatalogCompany {

@@ -93,7 +93,12 @@ async function Destination({ params }: { params: Promise<{ stopId: string }> }) 
         <ul className="flex flex-col gap-1 text-sm">
           {destination.terminals.map((terminal) => (
             <li key={terminal.id}>
-              {terminal.name}
+              <Link
+                href={`/${segment}/terminales/${terminal.id}`}
+                className="text-primary hover:underline"
+              >
+                {terminal.name}
+              </Link>
               {terminal.address ? (
                 <span className="text-muted-foreground"> · {terminal.address}</span>
               ) : null}
