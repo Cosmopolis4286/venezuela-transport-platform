@@ -276,7 +276,7 @@ Las horas aceptan cuartos: 0,5 son 30 minutos. Un cambio
 se aplica desde ese momento: las reservas ya pagadas conservan su comisión, y los tramos se leen
 al cancelar.
 
-**Tasas de cambio de los paquetes** (Paquetes de viajes): los bolívares usan la tasa oficial del
+**Tasas de cambio** (Dinero → Tasas de cambio, `/admin/exchange-rates`): los bolívares usan la tasa oficial del
 BCV y los reales (PIX) la oficial del Banco Central do Brasil, ambas automáticas. La de reales
 escrita a mano solo se usa si no hay una oficial reciente; en ese caso, con más de 24 horas, PIX
 deja de ofrecerse.
@@ -353,9 +353,12 @@ Arriba en **Liquidaciones**:
 - **Tope por viaje** (opcional): lo máximo que la plataforma le paga a una empresa por cada viaje
   usado. Sin tope, se paga la tarifa de la empresa aunque la suba después de vendido el paquete;
   ponlo igual o algo mayor que las tarifas actuales del tramo para no perder dinero.
-- **Tasas de cambio de la plataforma**: los bolívares usan siempre la tasa oficial del BCV y los
-  reales (PIX) la oficial del Banco Central do Brasil (ADR-227); la de reales que escribas aquí
-  es solo un respaldo para cuando no haya una oficial reciente.
+- **Tasas de cambio**: tienen su propia página, **Dinero → Tasas de cambio** (ahí se ven las oficiales y se
+  escribe el respaldo de reales). Antes estaban al pie de esta página.
+- **Resumen y filtros**: arriba se ve cuántos paquetes hay en venta, cuántos no y en cuántas zonas; el
+  catálogo se agrupa por zona y se filtra por **En venta / Sin vender** y por vehículo.
+- **Editar**: en cada paquete, **Editar** cambia viajes, precio, vigencia y tope por viaje. Los paquetes ya
+  comprados conservan las condiciones con que se vendieron.
 - **Empresas adheridas**: en **Liquidaciones → la empresa**, marca **Acepta paquetes de viajes**
   después de acordarlo con ella. Solo sus rutas suburbanas aceptan paquetes; por cada viaje usado
   gana su tarifa normal del tramo (sin cargo ni comisión), hasta el tope por viaje.

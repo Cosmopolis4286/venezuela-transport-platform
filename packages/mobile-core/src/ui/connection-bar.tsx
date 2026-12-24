@@ -22,13 +22,17 @@ export function useOffline(): boolean {
  * A strip at the foot of the screen with the connection state. `saves`: the app keeps what the
  * person records and sends it later (the drivers' app), so it says so. `pending`: how many
  * records still wait to be sent, shown even when the signal is back until they are gone.
+ * `flush`: the bottom bar is right below, so no extra room for the phone's bottom edge.
  */
 export function ConnectionBar({
   saves = false,
   pending = 0,
+  flush = false,
 }: {
   saves?: boolean;
   pending?: number;
+  /** Sits right above the bottom bar, which already clears the phone's bottom edge. */
+  flush?: boolean;
 }) {
   const offline = useOffline();
   const colors = useColors();
@@ -53,7 +57,7 @@ export function ConnectionBar({
         borderColor: offline ? colors.warning : colors.border,
         paddingHorizontal: spacing.lg,
         paddingTop: spacing.sm,
-        paddingBottom: spacing.sm + insets.bottom,
+        paddingBottom: spacing.sm + (flush ? 0 : insets.bottom),
       }}
     >
       <Text
