@@ -3420,3 +3420,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Decisión.** `seat-picks` bloquea la fila del viaje (`for update`) igual que una reserva, así que todo lo que toca los asientos de un viaje va en fila. Además, si aun así Postgres cancela una reserva por deadlock o fallo de serialización (`40P01`, `40001`), se reintenta como ya se hace con los choques de PIN. Prueba e2e nueva: doce personas eligen los mismos asientos en orden opuesto a la vez, tres rondas.
 
 **Consecuencias.** Elegir asientos de un mismo viaje se serializa: son transacciones de milisegundos y solo compiten por ese viaje. Si el 500 reaparece, el registro `Database error:` dirá la causa real.
+
+## ADR-232: Los avisos de la bandeja dicen de qué tratan
+
+**Contexto.** La bandeja (la campana de la web y «Mis avisos» de las apps) solo mostraba el título del tipo de aviso («Pago confirmado…», «Nadie aceptó tu taxi a tiempo»): con varias reservas o taxis no se sabía cuál era sin abrirlo.
+
+**Decisión.** `GET /me/notices` agrega `detail` a cada aviso: nombres de paradas y códigos, sin idioma («Casacoima → San Félix · VTP-7K3QXA», «A ↔ B · PAQ-…», o la parada/dirección del taxi). Se calcula al leer la bandeja, con tres consultas por lote como mucho (taxis, paquetes, reservas) y un nombre de paradas, **solo si lo referenciado es del propio usuario**: el aviso de un conductor sobre el viaje de un pasajero no lleva detalle. No hay columna nueva ni migración: el dato siempre es el vigente. La web y las apps lo muestran bajo el título.
+
+**Alternativas descartadas.** Guardar el texto en la fila del aviso (migración, y queda viejo si la reserva cambia de salida). Un texto traducido por tipo (obliga a resolver el idioma en la API; los nombres y códigos no lo necesitan).
+
+**Consecuencias.** Los avisos de solicitud de alta (`applicationId`) y de organizaciones no tienen detalle ni página en la web: se trabajan en la app de transportistas. Un tipo de aviso con referencia nueva debe sumarse a `noticeDetails` y a `noticeHref`.

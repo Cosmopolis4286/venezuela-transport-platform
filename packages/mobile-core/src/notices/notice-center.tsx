@@ -87,6 +87,9 @@ export function NoticeCenter({
               {noticeTitle(notice.kind, locale)}
               {notice.count > 1 ? `  ×${notice.count}` : ''}
             </Text>
+            {notice.detail ? (
+              <Text style={{ color: colors.text, fontSize: 14 }}>{notice.detail}</Text>
+            ) : null}
             <Text style={{ color: colors.muted, fontSize: 13 }}>
               {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
                 Date.parse(notice.createdAt),

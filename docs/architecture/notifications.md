@@ -102,7 +102,7 @@ Cada persona apaga grupos de avisos, por canal (teléfono o correo; Telegram sig
 `noticeHref` (`apps/web/src/lib/notice-links.ts`) traduce la referencia del aviso a una página del portal:
 `bookingId` → `/portal/bookings/:id`, `tripPackId` → `/portal/trip-packs/:id`, `rideId` → `/portal/taxi/:id`
 (solo en los avisos escritos para el pasajero del viaje; los del conductor y la línea se trabajan en la app
-de transportistas), `tripId`, `organizationId` e `invitationId` como antes. Un aviso sin página muestra solo el
+de transportistas), `tripId`, `organizationId` e `invitationId` como antes. Cada aviso trae además `detail` (ADR-232: paradas y código de lo propio, sin idioma) y se muestra bajo el título. Un aviso sin página muestra solo el
 título y se marca como leído al tocarlo. **Un aviso nuevo con referencia debe traer su destino aquí**; la prueba
 `notice-links.test.ts` cubre el mapa. Las páginas nuevas son de solo lectura: pedir o cancelar un taxi sigue en la app.
 
