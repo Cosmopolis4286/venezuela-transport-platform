@@ -22,7 +22,7 @@ test('the passenger panel shows a held booking to pay, links every stat and serv
   // A new account: the three steps, no stale numbers.
   await expect(page.getByText('Aún no tienes un viaje confirmado.')).toBeVisible();
   await expect(page.getByText('Aparta tus puestos')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Pedir taxi o moto/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Pedir taxi o moto/ }).first()).toBeVisible();
 
   // Hold a seat on a day the other tests do not use.
   const day = new Date(Date.parse(`${s.serviceDate}T12:00:00Z`) + 4 * 86_400_000)

@@ -3526,6 +3526,16 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Sin cambios de API ni migración. Las páginas del portal a las que lleva el menú, y el contenido de la campana (títulos de avisos), siguen en español: lo traducido es el menú. El test e2e que buscaba el enlace con el nombre ahora comprueba el menú.
 
+## ADR-241: Pedir taxi desde el terminal también en la web
+
+**Contexto.** `/es/taxi` explicaba cómo pedir un taxi y terminaba en «Descargar la app»: quien estaba en la web no podía pedirlo, aunque la API (`POST /me/taxi-rides`) ya lo permite. La página del viaje en el portal era de solo lectura.
+
+**Decisión.** `/portal/taxi` (en el menú del pasajero y en el panel) pide un taxi **desde o hacia un terminal**: terminal, sentido (la pregunta de la dirección cambia: «¿A dónde vas?» / «¿Dónde te recogen?»), pasajeros, teléfono y notas; si ya hay un taxi abierto muestra ese en vez de un segundo formulario, y lista los últimos. La página del viaje (`/portal/taxi/:id`) se actualiza sola mientras está abierto, muestra sentido y dirección, deja **cancelar** (con el costo si es tardío) y **calificar** al terminar. `/es/taxi` (en los tres idiomas) ofrece **Pedir un taxi ahora**, un **Pedir desde aquí** por terminal y las garantías (pagas al conductor, cancelar es gratis antes de que acepten, seguridad); la app queda como alternativa. Sin cambios en la API ni migración.
+
+**Alternativas descartadas.** Viajes por tramo y paquetes en la web (necesitan zonas, tarifas y mapa: siguen en la app); mapa del conductor en la web (sigue en la app).
+
+**Consecuencias.** Los avisos de «tu taxi» de la campana ya llevan a una página donde se puede actuar.
+
 ## ADR-241: La lista de espera conserva a las rutas que ya volvieron y ofrece las que siguen paradas
 
 **Contexto.** «Mi lista de espera» (ADR-131) mostraba solo lo que se esperaba: al volver el servicio la entrada desaparecía justo cuando la persona la necesitaba, y sin esperas la página era un texto sin salida.

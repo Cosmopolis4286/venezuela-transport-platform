@@ -2,6 +2,7 @@ import { localeSegment } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { CarTaxiFront } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getMessages } from '@/i18n/locale';
 import { getSite, getTaxiTerminals } from '@/lib/server/site';
@@ -37,6 +38,17 @@ async function Taxi() {
         </h1>
         <p className="mt-1 text-muted-foreground">{siteText(page, locale, 'intro', c.intro)}</p>
       </header>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button asChild size="lg">
+          <Link href="/portal/taxi">
+            <CarTaxiFront aria-hidden /> {c.requestNow}
+          </Link>
+        </Button>
+        <Button asChild size="lg" variant="outline">
+          <Link href={`/${localeSegment(locale)}/app`}>{siteText(page, locale, 'cta', c.cta)}</Link>
+        </Button>
+        <p className="basis-full text-sm text-muted-foreground">{c.webNote}</p>
+      </div>
       <ol className="grid gap-6 sm:grid-cols-3">
         {sitePairs(page, locale, 'steps', c.steps).map(([title, description], i) => (
           <li key={title}>
@@ -63,16 +75,25 @@ async function Taxi() {
                     ? `${availability.count} ${c.available}`
                     : c.none}
                 </p>
+                <Link
+                  href={`/portal/taxi?terminal=${terminal.id}`}
+                  className="mt-2 inline-block text-sm font-medium text-primary hover:underline"
+                >
+                  {c.requestHere}
+                </Link>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-      <div>
-        <Button asChild>
-          <Link href={`/${localeSegment(locale)}/app`}>{siteText(page, locale, 'cta', c.cta)}</Link>
-        </Button>
-      </div>
+      <ul className="grid gap-4 sm:grid-cols-3">
+        {c.guarantees.map(([title, text]) => (
+          <li key={title} className="rounded-lg border bg-card p-4">
+            <p className="font-medium">{title}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
