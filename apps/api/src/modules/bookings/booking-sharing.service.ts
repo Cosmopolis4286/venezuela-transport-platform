@@ -37,7 +37,7 @@ export function normalizeDocumentNumber(input: string): string {
  * browser or a companion who got the code by WhatsApp, and the e-mail with the link to it.
  */
 /**
- * Failed lookups tolerated per window (ADR-206, ADR-232): of one code from one address (a person
+ * Failed lookups tolerated per window (ADR-206, ADR-234): of one code from one address (a person
  * mistyping), of one code from anywhere (someone guessing ID numbers from many addresses), and
  * from one address across codes (someone trying codes). The first one alone made a code lockable
  * by anybody; the last two stop guessing without that.
