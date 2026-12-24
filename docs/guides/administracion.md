@@ -11,13 +11,18 @@ Para el personal de VTP. El panel está en `/admin` de la web y en español. Hay
   empresas y KYC sin cédulas ni documentos; no aprueba ni toca dinero.
 - **Administración**: todo lo anterior, más las zonas y los paquetes de viajes.
 
-El menú tiene **Resumen** y cinco grupos; al entrar a un grupo, sus pantallas aparecen como pestañas arriba de la página:
+El menú tiene **Resumen** y varios grupos; al entrar a un grupo se abre su lista (solo uno a la vez) y la página actual queda marcada:
 
-- **Operación**: Buscar reserva, Emergencias, Taxis por WhatsApp, Incidencias offline, Escáner.
-- **Red y tarifas**: Terminales y paradas, Carga masiva, Zonas, Tarifas oficiales, Tarifas bajas, Paquetes de viajes.
-- **Dinero**: Pagos, Liquidaciones, Reembolsos, Facturación, Historial de cambios.
-- **Personas y empresas**: Cuentas, Independientes, Niveles de conductores, Conductores sin correo, Excepciones de documentos, Pólizas RCV, Reseñas.
+- **Operación**: Buscar reserva, Incidencias de pasajeros, Emergencias, Taxis por WhatsApp, Escáner, Incidencias offline.
+- **Red y tarifas**: Terminales y paradas, Zonas, Carga masiva, Transporte fluvial, Tarifas oficiales, Tarifas bajas, Paquetes de viajes, Invitaciones.
+- **Dinero**: Pagos, Reembolsos, Liquidaciones, Facturación, Historial de cambios.
+- **Cuentas y accesos**: Usuarios, Entrega de avisos, Roles y permisos.
+- **Transportistas**: Independientes, Niveles de conductores, Conductores sin correo, Excepciones de documentos, Pólizas RCV.
+- **Comunidad**: Reseñas, Estado de las vías.
+- **Sitio web**: Página de inicio y menú, Turismo, Destinos, Centro de ayuda.
 - **Métricas**.
+
+Trucos del menú: escribe en **Buscar en el menú** (o pulsa `/`) para llegar a una pantalla sin abrir los grupos; no hace falta poner tildes. Un número naranja junto a **Resumen** o **Reembolsos** dice cuántas cosas esperan una decisión. El botón **Contraer el menú** (abajo) lo deja solo con íconos; al tocar un ícono se abre la lista de ese grupo, y el navegador recuerda tu elección.
 
 Cada rol ve en el menú solo sus secciones (un grupo sin pantallas para su rol no aparece); si abre otra por su dirección, vuelve al inicio con un
 aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca desde la web:
