@@ -3,7 +3,6 @@ import {
   SUPPORT_CATEGORY_LABELS,
   SUPPORT_RESPONSE_HINT,
   SUPPORT_TICKET_STATUS_LABELS,
-  todayInVenezuela,
   whatsappLink,
   type HelpAudience,
   type HelpEntry,
@@ -13,10 +12,11 @@ import { Lightbulb, MessageCircle, MessageSquarePlus, Ticket } from 'lucide-reac
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
 import { HelpBrowser } from '@/components/portal/help-browser';
+import { HelpNewsList } from '@/components/portal/help-news-list';
 import { SupportRequestForm } from '@/components/portal/support-request-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
-import { isRecentNews, newsDateLabel, sortNews } from '@/lib/help-news';
+import { sortNews } from '@/lib/help-news';
 import { formatDateTime } from '@/lib/labels';
 import { apiRequest } from '@/lib/server/api';
 import { getSupport } from '@/lib/server/network';
@@ -38,7 +38,6 @@ export async function HelpCenter({ audience }: { audience: HelpAudience }) {
   ]);
   const faq = entries.filter((entry) => entry.kind === 'faq');
   const guides = entries.filter((entry) => entry.kind === 'guide');
-  const today = todayInVenezuela();
   const news = sortNews(entries.filter((entry) => entry.kind === 'news'));
   const waiting = tickets.filter((ticket) => ticket.status !== 'closed');
   const unread = tickets.filter((ticket) => ticket.unread).length;
@@ -175,30 +174,7 @@ export async function HelpCenter({ audience }: { audience: HelpAudience }) {
         </CardContent>
       </Card>
 
-      <section className="flex flex-col gap-3" aria-labelledby="novedades">
-        <h2 id="novedades" className="text-lg font-semibold text-navy dark:text-foreground">
-          Novedades
-        </h2>
-        {news.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-            Aún no hay novedades.
-          </p>
-        ) : null}
-        {news.map((item) => (
-          <Card key={item.id}>
-            <CardContent className="flex flex-col gap-1 p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <CardTitle>{item.title}</CardTitle>
-                {isRecentNews(item.date, today) ? <Badge>Nuevo</Badge> : null}
-              </div>
-              {item.date ? (
-                <p className="text-xs text-muted-foreground">{newsDateLabel(item.date)}</p>
-              ) : null}
-              <p className="text-sm whitespace-pre-line">{item.body}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </section>
+      <HelpNewsList items={news} />
     </>
   );
 }

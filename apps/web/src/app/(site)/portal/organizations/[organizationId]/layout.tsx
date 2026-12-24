@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { logout } from '@/app/(site)/portal/actions';
 import { organizationNavGroups } from '@/lib/portal-menu';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
+import { organizationOverview } from '@/lib/server/organization-overview';
 
 /** The organization's own panel (VenRuta Pro): its sections on the left, its card at the bottom. */
 async function OrganizationShell({
@@ -21,6 +22,7 @@ async function OrganizationShell({
   const { organizationId } = await params;
   const membership = await requireOrganizationPermission(organizationId);
   const { organization } = membership;
+  const overview = await organizationOverview(organization.id);
   const name = organization.tradeName ?? organization.legalName;
   return (
     <BrandedDashboardShell
@@ -29,7 +31,7 @@ async function OrganizationShell({
       backHref="/portal"
       title={name}
       subtitle={`${ORGANIZATION_TYPE_LABELS[organization.type]} · ${ORGANIZATION_ROLE_LABELS[membership.role]}`}
-      groups={organizationNavGroups(membership)}
+      groups={organizationNavGroups(membership, overview)}
       labels={{ openMenu: 'Abrir menú', closeMenu: 'Cerrar menú', menu: 'Menú de la organización' }}
       sidebarFooter={
         <div className="flex flex-col gap-3">

@@ -44,12 +44,31 @@ export interface HelpEntryDraft {
   date: string | null;
   /** Spanish is the source; the other languages fall back to it. */
   content: HelpContent;
+  /** Published but hidden until this instant (ISO); null: visible as soon as it is published. */
+  publishAt?: string | null;
+  /** News only: tell the audience in the bell when it goes live (once; ADR-249). */
+  notify?: boolean;
 }
+
+/** Where an entry stands for the people who read it. */
+export type HelpEntryState = 'live' | 'scheduled' | 'draft';
 
 export interface AdminHelpEntry extends HelpEntryDraft {
   id: string;
+  /** Live for the readers, waiting for `publishAt`, or not published. */
+  state: HelpEntryState;
   position: number;
   updatedAt: string;
+  publishAt: string | null;
+  notify: boolean;
+  /** When the audience was told (null: not yet, or never asked to). */
+  notifiedAt: string | null;
+}
+
+/** `GET /admin/help/preview`: an entry as one audience would see it, drafts and scheduled too. */
+export interface HelpPreviewEntry extends HelpEntry {
+  state: HelpEntryState;
+  publishAt: string | null;
 }
 
 /** What an app shows: one language already chosen. */
