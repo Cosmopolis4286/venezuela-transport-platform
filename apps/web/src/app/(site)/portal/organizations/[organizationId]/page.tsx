@@ -159,7 +159,7 @@ function QuickActions({ base, permissions }: { base: string; permissions: readon
     {
       permission: 'bookings.view',
       key: 'problems',
-      label: 'Problemas reportados',
+      label: 'Incidencias',
       href: `${base}/problems`,
     },
     { permission: 'finance.view', key: 'payments', label: 'Pagos', href: `${base}/payments` },

@@ -134,10 +134,14 @@ En la página **Equipo** (menú «Organización»):
   historial y no se muestra el nombre ni la foto del conductor. En la página **Taxi** de líneas de taxi y
   mototaxi, **Disponibilidad en el mapa público** (ADR-063) muestra cuántos conductores libres hay
   cerca de la terminal, con puntos aproximados, solo con 2 o más y sin datos personales.
-- **Problemas reportados** (en la página de la empresa): lo que los pasajeros cuentan de sus viajes
-  (cobros de más, rutas incompletas, salidas que no ocurrieron), con la ruta, el conductor y el
-  teléfono del pasajero. Un despachador escribe la respuesta y toca **Responder y cerrar**; el
-  pasajero la ve en su reserva. VTP cuenta cuántos tiene cada empresa.
+- **Incidencias** (Operación → Viajes): lo que los pasajeros cuentan de sus viajes (cobros de más,
+  rutas incompletas, salidas que no ocurrieron, manejo peligroso). Arriba ves cuántas hay por
+  responder, la espera más larga y el tiempo medio de respuesta; las que llevan 2 días o más sin
+  respuesta se marcan **Atrasada**. Las más antiguas salen primero. Filtra por tipo, llama o escribe
+  por WhatsApp al pasajero desde la misma tarjeta, y revisa las salidas de ese día. Un despachador
+  toca una **respuesta sugerida** (la puede editar) o escribe la suya y toca **Responder y cerrar**;
+  el pasajero la ve en su reserva. En **Respondidos** queda tu respuesta y cuánto tardaste. VTP
+  cuenta cuántos tiene cada empresa.
 - **Avisos de servicio** (arriba en Despacho): si una ruta no está funcionando, escribe el motivo y
   toca **Publicar aviso**. Los pasajeros lo ven en la búsqueda y no pueden reservar esa ruta, y a
   quienes ya tienen boleto les llega un mensaje. Cuando vuelva a salir, toca **La ruta vuelve a
