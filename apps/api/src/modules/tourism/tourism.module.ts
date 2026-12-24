@@ -4,6 +4,7 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import {
   AdminTourismController,
+  AdminTourismRefundsController,
   MyTourismBookingsController,
   OperatorTourismController,
   TourismController,
@@ -18,6 +19,7 @@ import { TourismService } from './tourism.service.js';
   controllers: [
     TourismController,
     AdminTourismController,
+    AdminTourismRefundsController,
     MyTourismBookingsController,
     OperatorTourismController,
   ],

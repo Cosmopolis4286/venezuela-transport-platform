@@ -39,12 +39,15 @@ export function Departures({
   travelers,
   actions = PLATFORM_ACTIONS,
   hidden = {},
+  refund,
 }: {
   itemId: string;
   departures: TourismDeparture[];
   travelers: Record<string, AdminTourismBooking[]>;
   actions?: DepartureActions;
   hidden?: Record<string, string>;
+  /** Finance's refund of a paid booking (ADR-264); operators do not have it. */
+  refund?: Action;
 }) {
   const extra = Object.entries(hidden).map(([name, value]) => (
     <input key={name} type="hidden" name={name} value={value} />
@@ -75,7 +78,7 @@ export function Departures({
                 <Fields departure={departure} />
                 <SubmitButton>Guardar</SubmitButton>
               </ActionForm>
-              <Travelers bookings={travelers[departure.id] ?? []} />
+              <Travelers bookings={travelers[departure.id] ?? []} refund={refund} />
               <ActionForm action={actions.remove}>
                 {extra}
                 <input type="hidden" name="id" value={departure.id} />
@@ -145,7 +148,7 @@ function Fields({ departure }: { departure?: TourismDeparture }) {
 }
 
 /** Who booked this departure (staff): the list to call or to check at the door. */
-function Travelers({ bookings }: { bookings: AdminTourismBooking[] }) {
+function Travelers({ bookings, refund }: { bookings: AdminTourismBooking[]; refund?: Action }) {
   if (bookings.length === 0) return null;
   return (
     <div className="my-3 overflow-x-auto rounded-md border">
@@ -157,6 +160,7 @@ function Travelers({ bookings }: { bookings: AdminTourismBooking[] }) {
             <th className="p-2">Contacto</th>
             <th className="p-2">Cupos</th>
             <th className="p-2">Estado</th>
+            {refund ? <th className="p-2">Reembolso</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -169,6 +173,25 @@ function Travelers({ bookings }: { bookings: AdminTourismBooking[] }) {
               </td>
               <td className="p-2">{booking.seats}</td>
               <td className="p-2">{TOURISM_BOOKING_STATUS_LABELS[booking.status]}</td>
+              {refund ? (
+                <td className="p-2">
+                  {booking.status === 'confirmed' ? (
+                    <ActionForm action={refund}>
+                      <input type="hidden" name="id" value={booking.id} />
+                      <div className="flex items-center gap-2">
+                        <Select name="refundPercent" defaultValue="100" aria-label="Porcentaje">
+                          {[100, 75, 50, 25, 0].map((percent) => (
+                            <option key={percent} value={percent}>
+                              {percent === 0 ? 'Sin reembolso' : `${percent} %`}
+                            </option>
+                          ))}
+                        </Select>
+                        <SubmitButton variant="outline">Cancelar y reembolsar</SubmitButton>
+                      </div>
+                    </ActionForm>
+                  ) : null}
+                </td>
+              ) : null}
             </tr>
           ))}
         </tbody>

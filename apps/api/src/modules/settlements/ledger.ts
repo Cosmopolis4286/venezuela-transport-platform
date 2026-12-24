@@ -560,3 +560,45 @@ export async function recordTourismEarning(tx: Transaction, bookingId: string): 
       target: [settlementEntries.tourismBookingId, settlementEntries.kind],
     });
 }
+
+/**
+ * Takes a refunded tourism booking's money out of the operator's ledger (ADR-264): negative
+ * amounts, once per booking. Like a bus cancellation, the refund comes out of what the operator
+ * earned and the platform keeps its commission, except the part beyond that. Platform-owned
+ * offers have no entry and nothing happens.
+ */
+export async function recordTourismRefund(
+  tx: Transaction,
+  bookingId: string,
+  fareRefund: string,
+): Promise<void> {
+  const [earning] = await tx
+    .select()
+    .from(settlementEntries)
+    .where(
+      and(eq(settlementEntries.tourismBookingId, bookingId), eq(settlementEntries.kind, 'booking')),
+    );
+  if (!earning) return;
+  const { fromEarned, fromCommission } = splitRefund(fareRefund, earning.earned);
+  const negative = (amount: string) => (toScaled(amount, 2) === 0n ? '0.00' : `-${amount}`);
+  await tx
+    .insert(settlementEntries)
+    .values({
+      organizationId: earning.organizationId,
+      tourismBookingId: bookingId,
+      kind: 'cancellation',
+      collectedBy: earning.collectedBy,
+      paymentMethod: earning.paymentMethod,
+      vesPerUsd: earning.vesPerUsd,
+      payee: earning.payee,
+      seats: -earning.seats,
+      currency: earning.currency,
+      gross: negative(fareRefund),
+      commissionRate: earning.commissionRate,
+      commission: negative(fromCommission),
+      earned: negative(fromEarned),
+    })
+    .onConflictDoNothing({
+      target: [settlementEntries.tourismBookingId, settlementEntries.kind],
+    });
+}

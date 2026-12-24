@@ -643,12 +643,13 @@ export interface VoidPayoutRequest {
 /** A payment whose money must go back to the payer (`GET /admin/refunds`). */
 export interface RefundDuePayment {
   paymentId: string;
-  /** Exactly one of the two is set. */
+  /** Exactly one of the three is set. */
   bookingId: string | null;
   tripPackId: string | null;
-  /** The booking's or the trip pack's code. */
+  tourismBookingId: string | null;
+  /** The booking's, trip pack's or tourism booking's code. */
   bookingCode: string;
-  /** Null for trip packs: the platform sold them. */
+  /** Null for trip packs and the platform's own tourism: the platform sold them. */
   organization: { id: string; name: string } | null;
   payer: { name: string | null; email: string | null; phone: string | null };
   method: PaymentMethod;

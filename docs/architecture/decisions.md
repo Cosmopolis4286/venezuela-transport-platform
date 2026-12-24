@@ -3714,6 +3714,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Sin migración. La lista llama una vez a la consulta de rutas por petición; si el catálogo crece conviene cachearla.
 
+## ADR-264: Turismo: reembolsar una reserva pagada revierte la ganancia del operador
+
+**Contexto.** Hasta ahora una reserva de turismo pagada solo se cancelaba «por soporte» y nada tocaba el libro: el operador seguía con una ganancia que ya no existía (ADR-261, límites).
+
+**Decisión.** Finanzas (`finance.manage`) cancela una reserva confirmada con `POST /admin/tourism-bookings/:id/refund { refundPercent }` (0 a 100; 0 cancela sin devolver). En una transacción: la reserva pasa a `cancelled` (los cupos vuelven), el pago pasa a `refund_due` con el monto proporcional en la moneda pagada y entra a la cola de reembolsos de siempre (`/admin/refunds`, que ahora muestra el código `TB-…`; al marcarlo enviado se avisa al viajero), y en `settlement_entries` se escribe un asiento `cancellation` negativo, una sola vez por reserva. Como en los buses, el reembolso sale primero de lo que ganó el operador y la plataforma conserva su comisión (solo lo que exceda la ganancia toca la comisión). Las ofertas de la plataforma no tienen asiento y no cambian. Un panel de Turismo ofrece «Cancelar y reembolsar» por viajero.
+
+**Límites.** Solo un reembolso por reserva (el asiento negativo es único); no hay reembolso parcial por cupo ni aviso al viajero al cancelar (sí al enviarse el dinero); el viajero sigue sin cancelar una reserva pagada por su cuenta.
+
 ## ADR-263: Cada terminal tiene su página
 
 **Contexto.** `/es/terminales` era una lista de nombre, ciudad, dirección y número de rutas (incluidas las suburbanas, que no se venden en el catálogo), sin buscador, sin mapa y sin página propia: quien iba a una terminal no podía saber qué empresas paraban allí ni a qué precio.

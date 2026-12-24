@@ -93,3 +93,18 @@ export async function deleteTourismDeparture(_: FormState, form: FormData): Prom
   refresh();
   return { success: 'Salida borrada.' };
 }
+
+/** Finance cancels a paid booking and sends back a share of it (ADR-264). */
+export async function refundTourismBooking(_: FormState, form: FormData): Promise<FormState> {
+  const id = text(form, 'id');
+  try {
+    await apiRequest(`/admin/tourism-bookings/${encodeURIComponent(id)}/refund`, {
+      method: 'POST',
+      body: { refundPercent: Number(text(form, 'refundPercent')) },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Reserva cancelada. El reembolso quedó en la cola de reembolsos.' };
+}
