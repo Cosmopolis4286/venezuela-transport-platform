@@ -75,7 +75,6 @@ test('the owner of an organization gets the access card, with their position and
 }) => {
   await signUp(page);
   await page.goto('/portal/organizations/new');
-  // Works with the one-page form and with the step-by-step one.
   const next = page.getByRole('button', { name: 'Siguiente' });
   const advance = async () => {
     if (await next.isVisible()) await next.click();
@@ -87,7 +86,7 @@ test('the owner of an organization gets the access card, with their position and
   }).toPass({ timeout: 15000 });
   await page.getByLabel('RIF').fill(randomRif());
   await page.getByLabel('Razón social').fill(`Cargos ${randomUUID().slice(0, 6)}`);
-  await advance();
+  await next.click();
   await page.getByRole('button', { name: 'Registrar' }).click();
   await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
 
@@ -134,4 +133,42 @@ test('«Siguiente» does not move on while the step is incomplete', async ({ pag
     'step',
   );
   await expect(page.getByRole('button', { name: 'Registrar' })).toHaveCount(0);
+});
+
+test('a half-filled registration comes back after reloading, can be discarded, and is erased once registered', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/portal/organizations/new');
+  await page.getByText('Línea de mototaxis', { exact: true }).click();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  const rif = randomRif();
+  await page.getByLabel('RIF').fill(rif);
+  await page.getByLabel('Razón social').fill('Mototaxis Borrador');
+
+  await page.reload();
+  await expect(page.getByText('Recuperamos lo que habías escrito')).toBeVisible();
+  await expect(page.getByLabel('RIF')).toHaveValue(rif);
+  await expect(page.getByLabel('Razón social')).toHaveValue('Mototaxis Borrador');
+  // It also comes back to the step where it was left; the type is on the first one.
+  await page.getByRole('button', { name: 'Atrás' }).click();
+  await expect(page.getByRole('radio', { name: /mototaxis/i })).toBeChecked();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+
+  // Starting over empties the form and the draft.
+  await page.getByRole('button', { name: 'Empezar de nuevo' }).click();
+  await expect(page.getByText('Recuperamos lo que habías escrito')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('Recuperamos lo que habías escrito')).toHaveCount(0);
+
+  // Registering erases it: coming back to the form starts clean.
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByLabel('RIF').fill(rif);
+  await page.getByLabel('Razón social').fill('Mototaxis Borrador');
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('button', { name: 'Registrar' }).click();
+  await expect(page).toHaveURL(/\/start$/);
+  await expect(page.getByText(/Primeros pasos de/)).toBeVisible();
+  await page.goto('/portal/organizations/new');
+  await expect(page.getByText('Recuperamos lo que habías escrito')).toHaveCount(0);
 });
