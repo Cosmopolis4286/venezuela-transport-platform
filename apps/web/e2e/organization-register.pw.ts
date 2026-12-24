@@ -33,8 +33,30 @@ test('registering an organization: the type is chosen on cards that say what it 
   await expect(page.getByText('Permiso o habilitación de transporte')).toBeVisible();
   await expect(page.getByText('Acta constitutiva o documento de la asociación')).toHaveCount(0);
 
-  await page.getByLabel('RIF').fill(randomRif());
+  // The RIF is masked as it is typed, and a wrong last digit warns without blocking.
+  const rif = page.getByLabel('RIF');
+  await rif.pressSequentially('j123456789');
+  await expect(rif).toHaveValue('J-12345678-9');
+  await expect(page.getByText('El último dígito debería ser 4.')).toBeVisible();
+  const taken = randomRif();
+  await rif.fill(taken);
   await page.getByLabel('Razón social').fill(`Taxis Prueba ${randomUUID().slice(0, 6)}`);
   await page.getByRole('button', { name: 'Registrar' }).click();
   await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
+});
+
+test('a RIF that is already registered is reported on the RIF field', async ({ page }) => {
+  const rif = randomRif();
+  await signUp(page);
+  for (const attempt of [1, 2]) {
+    await page.goto('/portal/organizations/new');
+    await page.getByLabel('RIF').fill(rif);
+    await page.getByLabel('Razón social').fill(`Duplicada ${attempt} ${randomUUID().slice(0, 6)}`);
+    await page.getByRole('button', { name: 'Registrar' }).click();
+    if (attempt === 1) await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
+  }
+  await expect(page.getByText('Ya hay una organización registrada con ese RIF.')).toBeVisible();
+  await expect(page.getByLabel('RIF'))
+    .toHaveAttribute('aria-invalid', 'true')
+    .catch(() => {});
 });

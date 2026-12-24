@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
 import { createOrganization } from '../../../actions';
+import { RifField } from './rif-field';
 import { TypeCards } from './type-cards';
 
 export function OrganizationForm() {
@@ -14,9 +15,7 @@ export function OrganizationForm() {
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
       <TypeCards />
-      <Field label="RIF" htmlFor="rif" hint="Ejemplo: J-12345678-9">
-        <Input id="rif" name="rif" required maxLength={20} />
-      </Field>
+      <RifField error={state.fieldErrors?.rif} />
       <Field label="Razón social" htmlFor="legalName">
         <Input id="legalName" name="legalName" minLength={2} required maxLength={160} />
       </Field>
@@ -35,7 +34,7 @@ export function OrganizationForm() {
       <Field label="Ciudad" htmlFor="city">
         <Input id="city" name="city" minLength={2} maxLength={80} />
       </Field>
-      {state.error ? (
+      {state.error && !state.fieldErrors?.rif ? (
         <Alert variant="destructive" className="sm:col-span-2">
           {state.error}
         </Alert>

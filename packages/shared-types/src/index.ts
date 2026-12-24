@@ -6,6 +6,7 @@ export * from './api/password-strength.js';
 export * from './api/passenger-validation.js';
 export * from './api/ves-conversion.js';
 export * from './api/organizations.js';
+export * from './api/rif.js';
 export * from './api/onboarding.js';
 export * from './api/organization-documents.js';
 export * from './api/closures.js';

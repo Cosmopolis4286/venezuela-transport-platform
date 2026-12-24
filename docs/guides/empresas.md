@@ -11,7 +11,7 @@ ver
 1. Crea una cuenta en `/register` (o entra en `/login`).
 2. **Registrar organización**: elige el tipo en las tarjetas (empresa de autobuses, línea de
    taxis, línea de mototaxis o terminal): debajo ves qué podrás hacer y qué documentos te
-   pediremos. Luego razón social, nombre comercial y RIF (`J-12345678-9`).
+   pediremos. Luego razón social, nombre comercial y RIF (`J-12345678-9`): el campo lo da formato mientras escribes y te avisa si el último dígito no coincide con el que calculamos (es un aviso: la revisión mira el certificado). Si el RIF ya está registrado, te lo decimos en el mismo campo.
 3. La administración de VTP la revisa. Mientras tanto puedes invitar a tu equipo y preparar
    flota y rutas en borrador, pero no vender, despachar ni validar boletos. Si VTP suspende la
    empresa, el portal sigue mostrando los datos pero no deja operar.
