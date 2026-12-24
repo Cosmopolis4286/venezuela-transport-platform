@@ -57,7 +57,7 @@ export async function createOrganization(_: FormState, form: FormData): Promise<
     }
     return failure(error);
   }
-  redirect(`/portal/organizations/${created.organization.id}`);
+  redirect(`/portal/organizations/${created.organization.id}/start`);
 }
 
 export async function respondToInvitation(_: FormState, form: FormData): Promise<FormState> {
