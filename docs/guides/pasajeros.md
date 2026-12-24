@@ -18,6 +18,10 @@ Si ya iniciaste sesión, el encabezado del sitio público muestra la **campana d
 
 El **idioma** se cambia con el botón del globo (muestra ES, EN o PT): abre la lista de idiomas y te deja en la misma página.
 
+## Conocer las terminales en el sitio web
+
+En **Terminales** (`/es/terminales`) cada terminal o muelle muestra su dirección, cuántas rutas y empresas paran allí y un enlace para verla en el mapa. Puedes buscar por nombre, ciudad o dirección, filtrar por estado y tipo, y ordenar por estado y ciudad, nombre, más rutas o más empresas. Al abrir una terminal ves las empresas que paran, cada ruta con tarifa, duración, horarios y puntualidad, las otras terminales de la ciudad y los botones «Salidas desde aquí» y «Viajar hasta aquí».
+
 ## Explorar los destinos en el sitio web
 
 En **Destinos** (`/es/destinos`) cada ciudad con terminal aparece con su foto, una frase sobre ella, cuántas rutas llegan y salen, cuántas empresas la sirven y la tarifa más baja para llegar. Puedes buscar por ciudad o estado, filtrar por estado y ordenar por nombre, más rutas, más empresas o precio; los filtros quedan en la dirección. Al abrir una ciudad ves su foto, qué empresas llegan o salen, cada ruta con tarifa y duración, y los botones «Viajar a…» y «Salir de…» que abren la búsqueda de salidas.

@@ -7,6 +7,7 @@ import {
   type CatalogCompanyDetail,
   type CatalogDestinationDetail,
   type CatalogRouteDetail,
+  type CatalogTerminalDetail,
   type TaxiTerminal,
   type TerminalAvailability,
   type TourismDeparture,
@@ -120,6 +121,8 @@ export const getRouteDetail = (id: string) =>
   detail<CatalogRouteDetail>(`/catalog/routes/${encodeURIComponent(id)}`);
 export const getCompanyDetail = (id: string) =>
   detail<CatalogCompanyDetail>(`/catalog/companies/${encodeURIComponent(id)}`);
+export const getTerminalDetail = (stopId: string) =>
+  detail<CatalogTerminalDetail>(`/catalog/terminals/${encodeURIComponent(stopId)}`);
 export const getDestinationDetail = (stopId: string) =>
   detail<CatalogDestinationDetail>(`/catalog/destinations/${encodeURIComponent(stopId)}`);
 export const getTourismItem = (slug: string) =>

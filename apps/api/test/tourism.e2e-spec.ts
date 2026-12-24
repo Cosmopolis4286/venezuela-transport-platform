@@ -147,7 +147,7 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
 
   it('answers 404 for unknown details and lets admins write about a destination', async () => {
     const missing = randomUUID();
-    for (const path of ['routes', 'companies', 'destinations']) {
+    for (const path of ['routes', 'companies', 'destinations', 'terminals']) {
       await http().get(`/api/v1/catalog/${path}/${missing}`).expect(404);
       await http().get(`/api/v1/catalog/${path}/not-a-uuid`).expect(400);
     }

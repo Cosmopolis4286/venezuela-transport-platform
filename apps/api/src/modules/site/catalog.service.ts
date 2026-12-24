@@ -9,6 +9,7 @@ import {
   type CatalogDestinationDetail,
   type CatalogRoute,
   type CatalogRouteDetail,
+  type CatalogTerminalDetail,
   type CatalogTerminal,
   type DestinationContent,
   httpsImageUrl,
@@ -242,14 +243,44 @@ export class CatalogService {
         city: stops.city,
         state: stops.state,
         address: stops.address,
+        kind: stops.kind,
+        latitude: sql<number | null>`ST_Y(${stops.location})`,
+        longitude: sql<number | null>`ST_X(${stops.location})`,
         routes: countDistinct(routes.id),
+        companies: countDistinct(routes.organizationId),
       })
       .from(stops)
       .leftJoin(routeStops, eq(routeStops.stopId, stops.id))
-      .leftJoin(routes, and(eq(routes.id, routeStops.routeId), eq(routes.status, 'active')))
+      .leftJoin(
+        routes,
+        and(
+          eq(routes.id, routeStops.routeId),
+          eq(routes.status, 'active'),
+          eq(routes.scope, 'interurban'),
+        ),
+      )
       .where(and(eq(stops.active, true), inArray(stops.kind, ['terminal', 'dock'])))
       .groupBy(stops.id)
       .orderBy(asc(stops.state), asc(stops.city), asc(stops.name));
+  }
+
+  /** One terminal: its routes with fare, times and punctuality, and the other terminals of its city. */
+  async terminalDetail(stopId: string): Promise<CatalogTerminalDetail> {
+    const all = await this.terminals();
+    const terminal = all.find((item) => item.id === stopId);
+    if (!terminal) throw this.notFound('Terminal');
+    const through = await this.database.db
+      .selectDistinct({ routeId: routeStops.routeId })
+      .from(routeStops)
+      .where(eq(routeStops.stopId, stopId));
+    const ids = new Set(through.map((row) => row.routeId));
+    const sameCity = all.filter((item) => item.city === terminal.city);
+    return {
+      ...terminal,
+      routeList: (await this.routes()).filter((route) => ids.has(route.id)),
+      sameCity: sameCity.filter((item) => item.id !== stopId),
+      cityStopId: sameCity[0]!.id,
+    };
   }
 
   private notFound(what: string): ApiException {

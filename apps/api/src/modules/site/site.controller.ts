@@ -23,6 +23,7 @@ import type {
   CatalogDestinationDetail,
   CatalogRoute,
   CatalogRouteDetail,
+  CatalogTerminalDetail,
   CatalogTerminal,
   SiteBrand,
   SiteConfig,
@@ -111,6 +112,12 @@ export class CatalogController {
   @Get('terminals')
   terminals(): Promise<CatalogTerminal[]> {
     return this.catalog.terminals();
+  }
+
+  @Public()
+  @Get('terminals/:stopId')
+  terminal(@Param('stopId', ParseUUIDPipe) stopId: string): Promise<CatalogTerminalDetail> {
+    return this.catalog.terminalDetail(stopId);
   }
 }
 
