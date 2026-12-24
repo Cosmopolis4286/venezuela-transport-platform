@@ -56,6 +56,11 @@ test('a RIF that is already registered is reported on the RIF field', async ({ p
     if (attempt === 1) await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
   }
   await expect(page.getByText('Ya hay una organización registrada con ese RIF.')).toBeVisible();
+  // The failed submit keeps what was typed, marks the field and puts the focus on it.
+  await expect(page.getByLabel('RIF')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('RIF')).toBeFocused();
+  await expect(page.getByLabel('RIF')).toHaveValue(rif);
+  await expect(page.getByLabel('Razón social')).toHaveValue(/^Duplicada 2 /);
   await expect(page.getByLabel('RIF'))
     .toHaveAttribute('aria-invalid', 'true')
     .catch(() => {});

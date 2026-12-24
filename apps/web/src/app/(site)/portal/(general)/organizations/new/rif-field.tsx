@@ -49,6 +49,7 @@ export function RifField({ defaultValue = '', error }: { defaultValue?: string; 
           title="Una letra (J, G, V, E, P o C), 8 números y un dígito: J-12345678-9"
           value={value}
           onChange={(event) => setValue(format(event.target.value))}
+          aria-invalid={error ? true : undefined}
           aria-describedby={`${id}-rif-hint`}
           className="pr-9"
         />
@@ -62,8 +63,14 @@ export function RifField({ defaultValue = '', error }: { defaultValue?: string; 
       </div>
       <p
         id={`${id}-rif-hint`}
-        role={message ? 'status' : undefined}
-        className={message ? 'text-xs text-warning' : 'text-xs text-muted-foreground'}
+        role={message ? (error ? 'alert' : 'status') : undefined}
+        className={
+          error
+            ? 'text-xs text-destructive'
+            : message
+              ? 'text-xs text-warning'
+              : 'text-xs text-muted-foreground'
+        }
       >
         {message ?? 'Una letra, 8 números y un dígito. Ejemplo: J-12345678-9'}
       </p>
