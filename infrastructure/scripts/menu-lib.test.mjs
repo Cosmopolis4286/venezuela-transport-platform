@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   PORTS,
+  backupsToDelete,
   SAFE_ARGS,
   closeKeys,
   isPrivateIPv4,
@@ -93,4 +94,24 @@ test('tail: keeps only the last characters', () => {
 test('PORTS: the four ports of the local stack, all different', () => {
   assert.deepEqual(PORTS, { web: 3000, api: 4000, passenger: 8081, transport: 8082 });
   assert.equal(new Set(Object.values(PORTS)).size, 4);
+});
+
+test('backupsToDelete: keeps the newest N of each kind and never touches other files', () => {
+  const names = [
+    'vtp-20261201-100000.dump',
+    'vtp-20261203-100000.dump',
+    'vtp-20261202-100000.dump',
+    'antes-de-borrar-20261201-100000.dump',
+    'antes-de-borrar-20261202-100000.dump',
+    'notas.txt',
+    'vtp-viejo.dump',
+  ];
+  assert.deepEqual(backupsToDelete(names, 2), ['vtp-20261201-100000.dump']);
+  assert.deepEqual(backupsToDelete(names, 1).sort(), [
+    'antes-de-borrar-20261201-100000.dump',
+    'vtp-20261201-100000.dump',
+    'vtp-20261202-100000.dump',
+  ]);
+  assert.deepEqual(backupsToDelete(names, 10), []);
+  assert.deepEqual(backupsToDelete(names, 0).length, 3, 'keeps at least one of each kind');
 });
