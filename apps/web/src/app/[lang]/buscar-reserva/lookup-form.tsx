@@ -2,7 +2,7 @@
 
 import { parseLookupCode, parseLookupDocument } from '@vtp/shared-types';
 import { Search } from 'lucide-react';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,16 +26,24 @@ export function LookupForm({
 }) {
   const [state, formAction, pending] = useActionState(lookupBooking, initialFormState);
   const [code, setCode] = useState(initialCode);
-  const [document, setDocument] = useState('');
+  const [idNumber, setIdNumber] = useState('');
   const [errors, setErrors] = useState<{ code?: string; documentNumber?: string }>({});
   const shown = { ...state.fieldErrors, ...errors };
+  const documentRef = useRef<HTMLInputElement>(null);
+  // Coming from the WhatsApp or e-mail link the code is already there: go to what is missing.
+  useEffect(() => {
+    if (parseLookupCode(initialCode)) documentRef.current?.focus();
+  }, [initialCode]);
 
   const check = () => {
     const next = {
       ...(parseLookupCode(code) ? {} : { code: t.codeInvalid }),
-      ...(parseLookupDocument(document) ? {} : { documentNumber: t.documentInvalid }),
+      ...(parseLookupDocument(idNumber) ? {} : { documentNumber: t.documentInvalid }),
     };
     setErrors(next);
+    // Put the cursor on the first field that needs fixing.
+    if (next.code) document.getElementById('code')?.focus();
+    else if (next.documentNumber) documentRef.current?.focus();
     return Object.keys(next).length === 0;
   };
 
@@ -59,9 +67,20 @@ export function LookupForm({
             setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, ''));
             setErrors((current) => ({ ...current, code: undefined }));
           }}
-          onBlur={() =>
-            code && !parseLookupCode(code) && setErrors({ ...errors, code: t.codeInvalid })
-          }
+          onPaste={(event) => {
+            // A pasted "Código: vtp 7k3qxa " (from a message) becomes VTP-7K3QXA.
+            const pasted = parseLookupCode(event.clipboardData.getData('text'));
+            if (!pasted) return;
+            event.preventDefault();
+            setCode(pasted);
+            setErrors((current) => ({ ...current, code: undefined }));
+            documentRef.current?.focus();
+          }}
+          onBlur={() => {
+            const parsed = parseLookupCode(code);
+            if (parsed) setCode(parsed);
+            else if (code) setErrors({ ...errors, code: t.codeInvalid });
+          }}
           maxLength={14}
           autoComplete="off"
           autoCapitalize="characters"
@@ -85,9 +104,10 @@ export function LookupForm({
         <Input
           id="documentNumber"
           name="documentNumber"
-          value={document}
+          value={idNumber}
+          ref={documentRef}
           onChange={(event) => {
-            setDocument(event.target.value.toUpperCase().replace(/[^A-Z0-9.\- ]/g, ''));
+            setIdNumber(event.target.value.toUpperCase().replace(/[^A-Z0-9.\- ]/g, ''));
             setErrors((current) => ({ ...current, documentNumber: undefined }));
           }}
           maxLength={18}
@@ -109,9 +129,11 @@ export function LookupForm({
           {shown.documentNumber ?? t.documentHint}
         </p>
       </div>
-      {state.error && !state.fieldErrors ? (
-        <Alert variant="destructive">{state.error}</Alert>
-      ) : null}
+      <div aria-live="polite">
+        {state.error && !state.fieldErrors ? (
+          <Alert variant="destructive">{state.error}</Alert>
+        ) : null}
+      </div>
       <Button type="submit" size="lg" disabled={pending}>
         <Search className="h-4 w-4" />
         {pending ? t.submitting : t.submit}
