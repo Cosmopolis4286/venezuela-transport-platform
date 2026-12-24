@@ -54,6 +54,21 @@ interfaz solo lo refleja (`permissions` viene con cada membresía).
 El portal y el panel de administración están solo en español; la web pública también en inglés y
 portugués de Brasil ([idiomas](i18n.md)).
 
+## Menú lateral
+
+Un solo componente (`components/layout/dashboard-shell.tsx`) arma el menú del administrador, del
+portal (pasajero, conductor, operador) y de cada organización; los layouts le pasan grupos y
+páginas ya recortados por permisos (ADR-236). Reglas:
+
+- Una página con `children` es un submenú; `section` pone un encabezado dentro de él y `badge` un
+  contador (lo que espera una decisión). Los contadores del administrador salen de
+  `lib/server/admin-pending.ts`, que también alimenta la campana.
+- Con 9 páginas o más aparece el buscador (`lib/nav-filter.ts`, con pruebas); `/` lo enfoca.
+- Solo un submenú está abierto: el de la página actual, o el que la persona abrió en esa página.
+- Contraer o expandir a mano se guarda en `localStorage` (`vtp.sidebar`); sin elección decide el
+  ancho. Con íconos, tocar un grupo abre una lista flotante con todas sus páginas.
+- Un menú nuevo se prueba en `lib/portal-menu.test.ts` (qué ve cada rol) y `lib/nav-filter.test.ts`.
+
 ## Manejo de la sesión
 
 - El inicio de sesión ocurre en **Server Actions** que llaman a la API con `client: 'web'` y

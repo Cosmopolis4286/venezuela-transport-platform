@@ -9,6 +9,7 @@ import { BrandedDashboardShell } from '@/components/layout/branded-shell';
 import type { NavGroup, NavItem } from '@/components/layout/dashboard-shell';
 import { AdminAlerts, AdminSearch } from '@/components/layout/admin-tools';
 import { UserCard, UserMenu } from '@/components/layout/user-card';
+import { pendingCounts } from '@/lib/server/admin-pending';
 import { requirePlatformStaff } from '@/lib/server/session';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
@@ -30,38 +31,43 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   );
 }
 
-type Section = [href: string, label: string, permission: PlatformPermission];
+type Section = [href: string, label: string, permission: PlatformPermission, section?: string];
 
 /**
- * The admin menu: a few groups in the sidebar, and the pages of the group as tabs above the
- * page. Each page needs its platform permission (the API checks the same); a group with no page
- * the role can open is not shown.
+ * The admin menu: groups in the sidebar, each with its pages (headings split the long ones). Each
+ * page needs its platform permission (the API checks the same); a group with no page the role can
+ * open is not shown, and a heading with no page left does not show either.
  */
 const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
   {
     label: 'Operación',
     icon: 'operations',
     sections: [
-      ['/admin/bookings', 'Buscar reserva', 'bookings.search'],
-      ['/admin/problem-reports', 'Incidencias de pasajeros', 'bookings.search'],
-      ['/admin/safety', 'Emergencias', 'safety.manage'],
-      ['/admin/taxi', 'Taxis por WhatsApp', 'taxi.assist'],
-      ['/admin/offline-boarding-incidents', 'Incidencias offline', 'tickets.offline-review'],
-      ['/admin/scanner', 'Escáner', 'credentials.read'],
+      ['/admin/bookings', 'Buscar reserva', 'bookings.search', 'Pasajeros'],
+      ['/admin/problem-reports', 'Incidencias de pasajeros', 'bookings.search', 'Pasajeros'],
+      ['/admin/safety', 'Emergencias', 'safety.manage', 'En la calle'],
+      ['/admin/taxi', 'Taxis por WhatsApp', 'taxi.assist', 'En la calle'],
+      ['/admin/scanner', 'Escáner', 'credentials.read', 'En la calle'],
+      [
+        '/admin/offline-boarding-incidents',
+        'Incidencias offline',
+        'tickets.offline-review',
+        'Sin señal',
+      ],
     ],
   },
   {
     label: 'Red y tarifas',
     icon: 'network',
     sections: [
-      ['/admin/stops', 'Terminales y paradas', 'network.manage'],
-      ['/admin/network-import', 'Carga masiva', 'network.manage'],
-      ['/admin/zones', 'Zonas', 'zones.manage'],
-      ['/admin/official-fares', 'Tarifas oficiales', 'zones.manage'],
-      ['/admin/low-fares', 'Tarifas bajas', 'finance.manage'],
-      ['/admin/trip-packs', 'Paquetes de viajes', 'products.manage'],
-      ['/admin/river-transport', 'Transporte fluvial', 'network.manage'],
-      ['/admin/referrals', 'Invitaciones', 'finance.manage'],
+      ['/admin/stops', 'Terminales y paradas', 'network.manage', 'Red'],
+      ['/admin/zones', 'Zonas', 'zones.manage', 'Red'],
+      ['/admin/network-import', 'Carga masiva', 'network.manage', 'Red'],
+      ['/admin/river-transport', 'Transporte fluvial', 'network.manage', 'Red'],
+      ['/admin/official-fares', 'Tarifas oficiales', 'zones.manage', 'Tarifas'],
+      ['/admin/low-fares', 'Tarifas bajas', 'finance.manage', 'Tarifas'],
+      ['/admin/trip-packs', 'Paquetes de viajes', 'products.manage', 'Promociones'],
+      ['/admin/referrals', 'Invitaciones', 'finance.manage', 'Promociones'],
     ],
   },
   {
@@ -69,24 +75,36 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
     icon: 'money',
     sections: [
       ['/admin/payments', 'Pagos', 'finance.manage'],
-      ['/admin/settlements', 'Liquidaciones', 'finance.manage'],
       ['/admin/refunds', 'Reembolsos', 'finance.manage'],
+      ['/admin/settlements', 'Liquidaciones', 'finance.manage'],
       ['/admin/fiscal', 'Facturación', 'finance.manage'],
       ['/admin/change-history', 'Historial de cambios', 'finance.manage'],
     ],
   },
   {
-    label: 'Personas y empresas',
-    icon: 'people',
+    label: 'Cuentas y accesos',
+    icon: 'account',
     sections: [
       ['/admin/accounts', 'Usuarios', 'accounts.block'],
       ['/admin/notification-delivery', 'Entrega de avisos', 'accounts.block'],
       ['/admin/roles', 'Roles y permisos', 'staff.manage'],
+    ],
+  },
+  {
+    label: 'Transportistas',
+    icon: 'people',
+    sections: [
       ['/admin/independents', 'Independientes', 'independents.manage'],
       ['/admin/driver-levels', 'Niveles de conductores', 'independents.manage'],
       ['/admin/independent-codes', 'Conductores sin correo', 'applications.review'],
       ['/admin/document-exceptions', 'Excepciones de documentos', 'kyc.configure'],
       ['/admin/rcv', 'Pólizas RCV', 'organizations.view'],
+    ],
+  },
+  {
+    label: 'Comunidad',
+    icon: 'community',
+    sections: [
       ['/admin/line-reviews', 'Reseñas', 'reviews.moderate'],
       ['/admin/road-reports', 'Estado de las vías', 'roads.moderate'],
     ],
@@ -110,16 +128,30 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
 
 async function StaffShell({ children }: { children: React.ReactNode }) {
   const user = await requirePlatformStaff();
-  const groups = GROUPS.map((group) => ({
-    ...group,
-    sections: group.sections
-      .filter(([, , permission]) => userHasPermission(user, permission))
-      .map(([href, label]) => ({ href, label })),
-  })).filter((group) => group.sections.length > 0);
+  const pending = await pendingCounts(user);
+  // What waits for a decision, shown where the person would act on it.
+  const badges: Record<string, number> = {
+    '/admin': pending.organizations + pending.applications + pending.renewals + pending.photos,
+    '/admin/refunds': pending.refunds,
+  };
+  const groups = GROUPS.map((group) => {
+    const pages = group.sections.filter(([, , permission]) => userHasPermission(user, permission));
+    // Headings only help when the role sees more than one block of pages.
+    const headed = new Set(pages.map(([, , , section]) => section)).size > 1;
+    return {
+      ...group,
+      sections: pages.map(([href, label, , section]) => ({
+        href,
+        label,
+        section: headed ? section : undefined,
+        badge: badges[href],
+      })),
+    };
+  }).filter((group) => group.sections.length > 0);
   // Each group of pages is a submenu; a group with a single page is a plain link.
   const menu: NavItem[] = groups.map((group) =>
     group.sections.length === 1
-      ? { ...group.sections[0]!, icon: group.icon }
+      ? { ...group.sections[0]!, section: undefined, icon: group.icon }
       : {
           href: group.sections[0]!.href,
           label: group.label,
@@ -128,7 +160,17 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
         },
   );
   const navGroups: NavGroup[] = [
-    { items: [{ href: '/admin', label: 'Resumen', icon: 'dashboard', exact: true }] },
+    {
+      items: [
+        {
+          href: '/admin',
+          label: 'Resumen',
+          icon: 'dashboard',
+          exact: true,
+          badge: badges['/admin'],
+        },
+      ],
+    },
     { label: 'Gestión', items: menu },
   ];
   return (
