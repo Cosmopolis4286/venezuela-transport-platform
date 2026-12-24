@@ -46,12 +46,12 @@ El QR solo dice «conéctate a `exp://<IP>:8081` (o `:8082`)». Si el teléfono 
 Expo Go se queda cargando sin mostrar error. En orden de probabilidad:
 
 1. **Windows Firewall** bloquea Metro (8081 pasajeros, 8082 transportistas) o la API (4000).
-   Corre `pnpm menu network`: detecta las reglas que faltan y las crea (solo redes privadas y
+   Corre `pnpm menu network check`: detecta las reglas que faltan y las crea (solo redes privadas y
    subred local) con un único permiso de administrador. Las opciones de teléfono y **Todo junto**
    hacen esta revisión solas antes de arrancar.
    Revisa también si Windows tiene una regla que **bloquea** `node.exe` (se crea sola al cerrar o
    rechazar el aviso del firewall la primera vez): un bloqueo gana a cualquier permiso. El menú la
-   detecta y ofrece desactivarla (reversible).
+   detecta y ofrece desactivarla (reversible). Para quitar después las reglas `VTP phone …` que creó el menú: `pnpm menu network remove`.
 2. **La red está marcada como «Pública»** en Windows: aunque haya reglas, las bloquea. Cámbiala a
    «Privada» en Configuración → Red e Internet → tu Wi-Fi.
 3. **PC y teléfono en redes distintas** (datos móviles activos, Wi-Fi de invitados, aislamiento de
