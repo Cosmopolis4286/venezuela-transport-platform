@@ -767,6 +767,40 @@ export class BookingsService {
     };
   }
 
+  /**
+   * A paid booking of one of this company's trips, with its tickets, for the counter to print
+   * (ADR-266). Every print is audited, so a reprint of a cash ticket leaves a trace.
+   */
+  async forCounter(
+    organizationId: string,
+    rawCode: string,
+    actor: Actor,
+    meta: RequestMeta,
+  ): Promise<Booking> {
+    const code = normalizeBookingCode(rawCode);
+    const [row] = code
+      ? await this.database.db
+          .select({ booking: bookings })
+          .from(bookings)
+          .innerJoin(trips, eq(trips.id, bookings.tripId))
+          .where(and(eq(bookings.code, code), eq(trips.organizationId, organizationId)))
+      : [];
+    if (!row) throw notFound();
+    if (row.booking.status !== 'confirmed') {
+      throw ApiException.conflict('Solo se imprimen boletos de reservas pagadas.');
+    }
+    await this.audit.record({
+      action: 'booking.ticket_printed',
+      actorUserId: actor.user.id,
+      targetType: 'booking',
+      targetId: row.booking.id,
+      ip: meta.ip,
+      metadata: { organizationId },
+    });
+    const [booking] = await this.toBookings([row.booking]);
+    return booking!;
+  }
+
   /** The lowest ticket numbers of the day nobody holds, or 409 when the day is sold out. */
   private async freeTicketNumbers(
     tx: Transaction,

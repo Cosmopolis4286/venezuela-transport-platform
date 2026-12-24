@@ -391,6 +391,26 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ qr: ticket!.ticket!.qr })
         .expect(200);
+      // The counter prints the tickets of a paid booking (ADR-266); a cancelled one is refused.
+      const printed = (
+        await http()
+          .post(`${org}/bookings/${boarded.code}/print`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as Booking;
+      expect(printed.passengers[0]!.ticket).toMatchObject({ qr: ticket!.ticket!.qr });
+      await http()
+        .post(`${org}/bookings/${lastMinute.code}/print`)
+        .set('Authorization', owner.auth)
+        .expect(409);
+      await http()
+        .post(`${org}/bookings/VTP-ZZZZZZ/print`)
+        .set('Authorization', owner.auth)
+        .expect(404);
+      await http()
+        .post(`${org}/bookings/${boarded.code}/print`)
+        .set('Authorization', passenger.auth)
+        .expect(404);
       expect((await quote(boarded).expect(200)).body).toMatchObject({
         cancellable: false,
         refundPercent: 0,

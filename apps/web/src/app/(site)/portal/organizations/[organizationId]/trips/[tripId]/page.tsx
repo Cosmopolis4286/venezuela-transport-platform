@@ -318,7 +318,17 @@ async function Manifest({
                   header: 'Reserva',
                   cell: (p) => (
                     <>
-                      <span className="mr-2 font-mono text-xs">{p.bookingCode}</span>
+                      {p.bookingStatus === 'confirmed' ? (
+                        <Link
+                          href={`${base}/boletos/${encodeURIComponent(p.bookingCode)}`}
+                          className="mr-2 font-mono text-xs underline"
+                          title="Imprimir boletos en impresora térmica"
+                        >
+                          {p.bookingCode}
+                        </Link>
+                      ) : (
+                        <span className="mr-2 font-mono text-xs">{p.bookingCode}</span>
+                      )}
                       <Badge
                         variant={statusVariant(p.bookingStatus === 'held' ? 'pending' : 'active')}
                       >
