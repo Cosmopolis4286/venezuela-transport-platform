@@ -3761,3 +3761,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Varios reembolsos parciales por reserva (hay que seguir el saldo del pago y de la liquidación; un solo reembolso cubre el caso del grupo que se reduce); opiniones antes del viaje o sin pago; moderación previa de cada opinión (el personal oculta después).
 
 **Consecuencias.** Migración `0159`. Al borrar la cuenta se borra el comentario de sus opiniones (queda la calificación como «Viajero»). Las fotos subidas no se borran del almacenamiento al quitar su dirección de la galería.
+
+## ADR-267 — Turismo: el viajero cancela su reserva pagada
+
+**Contexto.** Una reserva de turismo pagada solo la cancelaba el personal (ADR-264, ADR-265); el viajero tenía que escribir a soporte.
+
+**Decisión.** `POST /me/tourism-bookings/:id/cancel` cancela también una reserva **pagada** (toda, no por cupos) y la reembolsa según las horas que faltan para la salida: 100 % hasta 72 h antes, 50 % hasta 24 h antes y nada después (`TOURISM_REFUND_TIERS`). `GET /me/tourism-bookings/:id/cancellation` devuelve el porcentaje y el monto que volvería. Reutiliza `refundPaid` (cola de reembolsos, reverso de la ganancia del operador y aviso al viajero), limitado a las reservas de quien llama. No se cancela una salida que ya ocurrió ni una reserva que ya tuvo un reembolso. El pago confirmado pasa a `refund_due` y el personal lo marca reembolsado como siempre.
+
+**Alternativas descartadas.** Reutilizar los tramos de los buses (48 h/2 h): un paquete turístico se organiza con más anticipación; tramos por oferta u operador (más configuración; se pueden añadir si hay demanda); cancelar solo algunos cupos desde el viajero (queda para el personal).
+
+**Consecuencias.** Sin migración. La política en texto de cada oferta (`cancellation`) sigue siendo informativa: lo que se reembolsa automáticamente son los tramos de la plataforma.

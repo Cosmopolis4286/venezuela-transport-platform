@@ -1,9 +1,12 @@
 import {
   TOURISM_BOOKING_STATUS_LABELS,
   formatMoney,
+  formatPaymentAmount,
+  formatHoursBefore,
   sharedMessages,
   type PaymentOption,
   type TourismBooking,
+  type TourismCancellationQuote,
 } from '@vtp/shared-types';
 import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -71,6 +74,12 @@ async function Booking({
           `/me/tourism-bookings/${encodeURIComponent(bookingId)}/payment-options`,
         ).catch(() => [])
       : [];
+  const quote =
+    booking.status === 'confirmed'
+      ? await apiRequest<TourismCancellationQuote>(
+          `/me/tourism-bookings/${encodeURIComponent(bookingId)}/cancellation`,
+        ).catch(() => null)
+      : null;
   const base = `/portal/tourism/${booking.id}`;
   return (
     <div className="flex max-w-2xl flex-col gap-5">
@@ -101,7 +110,11 @@ async function Booking({
         </Alert>
       ) : null}
       {booking.status === 'cancelled' ? (
-        <Alert variant="destructive">Esta reserva se canceló sin pagarse.</Alert>
+        <Alert variant="destructive">
+          {payment?.status === 'refund_due' || payment?.status === 'refunded'
+            ? 'Cancelaste esta reserva: el reembolso está en trámite.'
+            : 'Esta reserva se canceló sin pagarse.'}
+        </Alert>
       ) : null}
       {waiting && booking.paymentDueAt ? (
         <Alert>Tus cupos están apartados hasta {formatDateTime(booking.paymentDueAt)}.</Alert>
@@ -190,9 +203,31 @@ async function Booking({
           </CardContent>
         </Card>
       ) : null}
-      {booking.status === 'confirmed' ? (
+      {quote?.cancellable ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-6">
+            <CardTitle>Cancelar esta reserva</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Se te devuelve todo hasta {formatHoursBefore(quote.tiers[0]!.hoursBefore)} antes de la
+              salida, {quote.tiers[1]!.percent} % hasta{' '}
+              {formatHoursBefore(quote.tiers[1]!.hoursBefore)} antes y nada después.{' '}
+              <strong>
+                Si cancelas ahora:{' '}
+                {quote.refund
+                  ? `${quote.refundPercent} % (${formatPaymentAmount(quote.refund.amount, quote.refund.currency, 'es')})`
+                  : 'sin reembolso'}
+                .
+              </strong>
+            </p>
+            <ActionForm action={cancelTourismBooking} hidden={{ bookingId: booking.id }}>
+              <SubmitButton variant="outline">Cancelar y pedir reembolso</SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : booking.status === 'confirmed' ? (
         <p className="text-sm text-muted-foreground">
-          Para cambios o cancelaciones, escribe a soporte con tu código.
+          {quote?.reason ? `${quote.reason} ` : ''}Para cualquier cambio, escribe a soporte con tu
+          código.
         </p>
       ) : null}
     </div>

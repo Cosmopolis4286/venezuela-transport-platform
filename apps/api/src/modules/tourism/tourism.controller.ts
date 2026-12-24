@@ -21,6 +21,7 @@ import {
   TOURISM_KINDS,
   type AdminTourismBooking,
   type AdminTourismReview,
+  type TourismCancellationQuote,
   type TourismReviews,
   type TourismBooking,
   type TourismDeparture,
@@ -283,6 +284,15 @@ export class MyTourismBookingsController {
     @CurrentAuth() auth: Authenticated,
   ): Promise<TourismBooking> {
     return this.bookings.getMine(auth.user.id, id);
+  }
+
+  /** What cancelling a paid booking would refund right now (ADR-267). */
+  @Get(':id/cancellation')
+  cancellation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: Authenticated,
+  ): Promise<TourismCancellationQuote> {
+    return this.bookings.quoteCancellation(auth, id);
   }
 
   @Post(':id/cancel')

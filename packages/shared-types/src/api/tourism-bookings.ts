@@ -1,4 +1,5 @@
-import type { Payment } from './payments.js';
+import type { RefundTier } from './settlements.js';
+import type { Payment, PaymentCurrency } from './payments.js';
 
 /** Reserving seats on a tourism departure and paying the platform for them (ADR-262). */
 export const TOURISM_BOOKING_STATUSES = [
@@ -100,4 +101,24 @@ export interface TourismReviews {
 export interface AdminTourismReview extends TourismReview {
   hidden: boolean;
   bookingCode: string;
+}
+
+/**
+ * What a traveler gets back when they cancel a paid booking, by hours left before the departure
+ * (ADR-267): all of it up to 72 h before, half up to 24 h before, nothing after.
+ */
+export const TOURISM_REFUND_TIERS: readonly RefundTier[] = [
+  { hoursBefore: 72, percent: 100 },
+  { hoursBefore: 24, percent: 50 },
+];
+
+/** `GET /me/tourism-bookings/:id/cancellation` */
+export interface TourismCancellationQuote {
+  cancellable: boolean;
+  /** Why not (already refunded, departed...), when `cancellable` is false. */
+  reason: string | null;
+  refundPercent: number;
+  /** What would come back: the share of the price paid. */
+  refund: { amount: string; currency: PaymentCurrency } | null;
+  tiers: RefundTier[];
 }

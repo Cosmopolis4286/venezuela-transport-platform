@@ -4,6 +4,9 @@ import {
   TOURISM_BOOKING_MAX_SEATS,
   TOURISM_PAYMENT_MINUTES,
   formatPaymentAmount,
+  refundPercentFor,
+  TOURISM_REFUND_TIERS,
+  type TourismCancellationQuote,
   type Locale,
   tourismCode,
   type AdminTourismBooking,
@@ -209,6 +212,22 @@ export class TourismBookingsService {
 
   /** The traveler gives up a booking that is not paid yet; the seats go back on sale. */
   async cancelMine(auth: Authenticated, id: string, meta: RequestMeta): Promise<TourismBooking> {
+    const [current] = await this.database.db
+      .select({ status: tourismBookings.status })
+      .from(tourismBookings)
+      .where(and(eq(tourismBookings.id, id), eq(tourismBookings.userId, auth.user.id)));
+    if (current?.status === 'confirmed') {
+      // A paid booking: the whole of it, refunded by the hours left (ADR-267).
+      const quote = await this.quoteCancellation(auth, id);
+      if (!quote.cancellable) {
+        throw ApiException.conflict(
+          quote.reason ?? 'Esta reserva ya no se puede cancelar.',
+          'TOURISM_BOOKING_NOT_CANCELLABLE',
+        );
+      }
+      await this.refundPaid(id, quote.refundPercent, undefined, auth, meta, auth.user.id);
+      return this.getMine(auth.user.id, id);
+    }
     const cancelled = await this.database.db.transaction(async (tx) => {
       const [row] = await tx
         .select()
@@ -219,7 +238,7 @@ export class TourismBookingsService {
       if (row.status !== 'pending_payment') {
         throw ApiException.conflict(
           row.status === 'confirmed'
-            ? 'Una reserva pagada se cancela escribiendo a soporte.'
+            ? 'Esta reserva ya no se puede cancelar.'
             : 'Esta reserva ya no está esperando el pago.',
           'TOURISM_BOOKING_NOT_CANCELLABLE',
         );
@@ -254,6 +273,50 @@ export class TourismBookingsService {
       });
     }
     return this.getMine(auth.user.id, id);
+  }
+
+  /** What the traveler would get back if they cancelled a paid booking now (ADR-267). */
+  async quoteCancellation(auth: Authenticated, id: string): Promise<TourismCancellationQuote> {
+    const [row] = await this.database.db
+      .select({ booking: tourismBookings, startsAt: tourismDepartures.startsAt })
+      .from(tourismBookings)
+      .innerJoin(tourismDepartures, eq(tourismDepartures.id, tourismBookings.departureId))
+      .where(and(eq(tourismBookings.id, id), eq(tourismBookings.userId, auth.user.id)));
+    if (!row) throw new ApiException('NOT_FOUND', 'Booking not found', HttpStatus.NOT_FOUND);
+    const tiers = [...TOURISM_REFUND_TIERS];
+    const no = (reason: string): TourismCancellationQuote => ({
+      cancellable: false,
+      reason,
+      refundPercent: 0,
+      refund: null,
+      tiers,
+    });
+    if (row.booking.status !== 'confirmed') return no('Solo se reembolsa una reserva pagada.');
+    const hoursLeft = (row.startsAt.getTime() - Date.now()) / 3_600_000;
+    if (hoursLeft <= 0) return no('La salida ya ocurrió.');
+    const [payment] = await this.database.db
+      .select()
+      .from(payments)
+      .where(and(eq(payments.tourismBookingId, id), eq(payments.status, 'confirmed')));
+    const [earlier] = await this.database.db
+      .select({ id: settlementEntries.id })
+      .from(settlementEntries)
+      .where(
+        and(eq(settlementEntries.tourismBookingId, id), eq(settlementEntries.kind, 'cancellation')),
+      );
+    if (earlier || payment?.excessAmount) return no('Esta reserva ya tuvo un reembolso.');
+    const refundPercent = refundPercentFor(tiers, hoursLeft);
+    const paid = payment ? (payment.receivedAmount ?? payment.amount) : null;
+    return {
+      cancellable: true,
+      reason: null,
+      refundPercent,
+      refund:
+        payment && paid && refundPercent > 0
+          ? { amount: percentOf(paid, refundPercent), currency: payment.currency }
+          : null,
+      tiers,
+    };
   }
 
   /** Staff: the bookings of a departure (the traveler list). */
@@ -363,12 +426,18 @@ export class TourismBookingsService {
     seats: number | undefined,
     auth: Authenticated,
     meta: RequestMeta,
+    /** The traveler cancelling their own booking: only theirs. */
+    ownerId?: string,
   ): Promise<void> {
     const outcome = await this.database.db.transaction(async (tx) => {
       const [row] = await tx
         .select()
         .from(tourismBookings)
-        .where(eq(tourismBookings.id, id))
+        .where(
+          ownerId
+            ? and(eq(tourismBookings.id, id), eq(tourismBookings.userId, ownerId))
+            : eq(tourismBookings.id, id),
+        )
         .for('update');
       if (!row) throw new ApiException('NOT_FOUND', 'Booking not found', HttpStatus.NOT_FOUND);
       const notRefundable = () =>
