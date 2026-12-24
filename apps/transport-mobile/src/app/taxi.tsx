@@ -28,12 +28,13 @@ import {
   type OperatorTaxiRide,
   type TaxiRequest,
 } from '@vtp/shared-types';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Linking, RefreshControl } from 'react-native';
 import { RatePassengerCard } from '@/components/rate-passenger-card';
 import { RouteLine } from '@/components/trip-timeline';
 import { feedback } from '@/lib/feedback';
 import { parseFare, requestSummary, rideEnds, feesNotice } from '@/lib/taxi-board';
+import { usePolling } from '@/lib/use-polling';
 import { useDriverLocation } from '@/lib/use-driver-location';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
@@ -60,12 +61,9 @@ export default function TaxiScreen() {
     text: string;
   } | null>(null);
 
-  // Pause polling while the driver is filling in the fare.
-  useEffect(() => {
-    if (taking) return;
-    const timer = setInterval(() => void reload(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [taking, reload]);
+  // Pause polling while the driver is filling in the fare, with the app in the background or
+  // with another screen on top (it kept asking every 5 seconds, using data and battery).
+  usePolling(reload, POLL_MS, !taking);
 
   const run = async <T,>(action: () => Promise<T>, success: string): Promise<T | undefined> => {
     setBusy(true);

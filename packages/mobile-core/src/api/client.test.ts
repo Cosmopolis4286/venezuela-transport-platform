@@ -229,4 +229,28 @@ describe('ApiClient timeout', () => {
     });
     expect(hang).toHaveBeenCalledTimes(1);
   });
+
+  it('also times out a body that stalls after the headers arrived', async () => {
+    const stalled = vi.fn((_url: RequestInfo | URL, init?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: () =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          }),
+      } as unknown as Response),
+    );
+    const client = new ApiClient({
+      baseUrl: 'http://api.test/api/v1',
+      client: 'transport',
+      store: memoryTokenStore(),
+      fetch: stalled as unknown as typeof fetch,
+      timeoutMs: 20,
+    });
+    await expect(client.request('/health', { auth: false })).rejects.toMatchObject({
+      code: 'NETWORK',
+    });
+  });
 });
