@@ -3003,7 +3003,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Migración 0121. No hay crédito en cuenta: siempre se devuelve dinero. Las entradas de excedente se muestran en las mismas pantallas de reembolsos, con su propio texto.
 
-## ADR-253 — Confirmar un reporte de vía sigue la misma regla que reportar
+## ADR-257 — Confirmar un reporte de vía sigue la misma regla que reportar
 
 **Contexto.** [ADR-187](#) limitó quién reporta, pero «Sigue así» / «Ya pasó» seguía abierto a cualquier cuenta; con tres «Ya pasó» un reporte se marca como probablemente terminado, así que era la vía más fácil de abusar.
 
@@ -3346,7 +3346,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Las cuentas que ya tenían reservas en efectivo abordadas pasan a `regular` sin hacer nada; las nuevas sin teléfono verán el aviso en la app. La web pública aún no ofrece reservar en efectivo, así que el cambio solo se ve en la app de pasajeros. Otras acciones de riesgo (encomiendas, reembolsos grandes) pueden usar el mismo nivel después. Un teléfono verificado no prueba identidad: prueba que alguien lo controla.
 
-## ADR-254 — El nombre de la cuenta no lo cambia el usuario
+## ADR-258 — El nombre de la cuenta no lo cambia el usuario
 
 **Contexto.** El nombre y el apellido salen en boletos, facturas y manifiestos; dejar que cualquiera los cambie cuando quiera rompe esa trazabilidad (y la verificación de identidad, ADR-225).
 
