@@ -276,7 +276,7 @@ function EvidenceUpload({ reportId, onUploaded }: { reportId: string; onUploaded
     setError(null);
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: 'images',
-      quality: 1,
+      quality: 0.7,
       allowsEditing: false,
     });
     if (result.canceled) return;

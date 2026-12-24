@@ -29,7 +29,10 @@ export function useInbox(app: PushApp) {
     if (!signedIn) return;
     // First load right after mounting, then every minute.
     const first = setTimeout(() => void reload(), 0);
-    const timer = setInterval(() => void reload(), POLL_MS);
+    // Only with the app in front: in the background nothing is downloaded (data and battery).
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void reload();
+    }, POLL_MS);
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') void reload();
     });

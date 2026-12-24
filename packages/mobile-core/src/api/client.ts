@@ -50,6 +50,8 @@ export class ApiClient {
   private readonly now: () => number;
   /** Server clock minus this device's clock, learned from the `Date` header of each response. */
   private clockOffsetMs = 0;
+  /** Stops each response's timeout once its body was read (see `release`). */
+  private readonly releases = new WeakMap<Response, () => void>();
 
   constructor(private readonly options: ApiClientOptions) {
     this.fetchImpl = options.fetch ?? ((...args) => fetch(...args));
@@ -122,15 +124,29 @@ export class ApiClient {
     const auth = options.auth ?? true;
     let accessToken = auth ? await this.validAccessToken() : null;
     let response = await this.send(path, options, accessToken);
-    if (response.status === 401 && accessToken) {
-      // The token may have been revoked or expired early (clock skew): refresh once and retry.
-      accessToken = await this.refreshAfterRejection(accessToken);
-      response = await this.send(path, options, accessToken);
-      if (response.status === 401) await this.sessionEnded();
+    try {
+      if (response.status === 401 && accessToken) {
+        // The token may have been revoked or expired early (clock skew): refresh once and retry.
+        this.release(response);
+        accessToken = await this.refreshAfterRejection(accessToken);
+        response = await this.send(path, options, accessToken);
+        if (response.status === 401) await this.sessionEnded();
+      }
+      if (!response.ok) throw await ApiError.fromResponse(response);
+      if (response.status === 204) return undefined as T;
+      return (await response.json()) as T;
+    } catch (error) {
+      // The timeout also covers the body: a connection that stalls half-way is a network failure.
+      if (error instanceof ApiError) throw error;
+      throw ApiError.network(error);
+    } finally {
+      this.release(response);
     }
-    if (!response.ok) throw await ApiError.fromResponse(response);
-    if (response.status === 204) return undefined as T;
-    return (await response.json()) as T;
+  }
+
+  /** Ends a response's timeout: called once its body was read (or is not needed). */
+  private release(response: Response): void {
+    this.releases.get(response)?.();
   }
 
   private async send(
@@ -162,9 +178,12 @@ export class ApiClient {
           signal: controller.signal,
         });
         this.learnClock(response);
+        // The timer keeps running while the body downloads; `release` stops it.
+        this.releases.set(response, () => clearTimeout(timer));
         return response;
-      } finally {
+      } catch (error) {
         clearTimeout(timer);
+        throw error;
       }
     } catch (cause) {
       if (this.options.debug) {
@@ -217,15 +236,23 @@ export class ApiClient {
       null,
     );
     if (response.status === 401) {
+      this.release(response);
       await this.sessionEnded();
       return null;
     }
     // Other failures (network, 5xx, rate limit) keep the session so the user can retry.
-    if (!response.ok) throw await ApiError.fromResponse(response);
-    const { tokens } = (await response.json()) as AuthResponse;
-    await this.options.store.save(tokens);
-    this.tokens = tokens;
-    return tokens;
+    try {
+      if (!response.ok) throw await ApiError.fromResponse(response);
+      const { tokens } = (await response.json()) as AuthResponse;
+      await this.options.store.save(tokens);
+      this.tokens = tokens;
+      return tokens;
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw ApiError.network(error);
+    } finally {
+      this.release(response);
+    }
   }
 
   private async sessionEnded(): Promise<void> {

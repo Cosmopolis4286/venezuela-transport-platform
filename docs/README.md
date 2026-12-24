@@ -31,6 +31,7 @@ Por dónde empezar según lo que necesites.
 - [Auditoría del Delta (dic. 2026)](analisis/auditoria-delta-amacuro-2026-12.md): qué mejoras faltan para Casacoima, San Félix, Tucupita y el Delta, y cómo hacerlas rentables.
 - [Auditoría previa al piloto](analisis/auditoria-piloto-2026-12.md): fugas de datos revisadas, lo corregido y lo que sigue abierto antes de abrir en Casacoima.
 - [Qué falta con conductores independientes o línea propia](analisis/auditoria-independientes-2026-12.md): bloqueantes, el hueco de los conductores sin correo, decisiones de negocio y guion del piloto de taxis y motos.
+- [Auditoría de rendimiento de las apps móviles](analisis/auditoria-rendimiento-apps-moviles-2026-12.md): fugas, cuellos de botella y mejoras de las dos apps, lo corregido y lo que se recomienda medir.
 - [Revisión de las apps móviles](analisis/auditoria-apps-2026-12.md): posibles fugas en las apps de pasajeros y transportistas, lo corregido y lo que falta comprobar en un teléfono real.
 - [Auditoría del piloto de taxis y motos](analisis/auditoria-piloto-taxis-motos-2026-12.md): lo corregido, lo revisado y lo que sigue abierto antes de abrir en Casacoima.
 
