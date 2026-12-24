@@ -1,5 +1,10 @@
 import { Badge, Banner, Body, Button, Card, Field, Row, Subheading } from '@vtp/mobile-core';
-import { networkClock, normalizePin, WAIT_AT_STOP_MINUTES } from '@vtp/shared-types';
+import {
+  minorBoardingNotice,
+  networkClock,
+  normalizePin,
+  WAIT_AT_STOP_MINUTES,
+} from '@vtp/shared-types';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { clock, waitLeft, type PickupStop } from './pickup';
@@ -107,7 +112,9 @@ export function PickupStopCard({
         <View key={p.seatNumber} style={{ gap: 4 }}>
           <Body>
             Puesto {p.seatNumber} · {p.firstName} {p.lastName}
+            {p.minor ? ' · MENOR' : ''}
           </Body>
+          {p.minor ? <Body muted>{minorBoardingNotice(p.minorAuthorized)}</Body> : null}
           {p.pickup ? (
             <>
               <Body muted>En su puerta: {p.pickup.reference}</Body>

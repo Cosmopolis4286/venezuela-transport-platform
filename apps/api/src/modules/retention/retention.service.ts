@@ -160,7 +160,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
 
     const passengers = await db
       .update(bookingPassengers)
-      .set({ firstName: ERASED, lastName: ERASED, documentNumber: ERASED })
+      .set({ firstName: ERASED, lastName: ERASED, documentNumber: ERASED, birthDate: null })
       .where(
         and(
           lt(bookingPassengers.createdAt, yearsAgo(RETENTION.passengersYears)),

@@ -1,5 +1,5 @@
 import { Badge, Banner, Body, Card, Heading, Row } from '@vtp/mobile-core';
-import { localTime, type TicketValidation } from '@vtp/shared-types';
+import { localTime, minorBoardingNotice, type TicketValidation } from '@vtp/shared-types';
 import { useEffect } from 'react';
 import { feedback } from './feedback';
 import { ticketVerdict } from './ticket-result';
@@ -16,6 +16,9 @@ export function ResultCard({ result }: { result: TicketValidation }) {
         {verdict.title}
         {verdict.detail ? `\n${verdict.detail}` : ''}
       </Banner>
+      {result.minor ? (
+        <Banner tone="warning">{minorBoardingNotice(result.minorAuthorized)}</Banner>
+      ) : null}
       <Card>
         <Row>
           <Badge label={`Puesto ${result.seatNumber}`} tone={verdict.ok ? 'success' : 'neutral'} />
