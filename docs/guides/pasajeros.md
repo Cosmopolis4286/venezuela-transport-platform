@@ -299,8 +299,14 @@ En **Cuenta → Conectar Telegram** (aparece cuando Administración lo activa) u
 
 ## Ayuda
 
-En **Mi cuenta** y en cada reserva está **Escríbenos por WhatsApp**: abre un chat con soporte con
-el código de tu reserva ya escrito. También está al pie de la web.
+En **Ayuda** (menú de la web) puedes **buscar** una respuesta en las preguntas frecuentes y las guías, o
+**escribir a soporte**: eliges el tema, pones un asunto y cuentas qué pasó (si es de una reserva tuya,
+escribe su código). Recibes un número `SOP-XXXXXX` y sigues todo en **Mis solicitudes**: el estado
+(_Esperando a soporte_, _Te respondieron_, _Cerrada_), la conversación y un punto azul cuando hay una
+respuesta nueva. Cuando soporte responde te llega un aviso en la campana, en la app y por correo. Puedes
+contestar, marcar la solicitud como resuelta y **valorar** la atención; si el problema vuelve, escribe
+en la misma solicitud y se reabre. Puedes tener hasta 5 abiertas. Para algo urgente sigue el enlace
+**Escríbenos por WhatsApp** de la misma página, de **Mi cuenta** y de cada reserva.
 
 ## Preguntas frecuentes
 
@@ -346,7 +352,7 @@ boleto.
 
 Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (en el menú de arriba y al pie de la página,
 `/es/buscar-reserva`) y escribe el **código de la reserva** y el **documento de cualquiera de los
-pasajeros**. Verás el estado y los boletos con su QR; no se muestran datos de pago.
+pasajeros**. Verás el estado, un pase de abordar por pasajero con su QR, el horario, el calendario y la línea de tiempo del viaje; si falta pagar, cuánto tiempo queda. No se muestran datos de pago ni el documento completo. Si escribes mal el documento 10 veces seguidas con el mismo código, espera 15 minutos. La consulta se cierra sola a los 30 minutos (la pantalla dice a qué hora); en un equipo compartido, usa **Cerrar esta consulta**.
 
 En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **Enviar por correo**, y en el inicio **Consultar una reserva con mi código** sirve sin iniciar sesión.
 
@@ -361,6 +367,8 @@ Si iniciaste sesión, el **Pasajero 1** ya viene con tu nombre y apellido (casil
 ### Mi cuenta en la web (`/portal/account`)
 
 Arriba ves tu foto, tu nombre y un círculo con el avance de tu perfil. Si falta algo, **Siguiente paso** te lleva directo a completarlo (nombre, correo o teléfono por verificar, términos). Al elegir una foto ves cómo quedará antes de subirla. Debajo están los accesos a **Seguridad**, **Avisos** y **Privacidad**. Los cargos y permisos que tengas en empresas aparecen al final, plegados: toca para abrirlos.
+
+La tarjeta **Tu acceso en VTP** (cargos y permisos) solo aparece si tienes un cargo en VTP o en una empresa, línea o terminal; un pasajero no la ve. Cada persona ve sus propios cargos y permisos, y la estructura de cargos de su nivel hacia abajo, nunca los niveles superiores.
 
 ### Mis avisos (app)
 

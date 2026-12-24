@@ -22,11 +22,11 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await expect(page.getByText('Mis organizaciones')).toHaveCount(0);
   await expect(page.getByText(/Registrar (mi )?(empresa|organización)/)).toHaveCount(0);
 
-  // The bell of the top bar opens the inbox, and there is nothing to collapse in the sidebar.
+  // The bell of the top bar opens the inbox, and the sidebar has no submenu to open.
   await page.getByRole('button', { name: /^Avisos/ }).click();
   await expect(page.getByRole('dialog').getByText('Avisos', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: /Contraer|Expandir/ })).toHaveCount(0);
+  await expect(page.locator('aside button[aria-expanded]')).toHaveCount(0);
 
   // The public header shows the person's name instead of "Iniciar sesión" and opens the panel.
   await page.goto('/es');
@@ -86,6 +86,9 @@ test('my account: the name is fixed; change the password, then sign in with the 
   await expect(page.getByText('Sin verificar')).toBeVisible();
   await expect(page.getByText('Tu nombre no se puede cambiar')).toBeVisible();
   await expect(page.getByLabel('Nombre', { exact: true })).toHaveCount(0);
+  // A passenger has no position in VTP: no access card at all.
+  await expect(page.getByText('Tu acceso en VTP')).toHaveCount(0);
+  await expect(page.getByText('Tus cargos y organizaciones')).toHaveCount(0);
 
   // Security: a wrong current password is refused; the right one changes it.
   await page
