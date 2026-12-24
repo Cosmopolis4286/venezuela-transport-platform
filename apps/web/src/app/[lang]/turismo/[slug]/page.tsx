@@ -161,6 +161,15 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
                         <span className="font-normal text-muted-foreground">{c.perPerson}</span>
                       </span>
                     ) : null}
+                    {departure.price && departure.available > 0 ? (
+                      <Button asChild size="sm">
+                        <Link href={`/portal/tourism/book/${departure.id}`}>
+                          {c.departures.book}
+                        </Link>
+                      </Button>
+                    ) : departure.available === 0 ? (
+                      <Badge variant="secondary">{c.departures.soldOut}</Badge>
+                    ) : null}
                     {support.whatsapp ? (
                       <Button asChild size="sm" variant="outline">
                         <a

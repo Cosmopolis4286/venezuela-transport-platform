@@ -6,6 +6,7 @@ describe('toPayment refund receipt', () => {
     id: 'payment-1',
     bookingId: 'booking-1',
     tripPackId: null,
+    tourismBookingId: null,
     method: 'bank_transfer',
     status: 'refunded',
     amount: '100.00',

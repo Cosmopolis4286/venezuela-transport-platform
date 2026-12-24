@@ -23,6 +23,7 @@ import type {
   PaymentCollectionGaps,
   PaymentOption,
   PaymentReview,
+  TourismBooking,
   TripPack,
 } from '@vtp/shared-types';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -108,6 +109,24 @@ export class MyPaymentsController {
     return this.payments.createForPack(auth, packId, body.method, meta);
   }
 
+  @Get('tourism-bookings/:id/payment-options')
+  tourismOptions(
+    @CurrentAuth() auth: Authenticated,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<PaymentOption[]> {
+    return this.payments.tourismOptions(auth, id);
+  }
+
+  @Post('tourism-bookings/:id/payments')
+  createForTourism(
+    @CurrentAuth() auth: Authenticated,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CreatePaymentDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<Payment> {
+    return this.payments.createForTourism(auth, id, body.method, meta);
+  }
+
   /** Manual payments: "I paid", with the operation number; staff verify it. */
   @Post('payments/:paymentId/report')
   @HttpCode(HttpStatus.OK)
@@ -116,7 +135,7 @@ export class MyPaymentsController {
     @Param('paymentId', ParseUUIDPipe) paymentId: string,
     @Body() body: ReportPaymentDto,
     @ReqMeta() meta: RequestMeta,
-  ): Promise<Booking | TripPack> {
+  ): Promise<Booking | TripPack | TourismBooking> {
     return this.payments.report(auth, paymentId, body.operationNumber, meta);
   }
 
@@ -127,7 +146,7 @@ export class MyPaymentsController {
     @CurrentAuth() auth: Authenticated,
     @Param('paymentId', ParseUUIDPipe) paymentId: string,
     @Body() body: SimulatePaymentDto,
-  ): Promise<Booking | TripPack> {
+  ): Promise<Booking | TripPack | TourismBooking> {
     if (!this.payments.simulatorEnabled) {
       throw new ApiException('NOT_FOUND', 'Payment not found', HttpStatus.NOT_FOUND);
     }

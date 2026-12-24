@@ -29,6 +29,9 @@ export interface NotificationMessages {
   supportReplied: (code: string, subject: string) => NotificationText;
   /** News from the help center; `title` is the news title in the person's language. */
   helpNews: (title: string) => NotificationText;
+  /** A tourism booking was paid and confirmed; `what` is the offer and seats. */
+  tourismConfirmed: (code: string, what: string) => NotificationText;
+  tourismPaymentRejected: (code: string, reason: string) => NotificationText;
   departureReleased: (route: string, when: string, passengers: number) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
@@ -277,6 +280,14 @@ const es: NotificationMessages = {
   departureReleased: (route, when, passengers) => ({
     title: `Salida devuelta con pasajeros: ${route}`,
     body: `Un conductor devolvió la salida del ${when}, que tiene ${passengers} ${passengers === 1 ? 'pasajero' : 'pasajeros'} con reserva. Asígnale otro conductor y vehículo cuanto antes.`,
+  }),
+  tourismConfirmed: (code, what) => ({
+    title: 'Reserva de turismo confirmada',
+    body: `Tu reserva ${code} (${what}) está confirmada. Tu comprobante está en Mis reservas de turismo.`,
+  }),
+  tourismPaymentRejected: (code, reason) => ({
+    title: 'No encontramos tu pago de la reserva',
+    body: `No encontramos tu pago: ${reason}. Puedes intentarlo de nuevo.`,
   }),
   helpNews: (title) => ({
     title: 'Novedad en VTP',
@@ -658,6 +669,14 @@ const en: NotificationMessages = {
     title: `Departure given back with passengers: ${route}`,
     body: `A driver gave back the ${when} departure, which has ${passengers} ${passengers === 1 ? 'passenger' : 'passengers'} booked. Assign another driver and vehicle as soon as you can.`,
   }),
+  tourismConfirmed: (code, what) => ({
+    title: 'Tourism booking confirmed',
+    body: `Your booking ${code} (${what}) is confirmed. Your voucher is in My tourism bookings.`,
+  }),
+  tourismPaymentRejected: (code, reason) => ({
+    title: 'We could not find the payment for booking',
+    body: `We could not find your payment: ${reason}. You can try again.`,
+  }),
   helpNews: (title) => ({
     title: 'News from VTP',
     body: `${title}. Open Help to read it.`,
@@ -1035,6 +1054,14 @@ const ptBR: NotificationMessages = {
   departureReleased: (route, when, passengers) => ({
     title: `Saída devolvida com passageiros: ${route}`,
     body: `Um motorista devolveu a saída de ${when}, que tem ${passengers} ${passengers === 1 ? 'passageiro' : 'passageiros'} com reserva. Atribua outro motorista e veículo o quanto antes.`,
+  }),
+  tourismConfirmed: (code, what) => ({
+    title: 'Reserva de turismo confirmada',
+    body: `Sua reserva ${code} (${what}) está confirmada. O comprovante está em Minhas reservas de turismo.`,
+  }),
+  tourismPaymentRejected: (code, reason) => ({
+    title: 'Não encontramos o pagamento da reserva',
+    body: `Não encontramos seu pagamento: ${reason}. Você pode tentar novamente.`,
   }),
   helpNews: (title) => ({
     title: 'Novidade na VTP',

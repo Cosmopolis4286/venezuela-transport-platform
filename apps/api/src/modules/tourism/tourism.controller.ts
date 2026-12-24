@@ -13,15 +13,23 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   TOURISM_KINDS,
+  type AdminTourismBooking,
+  type TourismBooking,
   type TourismDeparture,
+  type TourismDepartureDetail,
   type TourismItem,
   type TourismKind,
 } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { TourismBookingsService } from './tourism-bookings.service.js';
 import { TourismDeparturesService } from './tourism-departures.service.js';
-import { SaveTourismDepartureDto, SaveTourismItemDto } from './tourism.dto.js';
+import {
+  CreateTourismBookingDto,
+  SaveTourismDepartureDto,
+  SaveTourismItemDto,
+} from './tourism.dto.js';
 import { TourismService } from './tourism.service.js';
 
 /** Published tourism offers, for the public website. */
@@ -40,6 +48,13 @@ export class TourismController {
       ? (kind as TourismKind)
       : undefined;
     return this.tourism.listPublic(value);
+  }
+
+  /** One departure with its offer (for the booking form). */
+  @Public()
+  @Get('departures/:id')
+  departure(@Param('id', ParseUUIDPipe) id: string): Promise<TourismDepartureDetail> {
+    return this.departures.getPublic(id);
   }
 
   /** Upcoming open departures, with the seats left. */
@@ -65,7 +80,16 @@ export class AdminTourismController {
   constructor(
     private readonly tourism: TourismService,
     private readonly departures: TourismDeparturesService,
+    private readonly bookings: TourismBookingsService,
   ) {}
+
+  /** The travelers of a departure. */
+  @Get('departures/:departureId/bookings')
+  travelers(
+    @Param('departureId', ParseUUIDPipe) departureId: string,
+  ): Promise<AdminTourismBooking[]> {
+    return this.bookings.ofDeparture(departureId);
+  }
 
   @Get(':id/departures')
   departuresOf(@Param('id', ParseUUIDPipe) id: string): Promise<TourismDeparture[]> {
@@ -139,5 +163,45 @@ export class AdminTourismController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
     await this.tourism.remove(id, auth, meta);
+  }
+}
+
+/** A traveler's own tourism bookings. */
+@ApiTags('tourism')
+@ApiBearerAuth()
+@Controller({ path: 'me/tourism-bookings', version: '1' })
+export class MyTourismBookingsController {
+  constructor(private readonly bookings: TourismBookingsService) {}
+
+  @Post()
+  book(
+    @Body() body: CreateTourismBookingDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<TourismBooking> {
+    return this.bookings.create(auth, body, meta);
+  }
+
+  @Get()
+  mine(@CurrentAuth() auth: Authenticated): Promise<TourismBooking[]> {
+    return this.bookings.listMine(auth.user.id);
+  }
+
+  @Get(':id')
+  one(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: Authenticated,
+  ): Promise<TourismBooking> {
+    return this.bookings.getMine(auth.user.id, id);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(200)
+  cancel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<TourismBooking> {
+    return this.bookings.cancelMine(auth, id, meta);
   }
 }

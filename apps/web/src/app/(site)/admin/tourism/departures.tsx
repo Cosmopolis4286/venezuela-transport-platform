@@ -1,7 +1,9 @@
 import {
+  TOURISM_BOOKING_STATUS_LABELS,
   TOURISM_DEPARTURE_CAPACITY_MAX,
   TOURISM_DEPARTURE_STATUS_LABELS,
   TOURISM_DEPARTURE_STATUSES,
+  type AdminTourismBooking,
   type TourismDeparture,
 } from '@vtp/shared-types';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
@@ -18,9 +20,11 @@ const caracasLocal = (iso: string) =>
 export function Departures({
   itemId,
   departures,
+  travelers,
 }: {
   itemId: string;
   departures: TourismDeparture[];
+  travelers: Record<string, AdminTourismBooking[]>;
 }) {
   return (
     <Card>
@@ -47,6 +51,7 @@ export function Departures({
                 <Fields departure={departure} />
                 <SubmitButton>Guardar</SubmitButton>
               </ActionForm>
+              <Travelers bookings={travelers[departure.id] ?? []} />
               <ActionForm action={deleteTourismDeparture}>
                 <input type="hidden" name="id" value={departure.id} />
                 <SubmitButton variant="ghost">Borrar</SubmitButton>
@@ -109,6 +114,39 @@ function Fields({ departure }: { departure?: TourismDeparture }) {
           ))}
         </Select>
       </label>
+    </div>
+  );
+}
+
+/** Who booked this departure (staff): the list to call or to check at the door. */
+function Travelers({ bookings }: { bookings: AdminTourismBooking[] }) {
+  if (bookings.length === 0) return null;
+  return (
+    <div className="my-3 overflow-x-auto rounded-md border">
+      <table className="w-full text-left text-xs">
+        <thead className="bg-muted/50">
+          <tr>
+            <th className="p-2">Código</th>
+            <th className="p-2">Viajero</th>
+            <th className="p-2">Contacto</th>
+            <th className="p-2">Cupos</th>
+            <th className="p-2">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bookings.map((booking) => (
+            <tr key={booking.id} className="border-t">
+              <td className="p-2 font-mono">{booking.code}</td>
+              <td className="p-2">{booking.traveler.name}</td>
+              <td className="p-2">
+                {booking.contactName} · {booking.contactPhone}
+              </td>
+              <td className="p-2">{booking.seats}</td>
+              <td className="p-2">{TOURISM_BOOKING_STATUS_LABELS[booking.status]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

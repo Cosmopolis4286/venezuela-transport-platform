@@ -1,3 +1,5 @@
+import type { TourismItem } from './tourism.js';
+
 /** Dated departures of a tourism offer, with a seat limit (ADR-254). */
 export const TOURISM_DEPARTURE_STATUSES = ['open', 'cancelled'] as const;
 export type TourismDepartureStatus = (typeof TOURISM_DEPARTURE_STATUSES)[number];
@@ -41,4 +43,10 @@ export function departureIsBookable(departure: TourismDeparture, now = new Date(
     departure.available > 0 &&
     new Date(departure.startsAt).getTime() > now.getTime()
   );
+}
+
+/** One departure with its offer, for the booking form. */
+export interface TourismDepartureDetail {
+  departure: TourismDeparture;
+  offer: TourismItem;
 }

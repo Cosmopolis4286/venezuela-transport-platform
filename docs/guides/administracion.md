@@ -527,3 +527,7 @@ Al crear o editar una entrada puedes **programarla** (hora de Venezuela): aunque
 ### Salidas
 
 Al editar una oferta de turismo, la sección **Salidas** permite agregar fechas con **cupos** y, si quieres, un precio propio por persona (si lo dejas vacío se usa el «desde» de la oferta). Una salida **cancelada** o pasada deja de verse. En la web, cada oferta muestra sus próximas salidas con los cupos que quedan. Hora de Venezuela.
+
+### Reservas de turismo
+
+Quien reserva aparta cupos por 2 horas y paga con los métodos de la plataforma (el pago manual aparece en la cola de pagos por verificar, con el código `TB-…`). Al confirmarse recibe un aviso y su comprobante en **Mi cuenta → Reservas de turismo**. En cada salida del panel ves la lista de viajeros (código, contacto, cupos y estado). Una reserva pagada no se cancela sola: si hay que cancelarla o reembolsarla, se hace desde soporte con el código.

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { SEED_FILE, type Seed } from './support/seed';
@@ -47,4 +48,45 @@ test('tourism: filter by city and price, then read the full offer', async ({ pag
   await expect(
     page.getByRole('link', { name: 'Consultar esta fecha' }).or(page.getByText('US$ 95')),
   ).toBeVisible();
+});
+
+test('a traveler books a departure, pays and gets the confirmed booking', async ({ page }) => {
+  const { tourism: t } = seed();
+  const email = `viajero-${randomUUID().slice(0, 8)}@example.test`;
+  await page.goto('/register');
+  await page.getByLabel('Nombre').fill('Rosa');
+  await page.getByLabel('Apellido').fill('Viajera');
+  await page.getByLabel('Correo').fill(email);
+  await page.getByLabel('Contraseña').fill('una frase larga de prueba');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page).toHaveURL(/\/portal$/);
+
+  await page.goto(`/es/turismo/${t.slug}`);
+  await page.getByRole('link', { name: 'Reservar', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Reservar' })).toBeVisible();
+  await page.getByLabel('Cupos').fill('2');
+  await page.getByLabel('Nombre de contacto').fill('Rosa Viajera');
+  await page.getByLabel(/Teléfono/).fill('04141234567');
+  await page.getByRole('button', { name: 'Apartar cupos y pagar' }).click();
+
+  // Held and waiting for the money: the same payment area as a bus ticket.
+  await expect(page.getByText('Esperando el pago')).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Pagar con/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Simular pago (pruebas)' }).click();
+  await expect(page.getByText('¡Reserva confirmada!')).toBeVisible();
+  await expect(
+    page
+      .getByText('US$ 190.00')
+      .or(page.getByText(/190[.,]00/))
+      .first(),
+  ).toBeVisible();
+
+  // It shows in the traveler's list.
+  await page.goto('/portal/tourism');
+  await expect(page.getByText(t.title)).toBeVisible();
+  await expect(page.getByText('Confirmada')).toBeVisible();
 });

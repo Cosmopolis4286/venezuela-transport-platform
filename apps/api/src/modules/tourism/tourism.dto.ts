@@ -1,9 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  TOURISM_BOOKING_MAX_SEATS,
   TOURISM_DEPARTURE_CAPACITY_MAX,
   TOURISM_DEPARTURE_STATUSES,
   TOURISM_KINDS,
   TOURISM_SLUG_PATTERN,
+  type CreateTourismBookingRequest,
   type SaveTourismDepartureRequest,
   type SaveTourismItemRequest,
   type TourismDepartureStatus,
@@ -17,6 +19,7 @@ import {
   IsInt,
   IsISO8601,
   IsObject,
+  IsUUID,
   IsOptional,
   IsString,
   Matches,
@@ -92,4 +95,24 @@ export class SaveTourismDepartureDto implements SaveTourismDepartureRequest {
 
   @IsIn(TOURISM_DEPARTURE_STATUSES)
   status!: TourismDepartureStatus;
+}
+
+export class CreateTourismBookingDto implements CreateTourismBookingRequest {
+  @IsUUID()
+  departureId!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(TOURISM_BOOKING_MAX_SEATS)
+  seats!: number;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  contactName!: string;
+
+  @IsString()
+  @MinLength(7)
+  @MaxLength(30)
+  contactPhone!: string;
 }

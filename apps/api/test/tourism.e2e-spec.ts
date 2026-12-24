@@ -5,11 +5,16 @@ import type {
   AuthResponse,
   CatalogDestination,
   OtpChallengeResponse,
+  AdminTourismBooking,
+  Payment,
+  PaymentOption,
+  TourismBooking,
   TourismDeparture,
   TourismItem,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
+import { setOfficialRate } from './support/official-rate.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -265,5 +270,130 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
       .send(item(slug, { published: false }))
       .expect(200);
     await http().get(`/api/v1/tourism/${slug}/departures`).expect(404);
+  });
+
+  it('holds seats for a booking, takes the payment and confirms it, without overselling', async () => {
+    const admin = await signIn('admin');
+    const as = (req: request.Test) => req.set('Authorization', admin);
+    const slug = `reserva-${randomUUID().slice(0, 8)}`;
+    const offer = (await as(http().post('/api/v1/admin/tourism')).send(item(slug)).expect(201))
+      .body as TourismItem;
+    const departure = (
+      await as(http().post(`/api/v1/admin/tourism/${offer.id}/departures`))
+        .send({
+          startsAt: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+          capacity: 3,
+          price: '20',
+          status: 'open',
+        })
+        .expect(201)
+    ).body as TourismDeparture;
+    const ana = await signIn();
+    const luis = await signIn();
+    const book = (auth: string, over: object = {}) =>
+      http()
+        .post('/api/v1/me/tourism-bookings')
+        .set('Authorization', auth)
+        .send({
+          departureId: departure.id,
+          seats: 2,
+          contactName: 'Ana Pérez',
+          contactPhone: '04141234567',
+          ...over,
+        });
+    await http().post('/api/v1/me/tourism-bookings').send({}).expect(401);
+    await book(ana, { seats: 0 }).expect(400);
+    await book(ana, { seats: 11 }).expect(400);
+
+    // Two seats held: only one is left, so a second pair is refused and one is allowed.
+    const held = (await book(ana).expect(201)).body as TourismBooking;
+    expect(held).toMatchObject({
+      status: 'pending_payment',
+      seats: 2,
+      unitPrice: '20.00',
+      total: '40.00',
+    });
+    expect(held.code).toMatch(/^TB-[A-Z2-9]{6}$/);
+    const left = async () =>
+      (
+        (await http().get(`/api/v1/tourism/${slug}/departures`).expect(200))
+          .body as TourismDeparture[]
+      )[0]!.available;
+    expect(await left()).toBe(1);
+    const refused = await book(luis).expect(409);
+    expect(refused.body.reason ?? refused.body.error?.reason).toBe('TOURISM_NOT_ENOUGH_SEATS');
+    const single = (await book(luis, { seats: 1 }).expect(201)).body as TourismBooking;
+    expect(await left()).toBe(0);
+    await book(ana, { seats: 1 }).expect(409);
+
+    // Another traveler cannot read it; the owner cancels the unpaid one and the seat returns.
+    await http()
+      .get(`/api/v1/me/tourism-bookings/${held.id}`)
+      .set('Authorization', luis)
+      .expect(404);
+    await http()
+      .post(`/api/v1/me/tourism-bookings/${single.id}/cancel`)
+      .set('Authorization', luis)
+      .expect(200);
+    expect(await left()).toBe(1);
+
+    // Paying: options at the platform's rates, then the simulated provider confirms it.
+    await setOfficialRate(app);
+    const options = (
+      await http()
+        .get(`/api/v1/me/tourism-bookings/${held.id}/payment-options`)
+        .set('Authorization', ana)
+        .expect(200)
+    ).body as PaymentOption[];
+    expect(options).toEqual(
+      expect.arrayContaining([expect.objectContaining({ method: 'usdt', amount: '40.00' })]),
+    );
+    const payment = (
+      await http()
+        .post(`/api/v1/me/tourism-bookings/${held.id}/payments`)
+        .set('Authorization', ana)
+        .send({ method: 'usdt' })
+        .expect(201)
+    ).body as Payment;
+    expect(payment).toMatchObject({ tourismBookingId: held.id, bookingId: null, tripPackId: null });
+    expect(payment.reference.startsWith(held.code)).toBe(true);
+    await http()
+      .post(`/api/v1/me/tourism-bookings/${held.id}/payments`)
+      .set('Authorization', luis)
+      .send({ method: 'usdt' })
+      .expect(404);
+    const paid = (
+      await http()
+        .post(`/api/v1/me/payments/${payment.id}/simulate`)
+        .set('Authorization', ana)
+        .send({})
+        .expect(200)
+    ).body as TourismBooking;
+    expect(paid).toMatchObject({
+      id: held.id,
+      status: 'confirmed',
+      paymentDueAt: null,
+      payment: expect.objectContaining({ status: 'confirmed' }),
+    });
+    expect(await left()).toBe(1);
+    // A paid booking is not cancelled here, and its departure cannot shrink below what is sold.
+    await http()
+      .post(`/api/v1/me/tourism-bookings/${held.id}/cancel`)
+      .set('Authorization', ana)
+      .expect(409);
+    await as(http().put(`/api/v1/admin/tourism/departures/${departure.id}`))
+      .send({ startsAt: departure.startsAt, capacity: 1, price: '20', status: 'open' })
+      .expect(409);
+    await as(http().delete(`/api/v1/admin/tourism/departures/${departure.id}`)).expect(409);
+
+    // Staff see the travelers; the traveler sees the booking in the list.
+    const travelers = (
+      await as(http().get(`/api/v1/admin/tourism/departures/${departure.id}/bookings`)).expect(200)
+    ).body as AdminTourismBooking[];
+    expect(travelers.find((b) => b.id === held.id)).toMatchObject({ paid: true, seats: 2 });
+    const mine = (
+      await http().get('/api/v1/me/tourism-bookings').set('Authorization', ana).expect(200)
+    ).body as TourismBooking[];
+    expect(mine.map((b) => b.id)).toContain(held.id);
   });
 });

@@ -11,7 +11,12 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { TOURISM_DEPARTURE_STATUSES, TOURISM_KINDS, type TourismText } from '@vtp/shared-types';
+import {
+  TOURISM_BOOKING_STATUSES,
+  TOURISM_DEPARTURE_STATUSES,
+  TOURISM_KINDS,
+  type TourismText,
+} from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
 
 export const tourismKind = pgEnum('tourism_kind', TOURISM_KINDS);
@@ -66,5 +71,37 @@ export const tourismDepartures = pgTable(
   (t) => [
     uniqueIndex('tourism_departures_item_start_idx').on(t.itemId, t.startsAt),
     index('tourism_departures_start_idx').on(t.status, t.startsAt),
+  ],
+);
+
+export const tourismBookingStatus = pgEnum('tourism_booking_status', TOURISM_BOOKING_STATUSES);
+
+/** Seats a traveler reserved on a departure; held until paid (ADR-259). */
+export const tourismBookings = pgTable(
+  'tourism_bookings',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    code: text().notNull(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    departureId: uuid()
+      .notNull()
+      .references(() => tourismDepartures.id, { onDelete: 'restrict' }),
+    seats: smallint().notNull(),
+    /** US$ per person when booked, and the total. */
+    unitPrice: numeric({ precision: 12, scale: 2 }).notNull(),
+    total: numeric({ precision: 12, scale: 2 }).notNull(),
+    contactName: text().notNull(),
+    contactPhone: text().notNull(),
+    status: tourismBookingStatus().notNull().default('pending_payment'),
+    paymentDueAt: timestamp({ withTimezone: true }),
+    confirmedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('tourism_bookings_code_idx').on(t.code),
+    index('tourism_bookings_user_idx').on(t.userId, t.createdAt),
+    index('tourism_bookings_departure_idx').on(t.departureId, t.status),
   ],
 );

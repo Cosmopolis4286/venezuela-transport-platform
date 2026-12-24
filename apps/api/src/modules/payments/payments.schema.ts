@@ -24,6 +24,7 @@ import { bookings } from '../bookings/bookings.schema.js';
 import { timestamps, users } from '../identity/identity.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
+import { tourismBookings } from '../tourism/tourism.schema.js';
 
 export const paymentMethod = pgEnum('payment_method', PAYMENT_METHODS);
 export const paymentStatus = pgEnum('payment_status', PAYMENT_STATUSES);
@@ -54,7 +55,7 @@ export const platformExchangeRates = pgTable('platform_exchange_rates', {
 });
 
 /**
- * One attempt to pay a booking or a trip pack (exactly one) with one method. The amount and rate
+ * One attempt to pay a booking, a trip pack or a tourism booking (exactly one) with one method. The amount and rate
  * are frozen at creation.
  */
 export const payments = pgTable(
@@ -63,6 +64,7 @@ export const payments = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     bookingId: uuid().references(() => bookings.id, { onDelete: 'restrict' }),
     tripPackId: uuid().references(() => tripPacks.id, { onDelete: 'restrict' }),
+    tourismBookingId: uuid().references(() => tourismBookings.id, { onDelete: 'restrict' }),
     userId: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
@@ -124,9 +126,16 @@ export const payments = pgTable(
     uniqueIndex('payments_trip_pack_pending_key')
       .on(t.tripPackId)
       .where(sql`${t.status} = 'pending'`),
+    uniqueIndex('payments_tourism_booking_pending_key')
+      .on(t.tourismBookingId)
+      .where(sql`${t.status} = 'pending'`),
+    index('payments_tourism_booking_idx').on(t.tourismBookingId),
     index('payments_booking_idx').on(t.bookingId),
     index('payments_trip_pack_idx').on(t.tripPackId),
-    check('payments_subject_check', sql`(${t.bookingId} is null) <> (${t.tripPackId} is null)`),
+    check(
+      'payments_subject_check',
+      sql`(${t.bookingId} is not null)::int + (${t.tripPackId} is not null)::int + (${t.tourismBookingId} is not null)::int = 1`,
+    ),
     index('payments_status_idx').on(t.status),
   ],
 );
