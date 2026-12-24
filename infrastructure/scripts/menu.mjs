@@ -27,10 +27,21 @@ import { delimiter, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { freemem, networkInterfaces, totalmem, userInfo } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import {
+  PORTS,
+  SAFE_ARGS,
+  closeKeys,
+  isPrivateIPv4,
+  isYes,
+  newestNodeFirst,
+  nodeFits,
+  shQuote,
+  tail,
+} from './menu-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WINDOWS = process.platform === 'win32';
-const API_HEALTH = 'http://127.0.0.1:4000/api/v1/health';
+const API_HEALTH = `http://127.0.0.1:${PORTS.api}/api/v1/health`;
 const color = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code) => (text) => (color ? `\x1b[${code}m${text}\x1b[0m` : text);
 const bold = paint(1);
@@ -83,7 +94,7 @@ function output(command, args, { timeout = 30_000 } = {}) {
 
 /** "s"/"si"/"sí" answers yes; anything else (and a closed input) is no. */
 async function confirm(question) {
-  return /^s[ií]?$/i.test((await ask(`${question} [s/N] `)).trim());
+  return isYes(await ask(`${question} [s/N] `));
 }
 
 /** A value of the root .env (the menu does not load it), or `fallback`. */
@@ -117,12 +128,6 @@ async function retry(label, attempt, { tries = 4, waitMs = 2000, hint } = {}) {
 // --- Checks ---------------------------------------------------------------------------------
 
 // --- Node 24, pnpm and Docker: installed or started when missing --------------------------------
-
-/** Node the project needs: 24.15 or newer, below 25 (see package.json "engines"). */
-const nodeFits = (version) => {
-  const [major, minor] = version.replace(/^v/, '').split('.').map(Number);
-  return major === 24 && minor >= 15;
-};
 
 const TOOLS = join(ROOT, '.tools');
 const nodeArch = process.arch === 'arm64' ? 'arm64' : 'x64';
@@ -169,10 +174,9 @@ function localNode() {
     .filter((name) => name.startsWith(`node-v24.`) && name.endsWith(`-${nodeOs}-${nodeArch}`))
     .filter((name) => nodeFits(name.split('-')[1]))
     // A cut-short extraction leaves the folder without the program: it does not count.
-    .filter((name) => existsSync(join(nodeBin(join(TOOLS, name)), WINDOWS ? 'node.exe' : 'node')))
-    .sort()
-    .reverse();
-  return found.length ? join(TOOLS, found[0]) : null;
+    .filter((name) => existsSync(join(nodeBin(join(TOOLS, name)), WINDOWS ? 'node.exe' : 'node')));
+  const [newest] = newestNodeFirst(found);
+  return newest ? join(TOOLS, newest) : null;
 }
 
 async function download(url, file) {
@@ -319,9 +323,8 @@ function dockerDesktopExe() {
 
 /** Offers to install Docker when it is missing (it needs the user's consent and a restart). */
 async function installDocker() {
-  const yes = async (question) => /^s/i.test((await ask(`${question} (s/n): `)).trim());
   if (WINDOWS && output('winget', ['--version'])) {
-    if (!(await yes('Docker Desktop no está instalado. ¿Lo instalo ahora con winget?'))) return;
+    if (!(await confirm('Docker Desktop no está instalado. ¿Lo instalo ahora con winget?'))) return;
     const done = run('winget', [
       'install',
       '-e',
@@ -339,14 +342,14 @@ async function installDocker() {
     return;
   }
   if (process.platform === 'darwin' && output('brew', ['--version'])) {
-    if (await yes('Docker Desktop no está instalado. ¿Lo instalo con Homebrew?')) {
+    if (await confirm('Docker Desktop no está instalado. ¿Lo instalo con Homebrew?')) {
       run('brew', ['install', '--cask', 'docker']);
       run('open', ['-a', 'Docker']);
     }
     return;
   }
   if (process.platform === 'linux') {
-    if (await yes('Docker no está instalado. ¿Lo instalo con el script oficial (pide sudo)?')) {
+    if (await confirm('Docker no está instalado. ¿Lo instalo con el script oficial (pide sudo)?')) {
       run('sh', ['-c', 'curl -fsSL https://get.docker.com | sudo sh']);
       run('sudo', ['usermod', '-aG', 'docker', userInfo().username]);
       warn('Cierra sesión y vuelve a entrar para usar Docker sin sudo.');
@@ -448,7 +451,7 @@ async function monitor() {
         apiLabel = error.name === 'TimeoutError' ? 'timeout (>2.5 s)' : 'apagada / no accesible';
       }
       const [webBusy, passengerBusy, transportBusy] = await Promise.all(
-        [3000, 8081, 8082].map(async (port) => !(await portFree(port))),
+        [PORTS.web, PORTS.passenger, PORTS.transport].map(async (port) => !(await portFree(port))),
       );
       const memoryTotal = totalmem();
       const memoryUsed = memoryTotal - freemem();
@@ -466,9 +469,11 @@ async function monitor() {
       if (process.stdout.isTTY) process.stdout.write(String.fromCharCode(27) + 'c');
       step('Métricas locales en tiempo real · actualización cada 2 s');
       console.log('API       ' + apiLabel);
-      console.log('Web       ' + (webBusy ? 'activa :3000' : 'apagada :3000'));
-      console.log('Pasajeros ' + (passengerBusy ? 'activo :8081' : 'apagada :8081'));
-      console.log('Transp.   ' + (transportBusy ? 'activo :8082' : 'apagada :8082'));
+      const line = (name, busy, port) =>
+        `${name.padEnd(10)}${busy ? 'activo' : 'apagado'} :${port}`;
+      console.log(line('Web', webBusy, PORTS.web));
+      console.log(line('Pasajeros', passengerBusy, PORTS.passenger));
+      console.log(line('Transp.', transportBusy, PORTS.transport));
       const memoryPercent = ((memoryUsed / memoryTotal) * 100).toFixed(1);
       console.log(
         'RAM host  ' + gb(memoryUsed) + ' / ' + gb(memoryTotal) + ' (' + memoryPercent + ' %)',
@@ -490,7 +495,7 @@ async function monitor() {
 async function nativeBuild(key) {
   const app = MOBILE_APPS[key];
   await preflight({ docker: false });
-  if (needsInstall()) await install();
+  await ensureDeps();
   step('Reconstruyendo el cliente nativo de la ' + app.title + ' (Android)');
   console.log(dim('  Requiere Android SDK/Android Studio y un dispositivo o emulador conectado.'));
   releaseInput();
@@ -506,7 +511,7 @@ async function nativeBuild(key) {
 /** Aligns Expo SDK dependencies using the versions declared by the installed Expo SDK. */
 async function expoFix() {
   await preflight({ docker: false });
-  if (needsInstall()) await install();
+  await ensureDeps();
   for (const app of Object.values(MOBILE_APPS)) {
     step('Alineando dependencias Expo: ' + app.title);
     if (!run('pnpm', ['exec', 'expo', 'install', '--fix'], { cwd: join(ROOT, app.dir) })) {
@@ -614,6 +619,18 @@ async function database() {
     hint: 'Si cambiaste la contraseña, debe coincidir en .env y apps/api/.env. "pnpm db:check" da detalles.',
   });
   ok('Base de datos lista y al día');
+}
+
+/** Installs the dependencies when they are missing or the lockfile changed. */
+async function ensureDeps() {
+  if (needsInstall()) await install();
+}
+
+/** What most options need first: tools checked, dependencies in place, database up to date. */
+async function ensureStack() {
+  await preflight();
+  await ensureDeps();
+  await database();
 }
 
 async function setup() {
@@ -766,9 +783,7 @@ function watchAndOpen(url) {
 
 /** Long-running servers: they take over the terminal until Ctrl+C. */
 async function serve(label, script, ports, openWhenReady = null, env = {}) {
-  await preflight();
-  if (needsInstall()) await install();
-  await database();
+  await ensureStack();
   await warnBusyPorts(ports);
   const cancelWatch = openWhenReady ? watchAndOpen(openWhenReady) : () => {};
   step(`${label} (Ctrl+C para detener y volver al menú)`);
@@ -815,6 +830,29 @@ function runServer(script, env) {
   });
 }
 
+/**
+ * Waits until a just-spawned API answers its health check. Fails with the reason when the process
+ * could not start, stopped on its own or took longer than `seconds`.
+ */
+async function waitForApi(api, { seconds = 60, stderr = () => '' } = {}) {
+  let spawnError;
+  api.once('error', (error) => {
+    spawnError = error;
+  });
+  for (let i = 0; i < seconds; i++) {
+    if (await apiUp()) return;
+    if (spawnError) throw new StepError(`No se pudo iniciar la API: ${spawnError.message}`);
+    if (api.exitCode !== null) {
+      const detail = stderr().trim();
+      throw new StepError(
+        `La API se detuvo al arrancar${detail ? `:\n${tail(detail, 800)}` : '.'}`,
+      );
+    }
+    await sleep(1000);
+  }
+  throw new StepError(`La API no respondió en ${seconds} s.`);
+}
+
 /** Runs `work` with the API up: uses a running one or starts one just for it. */
 async function withApi(work) {
   if (await apiUp()) return work();
@@ -832,23 +870,9 @@ async function withApi(work) {
     shell: false,
   });
   let errors = '';
-  let startupError;
-  api.stderr.on('data', (chunk) => (errors = (errors + chunk).slice(-4000)));
-  api.once('error', (error) => {
-    startupError = error;
-  });
+  api.stderr.on('data', (chunk) => (errors = tail(errors + chunk, 4000)));
   try {
-    for (let i = 0; i < 60 && !(await apiUp()); i++) {
-      if (startupError) {
-        throw new StepError(`No se pudo iniciar la API: ${startupError.message}`);
-      }
-      if (api.exitCode !== null) {
-        throw new StepError(`La API se detuvo al arrancar:\n${errors.slice(-800)}`);
-      }
-      await sleep(1000);
-    }
-    if (startupError) throw new StepError(`No se pudo iniciar la API: ${startupError.message}`);
-    if (!(await apiUp())) throw new StepError('La API no respondió en 60 s.');
+    await waitForApi(api, { stderr: () => errors });
     await work();
   } finally {
     if (api.exitCode === null) api.kill();
@@ -905,8 +929,12 @@ const EAS_CLI = 'eas-cli@28.5.0';
 
 /** The two Expo apps: where they live, their Metro port and what the menu calls them. */
 const MOBILE_APPS = {
-  passenger: { dir: 'apps/passenger-mobile', port: 8081, title: 'app de pasajeros' },
-  transport: { dir: 'apps/transport-mobile', port: 8082, title: 'app de transportistas' },
+  passenger: { dir: 'apps/passenger-mobile', port: PORTS.passenger, title: 'app de pasajeros' },
+  transport: {
+    dir: 'apps/transport-mobile',
+    port: PORTS.transport,
+    title: 'app de transportistas',
+  },
 };
 
 /**
@@ -921,23 +949,6 @@ async function confirmLanExposure(address) {
       'en esa red puede entrar con las cuentas de prueba (contraseña conocida, incluida la de administrador).',
   );
   return confirm('¿Abrirla solo en una red de tu confianza (tu casa, tu oficina)?');
-}
-
-/** True for a syntactically valid RFC 1918 IPv4 address. */
-function isPrivateIPv4(address) {
-  const octets = address.split('.').map(Number);
-  if (
-    octets.length !== 4 ||
-    octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)
-  ) {
-    return false;
-  }
-  const [first, second] = octets;
-  return (
-    first === 10 ||
-    (first === 192 && second === 168) ||
-    (first === 172 && second >= 16 && second <= 31)
-  );
 }
 
 /** Every private IPv4 address of this PC (Wi-Fi, but also VPN, WSL, Hyper-V…). */
@@ -982,9 +993,9 @@ function lanAddress() {
 
 /** What a phone must reach on this PC: the API and each app's Metro (QR code and bundle). */
 const PHONE_PORTS = [
-  [4000, 'la API'],
-  [8081, 'Metro de la app de pasajeros'],
-  [8082, 'Metro de la app de transportistas'],
+  [PORTS.api, 'la API'],
+  [PORTS.passenger, 'Metro de la app de pasajeros'],
+  [PORTS.transport, 'Metro de la app de transportistas'],
 ];
 const firewallRuleName = (port) => `VTP phone ${port}`;
 
@@ -1158,9 +1169,7 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
     );
   }
 
-  await preflight();
-  if (needsInstall()) await install();
-  await database();
+  await ensureStack();
 
   if (!(await confirmLanExposure(address))) {
     warn('Cancelado: sin abrir la API a la red no hay forma de que el teléfono llegue.');
@@ -1191,28 +1200,11 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
       shell: WINDOWS,
       env: { ...process.env, API_HOST: '0.0.0.0', API_PORT: '4000' },
     });
-    let apiSpawnError;
-    api.once('error', (error) => {
-      apiSpawnError = error;
-    });
-    for (let attempt = 0; attempt < 60; attempt++) {
-      if (apiSpawnError) {
-        throw new StepError(`No se pudo iniciar la API: ${apiSpawnError.message}`);
-      }
-      if (api.exitCode !== null) {
-        throw new StepError('La API terminó antes de estar disponible.');
-      }
-      try {
-        const response = await fetch(API_HEALTH, { signal: AbortSignal.timeout(1500) });
-        if (response.ok) break;
-      } catch {
-        // The API is still compiling or starting.
-      }
-      if (attempt === 59) {
-        stopChild(api);
-        throw new StepError('La API no respondió en 60 segundos.');
-      }
-      await sleep(1000);
+    try {
+      await waitForApi(api);
+    } catch (error) {
+      stopChild(api);
+      throw error;
     }
   }
 
@@ -1328,7 +1320,7 @@ async function serveAll() {
   await serve(
     'Todo',
     'dev:all',
-    [...WEB_PORTS, [8081, 'Metro'], [8082, 'Metro']],
+    [...WEB_PORTS, [PORTS.passenger, 'Metro'], [PORTS.transport, 'Metro']],
     'http://localhost:3000/es',
     env,
   );
@@ -1380,7 +1372,7 @@ async function expoLogin(app) {
 async function easBuild(key) {
   const app = MOBILE_APPS[key];
   await preflight({ docker: false });
-  if (needsInstall()) await install();
+  await ensureDeps();
   step(`Compilar la ${app.title} para Android (EAS Build, en la nube de Expo)`);
   const config = JSON.parse(readFileSync(join(ROOT, app.dir, 'app.json'), 'utf8'));
   if (!config.expo?.extra?.eas?.projectId) {
@@ -1414,7 +1406,7 @@ async function easBuild(key) {
 /** Which Expo packages of each app are out of step with its Expo version (asks before fixing). */
 async function expoCheck() {
   await preflight({ docker: false });
-  if (needsInstall()) await install();
+  await ensureDeps();
   releaseInput();
   for (const app of Object.values(MOBILE_APPS)) {
     step(`Versiones de Expo en la ${app.title}`);
@@ -1445,11 +1437,11 @@ async function status() {
       run('pnpm', ['db:check']);
     }
   }
-  (await apiUp()) ? ok('API en http://localhost:4000') : warn('API apagada');
+  (await apiUp()) ? ok(`API en http://localhost:${PORTS.api}`) : warn('API apagada');
   for (const [port, what] of [
-    [3000, 'web'],
-    [8081, 'app de pasajeros'],
-    [8082, 'app de transportistas'],
+    [PORTS.web, 'web'],
+    [PORTS.passenger, 'app de pasajeros'],
+    [PORTS.transport, 'app de transportistas'],
   ]) {
     (await portFree(port))
       ? warn(`${what} apagada (:${port})`)
@@ -1734,8 +1726,7 @@ async function statusAndWatch(arg) {
   await status();
   if (arg === 'live') return monitor();
   if (arg) return;
-  const answer = (await ask(dim('\n¿Seguir en vivo (RAM, Docker, API)? [s/N]: '))).trim();
-  if (/^s/i.test(answer)) await monitor();
+  if (await confirm(dim('\n¿Seguir en vivo (RAM, Docker, API)?'))) await monitor();
 }
 
 // --- Menu -----------------------------------------------------------------------------------
@@ -1779,8 +1770,8 @@ function ask(question) {
 }
 
 const WEB_PORTS = [
-  [3000, 'web'],
-  [4000, 'API'],
+  [PORTS.web, 'web'],
+  [PORTS.api, 'API'],
 ];
 
 // [key, label, action, hidden?] or a section title (string). Hidden entries are the old, narrower
@@ -1858,15 +1849,10 @@ const WITH_ARGUMENT = {
 
 /** The option keys closest to a mistyped one (shared prefix or a one-letter slip). */
 function suggest(name) {
-  const keys = ACTIONS.map(([key]) => key);
-  const close = (a, b) => {
-    if (a.startsWith(b) || b.startsWith(a) || a.includes(b)) return true;
-    if (Math.abs(a.length - b.length) > 1) return false;
-    let diff = 0;
-    for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) diff++;
-    return diff <= 1;
-  };
-  return keys.filter((key) => close(key, name.toLowerCase())).slice(0, 3);
+  return closeKeys(
+    ACTIONS.map(([key]) => key),
+    name,
+  );
 }
 
 /**
@@ -1885,11 +1871,6 @@ const OWN_WINDOW = new Set([
   'monitor',
 ]);
 const SCRIPT = fileURLToPath(import.meta.url);
-
-/** Single-quoted for `sh`: a quote inside the text cannot end the quoting. */
-const shQuote = (text) => `'${String(text).replace(/'/g, `'\\''`)}'`;
-/** What may travel to another window as an argument: words, e-mails, file names (no shell syntax). */
-const SAFE_ARGS = /^[\w.@+:-]+( [\w.@+:-]+)*$/;
 
 /** Opens `node menu.mjs <key> [extra]` in a new terminal window. False when none could be opened. */
 function openWindow(option, extra) {
@@ -1994,10 +1975,10 @@ function printOptions(only) {
 async function statusLine() {
   const [api, web, db, passenger, transport] = await Promise.all([
     apiUp(),
-    portFree(3000).then((free) => !free),
+    portFree(PORTS.web).then((free) => !free),
     portFree(Number(envValue('POSTGRES_PORT', '5432')) || 5432).then((free) => !free),
-    portFree(8081).then((free) => !free),
-    portFree(8082).then((free) => !free),
+    portFree(PORTS.passenger).then((free) => !free),
+    portFree(PORTS.transport).then((free) => !free),
   ]);
   const dot = (on, name) => `${on ? green('●') : dim('○')} ${name}`;
   return [
