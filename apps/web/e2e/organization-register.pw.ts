@@ -75,15 +75,12 @@ test('the owner of an organization gets the access card, with their position and
 }) => {
   await signUp(page);
   await page.goto('/portal/organizations/new');
-  // Works with the one-page form and with the step-by-step one.
+  // `click` waits for the form to be there: asking `isVisible()` first raced with the page load.
   const next = page.getByRole('button', { name: 'Siguiente' });
-  const advance = async () => {
-    if (await next.isVisible()) await next.click();
-  };
-  await advance();
+  await next.click();
   await page.getByLabel('RIF').fill(randomRif());
   await page.getByLabel('Razón social').fill(`Cargos ${randomUUID().slice(0, 6)}`);
-  await advance();
+  await next.click();
   await page.getByRole('button', { name: 'Registrar' }).click();
   await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
 
