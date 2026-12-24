@@ -30,6 +30,7 @@ import {
 import { organizations } from '../organizations/organizations.schema.js';
 import { isRiverTransportEnabled } from '../network/river-transport.js';
 import { serviceNoticeOf } from '../network/routes.service.js';
+import { lineRatings, noRating } from '../reviews/ratings.js';
 import { NO_HISTORY, reliabilityStats } from './reliability.js';
 import { destinationProfiles } from './site.schema.js';
 
@@ -160,6 +161,7 @@ export class CatalogService {
         type: organizations.type,
         city: organizations.city,
         state: organizations.state,
+        hasLogo: sql<boolean>`${organizations.brandLogoKey} is not null`,
         routes: count(routes.id),
       })
       .from(organizations)
@@ -174,8 +176,31 @@ export class CatalogService {
       .where(and(eq(organizations.status, 'active'), eq(organizations.type, 'bus_company')))
       .groupBy(organizations.id)
       .orderBy(asc(sql`coalesce(${organizations.tradeName}, ${organizations.legalName})`));
-    const { byOrganization } = await reliabilityStats(this.database);
-    return rows.map((row) => ({ ...row, reliability: byOrganization.get(row.id) ?? NO_HISTORY }));
+    const [{ byOrganization }, ratings, catalog] = await Promise.all([
+      reliabilityStats(this.database),
+      lineRatings(
+        db,
+        rows.map((row) => row.id),
+      ),
+      this.routes(),
+    ]);
+    return rows.map(({ hasLogo, ...row }) => {
+      const own = catalog.filter((route) => route.organizationId === row.id);
+      const priced = own
+        .filter((route) => route.fare)
+        .sort((a, b) => Number(a.fare!.amount) - Number(b.fare!.amount))[0];
+      return {
+        ...row,
+        reliability: byOrganization.get(row.id) ?? NO_HISTORY,
+        logoUrl: hasLogo ? `/api/v1/organizations/${row.id}/brand-logo/file` : null,
+        rating: ratings.get(row.id) ?? noRating(),
+        cities: [...new Set(own.flatMap((r) => [r.originCity, r.destinationCity]))].sort((a, b) =>
+          a.localeCompare(b),
+        ),
+        cheapestFare: priced?.fare ?? null,
+        scheduleCount: own.reduce((sum, route) => sum + route.scheduleCount, 0),
+      };
+    });
   }
 
   /** Active terminals, with how many active routes stop at each. */

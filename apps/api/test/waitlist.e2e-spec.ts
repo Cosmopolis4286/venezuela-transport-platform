@@ -224,6 +224,14 @@ describe.runIf(expectDatabase)('Waitlist and reliability (e2e)', () => {
       const companies = (await http().get('/api/v1/catalog/companies').expect(200))
         .body as CatalogCompany[];
       expect(companies.find((c) => c.id === organization.id)?.reliability.level).toBeNull();
+      // What the Empresas page compares (ADR-260).
+      expect(companies.find((c) => c.id === organization.id)).toMatchObject({
+        logoUrl: null,
+        rating: { average: null, count: 0 },
+        cheapestFare: { amount: '5.00', currency: 'USD' },
+        scheduleCount: 1,
+        cities: expect.arrayContaining(['Tucupita']),
+      });
 
       const own = (
         await http().get(`${org}/reports/reliability`).set('Authorization', owner.auth).expect(200)
