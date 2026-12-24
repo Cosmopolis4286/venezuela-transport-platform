@@ -3003,7 +3003,7 @@ Los datos bancarios sí se muestran en la web (la regla de no ponerlos aplica a 
 
 **Consecuencias.** Migración 0121. No hay crédito en cuenta: siempre se devuelve dinero. Las entradas de excedente se muestran en las mismas pantallas de reembolsos, con su propio texto.
 
-## ADR-190 — Confirmar un reporte de vía sigue la misma regla que reportar
+## ADR-253 — Confirmar un reporte de vía sigue la misma regla que reportar
 
 **Contexto.** [ADR-187](#) limitó quién reporta, pero «Sigue así» / «Ya pasó» seguía abierto a cualquier cuenta; con tres «Ya pasó» un reporte se marca como probablemente terminado, así que era la vía más fácil de abusar.
 
@@ -3346,7 +3346,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Las cuentas que ya tenían reservas en efectivo abordadas pasan a `regular` sin hacer nada; las nuevas sin teléfono verán el aviso en la app. La web pública aún no ofrece reservar en efectivo, así que el cambio solo se ve en la app de pasajeros. Otras acciones de riesgo (encomiendas, reembolsos grandes) pueden usar el mismo nivel después. Un teléfono verificado no prueba identidad: prueba que alguien lo controla.
 
-## ADR-227 — El nombre de la cuenta no lo cambia el usuario
+## ADR-254 — El nombre de la cuenta no lo cambia el usuario
 
 **Contexto.** El nombre y el apellido salen en boletos, facturas y manifiestos; dejar que cualquiera los cambie cuando quiera rompe esa trazabilidad (y la verificación de identidad, ADR-225).
 
@@ -3394,7 +3394,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Una llamada más al abrir el resumen. La app del pasajero aún no muestra el aviso (necesita una versión nueva por EAS); sigue ofreciendo efectivo. Si en la web no se puede reservar por falta de métodos, la línea sigue vendiéndose en taquilla y en las apps.
 
-## ADR-230 — Historial de cambios de una salida en Despacho
+## ADR-255 — Historial de cambios de una salida en Despacho
 
 **Contexto.** Quien despacha no veía quién asignó, confirmó, retrasó o canceló una salida; solo estaba en la auditoría del servidor.
 
@@ -3586,7 +3586,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Migración `0153`. Es una declaración del comprador: la plataforma no puede comprobar que sea el representante ni que la fecha sea cierta; la verificación real ocurre al abordar, cuando el conductor revisa el documento y la autorización escrita. Hasta que el abogado revise el punto 7, es una política de la plataforma, no una garantía legal. La política de privacidad y el registro de tratamientos ya mencionan datos de menores; hay que confirmar con el abogado que cubren la fecha de nacimiento.
 
-## ADR-250: Novedades del centro de ayuda: más fáciles de publicar y de leer
+## ADR-256: Novedades del centro de ayuda: más fáciles de publicar y de leer
 
 **Contexto.** Las novedades se escribían en `/admin/help` mezcladas con preguntas y guías, con la fecha a mano, y en el portal salían en el orden de la lista, con la fecha cruda (`2026-12`) y el texto pegado al borde de la tarjeta.
 
