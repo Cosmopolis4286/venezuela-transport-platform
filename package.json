@@ -23,6 +23,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:scripts": "node --test \"infrastructure/scripts/*.test.mjs\"",
     "test:e2e": "turbo run test:e2e --filter=@vtp/api",
     "check": "turbo run lint typecheck test",
     "format": "prettier --write .",

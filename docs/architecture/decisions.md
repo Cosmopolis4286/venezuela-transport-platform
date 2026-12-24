@@ -3568,6 +3568,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Quien usaba `dev` en red o `phone` sin preguntas ahora debe confirmar o fijar `VTP_LAN_OK=1`. Subir la versión de `eas-cli` es una decisión explícita (constante `EAS_CLI`). Quedan para otro PR: unificar bloques repetidos, pruebas de las funciones puras, copias por flujo con rotación y un `monitor` sin parpadeo.
 
+## ADR-248: Las funciones puras del menú local viven en un módulo con pruebas
+
+**Contexto.** Tras la auditoría del menú (ADR-246) quedaban bloques repetidos en `menu.mjs` (comprobar dependencias, preparar la pila, esperar a la API, preguntar sí/no, puertos escritos a mano) y ninguna prueba: el archivo ejecuta el menú al importarse, así que no se podía probar nada.
+
+**Decisión.** `infrastructure/scripts/menu-lib.mjs` reúne lo que no toca disco ni red (`PORTS`, `nodeFits`, `newestNodeFirst`, `isPrivateIPv4`, `shQuote`, `SAFE_ARGS`, `isYes`, `closeKeys`, `tail`) y `menu-lib.test.mjs` lo prueba con `node --test` (`pnpm test:scripts`, también en el CI). En `menu.mjs`: `ensureDeps()` y `ensureStack()` sustituyen las secuencias repetidas, `waitForApi()` las dos esperas de la API, `confirm()` todas las preguntas sí/no y la tabla `PORTS` los números de puerto. De paso se corrige que la versión de Node más reciente en `.tools/` se elegía por orden alfabético (24.9 antes que 24.15).
+
+**Consecuencias.** Sin cambios de comportamiento para quien usa el menú, salvo el orden numérico de las versiones. Los textos de ayuda que citan puertos siguen escritos a mano. Quedan para otro PR copias por flujo con rotación, `monitor` sin parpadeo y la opción para quitar las reglas de firewall `VTP phone *`.
+
 ## ADR-247: Menores de edad que viajan en una reserva
 
 **Contexto.** Las cuentas son solo para mayores de 18 años (Términos 2.2), así que un menor siempre viaja como pasajero dentro de la reserva de un adulto. Hasta ahora nada distinguía al menor: un niño de 5 años podía ir solo en un autobús interurbano y el conductor no tenía cómo saberlo. La LOPNNA exige autorización para ciertos viajes de menores; el alcance exacto (¿viaje nacional con el representante, con terceros, ruta interurbana?) está como pregunta abierta para el abogado en `docs/legal/README.md` (punto 7), por eso la política va en constantes que se pueden cambiar sin tocar la lógica.

@@ -14,7 +14,7 @@ node infrastructure/scripts/menu.mjs
 
 Las opciones que dejan un servidor corriendo (API y web, apps en el teléfono, túnel, todo junto)
 se abren en **una ventana nueva**, así el menú queda libre para elegir otra; cierra esa ventana (o
-Ctrl+C) para detenerla. `VTP_MENU_INLINE=1` las ejecuta en la misma ventana. Abrir la API a tu red local (`dev` en red, `phone`, `all`) pide confirmación, porque con los datos de ejemplo cualquiera en esa red podría entrar con las cuentas de prueba; `VTP_LAN_OK=1` responde que sí en scripts. Antes de `restore` y `reset` el menú guarda solo una copia en `backups/` (`antes-de-restaurar-…`, `antes-de-borrar-…`).
+Ctrl+C) para detenerla. `VTP_MENU_INLINE=1` las ejecuta en la misma ventana. Abrir la API a tu red local (`dev` en red, `phone`, `all`) pide confirmación, porque con los datos de ejemplo cualquiera en esa red podría entrar con las cuentas de prueba; `VTP_LAN_OK=1` responde que sí en scripts. Las funciones puras del menú se prueban con `pnpm test:scripts`. Antes de `restore` y `reset` el menú guarda solo una copia en `backups/` (`antes-de-restaurar-…`, `antes-de-borrar-…`).
 
 El menú instala lo que falte:
 
