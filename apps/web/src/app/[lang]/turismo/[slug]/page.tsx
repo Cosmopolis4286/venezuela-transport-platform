@@ -2,7 +2,7 @@ import {
   formatMoney,
   type Locale,
   localeSegment,
-  pickImage,
+  pickTourismImage,
   tourismLines,
   tourismText,
   whatsappLink,
@@ -11,11 +11,12 @@ import { Check, Clock, MapPin, X } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { photoSrc } from '@/lib/tourism-photo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getMessages } from '@/i18n/locale';
 import { getSupport } from '@/lib/server/network';
-import { getTourismDepartures, getTourismItem } from '@/lib/server/site';
+import { getTourismDepartures, getTourismItem, getTourismReviews } from '@/lib/server/site';
 
 export async function generateMetadata({
   params,
@@ -40,14 +41,15 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
   const { slug } = await params;
   const { t, locale } = await getMessages();
   const c = t.catalog.tourism;
-  const [item, support, departures] = await Promise.all([
+  const [item, support, departures, opinions] = await Promise.all([
     getTourismItem(slug),
     getSupport(),
     getTourismDepartures(slug),
+    getTourismReviews(slug),
   ]);
   const text = tourismText(item, locale);
   const segment = localeSegment(locale);
-  const cover = pickImage(item.content, locale);
+  const cover = pickTourismImage(item.content, locale);
   const photos = [...(cover ? [cover] : []), ...item.gallery.filter((url) => url !== cover)];
   const included = tourismLines(text.includes);
   const notIncluded = tourismLines(text.excludes);
@@ -94,7 +96,7 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
         <div className="flex flex-col gap-2" aria-label={c.photos(text.title)}>
           {/* eslint-disable @next/next/no-img-element -- photo addresses come from the admin */}
           <img
-            src={photos[0]}
+            src={photoSrc(photos[0]!)}
             alt={text.title}
             className="aspect-video w-full rounded-xl object-cover"
           />
@@ -102,9 +104,9 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {photos.slice(1).map((url) => (
                 <li key={url}>
-                  <a href={url} target="_blank" rel="noopener noreferrer">
+                  <a href={photoSrc(url)} target="_blank" rel="noopener noreferrer">
                     <img
-                      src={url}
+                      src={photoSrc(url)}
                       alt=""
                       loading="lazy"
                       className="aspect-[4/3] w-full rounded-lg object-cover"
@@ -193,6 +195,37 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
                 </li>
               );
             })}
+          </ul>
+        )}
+      </section>
+      <section className="flex flex-col gap-3" aria-labelledby="opiniones">
+        <h2 id="opiniones" className="text-lg font-semibold">
+          {c.departures.reviews.title}
+          {opinions.average !== null ? (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              ★ {opinions.average.toLocaleString(locale)} {c.departures.reviews.outOf} ·{' '}
+              {opinions.count}
+            </span>
+          ) : null}
+        </h2>
+        {opinions.count === 0 ? (
+          <p className="text-sm text-muted-foreground">{c.departures.reviews.none}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {opinions.reviews.map((review) => (
+              <li key={review.id} className="rounded-xl border p-3 text-sm">
+                <p className="font-medium">
+                  <span aria-label={`${review.rating} ${c.departures.reviews.outOf}`}>
+                    {'★'.repeat(review.rating)}
+                    <span className="text-muted-foreground">{'★'.repeat(5 - review.rating)}</span>
+                  </span>{' '}
+                  {review.author}
+                </p>
+                {review.comment ? (
+                  <p className="mt-1 text-muted-foreground">{review.comment}</p>
+                ) : null}
+              </li>
+            ))}
           </ul>
         )}
       </section>

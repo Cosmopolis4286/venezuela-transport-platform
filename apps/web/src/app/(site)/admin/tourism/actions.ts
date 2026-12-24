@@ -100,11 +100,46 @@ export async function refundTourismBooking(_: FormState, form: FormData): Promis
   try {
     await apiRequest(`/admin/tourism-bookings/${encodeURIComponent(id)}/refund`, {
       method: 'POST',
-      body: { refundPercent: Number(text(form, 'refundPercent')) },
+      body: {
+        refundPercent: Number(text(form, 'refundPercent')),
+        ...(text(form, 'seats') ? { seats: Number(text(form, 'seats')) } : {}),
+      },
     });
   } catch (error) {
     return failure(error);
   }
   refresh();
   return { success: 'Reserva cancelada. El reembolso quedó en la cola de reembolsos.' };
+}
+
+/** Adds an uploaded photo to the offer's gallery (platform admins). */
+export async function uploadTourismPhoto(_: FormState, form: FormData): Promise<FormState> {
+  const file = form.get('file');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Elige una foto JPG o PNG.' };
+  const body = new FormData();
+  body.set('file', file);
+  try {
+    await apiRequest(`/admin/tourism/${encodeURIComponent(text(form, 'id'))}/photos`, {
+      method: 'POST',
+      body,
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Foto agregada a la galería.' };
+}
+
+/** Shows or hides a traveler's review. */
+export async function setTourismReviewHidden(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/admin/tourism/reviews/${encodeURIComponent(text(form, 'id'))}/hidden`, {
+      method: 'POST',
+      body: { hidden: text(form, 'hidden') === 'true' },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Listo.' };
 }

@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   LOCALES,
-  httpsImageUrl,
+  tourismImage,
   TOURISM_BODY_MAX,
   TOURISM_GALLERY_MAX,
   TOURISM_LIST_MAX,
@@ -161,7 +161,7 @@ export class TourismService {
       if (includes) text.includes = includes;
       if (excludes) text.excludes = excludes;
       if (cancellation) text.cancellation = cancellation;
-      const image = httpsImageUrl(raw?.image);
+      const image = tourismImage(raw?.image);
       if (image) text.image = image;
       if (Object.keys(text).length > 0) content[locale] = text;
     }
@@ -175,7 +175,7 @@ export class TourismService {
     const gallery = [
       ...new Set(
         (Array.isArray(input.gallery) ? input.gallery : [])
-          .map((url) => httpsImageUrl(url))
+          .map((url) => tourismImage(url))
           .filter((url): url is string => url !== null),
       ),
     ].slice(0, TOURISM_GALLERY_MAX);

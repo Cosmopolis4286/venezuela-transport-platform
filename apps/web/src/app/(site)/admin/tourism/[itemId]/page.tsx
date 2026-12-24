@@ -1,4 +1,9 @@
-import type { AdminTourismBooking, TourismDeparture, TourismItem } from '@vtp/shared-types';
+import type {
+  AdminTourismBooking,
+  AdminTourismReview,
+  TourismDeparture,
+  TourismItem,
+} from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -6,7 +11,14 @@ import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { deleteTourismItem, refundTourismBooking, updateTourismItem } from '../actions';
+import {
+  deleteTourismItem,
+  refundTourismBooking,
+  updateTourismItem,
+  uploadTourismPhoto,
+} from '../actions';
+import { PhotoUpload } from '../photo-upload';
+import { Reviews } from '../reviews';
 import { Departures } from '../departures';
 import { TourismForm } from '../tourism-form';
 
@@ -23,9 +35,10 @@ export default function EditTourismItemPage({ params }: PageProps<'/admin/touris
 async function Edit({ params }: { params: Promise<{ itemId: string }> }) {
   await requirePlatformPermission('site.manage');
   const { itemId } = await params;
-  const [item, departures] = await Promise.all([
+  const [item, departures, reviews] = await Promise.all([
     apiFetch<TourismItem>(`/admin/tourism/${encodeURIComponent(itemId)}`),
     apiFetch<TourismDeparture[]>(`/admin/tourism/${encodeURIComponent(itemId)}/departures`),
+    apiFetch<AdminTourismReview[]>(`/admin/tourism/${encodeURIComponent(itemId)}/reviews`),
   ]);
   const travelers = Object.fromEntries(
     await Promise.all(
@@ -53,12 +66,14 @@ async function Edit({ params }: { params: Promise<{ itemId: string }> }) {
           <TourismForm action={updateTourismItem} item={item} submitLabel="Guardar" />
         </CardContent>
       </Card>
+      <PhotoUpload itemId={item.id} action={uploadTourismPhoto} />
       <Departures
         itemId={item.id}
         departures={departures}
         travelers={travelers}
         refund={refundTourismBooking}
       />
+      <Reviews reviews={reviews} />
       <Card>
         <CardContent className="flex flex-col gap-3 p-6">
           <p className="text-sm text-muted-foreground">

@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   jsonb,
   numeric,
@@ -107,5 +109,48 @@ export const tourismBookings = pgTable(
     uniqueIndex('tourism_bookings_code_idx').on(t.code),
     index('tourism_bookings_user_idx').on(t.userId, t.createdAt),
     index('tourism_bookings_departure_idx').on(t.departureId, t.status),
+  ],
+);
+
+/** A photo uploaded for an offer's gallery, served publicly by id (ADR-265). */
+export const tourismPhotos = pgTable(
+  'tourism_photos',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    itemId: uuid()
+      .notNull()
+      .references(() => tourismItems.id, { onDelete: 'cascade' }),
+    storageKey: text().notNull(),
+    contentType: text().notNull(),
+    uploadedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('tourism_photos_item_idx').on(t.itemId)],
+);
+
+/** What a traveler thought of a trip they paid and took; one per booking (ADR-265). */
+export const tourismReviews = pgTable(
+  'tourism_reviews',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => tourismBookings.id, { onDelete: 'restrict' }),
+    itemId: uuid()
+      .notNull()
+      .references(() => tourismItems.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    rating: smallint().notNull(),
+    comment: text(),
+    /** Hidden by the platform's staff: not shown, not counted. */
+    hidden: boolean().notNull().default(false),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('tourism_reviews_booking_idx').on(t.bookingId),
+    index('tourism_reviews_item_idx').on(t.itemId, t.hidden, t.createdAt),
+    check('tourism_reviews_rating_check', sql`${t.rating} between 1 and 5`),
   ],
 );

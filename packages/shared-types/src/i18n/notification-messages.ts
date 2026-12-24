@@ -32,6 +32,8 @@ export interface NotificationMessages {
   /** A tourism booking was paid and confirmed; `what` is the offer and seats. */
   tourismConfirmed: (code: string, what: string) => NotificationText;
   tourismPaymentRejected: (code: string, reason: string) => NotificationText;
+  /** `detail`: what was cancelled and any refund, already worded. */
+  tourismCancelled: (code: string, detail: string) => NotificationText;
   departureReleased: (route: string, when: string, passengers: number) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
@@ -284,6 +286,10 @@ const es: NotificationMessages = {
   tourismConfirmed: (code, what) => ({
     title: 'Reserva de turismo confirmada',
     body: `Tu reserva ${code} (${what}) está confirmada. Tu comprobante está en Mis reservas de turismo.`,
+  }),
+  tourismCancelled: (code, detail) => ({
+    title: 'Reserva de turismo cancelada',
+    body: `Tu reserva ${code}: ${detail}`,
   }),
   tourismPaymentRejected: (code, reason) => ({
     title: 'No encontramos tu pago de la reserva',
@@ -673,6 +679,10 @@ const en: NotificationMessages = {
     title: 'Tourism booking confirmed',
     body: `Your booking ${code} (${what}) is confirmed. Your voucher is in My tourism bookings.`,
   }),
+  tourismCancelled: (code, detail) => ({
+    title: 'Tourism booking cancelled',
+    body: `Your booking ${code}: ${detail}`,
+  }),
   tourismPaymentRejected: (code, reason) => ({
     title: 'We could not find the payment for booking',
     body: `We could not find your payment: ${reason}. You can try again.`,
@@ -1058,6 +1068,10 @@ const ptBR: NotificationMessages = {
   tourismConfirmed: (code, what) => ({
     title: 'Reserva de turismo confirmada',
     body: `Sua reserva ${code} (${what}) está confirmada. O comprovante está em Minhas reservas de turismo.`,
+  }),
+  tourismCancelled: (code, detail) => ({
+    title: 'Reserva de turismo cancelada',
+    body: `Sua reserva ${code}: ${detail}`,
   }),
   tourismPaymentRejected: (code, reason) => ({
     title: 'Não encontramos o pagamento da reserva',

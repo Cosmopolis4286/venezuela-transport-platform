@@ -11,12 +11,14 @@ import type {
   TourismBooking,
   TourismDeparture,
   TourismItem,
+  TourismReviews,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { setOfficialRate } from './support/official-rate.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { tourismDepartures } from '../src/modules/tourism/tourism.schema.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
@@ -609,5 +611,182 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
 
     // With a sale, the offer cannot be deleted; without, it can.
     await mine(http().delete(`${base}/${offer.id}`)).expect(409);
+  });
+
+  // A 1×1 PNG: the smallest real image.
+  const PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+
+  it('keeps uploaded photos in the gallery and serves them publicly (ADR-265)', async () => {
+    const admin = await signIn('admin');
+    const slug = `fotos-${randomUUID().slice(0, 8)}`;
+    const offer = (
+      await http()
+        .post('/api/v1/admin/tourism')
+        .set('Authorization', admin)
+        .send(item(slug))
+        .expect(201)
+    ).body as TourismItem;
+    const up = (file: Buffer, name: string) =>
+      http()
+        .post(`/api/v1/admin/tourism/${offer.id}/photos`)
+        .set('Authorization', admin)
+        .attach('file', file, name);
+    await up(Buffer.from('no soy una imagen'), 'a.png').expect(400);
+    const saved = (await up(PNG, 'a.png').expect(201)).body as TourismItem;
+    expect(saved.gallery).toHaveLength(1);
+    expect(saved.gallery[0]).toMatch(/^\/api\/v1\/tourism\/photos\/[0-9a-f-]{36}$/);
+    const served = await http().get(saved.gallery[0]!).expect(200);
+    expect(served.headers['content-type']).toBe('image/png');
+    // Saving the offer again keeps the uploaded address (only http(s) and ours are allowed).
+    const again = (
+      await http()
+        .put(`/api/v1/admin/tourism/${offer.id}`)
+        .set('Authorization', admin)
+        .send(item(slug, { gallery: [...saved.gallery, 'http://x.test/a.jpg', '/etc/passwd'] }))
+        .expect(200)
+    ).body as TourismItem;
+    expect(again.gallery).toEqual(saved.gallery);
+    await http()
+      .post(`/api/v1/admin/tourism/${offer.id}/photos`)
+      .attach('file', PNG, 'a.png')
+      .expect(401);
+  });
+
+  it('refunds some seats once, tells the traveler, and lets paid travelers review the trip (ADR-265)', async () => {
+    const admin = await signIn('admin');
+    const finance = await signIn('finance');
+    const slug = `parcial-${randomUUID().slice(0, 8)}`;
+    const offer = (
+      await http()
+        .post('/api/v1/admin/tourism')
+        .set('Authorization', admin)
+        .send(item(slug))
+        .expect(201)
+    ).body as TourismItem;
+    const departure = (
+      await http()
+        .post(`/api/v1/admin/tourism/${offer.id}/departures`)
+        .set('Authorization', admin)
+        .send({
+          startsAt: new Date(Date.now() + 4 * 86_400_000).toISOString(),
+          capacity: 5,
+          price: '20',
+          status: 'open',
+        })
+        .expect(201)
+    ).body as TourismDeparture;
+    const rosa = await signIn();
+    await setOfficialRate(app);
+    const booking = (
+      await http()
+        .post('/api/v1/me/tourism-bookings')
+        .set('Authorization', rosa)
+        .send({
+          departureId: departure.id,
+          seats: 3,
+          contactName: 'Rosa',
+          contactPhone: '04141234567',
+        })
+        .expect(201)
+    ).body as TourismBooking;
+    const payment = (
+      await http()
+        .post(`/api/v1/me/tourism-bookings/${booking.id}/payments`)
+        .set('Authorization', rosa)
+        .send({ method: 'usdt' })
+        .expect(201)
+    ).body as Payment;
+    await http()
+      .post(`/api/v1/me/payments/${payment.id}/simulate`)
+      .set('Authorization', rosa)
+      .send({})
+      .expect(200);
+
+    // Too early to review; seats out of range are refused; then one seat goes back in full.
+    await http()
+      .post(`/api/v1/me/tourism-bookings/${booking.id}/review`)
+      .set('Authorization', rosa)
+      .send({ rating: 5 })
+      .expect(409);
+    const refund = (body: object) =>
+      http()
+        .post(`/api/v1/admin/tourism-bookings/${booking.id}/refund`)
+        .set('Authorization', finance)
+        .send(body);
+    await refund({ refundPercent: 100, seats: 4 }).expect(400);
+    await refund({ refundPercent: 100, seats: 1 }).expect(204);
+    const mine = async () =>
+      (
+        await http()
+          .get(`/api/v1/me/tourism-bookings/${booking.id}`)
+          .set('Authorization', rosa)
+          .expect(200)
+      ).body as TourismBooking;
+    expect(await mine()).toMatchObject({ status: 'confirmed', seats: 2, total: '40.00' });
+    // The freed seat is on sale again, and the money (a third of the payment, one seat of three) is due back once.
+    const left = (
+      (await http().get(`/api/v1/tourism/${slug}/departures`).expect(200))
+        .body as TourismDeparture[]
+    )[0]!.available;
+    expect(left).toBe(3);
+    const queue = (
+      await http().get('/api/v1/admin/refunds').set('Authorization', finance).expect(200)
+    ).body as { paymentId: string; excess: boolean; refundAmount: string }[];
+    expect(queue.find((r) => r.paymentId === payment.id)).toMatchObject({
+      excess: true,
+      refundAmount: '20.00',
+    });
+    // A second refund of the same booking is refused (it can happen once).
+    await refund({ refundPercent: 100 }).expect(409);
+    await refund({ refundPercent: 100, seats: 1 }).expect(409);
+
+    // The trip happens; the traveler reviews it once and staff can hide the review.
+    await app
+      .get(DatabaseService)
+      .db.update(tourismDepartures)
+      .set({ startsAt: new Date(Date.now() - 86_400_000) })
+      .where(eq(tourismDepartures.id, departure.id));
+    expect((await mine()).canReview).toBe(true);
+    const review = (body: object) =>
+      http()
+        .post(`/api/v1/me/tourism-bookings/${booking.id}/review`)
+        .set('Authorization', rosa)
+        .send(body);
+    await review({ rating: 0 }).expect(400);
+    await review({ rating: 6 }).expect(400);
+    const reviewed = (await review({ rating: 4, comment: 'Muy buen paseo' }).expect(200))
+      .body as TourismBooking;
+    expect(reviewed).toMatchObject({
+      canReview: false,
+      review: { rating: 4, comment: 'Muy buen paseo' },
+    });
+    await review({ rating: 5 }).expect(409);
+    const opinions = (await http().get(`/api/v1/tourism/${slug}/reviews`).expect(200))
+      .body as TourismReviews;
+    expect(opinions).toMatchObject({ average: 4, count: 1 });
+    expect(opinions.reviews[0]!.comment).toBe('Muy buen paseo');
+    const all = (
+      await http()
+        .get(`/api/v1/admin/tourism/${offer.id}/reviews`)
+        .set('Authorization', admin)
+        .expect(200)
+    ).body as { id: string; bookingCode: string }[];
+    expect(all[0]!.bookingCode).toBe(booking.code);
+    await http()
+      .post(`/api/v1/admin/tourism/reviews/${all[0]!.id}/hidden`)
+      .set('Authorization', rosa)
+      .send({ hidden: true })
+      .expect(403);
+    await http()
+      .post(`/api/v1/admin/tourism/reviews/${all[0]!.id}/hidden`)
+      .set('Authorization', admin)
+      .send({ hidden: true })
+      .expect(204);
+    expect(
+      (await http().get(`/api/v1/tourism/${slug}/reviews`).expect(200)).body as TourismReviews,
+    ).toMatchObject({ average: null, count: 0 });
   });
 });

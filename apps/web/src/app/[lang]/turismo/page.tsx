@@ -3,7 +3,7 @@ import {
   filterTourism,
   formatMoney,
   localeSegment,
-  pickImage,
+  pickTourismImage,
   tourismCities,
   tourismText,
   type TourismKind,
@@ -12,6 +12,7 @@ import { Clock, MapPin, Palmtree } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { photoSrc } from '@/lib/tourism-photo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
@@ -144,7 +145,7 @@ async function Tourism({
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
             const text = tourismText(item, locale);
-            const cover = pickImage(item.content, locale);
+            const cover = pickTourismImage(item.content, locale);
             return (
               <li key={item.id}>
                 <Link href={`/${segment}/turismo/${item.slug}`}>
@@ -152,7 +153,7 @@ async function Tourism({
                     {cover ? (
                       // eslint-disable-next-line @next/next/no-img-element -- photo addresses come from the admin
                       <img
-                        src={cover}
+                        src={photoSrc(cover)}
                         alt={text.title}
                         loading="lazy"
                         className="h-40 w-full rounded-t-xl object-cover"

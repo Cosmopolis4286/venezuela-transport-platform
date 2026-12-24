@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n/locales.js';
+import { httpsImageUrl } from './site.js';
 
 /** Tourism offers the platform publishes (ADR-117). Not sold on the platform: people ask by WhatsApp. */
 export const TOURISM_KINDS = ['package', 'experience', 'place'] as const;
@@ -131,4 +132,21 @@ export function tourismText(
     excludes: pick('excludes'),
     cancellation: pick('cancellation'),
   };
+}
+
+/** Where an uploaded photo is served from (the API), as saved in an offer's gallery (ADR-265). */
+export const TOURISM_PHOTO_PATH = /^\/api\/v1\/tourism\/photos\/[0-9a-f-]{36}$/;
+
+/** A photo address an offer may keep: an https image or one of the platform's own uploads. */
+export function tourismImage(value: string | null | undefined): string | null {
+  const url = value?.trim() ?? '';
+  return TOURISM_PHOTO_PATH.test(url) ? url : httpsImageUrl(url);
+}
+
+/** The photo of an offer: this language's, else Spanish's (an https image or an upload). */
+export function pickTourismImage(
+  content: Partial<Record<Locale, { image?: string }>> | undefined,
+  locale: Locale,
+): string | null {
+  return tourismImage(content?.[locale]?.image) ?? tourismImage(content?.es?.image);
 }

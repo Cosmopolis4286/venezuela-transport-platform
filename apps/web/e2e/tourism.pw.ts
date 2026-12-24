@@ -118,4 +118,20 @@ test('a tourism operator saves an offer that waits for the platform to review it
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await expect(page.getByText(title)).toBeVisible();
   await expect(page.getByText('En revisión').first()).toBeVisible();
+
+  // The operator uploads a photo into the gallery (ADR-265).
+  await page.getByRole('link', { name: new RegExp(title) }).click();
+  await page.getByLabel('Foto', { exact: true }).setInputFiles({
+    name: 'foto.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  });
+  await page.getByRole('button', { name: 'Subir foto' }).click();
+  await expect(page.getByText('Foto agregada a la galería.').first()).toBeVisible();
+  await expect(page.locator('textarea[name="gallery"]').first()).toHaveValue(
+    /\/api\/v1\/tourism\/photos\//,
+  );
 });
