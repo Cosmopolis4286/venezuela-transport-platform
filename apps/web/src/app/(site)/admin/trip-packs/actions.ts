@@ -1,6 +1,5 @@
 'use server';
 
-import { MANUAL_RATE_CURRENCIES, type ReplaceExchangeRatesRequest } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
@@ -48,19 +47,26 @@ export async function setTripPackProductActive(_: FormState, form: FormData): Pr
   return {};
 }
 
-/** The platform's own rates, for packs. Empty fields remove that currency's rate. */
-export async function savePlatformRates(_: FormState, form: FormData): Promise<FormState> {
-  const rates: ReplaceExchangeRatesRequest['rates'] = MANUAL_RATE_CURRENCIES.flatMap((currency) => {
-    const unitsPerUsd = text(form, `rate:${currency}`).replace(',', '.');
-    return unitsPerUsd ? [{ currency, unitsPerUsd }] : [];
-  });
+const EDIT_RULES = {
+  VALIDATION_FAILED:
+    'Revisa los datos: de 2 a 100 viajes, un precio mayor que cero y de 1 a 365 días de vigencia; el tope por viaje, si lo pones, mayor que cero.',
+};
+
+/** Changes the terms of a product; packs already bought keep the terms they were sold with. */
+export async function updateTripPackProduct(_: FormState, form: FormData): Promise<FormState> {
   try {
-    await apiRequest('/admin/exchange-rates', { method: 'PUT', body: { rates } });
-  } catch (error) {
-    return failure(error, {
-      VALIDATION_FAILED: 'Revisa las tasas: números mayores que cero, con hasta cuatro decimales.',
+    await apiRequest(`/admin/trip-pack-products/${encodeURIComponent(text(form, 'productId'))}`, {
+      method: 'PATCH',
+      body: {
+        trips: Number(text(form, 'trips')),
+        price: text(form, 'price').replace(',', '.'),
+        validityDays: Number(text(form, 'validityDays')),
+        maxFare: text(form, 'maxFare').replace(',', '.') || null,
+      },
     });
+  } catch (error) {
+    return failure(error, EDIT_RULES);
   }
   refresh();
-  return { success: 'Tasas de la plataforma guardadas.' };
+  return { success: 'Paquete actualizado.' };
 }
