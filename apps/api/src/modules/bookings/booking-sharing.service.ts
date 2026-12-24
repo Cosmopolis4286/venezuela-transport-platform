@@ -36,9 +36,23 @@ export function normalizeDocumentNumber(input: string): string {
  * Sharing a paid booking (ADR-168): a public lookup by code and ID number, for a guest on another
  * browser or a companion who got the code by WhatsApp, and the e-mail with the link to it.
  */
-/** Failed lookups of one booking code tolerated per window (ADR-206). */
+/**
+ * Failed lookups tolerated per window (ADR-206, ADR-235): of one code from one address (a person
+ * mistyping), of one code from anywhere (someone guessing ID numbers from many addresses), and
+ * from one address across codes (someone trying codes). The first one alone made a code lockable
+ * by anybody; the last two stop guessing without that.
+ */
 const LOOKUP_MAX_MISSES = 10;
+const LOOKUP_MAX_MISSES_ANYWHERE = 40;
+const LOOKUP_MAX_MISSES_PER_IP = 30;
 const LOOKUP_LOCK_MINUTES = 15;
+
+/** `12••••78`: enough to recognize the document, not to copy it. */
+const maskedDocument = (number: string) => {
+  const clean = number.replace(/[^A-Za-z0-9]/g, '');
+  if (clean.length <= 4) return clean;
+  return `${clean.slice(0, 2)}${'•'.repeat(Math.min(4, clean.length - 4))}${clean.slice(-2)}`;
+};
 
 @Injectable()
 export class BookingSharingService {
@@ -57,12 +71,18 @@ export class BookingSharingService {
     // Anything that cannot be a code or an ID number is a miss without touching the database.
     if (!code || !/^[A-Z0-9]{5,14}$/.test(document)) throw notFound();
     // Guessing ID numbers against one code: after a few misses the code waits (ADR-206).
-    const misses = await this.audit.countRecent({
-      actions: ['booking.lookup_failed'],
-      targetId: code,
-      since: new Date(Date.now() - LOOKUP_LOCK_MINUTES * 60_000),
-    });
-    if (misses >= LOOKUP_MAX_MISSES) {
+    const since = new Date(Date.now() - LOOKUP_LOCK_MINUTES * 60_000);
+    const actions = ['booking.lookup_failed'];
+    const [hereMisses, anywhereMisses, addressMisses] = await Promise.all([
+      this.audit.countRecent({ actions, targetId: code, ip: meta?.ip, since }),
+      this.audit.countRecent({ actions, targetId: code, since }),
+      meta?.ip ? this.audit.countRecent({ actions, ip: meta.ip, since }) : Promise.resolve(0),
+    ]);
+    if (
+      hereMisses >= LOOKUP_MAX_MISSES ||
+      anywhereMisses >= LOOKUP_MAX_MISSES_ANYWHERE ||
+      addressMisses >= LOOKUP_MAX_MISSES_PER_IP
+    ) {
       throw new ApiException(
         'RATE_LIMITED',
         'Too many failed lookups for this code, try again in a few minutes',
@@ -95,8 +115,19 @@ export class BookingSharingService {
     if (booking!.status === 'confirmed' && booking!.trip.destinationArrivedAt) {
       throw notFound();
     }
-    // The payment (operation numbers, amounts paid) stays with whoever paid.
-    return { ...booking!, payment: null };
+    // What stays with whoever paid or booked: the payment, the invoice and its buyer, the contact
+    // phone. Documents are masked: the passenger types theirs, the rest only see who travels.
+    return {
+      ...booking!,
+      payment: null,
+      invoice: null,
+      billing: null,
+      contactPhone: null,
+      passengers: booking!.passengers.map((p) => ({
+        ...p,
+        documentNumber: maskedDocument(p.documentNumber),
+      })),
+    };
   }
 
   /** E-mails the link to the tickets of the caller's paid booking. */

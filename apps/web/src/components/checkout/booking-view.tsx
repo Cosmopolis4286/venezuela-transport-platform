@@ -15,7 +15,6 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { OrganizationLogo } from '@/components/organizations/organization-logo';
-import { BoardingPass } from '@/components/checkout/boarding-pass';
 import { BookingTimeline } from '@/components/checkout/booking-timeline';
 import { BookingLivePanel } from '@/components/checkout/booking-live-panel';
 import { BookingPaymentReceipt } from '@/components/checkout/booking-payment-receipt';
@@ -26,7 +25,7 @@ import { Money, RateNote } from '@/components/checkout/money';
 import { SaveAccount } from '@/components/checkout/save-account';
 import { CrumbLabel } from '@/components/layout/crumb';
 import { CheckoutSteps } from '@/components/checkout/steps';
-import { TicketDetails, TicketInfo } from '@/components/checkout/ticket-info';
+import { TicketSet } from '@/components/checkout/ticket-set';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Alert } from '@/components/ui/alert';
@@ -213,7 +212,7 @@ export async function BookingView({
       ) : null}
 
       {booking.status === 'confirmed' ? (
-        <Tickets booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
+        <TicketSet booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
       ) : null}
       {booking.status === 'confirmed' ? (
         <BookingTimeline booking={booking} locale={locale} />
@@ -445,40 +444,6 @@ function SearchLink({ lang, label }: { lang: string; label: string }) {
     <Button asChild className="w-fit">
       <Link href={`/${lang}/buscar`}>{label}</Link>
     </Button>
-  );
-}
-
-function Tickets({
-  booking,
-  rate,
-  locale,
-  t,
-  shared,
-}: {
-  booking: Booking;
-  rate: VesRate | null;
-  locale: Locale;
-  t: Messages['checkout'];
-  shared: ReturnType<typeof sharedMessages>;
-}) {
-  return (
-    <div className="flex flex-col gap-5">
-      <p className="text-muted-foreground">{t.confirmedHint}</p>
-      <TicketInfo booking={booking} t={t} locale={locale} />
-      <div className="flex flex-col gap-4">
-        {booking.passengers.map((person) => (
-          <BoardingPass
-            key={person.seatNumber}
-            booking={booking}
-            person={person}
-            locale={locale}
-            t={t}
-            classLabel={shared.serviceClass[booking.trip.serviceClass]}
-          />
-        ))}
-      </div>
-      <TicketDetails booking={booking} rate={rate} locale={locale} t={t} shared={shared} />
-    </div>
   );
 }
 

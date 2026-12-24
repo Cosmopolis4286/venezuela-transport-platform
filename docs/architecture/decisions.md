@@ -3446,3 +3446,30 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Decisión.** Se mejora por entregas, de mayor a menor impacto: (1) el tipo se elige con tarjetas que dicen qué se puede hacer y qué documentos se pedirán después (`requiredOrganizationDocuments`, la misma regla de la revisión); (2) RIF validado al escribir con dígito verificador y aviso de RIF ya registrado; (3) errores por campo; (4) asistente de tres pasos; (5) pantalla «Qué sigue» tras registrar; (6) estado y ciudad con lista; (7) borrador guardado en el navegador; (8) ayuda en el lugar. Sin cambios en la regla de la API: crear sigue dejando la organización en revisión.
 
 **Consecuencias.** Solo web (portal en español); cada entrega es un PR aparte.
+
+## ADR-235: Consulta pública de reservas: límites que nadie puede usar para bloquear, datos mínimos y resultado completo
+
+**Contexto.** `POST /bookings/lookup` (ADR-168, ADR-206) bloqueaba un código tras 10 cédulas falladas **desde cualquier lugar**: quien conocía un código (se comparte por WhatsApp) podía dejar sin consulta al dueño, y una misma dirección podía probar códigos sin límite. La respuesta incluía el documento completo de cada pasajero, la factura, los datos de facturación y el teléfono de contacto de quien reservó; la web mostraba solo un boleto básico y el mensaje de «demasiados intentos» decía «espera un minuto» cuando el bloqueo dura 15.
+
+**Decisión.** Tres contadores sobre `booking.lookup_failed` en 15 minutos: 10 por código **y dirección** (quien se equivoca espera solo él), 40 por código desde cualquier dirección (frena adivinar desde muchas) y 30 por dirección entre todos los códigos (frena probar códigos). La respuesta pública ya no trae pago, factura, facturación ni teléfono, y enmascara el documento (`12••••78`). La web reutiliza las piezas de la reserva con sesión: pase de abordar por pasajero, avisos de retraso o conexión, calendario, imprimir, línea de tiempo, compartir; si falta pagar, cuenta regresiva y enlace para continuar (solo funciona para quien reservó); si venció o se canceló, lo dice y ofrece buscar otro viaje. Se ve a qué hora se cierra sola la consulta (la cookie guarda cuándo se escribió), el código pegado desde un mensaje se limpia solo, el cursor va al campo que falta y el mensaje de bloqueo dice 15 minutos. Sin migración.
+
+**Alternativas descartadas.** Cifrar la cookie: la web no tiene un secreto propio y un secreto por proceso rompería varias instancias; sigue siendo httpOnly, `SameSite=Strict` y `__Host-` en producción, y caduca a los 30 minutos. Seguimiento GPS y reportar un problema en la consulta pública: piden la sesión de quien reservó.
+
+**Consecuencias.** Alguien que controle muchas direcciones aún puede gastar los 40 intentos de un código y bloquearlo 15 minutos; es mucho más caro que antes y no hay forma de evitarlo sin cuenta. Una oficina con una sola dirección pública comparte los 30 fallos por dirección.
+
+## ADR-236: Menú lateral: buscar, un submenú a la vez, contadores y grupos por tema
+
+**Contexto.** El menú de administración creció a 40 páginas. «Personas y empresas» tenía 10 entradas y no cabía en la pantalla; con la pantalla angosta el menú se reduce a íconos y cada grupo llevaba solo a su primera página, así que el resto quedaba fuera de alcance. Lo que espera una decisión (reembolsos, solicitudes) solo se veía en la campana, y el color del contador de esa campana (`bg-orange`) no existe en el tema.
+
+**Decisión.** Un solo componente, `DashboardShell`, sirve al administrador, al portal y a cada organización, así que mejora a todos los roles a la vez:
+
+- **Buscador** (desde 9 páginas): filtra al escribir, sin importar acentos ni mayúsculas, y cada palabra debe aparecer en la página, su bloque, su submenú o su grupo (`filterNav`, con pruebas). Se enfoca con `/` y Esc lo limpia. Solo filtra lo que el menú ya trae, que cada layout ya recortó por permisos: una búsqueda nunca muestra una página que el rol no puede abrir.
+- **Un submenú abierto a la vez** (el de la página actual); al cambiar de página vuelve al actual.
+- **Encabezados dentro del submenú** (`section`) para los largos (Operación, Red y tarifas); se ocultan si el rol ve un solo bloque.
+- **Contadores** (`badge`) en las páginas con trabajo pendiente: Resumen (empresas, solicitudes, renovaciones y fotos por revisar) y Reembolsos. Salen de `pendingCounts`, que comparte con la campana una sola lectura por petición (`cache` de React); si la API falla cuenta cero y el menú no se rompe.
+- **Contraer o expandir a mano**, recordado en el navegador (`vtp.sidebar`); sin elección decide el ancho de pantalla, como antes. Con íconos, cada grupo abre una lista flotante con todas sus páginas.
+- **Grupos nuevos en el administrador**: «Personas y empresas» se divide en **Cuentas y accesos**, **Transportistas** y **Comunidad**. El portal del pasajero, del conductor y del operador pasa de una lista plana a bloques con título.
+
+**Alternativas descartadas.** Un menú distinto por rol (duplica lo que ya recortan los permisos); guardar en el navegador los submenús abiertos (el de la página actual basta y no deja estados viejos); contadores por llamada desde el cliente (más tráfico y la API ya se lee al cargar el layout).
+
+**Consecuencias.** Sin cambios de API ni migración. El texto del menú sigue en español (portal). Las páginas y direcciones no cambian: solo cambian los títulos de los grupos. Las apps móviles no tienen barra lateral y se revisan aparte.
