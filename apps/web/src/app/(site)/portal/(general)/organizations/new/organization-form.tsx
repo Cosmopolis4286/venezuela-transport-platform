@@ -4,10 +4,11 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
 import { cn } from '@/lib/utils';
+import { VENEZUELA_STATES, VENEZUELA_STATE_NAMES } from '@/lib/venezuela';
 import { createOrganization } from '../../../actions';
 import { RifField } from './rif-field';
 import { TypeCards } from './type-cards';
@@ -33,6 +34,7 @@ export function OrganizationForm() {
   const [state, action, pending] = useActionState(createOrganization, initialFormState);
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
+  const [stateName, setStateName] = useState('');
   const last = STEPS.length - 1;
   const errors = state.fieldErrors ?? {};
   const message = (name: string) =>
@@ -176,24 +178,43 @@ export function OrganizationForm() {
           />
         </Field>
         <Field label="Estado" htmlFor="state" error={message('state')}>
-          <Input
+          <Select
             id="state"
             name="state"
-            minLength={2}
-            maxLength={60}
+            value={stateName}
+            onChange={(event) => setStateName(event.target.value)}
             aria-invalid={invalid('state')}
             aria-describedby={describe('state')}
-          />
+          >
+            <option value="">Selecciona un estado</option>
+            {VENEZUELA_STATE_NAMES.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </Select>
         </Field>
-        <Field label="Ciudad" htmlFor="city" error={message('city')}>
+        <Field
+          label="Ciudad"
+          htmlFor="city"
+          hint="Elige una sugerida o escribe la tuya."
+          error={message('city')}
+        >
           <Input
             id="city"
             name="city"
+            list="city-suggestions"
+            autoComplete="off"
             minLength={2}
             maxLength={80}
             aria-invalid={invalid('city')}
             aria-describedby={describe('city')}
           />
+          <datalist id="city-suggestions">
+            {(VENEZUELA_STATES[stateName] ?? []).map((city) => (
+              <option key={city} value={city} />
+            ))}
+          </datalist>
         </Field>
       </div>
       {state.error && Object.keys(errors).length === 0 ? (

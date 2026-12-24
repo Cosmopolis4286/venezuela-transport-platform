@@ -1,0 +1,37 @@
+/** Venezuela's states (and the capital district) with their main cities, to suggest in forms. */
+export const VENEZUELA_STATES: Record<string, string[]> = {
+  Amazonas: ['Puerto Ayacucho'],
+  Anzoátegui: ['Barcelona', 'Puerto La Cruz', 'El Tigre', 'Anaco'],
+  Apure: ['San Fernando de Apure', 'Guasdualito'],
+  Aragua: ['Maracay', 'La Victoria', 'Turmero', 'Cagua'],
+  Barinas: ['Barinas', 'Barinitas', 'Socopó'],
+  Bolívar: [
+    'Ciudad Guayana',
+    'Puerto Ordaz',
+    'San Félix',
+    'Ciudad Bolívar',
+    'Upata',
+    'Santa Elena de Uairén',
+  ],
+  Carabobo: ['Valencia', 'Puerto Cabello', 'Guacara', 'Naguanagua'],
+  Cojedes: ['San Carlos', 'Tinaquillo'],
+  'Delta Amacuro': ['Tucupita', 'Curiapo'],
+  'Distrito Capital': ['Caracas'],
+  Falcón: ['Coro', 'Punto Fijo', 'Tucacas'],
+  Guárico: ['San Juan de los Morros', 'Calabozo', 'Valle de la Pascua'],
+  Lara: ['Barquisimeto', 'Cabudare', 'Carora'],
+  Mérida: ['Mérida', 'El Vigía', 'Tovar'],
+  Miranda: ['Los Teques', 'Guarenas', 'Guatire', 'Charallave'],
+  Monagas: ['Maturín', 'Caripito'],
+  'Nueva Esparta': ['La Asunción', 'Porlamar', 'Pampatar'],
+  Portuguesa: ['Guanare', 'Acarigua', 'Araure'],
+  Sucre: ['Cumaná', 'Carúpano'],
+  Táchira: ['San Cristóbal', 'Rubio', 'San Antonio del Táchira'],
+  Trujillo: ['Trujillo', 'Valera', 'Boconó'],
+  'La Guaira': ['La Guaira', 'Catia La Mar', 'Maiquetía'],
+  Yaracuy: ['San Felipe', 'Yaritagua'],
+  Zulia: ['Maracaibo', 'Cabimas', 'Ciudad Ojeda', 'San Francisco'],
+  'Dependencias Federales': ['Gran Roque'],
+};
+
+export const VENEZUELA_STATE_NAMES = Object.keys(VENEZUELA_STATES);
