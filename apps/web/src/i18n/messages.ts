@@ -481,7 +481,10 @@ const es = {
     submitting: 'Buscando…',
     notFound:
       'No encontramos una reserva con ese código y documento. Revisa que estén bien escritos.',
-    tooMany: 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.',
+    tooMany:
+      'Demasiados intentos fallidos. Por seguridad, espera 15 minutos antes de volver a intentarlo.',
+    closesAt: 'Esta consulta se cierra sola a las {time} (hora de Venezuela).',
+    payHere: 'Si reservaste desde este navegador o con tu cuenta, continúa el pago aquí.',
     unavailable: 'No pudimos consultar tu reserva ahora. Inténtalo de nuevo en unos minutos.',
     invalid: 'Escribe el código y el documento.',
     another: 'Consultar otra reserva',
@@ -1240,7 +1243,9 @@ const en: Messages = {
     submitting: 'Searching…',
     notFound:
       'We could not find a booking with that code and ID number. Check they are typed correctly.',
-    tooMany: 'Too many attempts. Wait a minute and try again.',
+    tooMany: 'Too many failed attempts. For your security, wait 15 minutes before trying again.',
+    closesAt: 'This lookup closes by itself at {time} (Venezuela time).',
+    payHere: 'If you booked from this browser or with your account, continue the payment here.',
     unavailable: 'We could not look up your booking right now. Try again in a few minutes.',
     invalid: 'Enter the code and the ID number.',
     another: 'Look up another booking',
@@ -1990,7 +1995,10 @@ const ptBR: Messages = {
     submit: 'Ver minha reserva',
     submitting: 'Buscando…',
     notFound: 'Não encontramos uma reserva com esse código e documento. Confira se estão corretos.',
-    tooMany: 'Muitas tentativas. Espere um minuto e tente de novo.',
+    tooMany:
+      'Muitas tentativas sem sucesso. Por segurança, espere 15 minutos antes de tentar de novo.',
+    closesAt: 'Esta consulta fecha sozinha às {time} (horário da Venezuela).',
+    payHere: 'Se você reservou neste navegador ou com sua conta, continue o pagamento aqui.',
     unavailable: 'Não conseguimos consultar sua reserva agora. Tente de novo em alguns minutos.',
     invalid: 'Digite o código e o documento.',
     another: 'Consultar outra reserva',
