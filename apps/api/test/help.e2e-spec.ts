@@ -6,12 +6,16 @@ import {
   type AdminHelpEntry,
   type AuthResponse,
   type HelpEntry,
+  type HelpPreviewEntry,
+  type InboxResponse,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { helpEntries } from '../src/modules/help/help.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { HelpService } from '../src/modules/help/help.service.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 
@@ -129,5 +133,75 @@ describe.runIf(expectDatabase)('Help center (e2e)', () => {
     ).body as AdminHelpEntry[];
     expect(seeded).toHaveLength(HELP_DEFAULTS.length);
     await http().post('/api/v1/admin/help/defaults').set('Authorization', admin).expect(409);
+  });
+
+  it('schedules news, previews each audience and announces once when it goes live', async () => {
+    await app.get(DatabaseService).db.delete(helpEntries);
+    const admin = await person('admin');
+    const reader = await person();
+    const later = new Date(Date.now() + 86_400_000).toISOString();
+    const news = {
+      kind: 'news',
+      audiences: ['passenger'],
+      published: true,
+      notify: true,
+      publishAt: later,
+      date: '2026-12-24',
+      content: { es: { title: 'Compra más fácil', body: 'Ahora se paga en un paso.' } },
+    };
+    const created = (
+      await http().post('/api/v1/admin/help').set('Authorization', admin).send(news).expect(201)
+    ).body as AdminHelpEntry;
+    expect(created.publishAt).toBe(later);
+    expect(created.notifiedAt).toBeNull();
+
+    // Scheduled: hidden from the readers, no notice yet, but the preview shows it as scheduled.
+    expect((await http().get('/api/v1/help?audience=passenger').expect(200)).body).toEqual([]);
+    const preview = (
+      await http()
+        .get('/api/v1/admin/help/preview?audience=passenger')
+        .set('Authorization', admin)
+        .expect(200)
+    ).body as HelpPreviewEntry[];
+    expect(preview).toMatchObject([{ title: 'Compra más fácil', state: 'scheduled' }]);
+    await http()
+      .get('/api/v1/admin/help/preview?audience=passenger')
+      .set('Authorization', reader)
+      .expect(403);
+    await http()
+      .get('/api/v1/admin/help/preview?audience=nobody')
+      .set('Authorization', admin)
+      .expect(400);
+    await app.get(NotificationsService).settled();
+    const inbox = async () =>
+      (
+        (await http().get('/api/v1/me/notices').set('Authorization', reader).expect(200))
+          .body as InboxResponse
+      ).items.filter((n) => n.kind === 'help_news');
+    expect(await inbox()).toHaveLength(0);
+
+    // Its time comes: saving (or the minute sweep) makes it live and tells the audience once.
+    await http()
+      .put(`/api/v1/admin/help/${created.id}`)
+      .set('Authorization', admin)
+      .send({ ...news, publishAt: new Date(Date.now() - 1000).toISOString() })
+      .expect(200);
+    await app.get(NotificationsService).settled();
+    expect((await http().get('/api/v1/help?audience=passenger').expect(200)).body).toHaveLength(1);
+    expect(await inbox()).toHaveLength(1);
+
+    // Editing it again, or the sweep, never repeats the notice.
+    await http()
+      .put(`/api/v1/admin/help/${created.id}`)
+      .set('Authorization', admin)
+      .send({
+        ...news,
+        publishAt: null,
+        content: { es: { title: 'Compra más fácil', body: 'Texto nuevo.' } },
+      })
+      .expect(200);
+    expect(await app.get(HelpService).announceDue()).toBe(0);
+    await app.get(NotificationsService).settled();
+    expect(await inbox()).toHaveLength(1);
   });
 });

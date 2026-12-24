@@ -16,12 +16,17 @@ import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { newsDateLabel, sortNews } from '@/lib/help-news';
+import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { deleteHelpEntry, loadHelpDefaults, saveHelpEntry } from './actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Centro de ayuda' };
+
+/** An instant as the value of a datetime-local field in Venezuelan time (UTC-4). */
+const caracasLocal = (iso: string) =>
+  new Date(Date.parse(iso) - 4 * 3_600_000).toISOString().slice(0, 16);
 
 const LOCALE_NAMES = { es: 'Español', en: 'English', 'pt-BR': 'Português' } as const;
 
@@ -62,6 +67,27 @@ function EntryForm({ entry, kind }: { entry?: AdminHelpEntry; kind?: HelpKind })
           Publicada
         </label>
       </div>
+      <div className="mt-3 flex flex-wrap items-end gap-4">
+        <label className="flex flex-col gap-1 text-xs">
+          Programar para (hora de Venezuela; vacío: al publicar)
+          <Input
+            name="publishAt"
+            type="datetime-local"
+            defaultValue={entry?.publishAt ? caracasLocal(entry.publishAt) : ''}
+          />
+        </label>
+        {(entry?.kind ?? kind) === 'news' ? (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="notify" defaultChecked={entry?.notify ?? false} />
+            Avisar en la campana cuando se publique (una sola vez)
+          </label>
+        ) : null}
+      </div>
+      {entry?.notifiedAt ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Ya se avisó el {formatDateTime(entry.notifiedAt)}; no se repite al editarla.
+        </p>
+      ) : null}
       <fieldset className="mt-3 flex flex-wrap gap-4 text-sm">
         <legend className="mb-1 text-xs">Quién la ve</legend>
         {HELP_AUDIENCES.map((audience) => (
@@ -127,6 +153,20 @@ async function Editor({
           crear la primera, solo se muestra lo que haya aquí.
         </p>
       </div>
+      <p className="text-sm">
+        <span className="text-muted-foreground">Vista previa como: </span>
+        {HELP_AUDIENCES.map((audience, i) => (
+          <span key={audience}>
+            {i > 0 ? ' · ' : ''}
+            <Link
+              href={`/admin/help/preview?audience=${audience}`}
+              className="font-medium text-primary hover:underline"
+            >
+              {HELP_AUDIENCE_LABELS[audience]}
+            </Link>
+          </span>
+        ))}
+      </p>
       <nav className="flex flex-wrap gap-2" aria-label="Tipo de entrada">
         {[['', 'Todas'] as const, ...HELP_KINDS.map((k) => [k, HELP_KIND_LABELS[k]] as const)].map(
           ([key, label]) => (
@@ -181,7 +221,11 @@ async function Editor({
               <summary className="cursor-pointer font-medium">
                 {HELP_KIND_LABELS[entry.kind]} · {entry.content.es?.title ?? '(sin título)'}
                 {entry.date ? ` · ${newsDateLabel(entry.date)}` : ''}
-                {entry.published ? '' : ' · borrador'}
+                {entry.state === 'scheduled' && entry.publishAt
+                  ? ` · programada (${formatDateTime(entry.publishAt)})`
+                  : entry.state === 'draft'
+                    ? ' · borrador'
+                    : ''}
               </summary>
               <div className="mt-4 flex flex-col gap-3">
                 <EntryForm entry={entry} />
