@@ -3491,3 +3491,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un menú distinto por rol (duplica lo que ya recortan los permisos); guardar en el navegador los submenús abiertos (el de la página actual basta y no deja estados viejos); contadores por llamada desde el cliente (más tráfico y la API ya se lee al cargar el layout).
 
 **Consecuencias.** Sin cambios de API ni migración. El texto del menú sigue en español (portal). Las páginas y direcciones no cambian: solo cambian los títulos de los grupos. Las apps móviles no tienen barra lateral y se revisan aparte.
+
+## ADR-239: El encabezado público muestra la cuenta y los avisos de quien tiene sesión
+
+**Contexto.** Con la sesión iniciada, el sitio público mostraba solo un botón con el nombre que llevaba al panel: no había forma de ver los avisos ni de salir sin entrar antes a un panel. Los paneles ya tenían la campana y el menú de la cuenta.
+
+**Decisión.** Con sesión, el encabezado público muestra la campana (`NoticeBell`) y un menú desplegable con iniciales y nombre: Mi panel, Mis viajes, Mi cuenta, Administración (solo con rol de plataforma) y Salir. En teléfono, la campana queda junto al botón del menú y el bloque de la cuenta va dentro de él. El menú se arma en el servidor (`PublicAccountMenu`/`PublicAccountList`) porque lleva el formulario de salir; `loadHeaderProfile` lee `/me` una sola vez. Los textos del menú están traducidos (es, en, pt-BR) en `header.user`. El selector de idioma deja de ser una fila de enlaces `ES EN PT`: es un botón con globo y el idioma actual que abre una lista con el nombre de cada idioma en su propia lengua (`LanguageSwitcher`, sobre `TopMenu`). La lista sale de `LOCALES`, así que agregar un idioma solo pide su diccionario y el encabezado no crece; cada opción sigue siendo un enlace real a la misma página en ese idioma.
+
+**Alternativas descartadas.** Reutilizar `UserMenu` de los paneles (está en español fijo y no entiende el idioma de la página); dejar solo el botón (no resuelve avisos ni salir).
+
+**Consecuencias.** Sin cambios de API ni migración. Las páginas del portal a las que lleva el menú, y el contenido de la campana (títulos de avisos), siguen en español: lo traducido es el menú. El test e2e que buscaba el enlace con el nombre ahora comprueba el menú.

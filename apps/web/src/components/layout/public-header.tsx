@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { NoticeBell } from '@/components/layout/notice-bell';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -61,6 +62,8 @@ export function PublicHeader({
   languageSwitcher,
   brand,
   account,
+  accountMenu,
+  accountList,
 }: {
   segment: string;
   links: PublicHeaderLink[];
@@ -69,6 +72,10 @@ export function PublicHeader({
   brand?: SiteBrand;
   /** First name of the signed-in person (empty when unknown); null for a visitor. */
   account?: string | null;
+  /** The account dropdown (server-rendered: it holds the sign-out form). */
+  accountMenu?: React.ReactNode;
+  /** The same account block for the phone menu. */
+  accountList?: React.ReactNode;
 }) {
   // The menu belongs to the page it was opened on: navigating closes it.
   const [openAt, setOpenAt] = React.useState<string | null>(null);
@@ -112,22 +119,33 @@ export function PublicHeader({
         </nav>
         <div className="hidden items-center gap-3 lg:flex">
           {languageSwitcher}
-          <Button variant="accent" size="sm" asChild>
-            <Link href={entryHref} hrefLang="es">
-              <User className="h-4 w-4 shrink-0" />
-              <span className="max-w-[10rem] truncate">{entryLabel}</span>
-            </Link>
-          </Button>
+          {signedIn && accountMenu ? (
+            // Signed in: the bell and the account menu, as in the panels.
+            <>
+              <NoticeBell />
+              {accountMenu}
+            </>
+          ) : (
+            <Button variant="accent" size="sm" asChild>
+              <Link href={entryHref} hrefLang="es">
+                <User className="h-4 w-4 shrink-0" />
+                <span className="max-w-[10rem] truncate">{entryLabel}</span>
+              </Link>
+            </Button>
+          )}
         </div>
-        <button
-          type="button"
-          className="flex h-10 w-10 items-center justify-center rounded-md text-foreground hover:bg-muted lg:hidden"
-          onClick={() => setOpenAt(open ? null : pathname)}
-          aria-label={open ? labels.closeMenu : labels.menu}
-          aria-expanded={open}
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-1 lg:hidden">
+          {signedIn && accountMenu ? <NoticeBell /> : null}
+          <button
+            type="button"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-foreground hover:bg-muted lg:hidden"
+            onClick={() => setOpenAt(open ? null : pathname)}
+            aria-label={open ? labels.closeMenu : labels.menu}
+            aria-expanded={open}
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
       {open ? (
         <div className="border-t bg-background lg:hidden">
@@ -144,12 +162,16 @@ export function PublicHeader({
             ))}
             <div className="mt-2 flex flex-col gap-3 border-t pt-4">
               {languageSwitcher}
-              <Button variant="accent" asChild>
-                <Link href={entryHref} hrefLang="es">
-                  <User className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{entryLabel}</span>
-                </Link>
-              </Button>
+              {signedIn && accountList ? (
+                accountList
+              ) : (
+                <Button variant="accent" asChild>
+                  <Link href={entryHref} hrefLang="es">
+                    <User className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{entryLabel}</span>
+                  </Link>
+                </Button>
+              )}
             </div>
           </nav>
         </div>
