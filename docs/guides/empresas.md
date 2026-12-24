@@ -29,6 +29,8 @@ Al entrar al portal ves **Mis organizaciones**: arriba, los totales de hoy en to
 
 Al abrir una organización, el **Resumen** va de lo urgente a lo habitual: el avance de los **primeros pasos** (documentos, una unidad, una ruta con horario, ruta publicada, equipo) mientras falte algo, los **pendientes** (documentos por subir o renovar, invitaciones sin respuesta), los accesos rápidos, las cifras de hoy con las próximas salidas, las unidades paradas y, al final, una fila con tus recursos: **Rutas**, **Flota**, **Mapas de puestos**, **Equipo** y **Tasas de cambio**, cada una con su conteo y un enlace a su página. En el menú lateral, **Flota**, **Equipo** y **Documentos** muestran un número cuando hay unidades paradas, invitaciones pendientes o documentos por subir.
 
+Quien administra la organización (el dueño y los administradores) puede **cambiar el logo** tocando la imagen de arriba a la izquierda, la que lleva una cámara: abre **Identidad comercial**, donde se sube una imagen JPG o PNG de hasta 2 MB o se vuelve al diseño predeterminado. El logo aparece en las búsquedas, los viajes y las reservas. El resto del equipo ve la imagen sin ese atajo.
+
 ## 2. Tu equipo
 
 En la página **Equipo** (menú «Organización»):
