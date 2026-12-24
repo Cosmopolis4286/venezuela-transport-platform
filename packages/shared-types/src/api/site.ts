@@ -299,6 +299,14 @@ export interface CatalogDestination {
   stopId: string;
   /** Photo set by the platform, or null (the web uses its default). */
   image: string | null;
+  /** Routes that start in this city. */
+  routesOut: number;
+  /** Companies with a route that starts or ends here. */
+  companies: number;
+  /** The lowest end to end fare of the routes that end here (ADR-261). */
+  cheapestFare: { amount: string; currency: string } | null;
+  /** The platform's short text about the city, per language. */
+  summaries: Partial<Record<Locale, string>>;
 }
 
 export interface CatalogCompany {

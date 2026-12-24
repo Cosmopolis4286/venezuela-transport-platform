@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   LOCALES,
+  type Locale,
   type AdminDestinationRow,
   type CatalogCompany,
   type CatalogCompanyDetail,
@@ -148,7 +149,35 @@ export class CatalogService {
     const images = new Map(
       profiles.map((row) => [row.city, pickImage(row.content as DestinationContent, 'es')]),
     );
-    return rows.map((row) => ({ ...row, image: images.get(row.city) ?? null }));
+    const summaries = new Map(
+      profiles.map((row) => {
+        const content = row.content as DestinationContent;
+        const texts: Partial<Record<Locale, string>> = {};
+        for (const locale of LOCALES) {
+          const summary = content[locale]?.summary?.trim();
+          if (summary) texts[locale] = summary;
+        }
+        return [row.city, texts] as const;
+      }),
+    );
+    const catalog = await this.routes();
+    return rows.map((row) => {
+      const arriving = catalog.filter((route) => route.destinationCity === row.city);
+      const touching = catalog.filter(
+        (route) => route.destinationCity === row.city || route.originCity === row.city,
+      );
+      const cheapest = arriving
+        .filter((route) => route.fare)
+        .sort((a, b) => Number(a.fare!.amount) - Number(b.fare!.amount))[0];
+      return {
+        ...row,
+        image: images.get(row.city) ?? null,
+        routesOut: catalog.filter((route) => route.originCity === row.city).length,
+        companies: new Set(touching.map((route) => route.organizationId)).size,
+        cheapestFare: cheapest?.fare ?? null,
+        summaries: summaries.get(row.city) ?? {},
+      };
+    });
   }
 
   /** Active bus companies with at least one active route. */

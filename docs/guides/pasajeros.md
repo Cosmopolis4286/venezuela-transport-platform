@@ -18,6 +18,10 @@ Si ya iniciaste sesión, el encabezado del sitio público muestra la **campana d
 
 El **idioma** se cambia con el botón del globo (muestra ES, EN o PT): abre la lista de idiomas y te deja en la misma página.
 
+## Explorar los destinos en el sitio web
+
+En **Destinos** (`/es/destinos`) cada ciudad con terminal aparece con su foto, una frase sobre ella, cuántas rutas llegan y salen, cuántas empresas la sirven y la tarifa más baja para llegar. Puedes buscar por ciudad o estado, filtrar por estado y ordenar por nombre, más rutas, más empresas o precio; los filtros quedan en la dirección. Al abrir una ciudad ves su foto, qué empresas llegan o salen, cada ruta con tarifa y duración, y los botones «Viajar a…» y «Salir de…» que abren la búsqueda de salidas.
+
 ## Conocer las empresas en el sitio web
 
 En **Empresas** (`/es/empresas`) cada empresa muestra su logo, sus estrellas (desde 3 valoraciones), qué tan puntual ha sido, las ciudades a las que llega, su tarifa más baja y cuántos horarios tiene por semana. Puedes buscar por nombre o ciudad, filtrar por una ciudad a la que llegue y ordenar por nombre, mejor valoradas, más puntuales, más rutas o precio; los filtros quedan en la dirección. Al abrir una empresa ves cada una de sus rutas con tarifa, duración y horarios, y desde ahí puedes leer las reseñas de la línea.

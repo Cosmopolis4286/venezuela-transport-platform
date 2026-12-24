@@ -3690,3 +3690,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un filtro por estado o por tipo de organización (hoy solo hay empresas de autobús); ordenar por precio convirtiendo monedas (se compara el monto de cada una, igual que en rutas); paginar (el catálogo del piloto es pequeño).
 
 **Consecuencias.** Sin migración. La lista consulta las rutas con sus subconsultas una vez por petición; si el catálogo crece conviene cachearla.
+
+## ADR-261: La página de destinos enseña la ciudad, no solo su nombre
+
+**Contexto.** `/es/destinos` era una cuadrícula de nombre, estado y dos números (terminales y rutas que llegan). La foto y el texto que escribe la plataforma (ADR-120, ADR-124) solo se veían en la portada y en el detalle, y el detalle listaba rutas sin precio ni duración.
+
+**Decisión.** `GET /catalog/destinations` devuelve además `routesOut`, `companies` (empresas con una ruta que llega o sale), `cheapestFare` (la tarifa de punta a punta más baja de las rutas que llegan) y `summaries` (la frase de la ciudad en cada idioma), calculados con la lista de rutas del catálogo (ADR-259) para que todas las páginas coincidan. La página muestra tarjetas con foto (la del administrador, la nuestra por nombre o una genérica: `lib/city-photos.ts`, compartida con la portada), búsqueda sin acentos, filtro por estado y orden por nombre, rutas, empresas o precio, en la dirección de un formulario `GET` (compartible, sin JavaScript). El detalle usa la foto como cabecera, lista las empresas y da tarifa y duración por ruta, con los botones «Viajar a» y «Salir de» hacia la búsqueda.
+
+**Alternativas descartadas.** Un mapa (necesita una clave y red en el cliente, y la gente del delta usa datos limitados); paginar (el catálogo del piloto es pequeño); ordenar el precio convirtiendo monedas (se compara el monto de cada una, igual que en rutas y empresas).
+
+**Consecuencias.** Sin migración. La lista llama una vez a la consulta de rutas por petición; si el catálogo crece conviene cachearla.
