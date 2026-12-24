@@ -3456,3 +3456,17 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Cifrar la cookie: la web no tiene un secreto propio y un secreto por proceso rompería varias instancias; sigue siendo httpOnly, `SameSite=Strict` y `__Host-` en producción, y caduca a los 30 minutos. Seguimiento GPS y reportar un problema en la consulta pública: piden la sesión de quien reservó.
 
 **Consecuencias.** Alguien que controle muchas direcciones aún puede gastar los 40 intentos de un código y bloquearlo 15 minutos; es mucho más caro que antes y no hay forma de evitarlo sin cuenta. Una oficina con una sola dirección pública comparte los 30 fallos por dirección.
+
+## ADR-237: Barra inferior en las dos apps móviles
+
+**Contexto.** Las apps no tenían navegación fija: pantallas apiladas y una portada larga. En la de transportistas la portada mezclaba trabajo, dinero, cuenta y ayuda en unas 530 líneas de desplazamiento; para llegar a «Mis cobros» o a los avisos había que volver y bajar. Es una barrera para quien lee poco.
+
+**Decisión.** Una barra inferior compartida (`BottomBar` en `@vtp/mobile-core`, con su lógica pura y pruebas en `bottom-bar-rules`) con etiqueta bajo cada ícono, blancos de 56 px, el número de avisos sin leer y accesibilidad de pestañas. Cada app define sus pestañas (`lib/bar-tabs.ts`):
+
+- **Pasajero:** con sesión (invitado incluido) Inicio, Mis viajes, Avisos y Cuenta; sin sesión Inicio, Mi reserva, Ayuda y Entrar. Los textos están en es, en y pt-BR.
+- **Transportistas:** Inicio, Trabajo, Avisos y Más. «Trabajo» solo existe si la persona es miembro de una organización activa. Las herramientas por organización pasaron de la portada a `OrganizationTools` con **el mismo permiso que tenían**; «Más» recibe dinero, vías, ayuda y cuenta.
+- La barra solo se ve en las pantallas principales (no dentro de un viaje, un pago o un formulario) y se esconde con el teclado abierto. No se mueve ninguna ruta, así que los enlaces de avisos y los QR siguen igual. Cambiar de pestaña no apila pantallas: desde Inicio abre encima; entre pestañas reemplaza; a Inicio vuelve cerrando lo abierto.
+
+**Alternativas descartadas.** Un menú lateral deslizable (no se descubre y es peor con una mano); pestañas de `expo-router` con rutas en un grupo `(tabs)` (mueve rutas y arriesga los enlaces de avisos sin poder probarlo en un teléfono); solo ordenar la portada (no cambia que haya que volver para ir a otro lado).
+
+**Consecuencias.** Sin cambios de API ni migración. Hay que generar las apps de nuevo con EAS para verlo. No se probó en un teléfono: lo cubren el tipado, el lint, las pruebas de la lógica y el empaquetado de Android e iOS de la CI. Las opciones de la portada del pasajero (mis viajes, cuenta, avisos) se dejaron donde estaban; se pueden quitar cuando se confirme que la barra basta.

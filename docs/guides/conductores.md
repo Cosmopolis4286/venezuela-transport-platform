@@ -3,6 +3,10 @@
 Cómo usar la app **VTP Transportistas** (en español). Sirve para unirte a una empresa, enviar tus
 documentos, ver tus viajes, validar boletos y tomar taxis.
 
+## La barra de abajo
+
+La app tiene una barra con lo principal, siempre a un toque: **Inicio** (tus viajes, tus empresas, tu solicitud y tu nivel), **Trabajo** (solo si trabajas con una empresa o línea activa: Voy saliendo, Salidas libres, Mi foto y, por cada empresa, las herramientas que tu rol permite), **Avisos** (con el número de los que no leíste) y **Más** (Mis cobros, Mi ganancia, Mi carro, Estado de las vías, Ayuda y tu cuenta: bloqueo con huella, avisos, Telegram y cerrar sesión). La barra solo se ve en esas pantallas, no dentro de un viaje ni de un formulario.
+
 ## 1. Entrar
 
 Entra con un código (te llega por correo) o con correo y contraseña. Si olvidaste la contraseña,
@@ -38,7 +42,7 @@ Para taxistas y mototaxistas independientes, con su propio carro o moto:
 4. **Enviar a revisión**. Te avisamos (push y correo) cuando VTP la revisa; si pide cambios o
    rechaza un documento, lo verás con el motivo.
 5. Cuando la aprueban, ya eres conductor de VTP: en el inicio aparece **VTP · Conductor
-   independiente** con **Solicitudes de taxi** (o de moto). Ahí toca **Conectarme** cuando vayas a
+   independiente** y en **Trabajo** tienes **Solicitudes de taxi** (o de moto). Ahí toca **Conectarme** cuando vayas a
    trabajar: solo en línea ves y tomas solicitudes y te llegan los avisos. Tomas viajes solo con tu vehículo, y
    si tu póliza RCV vence no podrás tomar viajes hasta renovarla.
 
@@ -68,9 +72,9 @@ no podrás recibir viajes (ni tu vehículo, si era la póliza). Mientras trabaje
 
 ## Telegram
 
-En la pantalla principal, en **Avisos**, eliges qué grupos quieres recibir (trabajo y viajes asignados, pagos y deudas, documentos, calidad) y si por el teléfono o por el correo. Los de seguridad y del estado de tu cuenta llegan siempre.
+En **Más → Mi cuenta → Avisos**, eliges qué grupos quieres recibir (trabajo y viajes asignados, pagos y deudas, documentos, calidad) y si por el teléfono o por el correo. Los de seguridad y del estado de tu cuenta llegan siempre.
 
-En la pantalla principal toca **Conectar Telegram** (si Administración lo activó). Recibes los avisos allí y, cuando entra un pedido de taxi o moto, un botón **✅ Aceptar**; el menú del bot sirve para ponerte en línea, ver los pedidos y marcar «Recogí al pasajero» y «Llegamos». Ver [Telegram](telegram.md).
+En **Más → Mi cuenta** toca **Conectar Telegram** (si Administración lo activó). Recibes los avisos allí y, cuando entra un pedido de taxi o moto, un botón **✅ Aceptar**; el menú del bot sirve para ponerte en línea, ver los pedidos y marcar «Recogí al pasajero» y «Llegamos». Ver [Telegram](telegram.md).
 
 ## Taxis y motos: en línea o desconectado
 
@@ -102,11 +106,11 @@ Si un pasajero paga los puestos que faltan para salir ya o viajar solo, en tu vi
 
 ### Salidas libres (conductores independientes)
 
-Si conduces por tu cuenta con VTP, en el inicio aparece **Salidas libres** cuando hay salidas programadas sin conductor (hoy y los dos días siguientes). Cada tarjeta dice el trayecto, la hora y los puestos; toca **Tomar esta salida** y sale con tu vehículo. Necesitas un vehículo tuyo, activo y del mismo tipo que la ruta, con el seguro (RCV) vigente ese día. Si otro conductor la tomó antes, te lo dice. Puedes devolverla desde el viaje mientras no haya salido. Si ya tenía pasajeros con reserva, el despacho recibe un aviso para asignar a otro conductor; devuélvela con tiempo.
+Si conduces por tu cuenta con VTP, en **Trabajo** aparece **Salidas libres** cuando hay salidas programadas sin conductor (hoy y los dos días siguientes). Cada tarjeta dice el trayecto, la hora y los puestos; toca **Tomar esta salida** y sale con tu vehículo. Necesitas un vehículo tuyo, activo y del mismo tipo que la ruta, con el seguro (RCV) vigente ese día. Si otro conductor la tomó antes, te lo dice. Puedes devolverla desde el viaje mientras no haya salido. Si ya tenía pasajeros con reserva, el despacho recibe un aviso para asignar a otro conductor; devuélvela con tiempo.
 
 ### Voy saliendo
 
-Si tu empresa lo permite en una ruta, toca **Voy saliendo** en el inicio: elige la ruta (tu sector),
+Si tu empresa lo permite en una ruta, toca **Voy saliendo** en **Trabajo**: elige la ruta (tu sector),
 a qué hora sales (ya, en 10, 20, 30… minutos) y cuántos puestos tienes libres, y toca **Publicar
 salida**. Los pasajeros la ven y reservan al momento, y tú quedas como conductor: la abres como
 cualquier viaje. Si necesitas cambiarla o cancelarla, avísale a tu despachador.
@@ -120,7 +124,7 @@ empresa eligió que lo actives tú, tócalo al salir. Al marcar la llegada se bo
 
 ### Mi credencial
 
-En el inicio, dentro de cada empresa o línea activa, toca **Mi credencial** y luego **Sacar mi
+En **Trabajo**, dentro de cada empresa o línea activa, toca **Mi credencial** y luego **Sacar mi
 credencial**. Verás un código QR que prueba quién eres y que sigues trabajando ahí (para conductores
 hace falta tener la solicitud aprobada). El código no tiene tus datos y **no da permisos**: quien lo
 lee ve tu nombre, tu rol y si sigues vigente. Vence a los 180 días (toca **Renovar código**; el
@@ -137,7 +141,7 @@ encontraste y una nota. Es un registro (no bloquea el vehículo) y la próxima l
 
 ### Mi foto
 
-En el inicio toca **Mi foto** y tómate una selfie de frente, con buena luz. Tu empresa (o VTP) la
+En **Trabajo** toca **Mi foto** y tómate una selfie de frente, con buena luz. Tu empresa (o VTP) la
 revisa; aprobada, tus pasajeros la ven junto con tu nombre y la placa antes de subir. Si la
 rechazan, ves el motivo y te tomas otra.
 
@@ -210,7 +214,7 @@ boletos guardados.
 
 ## 5. Taxis (taxistas)
 
-1. En el inicio, **Solicitudes de taxi** (o **Solicitudes de moto** si tu línea es de mototaxis)
+1. En **Trabajo**, **Solicitudes de taxi** (o **Solicitudes de moto** si tu línea es de mototaxis)
    muestra las solicitudes de los terminales y tramos donde opera tu línea (te llega un aviso
    cuando hay una nueva).
 2. **Tomar el viaje**: elige el vehículo, escribe la tarifa y confirma con **Tomar**. Si otra línea fue más rápida, la app te lo
@@ -253,7 +257,7 @@ financiamiento, te lo indica el nivel; si no, no aparece nada.
 
 **Avisos juntos.** Si llegan varias carreras nuevas seguidas, **Mis avisos** las junta en una sola línea con **×N** en vez de llenar la lista.
 
-**Mis avisos.** En la portada, **Mis avisos** (con cuántos no leíste) lista tus avisos de trabajo: viajes asignados, carreras nuevas, documentos por vencer, pagos. Tócalos para abrir el viaje o el tablero de taxis; **Marcar todo como leído** los apaga. El número sin leer también se ve sobre el ícono de la app.
+**Mis avisos.** En la barra de abajo, **Avisos** (con cuántos no leíste) lista tus avisos de trabajo: viajes asignados, carreras nuevas, documentos por vencer, pagos. Tócalos para abrir el viaje o el tablero de taxis; **Marcar todo como leído** los apaga. El número sin leer también se ve sobre el ícono de la app.
 
 ## 6. Ventas en efectivo (urbano y suburbano)
 
@@ -310,7 +314,7 @@ solo los días.
 
 ## Estado de las vías
 
-En la pantalla principal, «Estado de las vías» muestra lo que reportan otras personas en los caminos. Lo marcado **Sin verificar** todavía no lo confirma el equipo: tómalo como aviso. Toca «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió. Para reportar, elige qué pasa, escribe dónde es y, si quieres, la ruta afectada y tu ubicación. Máximo 5 reportes por día. En un reporte tuyo puedes «Adjuntar una foto»: solo la ven tú y el equipo hasta que lo verifican, y se borra a los 30 días.
+En **Más**, «Estado de las vías» muestra lo que reportan otras personas en los caminos. Lo marcado **Sin verificar** todavía no lo confirma el equipo: tómalo como aviso. Toca «Sigue así» si el problema continúa o «Ya pasó» si ya se resolvió. Para reportar, elige qué pasa, escribe dónde es y, si quieres, la ruta afectada y tu ubicación. Máximo 5 reportes por día. En un reporte tuyo puedes «Adjuntar una foto»: solo la ven tú y el equipo hasta que lo verifican, y se borra a los 30 días.
 
 ## Tu panel en la web
 
