@@ -25,9 +25,13 @@ En **Organización → Documentos** sube una foto o un PDF del RIF, del acta con
 
 Al entrar al portal ves **Mis organizaciones**: arriba, los totales de hoy en todas tus organizaciones (salidas por hacer, puestos vendidos, salidas sin vehículo o conductor); si hay algo pendiente, el bloque **Requiere tu atención** (invitaciones que puedes aceptar o rechazar ahí mismo, organizaciones en revisión o suspendidas, y salidas de hoy sin asignar con un botón a **Despacho**). Cada organización tiene su tarjeta con las salidas de hoy, la ocupación, la próxima salida y accesos directos a **Viajes**, **Despacho** y **Ventas** según tu rol. Con 4 o más organizaciones puedes buscar por nombre o RIF.
 
+### El resumen de tu organización
+
+Al abrir una organización, el **Resumen** va de lo urgente a lo habitual: el avance de los **primeros pasos** (documentos, una unidad, una ruta con horario, ruta publicada, equipo) mientras falte algo, los **pendientes** (documentos por subir o renovar, invitaciones sin respuesta), los accesos rápidos, las cifras de hoy con las próximas salidas, las unidades paradas y, al final, una fila con tus recursos: **Rutas**, **Flota**, **Mapas de puestos**, **Equipo** y **Tasas de cambio**, cada una con su conteo y un enlace a su página. En el menú lateral, **Flota**, **Equipo** y **Documentos** muestran un número cuando hay unidades paradas, invitaciones pendientes o documentos por subir.
+
 ## 2. Tu equipo
 
-En la página de la organización:
+En la página **Equipo** (menú «Organización»):
 
 - **Invitar** a tus conductores y personal, por correo (recomendado) o teléfono, con un rol. Es la
   única forma de sumarlos: tu empresa no aparece en ningún buscador y nadie se postula a ella. A la
