@@ -53,6 +53,10 @@ test('registering an organization: the type is chosen on cards that say what it 
   await page.getByRole('button', { name: 'Atrás' }).click();
   await expect(page.getByLabel('RIF')).toHaveValue(taken);
   await page.getByRole('button', { name: 'Siguiente' }).click();
+  // The state is a list and it suggests the cities of that state.
+  await page.getByLabel('Estado').selectOption('Delta Amacuro');
+  await expect(page.locator('#city-suggestions option[value="Tucupita"]')).toHaveCount(1);
+  await page.getByLabel('Ciudad').fill('Tucupita');
   await page.getByRole('button', { name: 'Registrar' }).click();
 
   // What comes next: documents (with their count), team, the taxi setup and the brand.
