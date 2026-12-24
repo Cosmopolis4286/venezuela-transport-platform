@@ -78,6 +78,7 @@ export const NOTIFICATION_KINDS = [
   'connection_at_risk',
   'problem_report_answered',
   'departure_released',
+  'support_replied',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -142,6 +143,8 @@ export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCa
   profitability_weekly: 'money',
   connection_at_risk: 'bookings',
   problem_report_answered: 'bookings',
+  // An answer from VTP support always arrives: it is the reply to something the person asked.
+  support_replied: null,
   departure_released: 'work',
   maintenance_due: 'work',
   payout_sent: 'money',
@@ -329,6 +332,7 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   profitability_weekly: 'Rutas que perdieron dinero esta semana',
   connection_at_risk: 'Tu conexión puede fallar',
   problem_report_answered: 'La empresa respondió tu incidencia',
+  support_replied: 'Soporte respondió tu solicitud',
   departure_released: 'Un conductor devolvió una salida con pasajeros',
   maintenance_due: 'Toca un mantenimiento del vehículo',
   payout_sent: 'Te enviamos un pago',
@@ -391,6 +395,7 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
     profitability_weekly: 'Routes that lost money this week',
     connection_at_risk: 'Your connection may fail',
     problem_report_answered: 'The company answered your report',
+    support_replied: 'Support answered your request',
     maintenance_due: 'Vehicle maintenance is due',
     payout_sent: 'We sent you a payment',
     debt_payment: 'News about your payments or debts',
@@ -441,6 +446,7 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
     profitability_weekly: 'Rotas que perderam dinheiro esta semana',
     connection_at_risk: 'Sua conexão pode falhar',
     problem_report_answered: 'A empresa respondeu seu relato',
+    support_replied: 'O suporte respondeu à sua solicitação',
     maintenance_due: 'Está na hora de uma manutenção do veículo',
     payout_sent: 'Enviamos um pagamento a você',
     debt_payment: 'Novidade nos seus pagamentos ou dívidas',

@@ -253,6 +253,8 @@ export const PLATFORM_PERMISSIONS = [
   'safety.manage',
   /** Platform metrics. */
   'metrics.view',
+  /** Read and answer the support requests people send from the help center (ADR-237). */
+  'support.manage',
   /** Review offline boarding reports rejected after a trip reassignment. */
   'tickets.offline-review',
   /** Read staff credentials and vehicle stickers of any organization (ADR-092). */
@@ -310,6 +312,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
     'bookings.search',
     'taxi.assist',
     'safety.manage',
+    'support.manage',
     'reviews.moderate',
     'roads.moderate',
     'accounts.block',
@@ -408,6 +411,7 @@ export const PLATFORM_PERMISSION_LABELS: Record<PlatformPermission, string> = {
   'products.manage': 'Paquetes de viajes',
   'safety.manage': 'Atender emergencias (SOS)',
   'metrics.view': 'Ver métricas de la plataforma',
+  'support.manage': 'Atender las solicitudes de soporte',
   'tickets.offline-review': 'Revisar abordajes offline rechazados',
   'credentials.read': 'Leer credenciales y calcomanías de cualquier empresa',
   'independents.manage': 'Crear las líneas de conductores independientes',

@@ -55,3 +55,4 @@ export * from './api/driver-tools.js';
 export * from './api/accounts.js';
 export * from './api/driver-levels.js';
 export * from './api/help.js';
+export * from './api/support-tickets.js';
