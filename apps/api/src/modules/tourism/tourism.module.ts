@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
+import { OrganizationsModule } from '../organizations/organizations.module.js';
 import {
   AdminTourismController,
   MyTourismBookingsController,
+  OperatorTourismController,
   TourismController,
 } from './tourism.controller.js';
 import { TourismBookingsService } from './tourism-bookings.service.js';
@@ -12,8 +14,13 @@ import { TourismService } from './tourism.service.js';
 
 /** Tourism packages, experiences and places (ADR-117). */
 @Module({
-  imports: [IdentityModule, AuditModule],
-  controllers: [TourismController, AdminTourismController, MyTourismBookingsController],
+  imports: [IdentityModule, AuditModule, OrganizationsModule],
+  controllers: [
+    TourismController,
+    AdminTourismController,
+    MyTourismBookingsController,
+    OperatorTourismController,
+  ],
   providers: [TourismService, TourismDeparturesService, TourismBookingsService],
   exports: [TourismBookingsService],
 })

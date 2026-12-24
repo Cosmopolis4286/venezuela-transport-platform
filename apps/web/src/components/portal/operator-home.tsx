@@ -15,6 +15,7 @@ import {
   ArrowRight,
   Bike,
   Building2,
+  Palmtree,
   Bus,
   CarTaxiFront,
   ClipboardList,
@@ -47,6 +48,7 @@ const TYPE_ICON: Record<OrganizationType, LucideIcon> = {
   taxi_line: CarTaxiFront,
   moto_line: Bike,
   terminal: Building2,
+  tourism_operator: Palmtree,
 };
 
 /** What to tell the owner while the organization cannot sell yet. */

@@ -14,12 +14,13 @@ import {
   type TourismKind,
   type TourismText,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { recordChanges } from '../history/history.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
+import { organizations } from '../organizations/organizations.schema.js';
 import { tourismItems } from './tourism.schema.js';
 
 const clip = (value: unknown, max: number): string | undefined => {
@@ -36,7 +37,7 @@ const isUnique = (error: unknown) =>
 
 type Row = typeof tourismItems.$inferSelect;
 
-const view = (row: Row): TourismItem => ({
+const view = (row: Row, operator: TourismItem['operator'] = null): TourismItem => ({
   id: row.id,
   slug: row.slug,
   kind: row.kind,
@@ -50,6 +51,7 @@ const view = (row: Row): TourismItem => ({
   gallery: row.gallery,
   code: tourismCode(row.id),
   content: row.content,
+  operator,
   updatedAt: row.updatedAt.toISOString(),
 });
 
@@ -72,7 +74,7 @@ export class TourismService {
       )
       .orderBy(desc(tourismItems.featured), asc(tourismItems.position), asc(tourismItems.slug))
       .limit(200);
-    return rows.map(view);
+    return this.withOperators(rows);
   }
 
   async getPublic(slug: string): Promise<TourismItem> {
@@ -81,7 +83,32 @@ export class TourismService {
       .from(tourismItems)
       .where(and(eq(tourismItems.slug, slug), eq(tourismItems.published, true)));
     if (!row) throw new ApiException('NOT_FOUND', 'Offer not found', HttpStatus.NOT_FOUND);
-    return view(row);
+    return (await this.withOperators([row]))[0]!;
+  }
+
+  /** The operators' names, for the rows that have one. */
+  private async withOperators(rows: Row[]): Promise<TourismItem[]> {
+    const ids = [...new Set(rows.map((r) => r.organizationId).filter((id): id is string => !!id))];
+    const names = new Map<string, string>();
+    if (ids.length > 0) {
+      const found = await this.database.db
+        .select({
+          id: organizations.id,
+          legalName: organizations.legalName,
+          tradeName: organizations.tradeName,
+        })
+        .from(organizations)
+        .where(inArray(organizations.id, ids));
+      for (const org of found) names.set(org.id, org.tradeName ?? org.legalName);
+    }
+    return rows.map((row) =>
+      view(
+        row,
+        row.organizationId
+          ? { id: row.organizationId, name: names.get(row.organizationId) ?? '' }
+          : null,
+      ),
+    );
   }
 
   async listAll(): Promise<TourismItem[]> {
@@ -89,13 +116,32 @@ export class TourismService {
       .select()
       .from(tourismItems)
       .orderBy(asc(tourismItems.kind), asc(tourismItems.position), asc(tourismItems.slug));
-    return rows.map(view);
+    return this.withOperators(rows);
+  }
+
+  /** The offers of one operator. */
+  async listOf(organizationId: string): Promise<TourismItem[]> {
+    const rows = await this.database.db
+      .select()
+      .from(tourismItems)
+      .where(eq(tourismItems.organizationId, organizationId))
+      .orderBy(asc(tourismItems.position), asc(tourismItems.slug));
+    return this.withOperators(rows);
   }
 
   async get(id: string): Promise<TourismItem> {
     const [row] = await this.database.db.select().from(tourismItems).where(eq(tourismItems.id, id));
     if (!row) throw new ApiException('NOT_FOUND', 'Offer not found', HttpStatus.NOT_FOUND);
-    return view(row);
+    return (await this.withOperators([row]))[0]!;
+  }
+
+  /** An offer of `organizationId`; any other is «not found» for it. */
+  async getOf(organizationId: string, id: string): Promise<TourismItem> {
+    const item = await this.get(id);
+    if (item.operator?.id !== organizationId) {
+      throw new ApiException('NOT_FOUND', 'Offer not found', HttpStatus.NOT_FOUND);
+    }
+    return item;
   }
 
   private clean(input: SaveTourismItemRequest) {
@@ -148,12 +194,23 @@ export class TourismService {
     };
   }
 
-  async create(input: SaveTourismItemRequest, auth: Authenticated, meta: RequestMeta) {
-    const values = this.clean(input);
+  /**
+   * `organizationId`: an operator saving its own offer. It never publishes or features it:
+   * the platform reviews first (ADR-261), so those stay as they were (hidden when new).
+   */
+  async create(
+    input: SaveTourismItemRequest,
+    auth: Authenticated,
+    meta: RequestMeta,
+    organizationId?: string,
+  ) {
+    const values = organizationId
+      ? { ...this.clean(input), published: false, featured: false, position: 100 }
+      : this.clean(input);
     try {
       const [row] = await this.database.db
         .insert(tourismItems)
-        .values({ ...values, createdBy: auth.user.id })
+        .values({ ...values, createdBy: auth.user.id, organizationId: organizationId ?? null })
         .returning();
       await this.audit.record({
         action: 'tourism.created',
@@ -162,16 +219,29 @@ export class TourismService {
         targetId: row!.id,
         ip: meta.ip,
       });
-      return view(row!);
+      return (await this.withOperators([row!]))[0]!;
     } catch (error) {
       if (isUnique(error)) throw this.slugTaken();
       throw error;
     }
   }
 
-  async update(id: string, input: SaveTourismItemRequest, auth: Authenticated, meta: RequestMeta) {
-    const values = this.clean(input);
-    const before = await this.get(id);
+  async update(
+    id: string,
+    input: SaveTourismItemRequest,
+    auth: Authenticated,
+    meta: RequestMeta,
+    organizationId?: string,
+  ) {
+    const before = organizationId ? await this.getOf(organizationId, id) : await this.get(id);
+    const values = organizationId
+      ? {
+          ...this.clean(input),
+          published: before.published,
+          featured: before.featured,
+          position: before.position,
+        }
+      : this.clean(input);
     try {
       const row = await this.database.db.transaction(async (tx) => {
         const [saved] = await tx
@@ -207,23 +277,37 @@ export class TourismService {
         targetId: id,
         ip: meta.ip,
       });
-      return view(row);
+      return (await this.withOperators([row]))[0]!;
     } catch (error) {
       if (isUnique(error)) throw this.slugTaken();
       throw error;
     }
   }
 
-  async remove(id: string, auth: Authenticated, meta: RequestMeta): Promise<void> {
-    const before = await this.get(id);
-    await this.database.db.transaction(async (tx) => {
-      await tx.delete(tourismItems).where(eq(tourismItems.id, id));
-      await recordChanges(tx, {
-        entity: 'tourism_item',
-        userId: auth.user.id,
-        changes: [{ key: `${before.slug}.deleted`, from: false, to: true }],
+  async remove(
+    id: string,
+    auth: Authenticated,
+    meta: RequestMeta,
+    organizationId?: string,
+  ): Promise<void> {
+    const before = organizationId ? await this.getOf(organizationId, id) : await this.get(id);
+    try {
+      await this.database.db.transaction(async (tx) => {
+        await tx.delete(tourismItems).where(eq(tourismItems.id, id));
+        await recordChanges(tx, {
+          entity: 'tourism_item',
+          userId: auth.user.id,
+          changes: [{ key: `${before.slug}.deleted`, from: false, to: true }],
+        });
       });
-    });
+    } catch (error) {
+      // Departures with bookings keep the offer alive (the bookings restrict their deletion).
+      const code = (error as { cause?: { code?: string } }).cause?.code;
+      if (code === '23001' || code === '23503') {
+        throw ApiException.conflict('Tiene reservas: despublícala en lugar de borrarla.');
+      }
+      throw error;
+    }
     await this.audit.record({
       action: 'tourism.deleted',
       actorUserId: auth.user.id,

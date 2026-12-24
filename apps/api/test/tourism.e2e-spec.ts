@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type {
@@ -17,6 +17,7 @@ import request from 'supertest';
 import { setOfficialRate } from './support/official-rate.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -408,5 +409,155 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
       await http().get('/api/v1/me/tourism-bookings').set('Authorization', ana).expect(200)
     ).body as TourismBooking[];
     expect(mine.map((b) => b.id)).toContain(held.id);
+  });
+
+  it('lets a tourism operator run its own offers, sell them and earn its share (ADR-261)', async () => {
+    const admin = await signIn('admin');
+    const reviewer = await signIn('reviewer');
+    const registerOperator = async (name: string) => {
+      const owner = await signIn();
+      const org = (
+        await http()
+          .post('/api/v1/organizations')
+          .set('Authorization', owner)
+          .send({
+            type: 'tourism_operator',
+            legalName: name,
+            rif: `J-${randomInt(10_000_000, 99_999_999)}-${randomInt(0, 9)}`,
+          })
+          .expect(201)
+      ).body as { organization: { id: string; type: string } };
+      expect(org.organization.type).toBe('tourism_operator');
+      await http()
+        .post(`/api/v1/admin/organizations/${org.organization.id}/review`)
+        .set('Authorization', reviewer)
+        .send({ decision: 'approve' })
+        .expect(200);
+      return { owner, id: org.organization.id };
+    };
+    const lodge = await registerOperator('Campamento Warao C.A.');
+    const other = await registerOperator('Otra Agencia C.A.');
+    const base = `/api/v1/organizations/${lodge.id}/tourism`;
+    const mine = (req: request.Test) => req.set('Authorization', lodge.owner);
+
+    // The operator saves an offer but cannot publish or feature it: the platform reviews first.
+    const slug = `warao-${randomUUID().slice(0, 8)}`;
+    const offer = (
+      await mine(http().post(base))
+        .send(item(slug, { published: true, featured: true, position: 1 }))
+        .expect(201)
+    ).body as TourismItem;
+    expect(offer).toMatchObject({
+      published: false,
+      featured: false,
+      position: 100,
+      operator: { id: lodge.id, name: 'Campamento Warao C.A.' },
+    });
+    await http().get(`/api/v1/tourism/${slug}`).expect(404);
+    await mine(http().put(`${base}/${offer.id}`))
+      .send(item(slug, { published: true, priceFrom: '30' }))
+      .expect(200);
+    expect(
+      ((await mine(http().get(`${base}/${offer.id}`)).expect(200)).body as TourismItem).published,
+    ).toBe(false);
+
+    // Nobody else reaches it, and the platform's offers are not its own.
+    await http()
+      .get(`/api/v1/organizations/${other.id}/tourism/${offer.id}`)
+      .set('Authorization', other.owner)
+      .expect(404);
+    await http().get(base).set('Authorization', other.owner).expect(404);
+    const listed = (await mine(http().get(base)).expect(200)).body as TourismItem[];
+    expect(listed.map((o) => o.id)).toEqual([offer.id]);
+
+    // Staff publish it; the public sees who operates it.
+    await http()
+      .put(`/api/v1/admin/tourism/${offer.id}`)
+      .set('Authorization', admin)
+      .send(item(slug, { published: true }))
+      .expect(200);
+    expect(
+      ((await http().get(`/api/v1/tourism/${slug}`).expect(200)).body as TourismItem).operator,
+    ).toEqual({ id: lodge.id, name: 'Campamento Warao C.A.' });
+
+    // Its departures; another operator cannot touch them.
+    const departure = (
+      await mine(http().post(`${base}/${offer.id}/departures`))
+        .send({
+          startsAt: new Date(Date.now() + 6 * 86_400_000).toISOString(),
+          capacity: 4,
+          price: '20',
+          status: 'open',
+        })
+        .expect(201)
+    ).body as TourismDeparture;
+    await http()
+      .post(`/api/v1/organizations/${other.id}/tourism/${offer.id}/departures`)
+      .set('Authorization', other.owner)
+      .send({ startsAt: departure.startsAt, capacity: 1, status: 'open' })
+      .expect(404);
+    await http()
+      .delete(`/api/v1/organizations/${other.id}/tourism/departures/${departure.id}`)
+      .set('Authorization', other.owner)
+      .expect(404);
+
+    // A traveler books and pays: the platform collects and the operator earns the rest.
+    const ana = await signIn();
+    await setOfficialRate(app);
+    const booking = (
+      await http()
+        .post('/api/v1/me/tourism-bookings')
+        .set('Authorization', ana)
+        .send({
+          departureId: departure.id,
+          seats: 2,
+          contactName: 'Ana Pérez',
+          contactPhone: '04141234567',
+        })
+        .expect(201)
+    ).body as TourismBooking;
+    const payment = (
+      await http()
+        .post(`/api/v1/me/tourism-bookings/${booking.id}/payments`)
+        .set('Authorization', ana)
+        .send({ method: 'usdt' })
+        .expect(201)
+    ).body as Payment;
+    await http()
+      .post(`/api/v1/me/payments/${payment.id}/simulate`)
+      .set('Authorization', ana)
+      .send({})
+      .expect(200);
+    const entries = await app
+      .get(DatabaseService)
+      .db.select()
+      .from(settlementEntries)
+      .where(eq(settlementEntries.tourismBookingId, booking.id));
+    expect(entries).toHaveLength(1);
+    const [entry] = entries;
+    expect(entry).toMatchObject({
+      organizationId: lodge.id,
+      kind: 'booking',
+      collectedBy: 'platform',
+      payee: 'organization',
+      currency: 'USD',
+      gross: '40.00',
+      seats: 2,
+    });
+    expect(Number(entry!.commission) + Number(entry!.earned)).toBeCloseTo(40, 2);
+    expect(Number(entry!.earned)).toBeGreaterThan(0);
+
+    // It sees its travelers; the other operator does not.
+    const travelers = (
+      await mine(http().get(`${base}/departures/${departure.id}/bookings`)).expect(200)
+    ).body as AdminTourismBooking[];
+    expect(travelers.map((b) => b.id)).toEqual([booking.id]);
+    await http()
+      .get(`/api/v1/organizations/${other.id}/tourism/departures/${departure.id}/bookings`)
+      .set('Authorization', other.owner)
+      .expect(404);
+
+    // With a sale, the offer cannot be deleted; without, it can.
+    await mine(http().delete(`${base}/${offer.id}`)).expect(409);
   });
 });

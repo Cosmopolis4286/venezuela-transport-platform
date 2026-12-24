@@ -31,7 +31,7 @@ export class TourismDeparturesService {
     private readonly items: TourismService,
   ) {}
 
-  /** Seats sold, or held while a booking waits for its payment (ADR-260). */
+  /** Seats sold, or held while a booking waits for its payment (ADR-262). */
   private bookedSeats(ids: string[]): Promise<Map<string, number>> {
     return seatsHeld(this.database.db, ids);
   }
@@ -57,10 +57,24 @@ export class TourismDeparturesService {
     });
   }
 
-  private async item(id: string) {
+  /** `scope`: an operator's id; an offer of anyone else is «not found» for it (ADR-261). */
+  private async item(id: string, scope?: string) {
     const [row] = await this.database.db.select().from(tourismItems).where(eq(tourismItems.id, id));
-    if (!row) throw new ApiException('NOT_FOUND', 'Offer not found', HttpStatus.NOT_FOUND);
+    if (!row || (scope && row.organizationId !== scope)) {
+      throw new ApiException('NOT_FOUND', 'Offer not found', HttpStatus.NOT_FOUND);
+    }
     return row;
+  }
+
+  /** The offer id of a departure, checking the scope. */
+  private async itemOfDeparture(departureId: string, scope?: string): Promise<string> {
+    const [row] = await this.database.db
+      .select({ itemId: tourismDepartures.itemId })
+      .from(tourismDepartures)
+      .where(eq(tourismDepartures.id, departureId));
+    if (!row) throw new ApiException('NOT_FOUND', 'Departure not found', HttpStatus.NOT_FOUND);
+    await this.item(row.itemId, scope);
+    return row.itemId;
   }
 
   /** Upcoming departures of a published offer that are still open, soonest first. */
@@ -102,8 +116,8 @@ export class TourismDeparturesService {
   }
 
   /** All the departures of an offer, past and cancelled included. */
-  async listAll(itemId: string): Promise<TourismDeparture[]> {
-    const item = await this.item(itemId);
+  async listAll(itemId: string, scope?: string): Promise<TourismDeparture[]> {
+    const item = await this.item(itemId, scope);
     const rows = await this.database.db
       .select()
       .from(tourismDepartures)
@@ -130,8 +144,9 @@ export class TourismDeparturesService {
     input: SaveTourismDepartureRequest,
     auth: Authenticated,
     meta: RequestMeta,
+    scope?: string,
   ): Promise<TourismDeparture> {
-    const item = await this.item(itemId);
+    const item = await this.item(itemId, scope);
     const values = this.clean(input);
     if (values.startsAt.getTime() <= Date.now()) {
       throw new ApiException(
@@ -158,7 +173,9 @@ export class TourismDeparturesService {
     input: SaveTourismDepartureRequest,
     auth: Authenticated,
     meta: RequestMeta,
+    scope?: string,
   ): Promise<TourismDeparture> {
+    await this.itemOfDeparture(id, scope);
     const [current] = await this.database.db
       .select()
       .from(tourismDepartures)
@@ -186,7 +203,8 @@ export class TourismDeparturesService {
     }
   }
 
-  async remove(id: string, auth: Authenticated, meta: RequestMeta): Promise<void> {
+  async remove(id: string, auth: Authenticated, meta: RequestMeta, scope?: string): Promise<void> {
+    await this.itemOfDeparture(id, scope);
     const booked = (await this.bookedSeats([id])).get(id) ?? 0;
     if (booked > 0) {
       throw ApiException.conflict('Ya tiene cupos vendidos: cancélala en lugar de borrarla.');

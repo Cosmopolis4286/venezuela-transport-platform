@@ -46,6 +46,17 @@ function operationSteps(
   base: string,
   overview: OrganizationOverview | null,
 ): Step[] {
+  if (type === 'tourism_operator') {
+    return [
+      {
+        title: 'Publica tu primera oferta',
+        text: 'Fotos, qué incluye, precio y salidas con cupo. La plataforma la revisa y la muestra en la web de turismo.',
+        href: `${base}/tourism/new`,
+        action: 'Crear oferta',
+        done: false,
+      },
+    ];
+  }
   if (!runsRoutes(type)) {
     return [
       {

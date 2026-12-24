@@ -7,7 +7,15 @@ import {
   requiredOrganizationDocuments,
   type OrganizationType,
 } from '@vtp/shared-types';
-import { Bike, BusFront, CarTaxiFront, Check, Warehouse, type LucideIcon } from 'lucide-react';
+import {
+  Bike,
+  BusFront,
+  CarTaxiFront,
+  Check,
+  Palmtree,
+  Warehouse,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -48,10 +56,19 @@ const TYPE_INFO: Record<OrganizationType, { icon: LucideIcon; summary: string; c
       'Coordinar taxis y mototaxis que atienden tu terminal',
     ],
   },
+  tourism_operator: {
+    icon: Palmtree,
+    summary: 'Agencia, guía o posada que vende sus propias salidas',
+    can: [
+      'Publicar tus paseos, paquetes y experiencias con fotos y precio',
+      'Abrir salidas con fecha y cupos, y ver quién reservó',
+      'Cobrar por la plataforma y recibir tus liquidaciones',
+    ],
+  },
 };
 
 /**
- * The organization type as four cards (a radio group named `type`), and under them what the
+ * The organization type as cards (a radio group named `type`), and under them what the
  * chosen type can do and which documents the reviewers will ask for.
  */
 export function TypeCards({ defaultValue = 'bus_company' }: { defaultValue?: OrganizationType }) {

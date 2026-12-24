@@ -13,6 +13,7 @@ import { bookingPassengers, bookings, trips } from '../bookings/bookings.schema.
 import { operatingZones, routes, stops } from '../network/network.schema.js';
 import { fromScaled, toScaled } from '../payments/money.js';
 import { applyDueSettings } from './scheduled-settings.js';
+import { tourismBookings, tourismDepartures, tourismItems } from '../tourism/tourism.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { organizationPolicies, platformSettings, settlementEntries } from './settlements.schema.js';
 
@@ -522,4 +523,40 @@ export async function independentCommission(
         }
       : null,
   };
+}
+
+/**
+ * What a confirmed tourism booking earns the operator that sells the offer (ADR-261): the total
+ * less the commission in force. The platform collected the money, so it owes the operator
+ * `earned`. Platform-owned offers earn nothing. Once per booking.
+ */
+export async function recordTourismEarning(tx: Transaction, bookingId: string): Promise<void> {
+  const [row] = await tx
+    .select({
+      organizationId: tourismItems.organizationId,
+      total: tourismBookings.total,
+      seats: tourismBookings.seats,
+    })
+    .from(tourismBookings)
+    .innerJoin(tourismDepartures, eq(tourismDepartures.id, tourismBookings.departureId))
+    .innerJoin(tourismItems, eq(tourismItems.id, tourismDepartures.itemId))
+    .where(eq(tourismBookings.id, bookingId));
+  if (!row?.organizationId) return;
+  const rate = normalizeRate((await policyFor(tx, row.organizationId)).commissionRate);
+  await tx
+    .insert(settlementEntries)
+    .values({
+      organizationId: row.organizationId,
+      tourismBookingId: bookingId,
+      collectedBy: 'platform',
+      payee: 'organization',
+      seats: row.seats,
+      currency: 'USD',
+      gross: row.total,
+      commissionRate: rate,
+      ...splitFare(row.total, rate),
+    })
+    .onConflictDoNothing({
+      target: [settlementEntries.tourismBookingId, settlementEntries.kind],
+    });
 }

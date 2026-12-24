@@ -10,7 +10,23 @@ import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
+import type { FormState } from '@/lib/form-state';
 import { addTourismDeparture, deleteTourismDeparture, updateTourismDeparture } from './actions';
+
+type Action = (state: FormState, form: FormData) => Promise<FormState>;
+
+/** The three departure actions; an operator's own pass its organization along (ADR-261). */
+export interface DepartureActions {
+  add: Action;
+  update: Action;
+  remove: Action;
+}
+
+const PLATFORM_ACTIONS: DepartureActions = {
+  add: addTourismDeparture,
+  update: updateTourismDeparture,
+  remove: deleteTourismDeparture,
+};
 
 /** An instant as the value of a datetime-local field in Venezuelan time (UTC-4). */
 const caracasLocal = (iso: string) =>
@@ -21,11 +37,18 @@ export function Departures({
   itemId,
   departures,
   travelers,
+  actions = PLATFORM_ACTIONS,
+  hidden = {},
 }: {
   itemId: string;
   departures: TourismDeparture[];
   travelers: Record<string, AdminTourismBooking[]>;
+  actions?: DepartureActions;
+  hidden?: Record<string, string>;
 }) {
+  const extra = Object.entries(hidden).map(([name, value]) => (
+    <input key={name} type="hidden" name={name} value={value} />
+  ));
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 p-6">
@@ -46,13 +69,15 @@ export function Departures({
                 {formatDateTime(departure.startsAt)} · vendidos {departure.booked} de{' '}
                 {departure.capacity}
               </p>
-              <ActionForm action={updateTourismDeparture}>
+              <ActionForm action={actions.update}>
+                {extra}
                 <input type="hidden" name="id" value={departure.id} />
                 <Fields departure={departure} />
                 <SubmitButton>Guardar</SubmitButton>
               </ActionForm>
               <Travelers bookings={travelers[departure.id] ?? []} />
-              <ActionForm action={deleteTourismDeparture}>
+              <ActionForm action={actions.remove}>
+                {extra}
                 <input type="hidden" name="id" value={departure.id} />
                 <SubmitButton variant="ghost">Borrar</SubmitButton>
               </ActionForm>
@@ -61,7 +86,8 @@ export function Departures({
         </ul>
         <div className="rounded-lg border border-dashed p-3">
           <p className="mb-2 text-sm font-medium">Nueva salida</p>
-          <ActionForm action={addTourismDeparture} resetOnSuccess>
+          <ActionForm action={actions.add} resetOnSuccess>
+            {extra}
             <input type="hidden" name="itemId" value={itemId} />
             <Fields />
             <SubmitButton>Agregar salida</SubmitButton>

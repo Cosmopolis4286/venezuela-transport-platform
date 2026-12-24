@@ -50,10 +50,12 @@ export interface TourismItem {
   code: string;
   /** Spanish is required; other languages fall back to it. */
   content: Partial<Record<Locale, TourismText>>;
+  /** The operator that sells it (ADR-261); null: the platform's own offer. */
+  operator: { id: string; name: string } | null;
   updatedAt: string;
 }
 
-export type SaveTourismItemRequest = Omit<TourismItem, 'id' | 'updatedAt' | 'code'>;
+export type SaveTourismItemRequest = Omit<TourismItem, 'id' | 'updatedAt' | 'code' | 'operator'>;
 
 /** The reference people quote when they ask about an offer. */
 export const tourismCode = (id: string): string =>

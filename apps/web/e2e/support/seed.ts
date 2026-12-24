@@ -22,6 +22,9 @@ export interface Seed {
   /** The taxi line and its owner (the taxi dispatch page of the portal). */
   taxiOrganizationId: string;
   taxiOwnerEmail: string;
+  /** A tourism operator and its owner (ADR-261). */
+  tourismOrganizationId: string;
+  tourismOwnerEmail: string;
   /** Two published tourism offers: one complete (gallery, included, policy), one elsewhere. */
   tourism: {
     slug: string;
@@ -206,6 +209,22 @@ export default async function seed(): Promise<void> {
   await zoneStop(`Parada Norte ${run}`);
   await zoneStop(`Parada Sur ${run}`);
 
+  // A tourism operator that sells its own offers (ADR-261).
+  const tourismOwner = await register('operador-turismo');
+  const operator = await call<{ organization: { id: string } }>(
+    'POST',
+    '/organizations',
+    tourismOwner.tokens.accessToken,
+    {
+      type: 'tourism_operator',
+      legalName: `Campamento Prueba ${run}`,
+      rif: `J-${Math.floor(10_000_000 + Math.random() * 80_000_000)}-3`,
+    },
+  );
+  await call('POST', `/admin/organizations/${operator.organization.id}/review`, rt, {
+    decision: 'approve',
+  });
+
   // Two tourism offers for the public page's filters and detail.
   const offer = (slug: string, title: string, city: string, price: string, extra = {}) =>
     call<{ id: string; code: string }>('POST', '/admin/tourism', admin.tokens.accessToken, {
@@ -273,6 +292,8 @@ export default async function seed(): Promise<void> {
     organizationId: organization.id,
     taxiOrganizationId: line.organization.id,
     taxiOwnerEmail: taxiOwner.user.email,
+    tourismOrganizationId: operator.organization.id,
+    tourismOwnerEmail: tourismOwner.user.email,
     tourism: {
       slug: `salto-${run}`,
       title: tourismTitle,

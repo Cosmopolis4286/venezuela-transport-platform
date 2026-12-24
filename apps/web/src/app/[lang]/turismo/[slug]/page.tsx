@@ -66,6 +66,11 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
         </div>
         <h1 className="text-3xl font-bold tracking-tight">{text.title}</h1>
         <p className="text-lg text-muted-foreground">{text.summary}</p>
+        {item.operator ? (
+          <p className="text-sm text-muted-foreground">
+            {c.departures.operatedBy} <strong>{item.operator.name}</strong>
+          </p>
+        ) : null}
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span className="flex items-center gap-1">
             <MapPin className="h-4 w-4" />

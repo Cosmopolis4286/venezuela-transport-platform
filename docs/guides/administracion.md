@@ -531,3 +531,7 @@ Al editar una oferta de turismo, la sección **Salidas** permite agregar fechas 
 ### Reservas de turismo
 
 Quien reserva aparta cupos por 2 horas y paga con los métodos de la plataforma (el pago manual aparece en la cola de pagos por verificar, con el código `TB-…`). Al confirmarse recibe un aviso y su comprobante en **Mi cuenta → Reservas de turismo**. En cada salida del panel ves la lista de viajeros (código, contacto, cupos y estado). Una reserva pagada no se cancela sola: si hay que cancelarla o reembolsarla, se hace desde soporte con el código.
+
+### Operadores de turismo
+
+Una agencia, guía o posada se registra desde **Mi cuenta → Crear organización → Operador de turismo** (RIF y cédula del representante). Tú la apruebas como cualquier organización. Desde su portal, **Mis ofertas** le permite crear ofertas y salidas, pero todo lo que guarda queda «en revisión»: la publicas tú desde **Administración → Turismo** (marcando «Publicada»; las ofertas de operadores muestran su nombre). Cuando alguien reserva y paga, la plataforma cobra y el operador ve su parte, menos la comisión, en **Saldo**; finanzas le paga como a las demás organizaciones.

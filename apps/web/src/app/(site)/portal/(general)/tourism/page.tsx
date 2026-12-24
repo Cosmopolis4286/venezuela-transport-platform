@@ -13,7 +13,7 @@ import { apiRequest } from '@/lib/server/api';
 
 export const metadata: Metadata = { title: 'Mis reservas de turismo' };
 
-/** `/portal/tourism`: the traveler's tourism bookings (ADR-260). */
+/** `/portal/tourism`: the traveler's tourism bookings (ADR-262). */
 export default function MyTourismBookingsPage() {
   return (
     <>

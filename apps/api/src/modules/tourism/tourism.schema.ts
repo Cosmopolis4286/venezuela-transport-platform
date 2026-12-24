@@ -18,6 +18,7 @@ import {
   type TourismText,
 } from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
+import { organizations } from '../organizations/organizations.schema.js';
 
 export const tourismKind = pgEnum('tourism_kind', TOURISM_KINDS);
 
@@ -40,10 +41,13 @@ export const tourismItems = pgTable(
     /** `{ es: { title, summary, body }, en?: …, 'pt-BR'?: … }` */
     content: jsonb().$type<Record<string, TourismText>>().notNull().default({}),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    /** The operator that sells it (ADR-261); null: the platform's own offer. */
+    organizationId: uuid().references(() => organizations.id, { onDelete: 'restrict' }),
     ...timestamps,
   },
   (t) => [
     uniqueIndex('tourism_items_slug_idx').on(t.slug),
+    index('tourism_items_organization_idx').on(t.organizationId),
     index('tourism_items_list_idx').on(t.published, t.kind, t.position),
   ],
 );
@@ -76,7 +80,7 @@ export const tourismDepartures = pgTable(
 
 export const tourismBookingStatus = pgEnum('tourism_booking_status', TOURISM_BOOKING_STATUSES);
 
-/** Seats a traveler reserved on a departure; held until paid (ADR-260). */
+/** Seats a traveler reserved on a departure; held until paid (ADR-262). */
 export const tourismBookings = pgTable(
   'tourism_bookings',
   {

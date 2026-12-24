@@ -1,6 +1,6 @@
 import type { Payment } from './payments.js';
 
-/** Reserving seats on a tourism departure and paying the platform for them (ADR-260). */
+/** Reserving seats on a tourism departure and paying the platform for them (ADR-262). */
 export const TOURISM_BOOKING_STATUSES = [
   'pending_payment',
   'confirmed',

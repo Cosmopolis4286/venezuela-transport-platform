@@ -149,7 +149,7 @@ export class AccountDeletionService {
           );
       }
 
-      // Unpaid tourism bookings are cancelled and every one forgets who booked (ADR-260).
+      // Unpaid tourism bookings are cancelled and every one forgets who booked (ADR-262).
       const unpaidTourism = await tx
         .update(tourismBookings)
         .set({ status: 'cancelled', paymentDueAt: null })

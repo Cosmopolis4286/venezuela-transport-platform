@@ -33,7 +33,7 @@ export const ORGANIZATION_DOCUMENT_HINTS: Record<OrganizationDocumentKind, strin
 export function requiredOrganizationDocuments(type: OrganizationType): OrganizationDocumentKind[] {
   const required: OrganizationDocumentKind[] = ['rif_certificate', 'legal_representative_id'];
   if (type === 'bus_company' || type === 'terminal') required.push('constitutive_act');
-  if (type !== 'terminal') required.push('transport_permit');
+  if (type !== 'terminal' && type !== 'tourism_operator') required.push('transport_permit');
   return ORGANIZATION_DOCUMENT_KINDS.filter((kind) => required.includes(kind));
 }
 

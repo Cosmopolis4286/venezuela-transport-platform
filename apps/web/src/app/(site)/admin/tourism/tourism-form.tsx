@@ -22,15 +22,23 @@ export function TourismForm({
   action,
   item,
   submitLabel,
+  operator = false,
+  hidden,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   item?: TourismItem;
   submitLabel: string;
+  /** An operator's form: the platform decides what shows and in what order (ADR-261). */
+  operator?: boolean;
+  hidden?: Record<string, string>;
 }) {
   return (
     <ActionForm action={action}>
       <div className="flex flex-col gap-4">
         {item ? <input type="hidden" name="id" value={item.id} /> : null}
+        {Object.entries(hidden ?? {}).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="flex flex-col gap-1 text-sm">
             Tipo
@@ -80,26 +88,34 @@ export function TourismForm({
               placeholder="2 días / 3 horas"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Orden (menor primero)
-            <Input
-              type="number"
-              name="position"
-              min={0}
-              max={999}
-              defaultValue={item?.position ?? 100}
-            />
-          </label>
-          <div className="flex flex-col justify-end gap-2 text-sm">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="published" defaultChecked={item?.published ?? false} />
-              Publicada (visible en la web)
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="featured" defaultChecked={item?.featured ?? false} />
-              Destacada
-            </label>
-          </div>
+          {operator ? null : (
+            <>
+              <label className="flex flex-col gap-1 text-sm">
+                Orden (menor primero)
+                <Input
+                  type="number"
+                  name="position"
+                  min={0}
+                  max={999}
+                  defaultValue={item?.position ?? 100}
+                />
+              </label>
+              <div className="flex flex-col justify-end gap-2 text-sm">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="published"
+                    defaultChecked={item?.published ?? false}
+                  />
+                  Publicada (visible en la web)
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" name="featured" defaultChecked={item?.featured ?? false} />
+                  Destacada
+                </label>
+              </div>
+            </>
+          )}
         </div>
         <label className="flex flex-col gap-1 text-sm">
           Más fotos (URL https, una por línea; hasta {TOURISM_GALLERY_MAX}). La «Foto» de cada
