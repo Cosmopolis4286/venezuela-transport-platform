@@ -17,6 +17,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -24,7 +25,7 @@ import {
 import { createServer } from 'node:net';
 import { delimiter, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { freemem, networkInterfaces, tmpdir, totalmem } from 'node:os';
+import { freemem, networkInterfaces, totalmem, userInfo } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -61,14 +62,44 @@ function run(command, args, { cwd = ROOT, quiet = false, env } = {}) {
     env: { ...process.env, ...env },
     encoding: 'utf8',
   });
-  if (result.error) return false;
+  if (result.error) {
+    if (!quiet)
+      fail(`No se pudo ejecutar «${command}»: ${result.error.code ?? result.error.message}`);
+    return false;
+  }
   return result.status === 0;
 }
 
-/** Output of a command, or null when it fails or does not exist. */
-function output(command, args) {
-  const result = spawnSync(command, args, { cwd: ROOT, shell: WINDOWS, encoding: 'utf8' });
+/** Output of a command, or null when it fails, does not exist or takes longer than `timeout`. */
+function output(command, args, { timeout = 30_000 } = {}) {
+  const result = spawnSync(command, args, {
+    cwd: ROOT,
+    shell: WINDOWS,
+    encoding: 'utf8',
+    timeout,
+  });
   return result.status === 0 ? result.stdout.trim() : null;
+}
+
+/** "s"/"si"/"sí" answers yes; anything else (and a closed input) is no. */
+async function confirm(question) {
+  return /^s[ií]?$/i.test((await ask(`${question} [s/N] `)).trim());
+}
+
+/** A value of the root .env (the menu does not load it), or `fallback`. */
+function envValue(name, fallback) {
+  const file = join(ROOT, '.env');
+  if (existsSync(file)) {
+    const line = readFileSync(file, 'utf8')
+      .split(/\r?\n/)
+      .find((l) => l.startsWith(`${name}=`));
+    const value = line
+      ?.slice(name.length + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '');
+    if (value) return value;
+  }
+  return process.env[name] || fallback;
 }
 
 /** Retries `attempt` with a growing wait; throws the last error with `hint`. */
@@ -137,6 +168,8 @@ function localNode() {
   const found = readdirSync(TOOLS)
     .filter((name) => name.startsWith(`node-v24.`) && name.endsWith(`-${nodeOs}-${nodeArch}`))
     .filter((name) => nodeFits(name.split('-')[1]))
+    // A cut-short extraction leaves the folder without the program: it does not count.
+    .filter((name) => existsSync(join(nodeBin(join(TOOLS, name)), WINDOWS ? 'node.exe' : 'node')))
     .sort()
     .reverse();
   return found.length ? join(TOOLS, found[0]) : null;
@@ -190,7 +223,9 @@ async function ensureNode() {
     );
     let version;
     try {
-      const index = await (await fetch('https://nodejs.org/dist/index.json')).json();
+      const index = await (
+        await fetch('https://nodejs.org/dist/index.json', { signal: AbortSignal.timeout(30_000) })
+      ).json();
       version = index.find((r) => r.version.startsWith('v24.'))?.version;
     } catch {
       version = undefined;
@@ -203,7 +238,11 @@ async function ensureNode() {
     const file = join(TOOLS, archive);
     await download(`${base}/${archive}`, file);
     // Integrity: the archive must match the checksum nodejs.org publishes.
-    const sums = await (await fetch(`${base}/SHASUMS256.txt`)).text().catch(() => '');
+    const sums = await (
+      await fetch(`${base}/SHASUMS256.txt`, { signal: AbortSignal.timeout(30_000) })
+    )
+      .text()
+      .catch(() => '');
     const expected = sums
       .split('\n')
       .find((line) => line.endsWith(`  ${archive}`))
@@ -213,18 +252,30 @@ async function ensureNode() {
       rmSync(file, { force: true });
       throw new StepError('La descarga de Node no coincide con la suma de nodejs.org.', 'Repite.');
     }
+    // Extracted into a scratch folder and renamed when complete: an interrupted extraction can
+    // never leave a half-empty `node-v24…` folder that later passes for a real Node.
+    const scratch = join(TOOLS, `.extract-${process.pid}`);
+    rmSync(scratch, { recursive: true, force: true });
+    mkdirSync(scratch, { recursive: true });
     // tar comes with Windows 10+, macOS and Linux, and also opens .zip on Windows.
     const extracted =
-      run('tar', [WINDOWS ? '-xf' : '-xzf', file, '-C', TOOLS], { quiet: true }) ||
+      run('tar', [WINDOWS ? '-xf' : '-xzf', file, '-C', scratch], { quiet: true }) ||
       (WINDOWS &&
         run(
           'powershell',
-          ['-NoProfile', '-Command', `Expand-Archive -Force '${file}' '${TOOLS}'`],
+          ['-NoProfile', '-Command', `Expand-Archive -Force '${file}' '${scratch}'`],
           { quiet: true },
         ));
     rmSync(file, { force: true });
-    if (!extracted) throw new StepError('No se pudo descomprimir Node.');
+    const inner = join(scratch, name);
+    if (!extracted || !existsSync(join(nodeBin(inner), WINDOWS ? 'node.exe' : 'node'))) {
+      rmSync(scratch, { recursive: true, force: true });
+      throw new StepError('No se pudo descomprimir Node.', 'Repite; si sigue, usa "Reparar".');
+    }
     dir = join(TOOLS, name);
+    rmSync(dir, { recursive: true, force: true });
+    renameSync(inner, dir);
+    rmSync(scratch, { recursive: true, force: true });
   }
   usePath(nodeBin(dir));
   projectNodeDir = nodeBin(dir);
@@ -297,7 +348,7 @@ async function installDocker() {
   if (process.platform === 'linux') {
     if (await yes('Docker no está instalado. ¿Lo instalo con el script oficial (pide sudo)?')) {
       run('sh', ['-c', 'curl -fsSL https://get.docker.com | sudo sh']);
-      run('sudo', ['usermod', '-aG', 'docker', process.env.USER ?? '']);
+      run('sudo', ['usermod', '-aG', 'docker', userInfo().username]);
       warn('Cierra sesión y vuelve a entrar para usar Docker sin sudo.');
     }
     return;
@@ -333,13 +384,13 @@ async function dockerOk({ wait = true } = {}) {
     return false;
   }
   for (let i = 0; i < (wait ? 90 : 1); i++) {
-    if (output('docker', ['info', '--format', '{{.ServerVersion}}'])) {
+    if (output('docker', ['info', '--format', '{{.ServerVersion}}'], { timeout: 20_000 })) {
       ok('Docker está corriendo');
       return true;
     }
     // Not running: start it once, then wait up to 3 minutes (Docker Desktop is slow to start).
     if (i === 0 && wait) startDocker();
-    await sleep(2000);
+    if (i < (wait ? 89 : 0)) await sleep(2000);
   }
   fail('Docker no está corriendo. Abre Docker Desktop (o "sudo systemctl start docker") y repite.');
   return false;
@@ -367,11 +418,15 @@ async function apiUp() {
 
 /** Stops a spawned command and its descendants (pnpm.cmd -> node) on Windows. */
 function stopChild(child) {
-  if (!child || child.exitCode !== null || child.killed) return;
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
   if (WINDOWS && child.pid) {
     spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
   } else {
     child.kill('SIGINT');
+    // A server that ignores Ctrl+C must not keep its port forever.
+    setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    }, 5000).unref();
   }
 }
 
@@ -398,12 +453,16 @@ async function monitor() {
       const memoryTotal = totalmem();
       const memoryUsed = memoryTotal - freemem();
       const gb = (bytes) => (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
-      const docker = output('docker', [
-        'stats',
-        '--no-stream',
-        '--format',
-        '{{.Name}} | CPU {{.CPUPerc}} | RAM {{.MemUsage}} ({{.MemPerc}})',
-      ]);
+      const docker = output(
+        'docker',
+        [
+          'stats',
+          '--no-stream',
+          '--format',
+          '{{.Name}} | CPU {{.CPUPerc}} | RAM {{.MemUsage}} ({{.MemPerc}})',
+        ],
+        { timeout: 15_000 },
+      );
       if (process.stdout.isTTY) process.stdout.write(String.fromCharCode(27) + 'c');
       step('Métricas locales en tiempo real · actualización cada 2 s');
       console.log('API       ' + apiLabel);
@@ -494,11 +553,22 @@ function brokenNextDirs() {
     .filter((dir) => NEXT_PROBES.some((file) => !existsSync(join(dir, file))));
 }
 
-/** True when node_modules is missing, older than the lockfile (after a pull) or has a broken Next. */
+const LOCK_HASH_FILE = join(ROOT, 'node_modules', '.vtp-lock-hash');
+const lockHash = () =>
+  createHash('sha256')
+    .update(readFileSync(join(ROOT, 'pnpm-lock.yaml')))
+    .digest('hex');
+
+/**
+ * True when node_modules is missing, was installed from another lockfile (after a pull) or has a
+ * broken Next. The lockfile's content is compared, not its date: a `touch` or a checkout that
+ * changes nothing does not reinstall. Without the menu's own mark, the dates decide.
+ */
 function needsInstall() {
   const marker = join(ROOT, 'node_modules', '.modules.yaml');
   if (!existsSync(marker)) return true;
   if (brokenNextDirs().length) return true;
+  if (existsSync(LOCK_HASH_FILE)) return readFileSync(LOCK_HASH_FILE, 'utf8').trim() !== lockHash();
   return statSync(join(ROOT, 'pnpm-lock.yaml')).mtimeMs > statSync(marker).mtimeMs;
 }
 
@@ -515,6 +585,7 @@ async function install() {
   await retry('pnpm install', () => run('pnpm', lock), {
     hint: 'Revisa tu conexión a internet. Si sigue fallando, prueba la opción "Reparar".',
   });
+  writeFileSync(LOCK_HASH_FILE, lockHash());
   if (brokenNextDirs().length) {
     throw new StepError(
       'Next.js sigue incompleto tras reinstalar. Cierra el antivirus un momento, libera espacio en disco y usa "Reparar".',
@@ -574,7 +645,13 @@ async function chooseDevelopmentMode() {
     const answer = (await ask('Elige modalidad: ')).trim();
     if (answer === '0') return null;
     if (answer === '1') return { host: '127.0.0.1', label: 'Desarrollo local' };
-    if (answer === '2') return { host: '0.0.0.0', label: 'Desarrollo en red local' };
+    if (answer === '2') {
+      if (!(await confirmLanExposure(lanAddress() ?? 'esta PC'))) {
+        warn('Sigo en modo local (solo este PC).');
+        return { host: '127.0.0.1', label: 'Desarrollo local' };
+      }
+      return { host: '0.0.0.0', label: 'Desarrollo en red local' };
+    }
     warn('Opción no válida. Escribe 1, 2 o 0.');
   }
 }
@@ -665,11 +742,12 @@ function openBrowser(url) {
 
 /** Waits (in the background) until `url` answers, then announces it and opens the browser. */
 function watchAndOpen(url) {
+  let cancelled = false;
   void (async () => {
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < 180 && !cancelled; i++) {
       try {
         const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
-        if (res.status < 500) {
+        if (res.status < 500 && !cancelled) {
           ok(`Listo: ${url}`);
           openBrowser(url);
           return;
@@ -680,6 +758,10 @@ function watchAndOpen(url) {
       await sleep(2000);
     }
   })();
+  // The server stopped: do not open the browser later on a stranger's answer.
+  return () => {
+    cancelled = true;
+  };
 }
 
 /** Long-running servers: they take over the terminal until Ctrl+C. */
@@ -688,18 +770,27 @@ async function serve(label, script, ports, openWhenReady = null, env = {}) {
   if (needsInstall()) await install();
   await database();
   await warnBusyPorts(ports);
-  if (openWhenReady) watchAndOpen(openWhenReady);
+  const cancelWatch = openWhenReady ? watchAndOpen(openWhenReady) : () => {};
   step(`${label} (Ctrl+C para detener y volver al menú)`);
   // The server owns the terminal meanwhile (and Ctrl+C reaches it): release the menu's input.
   releaseInput();
-  await new Promise((resolve, reject) => {
+  try {
+    await runServer(script, env);
+  } finally {
+    cancelWatch();
+  }
+}
+
+/** Runs `pnpm <script>` with the terminal until it ends (Ctrl+C stops it, with its children). */
+function runServer(script, env) {
+  return new Promise((resolve, reject) => {
     const child = spawn('pnpm', [script], {
       cwd: ROOT,
       stdio: 'inherit',
       shell: WINDOWS,
       env: { ...process.env, ...env },
     });
-    const stop = () => child.kill('SIGINT');
+    const stop = () => stopChild(child);
     process.once('SIGINT', stop);
     let spawnError;
     child.once('error', (error) => {
@@ -728,9 +819,13 @@ async function serve(label, script, ports, openWhenReady = null, env = {}) {
 async function withApi(work) {
   if (await apiUp()) return work();
   step('La API no está corriendo: la arranco solo para esto');
-  await retry('Compilar la API', () => run('pnpm', ['--filter', '@vtp/api', 'build']), {
-    tries: 2,
-  });
+  // Through turbo: it builds @vtp/shared-types first (the API reads it from dist/) and reuses the
+  // cache when nothing changed.
+  await retry(
+    'Compilar la API',
+    () => run('pnpm', ['turbo', 'run', 'build', '--filter=@vtp/api...']),
+    { tries: 2 },
+  );
   const api = spawn('node', ['--env-file-if-exists=.env', 'dist/main.js'], {
     cwd: join(ROOT, 'apps', 'api'),
     stdio: ['ignore', 'ignore', 'pipe'],
@@ -738,7 +833,7 @@ async function withApi(work) {
   });
   let errors = '';
   let startupError;
-  api.stderr.on('data', (chunk) => (errors += chunk));
+  api.stderr.on('data', (chunk) => (errors = (errors + chunk).slice(-4000)));
   api.once('error', (error) => {
     startupError = error;
   });
@@ -805,11 +900,28 @@ async function admin(email) {
   }
 }
 
+/** EAS CLI, pinned: `@latest` would run whatever was published today (bump it on purpose). */
+const EAS_CLI = 'eas-cli@28.5.0';
+
 /** The two Expo apps: where they live, their Metro port and what the menu calls them. */
 const MOBILE_APPS = {
   passenger: { dir: 'apps/passenger-mobile', port: 8081, title: 'app de pasajeros' },
   transport: { dir: 'apps/transport-mobile', port: 8082, title: 'app de transportistas' },
 };
+
+/**
+ * Opening the API to the network is a decision, not a default: a "private" network can be an
+ * office, a hotel or a café, and the sample data has accounts with a known password (an
+ * administrator among them). `VTP_LAN_OK=1` answers yes for scripts.
+ */
+async function confirmLanExposure(address) {
+  if (process.env.VTP_LAN_OK === '1') return true;
+  warn(
+    `Esto abre la API a tu red local (${address}:4000). Si cargaste los datos de ejemplo, cualquiera ` +
+      'en esa red puede entrar con las cuentas de prueba (contraseña conocida, incluida la de administrador).',
+  );
+  return confirm('¿Abrirla solo en una red de tu confianza (tu casa, tu oficina)?');
+}
 
 /** True for a syntactically valid RFC 1918 IPv4 address. */
 function isPrivateIPv4(address) {
@@ -828,14 +940,30 @@ function isPrivateIPv4(address) {
   );
 }
 
-/** Returns a reachable private IPv4 address for a physical device on the same LAN. */
-function localNetworkAddress() {
-  const addresses = Object.values(networkInterfaces())
+/** Every private IPv4 address of this PC (Wi-Fi, but also VPN, WSL, Hyper-V…). */
+function localNetworkAddresses() {
+  return Object.values(networkInterfaces())
     .flatMap((items) => items ?? [])
     .filter((item) => !item.internal && item.family === 'IPv4')
     .map((item) => item.address)
     .filter(isPrivateIPv4);
-  return addresses[0] ?? null;
+}
+
+/** Returns a reachable private IPv4 address for a physical device on the same LAN. */
+function localNetworkAddress() {
+  return localNetworkAddresses()[0] ?? null;
+}
+
+/** With several candidates the first one may be a VPN or virtual adapter: say which one was taken. */
+function noteOtherAddresses(chosen) {
+  const others = localNetworkAddresses().filter((address) => address !== chosen);
+  if (others.length && !process.env.VTP_LAN_IP) {
+    console.log(
+      dim(
+        `  Esta PC tiene más redes (${others.join(', ')}). Si el teléfono no llega, usa VTP_LAN_IP.`,
+      ),
+    );
+  }
 }
 
 /** The PC's private IPv4 the phone reaches: `VTP_LAN_IP` when set, else the first one found. */
@@ -886,12 +1014,16 @@ function phoneNetworkState() {
   // and a Block rule beats every Allow rule: the phone never reaches Metro whatever else is open.
   const blocking = (
     powershell(
-      "Get-NetFirewallRule -Direction Inbound -Action Block -Enabled True -ErrorAction SilentlyContinue | Where-Object { ((($_ | Get-NetFirewallApplicationFilter).Program) -join ',') -match 'node' } | ForEach-Object { $_.Name }",
+      "Get-NetFirewallRule -Direction Inbound -Action Block -Enabled True -ErrorAction SilentlyContinue | ForEach-Object { $program = (($_ | Get-NetFirewallApplicationFilter).Program) -join ','; if ($program -match '\\\\node\\.exe$') { $_.Name + '|' + $program } }",
     ) ?? ''
   )
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((line) => {
+      const [name, ...program] = line.split('|');
+      return { name, program: program.join('|') };
+    });
   return {
     missing: PHONE_PORTS.filter(([port]) => !have.has(firewallRuleName(port))),
     publicNetwork: /public/i.test(profiles),
@@ -899,19 +1031,25 @@ function phoneNetworkState() {
   };
 }
 
-/** Turns the given firewall rules off (reversible: they stay listed, disabled) through one admin prompt. */
-function disableFirewallRules(names) {
-  const script = names
-    .map((name) => `Disable-NetFirewallRule -Name '${name.replace(/'/g, "''")}'`)
-    .join('\r\n');
-  const file = join(tmpdir(), 'vtp-phone-unblock.ps1');
-  writeFileSync(file, script + '\r\n');
-  const quoted = file.replace(/'/g, "''");
+/**
+ * Runs a PowerShell script as administrator (Windows asks once). The script travels inside the
+ * command (`-EncodedCommand`), not in a file: a file in the temp folder could be swapped by
+ * another program between writing it and the administrator prompt being accepted.
+ */
+function runElevated(script) {
+  const encoded = Buffer.from(script, 'utf16le').toString('base64');
   return run('powershell', [
     '-NoProfile',
     '-Command',
-    `Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','${quoted}'`,
+    `Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','${encoded}'`,
   ]);
+}
+
+/** Turns the given firewall rules off (reversible: they stay listed, disabled) through one admin prompt. */
+function disableFirewallRules(names) {
+  return runElevated(
+    names.map((name) => `Disable-NetFirewallRule -Name '${name.replace(/'/g, "''")}'`).join('\r\n'),
+  );
 }
 
 /** Creates the allow rules (private networks, local subnet only) through one administrator prompt. */
@@ -922,14 +1060,7 @@ function createFirewallRules(ports) {
         `if (-not (Get-NetFirewallRule -DisplayName '${firewallRuleName(port)}' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName '${firewallRuleName(port)}' -Direction Inbound -Protocol TCP -LocalPort ${port} -Action Allow -Profile Private -RemoteAddress LocalSubnet | Out-Null }`,
     )
     .join('\r\n');
-  const file = join(tmpdir(), 'vtp-phone-firewall.ps1');
-  writeFileSync(file, script + '\r\n');
-  const quoted = file.replace(/'/g, "''");
-  return run('powershell', [
-    '-NoProfile',
-    '-Command',
-    `Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','${quoted}'`,
-  ]);
+  return runElevated(script);
 }
 
 /**
@@ -945,14 +1076,11 @@ async function phoneNetworkCheck(address) {
         state.missing.map(([port, what]) => `${what} (${port})`).join(', ') +
         '. Es la causa más común de que Expo Go se quede «cargando».',
     );
-    const answer = (
-      await ask(
-        '¿Crear las reglas ahora, solo para redes privadas? Windows pedirá permiso de administrador. [s/N] ',
+    if (
+      await confirm(
+        '¿Crear las reglas ahora, solo para redes privadas? Windows pedirá permiso de administrador.',
       )
-    )
-      .trim()
-      .toLowerCase();
-    if (answer === 's' || answer === 'si' || answer === 'sí') {
+    ) {
       const created = createFirewallRules(state.missing.map(([port]) => port));
       const after = phoneNetworkState();
       if (created && after && !after.missing.length) ok('Reglas del firewall creadas.');
@@ -963,15 +1091,14 @@ async function phoneNetworkCheck(address) {
   }
   if (state?.blocking.length) {
     warn(
-      `Windows tiene ${state.blocking.length} regla(s) que BLOQUEAN a Node.js (se crean solas cuando se cierra o rechaza el aviso del firewall la primera vez). Un bloqueo gana a cualquier permiso: el teléfono no llega a Metro ni a la API.`,
+      `Windows tiene ${state.blocking.length} regla(s) que BLOQUEAN a node.exe (se crean solas cuando se cierra o rechaza el aviso del firewall la primera vez). Un bloqueo gana a cualquier permiso: el teléfono no llega a Metro ni a la API.`,
     );
-    const answer = (
-      await ask('¿Desactivarlas ahora? (se pueden reactivar; Windows pedirá permiso) [s/N] ')
-    )
-      .trim()
-      .toLowerCase();
-    if (answer === 's' || answer === 'si' || answer === 'sí') {
-      if (disableFirewallRules(state.blocking) && !phoneNetworkState()?.blocking.length) {
+    for (const rule of state.blocking) console.log(dim(`    · ${rule.program}  (${rule.name})`));
+    if (await confirm('¿Desactivarlas ahora? (se pueden reactivar; Windows pedirá permiso)')) {
+      if (
+        disableFirewallRules(state.blocking.map((rule) => rule.name)) &&
+        !phoneNetworkState()?.blocking.length
+      ) {
         ok('Reglas de bloqueo desactivadas.');
       } else {
         warn(
@@ -1035,6 +1162,11 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
   if (needsInstall()) await install();
   await database();
 
+  if (!(await confirmLanExposure(address))) {
+    warn('Cancelado: sin abrir la API a la red no hay forma de que el teléfono llegue.');
+    return;
+  }
+  noteOtherAddresses(address);
   await phoneNetworkCheck(address);
 
   const apiUrl = `http://${address}:4000/api/v1`;
@@ -1103,6 +1235,8 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
   console.log(
     dim('  El código QR aparece aquí abajo; Metro corre directo, sin el panel de Turbo.'),
   );
+  // Expo reads the keyboard (QR, `a`, `r`, login): the menu lets go of it.
+  releaseInput();
   const mobile = spawn('pnpm', [viaTunnel ? `tunnel:${key}` : `dev:${key}`], {
     cwd: ROOT,
     stdio: 'inherit',
@@ -1121,7 +1255,7 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
     };
     const cleanup = () => {
       process.removeListener('SIGINT', stop);
-      if (api && api.exitCode === null) api.kill('SIGINT');
+      stopChild(api); // with its children: on Windows `kill` leaves the node process on the port
     };
     process.once('SIGINT', stop);
     mobile.once('error', (error) => {
@@ -1156,7 +1290,13 @@ function tunnel(key) {
  * the API listens on the LAN, as in "red local". Without a private network it runs local only.
  */
 async function serveAll() {
-  const address = lanAddress();
+  let address = lanAddress();
+  let declined = false;
+  if (address && !(await confirmLanExposure(address))) {
+    warn('Sigo solo en este PC: las apps móviles funcionarán solo en un emulador.');
+    address = null;
+    declined = true;
+  }
   const env = address
     ? {
         API_HOST: '0.0.0.0',
@@ -1167,9 +1307,10 @@ async function serveAll() {
     : {};
   if (address) {
     step('Teléfonos en la misma Wi-Fi: ' + address);
+    noteOtherAddresses(address);
     console.log(dim('  No expongas esta API en redes Wi-Fi públicas ni directamente a Internet.'));
     await phoneNetworkCheck(address);
-  } else {
+  } else if (!declined) {
     warn('Sin red privada: las apps móviles solo funcionarán en un emulador de esta PC.');
   }
   if (address) {
@@ -1248,7 +1389,7 @@ async function easBuild(key) {
       `Una sola vez: cd ${app.dir} && npx eas-cli init (necesitas una cuenta gratis en expo.dev).`,
     );
   }
-  const eas = ['--yes', 'eas-cli@latest'];
+  const eas = ['--yes', EAS_CLI];
   if (!output('npx', [...eas, 'whoami'])) {
     throw new StepError('No has iniciado sesión en Expo.', 'Ejecuta: npx eas-cli login');
   }
@@ -1362,6 +1503,7 @@ async function reset() {
     warn('Cancelado: no se borró nada.');
     return false;
   }
+  await safetyBackup('antes-de-borrar');
   if (!run('node', ['infrastructure/scripts/reset-local-data.mjs', '--yes'])) {
     throw new StepError('No se pudieron borrar los datos.');
   }
@@ -1388,7 +1530,7 @@ function inPostgres(script, input) {
  * Saves the local database to backups/vtp-<date>.dump (PostgreSQL's custom format) and checks the
  * file can be read back. The folder is ignored by git: it holds real data.
  */
-async function backup() {
+async function backup(prefix = 'vtp') {
   step('Copia de seguridad de la base de datos local');
   if (!(await dockerOk({ wait: false }))) throw new StepError('Docker no está disponible.');
   const dump = inPostgres('pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc');
@@ -1407,10 +1549,23 @@ async function backup() {
   const listing = inPostgres('pg_restore --list > /dev/null', dump.stdout);
   if (listing.status !== 0) throw new StepError('La copia se hizo pero no se puede leer.');
   mkdirSync(BACKUPS, { recursive: true });
-  const file = join(BACKUPS, `vtp-${stamp()}.dump`);
+  const file = join(BACKUPS, `${prefix}-${stamp()}.dump`);
   writeFileSync(file, dump.stdout);
   ok(`Copia guardada y verificada: ${file} (${(dump.stdout.length / 1_048_576).toFixed(1)} MB)`);
   console.log(dim('  Restaurar: "restore". La carpeta backups/ no se sube a git.'));
+}
+
+/**
+ * Before erasing or replacing the local data: a copy of what is there, named `<why>-<date>`. It is
+ * best effort (an empty or stopped database has nothing to save) and never stops the operation.
+ */
+async function safetyBackup(why) {
+  if (!(await dockerOk({ wait: false }))) return;
+  try {
+    await backup(why);
+  } catch (error) {
+    warn(`No pude guardar una copia previa (${error.message}); sigo con lo que pediste.`);
+  }
 }
 
 /** Restores a backup over the local database (it replaces what is there). */
@@ -1433,13 +1588,21 @@ async function restore(file) {
   const path = existsSync(chosen) ? chosen : join(BACKUPS, chosen);
   if (!existsSync(path)) throw new StepError(`No encuentro la copia ${chosen}.`);
   if (!(await dockerOk({ wait: false }))) throw new StepError('Docker no está disponible.');
+  // Read it back before destroying anything: a cut-short file would leave the database half empty.
+  const dump = readFileSync(path);
+  if (inPostgres('pg_restore --list > /dev/null', dump).status !== 0) {
+    throw new StepError(
+      `${chosen} no se puede leer como copia de PostgreSQL (¿está incompleta?). No se tocó nada.`,
+    );
+  }
   const answer = await ask(
     red(`Esto REEMPLAZA los datos locales con ${chosen}. Escribe "vtp" para confirmar: `),
   );
   if (answer.trim() !== 'vtp') return warn('Cancelado: no se cambió nada.');
+  await safetyBackup('antes-de-restaurar');
   const result = inPostgres(
     'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner',
-    readFileSync(path),
+    dump,
   );
   // pg_restore exits 1 on harmless warnings (an extension that already exists): show them.
   const messages = String(result.stderr ?? '').trim();
@@ -1723,9 +1886,16 @@ const OWN_WINDOW = new Set([
 ]);
 const SCRIPT = fileURLToPath(import.meta.url);
 
+/** Single-quoted for `sh`: a quote inside the text cannot end the quoting. */
+const shQuote = (text) => `'${String(text).replace(/'/g, `'\\''`)}'`;
+/** What may travel to another window as an argument: words, e-mails, file names (no shell syntax). */
+const SAFE_ARGS = /^[\w.@+:-]+( [\w.@+:-]+)*$/;
+
 /** Opens `node menu.mjs <key> [extra]` in a new terminal window. False when none could be opened. */
 function openWindow(option, extra) {
   const [key, label] = option;
+  // Typed text never reaches a shell: with anything unusual the option simply runs in this window.
+  if (extra && !SAFE_ARGS.test(extra)) return false;
   const title = `VTP - ${label.replace(/\s*\(.*$/, '')}`
     .normalize('NFD')
     .replace(/[^\x20-\x7e]/g, '')
@@ -1745,7 +1915,9 @@ function openWindow(option, extra) {
       }).unref();
       return true;
     }
-    const command = `cd '${ROOT}' && '${process.execPath}' '${SCRIPT}' ${args.join(' ')}; echo; read -r -p 'Presiona Enter para cerrar...' _`;
+    const command = `cd ${shQuote(ROOT)} && ${shQuote(process.execPath)} ${shQuote(SCRIPT)} ${args
+      .map(shQuote)
+      .join(' ')}; echo; read -r -p 'Presiona Enter para cerrar...' _`;
     if (process.platform === 'darwin') {
       const script = `tell application "Terminal" to do script "${command.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
       spawn('osascript', ['-e', script, '-e', 'tell application "Terminal" to activate'], {
@@ -1823,7 +1995,7 @@ async function statusLine() {
   const [api, web, db, passenger, transport] = await Promise.all([
     apiUp(),
     portFree(3000).then((free) => !free),
-    portFree(Number(process.env.POSTGRES_PORT) || 5432).then((free) => !free),
+    portFree(Number(envValue('POSTGRES_PORT', '5432')) || 5432).then((free) => !free),
     portFree(8081).then((free) => !free),
     portFree(8082).then((free) => !free),
   ]);
@@ -1878,7 +2050,8 @@ async function menu() {
   releaseInput();
 }
 
-const [command, extra] = process.argv.slice(2);
+const [command, ...extraArgs] = process.argv.slice(2);
+const extra = extraArgs.join(' ') || undefined;
 if (command === 'list' || command === '--help' || command === '-h' || command === 'help') {
   console.log(`${bold('VTP · opciones')} (uso: node infrastructure/scripts/menu.mjs <opción>)`);
   printOptions();
