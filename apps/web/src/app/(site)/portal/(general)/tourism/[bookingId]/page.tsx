@@ -30,7 +30,7 @@ import {
 
 export const metadata: Metadata = { title: 'Mi reserva de turismo' };
 
-/** `/portal/tourism/<id>`: pay the booking, then it is the traveler's voucher (ADR-259). */
+/** `/portal/tourism/<id>`: pay the booking, then it is the traveler's voucher (ADR-260). */
 export default function TourismBookingPage({
   params,
   searchParams,

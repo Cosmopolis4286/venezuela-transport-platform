@@ -31,7 +31,7 @@ export class TourismDeparturesService {
     private readonly items: TourismService,
   ) {}
 
-  /** Seats sold, or held while a booking waits for its payment (ADR-259). */
+  /** Seats sold, or held while a booking waits for its payment (ADR-260). */
   private bookedSeats(ids: string[]): Promise<Map<string, number>> {
     return seatsHeld(this.database.db, ids);
   }

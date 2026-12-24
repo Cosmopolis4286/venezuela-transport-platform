@@ -402,7 +402,7 @@ export interface PaymentReview {
   } | null;
   /** A trip pack the platform sells; null for a booking. */
   tripPack: { id: string; code: string; description: string; status: TripPackStatus } | null;
-  /** A tourism booking the platform sells (ADR-259); null otherwise. */
+  /** A tourism booking the platform sells (ADR-260); null otherwise. */
   tourismBooking: { id: string; code: string; description: string; status: string } | null;
   /** Null for trip packs and tourism: the platform sells them. */
   operator: { id: string; name: string } | null;

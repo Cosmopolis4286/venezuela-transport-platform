@@ -76,7 +76,7 @@ export const tourismDepartures = pgTable(
 
 export const tourismBookingStatus = pgEnum('tourism_booking_status', TOURISM_BOOKING_STATUSES);
 
-/** Seats a traveler reserved on a departure; held until paid (ADR-259). */
+/** Seats a traveler reserved on a departure; held until paid (ADR-260). */
 export const tourismBookings = pgTable(
   'tourism_bookings',
   {

@@ -3657,7 +3657,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Una migración. Los cupos que ve la web pasan por la caché de unos minutos; al reservar (fase 3) se comprueban en vivo. Aún no se puede reservar ni pagar desde la plataforma.
 
-## ADR-259: Turismo, fase 3: reservar cupos y pagar a la plataforma
+## ADR-260: Turismo, fase 3: reservar cupos y pagar a la plataforma
 
 **Contexto.** Con catálogo (ADR-253) y salidas con cupo (ADR-254), faltaba que alguien pudiera comprar. La plataforma ya cobra bus y paquetes de viajes con `payments`, así que se reutiliza el mismo motor (métodos, tasas oficiales, pago manual con verificación, simulado en pruebas, reembolsos) en vez de armar otro.
 

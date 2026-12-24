@@ -430,7 +430,7 @@ export class PaymentsService {
     return toPayment(payment);
   }
 
-  // --- Paying a tourism booking (ADR-259) ----------------------------------------------------
+  // --- Paying a tourism booking (ADR-260) ----------------------------------------------------
 
   /** Methods the traveler can use now for a tourism booking waiting for its payment. */
   async tourismOptions(auth: Authenticated, id: string): Promise<PaymentOption[]> {
