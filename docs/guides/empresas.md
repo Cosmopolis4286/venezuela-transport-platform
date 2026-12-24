@@ -146,13 +146,13 @@ En la página **Equipo** (menú «Organización»):
   otra salida**, elige otra salida de la misma ruta ese día y toca **Mover pasajeros**. Conservan su
   puesto si está libre, no pagan nada más y a cada uno le llega el aviso **Cambio de carro**. Los
   que ya abordaron se quedan.
-- **Viajes y pasajeros**: las reservas de cada salida y la lista de pasajeros, con quién abordó.
+- **Salidas y pasajeros**: las salidas del día con su estado (por salir, en ruta, llegó, cancelada), cuántos puestos van vendidos, apartados y libres, y un aviso si a una salida le falta vehículo o conductor. Cambia de día con las flechas o con **Hoy**, y filtra por estado o ruta. Dentro de cada salida: la lista de pasajeros con quién abordó, buscador por nombre, documento, reserva o puesto, filtro «Faltan por abordar», recogida en la puerta con enlace al mapa, aviso de menores y botón **Imprimir lista** para dársela al conductor.
   Cuando el conductor marca la salida y la llegada, la salida muestra "En ruta desde las…" y
   "Llegó…".
 - Los inspectores escanean los boletos con la app de transportistas ([guía](conductores.md)),
   también **sin señal**: el teléfono guarda los boletos del día y envía lo validado al volver la
   señal. Si al llegar resulta que un boleto se usó en dos unidades, o su reserva estaba cancelada,
-  aparece en **Viajes y pasajeros → Abordajes sin señal para revisar** de ese día.
+  aparece en **Salidas y pasajeros → Abordajes sin señal para revisar** de ese día.
 
 ## Líneas de mototaxis
 

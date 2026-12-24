@@ -77,7 +77,7 @@ Estados de una reserva: `held` (puestos apartados hasta `expiresAt`, esperando e
   `not_paid`. Reenviar lo mismo no repite nada. La hora del abordaje se acepta hasta 48 h atrás y
   nunca en el futuro.
 - `GET /organizations/:id/tickets/boarding-issues?date=` (`bookings.view`): lo que la empresa
-  revisa; el portal lo muestra en **Viajes y pasajeros**.
+  revisa; el portal lo muestra en **Salidas y pasajeros**.
 
 ## Reservas pagadas con un paquete de viajes (ADR-035)
 
