@@ -1,27 +1,19 @@
 'use client';
 
-import { ORGANIZATION_TYPES, ORGANIZATION_TYPE_LABELS } from '@vtp/shared-types';
 import { useActionState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
 import { createOrganization } from '../../../actions';
+import { TypeCards } from './type-cards';
 
 export function OrganizationForm() {
   const [state, action, pending] = useActionState(createOrganization, initialFormState);
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
-      <Field label="Tipo" htmlFor="type">
-        <Select id="type" name="type" required defaultValue="bus_company">
-          {ORGANIZATION_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {ORGANIZATION_TYPE_LABELS[type]}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <TypeCards />
       <Field label="RIF" htmlFor="rif" hint="Ejemplo: J-12345678-9">
         <Input id="rif" name="rif" required maxLength={20} />
       </Field>
