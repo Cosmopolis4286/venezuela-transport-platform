@@ -7,6 +7,7 @@ import {
   type OrganizationMembershipSummary,
   type OtpChallengeResponse,
   type CatalogCompany,
+  type CatalogRoute,
   type CatalogRouteDetail,
   type WaitlistEntry,
   type WaitlistResumedEntry,
@@ -210,6 +211,16 @@ describe.runIf(expectDatabase)('Waitlist and reliability (e2e)', () => {
       const detail = (await http().get(`/api/v1/catalog/routes/${route.id}`).expect(200))
         .body as CatalogRouteDetail;
       expect(detail.reliability).toMatchObject({ trips: 0, rate: null, level: null });
+      // The public list carries what the Rutas page compares (ADR-257).
+      const listed = (await http().get('/api/v1/catalog/routes').expect(200))
+        .body as CatalogRoute[];
+      expect(listed.find((r) => r.id === route.id)).toMatchObject({
+        fare: { amount: '5.00', currency: 'USD' },
+        durationMinutes: 90,
+        scheduleCount: 1,
+        reliability: { rate: null, level: null },
+      });
+      expect(detail.fare).toMatchObject({ amount: '5.00', currency: 'USD' });
       const companies = (await http().get('/api/v1/catalog/companies').expect(200))
         .body as CatalogCompany[];
       expect(companies.find((c) => c.id === organization.id)?.reliability.level).toBeNull();

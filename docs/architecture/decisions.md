@@ -3648,3 +3648,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Pedir cada lista a su endpoint desde el servidor web para contar (varias llamadas y datos de más para mostrar un número); un tablero configurable por el usuario (el piloto necesita una guía fija, no opciones).
 
 **Consecuencias.** Sin migración. Las páginas y acciones son las mismas, solo cambian de lugar: quien tenía guardado el resumen para invitar ahora entra por «Equipo». Si el endpoint falla, el resumen y el menú muestran menos (sin avance ni números), no se rompen.
+
+## ADR-257: La página de rutas compara las empresas de cada recorrido
+
+**Contexto.** `/es/rutas` era una lista plana de tarjetas con origen, destino, empresa y número de paradas. Quien quería viajar de Casacoima a Tucupita no podía saber cuánto costaba, cuánto tardaba ni cuándo salía sin abrir cada ruta, y dos empresas con el mismo recorrido salían como tarjetas sueltas lejos una de otra.
+
+**Decisión.** La página agrupa por recorrido (origen → destino) y muestra las empresas dentro de la tarjeta, la más barata primero: tarifa de punta a punta, duración (el tiempo de la última parada), número de horarios con la primera y la última hora, paradas, tipo de transporte si no es autobús, aviso de «sin servicio» y puntualidad (ADR-131). Arriba hay búsqueda por texto (sin acentos, cada palabra debe aparecer), filtros por origen, destino, empresa y transporte, y orden por recorrido, precio, duración o salidas. Los filtros son parámetros de la dirección de un formulario `GET`: se pueden compartir y funcionan sin JavaScript. Para eso `GET /catalog/routes` devuelve además `fare`, `durationMinutes`, `scheduleCount`, `firstTime`, `lastTime` y `reliability`, calculados en la misma consulta; el detalle de la ruta reutiliza los mismos campos. La lógica de filtrar, agrupar y ordenar es una función pura con pruebas (`routes-list.ts`).
+
+**Alternativas descartadas.** Filtrar en el navegador con JavaScript (la página es pública y pesa poco; el servidor ya tiene la lista completa); calcular la próxima salida de hoy en la lista (cada ruta tendría que resolver días, vigencias y zonas horarias: queda para «Ver salidas», que ya lo hace); mezclar tarifas de monedas distintas para ordenar (se ordena por el monto numérico de cada una, sin convertir; si el piloto mezcla dólares y bolívares habrá que convertir).
+
+**Consecuencias.** Sin migración. La lista trae hasta 500 rutas con seis subconsultas cada una: está bien para el piloto y conviene vigilarla (y cachearla) si el catálogo crece. La duración sale de los tiempos entre paradas que escribe la empresa: sin ellos no se muestra.
