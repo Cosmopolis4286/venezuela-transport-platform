@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { departureIsBookable, type TourismDeparture } from './tourism-departures.js';
 import {
   filterTourism,
   tourismCities,
@@ -71,5 +72,26 @@ describe('tourism helpers', () => {
         item({ city: 'C' }),
       ]),
     ).toEqual(['B', 'A', 'C']);
+  });
+});
+
+describe('departureIsBookable', () => {
+  const base: TourismDeparture = {
+    id: 'd',
+    itemId: 'i',
+    startsAt: '2027-01-10T12:00:00Z',
+    capacity: 10,
+    booked: 4,
+    available: 6,
+    price: '50.00',
+    ownPrice: null,
+    status: 'open',
+  };
+  const now = new Date('2027-01-01T00:00:00Z');
+  it('is open while it is in the future, open and has seats', () => {
+    expect(departureIsBookable(base, now)).toBe(true);
+    expect(departureIsBookable({ ...base, available: 0 }, now)).toBe(false);
+    expect(departureIsBookable({ ...base, status: 'cancelled' }, now)).toBe(false);
+    expect(departureIsBookable({ ...base, startsAt: '2026-12-31T00:00:00Z' }, now)).toBe(false);
   });
 });

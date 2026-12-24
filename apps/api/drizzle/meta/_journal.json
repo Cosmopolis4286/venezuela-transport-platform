@@ -1093,6 +1093,13 @@
       "when": 1798134067043,
       "tag": "0155_tourism_gallery",
       "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1798134381075,
+      "tag": "0156_tourism_departures",
+      "breakpoints": true
     }
   ]
 }

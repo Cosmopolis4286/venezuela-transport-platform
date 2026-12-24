@@ -3648,3 +3648,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Pedir cada lista a su endpoint desde el servidor web para contar (varias llamadas y datos de más para mostrar un número); un tablero configurable por el usuario (el piloto necesita una guía fija, no opciones).
 
 **Consecuencias.** Sin migración. Las páginas y acciones son las mismas, solo cambian de lugar: quien tenía guardado el resumen para invitar ahora entra por «Equipo». Si el endpoint falla, el resumen y el menú muestran menos (sin avance ni números), no se rompen.
+
+## ADR-254: Turismo, fase 2: salidas con fecha y cupo
+
+**Contexto.** Para vender una oferta de turismo hace falta saber cuándo sale y cuántos cupos hay. La fase 1 (ADR-253) solo tenía un «precio desde» y una duración como texto. El plan de fases original ponía primero a los operadores locales; se invierte el orden: las salidas y la venta (fase 3) no dependen de quién publica, y el registro de operadores (un tipo de organización nuevo, con alta, revisión y liquidaciones) es lo más pesado, así que va después, sobre un catálogo que ya vende.
+
+**Decisión.** Tabla `tourism_departures` (oferta, fecha y hora, capacidad 1–200, precio por persona opcional, estado abierta o cancelada; única por oferta y hora). La plataforma las gestiona en el panel de cada oferta (`site.manage`, hora de Venezuela, con auditoría `tourism.departure_*`). La web pública muestra las próximas abiertas de una oferta publicada con los cupos que quedan y el precio de esa fecha (el propio, o el «desde» de la oferta), y el botón de WhatsApp incluye la fecha elegida. `booked` y `available` salen de un único punto (`bookedSeats`), hoy en cero: la fase 3 lo conecta con las reservas, y desde entonces la capacidad no puede bajar de lo vendido ni se puede borrar una salida con cupos vendidos (ya validado).
+
+**Consecuencias.** Una migración. Los cupos que ve la web pasan por la caché de unos minutos; al reservar (fase 3) se comprueban en vivo. Aún no se puede reservar ni pagar desde la plataforma.

@@ -9,6 +9,7 @@ import {
   type CatalogRouteDetail,
   type TaxiTerminal,
   type TerminalAvailability,
+  type TourismDeparture,
   type TourismItem,
   type TourismKind,
   type CatalogDestination,
@@ -123,6 +124,9 @@ export const getDestinationDetail = (stopId: string) =>
   detail<CatalogDestinationDetail>(`/catalog/destinations/${encodeURIComponent(stopId)}`);
 export const getTourismItem = (slug: string) =>
   detail<TourismItem>(`/tourism/${encodeURIComponent(slug)}`);
+
+export const getTourismDepartures = (slug: string) =>
+  catalog<TourismDeparture>(`/tourism/${encodeURIComponent(slug)}/departures`);
 
 export async function getTourism(kind?: TourismKind): Promise<TourismItem[]> {
   return catalog<TourismItem>(kind ? `/tourism?kind=${kind}` : '/tourism');
