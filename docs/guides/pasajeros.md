@@ -18,6 +18,10 @@ Si ya iniciaste sesión, el encabezado del sitio público muestra la **campana d
 
 El **idioma** se cambia con el botón del globo (muestra ES, EN o PT): abre la lista de idiomas y te deja en la misma página.
 
+## Ver el estado de las vías en el sitio web
+
+En **Estado de las vías** (`/es/estado-vias`) ves los avisos activos de carreteras, puentes, combustible, servicio y río, con un resumen arriba (cuántos hay, cuántos están verificados, cuántos pueden detener el viaje y cuántas rutas afectan). Los verificados salen primero, luego los que pueden detener el viaje (carretera intransitable, puente dañado, salidas suspendidas, seguridad, embarcadero cerrado) y luego los más recientes. Cada aviso dice hace cuánto se reportó, cuánto falta para que venza, cuántos dicen que sigue y cuántos que ya pasó, y tiene un enlace al mapa si trae ubicación. Puedes buscar por lugar, ruta o nota, filtrar por tipo y ruta, ver solo los verificados y ordenar por importancia, recientes o más confirmados; los filtros quedan en la dirección. Un aviso «sin verificar» es una pista, no un hecho.
+
 ## Conocer las terminales en el sitio web
 
 En **Terminales** (`/es/terminales`) cada terminal o muelle muestra su dirección, cuántas rutas y empresas paran allí y un enlace para verla en el mapa. Puedes buscar por nombre, ciudad o dirección, filtrar por estado y tipo, y ordenar por estado y ciudad, nombre, más rutas o más empresas. Al abrir una terminal ves las empresas que paran, cada ruta con tarifa, duración, horarios y puntualidad, las otras terminales de la ciudad y los botones «Salidas desde aquí» y «Viajar hasta aquí».
