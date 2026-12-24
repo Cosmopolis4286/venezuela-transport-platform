@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   DEPART_EARLY_HOURS,
   DRIVER_DEPARTURE_AHEAD_HOURS,
+  DISPATCH_HISTORY_ACTIONS,
   DRIVER_DEPARTURE_MAX_SEATS,
   WAIT_AT_STOP_MINUTES,
   NETWORK_UTC_OFFSET,
@@ -14,6 +15,8 @@ import {
   DRIVER_CLAIM_AHEAD_DAYS,
   type DispatchBoard,
   type DispatchDeparture,
+  type DispatchHistoryAction,
+  type DispatchHistoryEntry,
   type DriverManifest,
   type DriverRouteOption,
   type DriverTrip,
@@ -26,10 +29,11 @@ import {
   type SetServiceNoticeResult,
   type TripDriver,
 } from '@vtp/shared-types';
-import { and, asc, eq, gt, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService, type Transaction } from '../../database/database.service.js';
+import { auditEvents } from '../audit/audit.schema.js';
 import { AuditService } from '../audit/audit.service.js';
 import { departureText } from '../notifications/format.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -409,6 +413,66 @@ export class DispatchService {
     }
     const board = await this.board(organizationId, trip.serviceDate);
     return board.departures.find((d) => d.tripId === trip.id)!;
+  }
+
+  /** The last changes to a departure of this organization: who assigned, confirmed, delayed… */
+  async history(organizationId: string, tripId: string): Promise<DispatchHistoryEntry[]> {
+    const db = this.database.db;
+    const [own] = await db
+      .select({ id: trips.id })
+      .from(trips)
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .where(and(eq(trips.id, tripId), eq(routes.organizationId, organizationId)));
+    if (!own) throw new ApiException('NOT_FOUND', 'Trip not found', HttpStatus.NOT_FOUND);
+    const events = await db
+      .select()
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.targetType, 'trip'),
+          eq(auditEvents.targetId, tripId),
+          inArray(auditEvents.action, [...DISPATCH_HISTORY_ACTIONS]),
+        ),
+      )
+      .orderBy(desc(auditEvents.createdAt))
+      .limit(30);
+    const meta = (e: (typeof events)[number]) => (e.metadata ?? {}) as Record<string, unknown>;
+    const ids = (key: string) => [
+      ...new Set(events.map((e) => meta(e)[key]).filter((v): v is string => typeof v === 'string')),
+    ];
+    const actorIds = [...new Set(events.map((e) => e.actorUserId).filter((v): v is string => !!v))];
+    const driverIds = ids('driverUserId');
+    const vehicleIds = ids('vehicleId');
+    const [people, cars] = await Promise.all([
+      actorIds.length || driverIds.length
+        ? db
+            .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+            .from(users)
+            .where(inArray(users.id, [...actorIds, ...driverIds]))
+        : [],
+      vehicleIds.length
+        ? db
+            .select({ id: vehicles.id, plate: vehicles.plate, label: vehicles.label })
+            .from(vehicles)
+            .where(inArray(vehicles.id, vehicleIds))
+        : [],
+    ]);
+    const person = new Map(people.map((p) => [p.id, p]));
+    const car = new Map(cars.map((c) => [c.id, c.label ? `${c.plate} · ${c.label}` : c.plate]));
+    return events.map((e) => {
+      const m = meta(e);
+      const actor = e.actorUserId ? person.get(e.actorUserId) : undefined;
+      const driver = typeof m.driverUserId === 'string' ? person.get(m.driverUserId) : undefined;
+      return {
+        at: e.createdAt.toISOString(),
+        action: e.action as DispatchHistoryAction,
+        actor: actor ? { firstName: actor.firstName, lastName: actor.lastName } : null,
+        vehicle: typeof m.vehicleId === 'string' ? (car.get(m.vehicleId) ?? null) : null,
+        driver: driver ? [driver.firstName, driver.lastName].filter(Boolean).join(' ') : null,
+        minutes: typeof m.minutes === 'number' ? m.minutes : null,
+        reason: typeof m.reason === 'string' ? m.reason : null,
+      };
+    });
   }
 
   /** Explicit confirmation by the carrier for one schedule and service date. */

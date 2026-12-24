@@ -115,6 +115,8 @@ En la página de la organización:
   de vehículo y conductor salen primero los libres; los que ya están en otro viaje a esa hora aparecen
   al final, marcados y sin poder elegirse. **Asignar y confirmar** guarda y confirma en un solo paso.
   La pantalla se actualiza sola cada 15 segundos (no mientras escribes) y tiene un botón para pausarla.
+  Cada salida con viaje creado tiene **Historial de cambios**: quién asignó, confirmó, avisó un
+  retraso o canceló, y cuándo.
 - **Cancelar una salida** (en Despacho, antes de que salga): escribe el motivo. Se cancelan todas
   sus reservas, las pagadas se reembolsan **completas** (la comisión de VTP la asume tu empresa),
   y cada pasajero recibe un aviso con el motivo. La salida deja de venderse.

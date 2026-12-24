@@ -3392,6 +3392,15 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Alternativas descartadas.** Validar al crear la reserva (rechazaría desde las apps, que pueden reservar en efectivo, y devuelve el problema al último paso igual). Un aviso por correo al personal: otra alerta que mantener; la página de Pagos ya es donde se arregla.
 
+**Consecuencias.** Una llamada más al abrir el resumen. La app del pasajero aún no muestra el aviso (necesita una versión nueva por EAS); sigue ofreciendo efectivo. Si en la web no se puede reservar por falta de métodos, la línea sigue vendiéndose en taquilla y en las apps.
+
+## ADR-230 — Historial de cambios de una salida en Despacho
+
+**Contexto.** Quien despacha no veía quién asignó, confirmó, retrasó o canceló una salida; solo estaba en la auditoría del servidor.
+
+**Decisión.** `GET /organizations/:id/dispatch/history?tripId=` (permiso `operations.dispatch`) devuelve los últimos 30 eventos de auditoría `trip.*` de esa salida (asignó, confirmó, retraso, movió pasajeros, canceló, el conductor la tomó o soltó), con quién lo hizo y, en las asignaciones, vehículo y conductor. Solo de salidas de la organización (404 si no). La pantalla lo carga al abrir «Historial de cambios» (ruta JSON `dispatch/history`), no con cada refresco. Sin migración: reutiliza `audit_events`. Además, `ActionForm` abre el `<details>` que contiene a un formulario cuando este falla.
+
+**Consecuencias.** La consulta usa `target_id` sin índice propio; con 30 filas por salida y una salida a la vez es barata, pero si la auditoría crece mucho conviene un índice `(target_type, target_id)`.
 **Consecuencias.** Una llamada más al abrir el resumen. La app del pasajero muestra el mismo dato en la pantalla del viaje (`PaymentMethodsNotice`), pero solo **informa**: no bloquea, porque la app puede reservar para pagar en efectivo al abordar. Llega con la próxima versión por EAS; las versiones anteriores siguen como estaban. Si en la web no se puede reservar por falta de métodos, la línea sigue vendiéndose en taquilla y en las apps.
 
 ## ADR-230: «¿Todo bien?»: aviso de seguridad cuando un viaje a pedido se alarga
