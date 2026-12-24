@@ -105,7 +105,14 @@ async function Organization({
         {organization.status === 'pending_review' ? (
           <p className="text-sm text-muted-foreground">
             La administración está revisando esta organización. Mientras tanto puedes invitar a tu
-            equipo.
+            equipo.{' '}
+            <Link
+              className="font-medium underline"
+              href={`/portal/organizations/${organization.id}/start`}
+            >
+              Ver los primeros pasos
+            </Link>
+            .
           </p>
         ) : null}
       </div>
@@ -591,7 +598,7 @@ async function Invite({
   );
   const pending = invitations.filter((i) => i.status === 'pending');
   return (
-    <Card>
+    <Card id="equipo">
       <CardContent className="flex flex-col gap-4 p-6">
         <div className="flex flex-col gap-1">
           <CardTitle>Invitar a tu equipo</CardTitle>

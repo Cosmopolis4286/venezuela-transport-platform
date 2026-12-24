@@ -54,7 +54,16 @@ test('registering an organization: the type is chosen on cards that say what it 
   await expect(page.getByLabel('RIF')).toHaveValue(taken);
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await page.getByRole('button', { name: 'Registrar' }).click();
-  await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
+
+  // What comes next: documents (with their count), team, the taxi setup and the brand.
+  await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}\/start$/);
+  await expect(
+    page.getByRole('heading', { name: /^Primeros pasos de Taxis Prueba/ }),
+  ).toBeVisible();
+  await expect(page.getByText('0 de 3 subidos')).toBeVisible();
+  await expect(page.getByText('5. Configura tus tarifas y terminales')).toBeVisible();
+  await page.getByRole('link', { name: /Subir documentos/ }).click();
+  await expect(page.getByText('Documentos de la empresa o línea', { exact: true })).toBeVisible();
 });
 
 test('a RIF that is already registered is reported on the RIF field', async ({ page }) => {
@@ -67,7 +76,8 @@ test('a RIF that is already registered is reported on the RIF field', async ({ p
     await page.getByLabel('Razón social').fill(`Duplicada ${attempt} ${randomUUID().slice(0, 6)}`);
     await page.getByRole('button', { name: 'Siguiente' }).click();
     await page.getByRole('button', { name: 'Registrar' }).click();
-    if (attempt === 1) await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
+    if (attempt === 1)
+      await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}\/start/);
   }
   await expect(page.getByText('Ya hay una organización registrada con ese RIF.')).toBeVisible();
   // The refusal is on step 2: the form goes back to it, keeps what was typed and focuses the RIF.
