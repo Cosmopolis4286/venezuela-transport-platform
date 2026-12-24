@@ -86,7 +86,7 @@ export class OrganizationsController {
     return this.organizations.summary(access.organization, access.membership.role);
   }
 
-  /** Counts for the panel's home: first steps, badges and alerts (ADR-249). */
+  /** Counts for the panel's home: first steps, badges and alerts (ADR-250). */
   @Get(':organizationId/overview')
   @RequireOrganizationAccess()
   overview(@CurrentOrganization() access: OrganizationAccess): Promise<OrganizationOverview> {

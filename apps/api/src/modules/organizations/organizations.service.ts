@@ -194,7 +194,7 @@ export class OrganizationsService {
     }));
   }
 
-  /** Counts for the panel's home: first steps, sidebar badges and alerts (ADR-249). */
+  /** Counts for the panel's home: first steps, sidebar badges and alerts (ADR-250). */
   async overview(organizationId: string): Promise<OrganizationOverview> {
     const result = await this.database.db.execute<{
       routes: number;

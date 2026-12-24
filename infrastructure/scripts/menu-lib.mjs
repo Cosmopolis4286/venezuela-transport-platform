@@ -65,3 +65,21 @@ export function closeKeys(keys, name) {
 
 /** Last `max` characters of a stream of text (errors of a child process stay bounded). */
 export const tail = (text, max) => (text.length > max ? text.slice(-max) : text);
+
+/**
+ * Backups to delete so that only the newest `keep` of each kind stay. A kind is the name before
+ * the date: `vtp-<date>.dump` (manual) and `antes-de-borrar-<date>.dump` rotate separately, so a
+ * burst of safety copies never pushes out the manual ones. Names that do not follow the pattern
+ * are never touched.
+ */
+export function backupsToDelete(names, keep) {
+  const groups = new Map();
+  for (const name of names) {
+    const match = /^(.+)-(\d{8}-\d{6})\.dump$/.exec(name);
+    if (!match) continue;
+    groups.set(match[1], [...(groups.get(match[1]) ?? []), name]);
+  }
+  const limit = Math.max(1, Math.floor(keep) || 1);
+  // The date is sortable text: newest first.
+  return [...groups.values()].flatMap((group) => group.sort().reverse().slice(limit));
+}

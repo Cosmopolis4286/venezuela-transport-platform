@@ -3,7 +3,7 @@ import { ApiError, apiFetch } from '@/lib/server/api';
 
 /**
  * The counts behind the organization's home, the first-steps list and the sidebar badges
- * (ADR-249). Null when the API does not answer: those places then simply show less.
+ * (ADR-250). Null when the API does not answer: those places then simply show less.
  */
 export async function organizationOverview(
   organizationId: string,

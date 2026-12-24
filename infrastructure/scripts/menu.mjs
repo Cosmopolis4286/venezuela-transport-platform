@@ -13,8 +13,11 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  chmodSync,
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
   renameSync,
@@ -30,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 import {
   PORTS,
   SAFE_ARGS,
+  backupsToDelete,
   closeKeys,
   isPrivateIPv4,
   isYes,
@@ -440,6 +444,10 @@ async function monitor() {
     active = false;
   };
   process.once('SIGINT', stop);
+  const tty = Boolean(process.stdout.isTTY);
+  // Each screen is built whole and written once, over the previous one (cursor home, clear to the
+  // end of every line): no blank flash between updates and the terminal history stays intact.
+  if (tty) process.stdout.write('\x1b[?25l\x1b[2J');
   try {
     while (active) {
       const started = Date.now();
@@ -466,25 +474,31 @@ async function monitor() {
         ],
         { timeout: 15_000 },
       );
-      if (process.stdout.isTTY) process.stdout.write(String.fromCharCode(27) + 'c');
-      step('Métricas locales en tiempo real · actualización cada 2 s');
-      console.log('API       ' + apiLabel);
       const line = (name, busy, port) =>
         `${name.padEnd(10)}${busy ? 'activo' : 'apagado'} :${port}`;
-      console.log(line('Web', webBusy, PORTS.web));
-      console.log(line('Pasajeros', passengerBusy, PORTS.passenger));
-      console.log(line('Transp.', transportBusy, PORTS.transport));
       const memoryPercent = ((memoryUsed / memoryTotal) * 100).toFixed(1);
-      console.log(
+      const frame = [
+        bold('▶ Métricas locales en tiempo real · actualización cada 2 s'),
+        '',
+        'API       ' + apiLabel,
+        line('Web', webBusy, PORTS.web),
+        line('Pasajeros', passengerBusy, PORTS.passenger),
+        line('Transp.', transportBusy, PORTS.transport),
         'RAM host  ' + gb(memoryUsed) + ' / ' + gb(memoryTotal) + ' (' + memoryPercent + ' %)',
+        'Docker',
+        docker || '  Sin contenedores activos o Docker no disponible',
+        dim('Ctrl+C para volver al menú.'),
+      ];
+      process.stdout.write(
+        tty
+          ? '\x1b[H' + frame.map((text) => text + '\x1b[K').join('\n') + '\n\x1b[J'
+          : frame.join('\n') + '\n',
       );
-      console.log('Docker');
-      console.log(docker || '  Sin contenedores activos o Docker no disponible');
-      console.log(dim('Ctrl+C para volver al menú.'));
       await sleep(2000);
     }
   } finally {
     process.removeListener('SIGINT', stop);
+    if (tty) process.stdout.write('\x1b[?25h');
     console.log('Monitor detenido.');
   }
 }
@@ -1095,7 +1109,7 @@ async function phoneNetworkCheck(address) {
       const created = createFirewallRules(state.missing.map(([port]) => port));
       const after = phoneNetworkState();
       if (created && after && !after.missing.length) ok('Reglas del firewall creadas.');
-      else warn('No pude confirmar las reglas. Hazlo a mano con `pnpm menu network`.');
+      else warn('No pude confirmar las reglas. Hazlo a mano con `pnpm menu network check`.');
     }
   } else if (state && !state.blocking.length) {
     ok('Firewall: Metro y la API permitidos para el teléfono.');
@@ -1137,8 +1151,63 @@ async function phoneNetworkCheck(address) {
   }
 }
 
-/** Menu option: only the network check and fix, for when the phone cannot connect. */
-async function phoneNetwork() {
+/** The `VTP phone *` allow rules the menu created (enabled or not); null when PowerShell fails. */
+function phoneRuleNames() {
+  const found = powershell(
+    "Get-NetFirewallRule -DisplayName 'VTP phone *' -ErrorAction SilentlyContinue | ForEach-Object { $_.DisplayName }",
+  );
+  if (found === null) return null;
+  return found
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((name) => /^VTP phone \d+$/.test(name));
+}
+
+/** Removes the rules this menu created for the phone (never any other rule), after asking. */
+async function removePhoneRules() {
+  step('Quitar las reglas del firewall para el teléfono');
+  if (!WINDOWS) {
+    console.log(
+      dim('  Solo en Windows el menú crea reglas; en Linux/macOS no hay nada que quitar.'),
+    );
+    return;
+  }
+  const names = phoneRuleNames();
+  if (names === null) throw new StepError('No pude consultar el firewall (¿PowerShell?).');
+  if (!names.length) return ok('No hay reglas «VTP phone» creadas por el menú.');
+  for (const name of names) console.log(dim(`    · ${name}`));
+  console.log(
+    dim('  Sin ellas, Expo Go dejará de llegar a Metro y a la API hasta crearlas de nuevo.'),
+  );
+  if (!(await confirm('¿Quitarlas? (Windows pedirá permiso de administrador)'))) {
+    return warn('Cancelado: no se quitó nada.');
+  }
+  // Names are checked against /^VTP phone \d+$/ above, so they are safe inside the script.
+  const done = runElevated(
+    names.map((name) => `Remove-NetFirewallRule -DisplayName '${name}'`).join('\r\n'),
+  );
+  if (done && !phoneRuleNames()?.length) ok('Reglas quitadas.');
+  else
+    warn(
+      'No pude confirmar que se quitaran. Revisa «Reglas de entrada» en el firewall de Windows.',
+    );
+}
+
+/** Menu option: check and fix the network for the phone, or remove the rules the menu created. */
+async function phoneNetwork(arg) {
+  const what = await pick(
+    'Red del teléfono',
+    [
+      ['check', 'Revisar y arreglar (IP, firewall de Windows) si Expo Go se queda cargando'],
+      ['remove', 'Quitar las reglas del firewall que creó el menú (VTP phone …)'],
+    ],
+    arg,
+  );
+  if (what === 'remove') return removePhoneRules();
+  if (what === 'check') return checkPhoneNetwork();
+}
+
+async function checkPhoneNetwork() {
   step('Red para el teléfono');
   const address = lanAddress();
   if (address) console.log(`  IP de esta PC en la red: ${address}`);
@@ -1508,42 +1577,90 @@ async function reset() {
 const BACKUPS = join(ROOT, 'backups');
 const stamp = () => new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
 
-/** Runs `sh -c script` inside the postgres container; `input` goes to its stdin. */
-function inPostgres(script, input) {
-  return spawnSync('docker', ['compose', 'exec', '-T', 'postgres', 'sh', '-c', script], {
-    cwd: ROOT,
-    input,
-    maxBuffer: 4 * 1024 * 1024 * 1024,
-    stdio: ['pipe', 'pipe', 'pipe'],
+/**
+ * Runs `sh -c script` inside the postgres container. `from` is a file sent to its stdin and `to` a
+ * file that receives its stdout: both go straight through file descriptors, so a large dump is
+ * never held in memory. Resolves `{ status, stderr }` (stderr: the last 4 KB).
+ */
+function inPostgres(script, { from, to } = {}) {
+  return new Promise((resolve) => {
+    const fds = [from ? openSync(from, 'r') : 'ignore', to ? openSync(to, 'w', 0o600) : 'ignore'];
+    const closeAll = () => fds.forEach((fd) => typeof fd === 'number' && closeSync(fd));
+    const child = spawn('docker', ['compose', 'exec', '-T', 'postgres', 'sh', '-c', script], {
+      cwd: ROOT,
+      stdio: [fds[0], fds[1], 'pipe'],
+    });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => (stderr = tail(stderr + chunk, 4000)));
+    child.once('error', (error) => {
+      closeAll();
+      resolve({ status: null, stderr: error.message });
+    });
+    child.once('close', (status) => {
+      closeAll();
+      resolve({ status, stderr });
+    });
   });
 }
 
+/** Can `pg_restore` read this file? (A cut-short or foreign file cannot.) */
+async function readableDump(path) {
+  return (await inPostgres('pg_restore --list > /dev/null', { from: path })).status === 0;
+}
+
+/** How many backups of each kind stay in backups/ (the newest); `VTP_BACKUPS_KEEP` changes it. */
+const backupsKept = () => Number(process.env.VTP_BACKUPS_KEEP) || 10;
+
+/** Deletes the oldest backups beyond the limit; a failure to delete one is not an error. */
+function rotateBackups() {
+  const names = existsSync(BACKUPS) ? readdirSync(BACKUPS) : [];
+  const old = backupsToDelete(names, backupsKept());
+  for (const name of old) rmSync(join(BACKUPS, name), { force: true });
+  if (old.length)
+    console.log(
+      dim(
+        `  Copias antiguas borradas: ${old.length} (quedan las últimas ${backupsKept()} de cada tipo).`,
+      ),
+    );
+}
+
 /**
- * Saves the local database to backups/vtp-<date>.dump (PostgreSQL's custom format) and checks the
- * file can be read back. The folder is ignored by git: it holds real data.
+ * Saves the local database to backups/<name>-<date>.dump (PostgreSQL's custom format), checks the
+ * file can be read back and keeps only the newest ones. The folder is ignored by git: it holds
+ * real data, so the files are readable by their owner only.
  */
 async function backup(prefix = 'vtp') {
   step('Copia de seguridad de la base de datos local');
   if (!(await dockerOk({ wait: false }))) throw new StepError('Docker no está disponible.');
-  const dump = inPostgres('pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc');
-  if (dump.status !== 0 || !dump.stdout?.length) {
-    throw new StepError(
-      `pg_dump falló: ${
-        String(dump.stderr ?? '')
-          .trim()
-          .split('\n')
-          .pop() || 'sin detalle'
-      }`,
-      '¿Está la base arrancada? Usa "Preparar todo" o "Empezar".',
-    );
-  }
-  // A copy that cannot be listed is worthless: check it before calling it a backup.
-  const listing = inPostgres('pg_restore --list > /dev/null', dump.stdout);
-  if (listing.status !== 0) throw new StepError('La copia se hizo pero no se puede leer.');
-  mkdirSync(BACKUPS, { recursive: true });
+  mkdirSync(BACKUPS, { recursive: true, mode: 0o700 });
   const file = join(BACKUPS, `${prefix}-${stamp()}.dump`);
-  writeFileSync(file, dump.stdout);
-  ok(`Copia guardada y verificada: ${file} (${(dump.stdout.length / 1_048_576).toFixed(1)} MB)`);
+  // Written to a ".partial" first: a copy that stops halfway is never taken for a real one.
+  const partial = `${file}.partial`;
+  try {
+    const dump = await inPostgres('pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc', {
+      to: partial,
+    });
+    if (dump.status !== 0 || !statSync(partial).size) {
+      throw new StepError(
+        `pg_dump falló: ${dump.stderr.trim().split('\n').pop() || 'sin detalle'}`,
+        '¿Está la base arrancada? Usa "Preparar todo" o "Empezar".',
+      );
+    }
+    // A copy that cannot be listed is worthless: check it before calling it a backup.
+    if (!(await readableDump(partial))) {
+      throw new StepError('La copia se hizo pero no se puede leer.');
+    }
+    renameSync(partial, file);
+  } finally {
+    rmSync(partial, { force: true });
+  }
+  try {
+    chmodSync(file, 0o600);
+  } catch {
+    // Windows has no Unix permissions: its folder permissions apply.
+  }
+  ok(`Copia guardada y verificada: ${file} (${(statSync(file).size / 1_048_576).toFixed(1)} MB)`);
+  rotateBackups();
   console.log(dim('  Restaurar: "restore". La carpeta backups/ no se sube a git.'));
 }
 
@@ -1581,8 +1698,7 @@ async function restore(file) {
   if (!existsSync(path)) throw new StepError(`No encuentro la copia ${chosen}.`);
   if (!(await dockerOk({ wait: false }))) throw new StepError('Docker no está disponible.');
   // Read it back before destroying anything: a cut-short file would leave the database half empty.
-  const dump = readFileSync(path);
-  if (inPostgres('pg_restore --list > /dev/null', dump).status !== 0) {
+  if (!(await readableDump(path))) {
     throw new StepError(
       `${chosen} no se puede leer como copia de PostgreSQL (¿está incompleta?). No se tocó nada.`,
     );
@@ -1592,12 +1708,12 @@ async function restore(file) {
   );
   if (answer.trim() !== 'vtp') return warn('Cancelado: no se cambió nada.');
   await safetyBackup('antes-de-restaurar');
-  const result = inPostgres(
+  const result = await inPostgres(
     'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner',
-    dump,
+    { from: path },
   );
   // pg_restore exits 1 on harmless warnings (an extension that already exists): show them.
-  const messages = String(result.stderr ?? '').trim();
+  const messages = result.stderr.trim();
   if (messages) console.log(dim(messages.split('\n').slice(-5).join('\n')));
   if (result.status !== 0 && result.status !== 1) throw new StepError('La restauración falló.');
   ok('Copia restaurada. Revisa con "status" y reinicia la API si estaba abierta.');
@@ -1801,8 +1917,8 @@ const OPTIONS = [
   ['expo', 'Versiones de Expo de las apps (revisar o alinear)', () => expoVersions()],
   [
     'network',
-    'Red del teléfono (firewall de Windows, IP) si Expo Go se queda cargando',
-    phoneNetwork,
+    'Red del teléfono (firewall de Windows, IP; revisar o quitar las reglas)',
+    () => phoneNetwork(),
   ],
   ['verify', 'Verificar el código (pnpm check y/o pruebas e2e)', () => verify()],
   [
@@ -1840,6 +1956,7 @@ const WITH_ARGUMENT = {
   restore,
   open,
   phone: phoneApp,
+  network: phoneNetwork,
   data: sampleData,
   build: buildApp,
   expo: expoVersions,

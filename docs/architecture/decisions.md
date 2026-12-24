@@ -3586,7 +3586,15 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Migración `0153`. Es una declaración del comprador: la plataforma no puede comprobar que sea el representante ni que la fecha sea cierta; la verificación real ocurre al abordar, cuando el conductor revisa el documento y la autorización escrita. Hasta que el abogado revise el punto 7, es una política de la plataforma, no una garantía legal. La política de privacidad y el registro de tratamientos ya mencionan datos de menores; hay que confirmar con el abogado que cubren la fecha de nacimiento.
 
-## ADR-249: El resumen de la organización muestra qué hacer y manda cada recurso a su página
+## ADR-249: Las copias del menú local se escriben en flujo, rotan y el firewall se puede deshacer
+
+**Contexto.** Tras ADR-246 y ADR-248 quedaban tres cabos de la auditoría del menú: `backup` y `restore` cargaban toda la base en memoria (`maxBuffer` de 4 GB) y las copias se acumulaban sin límite y legibles por cualquier usuario del equipo; el `monitor` borraba la terminal entera cada 2 s (parpadeo y pérdida del historial); y el menú creaba reglas de firewall `VTP phone …` sin ninguna forma de quitarlas.
+
+**Decisión.** Las copias van de Docker a un archivo `.partial` por descriptores de archivo, se verifican con `pg_restore --list` leyendo el archivo (sin memoria), se renombran solo si son legibles, quedan con permiso `600` y se rotan: las últimas 10 de cada tipo (`vtp-…`, `antes-de-borrar-…`, `antes-de-restaurar-…`; `VTP_BACKUPS_KEEP`), sin tocar archivos que no sigan el patrón (`backupsToDelete`, con pruebas). `restore` lee igual por descriptor. El `monitor` arma cada pantalla completa y la escribe una vez sobre la anterior. `menu network` ofrece «Revisar y arreglar» o «Quitar las reglas» (`network remove`), que solo toca reglas llamadas `VTP phone <puerto>` y pide permiso de administrador.
+
+**Consecuencias.** `pnpm menu network` ahora pregunta qué hacer (`network check` va directo a la revisión). En Windows la protección de los archivos depende de los permisos de la carpeta, no de `chmod`. Sin cambios de API ni base.
+
+## ADR-250: El resumen de la organización muestra qué hacer y manda cada recurso a su página
 
 **Contexto.** El resumen de una organización era una página larga: cifras del día, pero también el equipo completo, el formulario de invitación, los códigos de acceso, la lista de rutas, los mapas de puestos y las tasas de cambio, todo uno debajo del otro. Quien entraba no veía qué le faltaba por hacer, y «Primeros pasos» marcaba casi todo como pendiente porque no sabía qué ya existía.
 

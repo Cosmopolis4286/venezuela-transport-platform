@@ -215,7 +215,7 @@ describe.runIf(expectDatabase)('Organizations (e2e)', () => {
     });
   });
 
-  describe('overview (ADR-249)', () => {
+  describe('overview (ADR-250)', () => {
     it('counts what the panel home needs, for members only', async () => {
       const owner = await newUser();
       const stranger = await newUser();
