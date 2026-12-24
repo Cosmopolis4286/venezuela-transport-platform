@@ -4,6 +4,8 @@ import { Test } from '@nestjs/testing';
 import {
   presetLayout,
   type AuthResponse,
+  type AvailablePaymentMethods,
+  type PaymentCollectionGaps,
   type Booking,
   type DriverDebt,
   type DriverDebtReceipt,
@@ -640,6 +642,28 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       ).body as OrganizationSettlement;
       expect(policy).toMatchObject({ paymentCollection: 'operator', commissionRate: '10.00' });
 
+      // It collects with its own accounts and has none yet (ADR-229): a buyer is told before
+      // holding seats that nothing can be paid online, and staff see the gap.
+      const available = async () =>
+        (
+          (
+            await http()
+              .get('/api/v1/payments/available-methods')
+              .query({ organizationId: organization.id, currency: 'USD' })
+              .expect(200)
+          ).body as AvailablePaymentMethods
+        ).methods;
+      const gaps = async () =>
+        (await asAdmin(http().get('/api/v1/admin/payment-collection-gaps')).expect(200))
+          .body as PaymentCollectionGaps;
+      expect(await available()).toEqual([]);
+      expect((await gaps()).operators.map((o) => o.id)).toContain(organization.id);
+      await http().get('/api/v1/admin/payment-collection-gaps').expect(401);
+      await http()
+        .get('/api/v1/payments/available-methods')
+        .query({ organizationId: 'no-es-un-uuid', currency: 'USD' })
+        .expect(400);
+
       // Its own accounts: the owner manages them; outsiders cannot.
       const outsider = await signIn();
       await http()
@@ -657,6 +681,8 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ fields: companyAccount, active: true })
         .expect(200);
+      expect(await available()).toEqual(['pago_movil']);
+      expect((await gaps()).operators.map((o) => o.id)).not.toContain(organization.id);
       expect(
         (
           (await http().get(`${org}/payment-accounts`).set('Authorization', owner.auth).expect(200))

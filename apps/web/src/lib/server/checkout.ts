@@ -9,6 +9,8 @@ import {
   type BookingLive,
   type CancellationQuote,
   type Locale,
+  type AvailablePaymentMethods,
+  type PaymentMethod,
   type PaymentOption,
   type MyProblemReport,
   type TripAvailability,
@@ -138,6 +140,25 @@ export async function loadAccountTraveler(): Promise<{
     const user = await apiRequest<UserProfile>('/me');
     if (user.guest || !user.firstName || !user.lastName) return null;
     return { firstName: user.firstName, lastName: user.lastName, phone: user.phone };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The online methods a buyer of this operator can use now (ADR-229). Null when the question could
+ * not be answered: the page then does not block anything (the payment step still checks).
+ */
+export async function loadAvailableMethods(
+  organizationId: string,
+  currency: string,
+): Promise<PaymentMethod[] | null> {
+  try {
+    const { methods } = await apiRequest<AvailablePaymentMethods>(
+      `/payments/available-methods?${new URLSearchParams({ organizationId, currency })}`,
+      { auth: false, forwardClient: false },
+    );
+    return methods;
   } catch {
     return null;
   }
