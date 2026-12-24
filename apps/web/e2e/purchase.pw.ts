@@ -29,7 +29,7 @@ test('the company sees the paid booking in its passenger list', async ({ page })
   await page.getByLabel('Contraseña').fill(s.password);
   await page.getByRole('button', { name: 'Entrar' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Viajes y pasajeros' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Salidas y pasajeros' })).toBeVisible();
   await expect(page.getByText('1 vendidos · 0 apartados · 11 libres de 12')).toBeVisible();
   await page.getByRole('link', { name: 'Lista de pasajeros' }).click();
 

@@ -640,7 +640,7 @@ export function DashboardShell({
     <div className="flex flex-1 bg-muted/30">
       <aside
         className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col border-r bg-background transition-[width] duration-200 lg:flex',
+          'sticky top-0 hidden h-screen shrink-0 flex-col border-r bg-background transition-[width] duration-200 lg:flex print:hidden',
           collapsed ? 'w-[4.5rem]' : 'w-72',
         )}
       >
@@ -684,7 +684,7 @@ export function DashboardShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur lg:px-6">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur lg:px-6 print:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
