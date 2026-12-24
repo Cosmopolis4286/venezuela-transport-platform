@@ -41,4 +41,10 @@ test('tourism: filter by city and price, then read the full offer', async ({ pag
   await expect(page.getByRole('heading', { name: 'Cancelación y cambios' })).toBeVisible();
   await expect(page.getByText('Gratis hasta 48 horas antes.')).toBeVisible();
   await expect(page.getByText(`Código: ${t.code}`)).toBeVisible();
+  // Dated departures with the seats left (the departure's own price wins).
+  await expect(page.getByRole('heading', { name: 'Próximas salidas' })).toBeVisible();
+  await expect(page.getByText('Quedan 7 cupos')).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Consultar esta fecha' }).or(page.getByText('US$ 95')),
+  ).toBeVisible();
 });

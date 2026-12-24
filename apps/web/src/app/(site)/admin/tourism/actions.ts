@@ -3,6 +3,7 @@
 import {
   LOCALES,
   TOURISM_KINDS,
+  type SaveTourismDepartureRequest,
   type SaveTourismItemRequest,
   type TourismKind,
 } from '@vtp/shared-types';
@@ -85,4 +86,62 @@ export async function deleteTourismItem(_: FormState, form: FormData): Promise<F
     return failure(error);
   }
   redirect('/admin/tourism');
+}
+
+const DEPARTURE_MESSAGES = {
+  VALIDATION_FAILED:
+    'Revisa los datos: la fecha debe ser futura, los cupos van de 1 a 200 y el precio es un número positivo.',
+  CONFLICT: 'No se pudo guardar: ya hay una salida a esa hora o hay cupos vendidos.',
+};
+
+function readDeparture(form: FormData): SaveTourismDepartureRequest {
+  const at = text(form, 'startsAt');
+  const price = text(form, 'price').replace(',', '.');
+  return {
+    // The field is a local Venezuelan time (UTC-4, no daylight saving).
+    startsAt: at ? `${at}:00-04:00` : '',
+    capacity: Number(text(form, 'capacity') || 0),
+    price: price || null,
+    status: text(form, 'status') === 'cancelled' ? 'cancelled' : 'open',
+  };
+}
+
+/** Adds a departure to the offer in the hidden `itemId` field. */
+export async function addTourismDeparture(_: FormState, form: FormData): Promise<FormState> {
+  const itemId = text(form, 'itemId');
+  try {
+    await apiRequest(`/admin/tourism/${encodeURIComponent(itemId)}/departures`, {
+      method: 'POST',
+      body: readDeparture(form),
+    });
+  } catch (error) {
+    return failure(error, DEPARTURE_MESSAGES);
+  }
+  refresh();
+  return { success: 'Salida agregada.' };
+}
+
+export async function updateTourismDeparture(_: FormState, form: FormData): Promise<FormState> {
+  const id = text(form, 'id');
+  try {
+    await apiRequest(`/admin/tourism/departures/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: readDeparture(form),
+    });
+  } catch (error) {
+    return failure(error, DEPARTURE_MESSAGES);
+  }
+  refresh();
+  return { success: 'Salida guardada.' };
+}
+
+export async function deleteTourismDeparture(_: FormState, form: FormData): Promise<FormState> {
+  const id = text(form, 'id');
+  try {
+    await apiRequest(`/admin/tourism/departures/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  } catch (error) {
+    return failure(error, DEPARTURE_MESSAGES);
+  }
+  refresh();
+  return { success: 'Salida borrada.' };
 }

@@ -1,8 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  TOURISM_DEPARTURE_CAPACITY_MAX,
+  TOURISM_DEPARTURE_STATUSES,
   TOURISM_KINDS,
   TOURISM_SLUG_PATTERN,
+  type SaveTourismDepartureRequest,
   type SaveTourismItemRequest,
+  type TourismDepartureStatus,
   type TourismKind,
 } from '@vtp/shared-types';
 import {
@@ -11,6 +15,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsISO8601,
   IsObject,
   IsOptional,
   IsString,
@@ -70,4 +75,21 @@ export class SaveTourismItemDto implements SaveTourismItemRequest {
 
   @IsObject()
   content!: SaveTourismItemRequest['content'];
+}
+
+export class SaveTourismDepartureDto implements SaveTourismDepartureRequest {
+  @IsISO8601()
+  startsAt!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(TOURISM_DEPARTURE_CAPACITY_MAX)
+  capacity!: number;
+
+  @IsOptional()
+  @Matches(/^\d{1,8}(\.\d{1,2})?$/)
+  price!: string | null;
+
+  @IsIn(TOURISM_DEPARTURE_STATUSES)
+  status!: TourismDepartureStatus;
 }

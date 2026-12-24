@@ -6,11 +6,12 @@ import {
   pgEnum,
   pgTable,
   smallint,
+  timestamp,
   text,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { TOURISM_KINDS, type TourismText } from '@vtp/shared-types';
+import { TOURISM_DEPARTURE_STATUSES, TOURISM_KINDS, type TourismText } from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
 
 export const tourismKind = pgEnum('tourism_kind', TOURISM_KINDS);
@@ -39,5 +40,31 @@ export const tourismItems = pgTable(
   (t) => [
     uniqueIndex('tourism_items_slug_idx').on(t.slug),
     index('tourism_items_list_idx').on(t.published, t.kind, t.position),
+  ],
+);
+
+export const tourismDepartureStatus = pgEnum(
+  'tourism_departure_status',
+  TOURISM_DEPARTURE_STATUSES,
+);
+
+/** A dated departure of an offer with a seat limit (ADR-254). */
+export const tourismDepartures = pgTable(
+  'tourism_departures',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    itemId: uuid()
+      .notNull()
+      .references(() => tourismItems.id, { onDelete: 'cascade' }),
+    startsAt: timestamp({ withTimezone: true }).notNull(),
+    capacity: smallint().notNull(),
+    /** US$ per person; null: the offer's «desde». */
+    price: numeric({ precision: 12, scale: 2 }),
+    status: tourismDepartureStatus().notNull().default('open'),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('tourism_departures_item_start_idx').on(t.itemId, t.startsAt),
+    index('tourism_departures_start_idx').on(t.status, t.startsAt),
   ],
 );

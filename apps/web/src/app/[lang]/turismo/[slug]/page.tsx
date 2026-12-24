@@ -1,5 +1,6 @@
 import {
   formatMoney,
+  type Locale,
   localeSegment,
   pickImage,
   tourismLines,
@@ -14,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getMessages } from '@/i18n/locale';
 import { getSupport } from '@/lib/server/network';
-import { getTourismItem } from '@/lib/server/site';
+import { getTourismDepartures, getTourismItem } from '@/lib/server/site';
 
 export async function generateMetadata({
   params,
@@ -39,7 +40,11 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
   const { slug } = await params;
   const { t, locale } = await getMessages();
   const c = t.catalog.tourism;
-  const [item, support] = await Promise.all([getTourismItem(slug), getSupport()]);
+  const [item, support, departures] = await Promise.all([
+    getTourismItem(slug),
+    getSupport(),
+    getTourismDepartures(slug),
+  ]);
   const text = tourismText(item, locale);
   const segment = localeSegment(locale);
   const cover = pickImage(item.content, locale);
@@ -128,6 +133,55 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
           <p className="whitespace-pre-line text-sm text-muted-foreground">{text.cancellation}</p>
         </section>
       ) : null}
+      <section className="flex flex-col gap-3" aria-labelledby="salidas">
+        <h2 id="salidas" className="text-lg font-semibold">
+          {c.departures.title}
+        </h2>
+        {departures.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{c.departures.none}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {departures.map((departure) => {
+              const date = formatDepartureDate(departure.startsAt, locale);
+              return (
+                <li
+                  key={departure.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
+                >
+                  <div className="flex flex-col">
+                    <span className="font-medium capitalize">{date}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {c.departures.seats(departure.available)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {departure.price ? (
+                      <span className="text-sm font-semibold">
+                        {formatMoney(departure.price, 'USD', locale)}{' '}
+                        <span className="font-normal text-muted-foreground">{c.perPerson}</span>
+                      </span>
+                    ) : null}
+                    {support.whatsapp ? (
+                      <Button asChild size="sm" variant="outline">
+                        <a
+                          href={whatsappLink(
+                            support.whatsapp,
+                            c.askDeparture(text.title, item.code, date),
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {c.departures.askDate}
+                        </a>
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
       {support.whatsapp ? (
         <div className="flex flex-wrap items-center gap-3">
           <Button asChild>
@@ -170,4 +224,16 @@ function ItemList({
       </ul>
     </section>
   );
+}
+
+/** «sábado, 10 de enero, 8:00 a. m.» in Venezuelan time, in the visitor's language. */
+function formatDepartureDate(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'America/Caracas',
+  }).format(new Date(iso));
 }
