@@ -248,7 +248,10 @@ de la tarifa. En **Liquidaciones** (dueño y administrador) ves:
 - el **saldo** por moneda: vendido, comisión, ganado, lo cobrado por tu empresa, los pagos en cada
   sentido y lo que falta por pagar (o «Debe», si tu empresa le debe la comisión a VTP);
 - la **comisión** y la **política de reembolsos** que se aplican a tu empresa;
-- las **reservas pagadas** de cada mes, incluidas las canceladas (con monto negativo);
+- las **reservas pagadas** de cada mes, incluidas las canceladas (con monto negativo). Cambia de mes
+  con las flechas ‹ › (o «Este mes») y arriba de la lista ves el resumen del mes por moneda: lo
+  ganado por tu empresa, cuántas reservas se pagaron, lo pagado por los pasajeros y el cargo por
+  servicio;
 - los **pagos recibidos** de VTP, con su referencia.
 
 ## 7. Reportes
