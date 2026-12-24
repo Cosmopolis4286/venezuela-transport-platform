@@ -53,6 +53,11 @@ test("the owner lands on a panel of their organizations with today's figures", a
   await expect(page.getByText(/Tu rol:/).first()).toBeVisible();
   await page.getByRole('main').getByRole('heading', { level: 2 }).first().getByRole('link').click();
   await expect(page).toHaveURL(/\/portal\/organizations\//);
+
+  // The owner can change the logo by clicking it in the header.
+  await page.getByRole('link', { name: /^Cambiar el logo de / }).click();
+  await expect(page).toHaveURL(/\/portal\/organizations\/[^/]+\/brand$/);
+  await expect(page.getByText('Identidad comercial')).toBeVisible();
 });
 
 test('a visitor books, pays and gets the ticket on the web without registering', async ({
