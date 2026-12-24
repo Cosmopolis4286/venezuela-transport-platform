@@ -3428,3 +3428,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Decisión.** Se mejora por entregas, de mayor a menor impacto: (1) el tipo se elige con tarjetas que dicen qué se puede hacer y qué documentos se pedirán después (`requiredOrganizationDocuments`, la misma regla de la revisión); (2) RIF validado al escribir con dígito verificador y aviso de RIF ya registrado; (3) errores por campo; (4) asistente de tres pasos; (5) pantalla «Qué sigue» tras registrar; (6) estado y ciudad con lista; (7) borrador guardado en el navegador; (8) ayuda en el lugar. Sin cambios en la regla de la API: crear sigue dejando la organización en revisión.
 
 **Consecuencias.** Solo web (portal en español); cada entrega es un PR aparte.
+
+## ADR-232: Los avisos de la bandeja dicen de qué tratan
+
+**Contexto.** La bandeja (la campana de la web y «Mis avisos» de las apps) solo mostraba el título del tipo de aviso («Pago confirmado…», «Nadie aceptó tu taxi a tiempo»): con varias reservas o taxis no se sabía cuál era sin abrirlo.
+
+**Decisión.** `GET /me/notices` agrega `detail` a cada aviso: nombres de paradas y códigos, sin idioma («Casacoima → San Félix · VTP-7K3QXA», «A ↔ B · PAQ-…», o la parada/dirección del taxi). Se calcula al leer la bandeja, con tres consultas por lote como mucho (taxis, paquetes, reservas) y un nombre de paradas, **solo si lo referenciado es del propio usuario**: el aviso de un conductor sobre el viaje de un pasajero no lleva detalle. No hay columna nueva ni migración: el dato siempre es el vigente. La web y las apps lo muestran bajo el título.
+
+**Alternativas descartadas.** Guardar el texto en la fila del aviso (migración, y queda viejo si la reserva cambia de salida). Un texto traducido por tipo (obliga a resolver el idioma en la API; los nombres y códigos no lo necesitan).
+
+**Consecuencias.** Los avisos de solicitud de alta (`applicationId`) y de organizaciones no tienen detalle ni página en la web: se trabajan en la app de transportistas. Un tipo de aviso con referencia nueva debe sumarse a `noticeDetails` y a `noticeHref`.
