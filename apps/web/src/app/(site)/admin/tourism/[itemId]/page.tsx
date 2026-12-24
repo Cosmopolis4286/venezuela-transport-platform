@@ -1,4 +1,4 @@
-import type { TourismItem } from '@vtp/shared-types';
+import type { TourismDeparture, TourismItem } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { deleteTourismItem, updateTourismItem } from '../actions';
+import { Departures } from '../departures';
 import { TourismForm } from '../tourism-form';
 
 export const metadata: Metadata = { title: 'Oferta de turismo' };
@@ -22,7 +23,10 @@ export default function EditTourismItemPage({ params }: PageProps<'/admin/touris
 async function Edit({ params }: { params: Promise<{ itemId: string }> }) {
   await requirePlatformPermission('site.manage');
   const { itemId } = await params;
-  const item = await apiFetch<TourismItem>(`/admin/tourism/${encodeURIComponent(itemId)}`);
+  const [item, departures] = await Promise.all([
+    apiFetch<TourismItem>(`/admin/tourism/${encodeURIComponent(itemId)}`),
+    apiFetch<TourismDeparture[]>(`/admin/tourism/${encodeURIComponent(itemId)}/departures`),
+  ]);
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -36,6 +40,7 @@ async function Edit({ params }: { params: Promise<{ itemId: string }> }) {
           <TourismForm action={updateTourismItem} item={item} submitLabel="Guardar" />
         </CardContent>
       </Card>
+      <Departures itemId={item.id} departures={departures} />
       <Card>
         <CardContent className="flex flex-col gap-3 p-6">
           <p className="text-sm text-muted-foreground">

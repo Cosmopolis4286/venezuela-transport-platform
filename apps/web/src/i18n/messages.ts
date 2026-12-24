@@ -164,6 +164,14 @@ const es = {
       excludes: 'No incluye',
       cancellation: 'Cancelación y cambios',
       code: 'Código',
+      askDeparture: (title: string, code: string, date: string) =>
+        `Hola, quiero información sobre: ${title} (${code}) para el ${date}`,
+      departures: {
+        title: 'Próximas salidas',
+        none: 'Aún no hay fechas publicadas. Consúltanos por WhatsApp.',
+        seats: (n: number) => (n === 1 ? 'Queda 1 cupo' : `Quedan ${n} cupos`),
+        askDate: 'Consultar esta fecha',
+      },
       photos: (title: string) => `Fotos de ${title}`,
       noContact: 'Pregunta por esta oferta en la app o por nuestros canales de soporte.',
       featured: 'Destacado',
@@ -1080,6 +1088,14 @@ const en: Messages = {
       excludes: 'Not included',
       cancellation: 'Cancellation and changes',
       code: 'Code',
+      askDeparture: (title: string, code: string, date: string) =>
+        `Hello, I would like information about: ${title} (${code}) for ${date}`,
+      departures: {
+        title: 'Upcoming departures',
+        none: 'No dates published yet. Ask us on WhatsApp.',
+        seats: (n: number) => (n === 1 ? '1 seat left' : `${n} seats left`),
+        askDate: 'Ask about this date',
+      },
       photos: (title: string) => `Photos of ${title}`,
       noContact: 'Ask about this offer in the app or through our support channels.',
       featured: 'Featured',
@@ -1999,6 +2015,14 @@ const ptBR: Messages = {
       excludes: 'Não inclui',
       cancellation: 'Cancelamento e alterações',
       code: 'Código',
+      askDeparture: (title: string, code: string, date: string) =>
+        `Olá, quero informações sobre: ${title} (${code}) para ${date}`,
+      departures: {
+        title: 'Próximas saídas',
+        none: 'Ainda não há datas publicadas. Consulte-nos pelo WhatsApp.',
+        seats: (n: number) => (n === 1 ? 'Resta 1 vaga' : `Restam ${n} vagas`),
+        askDate: 'Consultar esta data',
+      },
       photos: (title: string) => `Fotos de ${title}`,
       noContact: 'Pergunte sobre esta oferta no app ou pelos nossos canais de suporte.',
       featured: 'Destaque',

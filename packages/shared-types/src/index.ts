@@ -45,6 +45,7 @@ export * from './api/referrals.js';
 export * from './api/river-transport.js';
 export * from './api/site.js';
 export * from './api/tourism.js';
+export * from './api/tourism-departures.js';
 export * from './api/terminal-links.js';
 export * from './api/network-import.js';
 export * from './api/history.js';

@@ -5,6 +5,7 @@ import type {
   AuthResponse,
   CatalogDestination,
   OtpChallengeResponse,
+  TourismDeparture,
   TourismItem,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
@@ -199,5 +200,70 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
       cancellation: 'Gratis hasta 48 horas antes.',
     });
     expect(read.code).toBe(created.code);
+  });
+
+  it('manages dated departures with a seat limit and shows the public only the open upcoming ones', async () => {
+    const admin = await signIn('admin');
+    const as = (req: request.Test) => req.set('Authorization', admin);
+    const slug = `salidas-${randomUUID().slice(0, 8)}`;
+    const created = (await as(http().post('/api/v1/admin/tourism')).send(item(slug)).expect(201))
+      .body as TourismItem;
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+    const body = (n: number, over: object = {}) => ({
+      startsAt: day(n),
+      capacity: 8,
+      price: null,
+      status: 'open',
+      ...over,
+    });
+    const path = `/api/v1/admin/tourism/${created.id}/departures`;
+    await http().post(path).send(body(5)).expect(401);
+    await as(http().post(path)).send(body(-1)).expect(400);
+    await as(http().post(path))
+      .send(body(5, { capacity: 0 }))
+      .expect(400);
+    const first = (await as(http().post(path)).send(body(10)).expect(201)).body as TourismDeparture;
+    expect(first).toMatchObject({
+      capacity: 8,
+      booked: 0,
+      available: 8,
+      price: '45.00',
+      ownPrice: null,
+    });
+    const second = (
+      await as(http().post(path))
+        .send(body(3, { price: '60' }))
+        .expect(201)
+    ).body as TourismDeparture;
+    expect(second).toMatchObject({ price: '60.00', ownPrice: '60.00' });
+    await as(http().post(path))
+      .send({ ...body(3), startsAt: second.startsAt })
+      .expect(409);
+    const cancelled = (
+      await as(http().post(path))
+        .send(body(20, { status: 'cancelled' }))
+        .expect(201)
+    ).body as TourismDeparture;
+
+    // The public sees the two open ones, soonest first; cancelled stay out.
+    const open = (await http().get(`/api/v1/tourism/${slug}/departures`).expect(200))
+      .body as TourismDeparture[];
+    expect(open.map((d) => d.id)).toEqual([second.id, first.id]);
+    expect(open.some((d) => d.id === cancelled.id)).toBe(false);
+    expect(((await as(http().get(path)).expect(200)).body as TourismDeparture[]).length).toBe(3);
+
+    // Edit and delete; an unpublished offer hides its departures.
+    const edited = (
+      await as(http().put(`/api/v1/admin/tourism/departures/${first.id}`))
+        .send({ ...body(10), startsAt: first.startsAt, capacity: 12 })
+        .expect(200)
+    ).body as TourismDeparture;
+    expect(edited.capacity).toBe(12);
+    await as(http().delete(`/api/v1/admin/tourism/departures/${cancelled.id}`)).expect(204);
+    await as(http().delete(`/api/v1/admin/tourism/departures/${cancelled.id}`)).expect(404);
+    await as(http().put(`/api/v1/admin/tourism/${created.id}`))
+      .send(item(slug, { published: false }))
+      .expect(200);
+    await http().get(`/api/v1/tourism/${slug}/departures`).expect(404);
   });
 });
