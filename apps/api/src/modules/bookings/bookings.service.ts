@@ -1174,7 +1174,7 @@ export class BookingsService {
     };
   }
 
-  /** What the passenger can do about cash reservations now, for the apps to explain (ADR-223). */
+  /** What the passenger can do about cash reservations now, for the apps to explain (ADR-225). */
   async cashEligibility(auth: Actor): Promise<CashEligibility> {
     const history = await this.cashHistory(auth.user.id);
     const rules = cashRules(history.tier);
@@ -1233,7 +1233,7 @@ export class BookingsService {
     if (booking.departsAt.getTime() - Date.now() < CASH_RESERVATION_CLOSES_HOURS * 3_600_000) {
       throw conflict('Too close to the departure', 'CASH_RESERVATION_TOO_LATE');
     }
-    // Progressive verification (ADR-223): what they may do depends on how they have behaved.
+    // Progressive verification (ADR-225): what they may do depends on how they have behaved.
     const history = await this.cashHistory(auth.user.id);
     const rules = cashRules(history.tier);
     if (rules.needsVerifiedPhone && !history.phoneVerified) {

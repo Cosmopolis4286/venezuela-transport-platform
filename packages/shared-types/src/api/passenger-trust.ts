@@ -1,7 +1,7 @@
 import type { ApiErrorReason } from './errors.js';
 
 /**
- * Progressive verification of passengers (ADR-223): nobody uploads documents to buy a ticket, but
+ * Progressive verification of passengers (ADR-225): nobody uploads documents to buy a ticket, but
  * the actions that cost an operator money if the passenger does not show up (reserving to pay
  * in cash on boarding) open up as the passenger proves reliable.
  */
