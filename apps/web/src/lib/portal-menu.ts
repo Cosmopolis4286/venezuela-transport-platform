@@ -34,6 +34,7 @@ const TOURISM: NavItem = {
   icon: 'tickets',
 };
 const MY_TRIPS: NavItem = { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' };
+const WAITLIST: NavItem = { href: '/portal/waitlist', label: 'Mi lista de espera', icon: 'trips' };
 const ROADS: NavItem = {
   href: '/portal/road-reports',
   label: 'Estado de las vías',
@@ -63,7 +64,7 @@ export function portalNavGroups(kind: PortalKind): NavGroup[] {
             },
           ],
         },
-        { label: 'Como pasajero', items: [SEARCH, TAXI, MY_TRIPS, TOURISM, ROADS] },
+        { label: 'Como pasajero', items: [SEARCH, TAXI, MY_TRIPS, WAITLIST, TOURISM, ROADS] },
         mine,
       ];
     case 'driver':
@@ -76,7 +77,7 @@ export function portalNavGroups(kind: PortalKind): NavGroup[] {
             { href: '/portal/profit', label: 'Mi ganancia', icon: 'money' },
           ],
         },
-        { label: 'Como pasajero', items: [SEARCH, TAXI, MY_TRIPS, TOURISM, ROADS] },
+        { label: 'Como pasajero', items: [SEARCH, TAXI, MY_TRIPS, WAITLIST, TOURISM, ROADS] },
         mine,
       ];
     default:
@@ -84,12 +85,7 @@ export function portalNavGroups(kind: PortalKind): NavGroup[] {
         { items: [home] },
         {
           label: 'Mis viajes',
-          items: [
-            SEARCH,
-            TAXI,
-            MY_TRIPS,
-            { href: '/portal/waitlist', label: 'Mi lista de espera', icon: 'trips' },
-          ],
+          items: [SEARCH, TAXI, MY_TRIPS, WAITLIST, TOURISM],
         },
         { label: 'Información', items: [ROADS] },
         mine,
