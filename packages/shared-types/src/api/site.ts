@@ -277,7 +277,7 @@ export interface CatalogRoute {
   stops: number;
   /** The line says it is not running now (ADR-058); null when it runs. */
   serviceNotice: ServiceNotice | null;
-  /** End to end fare, when the route has one (ADR-257). */
+  /** End to end fare, when the route has one (ADR-259). */
   fare: { amount: string; currency: string } | null;
   /** Minutes from the first to the last stop, from the stop times; null when not entered. */
   durationMinutes: number | null;

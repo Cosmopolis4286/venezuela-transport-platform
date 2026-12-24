@@ -16,7 +16,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
-- **Página de rutas del sitio, al siguiente nivel (ADR-257)**: las rutas se agrupan por recorrido con las empresas lado a lado (tarifa, duración, horarios, paradas y puntualidad), con búsqueda sin acentos, filtros por origen, destino, empresa y transporte, y orden por precio, duración o salidas, todo en la dirección. `GET /catalog/routes` ahora devuelve `fare`, `durationMinutes`, `scheduleCount`, `firstTime`, `lastTime` y `reliability`.
+- **Página de rutas del sitio, al siguiente nivel (ADR-259)**: las rutas se agrupan por recorrido con las empresas lado a lado (tarifa, duración, horarios, paradas y puntualidad), con búsqueda sin acentos, filtros por origen, destino, empresa y transporte, y orden por precio, duración o salidas, todo en la dirección. `GET /catalog/routes` ahora devuelve `fare`, `durationMinutes`, `scheduleCount`, `firstTime`, `lastTime` y `reliability`.
 
 - **Resumen de la organización, más claro (ADR-250)**: el panel deja de ser una página larga. El resumen muestra el avance de los primeros pasos, los pendientes (documentos, invitaciones) y una fila con los recursos y su conteo; el equipo, las rutas, los mapas de puestos y las tasas de cambio pasan a páginas propias con entrada en el menú lateral, con números en Flota, Equipo y Documentos. Nuevo `GET /organizations/:id/overview`. «Primeros pasos» marca como hechos los pasos que ya lo están.
 

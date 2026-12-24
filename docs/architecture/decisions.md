@@ -3649,7 +3649,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Sin migración. Las páginas y acciones son las mismas, solo cambian de lugar: quien tenía guardado el resumen para invitar ahora entra por «Equipo». Si el endpoint falla, el resumen y el menú muestran menos (sin avance ni números), no se rompen.
 
-## ADR-257: La página de rutas compara las empresas de cada recorrido
+## ADR-259: La página de rutas compara las empresas de cada recorrido
 
 **Contexto.** `/es/rutas` era una lista plana de tarjetas con origen, destino, empresa y número de paradas. Quien quería viajar de Casacoima a Tucupita no podía saber cuánto costaba, cuánto tardaba ni cuándo salía sin abrir cada ruta, y dos empresas con el mismo recorrido salían como tarjetas sueltas lejos una de otra.
 
