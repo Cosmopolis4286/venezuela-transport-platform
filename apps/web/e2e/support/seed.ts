@@ -208,7 +208,7 @@ export default async function seed(): Promise<void> {
 
   // Two tourism offers for the public page's filters and detail.
   const offer = (slug: string, title: string, city: string, price: string, extra = {}) =>
-    call<{ code: string }>('POST', '/admin/tourism', admin.tokens.accessToken, {
+    call<{ id: string; code: string }>('POST', '/admin/tourism', admin.tokens.accessToken, {
       slug,
       kind: 'experience',
       published: true,
@@ -234,6 +234,12 @@ export default async function seed(): Promise<void> {
         cancellation: 'Gratis hasta 48 horas antes.',
       },
     },
+  });
+  await call('POST', `/admin/tourism/${tourismOffer.id}/departures`, admin.tokens.accessToken, {
+    startsAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    capacity: 7,
+    price: '95',
+    status: 'open',
   });
   const otherTitle = `Posada ${run}`;
   await offer(`posada-${run}`, otherTitle, `Tucupita ${run}`, '30');
