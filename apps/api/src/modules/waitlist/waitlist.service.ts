@@ -1,6 +1,13 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { WAITLIST_MAX_ENTRIES, type WaitlistEntry } from '@vtp/shared-types';
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import {
+  WAITLIST_HISTORY_DAYS,
+  WAITLIST_MAX_ENTRIES,
+  WAITLIST_SUGGESTIONS_MAX,
+  type WaitlistEntry,
+  type WaitlistResumedEntry,
+  type WaitlistSuggestion,
+} from '@vtp/shared-types';
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, notExists, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -81,6 +88,85 @@ export class WaitlistService {
       notice: serviceNoticeOf(row),
       joinedAt: row.joinedAt.toISOString(),
     }));
+  }
+
+  /** Routes the passenger waited for that run again and were told about, kept for a while. */
+  async resumed(userId: string): Promise<WaitlistResumedEntry[]> {
+    const since = new Date(Date.now() - WAITLIST_HISTORY_DAYS * 86_400_000);
+    const rows = await this.database.db
+      .select({
+        routeId: routes.id,
+        routeName: routes.name,
+        organizationName: sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`,
+        joinedAt: routeWaitlist.createdAt,
+        notifiedAt: routeWaitlist.notifiedAt,
+      })
+      .from(routeWaitlist)
+      .innerJoin(routes, eq(routes.id, routeWaitlist.routeId))
+      .innerJoin(organizations, eq(organizations.id, routes.organizationId))
+      .where(
+        and(
+          eq(routeWaitlist.userId, userId),
+          isNotNull(routeWaitlist.notifiedAt),
+          gte(routeWaitlist.notifiedAt, since),
+        ),
+      )
+      .orderBy(desc(routeWaitlist.notifiedAt));
+    return rows.map((row) => ({
+      routeId: row.routeId,
+      routeName: row.routeName,
+      organizationName: row.organizationName,
+      joinedAt: row.joinedAt.toISOString(),
+      notifiedAt: row.notifiedAt!.toISOString(),
+    }));
+  }
+
+  /** Active routes that are not running now and the passenger is not waiting for: the longest stopped first. */
+  async suggestions(userId: string): Promise<WaitlistSuggestion[]> {
+    const rows = await this.database.db
+      .select({
+        routeId: routes.id,
+        routeName: routes.name,
+        organizationName: sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`,
+        serviceNoticeReason: routes.serviceNoticeReason,
+        serviceNoticeAt: routes.serviceNoticeAt,
+      })
+      .from(routes)
+      .innerJoin(organizations, eq(organizations.id, routes.organizationId))
+      .where(
+        and(
+          eq(routes.status, 'active'),
+          isNotNull(routes.serviceNoticeAt),
+          isNotNull(routes.serviceNoticeReason),
+          notExists(
+            this.database.db
+              .select({ one: sql`1` })
+              .from(routeWaitlist)
+              .where(
+                and(
+                  eq(routeWaitlist.routeId, routes.id),
+                  eq(routeWaitlist.userId, userId),
+                  isNull(routeWaitlist.notifiedAt),
+                ),
+              ),
+          ),
+        ),
+      )
+      .orderBy(asc(routes.serviceNoticeAt))
+      .limit(WAITLIST_SUGGESTIONS_MAX);
+    return rows.flatMap((row) => {
+      const notice = serviceNoticeOf(row);
+      return notice
+        ? [
+            {
+              routeId: row.routeId,
+              routeName: row.routeName,
+              organizationName: row.organizationName,
+              notice,
+            },
+          ]
+        : [];
+    });
   }
 
   /**

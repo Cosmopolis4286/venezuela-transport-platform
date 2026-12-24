@@ -1,6 +1,11 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
-import type { JoinWaitlistRequest, WaitlistEntry } from '@vtp/shared-types';
+import type {
+  JoinWaitlistRequest,
+  WaitlistEntry,
+  WaitlistResumedEntry,
+  WaitlistSuggestion,
+} from '@vtp/shared-types';
 import { IsUUID } from 'class-validator';
 import { CurrentAuth } from '../identity/auth.decorators.js';
 import type { Authenticated } from '../identity/sessions.service.js';
@@ -22,6 +27,18 @@ export class WaitlistController {
   @Get()
   list(@CurrentAuth() auth: Authenticated): Promise<WaitlistEntry[]> {
     return this.waitlist.list(auth.user.id);
+  }
+
+  /** Routes that ran again and the passenger was told about, for the last two weeks. */
+  @Get('resumed')
+  resumed(@CurrentAuth() auth: Authenticated): Promise<WaitlistResumedEntry[]> {
+    return this.waitlist.resumed(auth.user.id);
+  }
+
+  /** Routes not running now that the passenger can ask to be told about. */
+  @Get('suggestions')
+  suggestions(@CurrentAuth() auth: Authenticated): Promise<WaitlistSuggestion[]> {
+    return this.waitlist.suggestions(auth.user.id);
   }
 
   @Post()

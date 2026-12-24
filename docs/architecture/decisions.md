@@ -3506,6 +3506,16 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Sin cambios de API ni migración. El texto del menú sigue en español (portal). Las páginas y direcciones no cambian: solo cambian los títulos de los grupos. Las apps móviles no tienen barra lateral y se revisan aparte.
 
+## ADR-242: Buscar viajes dentro del portal
+
+**Contexto.** En el panel del pasajero, **Buscar viajes** llevaba a la web pública (`/es/buscar`): se perdía el menú lateral y la persona tenía que volver a mano a **Mis viajes**.
+
+**Decisión.** La página de resultados y el formulario pasan a componentes compartidos (`SearchResults`, `SearchForm`) que reciben el idioma y la página a la que apuntan (`base`/`action`), en vez de leerlos de la ruta `/[lang]`. La web pública los usa igual que antes; el portal tiene `/portal/search`, en español y dentro de su menú, con las mismas opciones (filtros, orden, viaje de vuelta, conexiones, «avísame»). El menú del portal gana **Buscar viajes** y los botones del panel y de **Mis viajes** apuntan ahí. Elegir una salida sigue a la página de reserva actual. Sin migración.
+
+**Alternativas descartadas.** Duplicar la página en el portal (dos sitios que mantener); mover también la reserva al portal (más grande, queda para después).
+
+**Consecuencias.** La reserva sigue en la web pública, con la persona ya identificada.
+
 ## ADR-239: El encabezado público muestra la cuenta y los avisos de quien tiene sesión
 
 **Contexto.** Con la sesión iniciada, el sitio público mostraba solo un botón con el nombre que llevaba al panel: no había forma de ver los avisos ni de salir sin entrar antes a un panel. Los paneles ya tenían la campana y el menú de la cuenta.
@@ -3525,6 +3535,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Viajes por tramo y paquetes en la web (necesitan zonas, tarifas y mapa: siguen en la app); mapa del conductor en la web (sigue en la app).
 
 **Consecuencias.** Los avisos de «tu taxi» de la campana ya llevan a una página donde se puede actuar.
+
+## ADR-241: La lista de espera conserva a las rutas que ya volvieron y ofrece las que siguen paradas
+
+**Contexto.** «Mi lista de espera» (ADR-131) mostraba solo lo que se esperaba: al volver el servicio la entrada desaparecía justo cuando la persona la necesitaba, y sin esperas la página era un texto sin salida.
+
+**Decisión.** Sin migraciones (usa `notified_at` de `route_waitlist`). Dos rutas nuevas de lectura, privadas y del propio pasajero: `GET /me/waitlist/resumed` (rutas ya avisadas en los últimos `WAITLIST_HISTORY_DAYS` = 14 días) y `GET /me/waitlist/suggestions` (rutas activas sin servicio a las que aún no espera, las más antiguas primero, máximo `WAITLIST_SUGGESTIONS_MAX` = 10). `GET /me/waitlist` no cambia, así que la app del pasajero y los contadores siguen igual. La página del portal agrupa en «Ya volvieron» (con Reservar y Quitar), «Esperando» (motivo, desde cuándo espera y desde cuándo está parada, Ver la ruta) y «Otras rutas sin servicio ahora»; el vacío ofrece Buscar viajes y avisa si se llegó al tope de 20.
+
+**Consecuencias.** `DELETE /me/waitlist/:routeId` sirve también para quitar una entrada de «Ya volvieron». La app móvil no muestra aún esas secciones (sigue con la lista de espera de siempre).
 
 ## ADR-240: Las tasas de cambio tienen su propia página y los paquetes se pueden editar
 

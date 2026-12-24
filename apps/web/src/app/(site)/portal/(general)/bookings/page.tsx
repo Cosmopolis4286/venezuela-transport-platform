@@ -43,7 +43,7 @@ export default function MyBookingsPage({ searchParams }: PageProps<'/portal/book
       <div className="flex flex-wrap items-center justify-between gap-4">
         <PageTitle>Mis viajes</PageTitle>
         <Button asChild>
-          <Link href="/es/buscar">
+          <Link href="/portal/search">
             <Search className="h-4 w-4" aria-hidden />
             Buscar viajes
           </Link>
@@ -94,7 +94,7 @@ async function Bookings({
             Busca una salida, elige tus asientos y paga: tu boleto aparece aquí.
           </p>
           <Button asChild>
-            <Link href="/es/buscar">Buscar viajes</Link>
+            <Link href="/portal/search">Buscar viajes</Link>
           </Button>
         </CardContent>
       </Card>
@@ -362,7 +362,7 @@ function TripCard({
           {!upcoming ? (
             <Button asChild size="sm" variant="ghost">
               <Link
-                href={`/es/buscar?from=${booking.from.id}&to=${booking.to.id}&date=${todayInVenezuela()}`}
+                href={`/portal/search?from=${booking.from.id}&to=${booking.to.id}&date=${todayInVenezuela()}`}
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                 Volver a reservar
