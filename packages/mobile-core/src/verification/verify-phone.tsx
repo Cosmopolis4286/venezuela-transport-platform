@@ -6,7 +6,7 @@ import { useI18n } from '../i18n/i18n-context';
 import { Banner, Body, Button, Card, Field, Subheading } from '../ui/components';
 
 /**
- * Verify a phone number with a code (WhatsApp) for the signed-in account (ADR-223): asked only
+ * Verify a phone number with a code (WhatsApp) for the signed-in account (ADR-225): asked only
  * when something needs it, like reserving to pay in cash, never up front. Renders nothing once the
  * account has a verified phone.
  */
