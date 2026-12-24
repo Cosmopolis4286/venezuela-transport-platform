@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 const TINTS = {
@@ -19,6 +20,7 @@ export function PortalStat({
   tone = 'default',
   icon: Icon,
   tint = 'blue',
+  href,
 }: {
   label: string;
   value: React.ReactNode;
@@ -26,15 +28,18 @@ export function PortalStat({
   tone?: 'default' | 'warning';
   icon?: LucideIcon;
   tint?: keyof typeof TINTS;
+  /** Makes the whole tile a link. */
+  href?: string;
 }) {
-  return (
-    <div
-      className={cn(
-        'flex rounded-xl border bg-card p-4',
-        Icon ? 'items-center gap-4' : 'flex-col gap-1',
-        tone === 'warning' && 'border-warning/50',
-      )}
-    >
+  const classes = cn(
+    'flex rounded-xl border bg-card p-4',
+    href &&
+      'transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+    Icon ? 'items-center gap-4' : 'flex-col gap-1',
+    tone === 'warning' && 'border-warning/50',
+  );
+  const content = (
+    <>
       {Icon ? (
         <span
           className={cn(
@@ -57,7 +62,14 @@ export function PortalStat({
         <span className="truncate text-2xl font-semibold tabular-nums">{value}</span>
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
       </div>
-    </div>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={classes}>
+      {content}
+    </Link>
+  ) : (
+    <div className={classes}>{content}</div>
   );
 }
 

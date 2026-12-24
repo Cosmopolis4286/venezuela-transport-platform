@@ -3430,3 +3430,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Guardar el texto en la fila del aviso (migración, y queda viejo si la reserva cambia de salida). Un texto traducido por tipo (obliga a resolver el idioma en la API; los nombres y códigos no lo necesitan).
 
 **Consecuencias.** Los avisos de solicitud de alta (`applicationId`) y de organizaciones no tienen detalle ni página en la web: se trabajan en la app de transportistas. Un tipo de aviso con referencia nueva debe sumarse a `noticeDetails` y a `noticeHref`.
+
+## ADR-233 — Panel del pasajero: lo que importa antes de salir
+
+**Contexto.** La portada del pasajero mostraba cifras y un solo botón; no decía de dónde sale el bus, qué puesto y conductor tiene, ni avisaba de retrasos. Además, en desarrollo Next marcaba un error en cada página por leer la marca del sitio en `generateMetadata()` con `connection()`.
+
+**Decisión.** La portada muestra el próximo viaje con día, salida/llegada (con el retraso si lo hay), terminal, empresa, puestos, conductor y unidad, cuenta regresiva en vivo, y acciones: boletos, agregar al calendario (`GET /portal/bookings/:id/calendar`, `.ics` con aviso 2 h antes, solo de reservas por pagar o confirmadas del propio pasajero), avisar a alguien por WhatsApp (solo dónde y cuándo, nunca el boleto) y taxi al terminal. Avisos arriba para reservas por pagar y retrasos; las cifras enlazan a su lista; sin viaje, tres pasos para empezar; accesos nuevos a taxi/moto, estado de las vías y cuenta. `getBrandForMetadata()` lee la marca del caché sin `connection()` para que el `<head>` no vuelva dinámica la ruta.
+
+**Consecuencias.** Sin cambios de API ni migración. El texto del panel sigue en español (portal).
