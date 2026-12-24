@@ -15,7 +15,13 @@ import {
   useAuth,
   useColors,
 } from '@vtp/mobile-core';
-import type { ReferralSummary, StopSummary, TaxiRide, WaitlistEntry } from '@vtp/shared-types';
+import type {
+  ReferralSummary,
+  StopSummary,
+  TaxiRide,
+  WaitlistEntry,
+  WaitlistResumedEntry,
+} from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -64,6 +70,9 @@ function AccountHeader() {
   const rides = useApi<TaxiRide[]>(state.status === 'signedIn' ? '/me/taxi-rides' : null);
   const referrals = useApi<ReferralSummary>(state.status === 'signedIn' ? '/me/referrals' : null);
   const waitlist = useApi<WaitlistEntry[]>(state.status === 'signedIn' ? '/me/waitlist' : null);
+  const resumed = useApi<WaitlistResumedEntry[]>(
+    state.status === 'signedIn' ? '/me/waitlist/resumed' : null,
+  );
   if (state.status !== 'signedIn') return null;
   const open = rides.data?.find(isOpenRide);
   const name = state.user.firstName ?? state.user.email ?? '';
@@ -84,7 +93,14 @@ function AccountHeader() {
         title={t.home.myBookings}
         onPress={() => router.push('/bookings')}
       />
-      {waitlist.data && waitlist.data.length > 0 ? (
+      {resumed.data && resumed.data.length > 0 ? (
+        // A route they waited for runs again: said first, because it is the news.
+        <Button
+          variant="secondary"
+          title={t.waitlist.backButton(resumed.data.length)}
+          onPress={() => router.push('/waitlist')}
+        />
+      ) : waitlist.data && waitlist.data.length > 0 ? (
         <Button
           variant="link"
           title={t.waitlist.button(waitlist.data.length)}

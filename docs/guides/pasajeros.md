@@ -345,6 +345,7 @@ en la misma solicitud y se reabre. Puedes tener hasta 5 abiertas. Para algo urge
   - **Ya volvieron**: las rutas que esperabas y ya tienen servicio, con **Reservar un viaje** y **Quitar**. Se quitan solas a los 14 días.
   - **Esperando**: cada ruta con el motivo, desde cuándo esperas y desde cuándo está parada, y **Ver la ruta** / **Dejar de esperar**. Sin esperas, la página te lleva a **Buscar viajes**.
   - **Otras rutas sin servicio ahora**: las rutas paradas a las que aún no estás suscrito, con un botón **Avísame**.
+  - En la **app**, **Mi lista de espera** muestra lo mismo (Ya volvieron, Esperando y Otras rutas sin servicio). Si una ruta que esperabas ya volvió, el inicio de la app lo dice en un botón; **Buscar un viaje** te lleva a la búsqueda.
 - Cada empresa y cada ruta muestra su cumplimiento de los últimos 30 días: **Muy cumplidor** (90 % o más), **Cumple casi siempre** (70 % o más) o **Falla seguido**. Solo sale con 5 salidas o más.
 
 ## Estado de las vías (app del pasajero)

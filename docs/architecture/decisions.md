@@ -3552,6 +3552,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Los enlaces viejos a las tasas dentro de paquetes desaparecen (se reemplazan por un enlace a la página nueva). Editar un producto no cambia los paquetes ya comprados, que copian sus condiciones al venderse (ya era así).
 
+## ADR-242: La app del pasajero muestra la lista de espera completa
+
+**Contexto.** La web ya conserva las rutas que volvieron y ofrece las paradas (ADR-241), pero la app seguía con la lista simple: al volver el servicio la entrada desaparecía y la pantalla vacía no daba salida.
+
+**Decisión.** La pantalla `waitlist` de la app usa los mismos endpoints (`/me/waitlist`, `/resumed`, `/suggestions`) y las mismas secciones: Ya volvieron (Buscar un viaje / Quitar), Esperando (motivo y desde cuándo) y Otras rutas sin servicio ahora (Avísame). El inicio avisa con un botón cuando una ruta esperada ya volvió. Los textos están en es, en y pt-BR; `daysSince` (`lib/waitlist-view.ts`) cuenta los días. Sin cambios de API.
+
+**Consecuencias.** La app no tiene página de ruta, así que «Buscar un viaje» abre la búsqueda y no la ruta. Hay que reconstruir la app con EAS para que los usuarios la vean.
+
 ## ADR-243: Menores de edad que viajan en una reserva
 
 **Contexto.** Las cuentas son solo para mayores de 18 años (Términos 2.2), así que un menor siempre viaja como pasajero dentro de la reserva de un adulto. Hasta ahora nada distinguía al menor: un niño de 5 años podía ir solo en un autobús interurbano y el conductor no tenía cómo saberlo. La LOPNNA exige autorización para ciertos viajes de menores; el alcance exacto (¿viaje nacional con el representante, con terceros, ruta interurbana?) está como pregunta abierta para el abogado en `docs/legal/README.md` (punto 7), por eso la política va en constantes que se pueden cambiar sin tocar la lógica.
