@@ -13,6 +13,7 @@ import {
   BookingsController,
   OrganizationTicketsController,
   OrganizationProblemReportsController,
+  OrganizationBookingsController,
   OrganizationTripsController,
 } from './bookings.controller.js';
 import { BookingSharingService } from './booking-sharing.service.js';
@@ -37,6 +38,7 @@ import { TripsService } from './trips.service.js';
   ],
   controllers: [
     BookingsController,
+    OrganizationBookingsController,
     OrganizationTripsController,
     OrganizationTicketsController,
     AdminBookingsController,

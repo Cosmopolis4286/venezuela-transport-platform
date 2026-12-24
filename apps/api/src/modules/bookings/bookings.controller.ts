@@ -286,6 +286,26 @@ export class OrganizationTripsController {
   }
 }
 
+/** The counter prints a paid booking's tickets on a thermal printer (ADR-266). */
+@ApiTags('bookings')
+@ApiBearerAuth()
+@Controller({ path: 'organizations/:organizationId/bookings', version: '1' })
+export class OrganizationBookingsController {
+  constructor(private readonly bookings: BookingsService) {}
+
+  @Post(':code/print')
+  @HttpCode(200)
+  @RequireOrganizationAccess('bookings.view')
+  print(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('code') code: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<Booking> {
+    return this.bookings.forCounter(access.organization.id, code, auth, meta);
+  }
+}
+
 /** Inspectors scan tickets at boarding. */
 @ApiTags('bookings')
 @ApiBearerAuth()

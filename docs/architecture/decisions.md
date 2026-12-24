@@ -3741,3 +3741,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un mapa incrustado (claves o teselas de terceros y datos móviles limitados); refrescar la página sola cada minuto (la hora «Actualizado» y los tiempos relativos se calculan al cargar; la persona recarga); permitir reportar desde la web pública (exige cuenta y las reglas de ADR-128; se hace en el portal y la app).
 
 **Consecuencias.** Sin migración ni cambios de API. Los tiempos relativos dependen del reloj del servidor.
+
+## ADR-266 — Boletos para impresora térmica en la taquilla
+
+**Contexto.** Las taquillas de las líneas atienden en efectivo y el pasajero espera un papel; el boleto solo existía en pantalla (y como PDF del navegador) para el pasajero.
+
+**Decisión.** `POST /organizations/:id/bookings/:code/print` (permiso `bookings.view`, que ya tiene `ticket_agent`) devuelve la reserva **pagada** de un viaje de esa empresa con sus boletos (QR y PIN) y registra `booking.ticket_printed` en auditoría; una reserva de otra empresa es 404 y una no pagada 409. La página `/portal/organizations/:id/boletos/:code` dibuja un papelito por pasajero (80 mm, o 58 mm con `?w=58`) con `@page` y el diálogo de impresión del navegador; se llega desde el código de reserva en la lista de pasajeros de la salida. El documento va enmascarado como en el boleto del pasajero.
+
+**Alternativas descartadas.** ESC/POS directo por WebUSB o Bluetooth (solo algunos navegadores y equipos) y un agente local o app nativa (mantenimiento sin demanda aún): se revisan si el diálogo resulta lento. Una impresora fiscal es otro tema regulado y no queda cubierta.
+
+**Consecuencias.** Sin migración. Cada impresión o reimpresión deja rastro en auditoría; el papel térmico se borra con el calor, por eso el pasajero conserva su boleto también en la app.
