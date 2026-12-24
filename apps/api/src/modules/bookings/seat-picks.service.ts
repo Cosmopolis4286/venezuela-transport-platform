@@ -9,7 +9,7 @@ import {
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import type { RequestMeta } from '../identity/sessions.service.js';
-import { bookingPassengers, bookings, seatPicks } from './bookings.schema.js';
+import { bookingPassengers, bookings, seatPicks, trips } from './bookings.schema.js';
 import { occupiesSeat, overlapsSegment } from './occupancy.js';
 import { isBookable, seatNumbersOf, TripsService } from './trips.service.js';
 
@@ -57,7 +57,12 @@ export class SeatPicksService {
     }
     try {
       return await this.database.db.transaction(async (tx) => {
-        const trip = await this.trips.getOrCreate(tx, context);
+        const created = await this.trips.getOrCreate(tx, context);
+        // Same lock, same order as a booking (trip first, then its seats): two people choosing
+        // the same seats in opposite order could otherwise deadlock and fail with a 500.
+        const [trip] = await tx.select().from(trips).where(eq(trips.id, created.id)).for('update');
+        if (!trip)
+          throw ApiException.conflict('This departure was cancelled', 'DEPARTURE_NOT_BOOKABLE');
         if (trip.status !== 'scheduled') {
           throw ApiException.conflict('This departure was cancelled', 'DEPARTURE_NOT_BOOKABLE');
         }
