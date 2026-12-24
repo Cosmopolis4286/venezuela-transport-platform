@@ -3612,6 +3612,19 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** No se promete nada que la app no haga: el boleto sin conexión es de la web, no de la app, y no aparece aquí. Cambiar el enlace de descarga sigue siendo solo cambiar `ANDROID_APP_URL`.
 
+## ADR-253: Turismo, fase 1: catálogo completo (fotos, qué incluye, cancelación, filtros y código)
+
+**Contexto.** Turismo (ADR-117) era una vitrina mínima: una foto por oferta, texto corto y un botón de WhatsApp. No se podía comparar ofertas, ver qué incluye el precio ni citar una oferta al consultar. Venderlas con reserva y pago (fases 2 y 3: operadores locales, salidas con cupo, voucher) necesita antes un catálogo que genere confianza.
+
+**Decisión.** Sin cambiar el modelo de venta (sigue siendo consulta por WhatsApp):
+
+- **Fotos.** La «Foto» de cada idioma sigue siendo la portada y se suma `tourism_items.gallery` (jsonb, hasta 8 direcciones `https`, sin repetidas, igual en todos los idiomas). La tarjeta de la lista muestra la portada y el detalle una galería. No se suben archivos todavía: el sitio público no tiene una ruta para servirlos y abrirla es una decisión de la fase 2.
+- **Qué incluye y política.** `includes`, `excludes` (una línea por ítem) y `cancellation` dentro del texto por idioma (`content`, sin migración), con respaldo en español.
+- **Filtros.** La lista filtra por tipo, ciudad (sin acentos ni mayúsculas), precio máximo (las ofertas «consultar» no se excluyen) y texto; es un formulario GET, así que se puede compartir el enlace. La lógica es pura (`filterTourism`, `tourismCities`) y está probada.
+- **Código.** Cada oferta tiene un código corto derivado de su id (`TUR-1A2B3C`, sin columna) que se ve en el detalle, en el panel y en el mensaje de WhatsApp, para que quien atiende sepa de cuál oferta se habla.
+
+**Consecuencias.** Una migración (`gallery`). Las fotos siguen dependiendo de sitios externos. Las ofertas con precio pero sin reserva siguen sin cupo ni fechas: eso es la fase 2.
+
 ## ADR-251: Novedades: aviso en la campana, publicación programada y vista previa por público
 
 **Contexto.** Publicar una novedad no avisaba a nadie (había que entrar a Ayuda a verla), no se podía dejar lista para un día y no había forma de ver cómo la vería cada grupo antes de publicarla.

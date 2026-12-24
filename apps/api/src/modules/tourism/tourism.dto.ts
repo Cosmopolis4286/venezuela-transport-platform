@@ -6,6 +6,8 @@ import {
   type TourismKind,
 } from '@vtp/shared-types';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -59,6 +61,12 @@ export class SaveTourismItemDto implements SaveTourismItemRequest {
   @IsString()
   @MaxLength(60)
   durationLabel!: string | null;
+
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  gallery!: string[];
 
   @IsObject()
   content!: SaveTourismItemRequest['content'];

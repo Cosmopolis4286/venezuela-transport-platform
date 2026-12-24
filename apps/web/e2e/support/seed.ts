@@ -22,6 +22,15 @@ export interface Seed {
   /** The taxi line and its owner (the taxi dispatch page of the portal). */
   taxiOrganizationId: string;
   taxiOwnerEmail: string;
+  /** Two published tourism offers: one complete (gallery, included, policy), one elsewhere. */
+  tourism: {
+    slug: string;
+    title: string;
+    city: string;
+    code: string;
+    otherTitle: string;
+    otherCity: string;
+  };
   /** A platform admin (site content, help center). */
   adminEmail: string;
   /** Two stops of a selling zone, by name. */
@@ -197,6 +206,38 @@ export default async function seed(): Promise<void> {
   await zoneStop(`Parada Norte ${run}`);
   await zoneStop(`Parada Sur ${run}`);
 
+  // Two tourism offers for the public page's filters and detail.
+  const offer = (slug: string, title: string, city: string, price: string, extra = {}) =>
+    call<{ code: string }>('POST', '/admin/tourism', admin.tokens.accessToken, {
+      slug,
+      kind: 'experience',
+      published: true,
+      featured: false,
+      position: 50,
+      city,
+      state: 'Bolívar',
+      priceFrom: price,
+      durationLabel: '1 día',
+      gallery: [],
+      content: { es: { title, summary: `Resumen de ${title}` } },
+      ...extra,
+    });
+  const tourismTitle = `Salto ${run}`;
+  const tourismOffer = await offer(`salto-${run}`, tourismTitle, `Canaima ${run}`, '80', {
+    gallery: ['https://images.example.com/salto-1.jpg', 'https://images.example.com/salto-2.jpg'],
+    content: {
+      es: {
+        title: tourismTitle,
+        summary: `Resumen de ${tourismTitle}`,
+        includes: '- Lancha\n- Almuerzo',
+        excludes: 'Propinas',
+        cancellation: 'Gratis hasta 48 horas antes.',
+      },
+    },
+  });
+  const otherTitle = `Posada ${run}`;
+  await offer(`posada-${run}`, otherTitle, `Tucupita ${run}`, '30');
+
   // The passenger books and pays (simulated provider: development and CI only).
   const pt = passenger.tokens.accessToken;
   const booking = await call<{ id: string }>('POST', '/bookings', pt, {
@@ -226,6 +267,14 @@ export default async function seed(): Promise<void> {
     organizationId: organization.id,
     taxiOrganizationId: line.organization.id,
     taxiOwnerEmail: taxiOwner.user.email,
+    tourism: {
+      slug: `salto-${run}`,
+      title: tourismTitle,
+      city: `Canaima ${run}`,
+      code: tourismOffer.code,
+      otherTitle,
+      otherCity: `Tucupita ${run}`,
+    },
     adminEmail: admin.user.email,
     stretchStops: [`Parada Norte ${run}`, `Parada Sur ${run}`],
     originId: origin.id,

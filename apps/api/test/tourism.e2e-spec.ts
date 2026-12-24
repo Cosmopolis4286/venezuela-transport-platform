@@ -87,6 +87,7 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
     state: 'Delta Amacuro',
     priceFrom: '45',
     durationLabel: '2 días',
+    gallery: [],
     content: { es: { title: 'Delta del Orinoco', summary: 'Dos días en el delta.' } },
     ...over,
   });
@@ -164,5 +165,39 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
       .set('Authorization', admin)
       .send({ content: {} })
       .expect(200);
+  });
+
+  it('keeps the gallery (https only, no repeats, at most 8), what is included and the policy', async () => {
+    const admin = await signIn('admin');
+    const slug = `galeria-${randomUUID().slice(0, 8)}`;
+    const photos = Array.from({ length: 10 }, (_, i) => `https://fotos.example.com/${i}.jpg`);
+    const created = (
+      await http()
+        .post('/api/v1/admin/tourism')
+        .set('Authorization', admin)
+        .send(
+          item(slug, {
+            gallery: [photos[0], photos[0], 'http://inseguro.example.com/a.jpg', ' ', ...photos],
+            content: {
+              es: {
+                title: 'Salto Ángel',
+                includes: '- Lancha\n- Comidas',
+                excludes: 'Propinas',
+                cancellation: 'Gratis hasta 48 horas antes.',
+              },
+            },
+          }),
+        )
+        .expect(201)
+    ).body as TourismItem;
+    expect(created.gallery).toEqual(photos.slice(0, 8));
+    expect(created.code).toMatch(/^TUR-[0-9A-F]{6}$/);
+    const read = (await http().get(`/api/v1/tourism/${slug}`).expect(200)).body as TourismItem;
+    expect(read.content.es).toMatchObject({
+      includes: '- Lancha\n- Comidas',
+      excludes: 'Propinas',
+      cancellation: 'Gratis hasta 48 horas antes.',
+    });
+    expect(read.code).toBe(created.code);
   });
 });
