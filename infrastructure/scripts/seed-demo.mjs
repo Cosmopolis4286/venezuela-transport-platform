@@ -21,6 +21,7 @@
 // The API must be running (pnpm dev:api) with PAYMENT_PROVIDER empty or `simulated`, and the
 // database migrated (the menu does all this: option "Cargar datos de ejemplo").
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 
 const API = argValue('--api') ?? process.env.VTP_API_URL ?? 'http://localhost:4000/api/v1';
 const PASSWORD = 'vtp-demo-2026';
@@ -344,9 +345,20 @@ async function account(who) {
   return auth;
 }
 
-/** SQL straight in the local database (the Postgres of docker compose). */
-function sql(statement, what) {
-  const r = spawnSync(
+/**
+ * Runs `psql` against the local database: inside the container of docker compose by default, or
+ * with the command in `VTP_SEED_PSQL` (e.g. `psql -h localhost -p 5432 -U vtp vtp_dev`, with
+ * `PGPASSWORD` set) when there is no Docker, as in a cloud session or CI.
+ */
+function psql(statement, flags = []) {
+  const direct = process.env.VTP_SEED_PSQL?.trim().split(/\s+/).filter(Boolean);
+  if (direct?.length) {
+    return spawnSync(direct[0], [...direct.slice(1), ...flags, '-c', statement], {
+      encoding: 'utf8',
+    });
+  }
+  const f = flags.length ? `${flags.join(' ')} ` : '';
+  return spawnSync(
     'docker',
     [
       'compose',
@@ -355,29 +367,22 @@ function sql(statement, what) {
       'postgres',
       'sh',
       '-c',
-      `psql -U "$POSTGRES_USER" -d "${DATABASE}" -c "${statement}"`,
+      `psql ${f}-U "$POSTGRES_USER" -d "${DATABASE}" -c "${statement}"`,
     ],
     { encoding: 'utf8' },
   );
+}
+
+/** SQL straight in the local database. */
+function sql(statement, what) {
+  const r = psql(statement);
   if (r.status !== 0) throw new Error(`${what}: ${(r.stderr || r.stdout).trim()}`);
   return r.stdout;
 }
 
 /** One value from the local database (`psql -tA`). */
 function sqlValue(statement, what) {
-  const r = spawnSync(
-    'docker',
-    [
-      'compose',
-      'exec',
-      '-T',
-      'postgres',
-      'sh',
-      '-c',
-      `psql -tA -U "$POSTGRES_USER" -d "${DATABASE}" -c "${statement}"`,
-    ],
-    { encoding: 'utf8' },
-  );
+  const r = psql(statement, ['-tA']);
   if (r.status !== 0) throw new Error(`${what}: ${(r.stderr || r.stdout).trim()}`);
   return r.stdout.trim();
 }
@@ -394,6 +399,17 @@ const verifyEmails = () =>
     `update users set email_verified_at = now() where email like '%@vtp.test' and email_verified_at is null`,
     'verificar correos de ejemplo',
   );
+
+/**
+ * Every vehicle needs a valid RCV policy on record to take rides (ADR-072): the demo gives one to
+ * each vehicle that has none, valid for a year. Safe to repeat.
+ */
+function ensureInsurance() {
+  sql(
+    `insert into vehicle_documents (vehicle_id, kind, number, expires_on) select id, 'insurance', 'RCV-DEMO-' || upper(substr(id::text, 1, 6)), current_date + 365 from vehicles on conflict do nothing`,
+    'seguros RCV de los vehículos de ejemplo',
+  );
+}
 
 // --- Dates in Venezuela (UTC-4 all year).
 const VE_OFFSET = 4 * 3600_000;
@@ -947,6 +963,7 @@ async function interurban(admin, sub) {
     oriente,
     staff,
     llanosFleet,
+    orienteFleet,
     ccsVal,
     ccsBqto,
     valCcs,
@@ -962,6 +979,7 @@ async function interurban(admin, sub) {
 // Activity: tickets, payments, refunds, dispatch, cash sales, taxis, packs, a pending operator.
 // =====================================================================================
 async function activity(admin, sub, net) {
+  ensureInsurance();
   const tomorrow = dayInVenezuela(1);
   const inTwoDays = dayInVenezuela(2);
 
@@ -1048,7 +1066,8 @@ async function activity(admin, sub, net) {
       net.llanos,
       inTwoDays,
       net.ccsBqto.schedules[1],
-      net.llanosFleet.vehicles[2],
+      // The departure uses the coach seat map: unit 02 (unit 03 is the sleeper).
+      net.llanosFleet.vehicles[1],
       llanosOwnerDriver.userId,
     ),
   );
@@ -1058,7 +1077,8 @@ async function activity(admin, sub, net) {
       inTwoDays,
       net.valCcs.schedules[1],
       net.llanosFleet.vehicles[0],
-      llanosOwnerDriver.userId,
+      // Not the owner: they already drive the Barquisimeto departure of that day.
+      llanosDriver.userId,
     ),
   );
   await attempt('confirmar Caracas – Puerto La Cruz', () =>
@@ -1675,9 +1695,22 @@ async function latestFeatures() {
       'buscar una reserva de María',
     );
     if (!id) throw new Error('María no tiene una reserva confirmada');
+    // The ticket moves to a copy of its departure that already happened (yesterday, arrived two
+    // hours ago): changing the real departure would also finish everybody else's tickets on it.
+    const pastTrip = randomUUID();
     sql(
-      `update bookings set departs_at = now() - interval '5 hours', arrives_at = now() - interval '2 hours' where id = '${id}'`,
-      'pasar el viaje al pasado',
+      `insert into trips (id, schedule_id, route_id, organization_id, service_date, departs_at, layout, capacity, status, vehicle_id, driver_user_id, departed_at, arrived_at, confirmed_at)
+       select '${pastTrip}', schedule_id, route_id, organization_id, (now() at time zone 'America/Caracas')::date - 1, now() - interval '5 hours', layout, capacity, status, vehicle_id, driver_user_id, now() - interval '5 hours', now() - interval '2 hours', now() - interval '1 day'
+       from trips where id = (select trip_id from bookings where id = '${id}')`,
+      'crear el viaje que ya pasó',
+    );
+    sql(
+      `update bookings set trip_id = '${pastTrip}', departs_at = now() - interval '5 hours', arrives_at = now() - interval '2 hours' where id = '${id}'`,
+      'pasar el boleto al viaje que ya pasó',
+    );
+    sql(
+      `update booking_passengers set trip_id = '${pastTrip}' where booking_id = '${id}'`,
+      'pasar los puestos al viaje que ya pasó',
     );
     const auth = await account('maria');
     await call('POST', `/me/bookings/${id}/review`, {
@@ -1708,6 +1741,11 @@ async function latestFeatures() {
 
   // Cash reservation: a held booking of José reserved to pay on boarding.
   const cash = await attempt('reserva para pagar al abordar', async () => {
+    // Reserving in cash asks for a verified phone (anti-abuse).
+    sql(
+      `update users set phone = coalesce(phone, '+584120000003'), phone_verified_at = coalesce(phone_verified_at, now()) where email = '${ACCOUNTS.jose.email}'`,
+      'verificar el teléfono de José',
+    );
     const mine = await call('GET', '/me/bookings', { auth: await account('jose') });
     const held = mine.find((b) => b.status === 'held');
     if (!held) throw new Error('José no tiene una reserva retenida');
@@ -1720,6 +1758,264 @@ async function latestFeatures() {
   if (cash) done.push('una reserva para pagar en efectivo al abordar');
 
   if (done.length) console.log(`  ✔ Funciones recientes: ${done.join('; ')}`);
+}
+
+/**
+ * What the web and the apps show since the latest releases, loaded on top of everything else and
+ * only where it is still missing: texts and photos of the cities, stars for the lines, road
+ * notices (checked and unchecked, on the road and on the river), a stopped route with a passenger
+ * waiting for it, and a booking with a minor travelling (authorized). Every part is on its own,
+ * so a failure in one does not stop the rest.
+ */
+async function latestWeb() {
+  const admin = await account('admin');
+  const done = [];
+
+  // The platform's text about each city (Destinos), in the three languages.
+  const CITY_TEXTS = {
+    Caracas: {
+      es: 'La capital: punto de partida de casi todas las rutas del país.',
+      en: 'The capital: where almost every route in the country starts.',
+      'pt-BR': 'A capital: ponto de partida de quase todas as rotas do país.',
+    },
+    Valencia: {
+      es: 'Centro industrial de Carabobo, a dos horas de Caracas.',
+      en: 'Carabobo’s industrial hub, two hours from Caracas.',
+      'pt-BR': 'Centro industrial de Carabobo, a duas horas de Caracas.',
+    },
+    Tucupita: {
+      es: 'Capital del Delta del Orinoco: ríos, caños y la cultura warao.',
+      en: 'Capital of the Orinoco Delta: rivers, channels and Warao culture.',
+      'pt-BR': 'Capital do Delta do Orinoco: rios, canais e a cultura warao.',
+    },
+    'Puerto Ordaz': {
+      es: 'Ciudad Guayana: el Caroní, el Orinoco y el parque Cachamay.',
+      en: 'Ciudad Guayana: the Caroní, the Orinoco and Cachamay park.',
+      'pt-BR': 'Ciudad Guayana: o Caroní, o Orinoco e o parque Cachamay.',
+    },
+    'San Félix': {
+      es: 'El otro lado de Ciudad Guayana, camino al Delta y a Casacoima.',
+      en: 'The other side of Ciudad Guayana, on the way to the Delta and Casacoima.',
+      'pt-BR': 'O outro lado de Ciudad Guayana, a caminho do Delta e de Casacoima.',
+    },
+    'Ciudad Bolívar': {
+      es: 'La ciudad del Angostura: casco histórico a orillas del Orinoco.',
+      en: 'The city of Angostura: a historic centre on the Orinoco.',
+      'pt-BR': 'A cidade de Angostura: centro histórico às margens do Orinoco.',
+    },
+    'Puerto La Cruz': {
+      es: 'Puerta del oriente: playas y salida a las islas.',
+      en: 'Gateway to the east: beaches and ferries to the islands.',
+      'pt-BR': 'Porta do oriente: praias e saída para as ilhas.',
+    },
+  };
+  const destinations = await attempt('destinos', async () => {
+    const rows = await call('GET', '/admin/destinations', { auth: admin });
+    let written = 0;
+    for (const row of rows) {
+      const content = CITY_TEXTS[row.city];
+      if (!content || row.hasProfile) continue;
+      await call('PUT', `/admin/destinations/${row.stopId}`, {
+        auth: admin,
+        body: {
+          content: Object.fromEntries(
+            Object.entries(content).map(([locale, summary]) => [locale, { summary }]),
+          ),
+        },
+      });
+      written++;
+    }
+    return written;
+  });
+  if (destinations) done.push(`${destinations} textos de ciudades`);
+
+  // Street addresses of the terminals (Terminales): made up, like the rest of the sample data.
+  const addresses = await attempt('direcciones de las terminales', async () => {
+    const before = sqlValue(
+      "select count(*) from stops where kind in ('terminal', 'dock') and address is null",
+      'contar terminales sin dirección',
+    );
+    if (before === '0') return 0;
+    sql(
+      `update stops set address = 'Av. Principal, sector Terminal de Pasajeros, ' || city
+       where kind in ('terminal', 'dock') and address is null`,
+      'direcciones de ejemplo',
+    );
+    return Number(before);
+  });
+  if (addresses) done.push(`${addresses} direcciones de terminales`);
+
+  // Stars for the lines (Empresas): a few of the passengers' trips already reviewed.
+  const reviews = await attempt('estrellas de las líneas', async () => {
+    const before = Number(sqlValue('select count(*) from line_reviews', 'contar reseñas'));
+    if (before >= 5) return 0; // already loaded: do not add more on every run
+    sql(
+      `insert into line_reviews (organization_id, author_user_id, booking_id, rating, comment)
+       select organization_id, user_id, id,
+              (array[5, 4, 5, 3, 4, 5])[1 + (rn - 1) % 6],
+              (array['Salió a la hora y el bus iba limpio.', 'Buen viaje, el conductor muy atento.', 'Todo en orden, volvería a viajar con ellos.', 'Se retrasó un poco en la salida.', null, 'Cómodo y puntual.'])[1 + (rn - 1) % 6]
+       from (
+         select t.organization_id, b.user_id, b.id,
+                row_number() over (partition by t.organization_id order by b.created_at) as rn
+         from bookings b join trips t on t.id = b.trip_id
+         where b.status = 'confirmed' and b.user_id is not null
+           and not exists (select 1 from line_reviews r where r.booking_id = b.id)
+       ) x where rn <= 5`,
+      'reseñas de ejemplo',
+    );
+    return Number(sqlValue('select count(*) from line_reviews', 'contar reseñas')) - before;
+  });
+  if (reviews) done.push(`${reviews} reseñas de líneas`);
+
+  // Road and river notices (Estado de las vías): checked and unchecked, serious and not.
+  const roads = await attempt('avisos de las vías', async () => {
+    if (sqlValue('select count(*) from road_reports', 'contar avisos') !== '0') return 0;
+    const routeId = sqlValue(
+      "select id from routes where name like 'Casacoima – El Triunfo – Tucupita (demo)'",
+      'buscar la ruta del Delta',
+    );
+    const reports = [
+      [
+        'bridge_damaged',
+        'Puente sobre el caño Mánamo, vía El Triunfo',
+        'Solo pasa un carril; los buses esperan turno.',
+        routeId,
+        9.0742,
+        -62.1405,
+        true,
+      ],
+      [
+        'water_low',
+        'Río Orinoco, embarcadero de Tucupita',
+        'Poca agua: las lanchas grandes no atracan en marea baja.',
+        undefined,
+        9.0633,
+        -62.0498,
+        true,
+      ],
+      [
+        'no_fuel',
+        'Estación de servicio de San Félix',
+        'Sin gasolina desde la mañana; hay cola en la siguiente.',
+        undefined,
+        8.3585,
+        -62.6471,
+        false,
+      ],
+      [
+        'delay',
+        'Entrada a Puerto Ordaz, puente Angostura',
+        'Mucho tráfico; calcula media hora más.',
+        undefined,
+        undefined,
+        undefined,
+        false,
+      ],
+      [
+        'bad_road',
+        'Tramo Casacoima – El Triunfo, km 18',
+        'Huecos grandes; los buses van despacio.',
+        routeId,
+        undefined,
+        undefined,
+        false,
+      ],
+    ];
+    let loaded = 0;
+    for (const [category, place, note, route, latitude, longitude, verify] of reports) {
+      const created = await call('POST', '/me/road-reports', {
+        auth: admin,
+        body: {
+          category,
+          place,
+          note,
+          ...(route ? { routeId: route } : {}),
+          ...(latitude ? { latitude, longitude } : {}),
+        },
+        what: `aviso de vía (${category})`,
+      });
+      if (verify)
+        await call('POST', `/admin/road-reports/${created.id}/verify`, { auth: admin, body: {} });
+      loaded++;
+    }
+    // Others confirm the first ones (the counts the page shows). Straight in the database: the
+    // API only lets people who travelled that route confirm.
+    sql(
+      `insert into road_report_confirmations (report_id, user_id, kind)
+       select r.id, u.id, case when u.email = '${ACCOUNTS.jose.email}' then 'cleared' else 'still_there' end
+       from (select id, row_number() over (order by created_at) as n from road_reports) r
+       join users u on u.email in ('${ACCOUNTS.passenger.email}', '${ACCOUNTS.maria.email}', '${ACCOUNTS.jose.email}')
+       where r.n <= 3 and (r.n = 1 or u.email <> '${ACCOUNTS.jose.email}') and (r.n <= 2 or u.email = '${ACCOUNTS.passenger.email}')
+       on conflict do nothing`,
+      'confirmaciones de los avisos',
+    );
+    return loaded;
+  });
+  if (roads) done.push(`${roads} avisos de las vías`);
+
+  // A stopped route (Sin servicio) and a passenger waiting for it (Lista de espera).
+  const waiting = await attempt('ruta sin servicio y lista de espera', async () => {
+    if (sqlValue('select count(*) from route_waitlist', 'contar la lista de espera') !== '0')
+      return false;
+    const route = sqlValue(
+      "select r.id || '|' || r.organization_id from routes r where r.name = 'Maturín – Puerto La Cruz'",
+      'buscar la ruta a detener',
+    );
+    const [routeId, organizationId] = route.split('|');
+    const owner = await account('oriente');
+    await call('POST', `/organizations/${organizationId}/dispatch/service-notice`, {
+      auth: owner,
+      body: { routeId, reason: 'Sin gasolina hoy: salimos mañana' },
+    });
+    await call('POST', '/me/waitlist', { auth: await account('passenger'), body: { routeId } });
+    return true;
+  });
+  if (waiting) done.push('una ruta sin servicio con un pasajero en la lista de espera');
+
+  // A minor travelling with an adult, with the authorization (ADR-247).
+  const minor = await attempt('boleto con un menor', async () => {
+    if (
+      sqlValue(
+        'select count(*) from booking_passengers where birth_date is not null',
+        'buscar menores',
+      ) !== '0'
+    )
+      return false;
+    const row = sqlValue(
+      `select s.id || '|' || a.stop_id || '|' || b.stop_id from route_schedules s
+         join routes r on r.id = s.route_id and r.name = 'Caracas – Valencia'
+         join route_stops a on a.route_id = r.id and a.sequence = 0
+         join route_stops b on b.route_id = r.id and b.sequence = 1
+        where s.departure_time = '06:00' order by s.created_at limit 1`,
+      'buscar la salida de Caracas a Valencia',
+    );
+    const [scheduleId, fromStopId, toStopId] = row.split('|');
+    const auth = await account('maria');
+    const yearsAgo = (n) => `${new Date().getUTCFullYear() - n}-06-15`;
+    const booking = await call('POST', '/bookings', {
+      auth,
+      body: {
+        scheduleId,
+        serviceDate: dayInVenezuela(1),
+        fromStopId,
+        toStopId,
+        minorAuthorization: true,
+        passengers: [
+          { ...traveller('María', 'Pasajera', '40'), birthDate: yearsAgo(34) },
+          { ...traveller('Luis', 'Pasajero', '41'), birthDate: yearsAgo(14) },
+        ],
+      },
+    });
+    const payment = await call('POST', `/me/bookings/${booking.id}/payments`, {
+      auth,
+      body: { method: 'usdt' },
+    });
+    await call('POST', `/me/payments/${payment.id}/simulate`, { auth, body: {} });
+    return true;
+  });
+  if (minor) done.push('un boleto de María con su hijo de 14 años (autorizado)');
+
+  if (done.length) console.log(`  ✔ Web y apps recientes: ${done.join('; ')}`);
 }
 
 /**
@@ -2053,7 +2349,7 @@ async function ensureCasacoimaTucupita(admin) {
       what: `consultar horarios de ${definition.name}`,
     });
     const existingTimes = new Set(
-      (fullRoute.schedules ?? []).map((schedule) => schedule.time.slice(0, 5)),
+      (fullRoute.schedules ?? []).map((schedule) => schedule.departureTime.slice(0, 5)),
     );
     for (const departureTime of definition.departures) {
       if (existingTimes.has(departureTime)) continue;
@@ -2219,7 +2515,7 @@ async function ensureSuburbanReturnRoutes(admin) {
       what: `consultar horarios de ${definition.name}`,
     });
     const returnSchedule = (fullRoute.schedules ?? []).find(
-      (schedule) => schedule.time.slice(0, 5) === '05:00',
+      (schedule) => schedule.departureTime.slice(0, 5) === '05:00',
     );
     const scheduleBody = {
       departureTime: '05:00',
@@ -2371,7 +2667,7 @@ async function ensureTaxiCorridorRoutes(admin) {
       });
       const full = await call('GET', `${base}/routes/${route.id}`, { auth: operator.auth });
       const existingTimes = new Set(
-        (full.schedules ?? []).map((schedule) => schedule.time.slice(0, 5)),
+        (full.schedules ?? []).map((schedule) => schedule.departureTime.slice(0, 5)),
       );
       for (const departureTime of definition.departures) {
         if (existingTimes.has(departureTime)) continue;
@@ -2508,6 +2804,8 @@ async function main() {
   const featuresReady =
     sqlValue('select count(*) from driver_expenses', 'buscar los datos recientes') !== '0';
   if (!featuresReady) await attempt('funciones recientes', () => latestFeatures());
+  await attempt('web y apps recientes', () => latestWeb());
+  ensureInsurance();
   verifyEmails();
   printAccounts();
   if (warnings) {

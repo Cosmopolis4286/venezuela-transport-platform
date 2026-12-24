@@ -50,6 +50,12 @@ El menú agrupa lo parecido en una sola opción que pregunta lo que falta: **Una
 
 Cada opción corre también sin menú: `pnpm menu start`, `pnpm menu update`, `pnpm menu dev`,
 `pnpm menu seed`, `pnpm menu demo`, `pnpm menu passenger-tunnel`, `pnpm menu build-passenger`, `pnpm menu expo-check`, `pnpm menu accounts`, `pnpm menu admin correo@ejemplo.com`, `pnpm menu stop`, `pnpm menu status`, etc.
+
+### Datos de ejemplo
+
+`pnpm seed:demo` carga por la API (con las mismas validaciones que la app real) empresas, rutas, boletos, taxis, independientes y las cuentas de cada rol; no toca producción y puede repetirse: solo agrega lo que falta. Además de la red de transporte carga lo que muestran la web y las apps recientes: textos de las ciudades en los tres idiomas (Destinos), estrellas de las líneas (Empresas), direcciones de las terminales, avisos de las vías verificados y sin verificar (Estado de las vías), una ruta sin servicio con un pasajero en la lista de espera, y un boleto de María con su hijo de 14 años con la autorización del menor. Las cuentas y las contraseñas salen con `pnpm seed:demo --accounts`.
+
+Para correrlo sin Docker (una sesión en la nube, CI) la base se alcanza con `psql` directo: `VTP_SEED_PSQL="psql -h localhost -p 5432 -U vtp vtp_dev" PGPASSWORD=… pnpm seed:demo`. Con la API en desarrollo conviene subir los límites de solicitudes (`RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`, hasta 10000) para que la carga no espere.
 `pnpm menu list` (o `./menu.sh list`, `menu.cmd list`) muestra todas con su nombre; si te equivocas de nombre, sugiere el más parecido.
 
 En el menú, arriba ves qué está encendido (base, API, web y las dos apps). Además del número, puedes escribir el nombre (`status`) o una palabra para buscar («copia»): si solo una opción la contiene, se ejecuta; si hay varias, las lista. Nuevas opciones: **backup** guarda la base local en `backups/vtp-<fecha>.dump` (carpeta fuera de git) y comprueba que se pueda leer; **restore** la restaura (pide escribir `vtp`); **open** abre la web, el admin o la documentación de la API (`pnpm menu open admin`).

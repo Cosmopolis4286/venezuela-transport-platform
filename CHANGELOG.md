@@ -10,6 +10,8 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Corregido
 
+- **Datos de ejemplo (`pnpm seed:demo`) al día**: arreglados los siete pasos que ya no cargaban con la API actual (la flota de Aerobuses no se devolvía, el bus de Barquisimeto usaba el mapa de puestos equivocado, un conductor asignado a dos salidas a la vez, los vehículos sin seguro RCV vigente, la reseña del viaje que aún no había llegado, la reserva en efectivo sin teléfono verificado y el campo del horario que cambió de nombre y rompía la segunda ejecución). Ahora termina sin advertencias, también al repetirlo.
+
 - **«Mi lista de espera» y «Reservas de turismo» en el menú de todos**: solo las veía quien es únicamente pasajero; las personas con una organización o que conducen (que también viajan) no tenían el acceso, aunque la página funciona igual para ellas. Ahora aparecen en «Como pasajero» para los tres tipos de persona (y «Reservas de turismo» también para el pasajero).
 
 - **Apps móviles: fuga de datos, tiempos de espera y consumo (auditoría de rendimiento)**: el borrador de reserva de la app del pasajero se borra al cerrar sesión o cambiar de cuenta; el tiempo de espera de la API cubre también el cuerpo de la respuesta; `useApi` ya no muestra la respuesta de otra ruta ni deja que una recarga vieja pise una nueva; el taxi del conductor y la bandeja de avisos no piden datos en segundo plano; el archivo de respuestas guardadas se escribe una vez por tanda y tiene tope; las rutas de ventas en efectivo se piden juntas; las fotos de la galería se suben a calidad 0,7. Informe en `docs/analisis/auditoria-rendimiento-apps-moviles-2026-12.md`.
@@ -17,6 +19,8 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 - **500 intermitente al elegir o reservar asientos a la vez (ADR-231)**: elegir asientos ahora bloquea el viaje en el mismo orden que una reserva y una reserva se reintenta si Postgres detecta un deadlock.
 
 ### Agregado
+
+- **Datos de ejemplo para la web y las apps recientes**: textos de ciudades en tres idiomas, estrellas de las líneas, direcciones de terminales, avisos de las vías (verificados, sin verificar, de carretera y de río), una ruta sin servicio con lista de espera y un boleto con un menor autorizado. `VTP_SEED_PSQL` permite cargarlos sin Docker.
 
 - **Página de estado de las vías, al siguiente nivel (ADR-264)**: resumen arriba, los avisos que pueden detener el viaje marcados y primero, hace cuánto se reportó y cuánto falta para que venza, enlace al mapa, búsqueda sin acentos, filtros por tipo, ruta y solo verificados, y orden por importancia, recientes o más confirmados, todo en la dirección. Sin cambios en la API.
 
