@@ -31,10 +31,21 @@ export const DEFAULT_SITE: SiteConfig = {
   updatedAt: null,
 };
 
+/**
+ * The site as the API has it, or `DEFAULT_SITE` when it cannot be reached. The fallback lives
+ * inside the cached function on purpose: a failure that escapes a `use cache` function fails the
+ * prerender (the build has no API) even if the caller catches it, so the metadata, which reads it
+ * without `connection()`, would break `next build`. The default is cached only for the short
+ * revalidation of `minutes`.
+ */
 async function cachedSite(): Promise<SiteConfig> {
   'use cache';
   cacheLife('minutes');
-  return apiRequest<SiteConfig>('/site', { auth: false, forwardClient: false });
+  try {
+    return await apiRequest<SiteConfig>('/site', { auth: false, forwardClient: false });
+  } catch {
+    return DEFAULT_SITE;
+  }
 }
 
 /** Header menu and landing sections edited in the admin; cached for a few minutes. */
