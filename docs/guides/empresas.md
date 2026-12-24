@@ -295,6 +295,12 @@ abordaron, el efectivo que el sistema esperaba y el que declaró el conductor. L
 quien tiene permiso de finanzas escribe una nota y las marca como revisadas. El cierre no mueve
 dinero; solo deja constancia.
 
+Arriba ves cuántos cierres esperan revisión, cuánto efectivo falta y cuánto sobra en ellos, y qué
+porcentaje de los últimos 30 días cuadró. Las pestañas **Por revisar**, **Revisados** y **Cuadran**
+llevan su conteo; en las dos últimas eliges los últimos 7, 30 o 90 días, y con varios conductores
+puedes filtrar por uno. Lo que está por revisar nunca se oculta por su fecha, y sale primero lo más
+antiguo. Cada cierre tiene un enlace **Ver pasajeros** a la lista de esa salida.
+
 ## Vincular tu línea con un terminal
 
 Para que un terminal pueda leer los QR de tu personal y tus vehículos, tu línea debe estar vinculada a él: el dueño
