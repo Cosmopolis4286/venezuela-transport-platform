@@ -1,4 +1,5 @@
 import {
+  ABUSE_SIGNAL_LABELS,
   GUEST_BURST_HOURS,
   GUEST_BURST_THRESHOLD,
   ACCOUNT_LIST_PAGE_SIZE,
@@ -7,6 +8,7 @@ import {
   ORGANIZATION_TYPE_LABELS,
   PLATFORM_ROLES,
   type AccountOrganizationOption,
+  type AccountAbuseSignal,
   type AdminAccount,
   type AdminAccountListItem,
   type OrganizationRole,
@@ -78,12 +80,13 @@ async function Accounts({
   if (orgRole) listParams.set('orgRole', orgRole);
   if (organizationId) listParams.set('organizationId', organizationId);
   const canWrite = userHasPermission(viewer, 'staff.manage');
-  const [found, blocked, bursts, listing, staff, organizationOptions] = await Promise.all([
+  const [found, blocked, bursts, abuse, listing, staff, organizationOptions] = await Promise.all([
     q.length >= 3
       ? apiFetch<AdminAccount[]>(`/admin/accounts?q=${encodeURIComponent(q)}`)
       : Promise.resolve([] as AdminAccount[]),
     apiFetch<AdminAccount[]>('/admin/accounts/blocked'),
     apiFetch<GuestBurst[]>('/admin/accounts/bursts'),
+    apiFetch<AccountAbuseSignal[]>('/admin/accounts/abuse'),
     apiFetch<AdminAccountPage>(`/admin/accounts/list?${listParams}`),
     seesStaff ? apiFetch<AdminAccount[]>('/admin/accounts/staff') : Promise.resolve([]),
     apiFetch<AccountOrganizationOption[]>('/admin/accounts/organizations'),
@@ -234,6 +237,37 @@ async function Accounts({
           y no puede volver a pedir ni reservar. Queda en la auditoría con tu nombre y el motivo.
         </p>
       </div>
+      {abuse.length > 0 ? (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardTitle>Cuentas con señales de abuso</CardTitle>
+            <CardDescription>
+              Apartan puestos y los dejan vencer, reservan en efectivo sin abordar o tienen pagos
+              rechazados. Son solo avisos para mirar la cuenta: la plataforma ya les limita apartar
+              más puestos, pero no bloquea a nadie sola. Abre la cuenta para ver el detalle y, si
+              hace falta, bloquearla con un motivo.
+            </CardDescription>
+            <ul className="flex flex-col gap-2 text-sm">
+              {abuse.map((signal) => (
+                <li key={`${signal.userId}-${signal.kind}`} className="flex flex-wrap gap-x-2">
+                  <Link
+                    href={`${BASE}/${signal.userId}`}
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    {signal.name ?? (signal.guest ? 'Invitado' : 'Sin nombre')}
+                  </Link>
+                  {signal.guest ? <Badge variant="outline">Invitado</Badge> : null}
+                  {signal.blocked ? <Badge variant="destructive">Bloqueada</Badge> : null}
+                  <span className="text-muted-foreground">
+                    {ABUSE_SIGNAL_LABELS[signal.kind]}: {signal.count} · último{' '}
+                    {formatDateTime(signal.lastAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
       {bursts.length > 0 ? (
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">

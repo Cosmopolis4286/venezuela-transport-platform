@@ -94,6 +94,8 @@ subas. Reglas: necesitas tu cuenta (no vale como invitado), hasta **2 reservas a
 en las últimas 2 horas antes de la salida, y si **no abordas dos reservas** no podrás reservar así
 por 90 días (sí pagando por adelantado). Cancelar una reserva sin pagar es gratis.
 
+Si dejas vencer varias reservas sin pagar en un mismo día (6; 4 si no tienes cuenta), tendrás que esperar unas horas para apartar más puestos, o pagar al reservar. Cancelar a tiempo no cuenta. Los códigos de invitación solo los usan cuentas registradas.
+
 La primera vez, para reservar así necesitas un **teléfono verificado** (la app te lo pide ahí mismo:
 te llega un código por WhatsApp) y hasta **2 puestos** por reserva. Cuando abordes un viaje ya no
 tienes ese límite de puestos, y con **5 viajes abordados** sin faltar a ninguna reserva en efectivo
