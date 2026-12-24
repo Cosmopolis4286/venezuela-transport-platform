@@ -18,7 +18,7 @@ import {
   type TripManifest,
   type TripSummary,
 } from '@vtp/shared-types';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import {
@@ -589,6 +589,17 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       // Changing the picks frees the dropped seat at once.
       await pick(holderA, ['20']).expect(200);
       await pick(holderB, ['21']).expect(200);
+      // Many people choosing the same seats in opposite order at once must never fail with a
+      // 500 (a lock-order deadlock): each request either keeps its seats or gets a 409.
+      const crowd = Array.from({ length: 12 }, () => randomUUID());
+      for (let round = 0; round < 3; round++) {
+        const seatsOf = (i: number) => (i % 2 ? ['24', '25', '26'] : ['26', '25', '24']);
+        const results = await Promise.all(crowd.map((h, i) => pick(h, seatsOf(i))));
+        for (const r of results) expect([200, 409]).toContain(r.status);
+        expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+        // Free them for the next round.
+        await db.delete(seatPicks).where(inArray(seatPicks.holder, crowd));
+      }
       // Picks that ran out stop blocking and are replaced by the next person.
       await db.update(seatPicks).set({ expiresAt: sql`now() - interval '1 minute'` });
       expect(((await availability(trip).expect(200)).body as TripAvailability).pickedSeats).toEqual(

@@ -132,6 +132,8 @@ const uniqueViolation = (error: unknown): string | undefined => {
   if (pg.code === '23P01' && pg.constraint === 'booking_passengers_active_seat_excl') {
     return 'booking_passengers_active_seat_key';
   }
+  // 40P01 deadlock detected / 40001 serialization failure: nothing was saved; try again.
+  if (pg.code === '40P01' || pg.code === '40001') return 'retry';
   return pg.code === '23505' ? (pg.constraint ?? 'unique') : undefined;
 };
 
@@ -529,6 +531,7 @@ export class BookingsService {
         // Two open tickets numbered at once, or the same PIN drawn at once: try again.
         if (constraint === 'booking_passengers_active_seat_key' && open) continue;
         if (constraint === 'booking_passengers_active_pin_key') continue;
+        if (constraint === 'retry') continue;
         if (constraint === 'booking_passengers_active_seat_key') {
           throw conflict('One of the seats was just taken, choose another', 'SEAT_TAKEN');
         }

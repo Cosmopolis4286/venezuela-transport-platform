@@ -8,6 +8,10 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ## Sin publicar
 
+### Corregido
+
+- **500 intermitente al elegir o reservar asientos a la vez (ADR-231)**: elegir asientos ahora bloquea el viaje en el mismo orden que una reserva y una reserva se reintenta si Postgres detecta un deadlock.
+
 ### Agregado
 
 - **«¿Todo bien?» en los viajes a pedido (ADR-230)**: un viaje de taxi o moto pedido desde la app que lleva 2 horas a bordo le pregunta al pasajero si está bien (botón **Estoy bien**); si no responde en 15 minutos, el equipo de seguridad recibe una alerta automática con la última ubicación del conductor, marcada en Emergencias. Migración `0151`.
