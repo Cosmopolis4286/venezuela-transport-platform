@@ -3531,3 +3531,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Decisión.** Nueva página `/admin/exchange-rates` («Tasas de cambio», grupo Dinero, permiso `finance.manage`, el mismo que exige la API) con las oficiales automáticas y el respaldo de reales a mano. «Paquetes de viajes» queda solo con el catálogo: resumen (en venta, sin vender, zonas), grupos por zona, filtros por estado y vehículo en la URL, **Editar** por paquete (viajes, precio, vigencia, tope; usa el `PATCH` que ya existía) y el formulario de alta plegado. Sin cambios de API ni migración.
 
 **Consecuencias.** Los enlaces viejos a las tasas dentro de paquetes desaparecen (se reemplazan por un enlace a la página nueva). Editar un producto no cambia los paquetes ya comprados, que copian sus condiciones al venderse (ya era así).
+
+## ADR-242: La app del pasajero muestra la lista de espera completa
+
+**Contexto.** La web ya conserva las rutas que volvieron y ofrece las paradas (ADR-241), pero la app seguía con la lista simple: al volver el servicio la entrada desaparecía y la pantalla vacía no daba salida.
+
+**Decisión.** La pantalla `waitlist` de la app usa los mismos endpoints (`/me/waitlist`, `/resumed`, `/suggestions`) y las mismas secciones: Ya volvieron (Buscar un viaje / Quitar), Esperando (motivo y desde cuándo) y Otras rutas sin servicio ahora (Avísame). El inicio avisa con un botón cuando una ruta esperada ya volvió. Los textos están en es, en y pt-BR; `daysSince` (`lib/waitlist-view.ts`) cuenta los días. Sin cambios de API.
+
+**Consecuencias.** La app no tiene página de ruta, así que «Buscar un viaje» abre la búsqueda y no la ruta. Hay que reconstruir la app con EAS para que los usuarios la vean.
