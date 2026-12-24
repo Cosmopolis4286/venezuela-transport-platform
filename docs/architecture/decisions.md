@@ -3421,8 +3421,6 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Elegir asientos de un mismo viaje se serializa: son transacciones de milisegundos y solo compiten por ese viaje. Si el 500 reaparece, el registro `Database error:` dirá la causa real.
 
-## ADR-232 — Registro de organizaciones guiado
-
 ## ADR-232: Los avisos de la bandeja dicen de qué tratan
 
 **Contexto.** La bandeja (la campana de la web y «Mis avisos» de las apps) solo mostraba el título del tipo de aviso («Pago confirmado…», «Nadie aceptó tu taxi a tiempo»): con varias reservas o taxis no se sabía cuál era sin abrirlo.
