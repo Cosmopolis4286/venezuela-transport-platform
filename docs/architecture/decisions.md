@@ -3536,7 +3536,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Los avisos de «tu taxi» de la campana ya llevan a una página donde se puede actuar.
 
-## ADR-241: La lista de espera conserva a las rutas que ya volvieron y ofrece las que siguen paradas
+## ADR-244: La lista de espera conserva a las rutas que ya volvieron y ofrece las que siguen paradas
 
 **Contexto.** «Mi lista de espera» (ADR-131) mostraba solo lo que se esperaba: al volver el servicio la entrada desaparecía justo cuando la persona la necesitaba, y sin esperas la página era un texto sin salida.
 
@@ -3544,7 +3544,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** `DELETE /me/waitlist/:routeId` sirve también para quitar una entrada de «Ya volvieron». La app móvil no muestra aún esas secciones (sigue con la lista de espera de siempre).
 
-## ADR-240: Las tasas de cambio tienen su propia página y los paquetes se pueden editar
+## ADR-243: Las tasas de cambio tienen su propia página y los paquetes se pueden editar
 
 **Contexto.** Las tasas de cambio de la plataforma estaban al pie de «Paquetes de viajes», aunque sirven a todo el dinero en bolívares y reales, y solo las veía quien tenía el permiso de paquetes aunque la API las pide con `finance.manage`. El catálogo era una lista plana sin filtros y un paquete mal puesto solo se podía dejar de vender.
 
