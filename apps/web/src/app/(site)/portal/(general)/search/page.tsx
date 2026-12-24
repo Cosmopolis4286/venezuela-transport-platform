@@ -7,7 +7,7 @@ import { LoadingBlock } from '@/components/ui/loading-block';
 export const metadata: Metadata = { title: 'Buscar viajes' };
 
 /**
- * Trip search inside the portal (ADR-239): the same form and results as the public site
+ * Trip search inside the portal (ADR-242): the same form and results as the public site
  * (`SearchResults`), in Spanish and without leaving the menu. Choosing a departure continues to
  * the booking page, already signed in.
  */
