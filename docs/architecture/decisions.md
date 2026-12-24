@@ -3506,6 +3506,16 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Sin cambios de API ni migración. El texto del menú sigue en español (portal). Las páginas y direcciones no cambian: solo cambian los títulos de los grupos. Las apps móviles no tienen barra lateral y se revisan aparte.
 
+## ADR-242: Buscar viajes dentro del portal
+
+**Contexto.** En el panel del pasajero, **Buscar viajes** llevaba a la web pública (`/es/buscar`): se perdía el menú lateral y la persona tenía que volver a mano a **Mis viajes**.
+
+**Decisión.** La página de resultados y el formulario pasan a componentes compartidos (`SearchResults`, `SearchForm`) que reciben el idioma y la página a la que apuntan (`base`/`action`), en vez de leerlos de la ruta `/[lang]`. La web pública los usa igual que antes; el portal tiene `/portal/search`, en español y dentro de su menú, con las mismas opciones (filtros, orden, viaje de vuelta, conexiones, «avísame»). El menú del portal gana **Buscar viajes** y los botones del panel y de **Mis viajes** apuntan ahí. Elegir una salida sigue a la página de reserva actual. Sin migración.
+
+**Alternativas descartadas.** Duplicar la página en el portal (dos sitios que mantener); mover también la reserva al portal (más grande, queda para después).
+
+**Consecuencias.** La reserva sigue en la web pública, con la persona ya identificada.
+
 ## ADR-239: El encabezado público muestra la cuenta y los avisos de quien tiene sesión
 
 **Contexto.** Con la sesión iniciada, el sitio público mostraba solo un botón con el nombre que llevaba al panel: no había forma de ver los avisos ni de salir sin entrar antes a un panel. Los paneles ya tenían la campana y el menú de la cuenta.
