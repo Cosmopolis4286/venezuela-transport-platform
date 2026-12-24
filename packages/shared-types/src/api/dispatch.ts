@@ -301,7 +301,7 @@ export interface DriverSummary {
   };
 }
 
-/** What happened to one departure, for the dispatchers (ADR-230). */
+/** What happened to one departure, for the dispatchers (ADR-255). */
 export const DISPATCH_HISTORY_ACTIONS = [
   'trip.assigned',
   'trip.operationally_confirmed',
