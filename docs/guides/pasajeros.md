@@ -4,6 +4,12 @@ Cómo comprar un boleto, viajar, cancelar y pedir un taxi con la app **VTP Pasaj
 salidas en la web). La app está en español, inglés y portugués: toma el idioma del teléfono y se
 cambia en **Idioma**, en el inicio o en **Mi cuenta**.
 
+## Tu cuenta en el sitio público
+
+Si ya iniciaste sesión, el encabezado del sitio público muestra la **campana de avisos** (con cuántos no leíste) y un menú con tu nombre: **Mi panel**, **Mis viajes**, **Mi cuenta**, **Administración** (solo si trabajas en la plataforma) y **Salir**. En el teléfono están dentro del menú de las tres rayas. Sin sesión, el botón dice **Iniciar sesión**.
+
+El **idioma** se cambia con el botón del globo (muestra ES, EN o PT): abre la lista de idiomas y te deja en la misma página.
+
 ## 1. Buscar una salida
 
 En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ciudades, interurbano), **Bus de mi zona** (trayectos cortos dentro de tu zona, suburbano; aparece donde hay una zona activa) y **Moto o taxi** (ahora o para más tarde). Con una sesión iniciada, arriba ves tu nombre, el viaje de moto o taxi en curso (para abrirlo) y **Mis reservas**. Si buscas un tipo y solo hay salidas del otro ese día, la app te lo dice y te deja verlas.

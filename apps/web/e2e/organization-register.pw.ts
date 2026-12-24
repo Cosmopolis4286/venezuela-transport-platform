@@ -75,9 +75,15 @@ test('the owner of an organization gets the access card, with their position and
 }) => {
   await signUp(page);
   await page.goto('/portal/organizations/new');
-  // `click` waits for the form to be there: asking `isVisible()` first raced with the page load.
   const next = page.getByRole('button', { name: 'Siguiente' });
-  await next.click();
+  const advance = async () => {
+    if (await next.isVisible()) await next.click();
+  };
+  // The click can land before the page hydrates and do nothing: retry until the RIF field shows.
+  await expect(async () => {
+    await advance();
+    await expect(page.getByLabel('RIF')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   await page.getByLabel('RIF').fill(randomRif());
   await page.getByLabel('Razón social').fill(`Cargos ${randomUUID().slice(0, 6)}`);
   await next.click();

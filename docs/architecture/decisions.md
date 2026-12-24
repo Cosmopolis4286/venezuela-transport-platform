@@ -3491,3 +3491,21 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un menú distinto por rol (duplica lo que ya recortan los permisos); guardar en el navegador los submenús abiertos (el de la página actual basta y no deja estados viejos); contadores por llamada desde el cliente (más tráfico y la API ya se lee al cargar el layout).
 
 **Consecuencias.** Sin cambios de API ni migración. El texto del menú sigue en español (portal). Las páginas y direcciones no cambian: solo cambian los títulos de los grupos. Las apps móviles no tienen barra lateral y se revisan aparte.
+
+## ADR-239: El encabezado público muestra la cuenta y los avisos de quien tiene sesión
+
+**Contexto.** Con la sesión iniciada, el sitio público mostraba solo un botón con el nombre que llevaba al panel: no había forma de ver los avisos ni de salir sin entrar antes a un panel. Los paneles ya tenían la campana y el menú de la cuenta.
+
+**Decisión.** Con sesión, el encabezado público muestra la campana (`NoticeBell`) y un menú desplegable con iniciales y nombre: Mi panel, Mis viajes, Mi cuenta, Administración (solo con rol de plataforma) y Salir. En teléfono, la campana queda junto al botón del menú y el bloque de la cuenta va dentro de él. El menú se arma en el servidor (`PublicAccountMenu`/`PublicAccountList`) porque lleva el formulario de salir; `loadHeaderProfile` lee `/me` una sola vez. Los textos del menú están traducidos (es, en, pt-BR) en `header.user`. El selector de idioma deja de ser una fila de enlaces `ES EN PT`: es un botón con globo y el idioma actual que abre una lista con el nombre de cada idioma en su propia lengua (`LanguageSwitcher`, sobre `TopMenu`). La lista sale de `LOCALES`, así que agregar un idioma solo pide su diccionario y el encabezado no crece; cada opción sigue siendo un enlace real a la misma página en ese idioma.
+
+**Alternativas descartadas.** Reutilizar `UserMenu` de los paneles (está en español fijo y no entiende el idioma de la página); dejar solo el botón (no resuelve avisos ni salir).
+
+**Consecuencias.** Sin cambios de API ni migración. Las páginas del portal a las que lleva el menú, y el contenido de la campana (títulos de avisos), siguen en español: lo traducido es el menú. El test e2e que buscaba el enlace con el nombre ahora comprueba el menú.
+
+## ADR-240: Las tasas de cambio tienen su propia página y los paquetes se pueden editar
+
+**Contexto.** Las tasas de cambio de la plataforma estaban al pie de «Paquetes de viajes», aunque sirven a todo el dinero en bolívares y reales, y solo las veía quien tenía el permiso de paquetes aunque la API las pide con `finance.manage`. El catálogo era una lista plana sin filtros y un paquete mal puesto solo se podía dejar de vender.
+
+**Decisión.** Nueva página `/admin/exchange-rates` («Tasas de cambio», grupo Dinero, permiso `finance.manage`, el mismo que exige la API) con las oficiales automáticas y el respaldo de reales a mano. «Paquetes de viajes» queda solo con el catálogo: resumen (en venta, sin vender, zonas), grupos por zona, filtros por estado y vehículo en la URL, **Editar** por paquete (viajes, precio, vigencia, tope; usa el `PATCH` que ya existía) y el formulario de alta plegado. Sin cambios de API ni migración.
+
+**Consecuencias.** Los enlaces viejos a las tasas dentro de paquetes desaparecen (se reemplazan por un enlace a la página nueva). Editar un producto no cambia los paquetes ya comprados, que copian sus condiciones al venderse (ya era así).
