@@ -161,7 +161,7 @@ export interface TaxiRide {
   channel: TaxiChannel;
   /** 1–5 once the passenger rated the finished ride. */
   rating: number | null;
-  /** The ride has run long and the passenger has not said they are fine yet (ADR-229). */
+  /** The ride has run long and the passenger has not said they are fine yet (ADR-230). */
   checkinDue: boolean;
   /** Reviewing the line (ADR-073). */
   lineReview: LineReviewStatus;
@@ -481,7 +481,7 @@ export const RIDE_PICKUP_GRACE_MINUTES = 20;
 export const RIDE_ABANDONED_HOURS = { accepted: 2, inProgress: 6 } as const;
 
 /**
- * Safety check-in (ADR-229): a ride on board this long is asked "¿Todo bien?"; with no answer after
+ * Safety check-in (ADR-230): a ride on board this long is asked "¿Todo bien?"; with no answer after
  * the grace, the platform team gets an alert as if the passenger had pressed the button.
  */
 export const RIDE_CHECKIN_AFTER_MINUTES = 120;
@@ -574,7 +574,7 @@ export type SafetyReporterRole = 'passenger' | 'driver';
 export interface SafetyIncident {
   id: string;
   reporterRole: SafetyReporterRole;
-  /** The platform raised it: the passenger did not answer a safety check-in (ADR-229). */
+  /** The platform raised it: the passenger did not answer a safety check-in (ADR-230). */
   automatic: boolean;
   createdAt: string;
   /** Where the driver's app last was when it was sent, if it shared a location. */

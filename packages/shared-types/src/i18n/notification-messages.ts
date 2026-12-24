@@ -171,7 +171,7 @@ export interface NotificationMessages {
     plate: string,
     route: string,
   ) => NotificationText;
-  /** "¿Todo bien?": the ride has run long (ADR-229). */
+  /** "¿Todo bien?": the ride has run long (ADR-230). */
   rideCheckin: () => NotificationText;
   /** Driver quality (ADR-044): to the driver, their average is low, or they were suspended. */
   driverRatingLow: (average: string, suspended: boolean) => NotificationText;

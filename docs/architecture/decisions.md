@@ -3384,7 +3384,17 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Un usuario honesto al que se le vencen 6 reservas en un día (por ejemplo, pagos que no completa) queda sin apartar unas horas y puede pagar al reservar; el texto se lo dice. Un abusador con muchas cuentas registradas lo esquiva con más cuentas, pero cada una necesita contacto verificado y pasa por los topes de efectivo; las ráfagas de invitados siguen visibles. Las señales no se guardan: se calculan al abrir la pantalla.
 
-## ADR-229: «¿Todo bien?»: aviso de seguridad cuando un viaje a pedido se alarga
+## ADR-229: Los métodos de pago se muestran antes de apartar los puestos
+
+**Contexto.** Los métodos de pago se calculaban solo en el paso de pago, con la reserva ya apartada. Si la línea cobra con sus propias cuentas y no tiene ninguna activa, o los bolívares se quedan sin tasa, el pasajero elegía salida, escribía sus datos y apartaba los puestos para descubrir al final que no había con qué pagar; perdía el apartado sin saber por qué, y nadie del personal se enteraba.
+
+**Decisión.** `GET /payments/available-methods?organizationId=&currency=` (pública) devuelve los métodos en línea que un comprador de esa línea puede usar ahora, con **los mismos filtros** que el paso de pago (`PaymentsService.availableMethods`): quién cobra, cuenta activa, bloqueos de la plataforma y de la empresa (ADR-103) y una tasa para convertir. La web la pregunta al abrir el resumen: si no hay ningún método, avisa en rojo y no deja reservar («elige otra salida o escríbele a la línea»); si hay, dice «Podrás pagar con: …». Si la pregunta falla no se bloquea nada (el paso de pago sigue validando). La pantalla de pago sin métodos ahora dice qué hacer. Para el personal, `GET /admin/payment-collection-gaps` (`finance.manage`) lista las empresas que cobran con sus cuentas sin ninguna activa y avisa si la plataforma misma no tiene cuenta; se muestra en rojo en Pagos. El efectivo al abordar (ADR-077) no depende de esto.
+
+**Alternativas descartadas.** Validar al crear la reserva (rechazaría desde las apps, que pueden reservar en efectivo, y devuelve el problema al último paso igual). Un aviso por correo al personal: otra alerta que mantener; la página de Pagos ya es donde se arregla.
+
+**Consecuencias.** Una llamada más al abrir el resumen. La app del pasajero aún no muestra el aviso (necesita una versión nueva por EAS); sigue ofreciendo efectivo. Si en la web no se puede reservar por falta de métodos, la línea sigue vendiéndose en taquilla y en las apps.
+
+## ADR-230: «¿Todo bien?»: aviso de seguridad cuando un viaje a pedido se alarga
 
 **Contexto.** En un viaje de taxi o moto el pasajero tiene compartir el viaje y el botón de Emergencia (ADR-043), pero solo sirven si la persona puede usarlos. Si no puede (teléfono sin batería, sin señal, una situación que no le permite tocar la pantalla), nadie en VTP se entera hasta que el viaje se cierra solo a las 6 horas (`RIDE_ABANDONED_HOURS`).
 

@@ -10,6 +10,9 @@ reembolsos están en [settlements.md](settlements.md).
 ## Flujo
 
 1. El pasajero aparta puestos ([bookings.md](bookings.md)) y abre la reserva.
+   1b. Antes de apartar, la web pregunta `GET /payments/available-methods?organizationId=&currency=`
+   (pública, ADR-229) con los mismos filtros: si no hay ningún método en línea avisa y no deja
+   reservar; si hay, dice con cuáles se podrá pagar.
 2. `GET /me/bookings/:id/payment-options` lista los métodos disponibles, cada uno con el monto ya
    convertido: pago móvil y transferencia bancaria en bolívares, PIX en reales, USDT.
 3. El pasajero elige uno: `POST /me/bookings/:id/payments`. El monto y la tasa quedan
@@ -214,6 +217,8 @@ abordaje.
 
 | Método y ruta                                 | Quién                                             |
 | --------------------------------------------- | ------------------------------------------------- |
+| `GET /payments/available-methods`             | Público — métodos en línea de una línea (ADR-229) |
+| `GET /admin/payment-collection-gaps`          | `finance.manage` — quién no puede cobrar en línea |
 | `GET /me/bookings/:id/payment-options`        | El dueño de la reserva, mientras está apartada    |
 | `POST /me/bookings/:id/payments`              | El dueño de la reserva, mientras está apartada    |
 | `POST /me/payments/:id/simulate`              | El dueño del pago; solo con el proveedor simulado |

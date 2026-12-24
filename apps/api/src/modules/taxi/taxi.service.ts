@@ -420,7 +420,7 @@ export class TaxiService {
   }
 
   /**
-   * Safety check-in (ADR-229). A ride from the app that has been on board for
+   * Safety check-in (ADR-230). A ride from the app that has been on board for
    * `RIDE_CHECKIN_AFTER_MINUTES` asks the passenger "¿Todo bien?", once. With no answer after
    * `RIDE_CHECKIN_GRACE_MINUTES` the platform team gets an alert, as if the passenger had pressed
    * Emergency (marked automatic), with the driver's last location. Rides left open for hours

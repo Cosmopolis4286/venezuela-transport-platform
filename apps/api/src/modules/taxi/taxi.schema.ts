@@ -144,7 +144,7 @@ export const taxiRides = pgTable(
     passengerRating: smallint(),
     passengerRatingComment: text(),
     passengerRatedAt: timestamp({ withTimezone: true }),
-    /** "¿Todo bien?" asked of a passenger whose ride runs long, and when they answered (ADR-229). */
+    /** "¿Todo bien?" asked of a passenger whose ride runs long, and when they answered (ADR-230). */
     checkinSentAt: timestamp({ withTimezone: true }),
     checkinAnsweredAt: timestamp({ withTimezone: true }),
     ...timestamps,
@@ -252,7 +252,7 @@ export const safetyIncidents = pgTable(
       .notNull()
       .references(() => users.id),
     reporterRole: text({ enum: ['passenger', 'driver'] }).notNull(),
-    /** Raised by the platform because a passenger did not answer a safety check-in (ADR-229). */
+    /** Raised by the platform because a passenger did not answer a safety check-in (ADR-230). */
     automatic: boolean().notNull().default(false),
     latitude: doublePrecision(),
     longitude: doublePrecision(),

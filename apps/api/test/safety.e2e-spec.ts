@@ -286,7 +286,7 @@ describe.runIf(expectDatabase)('Ride sharing and SOS (e2e)', () => {
       const second = (await sos().expect(200)).body as SafetyIncident;
       expect(second.id).not.toBe(alert.id);
 
-      // --- Safety check-in (ADR-229): a ride on board for hours asks "¿Todo bien?", once.
+      // --- Safety check-in (ADR-230): a ride on board for hours asks "¿Todo bien?", once.
       await http()
         .post('/api/v1/me/push-devices')
         .set('Authorization', rider.auth)

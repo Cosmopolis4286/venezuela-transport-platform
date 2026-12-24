@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  CURRENCIES,
   PAYMENT_METHODS,
   MANUAL_RATE_CURRENCIES,
+  type Currency,
   type ConfirmPaymentRequest,
   type CreatePaymentRequest,
   type PaymentAccountInput,
@@ -18,6 +20,7 @@ import {
   IsBoolean,
   IsIn,
   IsObject,
+  IsUUID,
   IsOptional,
   IsString,
   Length,
@@ -61,6 +64,16 @@ export class SimulatePaymentDto {
   @IsOptional()
   @Matches(AMOUNT, { message: 'amount must be a decimal with up to 2 places' })
   amount?: string;
+}
+
+export class AvailableMethodsQueryDto {
+  @ApiProperty()
+  @IsUUID()
+  organizationId!: string;
+
+  @ApiProperty({ enum: CURRENCIES })
+  @IsIn(CURRENCIES)
+  currency!: Currency;
 }
 
 export class PaymentMethodParamDto {

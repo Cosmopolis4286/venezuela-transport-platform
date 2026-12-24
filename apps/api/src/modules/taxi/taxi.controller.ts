@@ -159,7 +159,7 @@ export class TaxiController {
     return this.taxi.share(auth.user.id, rideId);
   }
 
-  /** "Estoy bien": answers the safety check-in of a ride that has run long (ADR-229). */
+  /** "Estoy bien": answers the safety check-in of a ride that has run long (ADR-230). */
   @ApiBearerAuth()
   @Post('me/taxi-rides/:rideId/checkin')
   @HttpCode(HttpStatus.OK)

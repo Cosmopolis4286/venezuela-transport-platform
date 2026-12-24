@@ -13,6 +13,7 @@ import {
   hasSession,
   loadAccountTraveler,
   loadAvailability,
+  loadAvailableMethods,
   loadOfficialRate,
 } from '@/lib/server/checkout';
 import { fill } from '@/lib/checkout';
@@ -72,6 +73,11 @@ async function Book({
       </section>
     );
   }
+  // What the buyer can pay with, before holding any seat (ADR-229); null when it is not known.
+  const methods = trip.fare
+    ? await loadAvailableMethods(trip.operator.id, trip.fare.currency)
+    : null;
+  const noPayment = methods !== null && methods.length === 0 ? t.checkout.noPayment : null;
   const blocked = !trip.bookable || trip.serviceNotice ? t.checkout.notBookable : null;
   const unpriced = trip.fare ? null : t.checkout.noFare;
   const operator = trip.operator.tradeName ?? trip.operator.legalName;
@@ -158,8 +164,15 @@ async function Book({
           <p className="text-sm text-white/80">{longDate(trip.departsAt, locale)}</p>
         </div>
       </header>
-      {blocked || unpriced ? (
-        <Alert variant="destructive">{blocked ?? unpriced}</Alert>
+      {!blocked && !unpriced && !noPayment && methods?.length ? (
+        <p className="text-sm text-muted-foreground">
+          {fill(t.checkout.payWithList, {
+            methods: methods.map((method) => shared.paymentMethod[method]).join(', '),
+          })}
+        </p>
+      ) : null}
+      {blocked || unpriced || noPayment ? (
+        <Alert variant="destructive">{blocked ?? unpriced ?? noPayment}</Alert>
       ) : trip.fare ? (
         <CheckoutForm
           trip={{
