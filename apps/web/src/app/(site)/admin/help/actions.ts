@@ -18,6 +18,9 @@ export async function saveHelpEntry(_: FormState, form: FormData): Promise<FormS
     audiences: HELP_AUDIENCES.filter((audience) => form.get(`audience:${audience}`) === 'on'),
     published: form.get('published') === 'on',
     date: text(form, 'date') || null,
+    // The field is a local Venezuelan time (UTC-4, no daylight saving).
+    publishAt: text(form, 'publishAt') ? `${text(form, 'publishAt')}:00-04:00` : null,
+    notify: form.get('notify') === 'on',
     content,
   };
   try {
