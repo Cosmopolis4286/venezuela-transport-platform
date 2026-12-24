@@ -8,19 +8,32 @@ import {
   type Parcel,
   type ParcelStatus,
   type Route,
+  formatMoney,
   type RouteSummary,
   todayInVenezuela,
 } from '@vtp/shared-types';
-import { Package, PackageCheck, Truck } from 'lucide-react';
+import { Banknote, Clock, Package, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
+import {
+  countByStatus,
+  hoursAtDestination,
+  isOpen,
+  matchesQuery,
+  matchesView,
+  totalsByCurrency,
+  uncollected,
+  waitingAtDestination,
+} from '@/lib/parcels';
+import { whatsappNumber } from '@/lib/problems';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { collectParcel, createParcel, deliverParcel, moveParcel } from './actions';
@@ -57,12 +70,16 @@ async function Parcels({
 }) {
   const { organizationId } = await params;
   await requireOrganizationPermission(organizationId, 'parcels.handle');
-  const raw = (await searchParams).status;
-  const status = PARCEL_STATUSES.find((value) => value === raw);
+  const query = await searchParams;
+  const raw = query.status;
+  // «open» (the default) is everything still in the line's hands; old ?status= links still work.
+  const view: ParcelStatus | 'open' | 'all' =
+    raw === 'all' ? 'all' : (PARCEL_STATUSES.find((value) => value === raw) ?? 'open');
+  const q = (typeof query.q === 'string' ? query.q : '').slice(0, 80);
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
   const [{ organization }, parcels, routeList] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
-    apiFetch<Parcel[]>(`${base}/parcels${status ? `?status=${status}` : ''}`),
+    apiFetch<Parcel[]>(`${base}/parcels`),
     apiFetch<RouteSummary[]>(`${base}/routes`),
   ]);
   const active = routeList.filter((route) => route.status === 'active');
@@ -94,7 +111,31 @@ async function Parcels({
       ),
     );
   });
-  const count = (value: ParcelStatus) => parcels.filter((p) => p.status === value).length;
+  const counts = countByStatus(parcels);
+  const openCount = parcels.filter(isOpen).length;
+  const now = new Date().getTime();
+  const owed = uncollected(parcels);
+  const owedTotals = totalsByCurrency(owed);
+  const stuck = parcels.filter((p) => waitingAtDestination(p, now));
+  const shown = parcels.filter((p) => matchesView(p, view) && matchesQuery(p, q));
+  const hrefFor = (next: string) => {
+    const params = new URLSearchParams();
+    if (next !== 'open') params.set('status', next);
+    if (q) params.set('q', q);
+    const qs = params.toString();
+    return `/portal/organizations/${organization.id}/parcels${qs ? `?${qs}` : ''}`;
+  };
+  const TABS: { value: string; label: string; count: number }[] = [
+    { value: 'open', label: 'Abiertas', count: openCount },
+    ...(['registered', 'in_transit', 'arrived', 'delivered', 'cancelled'] as const).map(
+      (value) => ({
+        value,
+        label: PARCEL_STATUS_LABELS[value],
+        count: counts[value],
+      }),
+    ),
+    { value: 'all', label: 'Todas', count: parcels.length },
+  ];
 
   return (
     <>
@@ -113,133 +154,196 @@ async function Parcels({
         </p>
       </div>
       <PortalStats>
-        <PortalStat icon={Package} tint="amber" label="Por cargar" value={count('registered')} />
+        <PortalStat
+          icon={Banknote}
+          tint="amber"
+          label="Por cobrar"
+          value={
+            owedTotals.length ? formatMoney(owedTotals[0]!.amount, owedTotals[0]!.currency) : '—'
+          }
+          note={
+            owedTotals.length > 1
+              ? `y ${owedTotals
+                  .slice(1)
+                  .map((t) => formatMoney(t.amount, t.currency))
+                  .join(' + ')}`
+              : `en ${owed.length} ${owed.length === 1 ? 'encomienda' : 'encomiendas'}`
+          }
+        />
+        <PortalStat icon={Package} tint="blue" label="Por cargar" value={counts.registered} />
         <PortalStat
           icon={Truck}
-          tint="blue"
-          label="En camino o llegadas"
-          value={count('in_transit') + count('arrived')}
+          tint="teal"
+          label="En camino"
+          value={counts.in_transit}
+          note={counts.arrived ? `${counts.arrived} esperan en el destino` : undefined}
         />
         <PortalStat
-          icon={PackageCheck}
-          tint="green"
-          label="Entregadas"
-          value={count('delivered')}
+          icon={Clock}
+          tint="amber"
+          label="Sin recoger"
+          value={stuck.length}
+          note="en el destino desde hace 2 días o más"
+          tone={stuck.length ? 'warning' : 'default'}
         />
       </PortalStats>
+      <details open={openCount === 0} className="group">
+        <summary className="cursor-pointer list-none rounded-lg border bg-card px-6 py-4 text-base font-semibold shadow-xs hover:bg-muted group-open:hidden">
+          + Registrar una encomienda
+        </summary>
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6">
+            <CardTitle>Registrar una encomienda</CardTitle>
+            {departures.length === 0 ? (
+              <CardDescription>
+                Necesitas una ruta publicada con al menos una salida fija activa. Las salidas por
+                frecuencia todavía no admiten manifiesto individual.
+              </CardDescription>
+            ) : (
+              <ActionForm action={createParcel} hidden={{ organizationId }} resetOnSuccess>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+                    Salida y tramo
+                    <Select name="departure" required>
+                      {departures.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Fecha del viaje
+                    <Input
+                      name="serviceDate"
+                      type="date"
+                      min={today}
+                      defaultValue={defaultServiceDate}
+                      required
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Remitente
+                    <Input name="senderName" required minLength={2} maxLength={80} />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Teléfono del remitente
+                    <Input name="senderPhone" type="tel" required placeholder="0414-1234567" />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Destinatario
+                    <Input name="receiverName" required minLength={2} maxLength={80} />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Teléfono del destinatario
+                    <Input name="receiverPhone" type="tel" required placeholder="0424-7654321" />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+                    Qué lleva
+                    <Input
+                      name="description"
+                      required
+                      minLength={3}
+                      maxLength={200}
+                      placeholder="Caja con repuestos"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Tamaño
+                    <Select name="size" defaultValue="medium">
+                      {PARCEL_SIZES.map((size) => (
+                        <option key={size} value={size}>
+                          {PARCEL_SIZE_LABELS[size]}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Quién paga
+                    <Select name="payer" defaultValue="sender">
+                      <option value="sender">El remitente, ahora</option>
+                      <option value="receiver">El destinatario, al recibir</option>
+                    </Select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Monto
+                    <Input name="amount" inputMode="decimal" required placeholder="3.50" />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Moneda
+                    <Select name="currency" defaultValue="USD">
+                      {CURRENCIES.map((currency) => (
+                        <option key={currency} value={currency}>
+                          {currency === 'USD' ? 'Dólares (US$)' : 'Bolívares (Bs.)'}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                </div>
+                <SubmitButton>Registrar encomienda</SubmitButton>
+              </ActionForm>
+            )}
+          </CardContent>
+        </Card>
+      </details>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
-          <CardTitle>Registrar una encomienda</CardTitle>
-          {departures.length === 0 ? (
-            <CardDescription>
-              Necesitas una ruta publicada con al menos una salida fija activa. Las salidas por
-              frecuencia todavía no admiten manifiesto individual.
-            </CardDescription>
-          ) : (
-            <ActionForm action={createParcel} hidden={{ organizationId }} resetOnSuccess>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-                  Salida y tramo
-                  <Select name="departure" required>
-                    {departures.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Fecha del viaje
-                  <Input
-                    name="serviceDate"
-                    type="date"
-                    min={today}
-                    defaultValue={defaultServiceDate}
-                    required
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Remitente
-                  <Input name="senderName" required minLength={2} maxLength={80} />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Teléfono del remitente
-                  <Input name="senderPhone" type="tel" required placeholder="0414-1234567" />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Destinatario
-                  <Input name="receiverName" required minLength={2} maxLength={80} />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Teléfono del destinatario
-                  <Input name="receiverPhone" type="tel" required placeholder="0424-7654321" />
-                </label>
-                <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-                  Qué lleva
-                  <Input
-                    name="description"
-                    required
-                    minLength={3}
-                    maxLength={200}
-                    placeholder="Caja con repuestos"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Tamaño
-                  <Select name="size" defaultValue="medium">
-                    {PARCEL_SIZES.map((size) => (
-                      <option key={size} value={size}>
-                        {PARCEL_SIZE_LABELS[size]}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Quién paga
-                  <Select name="payer" defaultValue="sender">
-                    <option value="sender">El remitente, ahora</option>
-                    <option value="receiver">El destinatario, al recibir</option>
-                  </Select>
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Monto
-                  <Input name="amount" inputMode="decimal" required placeholder="3.50" />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Moneda
-                  <Select name="currency" defaultValue="USD">
-                    {CURRENCIES.map((currency) => (
-                      <option key={currency} value={currency}>
-                        {currency === 'USD' ? 'Dólares (US$)' : 'Bolívares (Bs.)'}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-              </div>
-              <SubmitButton>Registrar encomienda</SubmitButton>
-            </ActionForm>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle className="mr-auto">Encomiendas</CardTitle>
-            {[undefined, ...PARCEL_STATUSES].map((value) => (
+          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Estado">
+            {TABS.map((tab) => (
               <Link
-                key={value ?? 'all'}
-                href={`/portal/organizations/${organization.id}/parcels${value ? `?status=${value}` : ''}`}
-                className={`rounded-full border px-3 py-1 text-xs font-medium ${value === status ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                key={tab.value}
+                role="tab"
+                aria-selected={view === tab.value}
+                href={hrefFor(tab.value)}
+                className={
+                  'rounded-full border px-4 py-1.5 text-sm hover:bg-muted ' +
+                  (view === tab.value ? 'border-primary bg-primary/10 font-medium' : '')
+                }
               >
-                {value ? PARCEL_STATUS_LABELS[value] : 'Todas'}
+                {tab.label} <span className="tabular-nums">({tab.count})</span>
               </Link>
             ))}
           </div>
-          {parcels.length === 0 ? (
-            <CardDescription>No hay encomiendas en esta lista.</CardDescription>
+          <form className="flex flex-wrap items-center gap-2" role="search">
+            {view !== 'open' ? <input type="hidden" name="status" value={view} /> : null}
+            <Input
+              name="q"
+              type="search"
+              defaultValue={q}
+              placeholder="Buscar por código, nombre, teléfono o contenido"
+              aria-label="Buscar una encomienda"
+              className="max-w-md"
+            />
+            <Button type="submit" variant="outline" size="sm">
+              Buscar
+            </Button>
+            {q ? (
+              <Link href={hrefFor(view)} className="text-sm text-muted-foreground underline">
+                Quitar la búsqueda
+              </Link>
+            ) : null}
+          </form>
+          {stuck.length && view !== 'arrived' ? (
+            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+              {stuck.length === 1
+                ? '1 encomienda lleva 2 días o más en el destino sin recoger. '
+                : `${stuck.length} encomiendas llevan 2 días o más en el destino sin recoger. `}
+              <Link href={hrefFor('arrived')} className="font-medium underline">
+                Ver las que llegaron
+              </Link>
+            </p>
+          ) : null}
+          {shown.length === 0 ? (
+            <CardDescription>
+              {q
+                ? 'Ninguna encomienda coincide con la búsqueda.'
+                : view === 'open'
+                  ? 'No hay encomiendas abiertas.'
+                  : 'No hay encomiendas en esta lista.'}
+            </CardDescription>
           ) : (
             <ul className="flex flex-col divide-y">
-              {parcels.map((parcel) => (
+              {shown.map((parcel) => (
                 <li key={parcel.id} className="flex flex-col gap-2 py-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={VARIANT[parcel.status]}>
@@ -257,6 +361,25 @@ async function Parcels({
                     </span>
                   </div>
                   <p className="text-sm">{parcel.description}</p>
+                  {parcel.status === 'arrived' ? (
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                      <Badge variant={waitingAtDestination(parcel, now) ? 'warning' : 'secondary'}>
+                        En el destino hace {hoursAtDestination(parcel, now) ?? 0} h
+                      </Badge>
+                      {whatsappNumber(parcel.receiverPhone) ? (
+                        <a
+                          href={`https://wa.me/${whatsappNumber(parcel.receiverPhone)}?text=${encodeURIComponent(
+                            `Hola ${parcel.receiverName}, tu encomienda ${parcel.code} ya llegó. Puedes pasar a recogerla con tu PIN de 4 dígitos.`,
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-medium underline"
+                        >
+                          Avisar por WhatsApp
+                        </a>
+                      ) : null}
+                    </p>
+                  ) : null}
                   <p className="text-sm text-muted-foreground">
                     Cobro:{' '}
                     {parcel.collectedAt
