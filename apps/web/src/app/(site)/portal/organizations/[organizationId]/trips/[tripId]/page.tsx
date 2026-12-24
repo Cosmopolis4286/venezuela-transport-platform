@@ -5,6 +5,7 @@ import {
   networkClock,
   type OrganizationMembershipSummary,
   type TripManifest,
+  minorBoardingNotice,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -82,7 +83,24 @@ async function Manifest({
               rowKey={(p) => `${p.bookingCode}:${p.seatNumber}`}
               columns={[
                 { key: 'seat', header: 'Puesto', primary: true, cell: (p) => p.seatNumber },
-                { key: 'name', header: 'Pasajero', cell: (p) => `${p.firstName} ${p.lastName}` },
+                {
+                  key: 'name',
+                  header: 'Pasajero',
+                  cell: (p) => (
+                    <>
+                      {p.firstName} {p.lastName}
+                      {p.minor ? (
+                        <Badge
+                          variant="warning"
+                          className="ml-2"
+                          title={minorBoardingNotice(p.minorAuthorized)}
+                        >
+                          Menor
+                        </Badge>
+                      ) : null}
+                    </>
+                  ),
+                },
                 {
                   key: 'doc',
                   header: 'Documento',

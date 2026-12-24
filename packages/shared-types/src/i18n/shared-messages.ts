@@ -140,6 +140,10 @@ const es: SharedMessages = {
     TRIP_PACK_TOO_MANY_BOOKINGS:
       'Ya tienes 4 reservas futuras con ese paquete. Usa o cancela alguna antes de reservar otra.',
     TRIP_PACK_ONE_PER_DEPARTURE: 'Ya tienes una reserva con ese paquete en esta salida.',
+    MINOR_TOO_YOUNG_ALONE:
+      'Un niño o niña menor de 12 años debe viajar con una persona adulta en la misma reserva.',
+    MINOR_NEEDS_AUTHORIZATION:
+      'Un menor de 12 a 17 años que viaja sin un adulto en la reserva necesita la autorización de su representante: márcala en la reserva.',
     TAXI_STRETCH_NOT_SERVED: 'Ninguna línea hace ese tramo bajo demanda en ese vehículo.',
     TAXI_NO_FARE: 'Tu línea no tiene tarifa para ese tramo en ese vehículo.',
     STOPS_OUTSIDE_ZONE: 'Las dos paradas deben ser de la misma zona.',
@@ -481,6 +485,9 @@ const en: SharedMessages = {
       'You already have 4 upcoming bookings with that trip pack. Use or cancel one first.',
     TRIP_PACK_ONE_PER_DEPARTURE:
       'You already have a booking with that trip pack on this departure.',
+    MINOR_TOO_YOUNG_ALONE: 'A child under 12 must travel with an adult in the same booking.',
+    MINOR_NEEDS_AUTHORIZATION:
+      'A minor aged 12 to 17 travelling without an adult in the booking needs their guardian’s authorization: tick it in the booking.',
     TAXI_STRETCH_NOT_SERVED: 'No line rides that stretch on demand with that vehicle.',
     TAXI_NO_FARE: 'Your line has no fare for that stretch and vehicle.',
     STOPS_OUTSIDE_ZONE: 'Both stops must belong to the same zone.',
@@ -819,6 +826,10 @@ const ptBR: SharedMessages = {
     TRIP_PACK_TOO_MANY_BOOKINGS:
       'Você já tem 4 reservas futuras com esse pacote. Use ou cancele alguma antes.',
     TRIP_PACK_ONE_PER_DEPARTURE: 'Você já tem uma reserva com esse pacote nesta partida.',
+    MINOR_TOO_YOUNG_ALONE:
+      'Uma criança menor de 12 anos deve viajar com um adulto na mesma reserva.',
+    MINOR_NEEDS_AUTHORIZATION:
+      'Um menor de 12 a 17 anos que viaja sem adulto na reserva precisa da autorização do responsável: marque na reserva.',
     TAXI_STRETCH_NOT_SERVED: 'Nenhuma linha faz esse trecho sob demanda nesse veículo.',
     TAXI_NO_FARE: 'Sua linha não tem tarifa para esse trecho nesse veículo.',
     STOPS_OUTSIDE_ZONE: 'As duas paradas devem ser da mesma zona.',

@@ -2,7 +2,11 @@
 
 import {
   IDENTITY_DOCUMENT_TYPES,
+  MINOR_AGE,
+  ageOn,
   formatMoney,
+  minorsProblem,
+  todayInVenezuela,
   withServiceFee,
   type Currency,
   type IdentityDocumentType,
@@ -39,7 +43,19 @@ interface Person {
   lastName: string;
   documentType: IdentityDocumentType;
   documentNumber: string;
+  /** Only for a passenger under 18 (ADR-247); empty for an adult. */
+  birthDate?: string;
+  minor?: boolean;
 }
+
+const today = () => todayInVenezuela();
+/** The earliest birth date of a minor: 18 years back, plus a day. */
+const yearsBack = (years: number) => {
+  const d = new Date(`${todayInVenezuela()}T12:00:00Z`);
+  d.setUTCFullYear(d.getUTCFullYear() - years);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
 
 const BLANK: Person = { firstName: '', lastName: '', documentType: 'V', documentNumber: '' };
 
@@ -214,13 +230,22 @@ export function CheckoutForm({
   const remember = rememberChoice ?? saved.length > 0;
   const [forgotten, setForgotten] = useState(false);
   const errors = validatePassengers(keys.map(personOf));
+  // Minors (ADR-247): the same rule the API applies, to say it before the person sends.
+  const [minorAuth, setMinorAuth] = useState(false);
+  const minorStop = minorsProblem(
+    keys.map(personOf).map((p) => ({ birthDate: p.minor ? p.birthDate || null : null })),
+    new Date(`${trip.serviceDate}T12:00:00-04:00`),
+    minorAuth,
+  );
   const phoneInvalid = phoneError(phone);
   // What is remembered is only ever data that already passed the checks above.
   const peopleKey = JSON.stringify(keys.map(personOf));
   useEffect(() => {
     if (!remember || keys.length === 0) return;
     const list = JSON.parse(peopleKey) as Person[];
-    if (allValid(validatePassengers(list))) rememberTravelers(list);
+    // A minor's data is never kept in the browser (ADR-247).
+    if (allValid(validatePassengers(list)))
+      rememberTravelers(list.filter((person) => !person.minor));
     // `keys` only matters through `peopleKey`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remember, peopleKey]);
@@ -523,9 +548,71 @@ export function CheckoutForm({
                       />
                     </Field>
                   </div>
+                  <label className="flex items-start gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={person.minor === true}
+                      onChange={(event) =>
+                        change(key, {
+                          minor: event.target.checked,
+                          birthDate: event.target.checked ? person.birthDate : '',
+                        })
+                      }
+                      className="mt-1 h-4 w-4"
+                    />
+                    <span>{t.minorLabel}</span>
+                  </label>
+                  {person.minor ? (
+                    <Field label={t.minorBirth} htmlFor={`${id}-birth`} hint={t.minorBirthHint}>
+                      <CheckedInput
+                        id={`${id}-birth`}
+                        type="date"
+                        required
+                        min={yearsBack(MINOR_AGE)}
+                        max={today()}
+                        value={person.birthDate ?? ''}
+                        onChange={(event) => change(key, { birthDate: event.target.value })}
+                        error={
+                          person.birthDate && ageOn(person.birthDate) >= MINOR_AGE
+                            ? t.minorBirthAdult
+                            : undefined
+                        }
+                        show
+                      />
+                    </Field>
+                  ) : null}
+                  <input
+                    type="hidden"
+                    name="birthDate"
+                    value={person.minor ? (person.birthDate ?? '') : ''}
+                  />
                 </fieldset>
               );
             })}
+            {minorStop === 'MINOR_TOO_YOUNG_ALONE' ? (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+              >
+                {t.minorTooYoung}
+              </p>
+            ) : null}
+            {minorStop === 'MINOR_NEEDS_AUTHORIZATION' || minorAuth ? (
+              <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
+                <input
+                  type="checkbox"
+                  name="minorAuthorization"
+                  checked={minorAuth}
+                  onChange={(event) => setMinorAuth(event.target.checked)}
+                  required={minorStop === 'MINOR_NEEDS_AUTHORIZATION'}
+                  className="mt-1 h-4 w-4"
+                />
+                <span className="flex flex-col gap-1">
+                  <span className="font-medium">{t.minorAuthLabel}</span>
+                  <span className="text-xs text-muted-foreground">{t.minorAuthHint}</span>
+                </span>
+              </label>
+            ) : null}
             <Field
               label={t.contactPhone}
               htmlFor="contactPhone"

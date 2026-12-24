@@ -9,6 +9,8 @@ const base: TicketValidation = {
   seatNumber: '12',
   passengerName: 'Ana Pérez',
   documentNumber: 'V-12345678',
+  minor: false,
+  minorAuthorized: false,
   route: { id: 'r', name: 'Caracas – Maracaibo' },
   serviceDate: '2026-10-27',
   departsAt: '2026-10-27T21:30:00-04:00',

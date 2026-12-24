@@ -22,6 +22,9 @@ import {
   formatMoney,
   IDENTITY_DOCUMENT_TYPES,
   localTime,
+  MINOR_AGE,
+  minorsProblem,
+  ageOn,
   longDate,
   packFits,
   phoneError,
@@ -83,6 +86,8 @@ export default function PassengersScreen() {
   const [atDoor, setAtDoor] = useState(false);
   // Pay the free seats too (ADR-220): leave now or ride alone.
   const [buyEmpty, setBuyEmpty] = useState(false);
+  // The representative's authorization for a minor travelling without an adult (ADR-247).
+  const [minorAuth, setMinorAuth] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locationNote, setLocationNote] = useState<string | null>(null);
@@ -145,6 +150,14 @@ export default function PassengersScreen() {
   const fillWith = (person: (typeof saved)[number]) =>
     update(emptyCard === -1 ? passengers.length - 1 : emptyCard, person);
   const errors = validatePassengers(passengers);
+  // Minors (ADR-247): the same rule the API applies, said before sending.
+  const minorStop = minorsProblem(passengers, new Date(trip.departsAt), minorAuth);
+  const birthBad = (p: PassengerInput) =>
+    p.birthDate !== undefined &&
+    (!/^\d{4}-\d{2}-\d{2}$/.test(p.birthDate) ||
+      Number.isNaN(ageOn(p.birthDate, new Date(trip.departsAt))) ||
+      ageOn(p.birthDate, new Date(trip.departsAt)) >= MINOR_AGE ||
+      ageOn(p.birthDate, new Date(trip.departsAt)) < 0);
   const errorText: Record<PassengerErrorCode, string> = {
     nameShort: t.passengers.errNameShort,
     nameInvalid: t.passengers.errNameInvalid,
@@ -161,7 +174,13 @@ export default function PassengersScreen() {
     };
   };
   const phoneBad = phoneError(contactPhone);
-  const complete = allValid(errors) && !phoneBad && (!door || landmark.trim().length >= 5);
+  const complete =
+    allValid(errors) &&
+    !passengers.some(birthBad) &&
+    minorStop !== 'MINOR_TOO_YOUNG_ALONE' &&
+    (minorStop !== 'MINOR_NEEDS_AUTHORIZATION' || minorAuth) &&
+    !phoneBad &&
+    (!door || landmark.trim().length >= 5);
 
   const hold = async () => {
     if (!complete) {
@@ -186,12 +205,14 @@ export default function PassengersScreen() {
           // The same purchase attempt again (a retry) returns the booking already made (ADR-183).
           idempotencyKey: pickToken,
           ...(contactPhone.trim() ? { contactPhone: contactPhone.trim() } : {}),
+          ...(minorAuth && minorStop !== null ? { minorAuthorization: true } : {}),
           ...(pack ? { tripPackId: pack.id } : {}),
           ...(emptyOn ? { buyEmptySeats: true, expectedEmptyFares: emptyFares } : {}),
           ...(door ? { pickup: { reference: landmark.trim(), ...(coords ?? {}) } } : {}),
         },
       });
-      saveTravelers(passengers);
+      // A minor's data is never kept on the phone (ADR-247).
+      saveTravelers(passengers.filter((p) => p.birthDate === undefined));
       clear();
       // Back from the booking goes to the results, not to a seat map with stale selections.
       router.dismissTo('/results');
@@ -298,8 +319,50 @@ export default function PassengersScreen() {
             keyboardType={passenger.documentType === 'P' ? 'default' : 'number-pad'}
             autoCapitalize="characters"
           />
+          <Segmented
+            label={t.passengers.minorLabel}
+            options={[
+              { value: 'no', label: t.passengers.minorNo },
+              { value: 'yes', label: t.passengers.minorYes },
+            ]}
+            value={passenger.birthDate === undefined ? 'no' : 'yes'}
+            onChange={(value) => update(index, { birthDate: value === 'yes' ? '' : undefined })}
+          />
+          {passenger.birthDate !== undefined ? (
+            <Field
+              label={t.passengers.minorBirth}
+              hint={t.passengers.minorBirthHint}
+              value={passenger.birthDate}
+              onChangeText={(text) => update(index, { birthDate: text.trim() })}
+              error={
+                (attempted || passenger.birthDate.length === 10) && birthBad(passenger)
+                  ? t.passengers.minorBirthBad
+                  : undefined
+              }
+              keyboardType="numbers-and-punctuation"
+              maxLength={10}
+              autoComplete="off"
+            />
+          ) : null}
         </Card>
       ))}
+      {minorStop === 'MINOR_TOO_YOUNG_ALONE' ? (
+        <Banner tone="error">{t.passengers.minorTooYoung}</Banner>
+      ) : null}
+      {minorStop === 'MINOR_NEEDS_AUTHORIZATION' ? (
+        <Card>
+          <Segmented
+            label={t.passengers.minorAuthLabel}
+            options={[
+              { value: 'no', label: t.passengers.minorNo },
+              { value: 'yes', label: t.passengers.minorAuthYes },
+            ]}
+            value={minorAuth ? 'yes' : 'no'}
+            onChange={(value) => setMinorAuth(value === 'yes')}
+          />
+          <Body muted>{t.passengers.minorAuthHint}</Body>
+        </Card>
+      ) : null}
       <Field
         label={t.passengers.contactPhone}
         hint={t.passengers.contactHint}

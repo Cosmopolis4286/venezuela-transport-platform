@@ -67,6 +67,14 @@ pasajero), escribe un punto de referencia (por ejemplo "calle principal, frente 
 amarilla") y, si quieres, toca **Compartir mi ubicación**. El conductor lo ve en su lista. La
 próxima vez la app te sugiere la misma referencia.
 
+### Viajar con menores de edad
+
+En los datos de cada pasajero marca **«Es menor de 18 años»** y escribe su fecha de nacimiento (solo se pide a menores y se borra con los demás datos del pasajero). Las reglas:
+
+- Si en la misma reserva viaja un adulto, no hay nada más que hacer.
+- Un niño o niña **menor de 12 años** siempre debe ir con un adulto en la misma reserva: agrega al adulto.
+- Un adolescente de **12 a 17 años** puede viajar sin adulto si quien compra confirma que es su representante y autoriza el viaje. Debe llevar su documento y la **autorización escrita** de su representante: el conductor puede pedirlas al abordar.
+
 ### Comprar sin crear cuenta
 
 No hace falta registrarse: al elegir el viaje toca **Continuar sin crear cuenta**. Pones los datos

@@ -79,6 +79,8 @@ export function checkOffline(
       seatNumber: ticket.seatNumber,
       passengerName: ticket.passengerName,
       documentNumber: ticket.documentHint,
+      minor: ticket.minor,
+      minorAuthorized: ticket.minorAuthorized,
       route: ticket.route,
       serviceDate: ticket.serviceDate,
       departsAt: ticket.departsAt,
