@@ -47,7 +47,7 @@ describe('checking tickets without signal', () => {
     expect(again.boarding).toBeNull();
   });
 
-  it('tells the driver a passenger is a minor, also without signal (ADR-243)', () => {
+  it('tells the driver a passenger is a minor, also without signal (ADR-247)', () => {
     const kid = withList(EMPTY_OFFLINE, {
       generatedAt: '2026-11-22T10:00:00Z',
       tickets: [{ ...ticket, minor: true, minorAuthorized: true }],

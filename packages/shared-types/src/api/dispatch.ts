@@ -193,7 +193,7 @@ export interface DriverManifest extends DriverTrip {
     boardedAt: string | null;
     /** Picked up at their door near `from` (ADR-054); null at the stop. */
     pickup: Pickup | null;
-    /** Under 18 (ADR-243); `minorAuthorized`: travelling without an adult in the booking. */
+    /** Under 18 (ADR-247); `minorAuthorized`: travelling without an adult in the booking. */
     minor: boolean;
     minorAuthorized: boolean;
   }[];

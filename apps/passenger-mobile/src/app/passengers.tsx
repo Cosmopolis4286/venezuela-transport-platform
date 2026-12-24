@@ -86,7 +86,7 @@ export default function PassengersScreen() {
   const [atDoor, setAtDoor] = useState(false);
   // Pay the free seats too (ADR-220): leave now or ride alone.
   const [buyEmpty, setBuyEmpty] = useState(false);
-  // The representative's authorization for a minor travelling without an adult (ADR-243).
+  // The representative's authorization for a minor travelling without an adult (ADR-247).
   const [minorAuth, setMinorAuth] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -150,7 +150,7 @@ export default function PassengersScreen() {
   const fillWith = (person: (typeof saved)[number]) =>
     update(emptyCard === -1 ? passengers.length - 1 : emptyCard, person);
   const errors = validatePassengers(passengers);
-  // Minors (ADR-243): the same rule the API applies, said before sending.
+  // Minors (ADR-247): the same rule the API applies, said before sending.
   const minorStop = minorsProblem(passengers, new Date(trip.departsAt), minorAuth);
   const birthBad = (p: PassengerInput) =>
     p.birthDate !== undefined &&
@@ -211,7 +211,7 @@ export default function PassengersScreen() {
           ...(door ? { pickup: { reference: landmark.trim(), ...(coords ?? {}) } } : {}),
         },
       });
-      // A minor's data is never kept on the phone (ADR-243).
+      // A minor's data is never kept on the phone (ADR-247).
       saveTravelers(passengers.filter((p) => p.birthDate === undefined));
       clear();
       // Back from the booking goes to the results, not to a seat map with stale selections.

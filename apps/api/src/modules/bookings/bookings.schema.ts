@@ -138,7 +138,7 @@ export const bookings = pgTable(
     emptySeats: smallint().notNull().default(0),
     /** Phone or WhatsApp the buyer left to be reached (guests have no e-mail). */
     contactPhone: text(),
-    /** The buyer authorized the minors of 12 to 17 who travel without an adult (ADR-243). */
+    /** The buyer authorized the minors of 12 to 17 who travel without an adult (ADR-247). */
     minorAuthorization: boolean().notNull().default(false),
     /**
      * Picked up at the door (ADR-054): where, as the buyer wrote it, and the phone's location if
@@ -213,7 +213,7 @@ export const bookingPassengers = pgTable(
     lastName: text().notNull(),
     documentType: identityDocumentType().notNull(),
     documentNumber: text().notNull(),
-    /** Only given for a passenger under 18 (ADR-243); null means an adult. Erased with the rest. */
+    /** Only given for a passenger under 18 (ADR-247); null means an adult. Erased with the rest. */
     birthDate: date({ mode: 'string' }),
     /** 4 digits the passenger says to the driver instead of the QR (ADR-052). */
     pin: text(),

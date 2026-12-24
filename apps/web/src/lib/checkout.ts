@@ -36,7 +36,7 @@ export function parsePassengers(form: FormData): PassengerInput[] {
   const lastNames = values('lastName');
   const types = values('documentType');
   const numbers = values('documentNumber');
-  // Always one per person (empty for an adult), so the lists line up (ADR-243).
+  // Always one per person (empty for an adult), so the lists line up (ADR-247).
   const births = values('birthDate');
   return firstNames.map((firstName, index) => ({
     ...(seats[index] ? { seatNumber: seats[index] } : {}),

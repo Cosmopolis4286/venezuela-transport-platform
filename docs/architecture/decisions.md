@@ -3560,7 +3560,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** La app no tiene página de ruta, así que «Buscar un viaje» abre la búsqueda y no la ruta. Hay que reconstruir la app con EAS para que los usuarios la vean.
 
-## ADR-243: Menores de edad que viajan en una reserva
+## ADR-247: Menores de edad que viajan en una reserva
 
 **Contexto.** Las cuentas son solo para mayores de 18 años (Términos 2.2), así que un menor siempre viaja como pasajero dentro de la reserva de un adulto. Hasta ahora nada distinguía al menor: un niño de 5 años podía ir solo en un autobús interurbano y el conductor no tenía cómo saberlo. La LOPNNA exige autorización para ciertos viajes de menores; el alcance exacto (¿viaje nacional con el representante, con terceros, ruta interurbana?) está como pregunta abierta para el abogado en `docs/legal/README.md` (punto 7), por eso la política va en constantes que se pueden cambiar sin tocar la lógica.
 

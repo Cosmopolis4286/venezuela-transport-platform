@@ -95,7 +95,7 @@ export class PassengerDto implements PassengerInput {
 
   @ApiPropertyOptional({
     example: '2012-05-30',
-    description: 'Only for a passenger under 18; without it the passenger is an adult (ADR-243)',
+    description: 'Only for a passenger under 18; without it the passenger is an adult (ADR-247)',
   })
   @IsOptional()
   @IsCalendarDate({ message: 'birthDate must be YYYY-MM-DD' })
@@ -178,7 +178,7 @@ export class CreateBookingDto implements CreateBookingRequest {
 
   @ApiPropertyOptional({
     description:
-      'The buyer authorizes the minors of 12 to 17 who travel without an adult in the booking (ADR-243)',
+      'The buyer authorizes the minors of 12 to 17 who travel without an adult in the booking (ADR-247)',
   })
   @IsOptional()
   @IsBoolean()

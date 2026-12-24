@@ -43,7 +43,7 @@ interface Person {
   lastName: string;
   documentType: IdentityDocumentType;
   documentNumber: string;
-  /** Only for a passenger under 18 (ADR-243); empty for an adult. */
+  /** Only for a passenger under 18 (ADR-247); empty for an adult. */
   birthDate?: string;
   minor?: boolean;
 }
@@ -230,7 +230,7 @@ export function CheckoutForm({
   const remember = rememberChoice ?? saved.length > 0;
   const [forgotten, setForgotten] = useState(false);
   const errors = validatePassengers(keys.map(personOf));
-  // Minors (ADR-243): the same rule the API applies, to say it before the person sends.
+  // Minors (ADR-247): the same rule the API applies, to say it before the person sends.
   const [minorAuth, setMinorAuth] = useState(false);
   const minorStop = minorsProblem(
     keys.map(personOf).map((p) => ({ birthDate: p.minor ? p.birthDate || null : null })),
@@ -243,7 +243,7 @@ export function CheckoutForm({
   useEffect(() => {
     if (!remember || keys.length === 0) return;
     const list = JSON.parse(peopleKey) as Person[];
-    // A minor's data is never kept in the browser (ADR-243).
+    // A minor's data is never kept in the browser (ADR-247).
     if (allValid(validatePassengers(list)))
       rememberTravelers(list.filter((person) => !person.minor));
     // `keys` only matters through `peopleKey`.

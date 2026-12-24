@@ -1,7 +1,7 @@
 import { ageOn } from './onboarding.js';
 
 /**
- * Minors travelling by bus (ADR-243). Accounts are for adults (Terms 2.2), so a minor is always a
+ * Minors travelling by bus (ADR-247). Accounts are for adults (Terms 2.2), so a minor is always a
  * passenger of a booking an adult made. The passenger says their birth date only when they are
  * under age; a passenger with none is taken as an adult. The rule is a platform policy while the
  * lawyer settles what the LOPNNA asks for national trips (docs/legal/README.md, point 7): change
@@ -47,7 +47,7 @@ export function minorsProblem(
 }
 
 /**
- * What the driver is told at boarding about a minor (ADR-243; staff apps are in Spanish).
+ * What the driver is told at boarding about a minor (ADR-247; staff apps are in Spanish).
  * `authorized`: the buyer declared they are the representative and the minor has no adult in the
  * booking, so the driver asks for the written authorization and the minor's document.
  */

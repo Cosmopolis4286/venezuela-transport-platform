@@ -681,7 +681,7 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       await pick(holderA, ['1', '2', '3', '4', '6', '7', '8']).expect(400);
       await db.delete(seatPicks);
 
-      // --- Minors (ADR-243): a birth date only under 18; accompanied, or authorized from 12.
+      // --- Minors (ADR-247): a birth date only under 18; accompanied, or authorized from 12.
       const yearsAgo = (years: number) => `${new Date().getUTCFullYear() - years}-01-02`;
       const withBirth = (seat: string, years: number | null) => ({
         ...passenger(seat),

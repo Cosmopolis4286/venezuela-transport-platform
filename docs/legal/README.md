@@ -89,7 +89,7 @@ Puntos que la revisión debe resolver o confirmar (marcados también en el [road
 6. **Datos sensibles**: el certificado médico de los conductores (dato de salud); confirmar el
    consentimiento y el acceso restringido.
 7. **Viajes de menores**: alcance de la autorización exigida por la LOPNNA para viajes nacionales. La plataforma aplica por ahora
-   una política propia (ADR-243): un menor de 12 años no viaja sin adulto en la reserva y de 12 a 17
+   una política propia (ADR-247): un menor de 12 años no viaja sin adulto en la reserva y de 12 a 17
    hace falta la declaración del representante y su autorización escrita al abordar; las edades
    son constantes (`minors.ts`) para ajustarlas. Confirmar también que la política de privacidad
    cubra la fecha de nacimiento de los menores.

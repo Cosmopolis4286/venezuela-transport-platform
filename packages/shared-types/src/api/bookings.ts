@@ -126,7 +126,7 @@ export interface PassengerInput {
   documentType: IdentityDocumentType;
   documentNumber: string;
   /**
-   * `YYYY-MM-DD`, only for a passenger under 18 (ADR-243). A passenger without one is an adult.
+   * `YYYY-MM-DD`, only for a passenger under 18 (ADR-247). A passenger without one is an adult.
    * Never sent back: the booking says `minor` instead.
    */
   birthDate?: string;
@@ -165,7 +165,7 @@ export interface CreateBookingRequest {
   buyEmptySeats?: boolean;
   /**
    * The buyer is the representative of the minors aged 12 to 17 who travel without an adult in
-   * the booking and authorizes the trip (ADR-243).
+   * the booking and authorizes the trip (ADR-247).
    */
   minorAuthorization?: boolean;
   /**
@@ -230,7 +230,7 @@ export interface BookingPassenger extends PassengerInput {
   seatNumber: string;
   /** Per passenger, in the fare's currency. */
   fare: string;
-  /** Under 18 on the day of the trip (ADR-243); the birth date itself is not sent back. */
+  /** Under 18 on the day of the trip (ADR-247); the birth date itself is not sent back. */
   minor: boolean;
   /**
    * Issued once the booking is confirmed. `qr` is the payload to render as a QR code; `pin` the
@@ -412,7 +412,7 @@ export interface TripManifest extends TripSummary {
     boardedAt: string | null;
     /** Picked up at their door near `from` (ADR-054); null at the stop. */
     pickup: Pickup | null;
-    /** Under 18: ask for the representative's authorization at boarding (ADR-243). */
+    /** Under 18: ask for the representative's authorization at boarding (ADR-247). */
     minor: boolean;
     /** The buyer declared the authorization when booking. */
     minorAuthorized: boolean;

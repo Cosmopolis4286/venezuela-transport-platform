@@ -462,7 +462,7 @@ export interface TicketValidation {
   seatNumber: string;
   passengerName: string;
   documentNumber: string;
-  /** Under 18: ask for the representative's authorization before letting them in (ADR-243). */
+  /** Under 18: ask for the representative's authorization before letting them in (ADR-247). */
   minor: boolean;
   /** The buyer declared that authorization when booking. */
   minorAuthorized: boolean;
@@ -534,7 +534,7 @@ export interface OfflineTicket {
   passengerName: string;
   /** Only the last digits, e.g. `V-•••5678`. */
   documentHint: string;
-  /** Under 18 (ADR-243): the driver asks for the authorization. */
+  /** Under 18 (ADR-247): the driver asks for the authorization. */
   minor: boolean;
   minorAuthorized: boolean;
   route: { id: string; name: string };

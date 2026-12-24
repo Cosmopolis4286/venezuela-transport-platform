@@ -262,7 +262,7 @@ export class BookingsService {
       );
     }
 
-    // Minors (ADR-243): a birth date only matters under 18; an adult's is not kept.
+    // Minors (ADR-247): a birth date only matters under 18; an adult's is not kept.
     const tripDay = new Date(context.occurrence.departsAt);
     for (const p of input.passengers) {
       if (!p.birthDate) continue;
