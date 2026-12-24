@@ -1,10 +1,21 @@
-import { localTime, localeSegment, longDate, type Booking, type Locale } from '@vtp/shared-types';
-import { ArrowRight, CircleHelp, ShieldCheck, Ticket } from 'lucide-react';
+import {
+  localTime,
+  localeSegment,
+  longDate,
+  networkClock,
+  type Booking,
+  type Locale,
+} from '@vtp/shared-types';
+import { ArrowRight, CircleHelp, Clock3, ShieldCheck, Ticket } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ShareTickets } from '@/components/checkout/share-tickets';
-import { Tickets } from '@/components/checkout/tickets';
+import { BookingTimeline } from '@/components/checkout/booking-timeline';
+import { Countdown } from '@/components/checkout/countdown';
+import { CopyButton } from '@/components/checkout/copy-button';
+import { TicketSet } from '@/components/checkout/ticket-set';
+import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { SupportLink } from '@/components/site/support-link';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Alert } from '@/components/ui/alert';
@@ -12,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import type { Messages } from '@/i18n/messages';
+import { loadOfficialRate, secondsUntil } from '@/lib/server/checkout';
 import { loadLookedUpBooking } from '@/lib/server/lookup';
 import { forgetLookup } from './actions';
 import { LookupForm } from './lookup-form';
@@ -61,7 +73,8 @@ async function Lookup({
           .replace(/[^A-Z0-9 -]/g, '')
           .slice(0, 14)
       : '';
-  const booking = await loadLookedUpBooking();
+  const [looked, rate] = await Promise.all([loadLookedUpBooking(), loadOfficialRate()]);
+  const booking = looked?.booking ?? null;
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-6 sm:px-0">
       <header className="flex flex-col gap-3">
@@ -72,7 +85,15 @@ async function Lookup({
         {booking ? null : <p className="max-w-2xl text-muted-foreground">{t.lookup.intro}</p>}
       </header>
       {booking ? (
-        <Found booking={booking} lang={lang} locale={locale} t={t} shared={shared} />
+        <Found
+          booking={booking}
+          closesAt={looked!.closesAt}
+          rate={rate}
+          lang={lang}
+          locale={locale}
+          t={t}
+          shared={shared}
+        />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card>
@@ -107,64 +128,118 @@ async function Lookup({
 
 function Found({
   booking,
+  closesAt,
+  rate,
   lang,
   locale,
   t,
   shared,
 }: {
   booking: Booking;
+  closesAt: number;
+  rate: Awaited<ReturnType<typeof loadOfficialRate>>;
   lang: string;
   locale: Locale;
   t: Messages;
   shared: Awaited<ReturnType<typeof getMessages>>['shared'];
 }) {
   const c = t.checkout;
+  const operator = booking.operator.tradeName ?? booking.operator.legalName;
+  const when = `${longDate(booking.trip.departsAt, locale)}, ${localTime(booking.trip.departsAt)}`;
   return (
     <div className="flex flex-col gap-6">
       <Card>
         <CardContent className="flex flex-col gap-3 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex flex-wrap items-center gap-2 text-xl font-semibold">
-              {booking.from.name}
-              <ArrowRight className="h-5 w-5 text-muted-foreground" aria-label="→" />
-              {booking.to.name}
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <OrganizationLogo
+                name={operator}
+                type={booking.operator.type}
+                logoUrl={booking.operator.brandLogoUrl}
+                className="h-12 w-12"
+              />
+              <div className="flex flex-col gap-0.5">
+                <p className="flex flex-wrap items-center gap-2 text-xl font-semibold">
+                  {booking.from.name}
+                  <ArrowRight className="h-5 w-5 text-muted-foreground" aria-label="→" />
+                  {booking.to.name}
+                </p>
+                <p className="text-sm text-muted-foreground">{operator}</p>
+              </div>
+            </div>
             <Badge variant={STATUS_VARIANT[booking.status]}>
               {shared.bookingStatus[booking.status]}
             </Badge>
           </div>
-          <p className="text-muted-foreground">
-            {longDate(booking.trip.departsAt, locale)}, {localTime(booking.trip.departsAt)}
-          </p>
+          <p className="text-muted-foreground">{when}</p>
           <p className="text-sm">
-            {c.code}: <span className="font-mono font-semibold">{booking.code}</span>
+            {c.code}: <span className="font-mono font-semibold">{booking.code}</span>{' '}
+            <CopyButton value={booking.code} label={c.copy} copied={c.copied} aria={c.copyCode} />
           </p>
+          <ul className="flex flex-col gap-1 border-t pt-3 text-sm">
+            {booking.passengers.map((person) => (
+              <li key={person.seatNumber}>
+                {person.firstName} {person.lastName}{' '}
+                <span className="text-muted-foreground">
+                  · {c.seatOf.replace('{seat}', person.seatNumber)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </CardContent>
       </Card>
       {booking.status === 'confirmed' ? (
         <>
-          <Tickets booking={booking} t={c} />
-          <ShareTickets
-            segment={lang}
-            code={booking.code}
-            route={`${booking.from.name} → ${booking.to.name}`}
-            when={`${longDate(booking.trip.departsAt, locale)}, ${localTime(booking.trip.departsAt)}`}
-            label={c.shareWhatsapp}
-            message={c.shareMessage}
-            title={c.shareTitle}
-            hint={c.shareHint}
-            copyLabel={c.shareCopyLink}
-            copiedLabel={c.shareLinkCopied}
-          />
+          <TicketSet booking={booking} rate={rate} locale={locale} t={c} shared={shared} />
+          <BookingTimeline booking={booking} locale={locale} />
+          {booking.trip.destinationArrivedAt ? null : (
+            <ShareTickets
+              segment={lang}
+              code={booking.code}
+              route={`${booking.from.name} → ${booking.to.name}`}
+              when={when}
+              label={c.shareWhatsapp}
+              message={c.shareMessage}
+              title={c.shareTitle}
+              hint={c.shareHint}
+              copyLabel={c.shareCopyLink}
+              copiedLabel={c.shareLinkCopied}
+            />
+          )}
         </>
       ) : booking.status === 'held' ? (
-        <Alert>{t.lookup.notPaid}</Alert>
-      ) : null}
+        <Alert>
+          <p>{t.lookup.notPaid}</p>
+          {booking.expiresAt ? (
+            <p className="mt-1 font-medium">
+              <Countdown
+                seconds={secondsUntil(booking.expiresAt)}
+                label={c.holdLeft}
+                over={c.holdOver}
+                urgent={c.holdUrgent}
+              />
+            </p>
+          ) : null}
+          <Link href={`/${lang}/reserva/${booking.id}`} className="mt-2 inline-block underline">
+            {t.lookup.payHere}
+          </Link>
+        </Alert>
+      ) : (
+        <Alert>
+          {booking.status === 'expired' ? c.expiredHint : c.cancelledTitle}{' '}
+          <Link href={`/${lang}/buscar`} className="underline">
+            {c.searchAgain}
+          </Link>
+        </Alert>
+      )}
       <div className="flex flex-col gap-3 border-t pt-5 print:hidden">
         <ActionForm action={forgetLookup} hidden={{ lang }} className="flex-row flex-wrap">
           <SubmitButton variant="outline">{t.lookup.close}</SubmitButton>
         </ActionForm>
-        <p className="text-xs text-muted-foreground">{t.lookup.privacyShared}</p>
+        <p className="flex items-start gap-2 text-xs text-muted-foreground">
+          <Clock3 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {t.lookup.closesAt.replace('{time}', networkClock(new Date(closesAt)))}
+        </p>
         <Link href={`/${lang}`} className="text-sm underline">
           {t.nav.search}
         </Link>

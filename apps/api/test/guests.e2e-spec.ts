@@ -222,6 +222,9 @@ describe.runIf(expectDatabase)('Guest checkout (e2e)', () => {
         .body as Booking;
       expect(found).toMatchObject({ id: bought.id, status: 'confirmed', payment: null });
       expect(found.passengers[0]!.ticket?.qr).toBeTruthy();
+      // Only what the passenger needs: no payment, invoice, buyer or phone; the document masked.
+      expect(found).toMatchObject({ invoice: null, billing: null, contactPhone: null });
+      expect(found.passengers[0]!.documentNumber).toBe('98•••43');
       await lookup(bought.code, '1111111').expect(404);
       await lookup('VTP-AAAAAA', '9876543').expect(404);
       await lookup(bought.code, '123').expect(400);

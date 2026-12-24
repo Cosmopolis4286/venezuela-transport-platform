@@ -3447,6 +3447,16 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Solo web (portal en español); cada entrega es un PR aparte.
 
+## ADR-235: Consulta pública de reservas: límites que nadie puede usar para bloquear, datos mínimos y resultado completo
+
+**Contexto.** `POST /bookings/lookup` (ADR-168, ADR-206) bloqueaba un código tras 10 cédulas falladas **desde cualquier lugar**: quien conocía un código (se comparte por WhatsApp) podía dejar sin consulta al dueño, y una misma dirección podía probar códigos sin límite. La respuesta incluía el documento completo de cada pasajero, la factura, los datos de facturación y el teléfono de contacto de quien reservó; la web mostraba solo un boleto básico y el mensaje de «demasiados intentos» decía «espera un minuto» cuando el bloqueo dura 15.
+
+**Decisión.** Tres contadores sobre `booking.lookup_failed` en 15 minutos: 10 por código **y dirección** (quien se equivoca espera solo él), 40 por código desde cualquier dirección (frena adivinar desde muchas) y 30 por dirección entre todos los códigos (frena probar códigos). La respuesta pública ya no trae pago, factura, facturación ni teléfono, y enmascara el documento (`12••••78`). La web reutiliza las piezas de la reserva con sesión: pase de abordar por pasajero, avisos de retraso o conexión, calendario, imprimir, línea de tiempo, compartir; si falta pagar, cuenta regresiva y enlace para continuar (solo funciona para quien reservó); si venció o se canceló, lo dice y ofrece buscar otro viaje. Se ve a qué hora se cierra sola la consulta (la cookie guarda cuándo se escribió), el código pegado desde un mensaje se limpia solo, el cursor va al campo que falta y el mensaje de bloqueo dice 15 minutos. Sin migración.
+
+**Alternativas descartadas.** Cifrar la cookie: la web no tiene un secreto propio y un secreto por proceso rompería varias instancias; sigue siendo httpOnly, `SameSite=Strict` y `__Host-` en producción, y caduca a los 30 minutos. Seguimiento GPS y reportar un problema en la consulta pública: piden la sesión de quien reservó.
+
+**Consecuencias.** Alguien que controle muchas direcciones aún puede gastar los 40 intentos de un código y bloquearlo 15 minutos; es mucho más caro que antes y no hay forma de evitarlo sin cuenta. Una oficina con una sola dirección pública comparte los 30 fallos por dirección.
+
 ## ADR-236: Menú lateral: buscar, un submenú a la vez, contadores y grupos por tema
 
 **Contexto.** El menú de administración creció a 40 páginas. «Personas y empresas» tenía 10 entradas y no cabía en la pantalla; con la pantalla angosta el menú se reduce a íconos y cada grupo llevaba solo a su primera página, así que el resto quedaba fuera de alcance. Lo que espera una decisión (reembolsos, solicitudes) solo se veía en la campana, y el color del contador de esa campana (`bg-orange`) no existe en el tema.
