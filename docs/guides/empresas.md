@@ -110,6 +110,11 @@ En la página de la organización:
   que la lancha puede llevar, si le faltan chalecos para todos los puestos o si la matrícula o el
   certificado de navegabilidad faltan o vencen antes de ese día: el sistema dice cuál es el motivo.
   El conductor recibe un aviso en su app.
+  En la pantalla, los botones de arriba cuentan las salidas por estado (**Necesitan acción**, por
+  asignar, por confirmar, confirmadas…) y filtran la lista, que va agrupada por ruta. En las listas
+  de vehículo y conductor salen primero los libres; los que ya están en otro viaje a esa hora aparecen
+  al final, marcados y sin poder elegirse. **Asignar y confirmar** guarda y confirma en un solo paso.
+  La pantalla se actualiza sola cada 15 segundos (no mientras escribes) y tiene un botón para pausarla.
 - **Cancelar una salida** (en Despacho, antes de que salga): escribe el motivo. Se cancelan todas
   sus reservas, las pagadas se reembolsan **completas** (la comisión de VTP la asume tu empresa),
   y cada pasajero recibe un aviso con el motivo. La salida deja de venderse.
