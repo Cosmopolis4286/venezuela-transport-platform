@@ -260,6 +260,9 @@ mapa: queda el enlace **Ver en el mapa**.
   con la alerta abierta devuelve la misma, sin avisar dos veces.
 - El equipo las ve y las cierra con una nota en `/admin/safety-incidents` (portal: Emergencias).
 
+- **«¿Todo bien?»** (ADR-230): un viaje de la app con 2 horas a bordo pregunta al pasajero; sin respuesta
+  en 15 minutos se crea una alerta automática para el equipo. `POST /me/taxi-rides/:id/checkin`.
+
 ## Calidad por calificación (ADR-044)
 
 - Al calificar un viaje se evalúa al conductor: promedio de sus últimas 30 calificaciones (a

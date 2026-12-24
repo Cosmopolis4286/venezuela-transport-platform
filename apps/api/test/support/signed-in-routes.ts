@@ -104,6 +104,7 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'POST /me/taxi-rides/:rideId/cancel signed-in',
   'POST /me/taxi-rides/:rideId/rate signed-in',
   'POST /me/taxi-rides/:rideId/share signed-in',
+  'POST /me/taxi-rides/:rideId/checkin signed-in',
   'POST /me/taxi-rides/:rideId/sos signed-in',
   'POST /me/taxi/rides/:rideId/accept signed-in',
   'POST /me/taxi/rides/:rideId/complete signed-in',

@@ -159,6 +159,17 @@ export class TaxiController {
     return this.taxi.share(auth.user.id, rideId);
   }
 
+  /** "Estoy bien": answers the safety check-in of a ride that has run long (ADR-230). */
+  @ApiBearerAuth()
+  @Post('me/taxi-rides/:rideId/checkin')
+  @HttpCode(HttpStatus.OK)
+  checkin(
+    @CurrentAuth() auth: Authenticated,
+    @Param('rideId', ParseUUIDPipe) rideId: string,
+  ): Promise<TaxiRide> {
+    return this.taxi.checkin(auth.user.id, rideId);
+  }
+
   /** The passenger's emergency button during the ride: the platform team is told at once. */
   @ApiBearerAuth()
   @Post('me/taxi-rides/:rideId/sos')

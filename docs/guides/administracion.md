@@ -162,6 +162,8 @@ que ve el cliente** abre su página. La lista se actualiza sola. Paso a paso en 
 
 ## Emergencias (`/admin/safety`, administradores y soporte)
 
+Además de las alertas que tocan los pasajeros y conductores, aparecen alertas **automáticas** (ADR-230): un viaje pedido desde la app que lleva más de 2 horas a bordo le pregunta al pasajero «¿Todo bien?», y si no responde en 15 minutos se crea la alerta. Llama al pasajero antes de actuar: puede ser un teléfono apagado o un conductor que olvidó cerrar el viaje.
+
 Cuando un pasajero o un conductor toca **Emergencia** en un viaje de taxi o moto, al equipo con el
 permiso `safety.manage` le llega un aviso (push y correo) y la alerta aparece arriba, en rojo, con
 la placa, el recorrido, los nombres y teléfonos de ambos y **Ver en el mapa** (la última ubicación

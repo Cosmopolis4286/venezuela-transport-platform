@@ -20,6 +20,8 @@ import {
   MAX_SCHEDULE_AHEAD_DAYS,
   packCovers,
   RIDE_ABANDONED_HOURS,
+  RIDE_CHECKIN_AFTER_MINUTES,
+  RIDE_CHECKIN_GRACE_MINUTES,
   DRIVER_RELEASE_FEE_PERCENT,
   DRIVER_RELEASE_STRIKES,
   RIDE_PICKUP_GRACE_MINUTES,
@@ -377,6 +379,9 @@ export class TaxiService {
       this.sweepExpired().catch((error: unknown) =>
         this.logger.error(`Sweeping expired taxi requests failed: ${(error as Error).message}`),
       );
+      this.sweepCheckins().catch((error: unknown) =>
+        this.logger.error(`Safety check-ins failed: ${(error as Error).message}`),
+      );
     }, WIDEN_EVERY_MS);
     this.widenTimer.unref();
   }
@@ -412,6 +417,100 @@ export class TaxiService {
       });
     }
     return told.length;
+  }
+
+  /**
+   * Safety check-in (ADR-230). A ride from the app that has been on board for
+   * `RIDE_CHECKIN_AFTER_MINUTES` asks the passenger "¿Todo bien?", once. With no answer after
+   * `RIDE_CHECKIN_GRACE_MINUTES` the platform team gets an alert, as if the passenger had pressed
+   * Emergency (marked automatic), with the driver's last location. Rides left open for hours
+   * by a forgetful driver also pass here, which is why a person calls before anything else.
+   */
+  async sweepCheckins(now = new Date()): Promise<{ asked: number; alerted: number }> {
+    const minutesAgo = (m: number) => new Date(now.getTime() - m * MINUTE_MS);
+    const asked = await this.database.db
+      .update(taxiRides)
+      .set({ checkinSentAt: now })
+      .where(
+        and(
+          eq(taxiRides.status, 'in_progress'),
+          eq(taxiRides.channel, 'app'),
+          isNull(taxiRides.checkinSentAt),
+          lte(taxiRides.pickedUpAt, minutesAgo(RIDE_CHECKIN_AFTER_MINUTES)),
+        ),
+      )
+      .returning({ id: taxiRides.id, passengerUserId: taxiRides.passengerUserId });
+    for (const ride of asked) {
+      this.notifications.send({
+        kind: 'ride_checkin',
+        userIds: [ride.passengerUserId],
+        app: 'passenger',
+        reference: { key: 'rideId', id: ride.id },
+        text: (m) => m.rideCheckin(),
+      });
+    }
+    const silent = await this.database.db
+      .select()
+      .from(taxiRides)
+      .where(
+        and(
+          eq(taxiRides.status, 'in_progress'),
+          isNotNull(taxiRides.checkinSentAt),
+          isNull(taxiRides.checkinAnsweredAt),
+          lte(taxiRides.checkinSentAt, minutesAgo(RIDE_CHECKIN_GRACE_MINUTES)),
+        ),
+      );
+    let alerted = 0;
+    for (const ride of silent) {
+      const at = ride.driverUserId ? await this.locationOf(ride.driverUserId) : null;
+      const [created] = await this.database.db
+        .insert(safetyIncidents)
+        .values({
+          rideId: ride.id,
+          reporterUserId: ride.passengerUserId,
+          reporterRole: 'passenger',
+          automatic: true,
+          latitude: at?.latitude ?? null,
+          longitude: at?.longitude ?? null,
+        })
+        // The passenger may already have pressed the button: that alert stands.
+        .onConflictDoNothing()
+        .returning();
+      if (!created) continue;
+      alerted += 1;
+      await this.audit.record({
+        action: 'taxi.checkin_unanswered',
+        actorUserId: null,
+        targetType: 'taxi_ride',
+        targetId: ride.id,
+      });
+      const [incident] = await this.toIncidents([created]);
+      this.notifications.later(async () => ({
+        kind: 'safety_alert',
+        userIds: (
+          await this.database.db
+            .select({ id: users.id })
+            .from(users)
+            .where(inArray(users.platformRole, safetyRoles()))
+        ).map((u) => u.id),
+        app: 'transport',
+        email: true,
+        reference: { key: 'rideId', id: ride.id },
+        text: (m) => m.safetyAlert('automatic', incident!.ride.plate ?? '—', incident!.ride.route),
+      }));
+    }
+    return { asked: asked.length, alerted };
+  }
+
+  /** The passenger says they are fine: no alert will be raised for this ride. */
+  async checkin(userId: string, rideId: string): Promise<TaxiRide> {
+    const ride = await this.requireMine(userId, rideId);
+    const [row] = await this.database.db
+      .update(taxiRides)
+      .set({ checkinAnsweredAt: new Date() })
+      .where(and(eq(taxiRides.id, ride.id), isNull(taxiRides.checkinAnsweredAt)))
+      .returning();
+    return (await this.toRides([row ?? ride]))[0]!;
   }
 
   // --- Passengers -------------------------------------------------------------------------
@@ -1390,6 +1489,7 @@ export class TaxiService {
       return {
         id: row.id,
         reporterRole: row.reporterRole,
+        automatic: row.automatic,
         createdAt: row.createdAt.toISOString(),
         location:
           row.latitude !== null && row.longitude !== null
@@ -2679,6 +2779,10 @@ export class TaxiService {
         cancelledAt: ride.cancelledAt?.toISOString() ?? null,
         channel: ride.channel,
         rating: ride.rating,
+        checkinDue:
+          ride.status === 'in_progress' &&
+          ride.checkinSentAt !== null &&
+          ride.checkinAnsweredAt === null,
         lineReview: stars.reviewed.get(ride.id)!,
         driverApproach: approachOf(ride),
       };

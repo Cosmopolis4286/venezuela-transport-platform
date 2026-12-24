@@ -166,7 +166,13 @@ export interface NotificationMessages {
     reason: string | null,
   ) => NotificationText;
   /** To the platform team: someone pressed the emergency button in a ride (ADR-043). */
-  safetyAlert: (reporter: 'passenger' | 'driver', plate: string, route: string) => NotificationText;
+  safetyAlert: (
+    reporter: 'passenger' | 'driver' | 'automatic',
+    plate: string,
+    route: string,
+  ) => NotificationText;
+  /** "¿Todo bien?": the ride has run long (ADR-230). */
+  rideCheckin: () => NotificationText;
   /** Driver quality (ADR-044): to the driver, their average is low, or they were suspended. */
   driverRatingLow: (average: string, suspended: boolean) => NotificationText;
   /** To the driver: the platform lifted their suspension. */
@@ -531,7 +537,14 @@ const es: NotificationMessages = {
   },
   safetyAlert: (reporter, plate, route) => ({
     title: '🚨 Emergencia en un viaje',
-    body: `${reporter === 'driver' ? 'El conductor' : 'El pasajero'} del viaje ${plate} (${route}) tocó Emergencia. Atiéndelo ya en el portal, en Emergencias.`,
+    body:
+      reporter === 'automatic'
+        ? `El pasajero del viaje ${plate} (${route}) no respondió a «¿Todo bien?» y el viaje sigue en curso. Llámalo ya y revisa en el portal, en Emergencias.`
+        : `${reporter === 'driver' ? 'El conductor' : 'El pasajero'} del viaje ${plate} (${route}) tocó Emergencia. Atiéndelo ya en el portal, en Emergencias.`,
+  }),
+  rideCheckin: () => ({
+    title: '¿Todo bien en tu viaje?',
+    body: 'Tu viaje lleva más de lo normal. Toca para avisarnos que estás bien; si necesitas ayuda, usa el botón de Emergencia.',
   }),
   driverRatingLow: (average, suspended) =>
     suspended
@@ -894,7 +907,14 @@ const en: NotificationMessages = {
   },
   safetyAlert: (reporter, plate, route) => ({
     title: '🚨 Emergency on a ride',
-    body: `The ${reporter === 'driver' ? 'driver' : 'passenger'} of ride ${plate} (${route}) pressed Emergency. Attend to it now in the portal, under Emergencies.`,
+    body:
+      reporter === 'automatic'
+        ? `The passenger of ride ${plate} (${route}) did not answer "Is everything OK?" and the ride is still going. Call them now and check the portal, under Emergencies.`
+        : `The ${reporter === 'driver' ? 'driver' : 'passenger'} of ride ${plate} (${route}) pressed Emergency. Attend to it now in the portal, under Emergencies.`,
+  }),
+  rideCheckin: () => ({
+    title: 'Is everything OK on your ride?',
+    body: 'Your ride is taking longer than usual. Tap to tell us you are fine; if you need help, use the Emergency button.',
   }),
   driverRatingLow: (average, suspended) =>
     suspended
@@ -1260,7 +1280,14 @@ const ptBR: NotificationMessages = {
   },
   safetyAlert: (reporter, plate, route) => ({
     title: '🚨 Emergência em uma corrida',
-    body: `${reporter === 'driver' ? 'O motorista' : 'O passageiro'} da corrida ${plate} (${route}) tocou em Emergência. Atenda agora no portal, em Emergências.`,
+    body:
+      reporter === 'automatic'
+        ? `O passageiro da corrida ${plate} (${route}) não respondeu a "Está tudo bem?" e a corrida continua. Ligue agora e veja no portal, em Emergências.`
+        : `${reporter === 'driver' ? 'O motorista' : 'O passageiro'} da corrida ${plate} (${route}) tocou em Emergência. Atenda agora no portal, em Emergências.`,
+  }),
+  rideCheckin: () => ({
+    title: 'Está tudo bem na sua corrida?',
+    body: 'Sua corrida está demorando mais que o normal. Toque para avisar que está bem; se precisar de ajuda, use o botão de Emergência.',
   }),
   driverRatingLow: (average, suspended) =>
     suspended
