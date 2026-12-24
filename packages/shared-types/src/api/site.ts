@@ -1,6 +1,7 @@
 import type { Locale } from '../i18n/locales.js';
 import type { ServiceNotice } from './network.js';
 import type { Reliability } from './reliability.js';
+import type { Rating } from './reviews.js';
 
 /** Header entries of the public website; their addresses are fixed, the admin edits label, order and visibility (ADR-116). */
 export const SITE_MENU_KEYS = [
@@ -309,6 +310,16 @@ export interface CatalogCompany {
   routes: number;
   /** Departures that ran in the last 30 days (ADR-131). */
   reliability: Reliability;
+  /** The company's brand mark (a path of the API), null while it has none (ADR-260). */
+  logoUrl: string | null;
+  /** Stars from its passengers; `average` is null with fewer than `RATING_PUBLIC_MIN_COUNT`. */
+  rating: Rating;
+  /** Every city its routes touch, sorted. */
+  cities: string[];
+  /** Its lowest end to end fare, when any route has one (each in its own currency). */
+  cheapestFare: { amount: string; currency: string } | null;
+  /** Current weekly departures across its routes. */
+  scheduleCount: number;
 }
 
 export interface CatalogTerminal {

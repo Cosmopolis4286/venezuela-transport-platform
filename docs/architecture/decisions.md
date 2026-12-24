@@ -3680,3 +3680,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Filtrar en el navegador con JavaScript (la página es pública y pesa poco; el servidor ya tiene la lista completa); calcular la próxima salida de hoy en la lista (cada ruta tendría que resolver días, vigencias y zonas horarias: queda para «Ver salidas», que ya lo hace); mezclar tarifas de monedas distintas para ordenar (se ordena por el monto numérico de cada una, sin convertir; si el piloto mezcla dólares y bolívares habrá que convertir).
 
 **Consecuencias.** Sin migración. La lista trae hasta 500 rutas con seis subconsultas cada una: está bien para el piloto y conviene vigilarla (y cachearla) si el catálogo crece. La duración sale de los tiempos entre paradas que escribe la empresa: sin ellos no se muestra.
+
+## ADR-260: La página de empresas deja comparar y elegir
+
+**Contexto.** `/es/empresas` era una lista de nombre, ciudad y número de rutas, sin logo ni forma de buscar, y la página de cada empresa listaba solo «origen → destino». Para escoger entre empresas había que abrirlas una por una.
+
+**Decisión.** `GET /catalog/companies` devuelve además `logoUrl` (la misma ruta pública del logo de marca), `rating` (estrellas de los pasajeros, visibles desde `RATING_PUBLIC_MIN_COUNT` valoraciones, ADR-073), `cities` (las ciudades que tocan sus rutas), `cheapestFare` y `scheduleCount`, calculados con la lista de rutas del catálogo (ADR-259) para que ambas páginas muestren lo mismo. La página tiene búsqueda por texto sin acentos, filtro por ciudad y orden por nombre, valoración, puntualidad, rutas o precio, todo en la dirección de un formulario `GET` (compartible, sin JavaScript); las empresas sin el dato que se ordena quedan al final. El detalle muestra logo, estrellas y, por ruta, tarifa, duración y horarios.
+
+**Alternativas descartadas.** Un filtro por estado o por tipo de organización (hoy solo hay empresas de autobús); ordenar por precio convirtiendo monedas (se compara el monto de cada una, igual que en rutas); paginar (el catálogo del piloto es pequeño).
+
+**Consecuencias.** Sin migración. La lista consulta las rutas con sus subconsultas una vez por petición; si el catálogo crece conviene cachearla.
