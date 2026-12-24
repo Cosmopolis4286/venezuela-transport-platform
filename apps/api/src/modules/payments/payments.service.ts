@@ -19,6 +19,7 @@ import {
   type Payment,
   type PaymentAccount,
   type PaymentAccountInput,
+  type PaymentCollectionGaps,
   type PaymentCurrency,
   type PaymentMethod,
   type PaymentOption,
@@ -53,6 +54,7 @@ import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { ReferralsService } from '../referrals/referrals.service.js';
 import { TripPacksService } from '../trip-packs/trip-packs.service.js';
 import { policyFor, recordEarning } from '../settlements/ledger.js';
+import { organizationPolicies } from '../settlements/settlements.schema.js';
 import { PaymentMethodRulesService } from './method-rules.service.js';
 import { compareAmounts, convert, subtractAmounts, toScaled } from './money.js';
 import { accountOwner, PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
@@ -1226,6 +1228,61 @@ export class PaymentsService {
       bcv: bcv?.unitsPerUsd ?? null,
       brl: brl?.unitsPerUsd ?? null,
     });
+  }
+
+  /**
+   * The online methods a buyer of `organizationId`'s fares in `currency` can use now: the same
+   * filters as paying (collector, active account, blocked by the platform or the organization, a
+   * rate to convert), asked for a dummy amount (ADR-229).
+   */
+  async availableMethods(organizationId: string, currency: Currency): Promise<PaymentMethod[]> {
+    const rows = await this.database.db
+      .select({ currency: exchangeRates.currency, unitsPerUsd: exchangeRates.unitsPerUsd })
+      .from(exchangeRates)
+      .where(eq(exchangeRates.organizationId, organizationId));
+    const options = await this.convertedOptions(
+      '1.00',
+      currency,
+      await this.withOfficialRates(rows),
+      await this.collectorFor(organizationId),
+      await this.methodRules.blocked(organizationId),
+    );
+    return options.map((o) => o.method);
+  }
+
+  /**
+   * Who cannot take online payments for lack of an active account: the platform itself, and the
+   * active operators that collect with their own accounts (ADR-229). Empty with a provider that
+   * needs no accounts (the simulated one).
+   */
+  async collectionGaps(): Promise<PaymentCollectionGaps> {
+    if (!this.provider?.manual) return { platformHasNoAccounts: false, operators: [] };
+    const { db } = this.database;
+    const active = await db
+      .select({ organizationId: paymentAccounts.organizationId })
+      .from(paymentAccounts)
+      .where(eq(paymentAccounts.active, true));
+    const withAccount = new Set(active.map((a) => a.organizationId));
+    const own = await db
+      .select({
+        id: organizations.id,
+        tradeName: organizations.tradeName,
+        legalName: organizations.legalName,
+      })
+      .from(organizationPolicies)
+      .innerJoin(organizations, eq(organizations.id, organizationPolicies.organizationId))
+      .where(
+        and(
+          eq(organizationPolicies.paymentCollection, 'operator'),
+          eq(organizations.status, 'active'),
+        ),
+      );
+    return {
+      platformHasNoAccounts: !withAccount.has(null),
+      operators: own
+        .filter((o) => !withAccount.has(o.id))
+        .map((o) => ({ id: o.id, name: o.tradeName ?? o.legalName })),
+    };
   }
 
   private async convertedOptions(

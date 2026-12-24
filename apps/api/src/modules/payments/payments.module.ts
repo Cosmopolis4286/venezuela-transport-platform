@@ -21,6 +21,7 @@ import { PaymentMethodRulesService } from './method-rules.service.js';
 import {
   AdminPaymentsController,
   ExchangeRatesController,
+  AvailableMethodsController,
   MyPaymentsController,
   OrganizationPaymentsController,
 } from './payments.controller.js';
@@ -41,6 +42,7 @@ import { PaymentsService } from './payments.service.js';
     ReferralsModule,
   ],
   controllers: [
+    AvailableMethodsController,
     MyPaymentsController,
     ExchangeRatesController,
     AdminPaymentsController,

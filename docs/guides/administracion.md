@@ -212,6 +212,8 @@ pagadas siguen valiendo. Las paradas sin zona venden como siempre.
 
 ## Pagos (`/admin/payments`, solo administradores)
 
+Si aparece un aviso rojo arriba, hay un hueco de cobro: la plataforma no tiene ninguna cuenta activa, o una empresa que cobra con sus propias cuentas no tiene ninguna activa. Mientras dure, sus pasajeros no pueden reservar en la web (ven «esta línea todavía no recibe pagos en línea»). Activa una cuenta o pídele a la empresa que lo haga (ADR-229).
+
 **Métodos de pago permitidos** (solo el rol administrador): bloquea o permite cada método para todos. Para una sola
 empresa, entra a **Liquidaciones**, abre la empresa y usa «Métodos de pago de esta empresa». Un método bloqueado no se
 ofrece aunque tenga cuenta activa, y no afecta pagos ya iniciados. El efectivo (pagar al abordar) no se puede apagar.

@@ -507,6 +507,9 @@ const es = {
     loadFailed: 'No pudimos cargar esta salida. Vuelve a los resultados e inténtalo de nuevo.',
     notBookable: 'Esta salida ya no se puede reservar. Elige otra.',
     noFare: 'Esta salida se paga en la taquilla: no se puede reservar por la web.',
+    noPayment:
+      'Esta línea todavía no recibe pagos en línea, así que no se puede reservar por aquí. Elige otra salida o escríbele a la línea.',
+    payWithList: 'Podrás pagar con: {methods}.',
     chooseSeats: 'Elige tus asientos',
     chooseSeatsHint: 'Hasta {max} por reserva. Los asientos grises ya están ocupados.',
     seatFree: 'Libre',
@@ -557,7 +560,8 @@ const es = {
     holdLeft: 'Tienes {time} para pagar',
     holdOver: 'El tiempo para pagar terminó.',
     howToPay: '¿Cómo quieres pagar?',
-    noOnline: 'Por ahora esta línea no tiene métodos de pago en línea.',
+    noOnline:
+      'Por ahora esta línea no tiene métodos de pago en línea. Cancela esta reserva y elige otra salida, o escríbele a la línea.',
     payWith: 'Pagar con {method}',
     rate: 'Tasa: 1 {fare} = {rate} {currency}',
     exact: 'Paga el monto exacto. Referencia: {reference}',
@@ -1261,6 +1265,9 @@ const en: Messages = {
     loadFailed: 'We could not load this departure. Go back to the results and try again.',
     notBookable: 'This departure can no longer be booked. Pick another one.',
     noFare: 'This departure is paid at the ticket office: it cannot be booked on the web.',
+    noPayment:
+      'This line does not take online payments yet, so it cannot be booked here. Pick another departure or contact the line.',
+    payWithList: 'You will be able to pay with: {methods}.',
     chooseSeats: 'Choose your seats',
     chooseSeatsHint: 'Up to {max} per booking. Grey seats are already taken.',
     seatFree: 'Free',
@@ -1312,7 +1319,8 @@ const en: Messages = {
     holdLeft: 'You have {time} to pay',
     holdOver: 'The time to pay is over.',
     howToPay: 'How do you want to pay?',
-    noOnline: 'This line has no online payment methods yet.',
+    noOnline:
+      'This line has no online payment methods yet. Cancel this booking and pick another departure, or contact the line.',
     payWith: 'Pay with {method}',
     rate: 'Rate: 1 {fare} = {rate} {currency}',
     exact: 'Pay the exact amount. Reference: {reference}',
@@ -2008,6 +2016,9 @@ const ptBR: Messages = {
     loadFailed: 'Não conseguimos carregar esta saída. Volte aos resultados e tente novamente.',
     notBookable: 'Esta saída não pode mais ser reservada. Escolha outra.',
     noFare: 'Esta saída é paga na bilheteria: não pode ser reservada pela web.',
+    noPayment:
+      'Esta linha ainda não recebe pagamentos online, então não pode ser reservada por aqui. Escolha outra saída ou fale com a linha.',
+    payWithList: 'Você poderá pagar com: {methods}.',
     chooseSeats: 'Escolha seus assentos',
     chooseSeatsHint: 'Até {max} por reserva. Os assentos cinza já estão ocupados.',
     seatFree: 'Livre',
@@ -2059,7 +2070,8 @@ const ptBR: Messages = {
     holdLeft: 'Você tem {time} para pagar',
     holdOver: 'O tempo para pagar acabou.',
     howToPay: 'Como você quer pagar?',
-    noOnline: 'Esta linha ainda não tem formas de pagamento online.',
+    noOnline:
+      'Esta linha ainda não tem formas de pagamento online. Cancele esta reserva e escolha outra saída, ou fale com a linha.',
     payWith: 'Pagar com {method}',
     rate: 'Taxa: 1 {fare} = {rate} {currency}',
     exact: 'Pague o valor exato. Referência: {reference}',

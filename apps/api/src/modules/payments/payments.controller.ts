@@ -10,20 +10,23 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { PAYMENT_METHODS, type PaymentMethod } from '@vtp/shared-types';
 import type {
+  AvailablePaymentMethods,
   Booking,
   ExchangeRate,
   Payment,
   PaymentAccount,
+  PaymentCollectionGaps,
   PaymentOption,
   PaymentReview,
   TripPack,
 } from '@vtp/shared-types';
 import { ApiException } from '../../common/errors/api.exception.js';
-import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
+import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
@@ -32,6 +35,7 @@ import {
   type OrganizationAccess,
 } from '../organizations/organization-access.js';
 import {
+  AvailableMethodsQueryDto,
   ConfirmPaymentDto,
   CreatePaymentDto,
   PaymentAccountDto,
@@ -45,6 +49,21 @@ import { PaymentsService } from './payments.service.js';
 
 /** `:method` alone (a DTO for `@Param()` would also receive `:organizationId` and reject it). */
 const methodPipe = new ParseEnumPipe(Object.fromEntries(PAYMENT_METHODS.map((m) => [m, m])));
+
+/** The online methods a buyer can use, before holding any seat (public, ADR-229). */
+@ApiTags('payments')
+@Controller({ path: 'payments', version: '1' })
+export class AvailableMethodsController {
+  constructor(private readonly payments: PaymentsService) {}
+
+  @Public()
+  @Get('available-methods')
+  async available(@Query() query: AvailableMethodsQueryDto): Promise<AvailablePaymentMethods> {
+    return {
+      methods: await this.payments.availableMethods(query.organizationId, query.currency),
+    };
+  }
+}
 
 /** Passengers pay their held bookings. */
 @ApiTags('payments')
@@ -167,6 +186,12 @@ export class AdminPaymentsController {
   @Get('payment-accounts')
   accounts(): Promise<PaymentAccount[]> {
     return this.payments.accounts(null);
+  }
+
+  /** Who cannot take online payments for lack of an active account (ADR-229). */
+  @Get('payment-collection-gaps')
+  gaps(): Promise<PaymentCollectionGaps> {
+    return this.payments.collectionGaps();
   }
 
   @Put('payment-accounts/:method')

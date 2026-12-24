@@ -1,10 +1,12 @@
 import {
   PAYMENT_REVIEW_HOLD_HOURS,
   type PaymentAccount,
+  type PaymentCollectionGaps,
   type PaymentMethodRule,
   type PaymentReview,
 } from '@vtp/shared-types';
 import { PageTitle } from '@/components/layout/page-header';
+import { Alert } from '@/components/ui/alert';
 import { PaymentMethodRules } from '@/components/portal/method-rules';
 import { PaymentAccountsEditor, PaymentReviewList } from '@/components/portal/payment-queues';
 import { Clock, Landmark } from 'lucide-react';
@@ -25,10 +27,11 @@ export default async function AdminPaymentsPage() {
   const user = await requirePlatformPermission('finance.manage');
   // Only administrators see and change which methods are allowed (ADR-102).
   const canAllow = userHasPermission(user, 'payment-methods.manage');
-  const [queue, accounts, rules] = await Promise.all([
+  const [queue, accounts, rules, gaps] = await Promise.all([
     apiFetch<PaymentReview[]>('/admin/payments/review'),
     apiFetch<PaymentAccount[]>('/admin/payment-accounts'),
     canAllow ? apiFetch<PaymentMethodRule[]>('/admin/payment-methods') : Promise.resolve(null),
+    apiFetch<PaymentCollectionGaps>('/admin/payment-collection-gaps'),
   ]);
   return (
     <>
@@ -40,6 +43,21 @@ export default async function AdminPaymentsPage() {
           quedan apartados hasta {PAYMENT_REVIEW_HOLD_HOURS} horas (nunca después de la salida).
         </p>
       </div>
+
+      {gaps.platformHasNoAccounts ? (
+        <Alert variant="destructive">
+          La plataforma no tiene ninguna cuenta de cobro activa: las empresas que cobran por la
+          plataforma no pueden recibir pagos en línea y los pasajeros no pueden reservar en la web.
+          Activa al menos una cuenta (abajo).
+        </Alert>
+      ) : null}
+      {gaps.operators.length ? (
+        <Alert variant="destructive">
+          Estas empresas cobran con sus propias cuentas y no tienen ninguna activa, así que sus
+          pasajeros no pueden pagar en línea: {gaps.operators.map((o) => o.name).join(', ')}.
+          Pídeles que activen una cuenta o devuélveles el cobro a la plataforma.
+        </Alert>
+      ) : null}
 
       <PortalStats>
         <PortalStat

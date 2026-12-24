@@ -136,6 +136,26 @@ export interface BrlSyncResult {
   errors: string[];
 }
 
+/**
+ * `GET /payments/available-methods?organizationId=&currency=` (public): the online methods a
+ * buyer of that operator's fares (in `currency`) can use right now (ADR-229), worked out before
+ * the seats are held so nobody finds out at the payment step that there is nothing to pay with.
+ */
+export interface AvailablePaymentMethods {
+  methods: PaymentMethod[];
+}
+
+/**
+ * `GET /admin/payment-collection-gaps` (staff): who cannot receive online payments right now,
+ * because a collector has no active account. Cash on boarding does not depend on this.
+ */
+export interface PaymentCollectionGaps {
+  /** The platform collects for most operators and has no active account of its own. */
+  platformHasNoAccounts: boolean;
+  /** Operators that collect with their own accounts (ADR-027) and have none active. */
+  operators: { id: string; name: string }[];
+}
+
 export interface ExchangeRate {
   currency: RateCurrency;
   /** Decimal with up to four places, e.g. `"36.5000"` bolívares per dollar. */

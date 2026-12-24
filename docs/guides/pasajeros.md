@@ -86,6 +86,8 @@ La reserva queda guardada **en ese navegador**: no borres sus datos hasta que vi
 
 ## 3. Pagar
 
+Antes de apartar tus puestos, el resumen te dice con qué podrás pagar. Si la línea todavía no recibe pagos en línea, te avisa ahí y puedes elegir otra salida sin haber apartado nada.
+
 ### Reservar y pagar en efectivo al abordar
 
 En la pantalla de tu reserva, además de pagar por adelantado, puedes tocar **Reservar y pagar al
