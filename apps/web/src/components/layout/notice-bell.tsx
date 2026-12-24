@@ -124,6 +124,9 @@ export function NoticeBell() {
                         </span>
                       ) : null}
                     </span>
+                    {notice.detail ? (
+                      <span className="text-xs text-foreground/80">{notice.detail}</span>
+                    ) : null}
                     <span className="text-xs text-muted-foreground">
                       {lastSeenText(notice.createdAt)}
                     </span>
