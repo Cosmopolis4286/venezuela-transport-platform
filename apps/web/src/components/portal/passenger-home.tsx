@@ -67,7 +67,7 @@ export async function PassengerHome({ user }: { user: UserProfile }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">{summary(next, toPay.length, upcoming)}</p>
         <Button asChild>
-          <Link href="/es/buscar">
+          <Link href="/portal/search">
             <Search aria-hidden /> Buscar viajes
           </Link>
         </Button>
@@ -365,7 +365,7 @@ function EmptyTrip({ hasHistory }: { hasHistory: boolean }) {
         </ol>
         <div>
           <Button asChild>
-            <Link href="/es/buscar">
+            <Link href="/portal/search">
               <Search aria-hidden /> Buscar viajes
             </Link>
           </Button>

@@ -1,4 +1,4 @@
-import type { SiteModule } from '@vtp/shared-types';
+import { localeSegment, type SiteModule } from '@vtp/shared-types';
 import { Check, Clock, ShieldCheck, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -69,7 +69,7 @@ async function Landing() {
           </div>
           <div className="mx-auto mt-8 max-w-5xl text-card-foreground">
             <Suspense fallback={<div className="h-24 rounded-xl bg-white/10" />}>
-              <SearchForm />
+              <SearchForm locale={locale} action={`/${localeSegment(locale)}/buscar`} />
             </Suspense>
           </div>
           {showTrust && trustModule ? (
@@ -255,7 +255,7 @@ async function Landing() {
       {hasHero ? null : (
         <section className="container py-10">
           <Suspense fallback={<div className="h-24 rounded-xl bg-muted" />}>
-            <SearchForm />
+            <SearchForm locale={locale} action={`/${localeSegment(locale)}/buscar`} />
           </Suspense>
         </section>
       )}

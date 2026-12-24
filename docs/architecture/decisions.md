@@ -3491,3 +3491,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un menú distinto por rol (duplica lo que ya recortan los permisos); guardar en el navegador los submenús abiertos (el de la página actual basta y no deja estados viejos); contadores por llamada desde el cliente (más tráfico y la API ya se lee al cargar el layout).
 
 **Consecuencias.** Sin cambios de API ni migración. El texto del menú sigue en español (portal). Las páginas y direcciones no cambian: solo cambian los títulos de los grupos. Las apps móviles no tienen barra lateral y se revisan aparte.
+
+## ADR-239: Buscar viajes dentro del portal
+
+**Contexto.** En el panel del pasajero, **Buscar viajes** llevaba a la web pública (`/es/buscar`): se perdía el menú lateral y la persona tenía que volver a mano a **Mis viajes**.
+
+**Decisión.** La página de resultados y el formulario pasan a componentes compartidos (`SearchResults`, `SearchForm`) que reciben el idioma y la página a la que apuntan (`base`/`action`), en vez de leerlos de la ruta `/[lang]`. La web pública los usa igual que antes; el portal tiene `/portal/search`, en español y dentro de su menú, con las mismas opciones (filtros, orden, viaje de vuelta, conexiones, «avísame»). El menú del portal gana **Buscar viajes** y los botones del panel y de **Mis viajes** apuntan ahí. Elegir una salida sigue a la página de reserva actual. Sin migración.
+
+**Alternativas descartadas.** Duplicar la página en el portal (dos sitios que mantener); mover también la reserva al portal (más grande, queda para después).
+
+**Consecuencias.** La reserva sigue en la web pública, con la persona ya identificada.
