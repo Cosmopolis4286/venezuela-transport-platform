@@ -329,7 +329,10 @@ en la misma solicitud y se reabre. Puedes tener hasta 5 abiertas. Para algo urge
 
 ## Lista de espera y cumplimiento de las líneas
 
-- En la página de una ruta sin servicio aparece el motivo y el botón **Avísame cuando vuelva** (pide iniciar sesión). Tu lista está en `/portal/waitlist`; cuando la empresa levanta el aviso te llega una notificación una sola vez.
+- En la página de una ruta sin servicio aparece el motivo y el botón **Avísame cuando vuelva** (pide iniciar sesión). Tu lista está en `/portal/waitlist` (hasta 20 rutas); cuando la empresa levanta el aviso te llega una notificación una sola vez. En esa página ves:
+  - **Ya volvieron**: las rutas que esperabas y ya tienen servicio, con **Reservar un viaje** y **Quitar**. Se quitan solas a los 14 días.
+  - **Esperando**: cada ruta con el motivo, desde cuándo esperas y desde cuándo está parada, y **Ver la ruta** / **Dejar de esperar**. Sin esperas, la página te lleva a **Buscar viajes**.
+  - **Otras rutas sin servicio ahora**: las rutas paradas a las que aún no estás suscrito, con un botón **Avísame**.
 - Cada empresa y cada ruta muestra su cumplimiento de los últimos 30 días: **Muy cumplidor** (90 % o más), **Cumple casi siempre** (70 % o más) o **Falla seguido**. Solo sale con 5 salidas o más.
 
 ## Estado de las vías (app del pasajero)

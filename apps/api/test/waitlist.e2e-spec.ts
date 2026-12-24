@@ -9,6 +9,8 @@ import {
   type CatalogCompany,
   type CatalogRouteDetail,
   type WaitlistEntry,
+  type WaitlistResumedEntry,
+  type WaitlistSuggestion,
   type Route,
   type Stop,
 } from '@vtp/shared-types';
@@ -179,6 +181,18 @@ describe.runIf(expectDatabase)('Waitlist and reliability (e2e)', () => {
       await http().get('/api/v1/me/waitlist').expect(401);
 
       await notice('Sin gasolina hoy').expect(200);
+      const suggestions = () =>
+        http().get('/api/v1/me/waitlist/suggestions').set('Authorization', passenger.auth);
+      // A stopped route is offered until the passenger waits for it.
+      expect(
+        ((await suggestions().expect(200)).body as WaitlistSuggestion[]).find(
+          (s) => s.routeId === route.id,
+        ),
+      ).toMatchObject({
+        routeName: 'El Triunfo – Tucupita',
+        notice: { reason: 'Sin gasolina hoy' },
+      });
+      await http().get('/api/v1/me/waitlist/suggestions').expect(401);
       const waiting = (await join().expect(201)).body as WaitlistEntry[];
       expect(waiting).toHaveLength(1);
       expect(waiting[0]).toMatchObject({
@@ -187,6 +201,11 @@ describe.runIf(expectDatabase)('Waitlist and reliability (e2e)', () => {
       });
       // Joining twice is the same entry.
       expect(((await join().expect(201)).body as WaitlistEntry[]).length).toBe(1);
+      expect(
+        ((await suggestions().expect(200)).body as WaitlistSuggestion[]).some(
+          (s) => s.routeId === route.id,
+        ),
+      ).toBe(false);
 
       const detail = (await http().get(`/api/v1/catalog/routes/${route.id}`).expect(200))
         .body as CatalogRouteDetail;
@@ -218,12 +237,20 @@ describe.runIf(expectDatabase)('Waitlist and reliability (e2e)', () => {
         ).map((n) => n.kind),
       ).toContain('service_resumed');
       expect((await mine().expect(200)).body).toEqual([]);
+      // The route moves to "ya volvieron" instead of disappearing.
+      const resumedList = () =>
+        http().get('/api/v1/me/waitlist/resumed').set('Authorization', passenger.auth);
+      expect((await resumedList().expect(200)).body as WaitlistResumedEntry[]).toEqual([
+        expect.objectContaining({ routeId: route.id, routeName: 'El Triunfo – Tucupita' }),
+      ]);
+      await http().get('/api/v1/me/waitlist/resumed').expect(401);
 
-      // Leaving a list is idempotent.
+      // Leaving a list is idempotent, and it also clears the "ya volvieron" entry.
       await http()
         .delete(`/api/v1/me/waitlist/${route.id}`)
         .set('Authorization', passenger.auth)
         .expect(200);
+      expect((await resumedList().expect(200)).body).toEqual([]);
     },
   );
 });
