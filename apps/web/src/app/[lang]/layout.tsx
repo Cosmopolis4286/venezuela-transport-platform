@@ -8,7 +8,7 @@ import { BrandedFooter } from '@/components/layout/branded-footer';
 import { PublicHeader } from '@/components/layout/public-header';
 import { SupportLink } from '@/components/site/support-link';
 import { getMessages } from '@/i18n/locale';
-import { getBrand, getSite } from '@/lib/server/site';
+import { getBrandForMetadata, getSite } from '@/lib/server/site';
 import { loadHeaderAccount } from '@/lib/server/session';
 import '../globals.css';
 
@@ -19,7 +19,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
-  const brand = await getBrand();
+  const brand = await getBrandForMetadata();
   return {
     title: { default: t.meta.title, template: `%s · ${brand.name}` },
     description: t.meta.description,

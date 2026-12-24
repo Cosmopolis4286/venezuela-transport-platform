@@ -3,11 +3,11 @@ import { Suspense } from 'react';
 import { ConnectionBanner } from '@/components/site/connection-banner';
 import { ServiceWorker } from '@/components/site/service-worker';
 import { Toaster } from '@/components/ui/toaster';
-import { getBrand } from '@/lib/server/site';
+import { getBrandForMetadata } from '@/lib/server/site';
 import '../globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const brand = await getBrand();
+  const brand = await getBrandForMetadata();
   return {
     title: {
       default: brand.tagline ? `${brand.name} · ${brand.tagline}` : brand.name,

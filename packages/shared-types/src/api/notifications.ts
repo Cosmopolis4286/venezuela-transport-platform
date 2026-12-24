@@ -251,6 +251,12 @@ export interface InboxNotice {
   count: number;
   /** The ids of every notice it stands for, newest first (this one's own id included). */
   ids: string[];
+  /**
+   * What it is about, as plain place names and codes (no language): "Terminal de San Félix",
+   * "Casacoima → San Félix · VTP-7K3QXA". Only for the person's own bookings, rides and packs;
+   * null (or absent) otherwise.
+   */
+  detail?: string | null;
 }
 
 /** Similar notices this close in time fold into one entry. */
