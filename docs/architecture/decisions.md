@@ -3568,6 +3568,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Quien usaba `dev` en red o `phone` sin preguntas ahora debe confirmar o fijar `VTP_LAN_OK=1`. Subir la versión de `eas-cli` es una decisión explícita (constante `EAS_CLI`). Quedan para otro PR: unificar bloques repetidos, pruebas de las funciones puras, copias por flujo con rotación y un `monitor` sin parpadeo.
 
+## ADR-248: Las funciones puras del menú local viven en un módulo con pruebas
+
+**Contexto.** Tras la auditoría del menú (ADR-246) quedaban bloques repetidos en `menu.mjs` (comprobar dependencias, preparar la pila, esperar a la API, preguntar sí/no, puertos escritos a mano) y ninguna prueba: el archivo ejecuta el menú al importarse, así que no se podía probar nada.
+
+**Decisión.** `infrastructure/scripts/menu-lib.mjs` reúne lo que no toca disco ni red (`PORTS`, `nodeFits`, `newestNodeFirst`, `isPrivateIPv4`, `shQuote`, `SAFE_ARGS`, `isYes`, `closeKeys`, `tail`) y `menu-lib.test.mjs` lo prueba con `node --test` (`pnpm test:scripts`, también en el CI). En `menu.mjs`: `ensureDeps()` y `ensureStack()` sustituyen las secuencias repetidas, `waitForApi()` las dos esperas de la API, `confirm()` todas las preguntas sí/no y la tabla `PORTS` los números de puerto. De paso se corrige que la versión de Node más reciente en `.tools/` se elegía por orden alfabético (24.9 antes que 24.15).
+
+**Consecuencias.** Sin cambios de comportamiento para quien usa el menú, salvo el orden numérico de las versiones. Los textos de ayuda que citan puertos siguen escritos a mano. Quedan para otro PR copias por flujo con rotación, `monitor` sin parpadeo y la opción para quitar las reglas de firewall `VTP phone *`.
+
 ## ADR-247: Menores de edad que viajan en una reserva
 
 **Contexto.** Las cuentas son solo para mayores de 18 años (Términos 2.2), así que un menor siempre viaja como pasajero dentro de la reserva de un adulto. Hasta ahora nada distinguía al menor: un niño de 5 años podía ir solo en un autobús interurbano y el conductor no tenía cómo saberlo. La LOPNNA exige autorización para ciertos viajes de menores; el alcance exacto (¿viaje nacional con el representante, con terceros, ruta interurbana?) está como pregunta abierta para el abogado en `docs/legal/README.md` (punto 7), por eso la política va en constantes que se pueden cambiar sin tocar la lógica.
@@ -3578,7 +3586,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Migración `0153`. Es una declaración del comprador: la plataforma no puede comprobar que sea el representante ni que la fecha sea cierta; la verificación real ocurre al abordar, cuando el conductor revisa el documento y la autorización escrita. Hasta que el abogado revise el punto 7, es una política de la plataforma, no una garantía legal. La política de privacidad y el registro de tratamientos ya mencionan datos de menores; hay que confirmar con el abogado que cubren la fecha de nacimiento.
 
-## ADR-248: Novedades del centro de ayuda: más fáciles de publicar y de leer
+## ADR-250: Novedades del centro de ayuda: más fáciles de publicar y de leer
 
 **Contexto.** Las novedades se escribían en `/admin/help` mezcladas con preguntas y guías, con la fecha a mano, y en el portal salían en el orden de la lista, con la fecha cruda (`2026-12`) y el texto pegado al borde de la tarjeta.
 
@@ -3587,3 +3595,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Avisar en la campana a todos al publicar (a quién avisar y con qué frecuencia es una decisión de producto; la etiqueta «Nuevo» cubre lo básico), programar la publicación y la vista previa por público (siguen pendientes).
 
 **Consecuencias.** Las novedades que el código agrega al contenido base no aparecen solas si ya se cargó la ayuda editable: hay que escribirlas en el panel.
+
+## ADR-249: Las copias del menú local se escriben en flujo, rotan y el firewall se puede deshacer
+
+**Contexto.** Tras ADR-246 y ADR-248 quedaban tres cabos de la auditoría del menú: `backup` y `restore` cargaban toda la base en memoria (`maxBuffer` de 4 GB) y las copias se acumulaban sin límite y legibles por cualquier usuario del equipo; el `monitor` borraba la terminal entera cada 2 s (parpadeo y pérdida del historial); y el menú creaba reglas de firewall `VTP phone …` sin ninguna forma de quitarlas.
+
+**Decisión.** Las copias van de Docker a un archivo `.partial` por descriptores de archivo, se verifican con `pg_restore --list` leyendo el archivo (sin memoria), se renombran solo si son legibles, quedan con permiso `600` y se rotan: las últimas 10 de cada tipo (`vtp-…`, `antes-de-borrar-…`, `antes-de-restaurar-…`; `VTP_BACKUPS_KEEP`), sin tocar archivos que no sigan el patrón (`backupsToDelete`, con pruebas). `restore` lee igual por descriptor. El `monitor` arma cada pantalla completa y la escribe una vez sobre la anterior. `menu network` ofrece «Revisar y arreglar» o «Quitar las reglas» (`network remove`), que solo toca reglas llamadas `VTP phone <puerto>` y pide permiso de administrador.
+
+**Consecuencias.** `pnpm menu network` ahora pregunta qué hacer (`network check` va directo a la revisión). En Windows la protección de los archivos depende de los permisos de la carpeta, no de `chmod`. Sin cambios de API ni base.
