@@ -368,6 +368,8 @@ Si iniciaste sesión, el **Pasajero 1** ya viene con tu nombre y apellido (casil
 
 Arriba ves tu foto, tu nombre y un círculo con el avance de tu perfil. Si falta algo, **Siguiente paso** te lleva directo a completarlo (nombre, correo o teléfono por verificar, términos). Al elegir una foto ves cómo quedará antes de subirla. Debajo están los accesos a **Seguridad**, **Avisos** y **Privacidad**. Los cargos y permisos que tengas en empresas aparecen al final, plegados: toca para abrirlos.
 
+La tarjeta **Tu acceso en VTP** (cargos y permisos) solo aparece si tienes un cargo en VTP o en una empresa, línea o terminal; un pasajero no la ve. Cada persona ve sus propios cargos y permisos, y la estructura de cargos de su nivel hacia abajo, nunca los niveles superiores.
+
 ### Mis avisos (app)
 
 Si te llegan varios avisos parecidos seguidos (por ejemplo, varios pagos confirmados), se juntan en uno solo con **×2**, **×3**… Tocarlo los marca todos como leídos.

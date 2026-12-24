@@ -3447,6 +3447,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Solo web (portal en español); cada entrega es un PR aparte.
 
+## ADR-238 — La tarjeta de acceso de Mi cuenta solo la ven quienes tienen un cargo
+
+**Contexto.** Mi cuenta mostraba a todos «Tu identidad y nivel de acceso», incluso a pasajeros, con la jerarquía completa de cargos de una organización (descripciones de lo que puede hacer un dueño o un administrador).
+
+**Decisión.** La tarjeta (`AccessCard`) solo se muestra a quien tiene un cargo de plataforma o pertenece a una organización. Cada quien ve sus cargos, el estado de su organización y sus permisos efectivos, y la estructura de cargos desde su nivel hacia abajo (`visibleRoleGroups`: nunca los niveles superiores), con «Tu cargo» marcado. Es solo presentación: la API ya autoriza cada acción y `GET /me/organizations` solo devuelve las membresías propias.
+
+**Consecuencias.** Sin cambios de API. Un pasajero ya no ve nada de roles internos.
+
 ## ADR-235: Consulta pública de reservas: límites que nadie puede usar para bloquear, datos mínimos y resultado completo
 
 **Contexto.** `POST /bookings/lookup` (ADR-168, ADR-206) bloqueaba un código tras 10 cédulas falladas **desde cualquier lugar**: quien conocía un código (se comparte por WhatsApp) podía dejar sin consulta al dueño, y una misma dirección podía probar códigos sin límite. La respuesta incluía el documento completo de cada pasajero, la factura, los datos de facturación y el teléfono de contacto de quien reservó; la web mostraba solo un boleto básico y el mensaje de «demasiados intentos» decía «espera un minuto» cuando el bloqueo dura 15.

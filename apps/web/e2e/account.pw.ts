@@ -86,6 +86,9 @@ test('my account: the name is fixed; change the password, then sign in with the 
   await expect(page.getByText('Sin verificar')).toBeVisible();
   await expect(page.getByText('Tu nombre no se puede cambiar')).toBeVisible();
   await expect(page.getByLabel('Nombre', { exact: true })).toHaveCount(0);
+  // A passenger has no position in VTP: no access card at all.
+  await expect(page.getByText('Tu acceso en VTP')).toHaveCount(0);
+  await expect(page.getByText('Tus cargos y organizaciones')).toHaveCount(0);
 
   // Security: a wrong current password is refused; the right one changes it.
   await page

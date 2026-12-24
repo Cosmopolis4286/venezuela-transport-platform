@@ -66,6 +66,31 @@ test('registering an organization: the type is chosen on cards that say what it 
   await expect(page.getByText('Documentos de la empresa o línea', { exact: true })).toBeVisible();
 });
 
+test('the owner of an organization gets the access card, with their position and the structure', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/portal/organizations/new');
+  // Works with the one-page form and with the step-by-step one.
+  const next = page.getByRole('button', { name: 'Siguiente' });
+  const advance = async () => {
+    if (await next.isVisible()) await next.click();
+  };
+  await advance();
+  await page.getByLabel('RIF').fill(randomRif());
+  await page.getByLabel('Razón social').fill(`Cargos ${randomUUID().slice(0, 6)}`);
+  await advance();
+  await page.getByRole('button', { name: 'Registrar' }).click();
+  await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
+
+  await page.goto('/portal/account');
+  await expect(page.getByText('Tu acceso en VTP')).toBeVisible();
+  await expect(page.getByText('Tus cargos y organizaciones')).toBeVisible();
+  await page.getByText('Cómo se organizan los cargos').click();
+  await expect(page.getByText('Tu cargo', { exact: true })).toBeVisible();
+  await expect(page.getByText('Dirección', { exact: true })).toBeVisible();
+});
+
 test('a RIF that is already registered is reported on the RIF field', async ({ page }) => {
   const rif = randomRif();
   await signUp(page);
