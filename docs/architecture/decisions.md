@@ -3420,3 +3420,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Decisión.** `seat-picks` bloquea la fila del viaje (`for update`) igual que una reserva, así que todo lo que toca los asientos de un viaje va en fila. Además, si aun así Postgres cancela una reserva por deadlock o fallo de serialización (`40P01`, `40001`), se reintenta como ya se hace con los choques de PIN. Prueba e2e nueva: doce personas eligen los mismos asientos en orden opuesto a la vez, tres rondas.
 
 **Consecuencias.** Elegir asientos de un mismo viaje se serializa: son transacciones de milisegundos y solo compiten por ese viaje. Si el 500 reaparece, el registro `Database error:` dirá la causa real.
+
+## ADR-232 — Registro de organizaciones guiado
+
+**Contexto.** El registro era un formulario de ocho campos con el tipo en un `select` sin explicación, el RIF sin ayuda, errores genéricos y sin decir qué sigue.
+
+**Decisión.** Se mejora por entregas, de mayor a menor impacto: (1) el tipo se elige con tarjetas que dicen qué se puede hacer y qué documentos se pedirán después (`requiredOrganizationDocuments`, la misma regla de la revisión); (2) RIF validado al escribir con dígito verificador y aviso de RIF ya registrado; (3) errores por campo; (4) asistente de tres pasos; (5) pantalla «Qué sigue» tras registrar; (6) estado y ciudad con lista; (7) borrador guardado en el navegador; (8) ayuda en el lugar. Sin cambios en la regla de la API: crear sigue dejando la organización en revisión.
+
+**Consecuencias.** Solo web (portal en español); cada entrega es un PR aparte.
