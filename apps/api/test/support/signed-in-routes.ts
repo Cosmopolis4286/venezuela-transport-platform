@@ -15,6 +15,8 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'POST /me/search-alerts/ signed-in',
   'DELETE /me/waitlist/:routeId signed-in',
   'GET /me/waitlist/ signed-in',
+  'GET /me/waitlist/resumed signed-in',
+  'GET /me/waitlist/suggestions signed-in',
   'POST /me/waitlist/ signed-in',
   'PATCH /me/ signed-in',
   'PATCH /me/application/ signed-in',
