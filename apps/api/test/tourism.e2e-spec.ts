@@ -11,6 +11,7 @@ import type {
   TourismBooking,
   TourismDeparture,
   TourismItem,
+  TourismCancellationQuote,
   TourismReviews,
 } from '@vtp/shared-types';
 import { eq } from 'drizzle-orm';
@@ -392,11 +393,11 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
       payment: expect.objectContaining({ status: 'confirmed' }),
     });
     expect(await left()).toBe(1);
-    // A paid booking is not cancelled here, and its departure cannot shrink below what is sold.
+    // Nobody else can cancel a paid booking, and its departure cannot shrink below what is sold.
     await http()
       .post(`/api/v1/me/tourism-bookings/${held.id}/cancel`)
-      .set('Authorization', ana)
-      .expect(409);
+      .set('Authorization', luis)
+      .expect(404);
     await as(http().put(`/api/v1/admin/tourism/departures/${departure.id}`))
       .send({ startsAt: departure.startsAt, capacity: 1, price: '20', status: 'open' })
       .expect(409);
@@ -788,5 +789,122 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
     expect(
       (await http().get(`/api/v1/tourism/${slug}/reviews`).expect(200)).body as TourismReviews,
     ).toMatchObject({ average: null, count: 0 });
+  });
+
+  it('lets the traveler cancel a paid booking and refunds it by the hours left (ADR-267)', async () => {
+    const admin = await signIn('admin');
+    const slug = `viajero-${randomUUID().slice(0, 8)}`;
+    const offer = (
+      await http()
+        .post('/api/v1/admin/tourism')
+        .set('Authorization', admin)
+        .send(item(slug))
+        .expect(201)
+    ).body as TourismItem;
+    const departure = (
+      await http()
+        .post(`/api/v1/admin/tourism/${offer.id}/departures`)
+        .set('Authorization', admin)
+        .send({
+          startsAt: new Date(Date.now() + 4 * 86_400_000).toISOString(),
+          capacity: 6,
+          price: '20',
+          status: 'open',
+        })
+        .expect(201)
+    ).body as TourismDeparture;
+    await setOfficialRate(app);
+    const paid = async (traveler: string) => {
+      const booking = (
+        await http()
+          .post('/api/v1/me/tourism-bookings')
+          .set('Authorization', traveler)
+          .send({
+            departureId: departure.id,
+            seats: 2,
+            contactName: 'Rosa',
+            contactPhone: '04141234567',
+          })
+          .expect(201)
+      ).body as TourismBooking;
+      const payment = (
+        await http()
+          .post(`/api/v1/me/tourism-bookings/${booking.id}/payments`)
+          .set('Authorization', traveler)
+          .send({ method: 'usdt' })
+          .expect(201)
+      ).body as Payment;
+      await http()
+        .post(`/api/v1/me/payments/${payment.id}/simulate`)
+        .set('Authorization', traveler)
+        .send({})
+        .expect(200);
+      return booking;
+    };
+    const quote = async (traveler: string, id: string) =>
+      (
+        await http()
+          .get(`/api/v1/me/tourism-bookings/${id}/cancellation`)
+          .set('Authorization', traveler)
+          .expect(200)
+      ).body as TourismCancellationQuote;
+    const setStart = (hours: number) =>
+      app
+        .get(DatabaseService)
+        .db.update(tourismDepartures)
+        .set({ startsAt: new Date(Date.now() + hours * 3_600_000) })
+        .where(eq(tourismDepartures.id, departure.id));
+
+    // 4 days before: everything back; someone else cannot see or cancel it.
+    const rosa = await signIn();
+    const first = await paid(rosa);
+    expect(await quote(rosa, first.id)).toMatchObject({ cancellable: true, refundPercent: 100 });
+    const stranger = await signIn();
+    await http()
+      .post(`/api/v1/me/tourism-bookings/${first.id}/cancel`)
+      .set('Authorization', stranger)
+      .expect(404);
+    const done = (
+      await http()
+        .post(`/api/v1/me/tourism-bookings/${first.id}/cancel`)
+        .set('Authorization', rosa)
+        .expect(200)
+    ).body as TourismBooking;
+    expect(done.status).toBe('cancelled');
+    expect(await quote(rosa, first.id)).toMatchObject({ cancellable: false });
+    await http()
+      .post(`/api/v1/me/tourism-bookings/${first.id}/cancel`)
+      .set('Authorization', rosa)
+      .expect(409);
+
+    // 30 hours before: half back.
+    const luis = await signIn();
+    const second = await paid(luis);
+    await setStart(30);
+    const half = await quote(luis, second.id);
+    expect(half).toMatchObject({ cancellable: true, refundPercent: 50 });
+    expect(half.refund).not.toBeNull();
+    await http()
+      .post(`/api/v1/me/tourism-bookings/${second.id}/cancel`)
+      .set('Authorization', luis)
+      .expect(200);
+
+    // 10 hours before: nothing back, but the seats are freed; after the departure, no cancelling.
+    const ana = await signIn();
+    const third = await paid(ana);
+    await setStart(10);
+    expect(await quote(ana, third.id)).toMatchObject({
+      cancellable: true,
+      refundPercent: 0,
+      refund: null,
+    });
+    const late = await paid(await signIn());
+    await setStart(-2);
+    expect(await quote(ana, third.id)).toMatchObject({ cancellable: false });
+    await http()
+      .post(`/api/v1/me/tourism-bookings/${third.id}/cancel`)
+      .set('Authorization', ana)
+      .expect(409);
+    expect(late.status).toBe('pending_payment');
   });
 });
