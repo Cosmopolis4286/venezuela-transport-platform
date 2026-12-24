@@ -19,6 +19,7 @@ import {
   type AdminAccount,
   type AdminAccountDetail,
   type AdminAccountPage,
+  type AccountAbuseSignal,
   type GuestBurst,
   type OrganizationRole,
   type PlatformRole,
@@ -52,6 +53,12 @@ export class AccountsController {
   @Get('bursts')
   bursts(): Promise<GuestBurst[]> {
     return this.accounts.guestBursts();
+  }
+
+  /** Accounts holding seats without paying, skipping cash reservations or with payments rejected (ADR-228). */
+  @Get('abuse')
+  abuse(): Promise<AccountAbuseSignal[]> {
+    return this.accounts.abuse();
   }
 
   @Get('blocked')

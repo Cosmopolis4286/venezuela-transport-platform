@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Control de abuso (ADR-228)**: quien deja vencer 6 reservas sin pagar en un día (4 si es invitado) no puede apartar más puestos por unas horas (`HOLD_COOLDOWN`); los invitados ya no aplican códigos de invitación; y Usuarios muestra «Cuentas con señales de abuso» (apartados vencidos, reservas en efectivo sin abordar, pagos rechazados) con enlace para revisar o bloquear.
 - **Verificación progresiva del pasajero (ADR-225)**: sin pedir documentos, reservar para pagar en efectivo ahora depende de la confianza ganada: quien no ha abordado ningún viaje necesita un teléfono verificado (código por WhatsApp, ahí mismo en la app o en «Mi cuenta») y reserva hasta 2 puestos; quien aborda lo libera, y con 5 viajes sin faltar puede tener 3 reservas abiertas. Nuevo `GET /me/cash-reservation` y avisos en la app antes de tocar el botón.
 - **KYC más sólido (ADR-222)**: el revisor ve «Señales para la revisión» (archivo repetido entre documentos o en otra solicitud, vencimiento cercano, rechazos anteriores, contacto sin verificar); en la app del conductor se puede tomar la foto del documento con la cámara, las fotos se reducen antes de subirlas, el formulario valida cédula, edad y placa al escribir y la solicitud muestra el avance.
 - **Base para el segundo factor (MFA)**: columnas `users.mfa_secret_encrypted`/`mfa_enabled_at`, `sessions.mfa_verified_at` y la tabla `mfa_recovery_codes` (solo hashes); aún sin rutas ni pantallas. Migración `0148`.

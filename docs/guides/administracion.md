@@ -109,6 +109,12 @@ tomó y no puede volver a pedir ni reservar (en WhatsApp recibe un aviso de que 
 atender). Un viaje ya aceptado sigue su curso. Al **desbloquear**, la persona entra de nuevo. No se
 puede bloquear al personal de la plataforma ni a uno mismo. Todo queda en la auditoría.
 
+**Cuentas con señales de abuso (ADR-228).** En Usuarios aparece una lista con las cuentas que apartaron
+puestos y los dejaron vencer 6 veces en un día (4 si son invitados), reservaron en efectivo y no
+abordaron 2 veces en 90 días, o tuvieron 3 pagos rechazados en una semana. Es un aviso para mirar
+la cuenta: la plataforma ya les impide apartar más puestos por unas horas, pero bloquear (con un
+motivo) lo decides tú.
+
 **Aviso de muchos invitados.** Si desde una misma red se crean 30 invitados o más en un día, arriba
 de la pantalla aparece un aviso con la dirección y los últimos ids. No bloquea nada, porque muchos
 teléfonos comparten una dirección (datos móviles, wifi de un terminal). Si hay pedidos falsos,
