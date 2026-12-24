@@ -1,6 +1,7 @@
 'use server';
 
 import { PAYMENT_METHODS, type PaymentMethod, type TourismBooking } from '@vtp/shared-types';
+import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
@@ -77,4 +78,19 @@ export async function cancelTourismBooking(_: FormState, form: FormData): Promis
   return run(form, ({ bookingId }) =>
     apiRequest(`/me/tourism-bookings/${bookingId}/cancel`, { method: 'POST' }),
   );
+}
+
+/** The traveler's opinion of a trip they took. */
+export async function reviewTourismBooking(_: FormState, form: FormData): Promise<FormState> {
+  const bookingId = text(form, 'bookingId');
+  try {
+    await apiRequest(`/me/tourism-bookings/${encodeURIComponent(bookingId)}/review`, {
+      method: 'POST',
+      body: { rating: Number(text(form, 'rating')), comment: text(form, 'comment') || undefined },
+    });
+  } catch (error) {
+    return failure(error, MESSAGES);
+  }
+  refresh();
+  return { success: '¡Gracias por tu opinión!' };
 }

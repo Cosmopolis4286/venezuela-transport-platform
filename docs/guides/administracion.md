@@ -532,8 +532,12 @@ Al editar una oferta de turismo, la sección **Salidas** permite agregar fechas 
 
 Quien reserva aparta cupos por 2 horas y paga con los métodos de la plataforma (el pago manual aparece en la cola de pagos por verificar, con el código `TB-…`). Al confirmarse recibe un aviso y su comprobante en **Mi cuenta → Reservas de turismo**. En cada salida del panel ves la lista de viajeros (código, contacto, cupos y estado). Una reserva pagada no se cancela sola: si hay que cancelarla o reembolsarla, se hace desde soporte con el código.
 
+### Fotos y opiniones
+
+En la oferta, **Subir una foto** acepta JPG o PNG de hasta 3 MB y la agrega al final de la galería (la agencia también puede hacerlo en su portal). Quien pagó y ya hizo el viaje puede opinar desde su reserva (1 a 5 y un comentario); las opiniones se ven en la página pública de la oferta y en **Opiniones** de la oferta puedes **ocultar** una.
+
 ### Operadores de turismo
 
 Una agencia, guía o posada se registra desde **Mi cuenta → Crear organización → Operador de turismo** (RIF y cédula del representante). Tú la apruebas como cualquier organización. Desde su portal, **Mis ofertas** le permite crear ofertas y salidas, pero todo lo que guarda queda «en revisión»: la publicas tú desde **Administración → Turismo** (marcando «Publicada»; las ofertas de operadores muestran su nombre). Cuando alguien reserva y paga, la plataforma cobra y el operador ve su parte, menos la comisión, en **Saldo**; finanzas le paga como a las demás organizaciones.
 
-Para cancelar una reserva pagada: **Administración → Turismo →** la oferta, en la lista de viajeros de la salida, elige el porcentaje y «Cancelar y reembolsar». El pago pasa a la cola de reembolsos y, si la oferta es de un operador, su saldo baja por la parte que ganó.
+Para cancelar una reserva pagada: **Administración → Turismo →** la oferta, en la lista de viajeros de la salida, elige el porcentaje y, si solo se cancelan algunos cupos, cuántos (vacío: todos) y «Cancelar y reembolsar». Cada reserva admite un solo reembolso. El viajero recibe un aviso con lo cancelado y el monto a devolver. Una cancelación parcial deja la reserva confirmada con los cupos restantes y el dinero aparece en la cola de reembolsos como exceso. El pago pasa a la cola de reembolsos y, si la oferta es de un operador, su saldo baja por la parte que ganó.

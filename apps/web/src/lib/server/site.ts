@@ -13,6 +13,7 @@ import {
   type TourismDeparture,
   type TourismItem,
   type TourismKind,
+  type TourismReviews,
   type CatalogDestination,
   type CatalogRoute,
   type CatalogTerminal,
@@ -127,6 +128,19 @@ export const getDestinationDetail = (stopId: string) =>
   detail<CatalogDestinationDetail>(`/catalog/destinations/${encodeURIComponent(stopId)}`);
 export const getTourismItem = (slug: string) =>
   detail<TourismItem>(`/tourism/${encodeURIComponent(slug)}`);
+
+/** Opinions of an offer; an unknown or failing one is «no reviews» (never breaks the page). */
+export async function getTourismReviews(slug: string): Promise<TourismReviews> {
+  await connection();
+  const empty: TourismReviews = { average: null, count: 0, reviews: [] };
+  try {
+    return (
+      (await cachedGet<TourismReviews>(`/tourism/${encodeURIComponent(slug)}/reviews`)) ?? empty
+    );
+  } catch {
+    return empty;
+  }
+}
 
 export const getTourismDepartures = (slug: string) =>
   catalog<TourismDeparture>(`/tourism/${encodeURIComponent(slug)}/departures`);

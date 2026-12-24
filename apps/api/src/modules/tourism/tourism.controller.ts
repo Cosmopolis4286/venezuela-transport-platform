@@ -9,11 +9,19 @@ import {
   Post,
   Put,
   Query,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   TOURISM_KINDS,
   type AdminTourismBooking,
+  type AdminTourismReview,
+  type TourismReviews,
   type TourismBooking,
   type TourismDeparture,
   type TourismDepartureDetail,
@@ -29,9 +37,13 @@ import {
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { TourismBookingsService } from './tourism-bookings.service.js';
+import { TourismPhotosService } from './tourism-photos.service.js';
+import { TourismReviewsService } from './tourism-reviews.service.js';
 import { TourismDeparturesService } from './tourism-departures.service.js';
 import {
   CreateTourismBookingDto,
+  CreateTourismReviewDto,
+  HideTourismReviewDto,
   RefundTourismBookingDto,
   SaveTourismDepartureDto,
   SaveTourismItemDto,
@@ -45,7 +57,32 @@ export class TourismController {
   constructor(
     private readonly tourism: TourismService,
     private readonly departures: TourismDeparturesService,
+    private readonly photos: TourismPhotosService,
+    private readonly reviews: TourismReviewsService,
   ) {}
+
+  /** An uploaded photo of an offer (ADR-265). */
+  @Public()
+  @Get('photos/:id')
+  async photo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.photos.file(id);
+    res.set({
+      'Content-Type': file.contentType,
+      'Cache-Control': 'public, max-age=86400',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(file.stream);
+  }
+
+  /** Opinions of travelers about a published offer. */
+  @Public()
+  @Get(':slug/reviews')
+  opinions(@Param('slug') slug: string): Promise<TourismReviews> {
+    return this.reviews.ofOffer(slug);
+  }
 
   @Public()
   @Get()
@@ -87,7 +124,38 @@ export class AdminTourismController {
     private readonly tourism: TourismService,
     private readonly departures: TourismDeparturesService,
     private readonly bookings: TourismBookingsService,
+    private readonly photos: TourismPhotosService,
+    private readonly reviews: TourismReviewsService,
   ) {}
+
+  /** Shows or hides a traveler's review. */
+  @Post('reviews/:reviewId/hidden')
+  @HttpCode(204)
+  async hideReview(
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Body() body: HideTourismReviewDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.reviews.setHidden(reviewId, body.hidden, auth, meta);
+  }
+
+  @Get(':id/reviews')
+  reviewsOf(@Param('id', ParseUUIDPipe) id: string): Promise<AdminTourismReview[]> {
+    return this.reviews.forStaff(id);
+  }
+
+  /** Adds a photo (JPG or PNG) to the offer's gallery. */
+  @Post(':id/photos')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 3 * 1024 * 1024 } }))
+  uploadPhoto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: { buffer: Buffer; size: number } | undefined,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<TourismItem> {
+    return this.photos.upload(id, file, auth, meta);
+  }
 
   /** The travelers of a departure. */
   @Get('departures/:departureId/bookings')
@@ -177,7 +245,23 @@ export class AdminTourismController {
 @ApiBearerAuth()
 @Controller({ path: 'me/tourism-bookings', version: '1' })
 export class MyTourismBookingsController {
-  constructor(private readonly bookings: TourismBookingsService) {}
+  constructor(
+    private readonly bookings: TourismBookingsService,
+    private readonly reviews: TourismReviewsService,
+  ) {}
+
+  /** The traveler's opinion of a trip they paid and took (ADR-265). */
+  @Post(':id/review')
+  @HttpCode(200)
+  async review(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CreateTourismReviewDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<TourismBooking> {
+    await this.reviews.create(auth, id, body, meta);
+    return this.bookings.getMine(auth.user.id, id);
+  }
 
   @Post()
   book(
@@ -224,7 +308,21 @@ export class OperatorTourismController {
     private readonly tourism: TourismService,
     private readonly departures: TourismDeparturesService,
     private readonly bookings: TourismBookingsService,
+    private readonly photos: TourismPhotosService,
   ) {}
+
+  @Post(':id/photos')
+  @RequireOrganizationAccess('organization.manage')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 3 * 1024 * 1024 } }))
+  uploadPhoto(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: { buffer: Buffer; size: number } | undefined,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<TourismItem> {
+    return this.photos.upload(id, file, auth, meta, access.organization.id);
+  }
 
   @Get()
   @RequireOrganizationAccess('organization.manage')
@@ -347,6 +445,6 @@ export class AdminTourismRefundsController {
     @CurrentAuth() auth: Authenticated,
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
-    await this.bookings.refundPaid(id, body.refundPercent, auth, meta);
+    await this.bookings.refundPaid(id, body.refundPercent, body.seats, auth, meta);
   }
 }

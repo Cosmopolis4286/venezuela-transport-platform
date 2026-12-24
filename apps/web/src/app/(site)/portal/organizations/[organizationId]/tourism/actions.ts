@@ -95,3 +95,21 @@ export async function deleteOperatorDeparture(_: FormState, form: FormData): Pro
   refresh();
   return { success: 'Salida borrada.' };
 }
+
+/** Adds an uploaded photo to the offer's gallery. */
+export async function uploadOperatorPhoto(_: FormState, form: FormData): Promise<FormState> {
+  const file = form.get('file');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Elige una foto JPG o PNG.' };
+  const body = new FormData();
+  body.set('file', file);
+  try {
+    await apiRequest(`${base(form)}/${encodeURIComponent(text(form, 'id'))}/photos`, {
+      method: 'POST',
+      body,
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Foto agregada a la galería.' };
+}

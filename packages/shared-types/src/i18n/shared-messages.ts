@@ -140,7 +140,11 @@ const es: SharedMessages = {
     TOURISM_NOT_ENOUGH_SEATS: 'No quedan tantos cupos en esta salida.',
     TOURISM_BOOKING_NOT_CANCELLABLE: 'Esta reserva no se puede cancelar aquí.',
     TOURISM_BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva ya no espera un pago.',
-    TOURISM_BOOKING_NOT_REFUNDABLE: 'Solo se reembolsa una reserva pagada.',
+    TOURISM_BOOKING_NOT_REFUNDABLE:
+      'Solo se reembolsa una reserva pagada y que no tenga ya un reembolso.',
+    TOURISM_REVIEW_NOT_ALLOWED:
+      'Puedes opinar cuando la salida ya ocurrió y tu reserva fue pagada.',
+    TOURISM_REVIEW_EXISTS: 'Ya opinaste sobre esta reserva.',
     TRIP_PACK_NOT_VALID_HERE:
       'Ese paquete no sirve para esta salida: revisa el tramo, el tipo de vehículo y la empresa.',
     TRIP_PACK_EXHAUSTED: 'Al paquete no le quedan viajes suficientes o vence antes de esta salida.',
@@ -490,7 +494,10 @@ const en: SharedMessages = {
     TOURISM_NOT_ENOUGH_SEATS: 'There are not that many seats left on this departure.',
     TOURISM_BOOKING_NOT_CANCELLABLE: 'This booking cannot be cancelled here.',
     TOURISM_BOOKING_NOT_AWAITING_PAYMENT: 'This booking is no longer waiting for a payment.',
-    TOURISM_BOOKING_NOT_REFUNDABLE: 'Only a paid booking can be refunded.',
+    TOURISM_BOOKING_NOT_REFUNDABLE: 'Only a paid booking with no earlier refund can be refunded.',
+    TOURISM_REVIEW_NOT_ALLOWED:
+      'You can review once the departure has happened and your booking is paid.',
+    TOURISM_REVIEW_EXISTS: 'You already reviewed this booking.',
     TRIP_PACK_NOT_VALID_HERE:
       'That trip pack does not cover this departure: check the stretch, the vehicle and the company.',
     TRIP_PACK_EXHAUSTED:
@@ -840,7 +847,11 @@ const ptBR: SharedMessages = {
     TOURISM_NOT_ENOUGH_SEATS: 'Não restam tantas vagas nesta saída.',
     TOURISM_BOOKING_NOT_CANCELLABLE: 'Esta reserva não pode ser cancelada aqui.',
     TOURISM_BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva não espera mais um pagamento.',
-    TOURISM_BOOKING_NOT_REFUNDABLE: 'Só uma reserva paga pode ser reembolsada.',
+    TOURISM_BOOKING_NOT_REFUNDABLE:
+      'Só uma reserva paga e sem reembolso anterior pode ser reembolsada.',
+    TOURISM_REVIEW_NOT_ALLOWED:
+      'Você pode avaliar depois que a saída acontecer e a reserva estiver paga.',
+    TOURISM_REVIEW_EXISTS: 'Você já avaliou esta reserva.',
     TRIP_PACK_NOT_VALID_HERE:
       'Esse pacote não serve para esta partida: verifique o trecho, o tipo de veículo e a empresa.',
     TRIP_PACK_EXHAUSTED: 'O pacote não tem viagens suficientes ou vence antes desta partida.',

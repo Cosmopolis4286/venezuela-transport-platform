@@ -17,12 +17,14 @@ import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
+import { Select, Textarea } from '@/components/ui/input';
 import { LoadingBlock } from '@/components/ui/loading-block';
 import { MESSAGES } from '@/i18n/messages';
 import { formatDateTime } from '@/lib/labels';
 import { ApiError, apiRequest } from '@/lib/server/api';
 import {
   cancelTourismBooking,
+  reviewTourismBooking,
   reportTourismPayment,
   simulateTourismPayment,
   startTourismPayment,
@@ -155,6 +157,38 @@ async function Booking({
             </ActionForm>
           ) : null}
         </>
+      ) : null}
+      {booking.review ? (
+        <Alert>
+          Tu opinión: {'★'.repeat(booking.review.rating)}
+          {booking.review.comment ? ` · ${booking.review.comment}` : ''}
+        </Alert>
+      ) : null}
+      {booking.canReview ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-6">
+            <CardTitle>¿Cómo te fue?</CardTitle>
+            <ActionForm action={reviewTourismBooking} hidden={{ bookingId: booking.id }}>
+              <div className="flex flex-col gap-3">
+                <label className="flex flex-col gap-1 text-sm">
+                  Calificación
+                  <Select name="rating" defaultValue="5">
+                    {[5, 4, 3, 2, 1].map((n) => (
+                      <option key={n} value={n}>
+                        {'★'.repeat(n)} ({n})
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Comentario (opcional)
+                  <Textarea name="comment" rows={3} maxLength={1000} />
+                </label>
+                <SubmitButton>Publicar mi opinión</SubmitButton>
+              </div>
+            </ActionForm>
+          </CardContent>
+        </Card>
       ) : null}
       {booking.status === 'confirmed' ? (
         <p className="text-sm text-muted-foreground">

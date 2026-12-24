@@ -2,6 +2,7 @@ import type { AdminTourismBooking, TourismDeparture, TourismItem } from '@vtp/sh
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Departures } from '@/app/(site)/admin/tourism/departures';
+import { PhotoUpload } from '@/app/(site)/admin/tourism/photo-upload';
 import { TourismForm } from '@/app/(site)/admin/tourism/tourism-form';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Alert } from '@/components/ui/alert';
@@ -14,6 +15,7 @@ import {
   deleteOperatorOffer,
   updateOperatorDeparture,
   updateOperatorOffer,
+  uploadOperatorPhoto,
 } from '../actions';
 
 export default function OperatorOfferPage({
@@ -74,6 +76,7 @@ async function Offer({ params }: { params: Promise<{ organizationId: string; ite
           />
         </CardContent>
       </Card>
+      <PhotoUpload itemId={item.id} action={uploadOperatorPhoto} hidden={hidden} />
       <Departures
         itemId={item.id}
         departures={departures}

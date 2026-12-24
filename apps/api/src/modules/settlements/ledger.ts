@@ -571,6 +571,8 @@ export async function recordTourismRefund(
   tx: Transaction,
   bookingId: string,
   fareRefund: string,
+  /** Seats given back; omitted: all of them. */
+  seats?: number,
 ): Promise<void> {
   const [earning] = await tx
     .select()
@@ -591,7 +593,7 @@ export async function recordTourismRefund(
       paymentMethod: earning.paymentMethod,
       vesPerUsd: earning.vesPerUsd,
       payee: earning.payee,
-      seats: -earning.seats,
+      seats: -(seats ?? earning.seats),
       currency: earning.currency,
       gross: negative(fareRefund),
       commissionRate: earning.commissionRate,

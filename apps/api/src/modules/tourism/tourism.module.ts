@@ -10,6 +10,8 @@ import {
   TourismController,
 } from './tourism.controller.js';
 import { TourismBookingsService } from './tourism-bookings.service.js';
+import { TourismPhotosService } from './tourism-photos.service.js';
+import { TourismReviewsService } from './tourism-reviews.service.js';
 import { TourismDeparturesService } from './tourism-departures.service.js';
 import { TourismService } from './tourism.service.js';
 
@@ -23,7 +25,13 @@ import { TourismService } from './tourism.service.js';
     MyTourismBookingsController,
     OperatorTourismController,
   ],
-  providers: [TourismService, TourismDeparturesService, TourismBookingsService],
+  providers: [
+    TourismService,
+    TourismDeparturesService,
+    TourismBookingsService,
+    TourismPhotosService,
+    TourismReviewsService,
+  ],
   exports: [TourismBookingsService],
 })
 export class TourismModule {}
