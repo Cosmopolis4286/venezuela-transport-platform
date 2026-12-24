@@ -3447,7 +3447,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Solo web (portal en español); cada entrega es un PR aparte.
 
-## ADR-236 — La tarjeta de acceso de Mi cuenta solo la ven quienes tienen un cargo
+## ADR-238 — La tarjeta de acceso de Mi cuenta solo la ven quienes tienen un cargo
 
 **Contexto.** Mi cuenta mostraba a todos «Tu identidad y nivel de acceso», incluso a pasajeros, con la jerarquía completa de cargos de una organización (descripciones de lo que puede hacer un dueño o un administrador).
 

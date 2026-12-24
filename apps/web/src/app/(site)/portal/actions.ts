@@ -50,6 +50,11 @@ export async function createOrganization(_: FormState, form: FormData): Promise<
       },
     });
   } catch (error) {
+    if (error instanceof ApiError && error.reason === 'RIF_TAKEN') {
+      const message =
+        'Ya hay una organización registrada con ese RIF. Si es tu empresa, pide a su dueño que te invite; si crees que es un error, escríbenos desde Ayuda.';
+      return { error: message, fieldErrors: { rif: message } };
+    }
     return failure(error);
   }
   redirect(`/portal/organizations/${created.organization.id}`);
