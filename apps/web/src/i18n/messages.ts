@@ -340,6 +340,81 @@ const es = {
     whatsapp: 'Escríbenos por WhatsApp',
     message: 'Hola, necesito ayuda con VTP.',
   },
+  appPage: {
+    kicker: 'App VTP Pasajeros',
+    free: 'Gratis · Android',
+    scanTitle: '¿Estás en la computadora?',
+    scanText: 'Escanea este código con la cámara de tu teléfono y la descargas ahí.',
+    sampleLabel: 'Así se ve tu boleto',
+    sampleRoute: 'Caracas → Valencia',
+    sampleSeat: 'Puesto 12',
+    sampleCaption: 'Ejemplo ilustrativo',
+    featuresTitle: 'Todo el viaje en tu teléfono',
+    features: [
+      {
+        title: 'Busca salidas',
+        text: 'Horas, empresa, clase y puestos libres de cada salida, con tus rutas de siempre a un toque.',
+      },
+      {
+        title: 'Elige tu puesto',
+        text: 'Mira el mapa del vehículo y aparta tu asiento; si viajan varios, la app sugiere puestos juntos.',
+      },
+      {
+        title: 'Paga como quieras',
+        text: 'Pago móvil o transferencia, con las instrucciones y el tiempo que te queda para pagar.',
+      },
+      {
+        title: 'Boleto QR',
+        text: 'Tu boleto va en el teléfono: lo muestras al abordar y lo compartes con quien viaja contigo.',
+      },
+      {
+        title: 'Avisos a tiempo',
+        text: 'Te avisamos si tu salida se retrasa, cuando sale y cuando vuelve una ruta en tu lista de espera.',
+      },
+      {
+        title: 'Taxi y moto',
+        text: 'Pide un taxi o una moto en el terminal y sigue tu viaje; después, califícalo.',
+      },
+    ],
+    stepsTitle: 'Cómo instalarla',
+    steps: [
+      'Toca «Descargar para Android» desde tu teléfono.',
+      'Abre el archivo descargado. Si Android lo pide, permite instalar desde esta fuente: solo se hace una vez.',
+      'Abre VTP y busca tu viaje. Para reservar entras con un código que te llega por correo.',
+    ],
+    stepsStore: [
+      'Toca «Descargar para Android» desde tu teléfono.',
+      'Instálala desde la tienda.',
+      'Abre VTP y busca tu viaje. Para reservar entras con un código que te llega por correo.',
+    ],
+    noAppTitle: 'No la necesitas para viajar',
+    noAppText:
+      'Puedes buscar salidas, reservar, pagar y ver tu boleto desde la web, sin instalar nada. La app solo lo hace más cómodo.',
+    searchWeb: 'Buscar viajes en la web',
+    myBooking: 'Ver mi reserva',
+    iphoneTitle: 'En iPhone',
+    iphoneText:
+      'Usa la web. En Safari toca Compartir y «Añadir a pantalla de inicio»: queda un acceso directo como una app.',
+    faqTitle: 'Preguntas frecuentes',
+    faq: [
+      {
+        q: '¿Cuánto cuesta la app?',
+        a: 'Nada: es gratis. Solo pagas tus viajes.',
+      },
+      {
+        q: '¿Es segura?',
+        a: 'Descárgala solo desde esta página. No te pedimos datos bancarios por WhatsApp ni por mensajes.',
+      },
+      {
+        q: '¿Necesito una cuenta?',
+        a: 'Para reservar entras con un código que te llega por correo, sin contraseña que recordar. Buscar salidas no pide cuenta.',
+      },
+      {
+        q: '¿En qué idiomas está?',
+        a: 'En español, inglés y portugués; toma el idioma de tu teléfono y puedes cambiarlo en la app.',
+      },
+    ],
+  },
   legal: {
     footer: 'Información legal',
     terms: 'Términos y condiciones',
@@ -1134,6 +1209,81 @@ const en: Messages = {
     whatsapp: 'Message us on WhatsApp',
     message: 'Hi, I need help with VTP.',
   },
+  appPage: {
+    kicker: 'VTP Passengers app',
+    free: 'Free · Android',
+    scanTitle: 'On a computer?',
+    scanText: "Scan this code with your phone's camera and download it there.",
+    sampleLabel: 'This is your ticket',
+    sampleRoute: 'Caracas → Valencia',
+    sampleSeat: 'Seat 12',
+    sampleCaption: 'Illustrative example',
+    featuresTitle: 'The whole trip on your phone',
+    features: [
+      {
+        title: 'Find departures',
+        text: 'Times, company, class and free seats for every departure, with your usual routes one tap away.',
+      },
+      {
+        title: 'Pick your seat',
+        text: 'See the vehicle map and hold your seat; if several of you travel, the app suggests seats together.',
+      },
+      {
+        title: 'Pay your way',
+        text: 'Mobile payment or bank transfer, with the instructions and the time you have left to pay.',
+      },
+      {
+        title: 'QR ticket',
+        text: 'Your ticket lives on your phone: show it when boarding and share it with whoever travels with you.',
+      },
+      {
+        title: 'Alerts on time',
+        text: 'We tell you if your departure is delayed, when it leaves, and when a route on your waitlist returns.',
+      },
+      {
+        title: 'Taxi and moto',
+        text: 'Request a taxi or a moto at the terminal and follow your ride; rate it afterwards.',
+      },
+    ],
+    stepsTitle: 'How to install it',
+    steps: [
+      'Tap “Download for Android” on your phone.',
+      'Open the downloaded file. If Android asks, allow installing from this source: you only do it once.',
+      'Open VTP and find your trip. To book you sign in with a code sent to your e-mail.',
+    ],
+    stepsStore: [
+      'Tap “Download for Android” on your phone.',
+      'Install it from the store.',
+      'Open VTP and find your trip. To book you sign in with a code sent to your e-mail.',
+    ],
+    noAppTitle: "You don't need it to travel",
+    noAppText:
+      'You can search departures, book, pay and see your ticket on the web, with nothing to install. The app just makes it more comfortable.',
+    searchWeb: 'Search trips on the web',
+    myBooking: 'See my booking',
+    iphoneTitle: 'On iPhone',
+    iphoneText:
+      'Use the web. In Safari tap Share and “Add to Home Screen”: you get a shortcut that works like an app.',
+    faqTitle: 'Frequently asked questions',
+    faq: [
+      {
+        q: 'How much does the app cost?',
+        a: 'Nothing: it is free. You only pay for your trips.',
+      },
+      {
+        q: 'Is it safe?',
+        a: 'Download it only from this page. We never ask for bank details over WhatsApp or messages.',
+      },
+      {
+        q: 'Do I need an account?',
+        a: 'To book you sign in with a code sent to your e-mail, no password to remember. Searching departures needs no account.',
+      },
+      {
+        q: 'Which languages does it have?',
+        a: 'Spanish, English and Portuguese; it follows your phone language and you can change it in the app.',
+      },
+    ],
+  },
   legal: {
     footer: 'Legal',
     terms: 'Terms and conditions',
@@ -1917,6 +2067,81 @@ const ptBR: Messages = {
       'O app para iPhone virá depois; enquanto isso, você pode buscar partidas aqui na web.',
     whatsapp: 'Fale conosco pelo WhatsApp',
     message: 'Olá, preciso de ajuda com a VTP.',
+  },
+  appPage: {
+    kicker: 'App VTP Passageiros',
+    free: 'Grátis · Android',
+    scanTitle: 'Está no computador?',
+    scanText: 'Escaneie este código com a câmera do celular e baixe por lá.',
+    sampleLabel: 'Assim é o seu bilhete',
+    sampleRoute: 'Caracas → Valencia',
+    sampleSeat: 'Assento 12',
+    sampleCaption: 'Exemplo ilustrativo',
+    featuresTitle: 'A viagem inteira no seu celular',
+    features: [
+      {
+        title: 'Busque partidas',
+        text: 'Horários, empresa, classe e assentos livres de cada partida, com suas rotas de sempre a um toque.',
+      },
+      {
+        title: 'Escolha seu assento',
+        text: 'Veja o mapa do veículo e reserve seu lugar; se viajam vários, o app sugere assentos juntos.',
+      },
+      {
+        title: 'Pague do seu jeito',
+        text: 'Pagamento móvel ou transferência, com as instruções e o tempo que falta para pagar.',
+      },
+      {
+        title: 'Bilhete QR',
+        text: 'Seu bilhete fica no celular: mostre ao embarcar e compartilhe com quem viaja com você.',
+      },
+      {
+        title: 'Avisos a tempo',
+        text: 'Avisamos se sua partida atrasar, quando ela sair e quando uma rota da sua lista de espera voltar.',
+      },
+      {
+        title: 'Táxi e moto',
+        text: 'Peça um táxi ou uma moto no terminal e acompanhe sua corrida; depois, avalie.',
+      },
+    ],
+    stepsTitle: 'Como instalar',
+    steps: [
+      'Toque em «Baixar para Android» no seu celular.',
+      'Abra o arquivo baixado. Se o Android pedir, permita instalar desta fonte: só é preciso uma vez.',
+      'Abra a VTP e busque sua viagem. Para reservar você entra com um código enviado por e-mail.',
+    ],
+    stepsStore: [
+      'Toque em «Baixar para Android» no seu celular.',
+      'Instale pela loja.',
+      'Abra a VTP e busque sua viagem. Para reservar você entra com um código enviado por e-mail.',
+    ],
+    noAppTitle: 'Você não precisa dele para viajar',
+    noAppText:
+      'Você pode buscar partidas, reservar, pagar e ver seu bilhete pela web, sem instalar nada. O app só deixa tudo mais confortável.',
+    searchWeb: 'Buscar viagens na web',
+    myBooking: 'Ver minha reserva',
+    iphoneTitle: 'No iPhone',
+    iphoneText:
+      'Use a web. No Safari toque em Compartilhar e «Adicionar à Tela de Início»: fica um atalho que funciona como um app.',
+    faqTitle: 'Perguntas frequentes',
+    faq: [
+      {
+        q: 'Quanto custa o app?',
+        a: 'Nada: é grátis. Você só paga suas viagens.',
+      },
+      {
+        q: 'É seguro?',
+        a: 'Baixe somente por esta página. Nunca pedimos dados bancários por WhatsApp nem por mensagens.',
+      },
+      {
+        q: 'Preciso de uma conta?',
+        a: 'Para reservar você entra com um código enviado por e-mail, sem senha para lembrar. Buscar partidas não pede conta.',
+      },
+      {
+        q: 'Em quais idiomas está?',
+        a: 'Em espanhol, inglês e português; segue o idioma do celular e você pode mudar no app.',
+      },
+    ],
   },
   legal: {
     footer: 'Informações legais',

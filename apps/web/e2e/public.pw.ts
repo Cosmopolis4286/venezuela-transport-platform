@@ -62,3 +62,32 @@ test('the service worker file and the offline page are served', async ({ request
   expect((await request.get('/offline.html')).ok()).toBe(true);
   expect((await request.get('/manifest.webmanifest')).ok()).toBe(true);
 });
+
+test('the app page explains the app, answers questions and sends people to the web', async ({
+  page,
+}) => {
+  await page.goto('/es/app');
+  await expect(page.getByRole('heading', { level: 1, name: 'Descarga la app' })).toBeVisible();
+  // Six things the app does, whether or not a download link is configured.
+  await expect(
+    page.getByRole('region', { name: 'Todo el viaje en tu teléfono' }).getByRole('listitem'),
+  ).toHaveCount(6);
+
+  // A question opens and shows its answer.
+  const question = page.getByText('¿Cuánto cuesta la app?');
+  await question.click();
+  await expect(page.getByText('Nada: es gratis. Solo pagas tus viajes.')).toBeVisible();
+
+  // The app is optional: the page points to the web search in the same language.
+  await expect(page.getByRole('link', { name: 'Buscar viajes en la web' })).toHaveAttribute(
+    'href',
+    '/es/buscar',
+  );
+
+  await page.goto('/en/app');
+  await expect(page.getByRole('heading', { level: 1, name: 'Get the app' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Search trips on the web' })).toHaveAttribute(
+    'href',
+    '/en/buscar',
+  );
+});

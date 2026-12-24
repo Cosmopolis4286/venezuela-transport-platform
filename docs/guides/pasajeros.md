@@ -4,6 +4,10 @@ Cómo comprar un boleto, viajar, cancelar y pedir un taxi con la app **VTP Pasaj
 salidas en la web). La app está en español, inglés y portugués: toma el idioma del teléfono y se
 cambia en **Idioma**, en el inicio o en **Mi cuenta**.
 
+## Descargar la app
+
+`/es/app` (o `/en/app`, `/pt-br/app`) es el enlace para compartir: explica qué hace la app, cómo instalarla y que no es obligatoria. En una computadora muestra un **código QR** para escanear con el teléfono y descargarla ahí; en Android, si el archivo se descarga directo, el sistema pide permitir la instalación desde esa fuente (solo la primera vez). Sin app también puedes buscar, reservar, pagar y ver tu boleto desde la web; en iPhone, «Añadir a pantalla de inicio» deja un acceso directo.
+
 ## La barra de abajo
 
 En la app, una barra fija lleva a lo principal en un toque. Con sesión: **Inicio**, **Mis viajes**, **Avisos** (con el número de los que no leíste) y **Cuenta**. Sin sesión: **Inicio**, **Mi reserva** (consultar una reserva con su código), **Ayuda** y **Entrar**. La barra se esconde dentro de una reserva, un pago o un formulario, y mientras escribes.
