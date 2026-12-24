@@ -28,6 +28,7 @@ import {
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
+import { PaymentMethodsNotice } from '@/components/payment-methods-notice';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { SeatMap } from '@/components/seat-map';
 import { LoadError } from '@/components/load-error';
@@ -228,6 +229,7 @@ export default function TripScreen() {
             <Banner tone="info">
               {t.trip.openTicket(localTime(data.departsAt), localTime(data.lastDepartsAt!))}
             </Banner>
+            <PaymentMethodsNotice trip={data} />
             {counts.length ? (
               <Segmented
                 label={t.trip.howMany}
@@ -287,6 +289,7 @@ export default function TripScreen() {
         <Banner tone="info">{data.fare ? t.trip.departed : t.trip.counterOnly}</Banner>
       ) : (
         <>
+          <PaymentMethodsNotice trip={data} />
           <Subheading>{t.trip.chooseSeats}</Subheading>
           <Body muted>{t.trip.seatsHelp(free, MAX_SEATS_PER_BOOKING)}</Body>
           {lost.length ? (

@@ -190,6 +190,9 @@ const es = {
   trip: {
     departed: 'Esta salida ya partió.',
     counterOnly: 'Este tramo se vende solo en la taquilla.',
+    noOnlinePayment:
+      'Esta línea todavía no recibe pagos en línea. Puedes reservar y pagar en efectivo al abordar, o elegir otra salida.',
+    payWithList: (methods: string) => `Podrás pagar con: ${methods}.`,
     delayedBy: (minutes: number) => `Sale con ${minutes} min de retraso`,
     noService: (reason: string) => `Sin servicio por ahora: ${reason}. No se puede reservar.`,
     notifyMe: 'Avísame cuando vuelva',
@@ -967,6 +970,9 @@ const en: Messages = {
   trip: {
     departed: 'This departure has already left.',
     counterOnly: 'This segment is only sold at the ticket office.',
+    noOnlinePayment:
+      'This line does not take online payments yet. You can book and pay cash on boarding, or pick another departure.',
+    payWithList: (methods) => `You will be able to pay with: ${methods}.`,
     delayedBy: (minutes) => `Leaves ${minutes} min late`,
     noService: (reason) => `No service for now: ${reason}. It cannot be booked.`,
     notifyMe: 'Tell me when it is back',
@@ -1724,6 +1730,9 @@ const ptBR: Messages = {
   trip: {
     departed: 'Esta partida já saiu.',
     counterOnly: 'Este trecho só é vendido no guichê.',
+    noOnlinePayment:
+      'Esta linha ainda não recebe pagamentos online. Você pode reservar e pagar em dinheiro ao embarcar, ou escolher outra saída.',
+    payWithList: (methods) => `Você poderá pagar com: ${methods}.`,
     delayedBy: (minutes) => `Sai com ${minutes} min de atraso`,
     noService: (reason) => `Sem serviço por enquanto: ${reason}. Não é possível reservar.`,
     notifyMe: 'Avise-me quando voltar',

@@ -3392,7 +3392,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Alternativas descartadas.** Validar al crear la reserva (rechazaría desde las apps, que pueden reservar en efectivo, y devuelve el problema al último paso igual). Un aviso por correo al personal: otra alerta que mantener; la página de Pagos ya es donde se arregla.
 
-**Consecuencias.** Una llamada más al abrir el resumen. La app del pasajero aún no muestra el aviso (necesita una versión nueva por EAS); sigue ofreciendo efectivo. Si en la web no se puede reservar por falta de métodos, la línea sigue vendiéndose en taquilla y en las apps.
+**Consecuencias.** Una llamada más al abrir el resumen. La app del pasajero muestra el mismo dato en la pantalla del viaje (`PaymentMethodsNotice`), pero solo **informa**: no bloquea, porque la app puede reservar para pagar en efectivo al abordar. Llega con la próxima versión por EAS; las versiones anteriores siguen como estaban. Si en la web no se puede reservar por falta de métodos, la línea sigue vendiéndose en taquilla y en las apps.
 
 ## ADR-230: «¿Todo bien?»: aviso de seguridad cuando un viaje a pedido se alarga
 
