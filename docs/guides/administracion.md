@@ -514,3 +514,7 @@ escribe (nombre, correo, teléfono, app y la reserva si la indicó, con enlace a
 conversación. **Enviar respuesta** le llega a la persona como aviso (campana, app y correo) y la persona
 solo ve «Soporte VTP», nunca tu nombre. **Cerrar sin responder** cierra la solicitud; si la persona
 escribe de nuevo, se reabre. Verás la valoración cuando la deje.
+
+### Novedades
+
+En `/admin/help?kind=news` (pestaña **Novedad** del centro de ayuda) ves solo las novedades, de la más nueva a la más vieja. **Nueva novedad** ya trae el tipo y la fecha de hoy: escribe el título y el texto, elige quién la ve y deja marcada **Publicada**. En el portal salen primero las más nuevas, con la fecha escrita y la etiqueta **Nuevo** durante dos semanas (solo si tienen día completo, `AAAA-MM-DD`).

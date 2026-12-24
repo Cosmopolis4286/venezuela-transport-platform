@@ -2,6 +2,7 @@ import {
   ORGANIZATION_TYPE_LABELS,
   runsRoutes,
   type OrganizationDocumentsResponse,
+  type OrganizationOverview,
   type OrganizationType,
 } from '@vtp/shared-types';
 import { ArrowRight, CircleCheck, Circle, MessageCircle } from 'lucide-react';
@@ -15,6 +16,7 @@ import { LoadingBlock } from '@/components/ui/loading-block';
 import { ORGANIZATION_STATUS_LABELS } from '@/lib/labels';
 import { ApiError, apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
+import { organizationOverview } from '@/lib/server/organization-overview';
 
 export const metadata: Metadata = { title: 'Primeros pasos' };
 
@@ -39,7 +41,11 @@ interface Step {
 }
 
 /** What comes next for each kind of organization, after the documents and the team. */
-function operationSteps(type: OrganizationType, base: string): Step[] {
+function operationSteps(
+  type: OrganizationType,
+  base: string,
+  overview: OrganizationOverview | null,
+): Step[] {
   if (!runsRoutes(type)) {
     return [
       {
@@ -57,14 +63,18 @@ function operationSteps(type: OrganizationType, base: string): Step[] {
       text: 'Placa, capacidad y mapa de asientos de cada unidad.',
       href: `${base}/vehicles`,
       action: 'Ir a flota',
-      done: false,
+      done: (overview?.vehicles.active ?? 0) > 0,
+      progress: overview ? `${overview.vehicles.active} unidades` : undefined,
     },
     {
       title: 'Crea tu primera ruta',
       text: 'Paradas, tarifas y horarios: lo que verán los pasajeros al buscar.',
       href: `${base}/routes/new`,
       action: 'Crear ruta',
-      done: false,
+      done: (overview?.routes.total ?? 0) > 0,
+      progress: overview
+        ? `${overview.routes.total} rutas, ${overview.routes.schedules} horarios`
+        : undefined,
     },
   ];
   if (type !== 'bus_company') {
@@ -91,6 +101,7 @@ async function Start({ params }: { params: Promise<{ organizationId: string }> }
         `/organizations/${encodeURIComponent(organization.id)}/documents`,
       ).catch((error: unknown) => (error instanceof ApiError ? null : Promise.reject(error)))
     : null;
+  const overview = await organizationOverview(organization.id);
   const uploaded = documents ? documents.required.length - documents.missing.length : 0;
 
   const steps: Step[] = [
@@ -107,11 +118,14 @@ async function Start({ params }: { params: Promise<{ organizationId: string }> }
     {
       title: 'Invita a tu equipo',
       text: 'Despachadores, taquilleros y conductores entran con su propia cuenta y solo ven lo de su rol.',
-      href: `${base}#equipo`,
+      href: `${base}/team`,
       action: 'Invitar',
-      done: false,
+      done: (overview?.members ?? 1) > 1 || (overview?.pendingInvitations ?? 0) > 0,
+      progress: overview
+        ? `${overview.members} en el equipo, ${overview.pendingInvitations} invitaciones pendientes`
+        : undefined,
     },
-    ...operationSteps(organization.type, base),
+    ...operationSteps(organization.type, base, overview),
     {
       title: 'Pon tu nombre y tu logo',
       text: 'Cómo te ven los pasajeros en la búsqueda y en sus boletos.',
