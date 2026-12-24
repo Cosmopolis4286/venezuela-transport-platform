@@ -1,8 +1,8 @@
-import { userHasPermission, type PlatformPermission, type UserProfile } from '@vtp/shared-types';
+import { userHasPermission, type UserProfile } from '@vtp/shared-types';
 import { ClipboardList, Search } from 'lucide-react';
 import Link from 'next/link';
 import { TopMenu } from '@/components/layout/top-menu';
-import { apiFetch } from '@/lib/server/api';
+import { pendingCounts } from '@/lib/server/admin-pending';
 
 /** Look up a booking by its code from any admin page (the page behind it is `/admin/bookings`). */
 type Staff = Pick<UserProfile, 'platformRole' | 'platformPermissions'>;
@@ -37,26 +37,12 @@ interface Pending {
 
 /** What waits for a decision of this person's role: the same lists the admin home shows. */
 async function pendingWork(user: Staff): Promise<Pending[]> {
-  const can = (permission: PlatformPermission) => userHasPermission(user, permission);
-  const count = async (allowed: boolean, path: string) => {
-    if (!allowed) return 0;
-    try {
-      return (await apiFetch<unknown[]>(path)).length;
-    } catch {
-      return 0;
-    }
-  };
-  const [organizations, applications, renewals, photos] = await Promise.all([
-    count(can('organizations.view'), '/admin/organizations?status=pending_review'),
-    count(can('applications.view'), '/admin/applications?status=submitted'),
-    count(can('applications.review'), '/admin/document-renewals'),
-    count(can('applications.review'), '/admin/driver-photos'),
-  ]);
+  const counts = await pendingCounts(user);
   return [
-    { label: 'Empresas por revisar', href: '/admin', count: organizations },
-    { label: 'Solicitudes de conductores', href: '/admin', count: applications },
-    { label: 'Documentos renovados', href: '/admin', count: renewals },
-    { label: 'Fotos de conductores', href: '/admin', count: photos },
+    { label: 'Empresas por revisar', href: '/admin', count: counts.organizations },
+    { label: 'Solicitudes de conductores', href: '/admin', count: counts.applications },
+    { label: 'Documentos renovados', href: '/admin', count: counts.renewals },
+    { label: 'Fotos de conductores', href: '/admin', count: counts.photos },
   ].filter((item) => item.count > 0);
 }
 
@@ -71,7 +57,7 @@ export async function AdminAlerts({ user }: { user: Staff }) {
         <span className="relative flex h-8 w-8 items-center justify-center">
           <ClipboardList className="h-5 w-5" />
           {total ? (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange px-1 text-[10px] font-bold text-white">
+            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-[10px] font-bold text-white">
               {total > 99 ? '99+' : total}
             </span>
           ) : null}

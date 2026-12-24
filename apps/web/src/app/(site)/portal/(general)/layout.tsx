@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { BrandedDashboardShell } from '@/components/layout/branded-shell';
 import { UserCard, UserMenu } from '@/components/layout/user-card';
 import { TermsNotice } from '@/components/portal/terms-notice';
-import { portalNav } from '@/lib/portal-menu';
+import { portalNavGroups } from '@/lib/portal-menu';
 import { portalKind } from '@/lib/server/portal-access';
 import { getCurrentUser } from '@/lib/server/session';
 
@@ -34,7 +34,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
             ? 'Panel del conductor'
             : 'Mi panel'
       }
-      items={portalNav(kind)}
+      groups={portalNavGroups(kind)}
       labels={{
         openMenu: 'Abrir menú',
         closeMenu: 'Cerrar menú',
