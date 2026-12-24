@@ -45,6 +45,11 @@ describe('portalNav', () => {
     expect(labels('driver')).toContain('Mis salidas');
     expect(labels('passenger')).not.toContain('Mis salidas');
     expect(labels('passenger')).not.toContain('Mis organizaciones');
+    // Everyone can travel, so everyone can wait for a seat and book tourism.
+    for (const kind of ['operator', 'driver', 'passenger'] as const) {
+      expect(labels(kind)).toContain('Mi lista de espera');
+      expect(labels(kind)).toContain('Reservas de turismo');
+    }
     for (const kind of ['operator', 'driver', 'passenger'] as const) {
       expect(labels(kind)).toContain('Mi cuenta');
     }
