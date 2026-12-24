@@ -6,6 +6,7 @@ import {
   type AuthResponse,
   type DispatchBoard,
   type DispatchDeparture,
+  type DispatchHistoryEntry,
   type DriverExpense,
   type ConnectionAlternatives,
   type ExpenseTrip,
@@ -372,6 +373,27 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         operationalStatus: 'confirmed',
         confirmedAt: expect.any(String),
       });
+      // The departure's history: who assigned and confirmed, newest first.
+      const tripHistory = (
+        await http()
+          .get(`${org}/dispatch/history`)
+          .query({ tripId: assigned.tripId })
+          .set('Authorization', dispatcher.auth)
+          .expect(200)
+      ).body as DispatchHistoryEntry[];
+      expect(tripHistory.map((h) => h.action)).toEqual([
+        'trip.operationally_confirmed',
+        'trip.assigned',
+      ]);
+      expect(tripHistory[1]).toMatchObject({ vehicle: expect.stringContaining('AB123CD') });
+      expect(tripHistory[1]!.driver).not.toBeNull();
+      expect(tripHistory[1]!.actor).not.toBeNull();
+      // Another organization's dispatcher cannot read it.
+      await http()
+        .get(`${org}/dispatch/history`)
+        .query({ tripId: randomUUID() })
+        .set('Authorization', dispatcher.auth)
+        .expect(404);
       await app.get(NotificationsService).settled();
       expect(
         await db

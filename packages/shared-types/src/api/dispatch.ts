@@ -297,3 +297,41 @@ export interface DriverSummary {
     ridesFares: { currency: string; amount: string }[];
   };
 }
+
+/** What happened to one departure, for the dispatchers (ADR-230). */
+export const DISPATCH_HISTORY_ACTIONS = [
+  'trip.assigned',
+  'trip.operationally_confirmed',
+  'trip.delayed',
+  'trip.delay_cleared',
+  'trip.passengers_moved',
+  'trip.cancelled',
+  'trip.claimed_by_driver',
+  'trip.released_by_driver',
+] as const;
+export type DispatchHistoryAction = (typeof DISPATCH_HISTORY_ACTIONS)[number];
+
+export const DISPATCH_HISTORY_LABELS: Record<DispatchHistoryAction, string> = {
+  'trip.assigned': 'Asignó',
+  'trip.operationally_confirmed': 'Confirmó la salida',
+  'trip.delayed': 'Avisó un retraso',
+  'trip.delay_cleared': 'Quitó el retraso',
+  'trip.passengers_moved': 'Movió a los pasajeros',
+  'trip.cancelled': 'Canceló la salida',
+  'trip.claimed_by_driver': 'El conductor tomó la salida',
+  'trip.released_by_driver': 'El conductor soltó la salida',
+};
+
+/** `GET /organizations/:id/dispatch/history?tripId=`: newest first, at most 30. */
+export interface DispatchHistoryEntry {
+  /** UTC ISO. */
+  at: string;
+  action: DispatchHistoryAction;
+  /** Who did it; null for the system or a deleted account. */
+  actor: { firstName: string | null; lastName: string | null } | null;
+  /** For an assignment: the vehicle (plate and label) and driver it left (null when cleared). */
+  vehicle: string | null;
+  driver: string | null;
+  minutes: number | null;
+  reason: string | null;
+}

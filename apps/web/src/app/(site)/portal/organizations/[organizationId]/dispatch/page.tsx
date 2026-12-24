@@ -35,6 +35,7 @@ import {
   setServiceNotice,
 } from './actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
+import { DepartureHistory } from './departure-history';
 import { DispatchRefresh } from './live-refresh';
 import {
   DISPATCH_STATES,
@@ -437,7 +438,12 @@ async function Dispatch({
                                 serviceDate: departure.serviceDate,
                               }}
                             >
-                              <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                              <fieldset className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                                <legend className="sr-only">
+                                  Asignar la salida de las{' '}
+                                  {clock(departure.departsAt, departure.serviceDate)} de{' '}
+                                  {departure.route.name}
+                                </legend>
                                 <Field label="Vehículo" htmlFor={`vehicle-${key}`}>
                                   <Select
                                     id={`vehicle-${key}`}
@@ -499,7 +505,7 @@ async function Dispatch({
                                     </SubmitButton>
                                   ) : null}
                                 </div>
-                              </div>
+                              </fieldset>
                             </ActionForm>
                             {departure.tripId &&
                             departure.vehicle &&
@@ -676,6 +682,12 @@ async function Dispatch({
                             )}
                           </>
                         )}
+                        {departure.tripId ? (
+                          <DepartureHistory
+                            organizationId={organization.id}
+                            tripId={departure.tripId}
+                          />
+                        ) : null}
                       </li>
                     );
                   })}

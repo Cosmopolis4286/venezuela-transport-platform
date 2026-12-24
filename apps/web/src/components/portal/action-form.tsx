@@ -56,6 +56,10 @@ export function ActionForm({
   // Field errors from the API: mark the controls they name, point them at the error message and
   // move the focus to the first one, so a keyboard or screen-reader user lands on what to fix.
   useEffect(() => {
+    // A failure inside a collapsed «details» (delay, cancel…) must not stay hidden.
+    if (state.error) formRef.current?.closest('details')?.setAttribute('open', '');
+  }, [state]);
+  useEffect(() => {
     const form = formRef.current;
     if (!form || !state.fieldErrors) return;
     let first: HTMLElement | null = null;

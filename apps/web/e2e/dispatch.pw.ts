@@ -32,6 +32,11 @@ test('dispatch: filter departures by state, pause the refresh and ask for a vehi
   await expect(page.getByText('Ninguna salida coincide con el filtro.')).toBeVisible();
   await filters.getByRole('link', { name: /^Todas/ }).click();
 
+  // Each departure's assignment is a group with its own label, and its history loads on demand.
+  await expect(page.getByRole('group', { name: /^Asignar la salida de las/ })).toBeVisible();
+  await page.getByText('Historial de cambios').click();
+  await expect(page.getByText('Aún no hay cambios registrados.')).toBeVisible();
+
   // «Asignar y confirmar» needs both a vehicle and a driver.
   await page.getByRole('button', { name: 'Asignar y confirmar' }).click();
   await expect(

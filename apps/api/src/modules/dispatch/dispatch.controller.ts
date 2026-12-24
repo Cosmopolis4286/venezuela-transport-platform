@@ -26,6 +26,7 @@ import type {
   RouteLive,
   SetDepartureDelayResult,
   SetServiceNoticeResult,
+  DispatchHistoryEntry,
 } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -70,6 +71,16 @@ export class DispatchController {
     @Query() query: DispatchDateQueryDto,
   ): Promise<DispatchBoard> {
     return this.dispatch.board(access.organization.id, query.date);
+  }
+
+  /** Who did what to a departure (assigned, confirmed, delayed, cancelled…). */
+  @Get('history')
+  @RequireOrganizationAccess('operations.dispatch')
+  history(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query('tripId', ParseUUIDPipe) tripId: string,
+  ): Promise<DispatchHistoryEntry[]> {
+    return this.dispatch.history(access.organization.id, tripId);
   }
 
   @Put('assignment')
