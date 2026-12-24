@@ -18,6 +18,8 @@ const ticket: OfflineTicket = {
   seatNumber: '3',
   passengerName: 'Ana Pérez',
   documentHint: 'V-•••5678',
+  minor: false,
+  minorAuthorized: false,
   route: { id: 'r', name: 'El Triunfo – San Félix' },
   serviceDate: '2026-11-22',
   departsAt: '2026-11-22T00:00:00-04:00',
@@ -43,6 +45,15 @@ describe('checking tickets without signal', () => {
     const again = checkOffline(after, { bookingCode: '7k3qxa', seatNumber: ' 3 ' }, noon + 60_000)!;
     expect(again.validation.result).toBe('already_boarded');
     expect(again.boarding).toBeNull();
+  });
+
+  it('tells the driver a passenger is a minor, also without signal (ADR-243)', () => {
+    const kid = withList(EMPTY_OFFLINE, {
+      generatedAt: '2026-11-22T10:00:00Z',
+      tickets: [{ ...ticket, minor: true, minorAuthorized: true }],
+    });
+    const shown = checkOffline(kid, { qr: `${TICKET_QR_PREFIX}${ANA}` }, noon)!;
+    expect(shown.validation).toMatchObject({ minor: true, minorAuthorized: true });
   });
 
   it('applies the boarding window and knows tickets boarded before', () => {

@@ -1228,6 +1228,8 @@ export class DispatchService {
         to: p.to,
         boardedAt: p.boardedAt,
         pickup: p.pickup,
+        minor: p.minor,
+        minorAuthorized: p.minorAuthorized,
       })),
     };
   }

@@ -36,6 +36,11 @@ import {
   todayInVenezuela,
   type BookWeekRequest,
   type BookWeekResult,
+  ageOn,
+  isMinorAge,
+  MINOR_AGE,
+  minorsProblem,
+  passengerAge,
 } from '@vtp/shared-types';
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { HistoryPageQuery } from '../../common/pagination.dto.js';
@@ -257,6 +262,22 @@ export class BookingsService {
       );
     }
 
+    // Minors (ADR-243): a birth date only matters under 18; an adult's is not kept.
+    const tripDay = new Date(context.occurrence.departsAt);
+    for (const p of input.passengers) {
+      if (!p.birthDate) continue;
+      const age = ageOn(p.birthDate, tripDay);
+      if (Number.isNaN(age) || age < 0) throw invalid('birthDate is not a valid birth date');
+      if (age >= MINOR_AGE) p.birthDate = undefined;
+    }
+    const minorStop = minorsProblem(input.passengers, tripDay, input.minorAuthorization === true);
+    if (minorStop === 'MINOR_TOO_YOUNG_ALONE') {
+      throw conflict('A child under 12 must travel with an adult', minorStop);
+    }
+    if (minorStop === 'MINOR_NEEDS_AUTHORIZATION') {
+      throw conflict('A minor travelling without an adult needs an authorization', minorStop);
+    }
+
     // Three independent queries, asked together instead of one after the other.
     const [[{ active }], holdMinutes, serviceFeeRate] = (await Promise.all([
       this.database.db
@@ -466,6 +487,8 @@ export class BookingsService {
               totalAmount: total,
               emptySeats: emptySeatNumbers.length,
               contactPhone: input.contactPhone?.replace(/[^\d+]/g, '') || null,
+              minorAuthorization:
+                input.minorAuthorization === true && input.passengers.some((p) => p.birthDate),
               serviceFee,
               serviceFeeRate: feeRate,
               currency: fare.currency,
@@ -495,6 +518,7 @@ export class BookingsService {
               lastName: passenger.lastName.trim(),
               documentType: passenger.documentType,
               documentNumber: passenger.documentNumber.replace(/[\s.-]/g, '').toUpperCase(),
+              birthDate: passenger.birthDate ?? null,
             })),
           );
           if (emptySeatNumbers.length) {
@@ -1841,6 +1865,8 @@ export class BookingsService {
           lastName: passenger.lastName,
           documentType: passenger.documentType,
           documentNumber: passenger.documentNumber,
+          minor: isMinorAge(passengerAge(passenger.birthDate, booking.departsAt)),
+          minorAuthorized: booking.minorAuthorization,
           bookingCode: booking.code,
           bookingStatus: booking.status,
           from: stops.get(booking.fromStopId)!,
@@ -2051,6 +2077,7 @@ export class BookingsService {
             lastName: p.lastName,
             documentType: p.documentType,
             documentNumber: p.documentNumber,
+            minor: isMinorAge(passengerAge(p.birthDate, booking.departsAt)),
             fare: booking.fareAmount,
             ticket:
               booking.status === 'confirmed' && p.active

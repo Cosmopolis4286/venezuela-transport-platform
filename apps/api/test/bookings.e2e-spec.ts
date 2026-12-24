@@ -681,6 +681,92 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       await pick(holderA, ['1', '2', '3', '4', '6', '7', '8']).expect(400);
       await db.delete(seatPicks);
 
+      // --- Minors (ADR-243): a birth date only under 18; accompanied, or authorized from 12.
+      const yearsAgo = (years: number) => `${new Date().getUTCFullYear() - years}-01-02`;
+      const withBirth = (seat: string, years: number | null) => ({
+        ...passenger(seat),
+        ...(years === null ? {} : { birthDate: yearsAgo(years) }),
+      });
+      const bookMinors = (
+        auth: string,
+        people: ReturnType<typeof withBirth>[],
+        extra: object = {},
+      ) =>
+        http()
+          .post('/api/v1/bookings')
+          .set('Authorization', auth)
+          .send({
+            scheduleId,
+            serviceDate: date,
+            fromStopId: caracas.id,
+            toStopId: maracaibo.id,
+            passengers: people,
+            ...extra,
+          });
+      const tutor = await signIn();
+      // Not a date, or a date in the future, is refused.
+      await bookMinors(tutor.auth, [{ ...withBirth('27', 8), birthDate: '2999-01-01' }]).expect(
+        400,
+      );
+      // A child under 12 alone: never, even with the authorization.
+      for (const extra of [{}, { minorAuthorization: true }]) {
+        const lone = await bookMinors(tutor.auth, [withBirth('27', 8)], extra).expect(409);
+        expect(lone.body.error.reason).toBe('MINOR_TOO_YOUNG_ALONE');
+      }
+      // A teenager alone needs the representative's authorization.
+      const noPermit = await bookMinors(tutor.auth, [withBirth('27', 15)]).expect(409);
+      expect(noPermit.body.error.reason).toBe('MINOR_NEEDS_AUTHORIZATION');
+      // Authorized, the teenager travels; the booking says it is a minor, not their birth date.
+      const teen = (
+        await bookMinors(tutor.auth, [withBirth('27', 15)], { minorAuthorization: true }).expect(
+          201,
+        )
+      ).body as Booking;
+      expect(teen.passengers[0]).toMatchObject({ minor: true });
+      expect(JSON.stringify(teen)).not.toContain('birthDate');
+      // The operator's manifest flags them for the driver to ask for the authorization.
+      const day = (
+        await http()
+          .get(`${org}/trips`)
+          .query({ date })
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as TripSummary[];
+      const listed = (
+        await http()
+          .get(`${org}/trips/${day[0]!.id}/manifest`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as TripManifest;
+      expect(listed.passengers.find((p) => p.seatNumber === '27')).toMatchObject({
+        minor: true,
+        minorAuthorized: true,
+      });
+      await http()
+        .post(`/api/v1/me/bookings/${teen.id}/cancel`)
+        .set('Authorization', tutor.auth)
+        .expect(200);
+      // With an adult in the same booking, a child of 8 and a teenager need nothing else; an adult
+      // who typed a birth date keeps none (only minors' dates are kept).
+      const family = (
+        await bookMinors(tutor.auth, [
+          withBirth('27', null),
+          withBirth('28', 8),
+          withBirth('29', 40),
+        ]).expect(201)
+      ).body as Booking;
+      expect(family.passengers.map((p) => p.minor)).toEqual([false, true, false]);
+      await http()
+        .post(`/api/v1/me/bookings/${family.id}/cancel`)
+        .set('Authorization', tutor.auth)
+        .expect(200);
+      const kept = await db
+        .select({ seat: bookingPassengers.seatNumber, birthDate: bookingPassengers.birthDate })
+        .from(bookingPassengers)
+        .where(eq(bookingPassengers.bookingId, family.id));
+      expect(kept.find((k) => k.seat === '29')!.birthDate).toBeNull();
+      expect(kept.find((k) => k.seat === '28')!.birthDate).not.toBeNull();
+
       // --- Operator views: trips of the day and the passenger list.
       const trips = (
         await http()

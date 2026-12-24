@@ -94,6 +94,10 @@ En el inicio están las salidas que te asignó un despachador (también te llega
 teléfono), cada una con la hora de salida y de llegada y las dos paradas. Abre una para ver las horas, el vehículo y quién viaja en cada puesto con su tramo y si
 ya abordó. Por privacidad, no se muestran los documentos de los pasajeros.
 
+### Pasajeros menores de edad
+
+En la lista de pasajeros y al escanear un boleto aparece **«Menor»** (también sin señal). Si el menor no tiene un adulto en su reserva, el aviso te pide revisar su documento y la autorización escrita de su representante antes de dejarlo subir.
+
 ### Marcar la salida y la llegada
 
 En la pantalla del viaje, toca **Marcar salida** cuando el autobús deja el terminal (se puede desde

@@ -92,6 +92,14 @@ export class PassengerDto implements PassengerInput {
   @IsString()
   @Matches(/^[A-Za-z0-9.\- ]{4,20}$/, { message: 'documentNumber is not valid' })
   documentNumber!: string;
+
+  @ApiPropertyOptional({
+    example: '2012-05-30',
+    description: 'Only for a passenger under 18; without it the passenger is an adult (ADR-243)',
+  })
+  @IsOptional()
+  @IsCalendarDate({ message: 'birthDate must be YYYY-MM-DD' })
+  birthDate?: string;
 }
 
 /** Where to pick the passengers up at their door (ADR-054). */
@@ -167,6 +175,14 @@ export class CreateBookingDto implements CreateBookingRequest {
   @ValidateNested()
   @Type(() => PickupDto)
   pickup?: PickupDto;
+
+  @ApiPropertyOptional({
+    description:
+      'The buyer authorizes the minors of 12 to 17 who travel without an adult in the booking (ADR-243)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  minorAuthorization?: boolean;
 
   @ApiPropertyOptional({ description: 'Also pay every free seat of the stretch (ADR-219)' })
   @IsOptional()

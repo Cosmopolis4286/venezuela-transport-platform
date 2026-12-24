@@ -1,4 +1,10 @@
-import { BOOKING_STATUS_LABELS, localTime, longDate, type DriverManifest } from '@vtp/shared-types';
+import {
+  BOOKING_STATUS_LABELS,
+  localTime,
+  longDate,
+  minorBoardingNotice,
+  type DriverManifest,
+} from '@vtp/shared-types';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -61,7 +67,24 @@ async function Manifest({ params }: { params: Promise<{ tripId: string }> }) {
         empty="Aún no hay pasajeros."
         columns={[
           { key: 'seat', header: 'Puesto', primary: true, cell: (p) => p.seatNumber },
-          { key: 'name', header: 'Pasajero', cell: (p) => `${p.firstName} ${p.lastName}` },
+          {
+            key: 'name',
+            header: 'Pasajero',
+            cell: (p) => (
+              <>
+                {p.firstName} {p.lastName}
+                {p.minor ? (
+                  <Badge
+                    variant="warning"
+                    className="ml-2"
+                    title={minorBoardingNotice(p.minorAuthorized)}
+                  >
+                    Menor
+                  </Badge>
+                ) : null}
+              </>
+            ),
+          },
           { key: 'from', header: 'Sube en', hideBelow: 'sm', cell: (p) => p.from.name },
           { key: 'to', header: 'Baja en', hideBelow: 'sm', cell: (p) => p.to.name },
           {
