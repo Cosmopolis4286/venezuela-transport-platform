@@ -535,3 +535,5 @@ Quien reserva aparta cupos por 2 horas y paga con los métodos de la plataforma 
 ### Operadores de turismo
 
 Una agencia, guía o posada se registra desde **Mi cuenta → Crear organización → Operador de turismo** (RIF y cédula del representante). Tú la apruebas como cualquier organización. Desde su portal, **Mis ofertas** le permite crear ofertas y salidas, pero todo lo que guarda queda «en revisión»: la publicas tú desde **Administración → Turismo** (marcando «Publicada»; las ofertas de operadores muestran su nombre). Cuando alguien reserva y paga, la plataforma cobra y el operador ve su parte, menos la comisión, en **Saldo**; finanzas le paga como a las demás organizaciones.
+
+Para cancelar una reserva pagada: **Administración → Turismo →** la oferta, en la lista de viajeros de la salida, elige el porcentaje y «Cancelar y reembolsar». El pago pasa a la cola de reembolsos y, si la oferta es de un operador, su saldo baja por la parte que ganó.

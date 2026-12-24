@@ -15,7 +15,7 @@ import {
   type Database,
   type Transaction,
 } from '../../database/database.service.js';
-import { recordTourismEarning } from '../settlements/ledger.js';
+import { percentOf, recordTourismEarning, recordTourismRefund } from '../settlements/ledger.js';
 import { AuditService } from '../audit/audit.service.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -307,6 +307,60 @@ export class TourismBookingsService {
       .returning();
     if (done) await recordTourismEarning(tx, id);
     return done ?? null;
+  }
+
+  /**
+   * Staff cancel a paid booking and send `refundPercent` % of it back (ADR-263): the seats free
+   * up, the payment joins the refund queue (finance sends the money and records the reference)
+   * and the operator's earning is reversed by the same share. 0 cancels without refunding.
+   */
+  async refundPaid(
+    id: string,
+    refundPercent: number,
+    auth: Authenticated,
+    meta: RequestMeta,
+  ): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(tourismBookings)
+        .where(eq(tourismBookings.id, id))
+        .for('update');
+      if (!row) throw new ApiException('NOT_FOUND', 'Booking not found', HttpStatus.NOT_FOUND);
+      if (row.status !== 'confirmed') {
+        throw ApiException.conflict(
+          'Solo se reembolsa una reserva pagada.',
+          'TOURISM_BOOKING_NOT_REFUNDABLE',
+        );
+      }
+      await tx
+        .update(tourismBookings)
+        .set({ status: 'cancelled' })
+        .where(eq(tourismBookings.id, id));
+      if (refundPercent === 0) return;
+      const [payment] = await tx
+        .select()
+        .from(payments)
+        .where(and(eq(payments.tourismBookingId, id), eq(payments.status, 'confirmed')));
+      if (payment) {
+        await tx
+          .update(payments)
+          .set({
+            status: 'refund_due',
+            refundAmount: percentOf(payment.receivedAmount ?? payment.amount, refundPercent),
+          })
+          .where(eq(payments.id, payment.id));
+      }
+      await recordTourismRefund(tx, id, percentOf(row.total, refundPercent));
+    });
+    await this.audit.record({
+      action: 'tourism_booking.refunded',
+      actorUserId: auth.user.id,
+      targetType: 'tourism_booking',
+      targetId: id,
+      ip: meta.ip,
+      metadata: { refundPercent },
+    });
   }
 
   /** Staff rejected a reported payment: the traveler gets time to try again. */

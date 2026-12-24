@@ -116,3 +116,11 @@ export class CreateTourismBookingDto implements CreateTourismBookingRequest {
   @MaxLength(30)
   contactPhone!: string;
 }
+
+export class RefundTourismBookingDto {
+  /** Share of the booking sent back, 0 to 100 (0: cancel and keep the money). */
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  refundPercent!: number;
+}

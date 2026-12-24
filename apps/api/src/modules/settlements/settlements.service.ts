@@ -52,6 +52,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
 import { taxiRides } from '../taxi/taxi.schema.js';
+import { tourismBookings, tourismDepartures, tourismItems } from '../tourism/tourism.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -872,6 +873,7 @@ export class SettlementsService {
         payment: payments,
         bookingCode: bookings.code,
         packCode: tripPacks.code,
+        tourismCode: tourismBookings.code,
         organization: { id: organizations.id, name: organizationColumns.name },
         payer: {
           firstName: users.firstName,
@@ -883,8 +885,17 @@ export class SettlementsService {
       .from(payments)
       .leftJoin(bookings, eq(bookings.id, payments.bookingId))
       .leftJoin(trips, eq(trips.id, bookings.tripId))
-      .leftJoin(organizations, eq(organizations.id, trips.organizationId))
       .leftJoin(tripPacks, eq(tripPacks.id, payments.tripPackId))
+      .leftJoin(tourismBookings, eq(tourismBookings.id, payments.tourismBookingId))
+      .leftJoin(tourismDepartures, eq(tourismDepartures.id, tourismBookings.departureId))
+      .leftJoin(tourismItems, eq(tourismItems.id, tourismDepartures.itemId))
+      .leftJoin(
+        organizations,
+        eq(
+          organizations.id,
+          sql`coalesce(${trips.organizationId}, ${tourismItems.organizationId})`,
+        ),
+      )
       .innerJoin(users, eq(users.id, payments.userId))
       .where(
         and(
@@ -905,7 +916,8 @@ export class SettlementsService {
       paymentId: payment.id,
       bookingId: payment.bookingId,
       tripPackId: payment.tripPackId,
-      bookingCode: rest.bookingCode ?? rest.packCode ?? '',
+      tourismBookingId: payment.tourismBookingId,
+      bookingCode: rest.bookingCode ?? rest.packCode ?? rest.tourismCode ?? '',
       // Trip packs are the platform's own sales.
       organization: rest.organization?.id ? rest.organization : null,
       payer: {
@@ -995,6 +1007,7 @@ export class SettlementsService {
           id: payments.id,
           bookingId: payments.bookingId,
           tripPackId: payments.tripPackId,
+          tourismBookingId: payments.tourismBookingId,
         });
       if (!row) {
         const [existing] = await tx
@@ -1042,12 +1055,19 @@ export class SettlementsService {
         .where(eq(payments.id, row.id));
       const code = row.bookingId
         ? (await this.notifications.booking(row.bookingId)).code
-        : ((
-            await this.database.db
-              .select({ code: tripPacks.code })
-              .from(tripPacks)
-              .where(eq(tripPacks.id, row.tripPackId!))
-          )[0]?.code ?? '');
+        : row.tourismBookingId
+          ? ((
+              await this.database.db
+                .select({ code: tourismBookings.code })
+                .from(tourismBookings)
+                .where(eq(tourismBookings.id, row.tourismBookingId))
+            )[0]?.code ?? '')
+          : ((
+              await this.database.db
+                .select({ code: tripPacks.code })
+                .from(tripPacks)
+                .where(eq(tripPacks.id, row.tripPackId!))
+            )[0]?.code ?? '');
       return {
         kind: 'refund_sent',
         userIds: [payment!.userId],
@@ -1055,7 +1075,9 @@ export class SettlementsService {
         email: true,
         reference: row.bookingId
           ? { key: 'bookingId', id: row.bookingId }
-          : { key: 'tripPackId', id: row.tripPackId! },
+          : row.tourismBookingId
+            ? { key: 'tourismBookingId', id: row.tourismBookingId }
+            : { key: 'tripPackId', id: row.tripPackId! },
         text: (m, locale) =>
           m.refundSent(
             code,

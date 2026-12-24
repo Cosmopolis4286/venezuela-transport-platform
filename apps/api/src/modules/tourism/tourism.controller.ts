@@ -32,6 +32,7 @@ import { TourismBookingsService } from './tourism-bookings.service.js';
 import { TourismDeparturesService } from './tourism-departures.service.js';
 import {
   CreateTourismBookingDto,
+  RefundTourismBookingDto,
   SaveTourismDepartureDto,
   SaveTourismItemDto,
 } from './tourism.dto.js';
@@ -327,5 +328,25 @@ export class OperatorTourismController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<TourismDeparture> {
     return this.departures.create(id, body, auth, meta, access.organization.id);
+  }
+}
+
+/** Finance cancels a paid booking and refunds it (ADR-263). */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformPermission('finance.manage')
+@Controller({ path: 'admin/tourism-bookings', version: '1' })
+export class AdminTourismRefundsController {
+  constructor(private readonly bookings: TourismBookingsService) {}
+
+  @Post(':id/refund')
+  @HttpCode(204)
+  async refund(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: RefundTourismBookingDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.bookings.refundPaid(id, body.refundPercent, auth, meta);
   }
 }

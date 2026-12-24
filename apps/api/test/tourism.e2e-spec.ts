@@ -557,6 +557,56 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
       .set('Authorization', other.owner)
       .expect(404);
 
+    // Finance refunds half: the booking is cancelled, the money joins the refund queue and the
+    // operator gives back the same share of what it earned (ADR-263).
+    const finance = await signIn('finance');
+    await http()
+      .post(`/api/v1/admin/tourism-bookings/${booking.id}/refund`)
+      .set('Authorization', ana)
+      .send({ refundPercent: 50 })
+      .expect(403);
+    await http()
+      .post(`/api/v1/admin/tourism-bookings/${booking.id}/refund`)
+      .set('Authorization', finance)
+      .send({ refundPercent: 101 })
+      .expect(400);
+    await http()
+      .post(`/api/v1/admin/tourism-bookings/${booking.id}/refund`)
+      .set('Authorization', finance)
+      .send({ refundPercent: 50 })
+      .expect(204);
+    await http()
+      .post(`/api/v1/admin/tourism-bookings/${booking.id}/refund`)
+      .set('Authorization', finance)
+      .send({ refundPercent: 50 })
+      .expect(409);
+    const after = await app
+      .get(DatabaseService)
+      .db.select()
+      .from(settlementEntries)
+      .where(eq(settlementEntries.tourismBookingId, booking.id));
+    const reversal = after.find((e) => e.kind === 'cancellation');
+    expect(reversal).toMatchObject({ gross: '-20.00', seats: -2, organizationId: lodge.id });
+    const net = after.reduce((sum, e) => sum + Number(e.earned), 0);
+    // The refund comes out of what the operator earned; the platform keeps its commission.
+    expect(net).toBeCloseTo(Number(entry!.earned) - 20, 2);
+    const queue = (
+      await http().get('/api/v1/admin/refunds').set('Authorization', finance).expect(200)
+    ).body as { paymentId: string; tourismBookingId: string | null; bookingCode: string }[];
+    const due = queue.find((r) => r.tourismBookingId === booking.id);
+    expect(due).toMatchObject({ paymentId: payment.id, bookingCode: booking.code });
+    await http()
+      .post(`/api/v1/admin/refunds/${payment.id}`)
+      .set('Authorization', finance)
+      .send({ reference: `TUR-REF-${randomUUID().slice(0, 8)}` })
+      .expect(204);
+    expect(
+      (
+        (await http().get('/api/v1/me/tourism-bookings').set('Authorization', ana).expect(200))
+          .body as TourismBooking[]
+      ).find((b) => b.id === booking.id)?.status,
+    ).toBe('cancelled');
+
     // With a sale, the offer cannot be deleted; without, it can.
     await mine(http().delete(`${base}/${offer.id}`)).expect(409);
   });

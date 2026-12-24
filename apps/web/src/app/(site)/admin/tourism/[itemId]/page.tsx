@@ -6,7 +6,7 @@ import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { deleteTourismItem, updateTourismItem } from '../actions';
+import { deleteTourismItem, refundTourismBooking, updateTourismItem } from '../actions';
 import { Departures } from '../departures';
 import { TourismForm } from '../tourism-form';
 
@@ -53,7 +53,12 @@ async function Edit({ params }: { params: Promise<{ itemId: string }> }) {
           <TourismForm action={updateTourismItem} item={item} submitLabel="Guardar" />
         </CardContent>
       </Card>
-      <Departures itemId={item.id} departures={departures} travelers={travelers} />
+      <Departures
+        itemId={item.id}
+        departures={departures}
+        travelers={travelers}
+        refund={refundTourismBooking}
+      />
       <Card>
         <CardContent className="flex flex-col gap-3 p-6">
           <p className="text-sm text-muted-foreground">

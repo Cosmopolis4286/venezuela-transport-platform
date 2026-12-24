@@ -140,6 +140,7 @@ const es: SharedMessages = {
     TOURISM_NOT_ENOUGH_SEATS: 'No quedan tantos cupos en esta salida.',
     TOURISM_BOOKING_NOT_CANCELLABLE: 'Esta reserva no se puede cancelar aquí.',
     TOURISM_BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva ya no espera un pago.',
+    TOURISM_BOOKING_NOT_REFUNDABLE: 'Solo se reembolsa una reserva pagada.',
     TRIP_PACK_NOT_VALID_HERE:
       'Ese paquete no sirve para esta salida: revisa el tramo, el tipo de vehículo y la empresa.',
     TRIP_PACK_EXHAUSTED: 'Al paquete no le quedan viajes suficientes o vence antes de esta salida.',
@@ -489,6 +490,7 @@ const en: SharedMessages = {
     TOURISM_NOT_ENOUGH_SEATS: 'There are not that many seats left on this departure.',
     TOURISM_BOOKING_NOT_CANCELLABLE: 'This booking cannot be cancelled here.',
     TOURISM_BOOKING_NOT_AWAITING_PAYMENT: 'This booking is no longer waiting for a payment.',
+    TOURISM_BOOKING_NOT_REFUNDABLE: 'Only a paid booking can be refunded.',
     TRIP_PACK_NOT_VALID_HERE:
       'That trip pack does not cover this departure: check the stretch, the vehicle and the company.',
     TRIP_PACK_EXHAUSTED:
@@ -838,6 +840,7 @@ const ptBR: SharedMessages = {
     TOURISM_NOT_ENOUGH_SEATS: 'Não restam tantas vagas nesta saída.',
     TOURISM_BOOKING_NOT_CANCELLABLE: 'Esta reserva não pode ser cancelada aqui.',
     TOURISM_BOOKING_NOT_AWAITING_PAYMENT: 'Esta reserva não espera mais um pagamento.',
+    TOURISM_BOOKING_NOT_REFUNDABLE: 'Só uma reserva paga pode ser reembolsada.',
     TRIP_PACK_NOT_VALID_HERE:
       'Esse pacote não serve para esta partida: verifique o trecho, o tipo de veículo e a empresa.',
     TRIP_PACK_EXHAUSTED: 'O pacote não tem viagens suficientes ou vence antes desta partida.',
