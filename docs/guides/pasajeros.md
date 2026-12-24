@@ -352,7 +352,7 @@ En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **En
 
 ## Tu panel en la web
 
-No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado, las reservas que esperan pago, y contadores (próximos, por pagar, hechos y lista de espera), tus otras reservas y viajes recientes, y accesos a **Buscar viajes**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal. Con la sesión iniciada, el botón de arriba de la web muestra **tu nombre** y te lleva a tu panel. Al tocar **Ver boletos**, **Pagar** o **Cancelar** en **Mis viajes**, la reserva se abre **dentro del panel**, sin salir de él.
+No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado (día y hora, terminal de salida, puestos, conductor y unidad, cuenta regresiva y avisos de retraso), las reservas que esperan pago, y contadores (cada uno te lleva a su lista) (próximos, por pagar, hechos y lista de espera), tus otras reservas y viajes recientes, y accesos a **Buscar viajes**, **Pedir taxi o moto**, **Estado de las vías**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. En tu próximo viaje puedes **agregar el viaje al calendario** (con aviso 2 horas antes) y **avisar a alguien** por WhatsApp de dónde y a qué hora sales (nunca se envía tu boleto). El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal. Con la sesión iniciada, el botón de arriba de la web muestra **tu nombre** y te lleva a tu panel. Al tocar **Ver boletos**, **Pagar** o **Cancelar** en **Mis viajes**, la reserva se abre **dentro del panel**, sin salir de él.
 
 ### Reservar en la web con tu cuenta
 
@@ -372,7 +372,7 @@ En la portada de la app, **Mis avisos** (con cuántos no leíste) abre la lista 
 
 ### La campana de avisos (web)
 
-En la barra superior, la **campana** junta tus avisos (pago confirmado, recordatorio del viaje, cambios o retrasos…). El número rojo son los que no leíste; toca uno para abrir lo que cuenta: la reserva, tu taxi (**Mi taxi**, por ejemplo si nadie lo aceptó a tiempo) o tu paquete de viajes (**Mi paquete de viajes**); o toca **Marcar todo como leído**. Se actualiza sola cada minuto. Elige cuáles quieres recibir en el teléfono o por correo en **Mi cuenta → Avisos**.
+En la barra superior, la **campana** junta tus avisos (pago confirmado, recordatorio del viaje, cambios o retrasos…). Cada aviso dice de qué viaje, taxi o paquete trata (la ruta y el código). El número rojo son los que no leíste; toca uno para abrir lo que cuenta: la reserva, tu taxi (**Mi taxi**, por ejemplo si nadie lo aceptó a tiempo) o tu paquete de viajes (**Mi paquete de viajes**); o toca **Marcar todo como leído**. Se actualiza sola cada minuto. Elige cuáles quieres recibir en el teléfono o por correo en **Mi cuenta → Avisos**.
 
 ### Mis viajes (web)
 
