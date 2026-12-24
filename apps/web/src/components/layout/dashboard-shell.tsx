@@ -15,8 +15,12 @@ import {
   LayoutDashboard,
   Map as MapIcon,
   Menu,
+  MessagesSquare,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   ScanLine,
+  Search,
   Settings,
   Ticket,
   TriangleAlert,
@@ -33,6 +37,7 @@ import * as React from 'react';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { readCrumb, subscribeCrumb } from '@/components/layout/crumb';
 import { NoticeBell } from '@/components/layout/notice-bell';
+import { badgeOf, countLeaves, filterNav } from '@/lib/nav-filter';
 import { cn } from '@/lib/utils';
 
 /** Icons a server layout can ask for by name (functions cannot cross to a Client Component). */
@@ -56,6 +61,8 @@ const ICONS = {
   settings: Settings,
   globe: Globe,
   help: CircleHelp,
+  community: MessagesSquare,
+  search: Search,
 } as const;
 export type NavIconName = keyof typeof ICONS | (string & {});
 
@@ -65,6 +72,10 @@ export interface NavLeaf {
   label: string;
   /** Active only on this exact path. */
   exact?: boolean;
+  /** Heading shown above this page inside a submenu, until the next page names another. */
+  section?: string;
+  /** How many things wait here (reviews, refunds…): a small count next to the label. */
+  badge?: number;
 }
 
 export interface NavItem extends NavLeaf {
@@ -88,6 +99,9 @@ function NavIcon({ name, className }: { name: NavIconName | undefined; className
   return <Icon className={className} />;
 }
 
+/** From this many pages the menu gets a search box. */
+const SEARCH_FROM = 9;
+
 const on = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);
 
@@ -103,6 +117,31 @@ function itemActive(pathname: string, item: NavItem) {
 const ring =
   'focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:outline-none';
 
+/** What waits inside an entry (pending reviews, refunds…), as a small orange count. */
+function CountBadge({ count, className }: { count: number; className?: string }) {
+  if (!count) return null;
+  return (
+    <span
+      className={cn(
+        'ml-auto flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-warning px-1 text-[10px] font-bold text-white',
+        className,
+      )}
+    >
+      {count > 99 ? '99+' : count}
+      <span className="sr-only"> pendientes</span>
+    </span>
+  );
+}
+
+/** The small heading that groups pages inside a long submenu. */
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="px-3 pt-2.5 pb-0.5 text-[10px] font-semibold tracking-wider text-muted-foreground/70 uppercase">
+      {children}
+    </p>
+  );
+}
+
 /** One link of the sidebar, with the accent bar of the current page. */
 function NavLink({
   item,
@@ -115,6 +154,7 @@ function NavLink({
   collapsed: boolean;
   onNavigate?: () => void;
 }) {
+  const badge = badgeOf(item);
   return (
     <Link
       href={item.href}
@@ -135,37 +175,152 @@ function NavLink({
       ) : null}
       <NavIcon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
       {collapsed ? <span className="sr-only">{item.label}</span> : <span>{item.label}</span>}
+      {collapsed && badge ? (
+        <span className="absolute top-1 right-2 h-2 w-2 rounded-full bg-warning" aria-hidden />
+      ) : (
+        <CountBadge count={badge} />
+      )}
     </Link>
   );
 }
 
-/** An entry with a submenu: a toggle with a chevron; open by default when a page inside is current. */
+/** The pages of a submenu, with the heading of each block of pages. */
+function SubmenuPages({
+  pages,
+  pathname,
+  onNavigate,
+}: {
+  pages: NavLeaf[];
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <>
+      {pages.map((child, index) => {
+        const current = leafActive(pathname, child);
+        const heading = child.section && child.section !== pages[index - 1]?.section;
+        return (
+          <li key={child.href} className="first:mt-1 last:mb-1">
+            {heading ? <SectionHeading>{child.section}</SectionHeading> : null}
+            <Link
+              href={child.href}
+              onClick={onNavigate}
+              aria-current={current ? 'page' : undefined}
+              className={cn(
+                'relative flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors',
+                ring,
+                current
+                  ? 'bg-primary/10 font-medium text-primary'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              {current ? (
+                <span className="absolute top-1.5 bottom-1.5 -left-[calc(0.5rem+1px)] w-0.5 rounded-full bg-primary" />
+              ) : null}
+              <span className="min-w-0 flex-1">{child.label}</span>
+              <CountBadge count={child.badge ?? 0} className="ml-0" />
+            </Link>
+          </li>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * An entry with a submenu. Wide: a toggle with a chevron that the sidebar opens one at a time.
+ * Icons only: a click opens a floating list of its pages next to the icon, so no page of a group
+ * is out of reach on a narrow screen.
+ */
 function NavParent({
   item,
   active,
+  open,
+  onToggle,
   pathname,
   collapsed,
   onNavigate,
 }: {
   item: NavItem;
   active: boolean;
+  open: boolean;
+  onToggle: () => void;
   pathname: string;
   collapsed: boolean;
   onNavigate?: () => void;
 }) {
   const id = React.useId();
-  const [openByUser, setOpenByUser] = React.useState<boolean | null>(null);
-  const open = openByUser ?? active;
   const children = item.children ?? [];
+  const badge = badgeOf(item);
+  // The floating list belongs to the page it was opened on: navigating closes it.
+  const [fly, setFly] = React.useState<{ at: string; top: number; left: number } | null>(null);
+  const flyOpen = fly?.at === pathname;
+  React.useEffect(() => {
+    if (!flyOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFly(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [flyOpen]);
+
   if (collapsed) {
-    // Icons only: the entry goes to its first page.
     return (
-      <NavLink
-        item={{ ...item, href: children[0]?.href ?? item.href }}
-        active={active}
-        collapsed
-        onNavigate={onNavigate}
-      />
+      <div>
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={flyOpen}
+          aria-controls={id}
+          title={item.label}
+          onClick={(event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            setFly(flyOpen ? null : { at: pathname, top: box.top, left: box.right + 8 });
+          }}
+          className={cn(
+            'relative flex w-full items-center justify-center rounded-lg py-2 text-sm font-medium transition-colors',
+            ring,
+            active
+              ? 'bg-primary/10 text-primary'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+          )}
+        >
+          {active ? (
+            <span className="absolute top-1.5 bottom-1.5 left-0 w-1 rounded-r-full bg-primary" />
+          ) : null}
+          <NavIcon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
+          <span className="sr-only">{item.label}</span>
+          {badge ? (
+            <span className="absolute top-1 right-2 h-2 w-2 rounded-full bg-warning" aria-hidden />
+          ) : null}
+        </button>
+        {flyOpen ? (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setFly(null)} aria-hidden="true" />
+            <div
+              id={id}
+              role="menu"
+              aria-label={item.label}
+              style={{ top: fly.top, left: fly.left }}
+              className="fixed z-50 max-h-[80vh] w-64 overflow-y-auto rounded-xl border bg-background p-2 shadow-lg"
+            >
+              <p className="px-3 py-1.5 text-sm font-semibold text-navy dark:text-foreground">
+                {item.label}
+              </p>
+              <ul>
+                <SubmenuPages
+                  pages={children}
+                  pathname={pathname}
+                  onNavigate={() => {
+                    setFly(null);
+                    onNavigate?.();
+                  }}
+                />
+              </ul>
+            </div>
+          </>
+        ) : null}
+      </div>
     );
   }
   return (
@@ -174,7 +329,7 @@ function NavParent({
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpenByUser(!open)}
+        onClick={onToggle}
         className={cn(
           'relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors',
           ring,
@@ -193,6 +348,7 @@ function NavParent({
           className={cn('h-[18px] w-[18px] shrink-0', active && 'text-primary')}
         />
         <span className="flex-1">{item.label}</span>
+        {open ? null : <CountBadge count={badge} className="ml-0" />}
         <ChevronDown
           className={cn('h-4 w-4 shrink-0 transition-transform duration-200', open && 'rotate-180')}
         />
@@ -205,32 +361,54 @@ function NavParent({
         )}
       >
         <ul className="ml-[1.35rem] min-h-0 overflow-hidden border-l pl-2" inert={!open}>
-          {children.map((child) => {
-            const current = leafActive(pathname, child);
-            return (
-              <li key={child.href} className="first:mt-1 last:mb-1">
-                <Link
-                  href={child.href}
-                  onClick={onNavigate}
-                  aria-current={current ? 'page' : undefined}
-                  className={cn(
-                    'relative flex items-center rounded-md px-3 py-1.5 text-sm transition-colors',
-                    ring,
-                    current
-                      ? 'bg-primary/10 font-medium text-primary'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                >
-                  {current ? (
-                    <span className="absolute top-1.5 bottom-1.5 -left-[calc(0.5rem+1px)] w-0.5 rounded-full bg-primary" />
-                  ) : null}
-                  {child.label}
-                </Link>
-              </li>
-            );
-          })}
+          <SubmenuPages pages={children} pathname={pathname} onNavigate={onNavigate} />
         </ul>
       </div>
+    </div>
+  );
+}
+
+/** Search box of a long menu: filters pages as you type; `/` jumps to it from anywhere. */
+function MenuSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const input = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      // The wide sidebar and the phone drawer are both mounted at times: only the visible one.
+      if (!input.current || input.current.offsetParent === null) return;
+      event.preventDefault();
+      input.current.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    <div className="relative mb-4">
+      <Search
+        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden
+      />
+      <input
+        ref={input}
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            onChange('');
+            event.currentTarget.blur();
+          }
+        }}
+        placeholder="Buscar en el menú"
+        aria-label="Buscar en el menú"
+        autoComplete="off"
+        className={cn(
+          'w-full rounded-lg border bg-muted/40 py-1.5 pr-3 pl-9 text-sm placeholder:text-muted-foreground',
+          ring,
+        )}
+      />
     </div>
   );
 }
@@ -245,43 +423,66 @@ function Nav({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const [query, setQuery] = React.useState('');
+  const searching = !collapsed && query.trim() !== '';
+  const showSearch = !collapsed && countLeaves(groups) >= SEARCH_FROM;
+  const shown = searching ? filterNav(groups, query) : groups;
+  // One submenu open at a time, the one with the current page unless the person chose another
+  // on this page: moving to another page goes back to the current one.
+  const activeParent = groups
+    .flatMap((group) => group.items)
+    .find((item) => item.children?.length && itemActive(pathname, item))?.label;
+  const [choice, setChoice] = React.useState<{ at: string; label: string | null } | null>(null);
+  const openLabel = choice?.at === pathname ? choice.label : (activeParent ?? null);
   return (
-    <nav className="flex flex-col gap-5" aria-label="Menú principal">
-      {groups.map((group, index) => (
-        <div key={group.label ?? index} className="flex flex-col gap-0.5">
-          {group.label ? (
-            collapsed ? (
-              <span className="mx-3 mb-1 h-px bg-border" aria-hidden="true" />
-            ) : (
-              <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
-                {group.label}
-              </p>
-            )
-          ) : null}
-          {group.items.map((item) => {
-            const active = itemActive(pathname, item);
-            return item.children?.length ? (
-              <NavParent
-                key={item.label}
-                item={item}
-                active={active}
-                pathname={pathname}
-                collapsed={collapsed}
-                onNavigate={onNavigate}
-              />
-            ) : (
-              <NavLink
-                key={item.href}
-                item={item}
-                active={active}
-                collapsed={collapsed}
-                onNavigate={onNavigate}
-              />
-            );
-          })}
-        </div>
-      ))}
-    </nav>
+    <div>
+      {showSearch ? <MenuSearch value={query} onChange={setQuery} /> : null}
+      <nav className="flex flex-col gap-5" aria-label="Menú principal">
+        {searching && shown.length === 0 ? (
+          <p className="px-3 text-sm text-muted-foreground" role="status">
+            Nada coincide con «{query.trim()}».
+          </p>
+        ) : null}
+        {shown.map((group, index) => (
+          <div key={group.label ?? index} className="flex flex-col gap-0.5">
+            {group.label ? (
+              collapsed ? (
+                <span className="mx-3 mb-1 h-px bg-border" aria-hidden="true" />
+              ) : (
+                <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+                  {group.label}
+                </p>
+              )
+            ) : null}
+            {group.items.map((item) => {
+              const active = itemActive(pathname, item);
+              return item.children?.length ? (
+                <NavParent
+                  key={item.label}
+                  item={item}
+                  active={active}
+                  open={searching || openLabel === item.label}
+                  onToggle={() =>
+                    setChoice({ at: pathname, label: openLabel === item.label ? null : item.label })
+                  }
+                  pathname={pathname}
+                  collapsed={collapsed}
+                  onNavigate={onNavigate}
+                />
+              ) : (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={active}
+                  collapsed={collapsed}
+                  onNavigate={onNavigate}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+    </div>
   );
 }
 
@@ -315,6 +516,38 @@ const subscribeWide = (listener: () => void) => {
   return () => query.removeEventListener('change', listener);
 };
 const readWide = () => window.matchMedia(WIDE).matches;
+
+/**
+ * The person's own choice (collapse or expand the sidebar), kept in this browser. Nothing saved
+ * means the screen decides, as above.
+ */
+const PANEL_KEY = 'vtp.sidebar';
+const PANEL_EVENT = 'vtp:sidebar';
+type PanelChoice = 'collapsed' | 'expanded' | null;
+const subscribePanel = (listener: () => void) => {
+  window.addEventListener(PANEL_EVENT, listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    window.removeEventListener(PANEL_EVENT, listener);
+    window.removeEventListener('storage', listener);
+  };
+};
+const readPanel = (): PanelChoice => {
+  try {
+    const value = window.localStorage.getItem(PANEL_KEY);
+    return value === 'collapsed' || value === 'expanded' ? value : null;
+  } catch {
+    return null;
+  }
+};
+const writePanel = (choice: 'collapsed' | 'expanded') => {
+  try {
+    window.localStorage.setItem(PANEL_KEY, choice);
+  } catch {
+    // Private mode: the choice lasts until the page is closed, which is fine.
+  }
+  window.dispatchEvent(new Event(PANEL_EVENT));
+};
 
 interface Crumb {
   label: string;
@@ -399,7 +632,9 @@ export function DashboardShell({
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const collapsed = !React.useSyncExternalStore(subscribeWide, readWide, () => true);
+  const wide = React.useSyncExternalStore(subscribeWide, readWide, () => true);
+  const choice = React.useSyncExternalStore(subscribePanel, readPanel, () => null);
+  const collapsed = choice ? choice === 'collapsed' : !wide;
 
   return (
     <div className="flex flex-1 bg-muted/30">
@@ -426,6 +661,26 @@ export function DashboardShell({
             {sidebarUser}
           </div>
         ) : null}
+        <button
+          type="button"
+          onClick={() => writePanel(collapsed ? 'expanded' : 'collapsed')}
+          aria-label={collapsed ? 'Expandir el menú' : 'Contraer el menú'}
+          title={collapsed ? 'Expandir el menú' : 'Contraer el menú'}
+          className={cn(
+            'flex items-center gap-3 border-t px-4 py-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+            ring,
+            collapsed && 'justify-center px-0',
+          )}
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="h-4 w-4" aria-hidden />
+          ) : (
+            <>
+              <PanelLeftClose className="h-4 w-4" aria-hidden />
+              Contraer el menú
+            </>
+          )}
+        </button>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

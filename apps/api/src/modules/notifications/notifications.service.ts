@@ -77,7 +77,8 @@ export interface Notice {
       | 'organizationId'
       | 'applicationId'
       | 'invitationId'
-      | 'tripPackId';
+      | 'tripPackId'
+      | 'supportTicketId';
     id: string;
   };
 }

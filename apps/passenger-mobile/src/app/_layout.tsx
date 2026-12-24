@@ -8,10 +8,14 @@ import {
   useAuth,
   useHeaderOptions,
   usePushNotifications,
+  BottomBar,
   ConnectionBar,
+  tabMove,
+  useBarVisible,
+  useInbox,
 } from '@vtp/mobile-core';
 import { View } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { useT } from '@/i18n/use-t';
@@ -19,6 +23,7 @@ import { openNotice } from '@/lib/open-notice';
 import { api } from '@/lib/api';
 import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
 import { SavedTicketsView } from '@/components/saved-tickets-view';
+import { passengerTabs } from '@/lib/bar-tabs';
 import { BookingDraftProvider } from '@/lib/booking-draft';
 import { clearLastStretch } from '@/lib/last-stretch-store';
 import { clearRecentRoutes } from '@/lib/recent-routes-store';
@@ -31,6 +36,7 @@ function RootNavigator() {
   const { state } = useAuth();
   const { t } = useT();
   const router = useRouter();
+  const pathname = usePathname();
   const signedIn = state.status === 'signedIn';
   // A guest (bought without registering) can still sign in or register: its trips come along.
   const registered = signedIn && !state.user.guest;
@@ -46,6 +52,10 @@ function RootNavigator() {
   const userId = signedIn ? state.user.id : null;
   useKeepTicketsSaved(api, userId);
   const saved = useSavedTickets();
+  // The bottom bar: the main places one tap away, with the unread notices on the bell.
+  const { unread } = useInbox('passenger');
+  const tabs = passengerTabs(signedIn, t.bar, unread);
+  const barVisible = useBarVisible(pathname, tabs);
   const [showSaved, setShowSaved] = useState(false);
   const previous = useRef(state.status);
   useEffect(() => {
@@ -119,7 +129,18 @@ function RootNavigator() {
           </Stack.Protected>
         </Stack>
       </View>
-      <ConnectionBar />
+      <ConnectionBar flush={barVisible} />
+      <BottomBar
+        tabs={tabs}
+        pathname={pathname}
+        label={t.bar.label}
+        onPress={(tab) => {
+          const move = tabMove(pathname, tab);
+          if (move === 'home') router.dismissTo('/');
+          else if (move === 'push') router.push(tab.href as never);
+          else router.replace(tab.href as never);
+        }}
+      />
     </View>
   );
 }

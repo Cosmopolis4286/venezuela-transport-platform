@@ -4,6 +4,16 @@ Cómo comprar un boleto, viajar, cancelar y pedir un taxi con la app **VTP Pasaj
 salidas en la web). La app está en español, inglés y portugués: toma el idioma del teléfono y se
 cambia en **Idioma**, en el inicio o en **Mi cuenta**.
 
+## La barra de abajo
+
+En la app, una barra fija lleva a lo principal en un toque. Con sesión: **Inicio**, **Mis viajes**, **Avisos** (con el número de los que no leíste) y **Cuenta**. Sin sesión: **Inicio**, **Mi reserva** (consultar una reserva con su código), **Ayuda** y **Entrar**. La barra se esconde dentro de una reserva, un pago o un formulario, y mientras escribes.
+
+## Tu cuenta en el sitio público
+
+Si ya iniciaste sesión, el encabezado del sitio público muestra la **campana de avisos** (con cuántos no leíste) y un menú con tu nombre: **Mi panel**, **Mis viajes**, **Mi cuenta**, **Administración** (solo si trabajas en la plataforma) y **Salir**. En el teléfono están dentro del menú de las tres rayas. Sin sesión, el botón dice **Iniciar sesión**.
+
+El **idioma** se cambia con el botón del globo (muestra ES, EN o PT): abre la lista de idiomas y te deja en la misma página.
+
 ## 1. Buscar una salida
 
 En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ciudades, interurbano), **Bus de mi zona** (trayectos cortos dentro de tu zona, suburbano; aparece donde hay una zona activa) y **Moto o taxi** (ahora o para más tarde). Con una sesión iniciada, arriba ves tu nombre, el viaje de moto o taxi en curso (para abrirlo) y **Mis reservas**. Si buscas un tipo y solo hay salidas del otro ese día, la app te lo dice y te deja verlas.
@@ -299,8 +309,14 @@ En **Cuenta → Conectar Telegram** (aparece cuando Administración lo activa) u
 
 ## Ayuda
 
-En **Mi cuenta** y en cada reserva está **Escríbenos por WhatsApp**: abre un chat con soporte con
-el código de tu reserva ya escrito. También está al pie de la web.
+En **Ayuda** (menú de la web) puedes **buscar** una respuesta en las preguntas frecuentes y las guías, o
+**escribir a soporte**: eliges el tema, pones un asunto y cuentas qué pasó (si es de una reserva tuya,
+escribe su código). Recibes un número `SOP-XXXXXX` y sigues todo en **Mis solicitudes**: el estado
+(_Esperando a soporte_, _Te respondieron_, _Cerrada_), la conversación y un punto azul cuando hay una
+respuesta nueva. Cuando soporte responde te llega un aviso en la campana, en la app y por correo. Puedes
+contestar, marcar la solicitud como resuelta y **valorar** la atención; si el problema vuelve, escribe
+en la misma solicitud y se reabre. Puedes tener hasta 5 abiertas. Para algo urgente sigue el enlace
+**Escríbenos por WhatsApp** de la misma página, de **Mi cuenta** y de cada reserva.
 
 ## Preguntas frecuentes
 
@@ -317,7 +333,10 @@ el código de tu reserva ya escrito. También está al pie de la web.
 
 ## Lista de espera y cumplimiento de las líneas
 
-- En la página de una ruta sin servicio aparece el motivo y el botón **Avísame cuando vuelva** (pide iniciar sesión). Tu lista está en `/portal/waitlist`; cuando la empresa levanta el aviso te llega una notificación una sola vez.
+- En la página de una ruta sin servicio aparece el motivo y el botón **Avísame cuando vuelva** (pide iniciar sesión). Tu lista está en `/portal/waitlist` (hasta 20 rutas); cuando la empresa levanta el aviso te llega una notificación una sola vez. En esa página ves:
+  - **Ya volvieron**: las rutas que esperabas y ya tienen servicio, con **Reservar un viaje** y **Quitar**. Se quitan solas a los 14 días.
+  - **Esperando**: cada ruta con el motivo, desde cuándo esperas y desde cuándo está parada, y **Ver la ruta** / **Dejar de esperar**. Sin esperas, la página te lleva a **Buscar viajes**.
+  - **Otras rutas sin servicio ahora**: las rutas paradas a las que aún no estás suscrito, con un botón **Avísame**.
 - Cada empresa y cada ruta muestra su cumplimiento de los últimos 30 días: **Muy cumplidor** (90 % o más), **Cumple casi siempre** (70 % o más) o **Falla seguido**. Solo sale con 5 salidas o más.
 
 ## Estado de las vías (app del pasajero)
@@ -346,13 +365,13 @@ boleto.
 
 Para ver una reserva desde otro teléfono o computador, entra en **Mi reserva** (en el menú de arriba y al pie de la página,
 `/es/buscar-reserva`) y escribe el **código de la reserva** y el **documento de cualquiera de los
-pasajeros**. Verás el estado y los boletos con su QR; no se muestran datos de pago.
+pasajeros**. Verás el estado, un pase de abordar por pasajero con su QR, el horario, el calendario y la línea de tiempo del viaje; si falta pagar, cuánto tiempo queda. No se muestran datos de pago ni el documento completo. Si escribes mal el documento 10 veces seguidas con el mismo código, espera 15 minutos. La consulta se cierra sola a los 30 minutos (la pantalla dice a qué hora); en un equipo compartido, usa **Cerrar esta consulta**.
 
 En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **Enviar por correo**, y en el inicio **Consultar una reserva con mi código** sirve sin iniciar sesión.
 
 ## Tu panel en la web
 
-No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado (día y hora, terminal de salida, puestos, conductor y unidad, cuenta regresiva y avisos de retraso), las reservas que esperan pago, y contadores (cada uno te lleva a su lista) (próximos, por pagar, hechos y lista de espera), tus otras reservas y viajes recientes, y accesos a **Buscar viajes**, **Pedir taxi o moto**, **Estado de las vías**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. En tu próximo viaje puedes **agregar el viaje al calendario** (con aviso 2 horas antes) y **avisar a alguien** por WhatsApp de dónde y a qué hora sales (nunca se envía tu boleto). El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal. Con la sesión iniciada, el botón de arriba de la web muestra **tu nombre** y te lleva a tu panel. Al tocar **Ver boletos**, **Pagar** o **Cancelar** en **Mis viajes**, la reserva se abre **dentro del panel**, sin salir de él.
+No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado (día y hora, terminal de salida, puestos, conductor y unidad, cuenta regresiva y avisos de retraso), las reservas que esperan pago, y contadores (cada uno te lleva a su lista) (próximos, por pagar, hechos y lista de espera), tus otras reservas y viajes recientes, y accesos a **Buscar viajes** (se abre dentro del panel, con el mismo menú), **Pedir taxi o moto**, **Estado de las vías**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. En tu próximo viaje puedes **agregar el viaje al calendario** (con aviso 2 horas antes) y **avisar a alguien** por WhatsApp de dónde y a qué hora sales (nunca se envía tu boleto). El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal. Con la sesión iniciada, el botón de arriba de la web muestra **tu nombre** y te lleva a tu panel. Al tocar **Ver boletos**, **Pagar** o **Cancelar** en **Mis viajes**, la reserva se abre **dentro del panel**, sin salir de él.
 
 ### Reservar en la web con tu cuenta
 
@@ -361,6 +380,8 @@ Si iniciaste sesión, el **Pasajero 1** ya viene con tu nombre y apellido (casil
 ### Mi cuenta en la web (`/portal/account`)
 
 Arriba ves tu foto, tu nombre y un círculo con el avance de tu perfil. Si falta algo, **Siguiente paso** te lleva directo a completarlo (nombre, correo o teléfono por verificar, términos). Al elegir una foto ves cómo quedará antes de subirla. Debajo están los accesos a **Seguridad**, **Avisos** y **Privacidad**. Los cargos y permisos que tengas en empresas aparecen al final, plegados: toca para abrirlos.
+
+La tarjeta **Tu acceso en VTP** (cargos y permisos) solo aparece si tienes un cargo en VTP o en una empresa, línea o terminal; un pasajero no la ve. Cada persona ve sus propios cargos y permisos, y la estructura de cargos de su nivel hacia abajo, nunca los niveles superiores.
 
 ### Mis avisos (app)
 

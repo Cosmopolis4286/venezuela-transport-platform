@@ -289,3 +289,32 @@ export async function retryNotice(_: FormState, form: FormData): Promise<FormSta
   refresh();
   return { success: 'Se volverá a intentar en el próximo barrido.' };
 }
+
+/** Support's answer to a request from the help center (ADR-237); the person is notified. */
+export async function replySupportRequest(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(
+      `/admin/support/tickets/${encodeURIComponent(text(form, 'ticketId'))}/messages`,
+      {
+        method: 'POST',
+        body: { body: text(form, 'body') },
+      },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Enviamos la respuesta. La persona recibe un aviso.' };
+}
+
+export async function closeSupportRequest(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/admin/support/tickets/${encodeURIComponent(text(form, 'ticketId'))}/close`, {
+      method: 'POST',
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Solicitud cerrada.' };
+}

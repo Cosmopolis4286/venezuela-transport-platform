@@ -11,13 +11,18 @@ Para el personal de VTP. El panel está en `/admin` de la web y en español. Hay
   empresas y KYC sin cédulas ni documentos; no aprueba ni toca dinero.
 - **Administración**: todo lo anterior, más las zonas y los paquetes de viajes.
 
-El menú tiene **Resumen** y cinco grupos; al entrar a un grupo, sus pantallas aparecen como pestañas arriba de la página:
+El menú tiene **Resumen** y varios grupos; al entrar a un grupo se abre su lista (solo uno a la vez) y la página actual queda marcada:
 
-- **Operación**: Buscar reserva, Emergencias, Taxis por WhatsApp, Incidencias offline, Escáner.
-- **Red y tarifas**: Terminales y paradas, Carga masiva, Zonas, Tarifas oficiales, Tarifas bajas, Paquetes de viajes.
-- **Dinero**: Pagos, Liquidaciones, Reembolsos, Facturación, Historial de cambios.
-- **Personas y empresas**: Cuentas, Independientes, Niveles de conductores, Conductores sin correo, Excepciones de documentos, Pólizas RCV, Reseñas.
+- **Operación**: Buscar reserva, Incidencias de pasajeros, Emergencias, Taxis por WhatsApp, Escáner, Incidencias offline.
+- **Red y tarifas**: Terminales y paradas, Zonas, Carga masiva, Transporte fluvial, Tarifas oficiales, Tarifas bajas, Paquetes de viajes, Invitaciones.
+- **Dinero**: Pagos, Reembolsos, Liquidaciones, Facturación, Historial de cambios.
+- **Cuentas y accesos**: Usuarios, Entrega de avisos, Roles y permisos.
+- **Transportistas**: Independientes, Niveles de conductores, Conductores sin correo, Excepciones de documentos, Pólizas RCV.
+- **Comunidad**: Reseñas, Estado de las vías.
+- **Sitio web**: Página de inicio y menú, Turismo, Destinos, Centro de ayuda.
 - **Métricas**.
+
+Trucos del menú: escribe en **Buscar en el menú** (o pulsa `/`) para llegar a una pantalla sin abrir los grupos; no hace falta poner tildes. Un número naranja junto a **Resumen** o **Reembolsos** dice cuántas cosas esperan una decisión. El botón **Contraer el menú** (abajo) lo deja solo con íconos; al tocar un ícono se abre la lista de ese grupo, y el navegador recuerda tu elección.
 
 Cada rol ve en el menú solo sus secciones (un grupo sin pantallas para su rol no aparece); si abre otra por su dirección, vuelve al inicio con un
 aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca desde la web:
@@ -271,7 +276,7 @@ Las horas aceptan cuartos: 0,5 son 30 minutos. Un cambio
 se aplica desde ese momento: las reservas ya pagadas conservan su comisión, y los tramos se leen
 al cancelar.
 
-**Tasas de cambio de los paquetes** (Paquetes de viajes): los bolívares usan la tasa oficial del
+**Tasas de cambio** (Dinero → Tasas de cambio, `/admin/exchange-rates`): los bolívares usan la tasa oficial del
 BCV y los reales (PIX) la oficial del Banco Central do Brasil, ambas automáticas. La de reales
 escrita a mano solo se usa si no hay una oficial reciente; en ese caso, con más de 24 horas, PIX
 deja de ofrecerse.
@@ -348,9 +353,12 @@ Arriba en **Liquidaciones**:
 - **Tope por viaje** (opcional): lo máximo que la plataforma le paga a una empresa por cada viaje
   usado. Sin tope, se paga la tarifa de la empresa aunque la suba después de vendido el paquete;
   ponlo igual o algo mayor que las tarifas actuales del tramo para no perder dinero.
-- **Tasas de cambio de la plataforma**: los bolívares usan siempre la tasa oficial del BCV y los
-  reales (PIX) la oficial del Banco Central do Brasil (ADR-227); la de reales que escribas aquí
-  es solo un respaldo para cuando no haya una oficial reciente.
+- **Tasas de cambio**: tienen su propia página, **Dinero → Tasas de cambio** (ahí se ven las oficiales y se
+  escribe el respaldo de reales). Antes estaban al pie de esta página.
+- **Resumen y filtros**: arriba se ve cuántos paquetes hay en venta, cuántos no y en cuántas zonas; el
+  catálogo se agrupa por zona y se filtra por **En venta / Sin vender** y por vehículo.
+- **Editar**: en cada paquete, **Editar** cambia viajes, precio, vigencia y tope por viaje. Los paquetes ya
+  comprados conservan las condiciones con que se vendieron.
 - **Empresas adheridas**: en **Liquidaciones → la empresa**, marca **Acepta paquetes de viajes**
   después de acordarlo con ella. Solo sus rutas suburbanas aceptan paquetes; por cada viaje usado
   gana su tarifa normal del tramo (sin cargo ni comisión), hasta el tope por viaje.
@@ -496,3 +504,13 @@ Solo administradores. Una tarjeta por rol con la lista de permisos: marca o desm
 ### Pasajero que pagó de más
 
 Si llega más dinero del pedido, la reserva se confirma igual y el sobrante aparece en **Reembolsos** como "El pasajero pagó de más". Devuélvelo por fuera y escribe la referencia de la devolución: la entrada desaparece y no se puede devolver dos veces. Si el pasajero cancela antes, el sobrante se suma al reembolso de la cancelación.
+
+## Solicitudes de soporte
+
+En **Operación → Solicitudes de soporte** (permiso `support.manage`: roles `admin` y `support`) llegan las
+solicitudes que las personas escriben desde **Ayuda**. Se filtran por estado (_Esperando a soporte_,
+_Respondidas_, _Cerradas_) y las que llevan más tiempo esperando salen primero. Al abrir una ves quién
+escribe (nombre, correo, teléfono, app y la reserva si la indicó, con enlace a su búsqueda) y la
+conversación. **Enviar respuesta** le llega a la persona como aviso (campana, app y correo) y la persona
+solo ve «Soporte VTP», nunca tu nombre. **Cerrar sin responder** cierra la solicitud; si la persona
+escribe de nuevo, se reabre. Verás la valoración cuando la deje.

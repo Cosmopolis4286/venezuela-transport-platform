@@ -6,14 +6,21 @@ import {
   useAuth,
   useHeaderOptions,
   usePushNotifications,
+  BottomBar,
   ConnectionBar,
+  tabMove,
+  useApi,
+  useBarVisible,
+  useInbox,
 } from '@vtp/mobile-core';
+import type { OrganizationMembershipSummary } from '@vtp/shared-types';
 import { View } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppLockGate } from '@/components/app-lock-gate';
 import { api } from '@/lib/api';
+import { hasWork, transportTabs } from '@/lib/bar-tabs';
 import { openNotice } from '@/lib/open-notice';
 import { clearLocalData } from '@/lib/local-data';
 import { useOutbox, useSendPending } from '@/lib/outbox-store';
@@ -23,6 +30,7 @@ function RootNavigator() {
   const headerOptions = useHeaderOptions();
   const { state } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const signedIn = state.status === 'signedIn';
   // A tapped notification opens the assigned trip or the taxi board.
   const onTapNotice = useCallback(
@@ -49,6 +57,13 @@ function RootNavigator() {
   // Cash sales, departures and arrivals done without signal go out when it comes back (ADR-051).
   useSendPending(api, signedIn ? state.user.id : null);
   const outbox = useOutbox();
+  // The bottom bar: Trabajo only with an active organization; the bell carries the unread notices.
+  const memberships = useApi<OrganizationMembershipSummary[]>(
+    signedIn ? '/me/organizations' : null,
+  );
+  const { unread } = useInbox('transport');
+  const tabs = transportTabs(hasWork(memberships.data), unread);
+  const barVisible = useBarVisible(pathname, tabs);
   if (state.status === 'loading' || state.status === 'unavailable') return <SplashScreen />;
   return (
     <View style={{ flex: 1 }}>
@@ -59,6 +74,8 @@ function RootNavigator() {
             <Stack.Screen name="application/index" options={{ title: 'Mi solicitud' }} />
             <Stack.Screen name="application/edit" options={{ title: 'Datos de la solicitud' }} />
             <Stack.Screen name="notices" options={{ title: 'Mis avisos' }} />
+            <Stack.Screen name="work" options={{ title: 'Trabajo' }} />
+            <Stack.Screen name="more" options={{ title: 'Más' }} />
             <Stack.Screen name="scan" options={{ title: 'Validar boletos' }} />
             <Stack.Screen name="credential" options={{ title: 'Mi credencial' }} />
             <Stack.Screen name="scanner" options={{ title: 'Escanear QR' }} />
@@ -84,7 +101,20 @@ function RootNavigator() {
           </Stack.Protected>
         </Stack>
       </View>
-      <ConnectionBar saves pending={outbox.pending.length} />
+      <ConnectionBar saves pending={outbox.pending.length} flush={barVisible} />
+      {signedIn ? (
+        <BottomBar
+          tabs={tabs}
+          pathname={pathname}
+          label="Menú principal"
+          onPress={(tab) => {
+            const move = tabMove(pathname, tab);
+            if (move === 'home') router.dismissTo('/');
+            else if (move === 'push') router.push(tab.href as never);
+            else router.replace(tab.href as never);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

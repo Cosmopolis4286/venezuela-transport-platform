@@ -25,60 +25,73 @@ export function portalKindOf(
   return roles.includes('driver') ? 'driver' : 'passenger';
 }
 
-export interface PortalLink {
-  href: string;
-  label: string;
-  icon: string;
-  exact?: boolean;
-  alsoFor?: string[];
-}
-
-const MY_TRIPS: PortalLink = { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' };
-const ROADS: PortalLink = {
+const SEARCH: NavItem = { href: '/portal/search', label: 'Buscar viajes', icon: 'search' };
+const MY_TRIPS: NavItem = { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' };
+const ROADS: NavItem = {
   href: '/portal/road-reports',
   label: 'Estado de las vías',
   icon: 'problems',
 };
-const ACCOUNT: PortalLink = { href: '/portal/account', label: 'Mi cuenta', icon: 'account' };
-const HELP: PortalLink = { href: '/portal/help', label: 'Ayuda y soporte', icon: 'help' };
+const ACCOUNT: NavItem = { href: '/portal/account', label: 'Mi cuenta', icon: 'account' };
+const HELP: NavItem = { href: '/portal/help', label: 'Ayuda y soporte', icon: 'help' };
 
-/** The sidebar of the portal's own area (`/portal`), by kind of person. */
-export function portalNav(kind: PortalKind): PortalLink[] {
+/** The sidebar of the portal's own area (`/portal`), by kind of person, in labelled blocks. */
+export function portalNavGroups(kind: PortalKind): NavGroup[] {
+  const home: NavItem = { href: '/portal', label: 'Inicio', icon: 'dashboard', exact: true };
+  const mine: NavGroup = {
+    label: 'Mi cuenta',
+    items: [{ ...ACCOUNT, exact: kind !== 'operator' }, HELP],
+  };
   switch (kind) {
     case 'operator':
       return [
-        MY_TRIPS,
         {
-          href: '/portal',
-          label: 'Mis organizaciones',
-          icon: 'organizations',
-          exact: true,
-          alsoFor: ['/portal/organizations'],
+          items: [
+            {
+              href: '/portal',
+              label: 'Mis organizaciones',
+              icon: 'organizations',
+              exact: true,
+              alsoFor: ['/portal/organizations'],
+            },
+          ],
         },
-        ROADS,
-        ACCOUNT,
-        HELP,
+        { label: 'Como pasajero', items: [SEARCH, MY_TRIPS, ROADS] },
+        mine,
       ];
     case 'driver':
       return [
-        { href: '/portal', label: 'Inicio', icon: 'dashboard', exact: true },
-        { href: '/portal/driving', label: 'Mis salidas', icon: 'trips' },
-        { href: '/portal/profit', label: 'Mi ganancia', icon: 'money' },
-        MY_TRIPS,
-        ROADS,
-        { ...ACCOUNT, exact: true },
-        HELP,
+        { items: [home] },
+        {
+          label: 'Conducir',
+          items: [
+            { href: '/portal/driving', label: 'Mis salidas', icon: 'trips' },
+            { href: '/portal/profit', label: 'Mi ganancia', icon: 'money' },
+          ],
+        },
+        { label: 'Como pasajero', items: [SEARCH, MY_TRIPS, ROADS] },
+        mine,
       ];
     default:
       return [
-        { href: '/portal', label: 'Inicio', icon: 'dashboard', exact: true },
-        MY_TRIPS,
-        { href: '/portal/waitlist', label: 'Mi lista de espera', icon: 'trips' },
-        ROADS,
-        { ...ACCOUNT, exact: true },
-        HELP,
+        { items: [home] },
+        {
+          label: 'Mis viajes',
+          items: [
+            SEARCH,
+            MY_TRIPS,
+            { href: '/portal/waitlist', label: 'Mi lista de espera', icon: 'trips' },
+          ],
+        },
+        { label: 'Información', items: [ROADS] },
+        mine,
       ];
   }
+}
+
+/** The same pages as one flat list. */
+export function portalNav(kind: PortalKind): NavItem[] {
+  return portalNavGroups(kind).flatMap((group) => group.items);
 }
 
 /**

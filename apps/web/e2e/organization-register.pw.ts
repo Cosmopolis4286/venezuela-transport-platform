@@ -76,6 +76,34 @@ test('registering an organization: the type is chosen on cards that say what it 
   await expect(page.getByText('Documentos de la empresa o línea', { exact: true })).toBeVisible();
 });
 
+test('the owner of an organization gets the access card, with their position and the structure', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/portal/organizations/new');
+  const next = page.getByRole('button', { name: 'Siguiente' });
+  const advance = async () => {
+    if (await next.isVisible()) await next.click();
+  };
+  // The click can land before the page hydrates and do nothing: retry until the RIF field shows.
+  await expect(async () => {
+    await advance();
+    await expect(page.getByLabel('RIF')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await page.getByLabel('RIF').fill(randomRif());
+  await page.getByLabel('Razón social').fill(`Cargos ${randomUUID().slice(0, 6)}`);
+  await next.click();
+  await page.getByRole('button', { name: 'Registrar' }).click();
+  await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
+
+  await page.goto('/portal/account');
+  await expect(page.getByText('Tu acceso en VTP')).toBeVisible();
+  await expect(page.getByText('Tus cargos y organizaciones')).toBeVisible();
+  await page.getByText('Cómo se organizan los cargos').click();
+  await expect(page.getByText('Tu cargo', { exact: true })).toBeVisible();
+  await expect(page.getByText('Dirección', { exact: true })).toBeVisible();
+});
+
 test('a RIF that is already registered is reported on the RIF field', async ({ page }) => {
   const rif = randomRif();
   await signUp(page);

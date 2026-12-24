@@ -18,6 +18,8 @@ export { Skeleton, SkeletonCard, SkeletonList } from './ui/skeleton';
 export { BarChart, HBarList, type Bar } from './ui/charts';
 export { EmptyState } from './ui/empty-state';
 export { ConnectionBar, useOffline } from './ui/connection-bar';
+export { BottomBar, useBarVisible } from './ui/bottom-bar';
+export { currentTab, normalizePath, tabMove, type BarTab } from './ui/bottom-bar-rules';
 export { NoticeCenter, NoticesOption, noticeData } from './notices/notice-center';
 export { useInbox } from './notices/use-inbox';
 export { prepareEvidencePhoto } from './media/evidence-photo';

@@ -8,7 +8,7 @@ import {
   type OrganizationRole,
 } from '@vtp/shared-types';
 import { describe, expect, it } from 'vitest';
-import { organizationNavGroups, portalKindOf, portalNav } from './portal-menu';
+import { organizationNavGroups, portalKindOf, portalNav, portalNavGroups } from './portal-menu';
 
 const membership = (role: OrganizationRole, type: Organization['type'] = 'bus_company') =>
   ({
@@ -48,6 +48,22 @@ describe('portalNav', () => {
     for (const kind of ['operator', 'driver', 'passenger'] as const) {
       expect(labels(kind)).toContain('Mi cuenta');
     }
+  });
+});
+
+describe('portalNavGroups', () => {
+  it('gives every kind of person labelled blocks with the same pages as the flat list', () => {
+    for (const kind of ['operator', 'driver', 'passenger'] as const) {
+      const groups = portalNavGroups(kind);
+      expect(groups.flatMap((g) => g.items.map((i) => i.href))).toEqual(
+        portalNav(kind).map((i) => i.href),
+      );
+      expect(groups.some((g) => g.label === 'Mi cuenta')).toBe(true);
+    }
+  });
+  it('a driver finds the driving pages under their own heading', () => {
+    const driving = portalNavGroups('driver').find((g) => g.label === 'Conducir');
+    expect(driving?.items.map((i) => i.label)).toEqual(['Mis salidas', 'Mi ganancia']);
   });
 });
 

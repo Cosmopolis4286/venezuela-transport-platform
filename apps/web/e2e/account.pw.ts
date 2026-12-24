@@ -22,23 +22,33 @@ test('register with e-mail and password, sign out and sign in again', async ({ p
   await expect(page.getByText('Mis organizaciones')).toHaveCount(0);
   await expect(page.getByText(/Registrar (mi )?(empresa|organización)/)).toHaveCount(0);
 
-  // The bell of the top bar opens the inbox, and there is nothing to collapse in the sidebar.
+  // The bell of the top bar opens the inbox, and the sidebar has no submenu to open.
   await page.getByRole('button', { name: /^Avisos/ }).click();
   await expect(page.getByRole('dialog').getByText('Avisos', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: /Contraer|Expandir/ })).toHaveCount(0);
+  await expect(page.locator('aside button[aria-expanded]')).toHaveCount(0);
 
-  // The public header shows the person's name instead of "Iniciar sesión" and opens the panel.
+  // The public header shows the account menu (and the bell) instead of "Iniciar sesión".
   await page.goto('/es');
   // On a phone the header's links live behind the menu button.
   const menuButton = page.getByRole('button', { name: 'Abrir menú' });
   const header = page.getByRole('banner');
+  const accountButton = header.getByRole('button', { name: 'Menú de la cuenta' });
+  const panelLink = header.getByRole('link', { name: 'Mi panel' });
   // The click can land before the page hydrates, so retry until the menu is open.
   await expect(async () => {
     if (await menuButton.isVisible()) await menuButton.click();
-    await expect(header.getByRole('link', { name: 'Rosa' })).toBeVisible({ timeout: 1000 });
+    await expect(accountButton.or(panelLink)).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await expect(header.getByRole('link', { name: 'Iniciar sesión' })).toHaveCount(0);
+  // Wide screens: the dropdown shows the name and goes to the person's panel.
+  if (await accountButton.isVisible()) {
+    await expect(accountButton).toContainText('Rosa');
+    await accountButton.click();
+  }
+  await expect(panelLink).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Mis viajes' })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Salir' })).toBeVisible();
 
   // A booking opens inside the portal (the URL stays under /portal), not on the public site.
   await page.goto(`/portal/bookings/${randomUUID()}`);
@@ -86,6 +96,9 @@ test('my account: the name is fixed; change the password, then sign in with the 
   await expect(page.getByText('Sin verificar')).toBeVisible();
   await expect(page.getByText('Tu nombre no se puede cambiar')).toBeVisible();
   await expect(page.getByLabel('Nombre', { exact: true })).toHaveCount(0);
+  // A passenger has no position in VTP: no access card at all.
+  await expect(page.getByText('Tu acceso en VTP')).toHaveCount(0);
+  await expect(page.getByText('Tus cargos y organizaciones')).toHaveCount(0);
 
   // Security: a wrong current password is refused; the right one changes it.
   await page
