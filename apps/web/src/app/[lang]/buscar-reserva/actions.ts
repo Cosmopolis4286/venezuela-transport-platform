@@ -13,7 +13,7 @@ import type { FormState } from '@/lib/form-state';
 import { ApiError, apiRequest } from '@/lib/server/api';
 import { formLocale } from '@/lib/server/checkout';
 import { text } from '@/lib/server/form-actions';
-import { LOOKUP_COOKIE, LOOKUP_COOKIE_OPTIONS } from '@/lib/server/lookup';
+import { LOOKUP_COOKIE, LOOKUP_COOKIE_OPTIONS, lookupCookieValue } from '@/lib/server/lookup';
 
 /**
  * Checks the code and the ID number and, if they match a booking, keeps them in a short-lived
@@ -47,7 +47,7 @@ export async function lookupBooking(_state: FormState, form: FormData): Promise<
     }
     return { error: t.unavailable };
   }
-  (await cookies()).set(LOOKUP_COOKIE, JSON.stringify({ code, documentNumber }), {
+  (await cookies()).set(LOOKUP_COOKIE, lookupCookieValue(code, documentNumber), {
     ...LOOKUP_COOKIE_OPTIONS,
   });
   redirect(`/${localeSegment(locale)}/buscar-reserva`);
