@@ -9,7 +9,8 @@ import { PublicHeader } from '@/components/layout/public-header';
 import { SupportLink } from '@/components/site/support-link';
 import { getMessages } from '@/i18n/locale';
 import { getBrandForMetadata, getSite } from '@/lib/server/site';
-import { loadHeaderAccount } from '@/lib/server/session';
+import { loadHeaderProfile } from '@/lib/server/session';
+import { PublicAccountList, PublicAccountMenu } from '@/components/layout/public-account';
 import '../globals.css';
 
 /** One static copy of the public website per language: /es, /en, /pt-br. */
@@ -65,7 +66,7 @@ async function SiteHeader() {
   const { locale, t } = await getMessages();
   const site = await getSite();
   const segment = localeSegment(locale);
-  const account = await loadHeaderAccount();
+  const profile = await loadHeaderProfile();
   const links = site.menu
     .filter((item) => item.enabled)
     .map((item) => ({
@@ -78,7 +79,9 @@ async function SiteHeader() {
       segment={segment}
       links={links}
       brand={site.brand}
-      account={account}
+      account={profile ? profile.name : null}
+      accountMenu={profile ? <PublicAccountMenu profile={profile} labels={t.header.user} /> : null}
+      accountList={profile ? <PublicAccountList profile={profile} labels={t.header.user} /> : null}
       labels={{
         signIn: t.nav.signIn,
         account: t.header.account,

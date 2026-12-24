@@ -69,6 +69,17 @@ páginas ya recortados por permisos (ADR-236). Reglas:
   ancho. Con íconos, tocar un grupo abre una lista flotante con todas sus páginas.
 - Un menú nuevo se prueba en `lib/portal-menu.test.ts` (qué ve cada rol) y `lib/nav-filter.test.ts`.
 
+## Encabezado del sitio público con sesión
+
+El encabezado de `app/[lang]` (`public-header.tsx`) sigue siendo cliente; con sesión recibe del
+layout el menú de cuenta ya armado en el servidor (`public-account.tsx`: lleva el formulario de
+salir) y muestra además la campana (`NoticeBell`, la misma de los paneles). `loadHeaderProfile`
+(`lib/server/session.ts`) trae nombre, iniciales, contacto y si es personal de la plataforma con
+una sola lectura de `/me`; un invitado o una sesión vencida se ven como visitante. Los textos del
+menú están en `header.user` de los tres idiomas; las páginas a las que lleva están en español
+(ADR-239).
+El selector de idioma es un botón con globo que abre la lista de `LOCALES`; un idioma nuevo no cambia el ancho del encabezado.
+
 ## Manejo de la sesión
 
 - El inicio de sesión ocurre en **Server Actions** que llaman a la API con `client: 'web'` y

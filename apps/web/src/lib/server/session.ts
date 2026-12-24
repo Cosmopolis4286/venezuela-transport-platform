@@ -91,18 +91,44 @@ async function userOfSession(_session: string): Promise<UserProfile> {
   return apiFetch<UserProfile>('/me');
 }
 
+export interface HeaderProfile {
+  /** First name, else e-mail or phone; empty when the account has none of them. */
+  name: string;
+  initials: string;
+  /** What identifies the account under the name: e-mail, else phone. */
+  contact: string;
+  verified: boolean;
+  /** Platform staff: the menu also offers the administration. */
+  staff: boolean;
+}
+
 /**
- * Who is signed in, for the public header: the first name (or e-mail, or phone) of an account, or
+ * Who is signed in, for the public header: the name on the button, the data of the account menu.
  * null for a visitor or a guest buyer. Never redirects and never fails: a public page must open
  * with a stale session too. Reads the session cookie: render inside a <Suspense> boundary.
  */
-export async function loadHeaderAccount(): Promise<string | null> {
+export async function loadHeaderProfile(): Promise<HeaderProfile | null> {
   const jar = await cookies();
   if (!jar.get(cookieNames(isProduction).refresh)?.value) return null;
   try {
     const user = await apiRequest<UserProfile>('/me');
     if (user.guest) return null;
-    return user.firstName?.trim() || user.email || user.phone || '';
+    const name = user.firstName?.trim() || user.email || user.phone || '';
+    const initials =
+      [user.firstName, user.lastName]
+        .filter(Boolean)
+        .map((part) => part![0])
+        .join('')
+        .toUpperCase() ||
+      name[0]?.toUpperCase() ||
+      '·';
+    return {
+      name,
+      initials,
+      contact: user.email ?? user.phone ?? '',
+      verified: !!user.identityVerified,
+      staff: !!user.platformRole,
+    };
   } catch {
     return null;
   }
