@@ -3552,7 +3552,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Los enlaces viejos a las tasas dentro de paquetes desaparecen (se reemplazan por un enlace a la página nueva). Editar un producto no cambia los paquetes ya comprados, que copian sus condiciones al venderse (ya era así).
 
-## ADR-242: La app del pasajero muestra la lista de espera completa
+## ADR-245: La app del pasajero muestra la lista de espera completa
 
 **Contexto.** La web ya conserva las rutas que volvieron y ofrece las paradas (ADR-241), pero la app seguía con la lista simple: al volver el servicio la entrada desaparecía y la pantalla vacía no daba salida.
 
