@@ -3577,3 +3577,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Pedir la fecha a todos (datos personales de más); verificar la autorización con un documento subido (carga y fricción para el piloto, queda como mejora si el abogado lo exige); dejar que cada empresa decida la regla (la responsabilidad legal es de la plataforma y el cobro es único); bloquear a todo menor sin adulto (corta viajes legítimos de adolescentes).
 
 **Consecuencias.** Migración `0153`. Es una declaración del comprador: la plataforma no puede comprobar que sea el representante ni que la fecha sea cierta; la verificación real ocurre al abordar, cuando el conductor revisa el documento y la autorización escrita. Hasta que el abogado revise el punto 7, es una política de la plataforma, no una garantía legal. La política de privacidad y el registro de tratamientos ya mencionan datos de menores; hay que confirmar con el abogado que cubren la fecha de nacimiento.
+
+## ADR-248: Novedades del centro de ayuda: más fáciles de publicar y de leer
+
+**Contexto.** Las novedades se escribían en `/admin/help` mezcladas con preguntas y guías, con la fecha a mano, y en el portal salían en el orden de la lista, con la fecha cruda (`2026-12`) y el texto pegado al borde de la tarjeta.
+
+**Decisión.** En `/admin/help` se filtra por tipo (con conteo) y en **Novedades** el formulario ya trae el tipo y la fecha de hoy, y la lista sale de la más nueva a la más vieja. En el portal las novedades salen ordenadas (un mes sin día cuenta como el último día del mes), con la fecha escrita («20 de diciembre de 2026»), la etiqueta **Nuevo** durante 14 días si tienen día, y un texto cuando no hay ninguna. Solo web, sin cambios de API.
+
+**Alternativas descartadas.** Avisar en la campana a todos al publicar (a quién avisar y con qué frecuencia es una decisión de producto; la etiqueta «Nuevo» cubre lo básico), programar la publicación y la vista previa por público (siguen pendientes).
+
+**Consecuencias.** Las novedades que el código agrega al contenido base no aparecen solas si ya se cargó la ayuda editable: hay que escribirlas en el panel.
