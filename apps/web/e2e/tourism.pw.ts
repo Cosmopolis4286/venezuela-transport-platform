@@ -6,8 +6,11 @@ const seed = () => JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
 
 test('tourism: filter by city and price, then read the full offer', async ({ page }) => {
   const { tourism: t } = seed();
-  await page.goto('/es/turismo');
-  await expect(page.getByRole('heading', { name: t.title })).toBeVisible();
+  // The list is cached for a while: reload until the offers seeded for this run show up.
+  await expect(async () => {
+    await page.goto('/es/turismo');
+    await expect(page.getByRole('heading', { name: t.title })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name: t.otherTitle })).toBeVisible();
 
   // By city: only that one stays, and "clear" brings the other back.

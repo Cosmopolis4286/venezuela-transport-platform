@@ -3,6 +3,7 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsISO8601,
   IsObject,
   IsOptional,
   IsString,
@@ -26,6 +27,14 @@ export class HelpEntryDto {
   @IsString()
   @Matches(/^\d{4}-\d{2}(-\d{2})?$/)
   date?: string | null;
+
+  @IsOptional()
+  @IsISO8601()
+  publishAt?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  notify?: boolean;
 
   /** `{ es: { title, body }, en?: …, 'pt-BR'?: … }`; cleaned by the service. */
   @IsObject()

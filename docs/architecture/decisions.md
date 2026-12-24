@@ -3604,7 +3604,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** `pnpm menu network` ahora pregunta qué hacer (`network check` va directo a la revisión). En Windows la protección de los archivos depende de los permisos de la carpeta, no de `chmod`. Sin cambios de API ni base.
 
-## ADR-252: Turismo, fase 1: catálogo completo (fotos, qué incluye, cancelación, filtros y código)
+## ADR-253: Turismo, fase 1: catálogo completo (fotos, qué incluye, cancelación, filtros y código)
 
 **Contexto.** Turismo (ADR-117) era una vitrina mínima: una foto por oferta, texto corto y un botón de WhatsApp. No se podía comparar ofertas, ver qué incluye el precio ni citar una oferta al consultar. Venderlas con reserva y pago (fases 2 y 3: operadores locales, salidas con cupo, voucher) necesita antes un catálogo que genere confianza.
 
@@ -3616,6 +3616,20 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 - **Código.** Cada oferta tiene un código corto derivado de su id (`TUR-1A2B3C`, sin columna) que se ve en el detalle, en el panel y en el mensaje de WhatsApp, para que quien atiende sepa de cuál oferta se habla.
 
 **Consecuencias.** Una migración (`gallery`). Las fotos siguen dependiendo de sitios externos. Las ofertas con precio pero sin reserva siguen sin cupo ni fechas: eso es la fase 2.
+
+## ADR-251: Novedades: aviso en la campana, publicación programada y vista previa por público
+
+**Contexto.** Publicar una novedad no avisaba a nadie (había que entrar a Ayuda a verla), no se podía dejar lista para un día y no había forma de ver cómo la vería cada grupo antes de publicarla.
+
+**Decisión.** Tres cosas sobre `help_entries` (`publish_at`, `notify`, `notified_at`):
+
+- **Programar.** Una entrada publicada con `publish_at` futuro no es pública hasta esa hora (la ayuda y las apps la ocultan); el formulario pide la hora de Venezuela.
+- **Aviso.** En una novedad con «Avisar en la campana», al hacerse pública se manda **una vez** el aviso `help_news` (categoría «Premios y novedades», que cada persona puede apagar): cuentas de trabajo (conductores y miembros de organizaciones, según los públicos elegidos) en la app de transportistas y el resto de pasajeros registrados activos (no invitados) en la de pasajeros, **una sola vez por persona**, con el título en su idioma. La frecuencia se controla con la casilla (nada se avisa sin pedirlo), con `notified_at` (se reclama antes de enviar, así dos instancias o editar después no lo repiten) y con una tarea cada minuto que avisa las programadas cuando llega su hora (omitida en `NODE_ENV=test`). El aviso lleva a `/portal/help#novedades`.
+- **Vista previa.** `GET /admin/help/preview?audience=&locale=` devuelve la ayuda de un público con borradores y programadas marcadas, y `/admin/help/preview` la muestra con los mismos componentes del portal (buscador, guías, novedades) por público e idioma.
+
+**Alternativas descartadas.** Avisar siempre al publicar (se avisaría de cambios menores); push o correo para todos (demasiado ruido para una novedad; solo campana y push según las preferencias de «Premios y novedades»); una vista previa con datos aparte (se duplicaría el diseño).
+
+**Consecuencias.** Un envío masivo llega a todos los pasajeros activos: conviene usarlo solo para novedades que importen. La pantalla de avisos de la app de transportistas no lista «Premios y novedades», así que quien trabaja ahí solo puede apagarlo desde la web (Mi cuenta → Avisos). Editar el texto de una novedad ya avisada no la vuelve a avisar.
 
 ## ADR-250: El resumen de la organización muestra qué hacer y manda cada recurso a su página
 

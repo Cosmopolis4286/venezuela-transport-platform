@@ -1,5 +1,5 @@
 {
-  "id": "975c992c-e793-43e8-ac4d-679c1af92621",
+  "id": "1d33b578-4bfb-4dcb-8fcc-1cb096b6f21d",
   "prevId": "03f3ad66-9955-4979-a2bc-605ecf4a8b7e",
   "version": "7",
   "dialect": "postgresql",
@@ -15821,6 +15821,25 @@
           "primaryKey": false,
           "notNull": false
         },
+        "publish_at": {
+          "name": "publish_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notify": {
+          "name": "notify",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "notified_at": {
+          "name": "notified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "content": {
           "name": "content",
           "type": "jsonb",
@@ -16095,13 +16114,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "gallery": {
-          "name": "gallery",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "content": {
           "name": "content",
@@ -17222,7 +17234,8 @@
         "connection_at_risk",
         "problem_report_answered",
         "departure_released",
-        "support_replied"
+        "support_replied",
+        "help_news"
       ]
     },
     "public.notification_locale": {

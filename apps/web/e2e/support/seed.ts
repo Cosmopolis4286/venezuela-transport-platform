@@ -31,6 +31,8 @@ export interface Seed {
     otherTitle: string;
     otherCity: string;
   };
+  /** A platform admin (site content, help center). */
+  adminEmail: string;
   /** Two stops of a selling zone, by name. */
   stretchStops: [string, string];
   originId: string;
@@ -273,6 +275,7 @@ export default async function seed(): Promise<void> {
       otherTitle,
       otherCity: `Tucupita ${run}`,
     },
+    adminEmail: admin.user.email,
     stretchStops: [`Parada Norte ${run}`, `Parada Sur ${run}`],
     originId: origin.id,
     destinationId: destination.id,

@@ -29,7 +29,7 @@ export const tourismItems = pgTable(
     state: text().notNull(),
     priceFrom: numeric({ precision: 12, scale: 2 }),
     durationLabel: text(),
-    /** More photos (https), after the cover (ADR-252). */
+    /** More photos (https), after the cover (ADR-253). */
     gallery: jsonb().$type<string[]>().notNull().default([]),
     /** `{ es: { title, summary, body }, en?: …, 'pt-BR'?: … }` */
     content: jsonb().$type<Record<string, TourismText>>().notNull().default({}),
