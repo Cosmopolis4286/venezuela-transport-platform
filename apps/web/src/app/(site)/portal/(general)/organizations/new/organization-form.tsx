@@ -8,6 +8,7 @@ import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
 import { cn } from '@/lib/utils';
+import { applyDraft, clearDraft, readDraft, saveDraft } from '@/lib/organization-draft';
 import { VENEZUELA_STATES, VENEZUELA_STATE_NAMES } from '@/lib/venezuela';
 import { createOrganization } from '../../../actions';
 import { RifField } from './rif-field';
@@ -30,11 +31,18 @@ const STEPS = [
   { title: 'Contacto y ubicación', fields: ['phone', 'email', 'state', 'city'] },
 ] as const;
 
+/** The form, remounted from scratch when the person chooses to start over. */
 export function OrganizationForm() {
+  const [generation, setGeneration] = useState(0);
+  return <Wizard key={generation} onStartOver={() => setGeneration((value) => value + 1)} />;
+}
+
+function Wizard({ onStartOver }: { onStartOver: () => void }) {
   const [state, action, pending] = useActionState(createOrganization, initialFormState);
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
   const [stateName, setStateName] = useState('');
+  const [restored, setRestored] = useState(false);
   const last = STEPS.length - 1;
   const errors = state.fieldErrors ?? {};
   const message = (name: string) =>
@@ -58,12 +66,30 @@ export function OrganizationForm() {
     if (target >= 0) setStep(target);
   }
   useEffect(() => {
+    // A refused submit: what was typed is still on screen, so keep it as the draft again.
+    if (state.error && formRef.current) saveDraft(formRef.current, step);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the server answers
+  }, [state]);
+  useEffect(() => {
     const form = formRef.current;
     const first = Object.keys(state.fieldErrors ?? {})[0];
     if (!form || !first) return;
     const control = form.elements.namedItem(first);
     if (control instanceof HTMLElement && !(control instanceof RadioNodeList)) control.focus();
   }, [state]);
+
+  // Offer back what was typed in an earlier visit (read after mount: it lives in this browser).
+  useEffect(() => {
+    const form = formRef.current;
+    const draft = readDraft();
+    if (!form || !draft) return;
+    // Async on purpose: the draft is outside React, and its fields fire change events.
+    queueMicrotask(() => {
+      applyDraft(form, draft);
+      setStep(Math.min(Math.max(draft.step, 0), STEPS.length - 1));
+      setRestored(true);
+    });
+  }, []);
 
   /** Checks only the fields of the visible step, so «Siguiente» says what is missing there. */
   function stepIsValid(): boolean {
@@ -77,6 +103,7 @@ export function OrganizationForm() {
   }
   const go = (to: number) => {
     setStep(to);
+    if (formRef.current) saveDraft(formRef.current, to);
     requestAnimationFrame(() =>
       document.getElementById('register-step')?.scrollIntoView({ block: 'nearest' }),
     );
@@ -95,10 +122,30 @@ export function OrganizationForm() {
           return;
         }
         const data = new FormData(event.currentTarget);
+        // The draft goes with the submit (the redirect that follows a success never comes back to
+        // erase it); a refusal puts it back below.
+        clearDraft();
         startTransition(() => action(data));
       }}
+      onChange={(event) => saveDraft(event.currentTarget, step)}
       className="grid gap-4 sm:grid-cols-2"
     >
+      {restored ? (
+        <Alert className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+          <span>Recuperamos lo que habías escrito en este navegador.</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              clearDraft();
+              onStartOver();
+            }}
+          >
+            Empezar de nuevo
+          </Button>
+        </Alert>
+      ) : null}
       <ol
         id="register-step"
         className="flex items-center gap-2 text-sm sm:col-span-2"

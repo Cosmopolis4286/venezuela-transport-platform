@@ -106,3 +106,41 @@ test('«Siguiente» does not move on while the step is incomplete', async ({ pag
   );
   await expect(page.getByRole('button', { name: 'Registrar' })).toHaveCount(0);
 });
+
+test('a half-filled registration comes back after reloading, can be discarded, and is erased once registered', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/portal/organizations/new');
+  await page.getByText('Línea de mototaxis', { exact: true }).click();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  const rif = randomRif();
+  await page.getByLabel('RIF').fill(rif);
+  await page.getByLabel('Razón social').fill('Mototaxis Borrador');
+
+  await page.reload();
+  await expect(page.getByText('Recuperamos lo que habías escrito')).toBeVisible();
+  await expect(page.getByLabel('RIF')).toHaveValue(rif);
+  await expect(page.getByLabel('Razón social')).toHaveValue('Mototaxis Borrador');
+  // It also comes back to the step where it was left; the type is on the first one.
+  await page.getByRole('button', { name: 'Atrás' }).click();
+  await expect(page.getByRole('radio', { name: /mototaxis/i })).toBeChecked();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+
+  // Starting over empties the form and the draft.
+  await page.getByRole('button', { name: 'Empezar de nuevo' }).click();
+  await expect(page.getByText('Recuperamos lo que habías escrito')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('Recuperamos lo que habías escrito')).toHaveCount(0);
+
+  // Registering erases it: coming back to the form starts clean.
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByLabel('RIF').fill(rif);
+  await page.getByLabel('Razón social').fill('Mototaxis Borrador');
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('button', { name: 'Registrar' }).click();
+  await expect(page).toHaveURL(/\/start$/);
+  await expect(page.getByText(/Primeros pasos de/)).toBeVisible();
+  await page.goto('/portal/organizations/new');
+  await expect(page.getByText('Recuperamos lo que habías escrito')).toHaveCount(0);
+});
