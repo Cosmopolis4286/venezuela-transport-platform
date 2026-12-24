@@ -7,27 +7,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadNotices, markNoticesRead } from '@/app/(site)/notices-actions';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { lastSeenText } from '@/lib/devices';
+import { noticeHref } from '@/lib/notice-links';
 import { cn } from '@/lib/utils';
 
 const POLL_MS = 60_000;
-
-/** Where a notice leads in the web panels; null when it has no page there (the app has it). */
-function noticeHref(notice: InboxNotice): string | null {
-  const ref = notice.reference;
-  if (!ref) return null;
-  switch (ref.key) {
-    case 'bookingId':
-      return `/portal/bookings/${ref.id}`;
-    case 'tripId':
-      return `/portal/driving/${ref.id}`;
-    case 'organizationId':
-      return `/portal/organizations/${ref.id}`;
-    case 'invitationId':
-      return '/portal';
-    default:
-      return null;
-  }
-}
 
 /**
  * The bell in the top bar: unread count, the latest notices (each opens what it is about) and
