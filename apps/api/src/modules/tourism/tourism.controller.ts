@@ -45,6 +45,7 @@ import {
   CreateTourismBookingDto,
   CreateTourismReviewDto,
   HideTourismReviewDto,
+  ReplyTourismReviewDto,
   RefundTourismBookingDto,
   SaveTourismDepartureDto,
   SaveTourismItemDto,
@@ -139,6 +140,18 @@ export class AdminTourismController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
     await this.reviews.setHidden(reviewId, body.hidden, auth, meta);
+  }
+
+  /** Answers a review in public (an empty text removes the answer). */
+  @Put('reviews/:reviewId/reply')
+  @HttpCode(204)
+  async replyReview(
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Body() body: ReplyTourismReviewDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.reviews.reply(reviewId, body.reply, auth, meta);
   }
 
   @Get(':id/reviews')
@@ -319,7 +332,30 @@ export class OperatorTourismController {
     private readonly departures: TourismDeparturesService,
     private readonly bookings: TourismBookingsService,
     private readonly photos: TourismPhotosService,
+    private readonly reviews: TourismReviewsService,
   ) {}
+
+  @Get(':id/reviews')
+  @RequireOrganizationAccess('organization.manage')
+  reviewsOf(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<AdminTourismReview[]> {
+    return this.reviews.forStaff(id, access.organization.id);
+  }
+
+  @Put('reviews/:reviewId/reply')
+  @HttpCode(204)
+  @RequireOrganizationAccess('organization.manage')
+  async replyReview(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('reviewId', ParseUUIDPipe) reviewId: string,
+    @Body() body: ReplyTourismReviewDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.reviews.reply(reviewId, body.reply, auth, meta, access.organization.id);
+  }
 
   @Post(':id/photos')
   @RequireOrganizationAccess('organization.manage')

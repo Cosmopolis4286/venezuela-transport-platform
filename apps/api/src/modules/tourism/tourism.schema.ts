@@ -146,6 +146,10 @@ export const tourismReviews = pgTable(
     comment: text(),
     /** Hidden by the platform's staff: not shown, not counted. */
     hidden: boolean().notNull().default(false),
+    /** The operator's or the platform's answer, shown under the opinion. */
+    reply: text(),
+    repliedAt: timestamp({ withTimezone: true }),
+    repliedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

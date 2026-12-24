@@ -72,6 +72,7 @@ export interface RefundTourismBookingRequest {
 }
 
 export const TOURISM_REVIEW_COMMENT_MAX = 1000;
+export const TOURISM_REVIEW_REPLY_MAX = 600;
 
 /** `POST /me/tourism-bookings/:id/review` */
 export interface CreateTourismReviewRequest {
@@ -87,6 +88,13 @@ export interface TourismReview {
   comment: string | null;
   author: string;
   createdAt: string;
+  /** What the operator or the platform answered, if anything. */
+  reply: string | null;
+}
+
+/** `PUT .../reviews/:id/reply`: an empty reply removes it. */
+export interface ReplyTourismReviewRequest {
+  reply: string;
 }
 
 /** `GET /tourism/:slug/reviews` */

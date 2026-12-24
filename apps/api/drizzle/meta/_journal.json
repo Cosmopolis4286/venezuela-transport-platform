@@ -1121,6 +1121,13 @@
       "when": 1798146207419,
       "tag": "0159_tourism_photos_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1798150120458,
+      "tag": "0160_tourism_review_replies",
+      "breakpoints": true
     }
   ]
 }

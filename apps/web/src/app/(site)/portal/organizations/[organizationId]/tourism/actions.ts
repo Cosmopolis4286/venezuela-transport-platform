@@ -113,3 +113,17 @@ export async function uploadOperatorPhoto(_: FormState, form: FormData): Promise
   refresh();
   return { success: 'Foto agregada a la galería.' };
 }
+
+/** Answers a review of the company's offer; an empty text removes the answer. */
+export async function replyOperatorReview(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`${base(form)}/reviews/${encodeURIComponent(text(form, 'id'))}/reply`, {
+      method: 'PUT',
+      body: { reply: text(form, 'reply') },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Respuesta guardada.' };
+}

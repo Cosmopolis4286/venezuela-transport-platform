@@ -534,7 +534,7 @@ Quien reserva aparta cupos por 2 horas y paga con los métodos de la plataforma 
 
 ### Fotos y opiniones
 
-En la oferta, **Subir una foto** acepta JPG o PNG de hasta 3 MB y la agrega al final de la galería (la agencia también puede hacerlo en su portal). Quien pagó y ya hizo el viaje puede opinar desde su reserva (1 a 5 y un comentario); las opiniones se ven en la página pública de la oferta y en **Opiniones** de la oferta puedes **ocultar** una.
+En la oferta, **Subir una foto** acepta JPG o PNG de hasta 3 MB y la agrega al final de la galería (la agencia también puede hacerlo en su portal). Quien pagó y ya hizo el viaje puede opinar desde su reserva (1 a 5 y un comentario); las opiniones se ven en la página pública de la oferta y en **Opiniones** de la oferta puedes **ocultar** una o **responderla** en público (la empresa operadora responde las de sus ofertas desde su portal). Las fotos subidas que quites de la galería se borran.
 
 ### Operadores de turismo
 

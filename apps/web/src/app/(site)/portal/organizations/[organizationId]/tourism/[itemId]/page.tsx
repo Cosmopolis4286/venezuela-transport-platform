@@ -1,8 +1,14 @@
-import type { AdminTourismBooking, TourismDeparture, TourismItem } from '@vtp/shared-types';
+import type {
+  AdminTourismBooking,
+  AdminTourismReview,
+  TourismDeparture,
+  TourismItem,
+} from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Departures } from '@/app/(site)/admin/tourism/departures';
 import { PhotoUpload } from '@/app/(site)/admin/tourism/photo-upload';
+import { Reviews } from '@/app/(site)/admin/tourism/reviews';
 import { TourismForm } from '@/app/(site)/admin/tourism/tourism-form';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Alert } from '@/components/ui/alert';
@@ -13,6 +19,7 @@ import {
   addOperatorDeparture,
   deleteOperatorDeparture,
   deleteOperatorOffer,
+  replyOperatorReview,
   updateOperatorDeparture,
   updateOperatorOffer,
   uploadOperatorPhoto,
@@ -32,9 +39,10 @@ async function Offer({ params }: { params: Promise<{ organizationId: string; ite
   const { organizationId, itemId } = await params;
   await requireOrganizationPermission(organizationId, 'organization.manage');
   const base = `/organizations/${organizationId}/tourism`;
-  const [item, departures] = await Promise.all([
+  const [item, departures, reviews] = await Promise.all([
     apiRequest<TourismItem>(`${base}/${encodeURIComponent(itemId)}`),
     apiRequest<TourismDeparture[]>(`${base}/${encodeURIComponent(itemId)}/departures`),
+    apiRequest<AdminTourismReview[]>(`${base}/${encodeURIComponent(itemId)}/reviews`),
   ]);
   const travelers = Object.fromEntries(
     await Promise.all(
@@ -77,6 +85,7 @@ async function Offer({ params }: { params: Promise<{ organizationId: string; ite
         </CardContent>
       </Card>
       <PhotoUpload itemId={item.id} action={uploadOperatorPhoto} hidden={hidden} />
+      <Reviews reviews={reviews} reply={replyOperatorReview} hidden={hidden} canHide={false} />
       <Departures
         itemId={item.id}
         departures={departures}

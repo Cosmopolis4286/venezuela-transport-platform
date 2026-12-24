@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   LOCALES,
   tourismImage,
@@ -21,7 +21,8 @@ import { AuditService } from '../audit/audit.service.js';
 import { recordChanges } from '../history/history.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
-import { tourismItems } from './tourism.schema.js';
+import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
+import { tourismItems, tourismPhotos } from './tourism.schema.js';
 
 const clip = (value: unknown, max: number): string | undefined => {
   if (typeof value !== 'string') return undefined;
@@ -61,7 +62,25 @@ export class TourismService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    @Inject(FILE_STORAGE) private readonly storage: FileStorage,
   ) {}
+
+  /**
+   * Deletes the uploaded photos an offer no longer uses (taken out of its gallery or its cover
+   * fields): the file and its row (ADR-268). `keep` is what the offer still shows.
+   */
+  private async dropUnusedPhotos(itemId: string, keep: string[]): Promise<void> {
+    const used = new Set(keep);
+    const photos = await this.database.db
+      .select()
+      .from(tourismPhotos)
+      .where(eq(tourismPhotos.itemId, itemId));
+    for (const photo of photos) {
+      if (used.has(`/api/v1/tourism/photos/${photo.id}`)) continue;
+      await this.database.db.delete(tourismPhotos).where(eq(tourismPhotos.id, photo.id));
+      await this.storage.delete(photo.storageKey).catch(() => undefined);
+    }
+  }
 
   async listPublic(kind?: TourismKind): Promise<TourismItem[]> {
     const rows = await this.database.db
@@ -277,6 +296,10 @@ export class TourismService {
         targetId: id,
         ip: meta.ip,
       });
+      await this.dropUnusedPhotos(id, [
+        ...row.gallery,
+        ...Object.values(row.content).flatMap((c) => (c?.image ? [c.image] : [])),
+      ]);
       return (await this.withOperators([row]))[0]!;
     } catch (error) {
       if (isUnique(error)) throw this.slugTaken();
@@ -291,6 +314,10 @@ export class TourismService {
     organizationId?: string,
   ): Promise<void> {
     const before = organizationId ? await this.getOf(organizationId, id) : await this.get(id);
+    const files = await this.database.db
+      .select({ key: tourismPhotos.storageKey })
+      .from(tourismPhotos)
+      .where(eq(tourismPhotos.itemId, id));
     try {
       await this.database.db.transaction(async (tx) => {
         await tx.delete(tourismItems).where(eq(tourismItems.id, id));
@@ -308,6 +335,7 @@ export class TourismService {
       }
       throw error;
     }
+    for (const file of files) await this.storage.delete(file.key).catch(() => undefined);
     await this.audit.record({
       action: 'tourism.deleted',
       actorUserId: auth.user.id,

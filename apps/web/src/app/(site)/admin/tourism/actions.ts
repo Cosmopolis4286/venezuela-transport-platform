@@ -143,3 +143,17 @@ export async function setTourismReviewHidden(_: FormState, form: FormData): Prom
   refresh();
   return { success: 'Listo.' };
 }
+
+/** Answers a review in public; an empty text removes the answer. */
+export async function replyTourismReview(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`/admin/tourism/reviews/${encodeURIComponent(text(form, 'id'))}/reply`, {
+      method: 'PUT',
+      body: { reply: text(form, 'reply') },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Respuesta guardada.' };
+}

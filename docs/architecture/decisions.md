@@ -3771,3 +3771,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Reutilizar los tramos de los buses (48 h/2 h): un paquete turístico se organiza con más anticipación; tramos por oferta u operador (más configuración; se pueden añadir si hay demanda); cancelar solo algunos cupos desde el viajero (queda para el personal).
 
 **Consecuencias.** Sin migración. La política en texto de cada oferta (`cancellation`) sigue siendo informativa: lo que se reembolsa automáticamente son los tramos de la plataforma.
+
+## ADR-268 — Turismo: respuestas a las opiniones y limpieza de fotos subidas
+
+**Contexto.** Las opiniones (ADR-265) no admitían respuesta y las fotos subidas quedaban en el almacenamiento aunque se quitaran de la galería.
+
+**Decisión.** `tourism_reviews` gana `reply`, `replied_at` y `replied_by`. El personal con `site.manage` responde con `PUT /admin/tourism/reviews/:id/reply` y la empresa operadora con `PUT /organizations/:id/tourism/reviews/:reviewId/reply` (solo opiniones de sus ofertas; ve las suyas en `GET /organizations/:id/tourism/:itemId/reviews`); un texto vacío quita la respuesta (máx. 600 caracteres) y se audita. La respuesta sale bajo la opinión en la página pública. Al guardar una oferta se borran el archivo y la fila de las fotos subidas que ya no aparecen en su galería ni en sus portadas, y al borrar la oferta se borran sus archivos.
+
+**Alternativas descartadas.** Avisar al viajero de la respuesta (otro tipo de notificación; queda para después); varias respuestas por opinión o hilos.
+
+**Consecuencias.** Migración `0160`. Quitar una foto de la galería es definitivo: para recuperarla hay que subirla de nuevo.
