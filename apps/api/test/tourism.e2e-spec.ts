@@ -166,6 +166,19 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
     expect(put.body.content).toEqual({ es: { summary: 'Ciudad del delta' } });
     const open = await http().get(`/api/v1/catalog/destinations/${first.stopId}`).expect(200);
     expect(open.body.content.es.summary).toBe('Ciudad del delta');
+    // The list carries what the Destinos page compares (ADR-261).
+    const listed = (await http().get('/api/v1/catalog/destinations').expect(200)).body as {
+      stopId: string;
+      routesOut: number;
+      companies: number;
+      cheapestFare: unknown;
+      summaries: { es?: string };
+    }[];
+    const row = listed.find((item) => item.stopId === first.stopId);
+    expect(row).toMatchObject({ summaries: { es: 'Ciudad del delta' } });
+    expect(typeof row?.routesOut).toBe('number');
+    expect(typeof row?.companies).toBe('number');
+    expect(row).toHaveProperty('cheapestFare');
     await http()
       .put(`/api/v1/admin/destinations/${first.stopId}`)
       .set('Authorization', admin)

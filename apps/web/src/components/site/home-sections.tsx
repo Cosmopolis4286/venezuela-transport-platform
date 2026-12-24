@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import type { Messages } from '@/i18n/messages';
 import { getCatalogDestinations, getCatalogRoutes, getTourism } from '@/lib/server/site';
+import { cityPhoto } from '@/lib/city-photos';
 import { siteLines, sitePairs, siteText } from '@/lib/site-content';
 
 interface SectionProps {
@@ -25,18 +26,6 @@ const PEXELS = '?auto=compress&cs=tinysrgb&h=650&w=940';
 const photo = (id: number) =>
   `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg${PEXELS}`;
 
-/** VenRuta's photos of its main cities; the admin sets one per city in /admin/destinations (ADR-124). */
-const CITY_PHOTOS: Record<string, string> = {
-  caracas: photo(38556235),
-  valencia: photo(14951613),
-  maracay: photo(14948046),
-  barquisimeto: photo(17154092),
-  maracaibo: photo(996954),
-  mérida: photo(19199162),
-  'puerto la cruz': photo(9457200),
-  'san cristóbal': photo(19128209),
-};
-const ANY_CITY_PHOTO = CITY_PHOTOS.caracas!;
 export const TAXI_PHOTO = photo(3230239);
 
 function Heading({
@@ -95,11 +84,7 @@ export async function PopularSection({ module, locale, t }: SectionProps) {
                 <div className="relative aspect-[4/3] overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element -- editable address, no fixed host */}
                   <img
-                    src={
-                      httpsImageUrl(destination.image) ??
-                      CITY_PHOTOS[destination.city.toLowerCase()] ??
-                      ANY_CITY_PHOTO
-                    }
+                    src={cityPhoto(destination.city, destination.image)}
                     alt={destination.city}
                     loading="lazy"
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
