@@ -33,6 +33,12 @@ test('registering an organization: the type is chosen on cards that say what it 
   await expect(page.getByText('Permiso o habilitación de transporte')).toBeVisible();
   await expect(page.getByText('Acta constitutiva o documento de la asociación')).toHaveCount(0);
 
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Datos legales' })).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+
   // The RIF is masked as it is typed, and a wrong last digit warns without blocking.
   const rif = page.getByLabel('RIF');
   await rif.pressSequentially('j123456789');
@@ -41,6 +47,12 @@ test('registering an organization: the type is chosen on cards that say what it 
   const taken = randomRif();
   await rif.fill(taken);
   await page.getByLabel('Razón social').fill(`Taxis Prueba ${randomUUID().slice(0, 6)}`);
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByLabel('Teléfono').fill('0414-5551234');
+  // «Atrás» keeps what was typed.
+  await page.getByRole('button', { name: 'Atrás' }).click();
+  await expect(page.getByLabel('RIF')).toHaveValue(taken);
+  await page.getByRole('button', { name: 'Siguiente' }).click();
   await page.getByRole('button', { name: 'Registrar' }).click();
   await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
 });
@@ -50,13 +62,15 @@ test('a RIF that is already registered is reported on the RIF field', async ({ p
   await signUp(page);
   for (const attempt of [1, 2]) {
     await page.goto('/portal/organizations/new');
+    await page.getByRole('button', { name: 'Siguiente' }).click();
     await page.getByLabel('RIF').fill(rif);
     await page.getByLabel('Razón social').fill(`Duplicada ${attempt} ${randomUUID().slice(0, 6)}`);
+    await page.getByRole('button', { name: 'Siguiente' }).click();
     await page.getByRole('button', { name: 'Registrar' }).click();
     if (attempt === 1) await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}/);
   }
   await expect(page.getByText('Ya hay una organización registrada con ese RIF.')).toBeVisible();
-  // The failed submit keeps what was typed, marks the field and puts the focus on it.
+  // The refusal is on step 2: the form goes back to it, keeps what was typed and focuses the RIF.
   await expect(page.getByLabel('RIF')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByLabel('RIF')).toBeFocused();
   await expect(page.getByLabel('RIF')).toHaveValue(rif);
@@ -64,4 +78,17 @@ test('a RIF that is already registered is reported on the RIF field', async ({ p
   await expect(page.getByLabel('RIF'))
     .toHaveAttribute('aria-invalid', 'true')
     .catch(() => {});
+});
+
+test('«Siguiente» does not move on while the step is incomplete', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/portal/organizations/new');
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  // Still on «Datos legales»: the RIF and the legal name are required.
+  await expect(page.getByRole('listitem').filter({ hasText: 'Datos legales' })).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  await expect(page.getByRole('button', { name: 'Registrar' })).toHaveCount(0);
 });
