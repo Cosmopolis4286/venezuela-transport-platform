@@ -3603,3 +3603,16 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Decisión.** Las copias van de Docker a un archivo `.partial` por descriptores de archivo, se verifican con `pg_restore --list` leyendo el archivo (sin memoria), se renombran solo si son legibles, quedan con permiso `600` y se rotan: las últimas 10 de cada tipo (`vtp-…`, `antes-de-borrar-…`, `antes-de-restaurar-…`; `VTP_BACKUPS_KEEP`), sin tocar archivos que no sigan el patrón (`backupsToDelete`, con pruebas). `restore` lee igual por descriptor. El `monitor` arma cada pantalla completa y la escribe una vez sobre la anterior. `menu network` ofrece «Revisar y arreglar» o «Quitar las reglas» (`network remove`), que solo toca reglas llamadas `VTP phone <puerto>` y pide permiso de administrador.
 
 **Consecuencias.** `pnpm menu network` ahora pregunta qué hacer (`network check` va directo a la revisión). En Windows la protección de los archivos depende de los permisos de la carpeta, no de `chmod`. Sin cambios de API ni base.
+
+## ADR-252: Turismo, fase 1: catálogo completo (fotos, qué incluye, cancelación, filtros y código)
+
+**Contexto.** Turismo (ADR-117) era una vitrina mínima: una foto por oferta, texto corto y un botón de WhatsApp. No se podía comparar ofertas, ver qué incluye el precio ni citar una oferta al consultar. Venderlas con reserva y pago (fases 2 y 3: operadores locales, salidas con cupo, voucher) necesita antes un catálogo que genere confianza.
+
+**Decisión.** Sin cambiar el modelo de venta (sigue siendo consulta por WhatsApp):
+
+- **Fotos.** La «Foto» de cada idioma sigue siendo la portada y se suma `tourism_items.gallery` (jsonb, hasta 8 direcciones `https`, sin repetidas, igual en todos los idiomas). La tarjeta de la lista muestra la portada y el detalle una galería. No se suben archivos todavía: el sitio público no tiene una ruta para servirlos y abrirla es una decisión de la fase 2.
+- **Qué incluye y política.** `includes`, `excludes` (una línea por ítem) y `cancellation` dentro del texto por idioma (`content`, sin migración), con respaldo en español.
+- **Filtros.** La lista filtra por tipo, ciudad (sin acentos ni mayúsculas), precio máximo (las ofertas «consultar» no se excluyen) y texto; es un formulario GET, así que se puede compartir el enlace. La lógica es pura (`filterTourism`, `tourismCities`) y está probada.
+- **Código.** Cada oferta tiene un código corto derivado de su id (`TUR-1A2B3C`, sin columna) que se ve en el detalle, en el panel y en el mensaje de WhatsApp, para que quien atiende sepa de cuál oferta se habla.
+
+**Consecuencias.** Una migración (`gallery`). Las fotos siguen dependiendo de sitios externos. Las ofertas con precio pero sin reserva siguen sin cupo ni fechas: eso es la fase 2.

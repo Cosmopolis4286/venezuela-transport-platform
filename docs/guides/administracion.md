@@ -518,3 +518,7 @@ escribe de nuevo, se reabre. Verás la valoración cuando la deje.
 ### Novedades
 
 En `/admin/help?kind=news` (pestaña **Novedad** del centro de ayuda) ves solo las novedades, de la más nueva a la más vieja. **Nueva novedad** ya trae el tipo y la fecha de hoy: escribe el título y el texto, elige quién la ve y deja marcada **Publicada**. En el portal salen primero las más nuevas, con la fecha escrita y la etiqueta **Nuevo** durante dos semanas (solo si tienen día completo, `AAAA-MM-DD`).
+
+## Turismo
+
+En **Turismo** (panel de administración) se publican paquetes, experiencias y establecimientos que se ven en `/es/turismo`. Cada oferta lleva ciudad, estado, precio «desde» en US$ (vacío: consultar), duración y, por idioma, título, resumen, descripción, **Qué incluye** y **No incluye** (un ítem por línea) y **Cancelación y cambios**. La **Foto** de cada idioma es la portada; en **Más fotos** pega hasta 8 direcciones `https` (una por línea) para la galería del detalle. En la web, la gente filtra por ciudad, precio máximo y texto, y el botón de WhatsApp incluye el **código** de la oferta (`TUR-…`, también visible al editarla) para que quien atiende sepa cuál es. Lo que no se llene en inglés o portugués se muestra en español.

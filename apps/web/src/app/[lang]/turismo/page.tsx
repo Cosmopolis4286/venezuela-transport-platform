@@ -1,7 +1,10 @@
 import {
   TOURISM_KINDS,
+  filterTourism,
   formatMoney,
   localeSegment,
+  pickImage,
+  tourismCities,
   tourismText,
   type TourismKind,
 } from '@vtp/shared-types';
@@ -10,6 +13,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input, Select } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import { getSite, getTourism } from '@/lib/server/site';
@@ -42,8 +47,20 @@ async function Tourism({
 }) {
   const { t, locale } = await getMessages();
   const c = t.catalog.tourism;
-  const kind = kindParam((await searchParams).kind);
-  const [items, site] = await Promise.all([getTourism(kind), getSite()]);
+  const query = await searchParams;
+  const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
+  const kind = kindParam(query.kind);
+  const maxPrice = Number(one(query.maxPrice).replace(',', '.'));
+  const filters = {
+    kind,
+    city: one(query.city) || undefined,
+    q: one(query.q) || undefined,
+    maxPrice: maxPrice > 0 ? maxPrice : undefined,
+  };
+  const [all, site] = await Promise.all([getTourism(), getSite()]);
+  const items = filterTourism(all, filters, locale);
+  const cities = tourismCities(all);
+  const filtered = Boolean(filters.city || filters.q || filters.maxPrice);
   const page = site.modules.find((module) => module.key === 'tourism');
   const segment = localeSegment(locale);
   return (
@@ -75,17 +92,76 @@ async function Tourism({
             </Link>
           ))}
         </nav>
-        {items.length === 0 ? <p className="text-muted-foreground">{c.empty}</p> : null}
+        <form
+          method="get"
+          className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]"
+        >
+          {kind ? <input type="hidden" name="kind" value={kind} /> : null}
+          <label className="flex flex-col gap-1 text-sm">
+            {c.filters.search}
+            <Input
+              name="q"
+              defaultValue={filters.q ?? ''}
+              placeholder={c.filters.searchPlaceholder}
+              maxLength={80}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {c.filters.city}
+            <Select name="city" defaultValue={filters.city ?? ''}>
+              <option value="">{c.filters.allCities}</option>
+              {cities.map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {c.filters.maxPrice}
+            <Input
+              name="maxPrice"
+              inputMode="decimal"
+              defaultValue={filters.maxPrice ?? ''}
+              placeholder="100"
+              maxLength={8}
+            />
+          </label>
+          <div className="flex items-end gap-2">
+            <Button type="submit">{c.filters.apply}</Button>
+            {filtered ? (
+              <Button variant="ghost" asChild>
+                <Link href={kind ? `/${segment}/turismo?kind=${kind}` : `/${segment}/turismo`}>
+                  {c.filters.clear}
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        </form>
+        {items.length === 0 ? (
+          <p className="text-muted-foreground">{filtered ? c.filters.noResults : c.empty}</p>
+        ) : null}
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
             const text = tourismText(item, locale);
+            const cover = pickImage(item.content, locale);
             return (
               <li key={item.id}>
                 <Link href={`/${segment}/turismo/${item.slug}`}>
                   <Card className="h-full transition-colors hover:bg-muted/50">
-                    <div className="flex h-28 items-center justify-center rounded-t-xl bg-gradient-to-br from-teal-700 to-navy text-white/80">
-                      <Palmtree className="h-10 w-10" />
-                    </div>
+                    {cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- photo addresses come from the admin
+                      <img
+                        src={cover}
+                        alt={text.title}
+                        loading="lazy"
+                        className="h-40 w-full rounded-t-xl object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-40 items-center justify-center rounded-t-xl bg-gradient-to-br from-teal-700 to-navy text-white/80">
+                        <Palmtree className="h-10 w-10" />
+                      </div>
+                    )}
                     <CardContent className="flex flex-col gap-2 p-4">
                       <div className="flex items-center gap-2">
                         <Badge variant="secondary">{c.kindOne[item.kind]}</Badge>

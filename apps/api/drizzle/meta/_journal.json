@@ -1079,6 +1079,13 @@
       "when": 1798124996389,
       "tag": "0153_minors_birth_date",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1798129238686,
+      "tag": "0154_tourism_gallery",
+      "breakpoints": true
     }
   ]
 }

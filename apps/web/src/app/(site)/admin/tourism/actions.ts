@@ -28,6 +28,9 @@ function readItem(form: FormData): SaveTourismItemRequest {
       summary: text(form, `summary:${locale}`),
       body: text(form, `body:${locale}`),
       image: text(form, `image:${locale}`),
+      includes: text(form, `includes:${locale}`),
+      excludes: text(form, `excludes:${locale}`),
+      cancellation: text(form, `cancellation:${locale}`),
     };
   }
   return {
@@ -40,6 +43,11 @@ function readItem(form: FormData): SaveTourismItemRequest {
     state: text(form, 'state'),
     priceFrom: price || null,
     durationLabel: text(form, 'durationLabel') || null,
+    // One address per line.
+    gallery: text(form, 'gallery')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
     content,
   };
 }

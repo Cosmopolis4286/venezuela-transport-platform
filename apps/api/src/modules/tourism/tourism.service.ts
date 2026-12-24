@@ -3,6 +3,10 @@ import {
   LOCALES,
   httpsImageUrl,
   TOURISM_BODY_MAX,
+  TOURISM_GALLERY_MAX,
+  TOURISM_LIST_MAX,
+  TOURISM_POLICY_MAX,
+  tourismCode,
   TOURISM_SUMMARY_MAX,
   TOURISM_TITLE_MAX,
   type SaveTourismItemRequest,
@@ -43,6 +47,8 @@ const view = (row: Row): TourismItem => ({
   state: row.state,
   priceFrom: row.priceFrom,
   durationLabel: row.durationLabel,
+  gallery: row.gallery,
+  code: tourismCode(row.id),
   content: row.content,
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -100,9 +106,15 @@ export class TourismService {
       const title = clip(raw?.title, TOURISM_TITLE_MAX);
       const summary = clip(raw?.summary, TOURISM_SUMMARY_MAX);
       const body = clip(raw?.body, TOURISM_BODY_MAX);
+      const includes = clip(raw?.includes, TOURISM_LIST_MAX);
+      const excludes = clip(raw?.excludes, TOURISM_LIST_MAX);
+      const cancellation = clip(raw?.cancellation, TOURISM_POLICY_MAX);
       if (title) text.title = title;
       if (summary) text.summary = summary;
       if (body) text.body = body;
+      if (includes) text.includes = includes;
+      if (excludes) text.excludes = excludes;
+      if (cancellation) text.cancellation = cancellation;
       const image = httpsImageUrl(raw?.image);
       if (image) text.image = image;
       if (Object.keys(text).length > 0) content[locale] = text;
@@ -114,6 +126,13 @@ export class TourismService {
         HttpStatus.BAD_REQUEST,
       );
     }
+    const gallery = [
+      ...new Set(
+        (Array.isArray(input.gallery) ? input.gallery : [])
+          .map((url) => httpsImageUrl(url))
+          .filter((url): url is string => url !== null),
+      ),
+    ].slice(0, TOURISM_GALLERY_MAX);
     return {
       slug: input.slug,
       kind: input.kind,
@@ -124,6 +143,7 @@ export class TourismService {
       state: input.state.trim(),
       priceFrom: input.priceFrom ? Number(input.priceFrom).toFixed(2) : null,
       durationLabel: input.durationLabel?.trim() || null,
+      gallery,
       content,
     };
   }
@@ -173,6 +193,7 @@ export class TourismService {
               'state',
               'priceFrom',
               'durationLabel',
+              'gallery',
               'content',
             ] as const
           ).map((key) => ({ key: `${before.slug}.${key}`, from: before[key], to: values[key] })),

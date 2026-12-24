@@ -1,5 +1,12 @@
-import { formatMoney, localeSegment, tourismText, whatsappLink } from '@vtp/shared-types';
-import { Clock, MapPin } from 'lucide-react';
+import {
+  formatMoney,
+  localeSegment,
+  pickImage,
+  tourismLines,
+  tourismText,
+  whatsappLink,
+} from '@vtp/shared-types';
+import { Check, Clock, MapPin, X } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -35,6 +42,10 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
   const [item, support] = await Promise.all([getTourismItem(slug), getSupport()]);
   const text = tourismText(item, locale);
   const segment = localeSegment(locale);
+  const cover = pickImage(item.content, locale);
+  const photos = [...(cover ? [cover] : []), ...item.gallery.filter((url) => url !== cover)];
+  const included = tourismLines(text.includes);
+  const notIncluded = tourismLines(text.excludes);
   return (
     <article className="container flex max-w-3xl flex-col gap-6 py-10">
       <Link href={`/${segment}/turismo`} className="text-sm text-muted-foreground hover:underline">
@@ -44,6 +55,9 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
         <div className="flex items-center gap-2">
           <Badge variant="secondary">{c.kindOne[item.kind]}</Badge>
           {item.featured ? <Badge>{c.featured}</Badge> : null}
+          <span className="text-xs text-muted-foreground">
+            {c.code}: {item.code}
+          </span>
         </div>
         <h1 className="text-3xl font-bold tracking-tight">{text.title}</h1>
         <p className="text-lg text-muted-foreground">{text.summary}</p>
@@ -66,12 +80,59 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
           </p>
         ) : null}
       </header>
+      {photos.length > 0 ? (
+        <div className="flex flex-col gap-2" aria-label={c.photos(text.title)}>
+          {/* eslint-disable @next/next/no-img-element -- photo addresses come from the admin */}
+          <img
+            src={photos[0]}
+            alt={text.title}
+            className="aspect-video w-full rounded-xl object-cover"
+          />
+          {photos.length > 1 ? (
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {photos.slice(1).map((url) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    <img
+                      src={url}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[4/3] w-full rounded-lg object-cover"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {/* eslint-enable @next/next/no-img-element */}
+        </div>
+      ) : null}
       {text.body ? <p className="whitespace-pre-line leading-relaxed">{text.body}</p> : null}
+      {included.length > 0 || notIncluded.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <ItemList
+            title={c.includes}
+            lines={included}
+            icon={<Check className="h-4 w-4 text-emerald-600" />}
+          />
+          <ItemList
+            title={c.excludes}
+            lines={notIncluded}
+            icon={<X className="h-4 w-4 text-muted-foreground" />}
+          />
+        </div>
+      ) : null}
+      {text.cancellation ? (
+        <section className="flex flex-col gap-1 rounded-xl border bg-muted/30 p-4">
+          <h2 className="font-semibold">{c.cancellation}</h2>
+          <p className="whitespace-pre-line text-sm text-muted-foreground">{text.cancellation}</p>
+        </section>
+      ) : null}
       {support.whatsapp ? (
-        <div>
+        <div className="flex flex-wrap items-center gap-3">
           <Button asChild>
             <a
-              href={whatsappLink(support.whatsapp, c.askMessage(text.title))}
+              href={whatsappLink(support.whatsapp, c.askMessage(text.title, item.code))}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -83,5 +144,30 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
         <p className="text-sm text-muted-foreground">{c.noContact}</p>
       )}
     </article>
+  );
+}
+
+function ItemList({
+  title,
+  lines,
+  icon,
+}: {
+  title: string;
+  lines: string[];
+  icon: React.ReactNode;
+}) {
+  if (lines.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="font-semibold">{title}</h2>
+      <ul className="flex flex-col gap-1 text-sm">
+        {lines.map((line) => (
+          <li key={line} className="flex items-start gap-2">
+            <span className="mt-0.5 shrink-0">{icon}</span>
+            {line}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -13,6 +13,9 @@ export const TOURISM_KIND_LABELS: Record<TourismKind, string> = {
 export const TOURISM_TITLE_MAX = 120;
 export const TOURISM_SUMMARY_MAX = 300;
 export const TOURISM_BODY_MAX = 4000;
+export const TOURISM_LIST_MAX = 1200;
+export const TOURISM_POLICY_MAX = 800;
+export const TOURISM_GALLERY_MAX = 8;
 export const TOURISM_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export interface TourismText {
@@ -21,6 +24,11 @@ export interface TourismText {
   body?: string;
   /** Photo address (https). */
   image?: string;
+  /** What the price includes and does not: one item per line. */
+  includes?: string;
+  excludes?: string;
+  /** Cancellation and change policy, free text. */
+  cancellation?: string;
 }
 
 export interface TourismItem {
@@ -36,12 +44,76 @@ export interface TourismItem {
   /** Starting price per person in US$, or null: ask. */
   priceFrom: string | null;
   durationLabel: string | null;
+  /** More photos (https), after the cover. Same for every language. */
+  gallery: string[];
+  /** Short reference to quote when asking about it (`TUR-1A2B3C`). */
+  code: string;
   /** Spanish is required; other languages fall back to it. */
   content: Partial<Record<Locale, TourismText>>;
   updatedAt: string;
 }
 
-export type SaveTourismItemRequest = Omit<TourismItem, 'id' | 'updatedAt'>;
+export type SaveTourismItemRequest = Omit<TourismItem, 'id' | 'updatedAt' | 'code'>;
+
+/** The reference people quote when they ask about an offer. */
+export const tourismCode = (id: string): string =>
+  `TUR-${id.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+
+/** A list typed one item per line (what is included, what is not), without blanks or bullets. */
+export const tourismLines = (value: string | undefined): string[] =>
+  (value ?? '')
+    .split('\n')
+    .map((line) => line.replace(/^\s*[-•*]\s*/, '').trim())
+    .filter(Boolean);
+
+export interface TourismFilters {
+  kind?: TourismKind;
+  city?: string;
+  /** Highest starting price in US$; offers with no price ("ask") stay in. */
+  maxPrice?: number;
+  q?: string;
+}
+
+const fold = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** The offers that match the visitor's filters (city compared without accents or case). */
+export function filterTourism(
+  items: TourismItem[],
+  filters: TourismFilters,
+  locale: Locale,
+): TourismItem[] {
+  const city = filters.city ? fold(filters.city) : '';
+  const q = filters.q ? fold(filters.q.trim()) : '';
+  return items.filter((item) => {
+    if (filters.kind && item.kind !== filters.kind) return false;
+    if (city && fold(item.city) !== city) return false;
+    if (
+      filters.maxPrice !== undefined &&
+      item.priceFrom &&
+      Number(item.priceFrom) > filters.maxPrice
+    )
+      return false;
+    if (q) {
+      const text = tourismText(item, locale);
+      const haystack = fold(`${text.title} ${text.summary} ${item.city} ${item.state}`);
+      if (!haystack.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+/** The cities that have offers, most offers first, for the city filter. */
+export function tourismCities(items: TourismItem[]): string[] {
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item.city, (counts.get(item.city) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+    .map(([city]) => city);
+}
 
 export function tourismText(
   item: TourismItem,
@@ -49,5 +121,12 @@ export function tourismText(
 ): Required<Omit<TourismText, 'image'>> {
   const pick = (field: keyof TourismText) =>
     item.content[locale]?.[field]?.trim() || item.content.es?.[field]?.trim() || '';
-  return { title: pick('title'), summary: pick('summary'), body: pick('body') };
+  return {
+    title: pick('title'),
+    summary: pick('summary'),
+    body: pick('body'),
+    includes: pick('includes'),
+    excludes: pick('excludes'),
+    cancellation: pick('cancellation'),
+  };
 }

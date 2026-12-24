@@ -2,7 +2,10 @@ import {
   LOCALES,
   TOURISM_BODY_MAX,
   TOURISM_KINDS,
+  TOURISM_GALLERY_MAX,
   TOURISM_KIND_LABELS,
+  TOURISM_LIST_MAX,
+  TOURISM_POLICY_MAX,
   TOURISM_SLUG_PATTERN,
   TOURISM_SUMMARY_MAX,
   TOURISM_TITLE_MAX,
@@ -98,6 +101,21 @@ export function TourismForm({
             </label>
           </div>
         </div>
+        <label className="flex flex-col gap-1 text-sm">
+          Más fotos (URL https, una por línea; hasta {TOURISM_GALLERY_MAX}). La «Foto» de cada
+          idioma es la portada.
+          <Textarea
+            name="gallery"
+            rows={4}
+            placeholder="https://…"
+            defaultValue={item?.gallery.join('\n') ?? ''}
+          />
+        </label>
+        {item ? (
+          <p className="text-xs text-muted-foreground">
+            Código para consultas: <strong>{item.code}</strong>
+          </p>
+        ) : null}
         <div className="grid gap-4 lg:grid-cols-3">
           {LOCALES.map((locale) => (
             <div key={locale} className="flex flex-col gap-2">
@@ -139,6 +157,33 @@ export function TourismForm({
                   rows={6}
                   maxLength={TOURISM_BODY_MAX}
                   defaultValue={item?.content[locale]?.body ?? ''}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs">
+                Incluye (uno por línea)
+                <Textarea
+                  name={`includes:${locale}`}
+                  rows={4}
+                  maxLength={TOURISM_LIST_MAX}
+                  defaultValue={item?.content[locale]?.includes ?? ''}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs">
+                No incluye (uno por línea)
+                <Textarea
+                  name={`excludes:${locale}`}
+                  rows={3}
+                  maxLength={TOURISM_LIST_MAX}
+                  defaultValue={item?.content[locale]?.excludes ?? ''}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs">
+                Cancelación y cambios
+                <Textarea
+                  name={`cancellation:${locale}`}
+                  rows={3}
+                  maxLength={TOURISM_POLICY_MAX}
+                  defaultValue={item?.content[locale]?.cancellation ?? ''}
                 />
               </label>
             </div>
