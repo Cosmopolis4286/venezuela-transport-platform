@@ -656,6 +656,19 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       const gaps = async () =>
         (await asAdmin(http().get('/api/v1/admin/payment-collection-gaps')).expect(200))
           .body as PaymentCollectionGaps;
+      // (The account it registered while asking for the collection is switched off first.)
+      await http()
+        .put(`${org}/payment-accounts/pago_movil`)
+        .set('Authorization', owner.auth)
+        .send({
+          fields: {
+            bank: '0105 – Banco Mercantil',
+            phone: '0412-9998877',
+            document: 'J-30111222-3',
+          },
+          active: false,
+        })
+        .expect(200);
       expect(await available()).toEqual([]);
       expect((await gaps()).operators.map((o) => o.id)).toContain(organization.id);
       await http().get('/api/v1/admin/payment-collection-gaps').expect(401);
