@@ -1,6 +1,6 @@
 import type { PassengerInput, TripAvailability } from '@vtp/shared-types';
 import { getRandomBytes } from 'expo-crypto';
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 /** Random token that names this purchase in the seat picks (ADR-175). */
 function newPickToken(): string {
@@ -28,6 +28,13 @@ export function BookingDraftProvider({ children }: { children: ReactNode }) {
   const [seats, setSeats] = useState<string[]>([]);
   const [details, setDetails] = useState<PassengerInput[]>([]);
   const [pickToken, setPickToken] = useState(newPickToken);
+  // Stable, so effects that depend on it do not run again with every typed letter.
+  const clear = useCallback(() => {
+    setTrip(null);
+    setSeats([]);
+    setDetails([]);
+    setPickToken(newPickToken());
+  }, []);
   const value = useMemo<BookingDraft>(
     () => ({
       pickToken,
@@ -39,14 +46,9 @@ export function BookingDraftProvider({ children }: { children: ReactNode }) {
         setTrip(next);
         setSeats(chosen);
       },
-      clear: () => {
-        setTrip(null);
-        setSeats([]);
-        setDetails([]);
-        setPickToken(newPickToken());
-      },
+      clear,
     }),
-    [pickToken, trip, seats, details],
+    [pickToken, trip, seats, details, clear],
   );
   return <BookingDraftContext.Provider value={value}>{children}</BookingDraftContext.Provider>;
 }
