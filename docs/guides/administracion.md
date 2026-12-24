@@ -501,3 +501,13 @@ Solo administradores. Una tarjeta por rol con la lista de permisos: marca o desm
 ### Pasajero que pagó de más
 
 Si llega más dinero del pedido, la reserva se confirma igual y el sobrante aparece en **Reembolsos** como "El pasajero pagó de más". Devuélvelo por fuera y escribe la referencia de la devolución: la entrada desaparece y no se puede devolver dos veces. Si el pasajero cancela antes, el sobrante se suma al reembolso de la cancelación.
+
+## Solicitudes de soporte
+
+En **Operación → Solicitudes de soporte** (permiso `support.manage`: roles `admin` y `support`) llegan las
+solicitudes que las personas escriben desde **Ayuda**. Se filtran por estado (_Esperando a soporte_,
+_Respondidas_, _Cerradas_) y las que llevan más tiempo esperando salen primero. Al abrir una ves quién
+escribe (nombre, correo, teléfono, app y la reserva si la indicó, con enlace a su búsqueda) y la
+conversación. **Enviar respuesta** le llega a la persona como aviso (campana, app y correo) y la persona
+solo ve «Soporte VTP», nunca tu nombre. **Cerrar sin responder** cierra la solicitud; si la persona
+escribe de nuevo, se reabre. Verás la valoración cuando la deje.

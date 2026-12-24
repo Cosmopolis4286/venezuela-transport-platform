@@ -45,6 +45,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
     sections: [
       ['/admin/bookings', 'Buscar reserva', 'bookings.search', 'Pasajeros'],
       ['/admin/problem-reports', 'Incidencias de pasajeros', 'bookings.search', 'Pasajeros'],
+      ['/admin/support', 'Solicitudes de soporte', 'support.manage', 'Pasajeros'],
       ['/admin/safety', 'Emergencias', 'safety.manage', 'En la calle'],
       ['/admin/taxi', 'Taxis por WhatsApp', 'taxi.assist', 'En la calle'],
       ['/admin/scanner', 'Escáner', 'credentials.read', 'En la calle'],

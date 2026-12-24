@@ -299,8 +299,14 @@ En **Cuenta → Conectar Telegram** (aparece cuando Administración lo activa) u
 
 ## Ayuda
 
-En **Mi cuenta** y en cada reserva está **Escríbenos por WhatsApp**: abre un chat con soporte con
-el código de tu reserva ya escrito. También está al pie de la web.
+En **Ayuda** (menú de la web) puedes **buscar** una respuesta en las preguntas frecuentes y las guías, o
+**escribir a soporte**: eliges el tema, pones un asunto y cuentas qué pasó (si es de una reserva tuya,
+escribe su código). Recibes un número `SOP-XXXXXX` y sigues todo en **Mis solicitudes**: el estado
+(_Esperando a soporte_, _Te respondieron_, _Cerrada_), la conversación y un punto azul cuando hay una
+respuesta nueva. Cuando soporte responde te llega un aviso en la campana, en la app y por correo. Puedes
+contestar, marcar la solicitud como resuelta y **valorar** la atención; si el problema vuelve, escribe
+en la misma solicitud y se reabre. Puedes tener hasta 5 abiertas. Para algo urgente sigue el enlace
+**Escríbenos por WhatsApp** de la misma página, de **Mi cuenta** y de cada reserva.
 
 ## Preguntas frecuentes
 

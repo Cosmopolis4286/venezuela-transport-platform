@@ -3457,6 +3457,16 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Alguien que controle muchas direcciones aún puede gastar los 40 intentos de un código y bloquearlo 15 minutos; es mucho más caro que antes y no hay forma de evitarlo sin cuenta. Una oficina con una sola dirección pública comparte los 30 fallos por dirección.
 
+## ADR-237: Solicitudes de soporte dentro de la plataforma
+
+**Contexto.** La única forma de pedir ayuda era un enlace a WhatsApp: la persona no sabía si su mensaje llegó, no veía la respuesta en la plataforma ni podía dar seguimiento, y soporte no tenía una bandeja con estado. La página de ayuda era una lista plana de preguntas.
+
+**Decisión.** Tabla `support_tickets` (código `SOP-XXXXXX`, categoría, asunto, estado `open` / `answered` / `closed`, reserva propia opcional, valoración 1–5) y `support_messages` (mensaje de la persona o del equipo). La persona abre una solicitud desde **Ayuda y soporte** (`POST /me/support/tickets`), ve su estado y la conversación (`/portal/help/requests/:id`), responde, la cierra y valora. Soporte (permiso nuevo `support.manage`, rol `support` y `admin`) tiene la bandeja `/admin/support`: las que llevan más tiempo esperando van primero; al responder, la persona recibe el aviso `support_replied` (campana, push y correo, no se puede apagar) que lleva a la solicitud. El hilo nunca muestra qué miembro del equipo escribió. Escribir de nuevo en una solicitud cerrada la reabre. Límites contra abuso: 5 abiertas por persona y 3 mensajes seguidos sin respuesta (`SUPPORT_TOO_MANY_OPEN`, `SUPPORT_AWAITING_REPLY`); el código de reserva debe ser de la propia cuenta (`SUPPORT_NOT_YOUR_BOOKING`); los invitados no pueden escribir. La ayuda gana un buscador sobre preguntas y guías, accesos rápidos y «Mis solicitudes» con punto de respuesta nueva; cada persona lee la ayuda de su público (pasajero, conductor u organización). WhatsApp queda para lo urgente. Borrar la cuenta borra sus solicitudes. No se prometen tiempos de respuesta.
+
+**Alternativas descartadas.** Chat en vivo (no hay equipo que lo atienda en vivo); correo como único canal (no se ve el estado); reutilizar las incidencias de reservas (esas las responde la empresa, no la plataforma).
+
+**Consecuencias.** Las solicitudes cerradas no se purgan todavía: pendiente una política de retención. Adjuntar archivos queda para después. Los textos son solo en español porque soporte se atiende en español; los avisos sí van en los tres idiomas.
+
 ## ADR-236: Menú lateral: buscar, un submenú a la vez, contadores y grupos por tema
 
 **Contexto.** El menú de administración creció a 40 páginas. «Personas y empresas» tenía 10 entradas y no cabía en la pantalla; con la pantalla angosta el menú se reduce a íconos y cada grupo llevaba solo a su primera página, así que el resto quedaba fuera de alcance. Lo que espera una decisión (reembolsos, solicitudes) solo se veía en la campana, y el color del contador de esa campana (`bg-orange`) no existe en el tema.

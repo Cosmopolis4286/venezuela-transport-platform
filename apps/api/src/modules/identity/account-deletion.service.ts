@@ -4,6 +4,7 @@ import {
   driverOdometers,
   maintenanceItems,
 } from '../driver-tools/driver-tools.schema.js';
+import { supportTickets } from '../support/support-tickets.schema.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, eq, gt, inArray, isNotNull, or } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -185,6 +186,8 @@ export class AccountDeletionService {
       await tx.delete(feeCredits).where(eq(feeCredits.userId, userId));
       await tx.delete(telegramChats).where(eq(telegramChats.userId, userId));
       await tx.delete(telegramLinkCodes).where(eq(telegramLinkCodes.userId, userId));
+      // Support requests carry what the person wrote to support: they go (ADR-237).
+      await tx.delete(supportTickets).where(eq(supportTickets.userId, userId));
       // Staff QR credentials stop working (ADR-087).
       await tx.delete(staffCredentials).where(eq(staffCredentials.userId, userId));
       // A driver's private tools (ADR-076) and their level history (ADR-075).
