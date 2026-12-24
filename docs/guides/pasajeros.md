@@ -18,6 +18,10 @@ Si ya iniciaste sesión, el encabezado del sitio público muestra la **campana d
 
 El **idioma** se cambia con el botón del globo (muestra ES, EN o PT): abre la lista de idiomas y te deja en la misma página.
 
+## Conocer las empresas en el sitio web
+
+En **Empresas** (`/es/empresas`) cada empresa muestra su logo, sus estrellas (desde 3 valoraciones), qué tan puntual ha sido, las ciudades a las que llega, su tarifa más baja y cuántos horarios tiene por semana. Puedes buscar por nombre o ciudad, filtrar por una ciudad a la que llegue y ordenar por nombre, mejor valoradas, más puntuales, más rutas o precio; los filtros quedan en la dirección. Al abrir una empresa ves cada una de sus rutas con tarifa, duración y horarios, y desde ahí puedes leer las reseñas de la línea.
+
 ## Explorar las rutas en el sitio web
 
 En **Rutas** (`/es/rutas`) las rutas aparecen agrupadas por recorrido (por ejemplo Casacoima → Tucupita), con las empresas que lo hacen una al lado de la otra: tarifa, duración, horarios, cuántas paradas tiene y qué tan puntual ha sido cada una. Arriba puedes buscar por ciudad, empresa o ruta, filtrar por origen, destino, empresa o tipo de transporte y ordenar por origen y destino, precio, duración o número de salidas; los filtros quedan en la dirección, así que puedes copiarla y compartirla. «Ver salidas» abre la búsqueda de ese tramo para hoy y «Ver ruta» muestra las paradas y los horarios.

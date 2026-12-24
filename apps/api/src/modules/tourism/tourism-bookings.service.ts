@@ -61,7 +61,7 @@ export async function seatsHeld(
 
 /**
  * Tourism bookings: the traveler holds seats on a departure, pays the platform, and the booking
- * is confirmed (ADR-260). Payment itself lives in `PaymentsService`, like trip packs.
+ * is confirmed (ADR-262). Payment itself lives in `PaymentsService`, like trip packs.
  */
 @Injectable()
 export class TourismBookingsService {

@@ -3657,7 +3657,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Una migración. Los cupos que ve la web pasan por la caché de unos minutos; al reservar (fase 3) se comprueban en vivo. Aún no se puede reservar ni pagar desde la plataforma.
 
-## ADR-260: Turismo, fase 3: reservar cupos y pagar a la plataforma
+## ADR-262: Turismo, fase 3: reservar cupos y pagar a la plataforma
 
 **Contexto.** Con catálogo (ADR-253) y salidas con cupo (ADR-254), faltaba que alguien pudiera comprar. La plataforma ya cobra bus y paquetes de viajes con `payments`, así que se reutiliza el mismo motor (métodos, tasas oficiales, pago manual con verificación, simulado en pruebas, reembolsos) en vez de armar otro.
 
@@ -3693,3 +3693,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 - **Borrado.** Una oferta con reservas no se borra (se despublica).
 
 **Límites.** Las reservas pagadas siguen cancelándose y reembolsándose por soporte: aún no hay reverso de la ganancia del operador (se registra a mano como una cancelación). No hay fotos subidas (solo enlaces https) ni reseñas. El operador no cobra directo al viajero.
+
+## ADR-260: La página de empresas deja comparar y elegir
+
+**Contexto.** `/es/empresas` era una lista de nombre, ciudad y número de rutas, sin logo ni forma de buscar, y la página de cada empresa listaba solo «origen → destino». Para escoger entre empresas había que abrirlas una por una.
+
+**Decisión.** `GET /catalog/companies` devuelve además `logoUrl` (la misma ruta pública del logo de marca), `rating` (estrellas de los pasajeros, visibles desde `RATING_PUBLIC_MIN_COUNT` valoraciones, ADR-073), `cities` (las ciudades que tocan sus rutas), `cheapestFare` y `scheduleCount`, calculados con la lista de rutas del catálogo (ADR-259) para que ambas páginas muestren lo mismo. La página tiene búsqueda por texto sin acentos, filtro por ciudad y orden por nombre, valoración, puntualidad, rutas o precio, todo en la dirección de un formulario `GET` (compartible, sin JavaScript); las empresas sin el dato que se ordena quedan al final. El detalle muestra logo, estrellas y, por ruta, tarifa, duración y horarios.
+
+**Alternativas descartadas.** Un filtro por estado o por tipo de organización (hoy solo hay empresas de autobús); ordenar por precio convirtiendo monedas (se compara el monto de cada una, igual que en rutas); paginar (el catálogo del piloto es pequeño).
+
+**Consecuencias.** Sin migración. La lista consulta las rutas con sus subconsultas una vez por petición; si el catálogo crece conviene cachearla.
