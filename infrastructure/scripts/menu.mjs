@@ -1095,6 +1095,14 @@ async function serveMobileTunnel(key, { viaTunnel = true } = {}) {
   );
   console.log(dim('  Si Windows Firewall pregunta, permite Node.js en redes privadas.'));
   console.log(dim('  Para Expo Go: algunas funciones nativas requieren un development build.'));
+  console.log(
+    dim(
+      '  Si Expo Go dice que el proyecto necesita otro SDK, actualiza Expo Go (las apps usan el SDK 58).',
+    ),
+  );
+  console.log(
+    dim('  El código QR aparece aquí abajo; Metro corre directo, sin el panel de Turbo.'),
+  );
   const mobile = spawn('pnpm', [viaTunnel ? `tunnel:${key}` : `dev:${key}`], {
     cwd: ROOT,
     stdio: 'inherit',

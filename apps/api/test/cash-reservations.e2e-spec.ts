@@ -264,7 +264,7 @@ describe.runIf(expectDatabase)('Cash reservations (e2e)', () => {
         .expect(409)
         .expect((res) => expect(res.body.error.reason).toBe('ACCOUNT_REQUIRED'));
 
-      // --- Progressive verification (ADR-223): a new passenger needs a verified phone first.
+      // --- Progressive verification (ADR-225): a new passenger needs a verified phone first.
       const eligibility = () =>
         http().get('/api/v1/me/cash-reservation').set('Authorization', passenger.auth).expect(200);
       expect((await eligibility()).body).toMatchObject({

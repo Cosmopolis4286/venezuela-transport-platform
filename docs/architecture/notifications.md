@@ -97,6 +97,15 @@ Cada persona apaga grupos de avisos, por canal (teléfono o correo; Telegram sig
 | `GET /me/notification-preferences?app=` | Con sesión |
 | `PUT /me/notification-preferences`      | Con sesión |
 
+## A dónde lleva cada aviso en la web
+
+`noticeHref` (`apps/web/src/lib/notice-links.ts`) traduce la referencia del aviso a una página del portal:
+`bookingId` → `/portal/bookings/:id`, `tripPackId` → `/portal/trip-packs/:id`, `rideId` → `/portal/taxi/:id`
+(solo en los avisos escritos para el pasajero del viaje; los del conductor y la línea se trabajan en la app
+de transportistas), `tripId`, `organizationId` e `invitationId` como antes. Un aviso sin página muestra solo el
+título y se marca como leído al tocarlo. **Un aviso nuevo con referencia debe traer su destino aquí**; la prueba
+`notice-links.test.ts` cubre el mapa. Las páginas nuevas son de solo lectura: pedir o cancelar un taxi sigue en la app.
+
 ## Todavía no
 
 Códigos por SMS o WhatsApp, y los recibos de entrega de
