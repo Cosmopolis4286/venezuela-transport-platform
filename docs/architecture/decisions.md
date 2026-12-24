@@ -3446,3 +3446,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Decisión.** Se mejora por entregas, de mayor a menor impacto: (1) el tipo se elige con tarjetas que dicen qué se puede hacer y qué documentos se pedirán después (`requiredOrganizationDocuments`, la misma regla de la revisión); (2) RIF validado al escribir con dígito verificador y aviso de RIF ya registrado; (3) errores por campo; (4) asistente de tres pasos; (5) pantalla «Qué sigue» tras registrar; (6) estado y ciudad con lista; (7) borrador guardado en el navegador; (8) ayuda en el lugar. Sin cambios en la regla de la API: crear sigue dejando la organización en revisión.
 
 **Consecuencias.** Solo web (portal en español); cada entrega es un PR aparte.
+
+## ADR-236 — La tarjeta de acceso de Mi cuenta solo la ven quienes tienen un cargo
+
+**Contexto.** Mi cuenta mostraba a todos «Tu identidad y nivel de acceso», incluso a pasajeros, con la jerarquía completa de cargos de una organización (descripciones de lo que puede hacer un dueño o un administrador).
+
+**Decisión.** La tarjeta (`AccessCard`) solo se muestra a quien tiene un cargo de plataforma o pertenece a una organización. Cada quien ve sus cargos, el estado de su organización y sus permisos efectivos, y la estructura de cargos desde su nivel hacia abajo (`visibleRoleGroups`: nunca los niveles superiores), con «Tu cargo» marcado. Es solo presentación: la API ya autoriza cada acción y `GET /me/organizations` solo devuelve las membresías propias.
+
+**Consecuencias.** Sin cambios de API. Un pasajero ya no ve nada de roles internos.

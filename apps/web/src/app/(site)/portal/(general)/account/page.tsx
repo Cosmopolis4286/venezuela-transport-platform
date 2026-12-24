@@ -1,13 +1,6 @@
 import {
   LEGAL_VERSION,
-  ORGANIZATION_ROLE_LABELS,
-  ORGANIZATION_PERMISSION_LABELS,
-  ORGANIZATION_ROLE_DESCRIPTIONS,
-  ORGANIZATION_ROLE_GROUPS,
-  ORGANIZATION_TYPE_LABELS,
-  ORGANIZATION_STATUS_LABELS,
   PLATFORM_ROLE_LABELS,
-  PLATFORM_ROLE_DESCRIPTIONS,
   type OrganizationMembershipSummary,
 } from '@vtp/shared-types';
 import { ArrowRight, Bell, Check, Circle, ShieldCheck, UserRoundCheck } from 'lucide-react';
@@ -23,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
 import { getCurrentUser } from '@/lib/server/session';
+import { AccessCard } from './access-card';
 import { removeProfilePhoto, updateProfile, uploadProfilePhoto } from './actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
@@ -400,112 +394,7 @@ async function Profile({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-6">
-          <div>
-            <CardTitle>Tu identidad y nivel de acceso en VTP</CardTitle>
-            <CardDescription>
-              Tu cuenta personal identifica quién eres. Los roles determinan qué puedes hacer y en
-              qué ámbito.
-            </CardDescription>
-          </div>
-          {user.platformRole ? (
-            <div className="rounded-lg border p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="default">Personal interno de VTP</Badge>
-                <Badge variant="secondary">{PLATFORM_ROLE_LABELS[user.platformRole]}</Badge>
-              </div>
-              <p className="mt-2 text-sm">{PLATFORM_ROLE_DESCRIPTIONS[user.platformRole]}</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Este rol opera a nivel de toda la plataforma y es independiente de los cargos que
-                puedas tener en empresas o terminales.
-              </p>
-            </div>
-          ) : (
-            <div className="rounded-lg border p-4">
-              <Badge variant="secondary">Usuario de la red de transporte</Badge>
-              <p className="mt-2 text-sm text-muted-foreground">
-                No tienes un cargo interno de administración de VTP. Tus accesos operativos
-                provienen de las organizaciones a las que perteneces.
-              </p>
-            </div>
-          )}
-          <details className="group flex flex-col gap-3 rounded-lg border p-3">
-            <summary className="cursor-pointer list-none text-sm font-semibold marker:hidden">
-              Jerarquía de responsabilidades dentro de una organización
-              <span className="block text-xs font-normal text-muted-foreground">
-                Es una guía de estructura, no una herencia automática de permisos: cada cargo
-                conserva únicamente sus permisos asignados. Toca para ver los cargos.
-              </span>
-            </summary>
-            {ORGANIZATION_ROLE_GROUPS.map((group) => (
-              <div key={group.label} className="rounded-lg border p-3">
-                <p className="text-sm font-semibold">{group.label}</p>
-                <p className="mb-2 text-xs text-muted-foreground">{group.description}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {group.roles.map((role) => (
-                    <div key={role} className="text-sm">
-                      <span className="font-medium">{ORGANIZATION_ROLE_LABELS[role]}</span>
-                      <p className="text-xs text-muted-foreground">
-                        {ORGANIZATION_ROLE_DESCRIPTIONS[role]}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </details>
-          <div>
-            <p className="mb-2 text-sm font-semibold">Tus cargos y organizaciones</p>
-            {memberships.length ? (
-              <ul className="flex flex-col divide-y">
-                {memberships.map((membership) => (
-                  <li
-                    key={membership.organization.id}
-                    className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">
-                        {membership.organization.tradeName ?? membership.organization.legalName}
-                      </span>
-                      <Badge variant="secondary">{ORGANIZATION_ROLE_LABELS[membership.role]}</Badge>
-                      <Badge
-                        variant={
-                          membership.organization.status === 'active' ? 'success' : 'warning'
-                        }
-                      >
-                        {ORGANIZATION_STATUS_LABELS[membership.organization.status]}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {ORGANIZATION_TYPE_LABELS[membership.organization.type]} ·{' '}
-                      {ORGANIZATION_ROLE_DESCRIPTIONS[membership.role]}
-                    </p>
-                    <details>
-                      <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                        Permisos efectivos ({membership.permissions.length})
-                      </summary>
-                      {/* Show the effective permissions returned for this membership, not a role template. */}
-                      <ul className="mt-2 flex flex-wrap gap-1.5">
-                        {membership.permissions.map((permission) => (
-                          <li key={permission} className="rounded-md bg-muted px-2 py-1 text-xs">
-                            {ORGANIZATION_PERMISSION_LABELS[permission]}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Aún no perteneces a una empresa, línea o terminal. Cuando aceptes una invitación,
-                aquí aparecerá tu cargo y sus permisos.
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <AccessCard platformRole={user.platformRole ?? null} memberships={memberships} />
     </>
   );
 }
