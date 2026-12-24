@@ -30,7 +30,7 @@ import { lineReviews } from '../reviews/reviews.schema.js';
 import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
 import { feeCredits, referralCodes } from '../referrals/referrals.schema.js';
 import { searchAlerts } from '../waitlist/search-alerts.schema.js';
-import { tourismBookings, tourismDepartures } from '../tourism/tourism.schema.js';
+import { tourismBookings, tourismDepartures, tourismReviews } from '../tourism/tourism.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { otpChallenges, sessions, users } from './identity.schema.js';
 import type { Authenticated, RequestMeta } from './sessions.service.js';
@@ -175,6 +175,11 @@ export class AccountDeletionService {
         .update(tourismBookings)
         .set({ contactName: 'Cuenta eliminada', contactPhone: '' })
         .where(eq(tourismBookings.userId, userId));
+      // Opinions stay (as «Viajero»), without the free text a person wrote.
+      await tx
+        .update(tourismReviews)
+        .set({ comment: null })
+        .where(eq(tourismReviews.userId, userId));
 
       // Unpaid holds are released, as if the person cancelled them.
       const held = await tx

@@ -39,6 +39,10 @@ export interface TourismBooking {
   createdAt: string;
   /** The latest payment attempt, if any. */
   payment: Payment | null;
+  /** The traveler's opinion of the trip, once given (ADR-265). */
+  review: { rating: number; comment: string | null } | null;
+  /** The departure has happened and the booking is paid: the traveler may review it. */
+  canReview: boolean;
 }
 
 /** `POST /me/tourism-bookings` */
@@ -50,7 +54,50 @@ export interface CreateTourismBookingRequest {
 }
 
 /** A booking as staff see it in a departure's list. */
-export interface AdminTourismBooking extends Omit<TourismBooking, 'payment'> {
+export interface AdminTourismBooking extends Omit<
+  TourismBooking,
+  'payment' | 'review' | 'canReview'
+> {
   traveler: { name: string; email: string | null; phone: string | null };
   paid: boolean;
+}
+
+/** `POST /admin/tourism-bookings/:id/refund`: cancel seats of a paid booking and refund a share. */
+export interface RefundTourismBookingRequest {
+  /** Share of the cancelled seats' price sent back, 0 to 100 (0: cancel and keep the money). */
+  refundPercent: number;
+  /** Seats to cancel; omitted: the whole booking. A partial refund can happen once per booking. */
+  seats?: number;
+}
+
+export const TOURISM_REVIEW_COMMENT_MAX = 1000;
+
+/** `POST /me/tourism-bookings/:id/review` */
+export interface CreateTourismReviewRequest {
+  /** 1 to 5. */
+  rating: number;
+  comment?: string;
+}
+
+/** A published opinion; the traveler shows as first name and last initial. */
+export interface TourismReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  author: string;
+  createdAt: string;
+}
+
+/** `GET /tourism/:slug/reviews` */
+export interface TourismReviews {
+  /** Average rating, one decimal; null without reviews. */
+  average: number | null;
+  count: number;
+  reviews: TourismReview[];
+}
+
+/** `GET /admin/tourism/:id/reviews`: every review, hidden ones included. */
+export interface AdminTourismReview extends TourismReview {
+  hidden: boolean;
+  bookingCode: string;
 }

@@ -1114,6 +1114,13 @@
       "when": 1798142843346,
       "tag": "0158_tourism_operators",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1798146207419,
+      "tag": "0159_tourism_photos_reviews",
+      "breakpoints": true
     }
   ]
 }

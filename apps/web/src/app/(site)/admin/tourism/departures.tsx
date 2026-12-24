@@ -178,7 +178,16 @@ function Travelers({ bookings, refund }: { bookings: AdminTourismBooking[]; refu
                   {booking.status === 'confirmed' ? (
                     <ActionForm action={refund}>
                       <input type="hidden" name="id" value={booking.id} />
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Input
+                          name="seats"
+                          type="number"
+                          min={1}
+                          max={booking.seats}
+                          placeholder={`Cupos (todos: ${booking.seats})`}
+                          aria-label="Cupos a cancelar"
+                          className="w-36"
+                        />
                         <Select name="refundPercent" defaultValue="100" aria-label="Porcentaje">
                           {[100, 75, 50, 25, 0].map((percent) => (
                             <option key={percent} value={percent}>

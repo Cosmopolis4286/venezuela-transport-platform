@@ -4,6 +4,7 @@ import {
   TOURISM_DEPARTURE_CAPACITY_MAX,
   TOURISM_DEPARTURE_STATUSES,
   TOURISM_KINDS,
+  TOURISM_REVIEW_COMMENT_MAX,
   TOURISM_SLUG_PATTERN,
   type CreateTourismBookingRequest,
   type SaveTourismDepartureRequest,
@@ -123,4 +124,28 @@ export class RefundTourismBookingDto {
   @Min(0)
   @Max(100)
   refundPercent!: number;
+
+  /** Seats to cancel; omitted: all. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(TOURISM_BOOKING_MAX_SEATS)
+  seats?: number;
+}
+
+export class CreateTourismReviewDto {
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(TOURISM_REVIEW_COMMENT_MAX)
+  comment?: string;
+}
+
+export class HideTourismReviewDto {
+  @IsBoolean()
+  hidden!: boolean;
 }

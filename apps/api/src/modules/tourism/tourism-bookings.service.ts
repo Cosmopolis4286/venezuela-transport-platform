@@ -3,6 +3,8 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   TOURISM_BOOKING_MAX_SEATS,
   TOURISM_PAYMENT_MINUTES,
+  formatPaymentAmount,
+  type Locale,
   tourismCode,
   type AdminTourismBooking,
   type CreateTourismBookingRequest,
@@ -15,13 +17,25 @@ import {
   type Database,
   type Transaction,
 } from '../../database/database.service.js';
-import { percentOf, recordTourismEarning, recordTourismRefund } from '../settlements/ledger.js';
+import {
+  percentOf,
+  recordTourismEarning,
+  recordTourismRefund,
+  shareOf,
+} from '../settlements/ledger.js';
+import { settlementEntries } from '../settlements/settlements.schema.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { currentPayment, toPayment } from '../payments/payment-view.js';
 import { payments } from '../payments/payments.schema.js';
-import { tourismBookings, tourismDepartures, tourismItems } from './tourism.schema.js';
+import {
+  tourismBookings,
+  tourismDepartures,
+  tourismItems,
+  tourismReviews,
+} from './tourism.schema.js';
 
 type BookingRow = typeof tourismBookings.$inferSelect;
 export type TourismBookingRow = BookingRow;
@@ -59,6 +73,32 @@ export async function seatsHeld(
   return new Map(rows.map((r) => [r.id, r.seats]));
 }
 
+/** What the cancellation notice says, in the traveler's language. */
+function cancelDetail(
+  locale: Locale,
+  o: { cancelling: number; whole: boolean },
+  money: string | null,
+): string {
+  const seatsText =
+    locale === 'en'
+      ? `${o.cancelling} ${o.cancelling === 1 ? 'seat' : 'seats'}`
+      : `${o.cancelling} ${o.cancelling === 1 ? 'cupo' : 'cupos'}`;
+  if (locale === 'en') {
+    const what = o.whole
+      ? 'we cancelled it'
+      : `we cancelled ${seatsText}; the rest stays confirmed`;
+    return money ? `${what}. We will send back ${money}.` : `${what}.`;
+  }
+  if (locale === 'pt-BR') {
+    const what = o.whole
+      ? 'cancelamos a reserva'
+      : `cancelamos ${seatsText}; o restante segue confirmado`;
+    return money ? `${what}. Vamos devolver ${money}.` : `${what}.`;
+  }
+  const what = o.whole ? 'la cancelamos' : `cancelamos ${seatsText}; el resto sigue confirmado`;
+  return money ? `${what}. Te devolveremos ${money}.` : `${what}.`;
+}
+
 /**
  * Tourism bookings: the traveler holds seats on a departure, pays the platform, and the booking
  * is confirmed (ADR-262). Payment itself lives in `PaymentsService`, like trip packs.
@@ -68,6 +108,7 @@ export class TourismBookingsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async create(
@@ -240,7 +281,7 @@ export class TourismBookingsService {
       .orderBy(asc(tourismBookings.createdAt));
     const views = await this.views(rows.map((r) => r.booking));
     return rows.map((r, i) => {
-      const { payment: _payment, ...view } = views[i]!;
+      const { payment: _payment, review: _review, canReview: _canReview, ...view } = views[i]!;
       return {
         ...view,
         paid: r.booking.status === 'confirmed',
@@ -310,48 +351,91 @@ export class TourismBookingsService {
   }
 
   /**
-   * Staff cancel a paid booking and send `refundPercent` % of it back (ADR-264): the seats free
-   * up, the payment joins the refund queue (finance sends the money and records the reference)
-   * and the operator's earning is reversed by the same share. 0 cancels without refunding.
+   * Staff cancel seats of a paid booking and send `refundPercent` % of their price back
+   * (ADR-264, ADR-265). All the seats: the booking is cancelled and the payment joins the refund
+   * queue. Some of them (`seats`): the booking keeps the rest and the refund goes out as the
+   * payment's «excess», which can happen once. Either way the operator's earning is reversed by
+   * the same share and the traveler is told. 0 % cancels without refunding.
    */
   async refundPaid(
     id: string,
     refundPercent: number,
+    seats: number | undefined,
     auth: Authenticated,
     meta: RequestMeta,
   ): Promise<void> {
-    await this.database.db.transaction(async (tx) => {
+    const outcome = await this.database.db.transaction(async (tx) => {
       const [row] = await tx
         .select()
         .from(tourismBookings)
         .where(eq(tourismBookings.id, id))
         .for('update');
       if (!row) throw new ApiException('NOT_FOUND', 'Booking not found', HttpStatus.NOT_FOUND);
-      if (row.status !== 'confirmed') {
-        throw ApiException.conflict(
-          'Solo se reembolsa una reserva pagada.',
+      const notRefundable = () =>
+        ApiException.conflict(
+          'Solo se reembolsa una reserva pagada y que no tenga ya un reembolso.',
           'TOURISM_BOOKING_NOT_REFUNDABLE',
         );
+      if (row.status !== 'confirmed') throw notRefundable();
+      const cancelling = seats ?? row.seats;
+      if (!Number.isInteger(cancelling) || cancelling < 1 || cancelling > row.seats) {
+        throw new ApiException(
+          'VALIDATION_FAILED',
+          'Cantidad de cupos no válida.',
+          HttpStatus.BAD_REQUEST,
+        );
       }
-      await tx
-        .update(tourismBookings)
-        .set({ status: 'cancelled' })
-        .where(eq(tourismBookings.id, id));
-      if (refundPercent === 0) return;
+      const whole = cancelling === row.seats;
       const [payment] = await tx
         .select()
         .from(payments)
         .where(and(eq(payments.tourismBookingId, id), eq(payments.status, 'confirmed')));
-      if (payment) {
+      const [earlier] = await tx
+        .select({ id: settlementEntries.id })
+        .from(settlementEntries)
+        .where(
+          and(
+            eq(settlementEntries.tourismBookingId, id),
+            eq(settlementEntries.kind, 'cancellation'),
+          ),
+        );
+      if (earlier || payment?.excessAmount) throw notRefundable();
+
+      const unit = row.unitPrice;
+      const fareRefund = percentOf((Number(unit) * cancelling).toFixed(2), refundPercent);
+      const paid = payment ? (payment.receivedAmount ?? payment.amount) : null;
+      const moneyBack =
+        paid && refundPercent > 0
+          ? percentOf(shareOf(paid, String(cancelling), String(row.seats)), refundPercent)
+          : null;
+      await tx
+        .update(tourismBookings)
+        .set(
+          whole
+            ? { status: 'cancelled' }
+            : {
+                seats: row.seats - cancelling,
+                total: (Number(unit) * (row.seats - cancelling)).toFixed(2),
+              },
+        )
+        .where(eq(tourismBookings.id, id));
+      if (payment && moneyBack) {
         await tx
           .update(payments)
-          .set({
-            status: 'refund_due',
-            refundAmount: percentOf(payment.receivedAmount ?? payment.amount, refundPercent),
-          })
+          .set(
+            whole ? { status: 'refund_due', refundAmount: moneyBack } : { excessAmount: moneyBack },
+          )
           .where(eq(payments.id, payment.id));
       }
-      await recordTourismRefund(tx, id, percentOf(row.total, refundPercent));
+      if (refundPercent > 0) await recordTourismRefund(tx, id, fareRefund, cancelling);
+      return {
+        userId: row.userId,
+        code: row.code,
+        cancelling,
+        whole,
+        currency: payment?.currency ?? null,
+        moneyBack,
+      };
     });
     await this.audit.record({
       action: 'tourism_booking.refunded',
@@ -359,8 +443,22 @@ export class TourismBookingsService {
       targetType: 'tourism_booking',
       targetId: id,
       ip: meta.ip,
-      metadata: { refundPercent },
+      metadata: { refundPercent, seats: outcome.cancelling },
     });
+    this.notifications.later(async () => ({
+      kind: 'tourism_cancelled',
+      userIds: [outcome.userId],
+      app: 'passenger',
+      email: true,
+      reference: { key: 'tourismBookingId', id },
+      text: (m, locale) => {
+        const money =
+          outcome.moneyBack && outcome.currency
+            ? formatPaymentAmount(outcome.moneyBack, outcome.currency, locale)
+            : null;
+        return m.tourismCancelled(outcome.code, cancelDetail(locale, outcome, money));
+      },
+    }));
   }
 
   /** Staff rejected a reported payment: the traveler gets time to try again. */
@@ -441,8 +539,18 @@ export class TourismBookingsService {
           rows.map((r) => r.id),
         ),
       );
+    const reviewRows = await this.database.db
+      .select()
+      .from(tourismReviews)
+      .where(
+        inArray(
+          tourismReviews.bookingId,
+          rows.map((r) => r.id),
+        ),
+      );
     return rows.map((row) => {
       const found = byDeparture.get(row.departureId)!;
+      const review = reviewRows.find((r) => r.bookingId === row.id) ?? null;
       const mine = paymentRows.filter((p) => p.tourismBookingId === row.id);
       const payment = currentPayment(mine, row.status === 'pending_payment');
       return {
@@ -467,6 +575,9 @@ export class TourismBookingsService {
         paymentDueAt: row.paymentDueAt?.toISOString() ?? null,
         createdAt: row.createdAt.toISOString(),
         payment: payment ? toPayment(payment) : null,
+        review: review ? { rating: review.rating, comment: review.comment } : null,
+        canReview:
+          !review && row.status === 'confirmed' && found.departure.startsAt.getTime() <= Date.now(),
       };
     });
   }
