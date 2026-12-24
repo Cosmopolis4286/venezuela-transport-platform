@@ -118,6 +118,11 @@ En la página **Equipo** (menú «Organización»):
   que la lancha puede llevar, si le faltan chalecos para todos los puestos o si la matrícula o el
   certificado de navegabilidad faltan o vencen antes de ese día: el sistema dice cuál es el motivo.
   El conductor recibe un aviso en su app.
+  Cambia de día con las flechas o con **Hoy**. Una salida de hoy a la que le falta vehículo,
+  conductor o confirmación y que sale en menos de 2 horas (o ya debió salir) se marca **urgente**
+  con cuánto falta («Sale en 45 min», «Debía salir hace 20 min»), y arriba aparece un aviso que te
+  lleva a esas salidas; la tarjeta **Necesitan acción** también es un enlace. Desde el encabezado
+  del día pasas a **Salidas y pasajeros**.
   En la pantalla, los botones de arriba cuentan las salidas por estado (**Necesitan acción**, por
   asignar, por confirmar, confirmadas…) y filtran la lista, que va agrupada por ruta. En las listas
   de vehículo y conductor salen primero los libres; los que ya están en otro viaje a esa hora aparecen

@@ -1,6 +1,6 @@
 import type { DispatchDeparture } from '@vtp/shared-types';
 import { describe, expect, it } from 'vitest';
-import { busyOnOthers, needsAction, stateOf } from './states';
+import { busyOnOthers, minutesToDeparture, needsAction, stateOf, urgency } from './states';
 
 const base = {
   scheduleId: 's1',
@@ -73,5 +73,27 @@ describe('busyOnOthers', () => {
     const busy = busyOnOthers(target, [target, overlapping, later, cancelled]);
     expect([...busy.vehicles.keys()]).toEqual(['v1']);
     expect([...busy.drivers.keys()]).toEqual(['u1']);
+  });
+});
+
+describe('urgency', () => {
+  // 08:00 in Venezuela (UTC-4) is 12:00 UTC.
+  const at = (utc: string) => new Date(`2026-12-24T${utc}:00Z`);
+  const lacking = make({});
+  it('counts minutes to the scheduled hour in Venezuelan time', () => {
+    expect(minutesToDeparture(lacking, at('11:00'))).toBe(60);
+    expect(minutesToDeparture(lacking, at('12:30'))).toBe(-30);
+  });
+  it('is late once the hour has passed and something is missing', () => {
+    expect(urgency(lacking, at('12:30'))).toBe('late');
+  });
+  it('is soon within two hours, and calm earlier', () => {
+    expect(urgency(lacking, at('10:30'))).toBe('soon');
+    expect(urgency(lacking, at('09:00'))).toBeNull();
+  });
+  it('is never urgent when nothing is left to do', () => {
+    const done = make({ vehicle, driver, operationalStatus: 'confirmed' });
+    expect(urgency(done, at('12:30'))).toBeNull();
+    expect(urgency(make({ cancellation: { reason: 'x', at: 'y' } }), at('12:30'))).toBeNull();
   });
 });
