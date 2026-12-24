@@ -277,6 +277,15 @@ export interface CatalogRoute {
   stops: number;
   /** The line says it is not running now (ADR-058); null when it runs. */
   serviceNotice: ServiceNotice | null;
+  /** End to end fare, when the route has one (ADR-259). */
+  fare: { amount: string; currency: string } | null;
+  /** Minutes from the first to the last stop, from the stop times; null when not entered. */
+  durationMinutes: number | null;
+  /** Current weekly schedules, and the earliest and latest time of day (`HH:MM`). */
+  scheduleCount: number;
+  firstTime: string | null;
+  lastTime: string | null;
+  reliability: Reliability;
 }
 
 export interface CatalogDestination {
@@ -316,9 +325,6 @@ export interface CatalogTerminal {
 export interface CatalogRouteDetail extends CatalogRoute {
   stopList: { id: string; name: string; city: string; minutesFromOrigin: number }[];
   schedules: { time: string; days: number[]; serviceClass: string }[];
-  /** End to end fare, when the route has one. */
-  fare: { amount: string; currency: string } | null;
-  reliability: Reliability;
 }
 
 export interface CatalogCompanyDetail extends CatalogCompany {

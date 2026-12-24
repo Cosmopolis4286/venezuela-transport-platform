@@ -18,6 +18,10 @@ Si ya iniciaste sesión, el encabezado del sitio público muestra la **campana d
 
 El **idioma** se cambia con el botón del globo (muestra ES, EN o PT): abre la lista de idiomas y te deja en la misma página.
 
+## Explorar las rutas en el sitio web
+
+En **Rutas** (`/es/rutas`) las rutas aparecen agrupadas por recorrido (por ejemplo Casacoima → Tucupita), con las empresas que lo hacen una al lado de la otra: tarifa, duración, horarios, cuántas paradas tiene y qué tan puntual ha sido cada una. Arriba puedes buscar por ciudad, empresa o ruta, filtrar por origen, destino, empresa o tipo de transporte y ordenar por origen y destino, precio, duración o número de salidas; los filtros quedan en la dirección, así que puedes copiarla y compartirla. «Ver salidas» abre la búsqueda de ese tramo para hoy y «Ver ruta» muestra las paradas y los horarios.
+
 ## 1. Buscar una salida
 
 En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ciudades, interurbano), **Bus de mi zona** (trayectos cortos dentro de tu zona, suburbano; aparece donde hay una zona activa) y **Moto o taxi** (ahora o para más tarde). Con una sesión iniciada, arriba ves tu nombre, el viaje de moto o taxi en curso (para abrirlo) y **Mis reservas**. Si buscas un tipo y solo hay salidas del otro ese día, la app te lo dice y te deja verlas.

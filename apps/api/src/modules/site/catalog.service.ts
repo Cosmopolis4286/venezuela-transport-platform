@@ -64,6 +64,29 @@ export class CatalogService {
         stops: sql<number>`(select count(*)::int from ${routeStops} where ${routeStops.routeId} = ${routes.id})`,
         serviceNoticeReason: routes.serviceNoticeReason,
         serviceNoticeAt: routes.serviceNoticeAt,
+        fareAmount: sql<string | null>`(select ${routeFares.amount} from ${routeFares}
+          where ${routeFares.routeId} = ${routes.id} and ${routeFares.fromStopId} = ${origin.id}
+          and ${routeFares.toStopId} = ${destination.id})`,
+        fareCurrency: sql<string | null>`(select ${routeFares.currency} from ${routeFares}
+          where ${routeFares.routeId} = ${routes.id} and ${routeFares.fromStopId} = ${origin.id}
+          and ${routeFares.toStopId} = ${destination.id})`,
+        durationMinutes: sql<number | null>`(select nullif(max(${routeStops.minutesFromOrigin}), 0)
+          from ${routeStops} where ${routeStops.routeId} = ${routes.id})`,
+        scheduleCount: sql<number>`(select count(*)::int from ${routeSchedules}
+          where ${routeSchedules.routeId} = ${routes.id} and ${routeSchedules.active}
+          and (${routeSchedules.validUntil} is null or ${routeSchedules.validUntil} >= current_date))`,
+        firstTime: sql<
+          string | null
+        >`(select to_char(min(${routeSchedules.departureTime}), 'HH24:MI')
+          from ${routeSchedules} where ${routeSchedules.routeId} = ${routes.id}
+          and ${routeSchedules.active}
+          and (${routeSchedules.validUntil} is null or ${routeSchedules.validUntil} >= current_date))`,
+        lastTime: sql<
+          string | null
+        >`(select to_char(max(${routeSchedules.departureTime}), 'HH24:MI')
+          from ${routeSchedules} where ${routeSchedules.routeId} = ${routes.id}
+          and ${routeSchedules.active}
+          and (${routeSchedules.validUntil} is null or ${routeSchedules.validUntil} >= current_date))`,
       })
       .from(routes)
       .innerJoin(organizations, eq(organizations.id, routes.organizationId))
@@ -83,10 +106,15 @@ export class CatalogService {
       )
       .orderBy(asc(origin.city), asc(destination.city), asc(routes.name))
       .limit(500);
-    return rows.map(({ serviceNoticeReason, serviceNoticeAt, ...route }) => ({
-      ...route,
-      serviceNotice: serviceNoticeOf({ serviceNoticeReason, serviceNoticeAt }),
-    }));
+    const { byRoute } = await reliabilityStats(this.database);
+    return rows.map(
+      ({ serviceNoticeReason, serviceNoticeAt, fareAmount, fareCurrency, ...route }) => ({
+        ...route,
+        serviceNotice: serviceNoticeOf({ serviceNoticeReason, serviceNoticeAt }),
+        fare: fareAmount && fareCurrency ? { amount: fareAmount, currency: fareCurrency } : null,
+        reliability: byRoute.get(route.id) ?? NO_HISTORY,
+      }),
+    );
   }
 
   /** Cities with an active terminal, and how many routes arrive there. */
@@ -205,23 +233,10 @@ export class CatalogService {
       )
       .orderBy(asc(routeSchedules.departureTime))
       .limit(40);
-    const [fare] = await db
-      .select({ amount: routeFares.amount, currency: routeFares.currency })
-      .from(routeFares)
-      .where(
-        and(
-          eq(routeFares.routeId, routeId),
-          eq(routeFares.fromStopId, route.originId),
-          eq(routeFares.toStopId, route.destinationId),
-        ),
-      );
-    const { byRoute } = await reliabilityStats(this.database);
     return {
       ...route,
       stopList: stopRows,
       schedules,
-      fare: fare ?? null,
-      reliability: byRoute.get(route.id) ?? NO_HISTORY,
     };
   }
 
