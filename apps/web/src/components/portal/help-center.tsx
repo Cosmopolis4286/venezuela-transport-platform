@@ -3,7 +3,6 @@ import {
   SUPPORT_CATEGORY_LABELS,
   SUPPORT_RESPONSE_HINT,
   SUPPORT_TICKET_STATUS_LABELS,
-  todayInVenezuela,
   whatsappLink,
   type HelpAudience,
   type HelpEntry,
@@ -17,7 +16,7 @@ import { HelpNewsList } from '@/components/portal/help-news-list';
 import { SupportRequestForm } from '@/components/portal/support-request-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
-import { isRecentNews, newsDateLabel, sortNews } from '@/lib/help-news';
+import { sortNews } from '@/lib/help-news';
 import { formatDateTime } from '@/lib/labels';
 import { apiRequest } from '@/lib/server/api';
 import { getSupport } from '@/lib/server/network';
@@ -39,7 +38,6 @@ export async function HelpCenter({ audience }: { audience: HelpAudience }) {
   ]);
   const faq = entries.filter((entry) => entry.kind === 'faq');
   const guides = entries.filter((entry) => entry.kind === 'guide');
-  const today = todayInVenezuela();
   const news = sortNews(entries.filter((entry) => entry.kind === 'news'));
   const waiting = tickets.filter((ticket) => ticket.status !== 'closed');
   const unread = tickets.filter((ticket) => ticket.unread).length;
