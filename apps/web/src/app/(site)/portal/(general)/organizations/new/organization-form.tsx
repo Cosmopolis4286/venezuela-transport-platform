@@ -44,21 +44,24 @@ export function OrganizationForm() {
   const invalid = (name: string) => (errors[name] ? true : undefined);
   const describe = (name: string) => (errors[name] ? `${name}-error` : undefined);
 
-  // Land on the first field to fix, so a keyboard or screen-reader user does not have to hunt.
-  useEffect(() => {
-    const form = formRef.current;
-    const first = Object.keys(errors)[0];
-    if (!form || !first) return;
-    // A refused field may be on an earlier step: go back to it before focusing it.
+  // A refused field may be on an earlier step: go back to it (adjusting state while rendering, as
+  // React advises, rather than in an effect), then focus it once it is visible.
+  const [seen, setSeen] = useState(state);
+  if (state !== seen) {
+    setSeen(state);
+    const first = Object.keys(state.fieldErrors ?? {})[0];
     const target = STEPS.findIndex((candidate) =>
-      (candidate.fields as readonly string[]).includes(first),
+      (candidate.fields as readonly string[]).includes(first ?? ''),
     );
     if (target >= 0) setStep(target);
-    requestAnimationFrame(() => {
-      const control = form.elements.namedItem(first);
-      if (control instanceof HTMLElement && !(control instanceof RadioNodeList)) control.focus();
-    });
-  }, [errors]);
+  }
+  useEffect(() => {
+    const form = formRef.current;
+    const first = Object.keys(state.fieldErrors ?? {})[0];
+    if (!form || !first) return;
+    const control = form.elements.namedItem(first);
+    if (control instanceof HTMLElement && !(control instanceof RadioNodeList)) control.focus();
+  }, [state]);
 
   /** Checks only the fields of the visible step, so «Siguiente» says what is missing there. */
   function stepIsValid(): boolean {
