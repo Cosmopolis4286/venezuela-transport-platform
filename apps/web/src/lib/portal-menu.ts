@@ -116,6 +116,7 @@ export function organizationNavGroups(
   const can = (permission: string) => (permissions as string[]).includes(permission);
   const routes = runsRoutes(organization.type);
   const taxiLine = organization.type === 'taxi_line' || organization.type === 'moto_line';
+  const tourism = organization.type === 'tourism_operator';
 
   /** A parent with its pages; one page alone is a link, none is nothing. */
   const entry = (label: string, icon: string, pages: (NavLeaf | false)[]): NavItem[] => {
@@ -144,6 +145,9 @@ export function organizationNavGroups(
           ? [{ href: `${base}/dispatch`, label: 'Despacho', icon: 'dispatch' }]
           : []),
         ...(taxiLine ? [{ href: `${base}/taxi`, label: 'Taxis', icon: 'taxi' }] : []),
+        ...(tourism && can('organization.manage')
+          ? [{ href: `${base}/tourism`, label: 'Mis ofertas', icon: 'trips' }]
+          : []),
         ...(routes && can('parcels.handle')
           ? [{ href: `${base}/parcels`, label: 'Encomiendas', icon: 'parcels' }]
           : []),
@@ -178,7 +182,8 @@ export function organizationNavGroups(
       label: 'Finanzas',
       items: entry('Finanzas', 'money', [
         routes && can('finance.view') && { href: `${base}/payments`, label: 'Cobros' },
-        routes && can('finance.view') && { href: `${base}/settlement`, label: 'Saldo' },
+        (routes || tourism) &&
+          can('finance.view') && { href: `${base}/settlement`, label: 'Saldo' },
         routes && can('reports.view') && { href: `${base}/reports`, label: 'Reportes' },
         routes &&
           (can('finance.view') || can('routes.manage')) && {

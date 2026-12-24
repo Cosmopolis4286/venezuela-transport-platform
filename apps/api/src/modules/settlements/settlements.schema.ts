@@ -31,6 +31,7 @@ import { currency, payee } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { paymentMethod } from '../payments/payments.schema.js';
 import { taxiRides } from '../taxi/taxi.schema.js';
+import { tourismBookings } from '../tourism/tourism.schema.js';
 
 export const payoutMethod = pgEnum('payout_method', PAYOUT_METHODS);
 export const settlementEntryKind = pgEnum('settlement_entry_kind', [
@@ -148,9 +149,11 @@ export const settlementEntries = pgTable(
     organizationId: uuid()
       .notNull()
       .references(() => organizations.id, { onDelete: 'restrict' }),
-    /** Exactly one of the two is set. */
+    /** Exactly one of the three is set. */
     bookingId: uuid().references(() => bookings.id, { onDelete: 'restrict' }),
     taxiRideId: uuid().references(() => taxiRides.id, { onDelete: 'restrict' }),
+    /** A tourism booking the platform sold for an operator (ADR-261). */
+    tourismBookingId: uuid().references(() => tourismBookings.id, { onDelete: 'restrict' }),
     /**
      * `booking` when it was paid; `cancellation` (negative amounts) when the passenger cancelled;
      * `ride_cancellation_fee` for a late-cancelled ride (its `taxi_ride_id`): earned by the line
@@ -191,9 +194,10 @@ export const settlementEntries = pgTable(
       t.kind,
       t.organizationId,
     ),
+    uniqueIndex('settlement_entries_tourism_kind_key').on(t.tourismBookingId, t.kind),
     check(
       'settlement_entries_subject_check',
-      sql`(${t.bookingId} is null) <> (${t.taxiRideId} is null)`,
+      sql`(case when ${t.bookingId} is null then 0 else 1 end) + (case when ${t.taxiRideId} is null then 0 else 1 end) + (case when ${t.tourismBookingId} is null then 0 else 1 end) = 1`,
     ),
     index('settlement_entries_organization_idx').on(t.organizationId, t.createdAt),
   ],

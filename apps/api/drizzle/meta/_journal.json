@@ -1107,6 +1107,13 @@
       "when": 1798136050960,
       "tag": "0157_tourism_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1798142843346,
+      "tag": "0158_tourism_operators",
+      "breakpoints": true
     }
   ]
 }

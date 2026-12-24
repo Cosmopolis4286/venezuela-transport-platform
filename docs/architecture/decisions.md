@@ -3680,3 +3680,16 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Filtrar en el navegador con JavaScript (la página es pública y pesa poco; el servidor ya tiene la lista completa); calcular la próxima salida de hoy en la lista (cada ruta tendría que resolver días, vigencias y zonas horarias: queda para «Ver salidas», que ya lo hace); mezclar tarifas de monedas distintas para ordenar (se ordena por el monto numérico de cada una, sin convertir; si el piloto mezcla dólares y bolívares habrá que convertir).
 
 **Consecuencias.** Sin migración. La lista trae hasta 500 rutas con seis subconsultas cada una: está bien para el piloto y conviene vigilarla (y cachearla) si el catálogo crece. La duración sale de los tiempos entre paradas que escribe la empresa: sin ellos no se muestra.
+
+## ADR-261: Turismo, fase 4: operadores locales que venden sus propias ofertas
+
+**Contexto.** Hasta la fase 3 solo la plataforma publicaba y vendía turismo. En Delta Amacuro quienes tienen las lanchas, las posadas y las guías son agencias y familias locales: para que la oferta crezca sin que el equipo cargue todo, ellos mismos deben poder publicar sus salidas y cobrar su parte.
+
+**Decisión.**
+
+- **Nuevo tipo de organización `tourism_operator`** (agencia, guía o posada). Se registra y la revisa la plataforma como cualquier organización; pide RIF y cédula del representante (sin permiso de transporte ni acta). Roles: dueño, administrador y contador.
+- **Ofertas propias.** `tourism_items.organization_id` (null: oferta de la plataforma). El operador crea y edita sus ofertas y salidas desde el portal (`/organizations/:id/tourism`, permiso `organization.manage`) y ve los viajeros de cada salida. **Nunca publica ni destaca**: lo que guarda queda «en revisión» hasta que el personal de la plataforma la publique, y el orden lo fija la plataforma. Las ofertas y salidas de otro operador son «no encontradas» para él. La web pública muestra «Operada por …».
+- **Cobro y liquidación.** La plataforma cobra (igual que en la fase 3) y al confirmarse la reserva escribe una entrada en `settlement_entries` (nuevo sujeto `tourism_booking_id`; ahora exactamente uno de tres): bruto en US$, comisión según la política de la organización (su tasa propia o la de la plataforma) y el resto para el operador. Con eso su saldo, sus pagos y los reportes existentes funcionan sin cambios; el pago al operador lo hace finanzas como a las demás organizaciones.
+- **Borrado.** Una oferta con reservas no se borra (se despublica).
+
+**Límites.** Las reservas pagadas siguen cancelándose y reembolsándose por soporte: aún no hay reverso de la ganancia del operador (se registra a mano como una cancelación). No hay fotos subidas (solo enlaces https) ni reseñas. El operador no cobra directo al viajero.

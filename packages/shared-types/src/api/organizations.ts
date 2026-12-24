@@ -1,7 +1,14 @@
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 
 /** Kinds of organization on the platform. Each one only allows the roles in ROLES_BY_ORGANIZATION_TYPE. */
-export const ORGANIZATION_TYPES = ['bus_company', 'taxi_line', 'moto_line', 'terminal'] as const;
+export const ORGANIZATION_TYPES = [
+  'bus_company',
+  'taxi_line',
+  'moto_line',
+  'terminal',
+  /** Agency, guide or lodging that sells its own tourism offers on the platform (ADR-261). */
+  'tourism_operator',
+] as const;
 export type OrganizationType = (typeof ORGANIZATION_TYPES)[number];
 
 /**
@@ -95,6 +102,7 @@ export const ROLES_BY_ORGANIZATION_TYPE: Record<OrganizationType, readonly Organ
   taxi_line: ['owner', 'admin', 'dispatcher', 'driver', 'accountant'],
   moto_line: ['owner', 'admin', 'dispatcher', 'driver', 'accountant'],
   terminal: ['owner', 'admin', 'dispatcher', 'inspector', 'accountant', 'supervisor'],
+  tourism_operator: ['owner', 'admin', 'accountant'],
 };
 
 /** What a member may do inside their organization. Future modules add their own permissions here. */

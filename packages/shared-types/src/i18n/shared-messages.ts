@@ -42,6 +42,7 @@ const es: SharedMessages = {
     taxi_line: 'Línea de taxis',
     moto_line: 'Línea de mototaxis',
     terminal: 'Terminal',
+    tourism_operator: 'Operador de turismo',
   },
   bookingStatus: {
     held: 'Apartada, pendiente de pago',
@@ -390,6 +391,7 @@ const en: SharedMessages = {
     taxi_line: 'Taxi company',
     moto_line: 'Motorcycle taxi company',
     terminal: 'Terminal',
+    tourism_operator: 'Tourism operator',
   },
   bookingStatus: {
     held: 'On hold, awaiting payment',
@@ -739,6 +741,7 @@ const ptBR: SharedMessages = {
     taxi_line: 'Cooperativa de táxi',
     moto_line: 'Cooperativa de mototáxi',
     terminal: 'Terminal',
+    tourism_operator: 'Operador de turismo',
   },
   bookingStatus: {
     held: 'Reservada, aguardando pagamento',

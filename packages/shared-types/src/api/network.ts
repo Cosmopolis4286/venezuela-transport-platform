@@ -46,6 +46,7 @@ export const TRANSPORT_MODES_BY_ORGANIZATION_TYPE: Record<
   taxi_line: ['car'],
   moto_line: ['motorcycle'],
   terminal: [],
+  tourism_operator: [],
 };
 
 export function modesFor(type: OrganizationType): readonly TransportMode[] {

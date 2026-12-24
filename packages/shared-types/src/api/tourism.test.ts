@@ -10,6 +10,7 @@ import {
 
 const item = (over: Partial<TourismItem>): TourismItem => ({
   id: '1a2b3c4d-0000-0000-0000-000000000000',
+  operator: null,
   slug: 'x',
   kind: 'package',
   published: true,

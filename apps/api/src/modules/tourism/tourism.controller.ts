@@ -21,6 +21,11 @@ import {
   type TourismKind,
 } from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
+import {
+  CurrentOrganization,
+  RequireOrganizationAccess,
+  type OrganizationAccess,
+} from '../organizations/organization-access.js';
 import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { TourismBookingsService } from './tourism-bookings.service.js';
@@ -203,5 +208,124 @@ export class MyTourismBookingsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<TourismBooking> {
     return this.bookings.cancelMine(auth, id, meta);
+  }
+}
+
+/**
+ * A tourism operator's own offers, departures and travelers (ADR-261). It never publishes: the
+ * platform reviews every offer before it shows.
+ */
+@ApiTags('tourism')
+@ApiBearerAuth()
+@Controller({ path: 'organizations/:organizationId/tourism', version: '1' })
+export class OperatorTourismController {
+  constructor(
+    private readonly tourism: TourismService,
+    private readonly departures: TourismDeparturesService,
+    private readonly bookings: TourismBookingsService,
+  ) {}
+
+  @Get()
+  @RequireOrganizationAccess('organization.manage')
+  list(@CurrentOrganization() access: OrganizationAccess): Promise<TourismItem[]> {
+    return this.tourism.listOf(access.organization.id);
+  }
+
+  @Post()
+  @RequireOrganizationAccess('organization.manage')
+  create(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Body() body: SaveTourismItemDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<TourismItem> {
+    return this.tourism.create(body, auth, meta, access.organization.id);
+  }
+
+  @Get('departures/:departureId/bookings')
+  @RequireOrganizationAccess('organization.manage')
+  travelers(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('departureId', ParseUUIDPipe) departureId: string,
+  ): Promise<AdminTourismBooking[]> {
+    return this.bookings.ofDeparture(departureId, access.organization.id);
+  }
+
+  @Put('departures/:departureId')
+  @RequireOrganizationAccess('organization.manage')
+  updateDeparture(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('departureId', ParseUUIDPipe) departureId: string,
+    @Body() body: SaveTourismDepartureDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<TourismDeparture> {
+    return this.departures.update(departureId, body, auth, meta, access.organization.id);
+  }
+
+  @Delete('departures/:departureId')
+  @HttpCode(204)
+  @RequireOrganizationAccess('organization.manage')
+  async removeDeparture(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('departureId', ParseUUIDPipe) departureId: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.departures.remove(departureId, auth, meta, access.organization.id);
+  }
+
+  @Get(':id')
+  @RequireOrganizationAccess('organization.manage')
+  one(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<TourismItem> {
+    return this.tourism.getOf(access.organization.id, id);
+  }
+
+  @Put(':id')
+  @RequireOrganizationAccess('organization.manage')
+  update(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SaveTourismItemDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<TourismItem> {
+    return this.tourism.update(id, body, auth, meta, access.organization.id);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @RequireOrganizationAccess('organization.manage')
+  async remove(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.tourism.remove(id, auth, meta, access.organization.id);
+  }
+
+  @Get(':id/departures')
+  @RequireOrganizationAccess('organization.manage')
+  departuresOf(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<TourismDeparture[]> {
+    return this.departures.listAll(id, access.organization.id);
+  }
+
+  @Post(':id/departures')
+  @RequireOrganizationAccess('organization.manage')
+  addDeparture(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SaveTourismDepartureDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<TourismDeparture> {
+    return this.departures.create(id, body, auth, meta, access.organization.id);
   }
 }

@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { Bike, Bus, CarFront, type LucideIcon } from 'lucide-react';
+import { Bike, Bus, CarFront, Palmtree, type LucideIcon } from 'lucide-react';
 import type { OrganizationType } from '@vtp/shared-types';
 import { cn } from '@/lib/utils';
 import { publicEnv } from '@/lib/env';
@@ -9,6 +9,7 @@ const DEFAULT_MARK = {
   taxi_line: { Icon: CarFront, style: 'bg-amber-50 text-amber-800' },
   moto_line: { Icon: Bike, style: 'bg-emerald-50 text-emerald-800' },
   terminal: { Icon: Bus, style: 'bg-slate-100 text-slate-700' },
+  tourism_operator: { Icon: Palmtree, style: 'bg-teal-50 text-teal-800' },
 } satisfies Record<OrganizationType, { Icon: LucideIcon; style: string }>;
 
 /**

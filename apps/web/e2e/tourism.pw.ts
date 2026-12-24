@@ -90,3 +90,32 @@ test('a traveler books a departure, pays and gets the confirmed booking', async 
   await expect(page.getByText(t.title)).toBeVisible();
   await expect(page.getByText('Confirmada')).toBeVisible();
 });
+
+test('a tourism operator saves an offer that waits for the platform to review it', async ({
+  page,
+}, testInfo) => {
+  const s = seed();
+  const base = `/portal/organizations/${s.tourismOrganizationId}/tourism`;
+  const title = `Paseo en curiara ${testInfo.project.name} ${randomUUID().slice(0, 6)}`;
+  await page.goto(`/login?next=${base}`);
+  await page.getByRole('tab', { name: 'Con contraseña' }).click();
+  await page.getByLabel('Correo').fill(s.tourismOwnerEmail);
+  await page.getByLabel('Contraseña').fill(s.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { name: 'Mis ofertas' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Nueva oferta' }).click();
+  // An operator never sets visibility or order: the platform decides.
+  await expect(page.getByLabel(/Publicada/)).toHaveCount(0);
+  await page
+    .getByLabel('Dirección (en la web: /turismo/…)')
+    .fill(`curiara-${randomUUID().slice(0, 8)}`);
+  await page.getByLabel('Ciudad').fill('Tucupita');
+  await page.getByLabel('Estado').fill('Delta Amacuro');
+  await page.getByLabel('Título').first().fill(title);
+  await page.getByRole('button', { name: 'Guardar para revisión' }).click();
+
+  await expect(page).toHaveURL(new RegExp(`${base}$`));
+  await expect(page.getByText(title)).toBeVisible();
+  await expect(page.getByText('En revisión').first()).toBeVisible();
+});

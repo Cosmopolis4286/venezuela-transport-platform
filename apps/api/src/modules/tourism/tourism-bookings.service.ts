@@ -15,6 +15,7 @@ import {
   type Database,
   type Transaction,
 } from '../../database/database.service.js';
+import { recordTourismEarning } from '../settlements/ledger.js';
 import { AuditService } from '../audit/audit.service.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -215,7 +216,15 @@ export class TourismBookingsService {
   }
 
   /** Staff: the bookings of a departure (the traveler list). */
-  async ofDeparture(departureId: string): Promise<AdminTourismBooking[]> {
+  async ofDeparture(departureId: string, scope?: string): Promise<AdminTourismBooking[]> {
+    if (scope) {
+      const [owned] = await this.database.db
+        .select({ id: tourismDepartures.id })
+        .from(tourismDepartures)
+        .innerJoin(tourismItems, eq(tourismItems.id, tourismDepartures.itemId))
+        .where(and(eq(tourismDepartures.id, departureId), eq(tourismItems.organizationId, scope)));
+      if (!owned) throw new ApiException('NOT_FOUND', 'Departure not found', HttpStatus.NOT_FOUND);
+    }
     await this.sweep();
     const rows = await this.database.db
       .select({
@@ -296,6 +305,7 @@ export class TourismBookingsService {
       .set({ status: 'confirmed', confirmedAt: new Date(), paymentDueAt: null })
       .where(eq(tourismBookings.id, id))
       .returning();
+    if (done) await recordTourismEarning(tx, id);
     return done ?? null;
   }
 
