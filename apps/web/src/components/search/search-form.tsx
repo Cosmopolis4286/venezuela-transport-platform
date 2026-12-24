@@ -1,9 +1,9 @@
 import { Calendar, MapPin, Search } from 'lucide-react';
-import { INTL_LOCALES, localeSegment, todayInVenezuela, type Stop } from '@vtp/shared-types';
+import { INTL_LOCALES, todayInVenezuela, type Locale, type Stop } from '@vtp/shared-types';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
-import { getMessages } from '@/i18n/locale';
+import { MESSAGES } from '@/i18n/messages';
 import { getStops } from '@/lib/server/network';
 import { StopPairGuard } from './stop-pair-guard';
 import { SwapStops } from './swap-stops';
@@ -26,17 +26,23 @@ function StopOptions({ stops, collator }: { stops: Stop[]; collator: string }) {
   ));
 }
 
-/** Plain GET form to /[lang]/buscar: works without JavaScript and gives shareable result URLs. */
+/** Plain GET form to the search page (`action`): works without JavaScript and gives shareable result URLs. */
 export async function SearchForm({
   from = '',
   to = '',
   date,
+  locale,
+  action,
 }: {
   from?: string;
   to?: string;
   date?: string;
+  locale: Locale;
+  /** The page the form sends to: the public search or the portal one. */
+  action: string;
 }) {
-  const [stops, { locale, t }] = await Promise.all([getStops(), getMessages()]);
+  const stops = await getStops();
+  const t = MESSAGES[locale];
   const today = todayInVenezuela();
   const collator = INTL_LOCALES[locale];
   const located = stops.flatMap((s): NearMeStop[] =>
@@ -47,7 +53,7 @@ export async function SearchForm({
   const field = 'h-12 border-0 bg-muted/60 pl-10 text-base';
   return (
     <form
-      action={`/${localeSegment(locale)}/buscar`}
+      action={action}
       role="search"
       className="grid gap-4 rounded-2xl border bg-card p-5 shadow-lg sm:grid-cols-[1fr_auto_1fr_11rem] sm:items-end sm:gap-x-3"
     >

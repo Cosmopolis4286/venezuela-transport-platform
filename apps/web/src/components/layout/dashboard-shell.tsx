@@ -62,6 +62,7 @@ const ICONS = {
   globe: Globe,
   help: CircleHelp,
   community: MessagesSquare,
+  search: Search,
 } as const;
 export type NavIconName = keyof typeof ICONS | (string & {});
 

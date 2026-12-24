@@ -278,7 +278,7 @@ Si el conductor te esperó 10 minutos y no llegaste, se cancela y debes la misma
    pasajeros son y, si quieres, notas y un teléfono de contacto.
 2. Las líneas de taxis de ese terminal ven tu solicitud; la primera que la toma te asigna un taxi
    y una tarifa. Te llega un aviso con la placa y la tarifa.
-3. Sigue el estado en la app. Puedes cancelar mientras no hayas subido. **Al taxi se le paga
+3. Sigue el estado en la app (o en la web: **Pedir taxi o moto** del menú, que también deja pedirlo al terminal, ver el estado, cancelar y calificar; la página se actualiza sola). Puedes cancelar mientras no hayas subido. **Al taxi se le paga
    directamente al conductor.** Mientras viene a buscarte (también en los viajes por tramo) ves a
    cuántos km está, en cuántos minutos llega más o menos y un mapa con él y el punto donde te busca
    (se mueve solo; **Ver en el mapa** lo abre en tu app de mapas).
@@ -341,7 +341,10 @@ en la misma solicitud y se reabre. Puedes tener hasta 5 abiertas. Para algo urge
 
 ## Lista de espera y cumplimiento de las líneas
 
-- En la página de una ruta sin servicio aparece el motivo y el botón **Avísame cuando vuelva** (pide iniciar sesión). Tu lista está en `/portal/waitlist`; cuando la empresa levanta el aviso te llega una notificación una sola vez.
+- En la página de una ruta sin servicio aparece el motivo y el botón **Avísame cuando vuelva** (pide iniciar sesión). Tu lista está en `/portal/waitlist` (hasta 20 rutas); cuando la empresa levanta el aviso te llega una notificación una sola vez. En esa página ves:
+  - **Ya volvieron**: las rutas que esperabas y ya tienen servicio, con **Reservar un viaje** y **Quitar**. Se quitan solas a los 14 días.
+  - **Esperando**: cada ruta con el motivo, desde cuándo esperas y desde cuándo está parada, y **Ver la ruta** / **Dejar de esperar**. Sin esperas, la página te lleva a **Buscar viajes**.
+  - **Otras rutas sin servicio ahora**: las rutas paradas a las que aún no estás suscrito, con un botón **Avísame**.
 - Cada empresa y cada ruta muestra su cumplimiento de los últimos 30 días: **Muy cumplidor** (90 % o más), **Cumple casi siempre** (70 % o más) o **Falla seguido**. Solo sale con 5 salidas o más.
 
 ## Estado de las vías (app del pasajero)
@@ -376,7 +379,7 @@ En la app es lo mismo: en una reserva pagada tienes **Compartir boletos** y **En
 
 ## Tu panel en la web
 
-No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado (día y hora, terminal de salida, puestos, conductor y unidad, cuenta regresiva y avisos de retraso), las reservas que esperan pago, y contadores (cada uno te lleva a su lista) (próximos, por pagar, hechos y lista de espera), tus otras reservas y viajes recientes, y accesos a **Buscar viajes**, **Pedir taxi o moto**, **Estado de las vías**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. En tu próximo viaje puedes **agregar el viaje al calendario** (con aviso 2 horas antes) y **avisar a alguien** por WhatsApp de dónde y a qué hora sales (nunca se envía tu boleto). El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal. Con la sesión iniciada, el botón de arriba de la web muestra **tu nombre** y te lleva a tu panel. Al tocar **Ver boletos**, **Pagar** o **Cancelar** en **Mis viajes**, la reserva se abre **dentro del panel**, sin salir de él.
+No necesitas la app: al iniciar sesión en la web entras a **tu panel** (`/portal`), con tu próximo viaje confirmado (día y hora, terminal de salida, puestos, conductor y unidad, cuenta regresiva y avisos de retraso), las reservas que esperan pago, y contadores (cada uno te lleva a su lista) (próximos, por pagar, hechos y lista de espera), tus otras reservas y viajes recientes, y accesos a **Buscar viajes** (se abre dentro del panel, con el mismo menú), **Pedir taxi o moto**, **Estado de las vías**, **Mis viajes** (pagar, ver boletos, compartirlos o cancelar), **Mi lista de espera**, **Mi cuenta** y **Ayuda**. En tu próximo viaje puedes **agregar el viaje al calendario** (con aviso 2 horas antes) y **avisar a alguien** por WhatsApp de dónde y a qué hora sales (nunca se envía tu boleto). El portal de operadores es otra cosa y solo lo ven quienes administran una empresa, línea o terminal. Con la sesión iniciada, el botón de arriba de la web muestra **tu nombre** y te lleva a tu panel. Al tocar **Ver boletos**, **Pagar** o **Cancelar** en **Mis viajes**, la reserva se abre **dentro del panel**, sin salir de él.
 
 ### Reservar en la web con tu cuenta
 

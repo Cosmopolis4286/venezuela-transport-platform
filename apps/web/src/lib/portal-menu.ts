@@ -25,6 +25,8 @@ export function portalKindOf(
   return roles.includes('driver') ? 'driver' : 'passenger';
 }
 
+const TAXI: NavItem = { href: '/portal/taxi', label: 'Pedir taxi o moto', icon: 'taxi' };
+const SEARCH: NavItem = { href: '/portal/search', label: 'Buscar viajes', icon: 'search' };
 const MY_TRIPS: NavItem = { href: '/portal/bookings', label: 'Mis viajes', icon: 'tickets' };
 const ROADS: NavItem = {
   href: '/portal/road-reports',
@@ -55,7 +57,7 @@ export function portalNavGroups(kind: PortalKind): NavGroup[] {
             },
           ],
         },
-        { label: 'Como pasajero', items: [MY_TRIPS, ROADS] },
+        { label: 'Como pasajero', items: [SEARCH, TAXI, MY_TRIPS, ROADS] },
         mine,
       ];
     case 'driver':
@@ -68,7 +70,7 @@ export function portalNavGroups(kind: PortalKind): NavGroup[] {
             { href: '/portal/profit', label: 'Mi ganancia', icon: 'money' },
           ],
         },
-        { label: 'Como pasajero', items: [MY_TRIPS, ROADS] },
+        { label: 'Como pasajero', items: [SEARCH, TAXI, MY_TRIPS, ROADS] },
         mine,
       ];
     default:
@@ -77,6 +79,8 @@ export function portalNavGroups(kind: PortalKind): NavGroup[] {
         {
           label: 'Mis viajes',
           items: [
+            SEARCH,
+            TAXI,
             MY_TRIPS,
             { href: '/portal/waitlist', label: 'Mi lista de espera', icon: 'trips' },
           ],
