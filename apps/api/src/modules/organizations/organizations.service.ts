@@ -9,6 +9,7 @@ import {
   type Organization,
   type OrganizationMember,
   type OrganizationMembershipSummary,
+  type OrganizationOverview,
   type OrganizationRole,
   type OrganizationStatus,
   type ReviewOrganizationRequest,
@@ -191,6 +192,52 @@ export class OrganizationsService {
       vehicles: r.vehicles,
       pendingApplications: r.pendingApplications,
     }));
+  }
+
+  /** Counts for the panel's home: first steps, sidebar badges and alerts (ADR-250). */
+  async overview(organizationId: string): Promise<OrganizationOverview> {
+    const result = await this.database.db.execute<{
+      routes: number;
+      active_routes: number;
+      schedules: number;
+      vehicles: number;
+      stopped: number;
+      layouts: number;
+      members: number;
+      drivers: number;
+      invitations: number;
+    }>(sql`select
+        (select count(*)::int from routes where organization_id = ${organizationId}) as routes,
+        (select count(*)::int from routes where organization_id = ${organizationId}
+          and status = 'active') as active_routes,
+        (select count(*)::int from route_schedules s join routes r on r.id = s.route_id
+          where r.organization_id = ${organizationId} and s.active) as schedules,
+        (select count(*)::int from vehicles where organization_id = ${organizationId}
+          and active) as vehicles,
+        (select count(*)::int from vehicles where organization_id = ${organizationId}
+          and active and availability <> 'available') as stopped,
+        (select count(*)::int from seat_layouts where organization_id = ${organizationId}) as layouts,
+        (select count(*)::int from organization_memberships
+          where organization_id = ${organizationId}) as members,
+        (select count(*)::int from organization_memberships
+          where organization_id = ${organizationId} and role = 'driver') as drivers,
+        (select count(*)::int from organization_invitations where organization_id = ${organizationId}
+          and status = 'pending' and expires_at > now()) as invitations`);
+    const row = result.rows[0];
+    const documents = await this.documents.list(organizationId);
+    return {
+      routes: {
+        total: row?.routes ?? 0,
+        active: row?.active_routes ?? 0,
+        schedules: row?.schedules ?? 0,
+      },
+      vehicles: { active: row?.vehicles ?? 0, stopped: row?.stopped ?? 0 },
+      seatLayouts: row?.layouts ?? 0,
+      members: row?.members ?? 0,
+      drivers: row?.drivers ?? 0,
+      pendingInvitations: row?.invitations ?? 0,
+      documentsMissing: documents.complete ? 0 : Math.max(1, documents.missing.length),
+    };
   }
 
   async findById(id: string): Promise<OrganizationRow | undefined> {
