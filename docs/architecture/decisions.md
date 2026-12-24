@@ -3741,3 +3741,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un mapa incrustado (claves o teselas de terceros y datos móviles limitados); refrescar la página sola cada minuto (la hora «Actualizado» y los tiempos relativos se calculan al cargar; la persona recarga); permitir reportar desde la web pública (exige cuenta y las reglas de ADR-128; se hace en el portal y la app).
 
 **Consecuencias.** Sin migración ni cambios de API. Los tiempos relativos dependen del reloj del servidor.
+
+## ADR-265 — Turismo: reembolso parcial por cupo, aviso al cancelar, fotos subidas y opiniones
+
+**Contexto.** El reembolso de una reserva pagada (ADR-264) era todo o nada, el viajero no sabía que se la cancelaron, las fotos solo podían ser enlaces `https` y no había opiniones de quien ya hizo el viaje.
+
+**Decisión.** (1) `POST /admin/tourism-bookings/:id/refund` acepta `seats` (opcional). Con todos los cupos la reserva se cancela y el pago entra en la cola de reembolsos (`refund_due`) como antes. Con menos, la reserva sigue `confirmed` con los cupos que quedan y el dinero a devolver sale como _exceso_ del pago (`excessAmount`, misma cola y mismo «marcar reembolsado»); el asiento de liquidación `cancellation` descuenta esos cupos y su parte de la ganancia del operador. Se permite **un solo reembolso por reserva** (un asiento `cancellation` o un exceso previo da 409 `TOURISM_BOOKING_NOT_REFUNDABLE`). (2) Al cancelar se avisa al viajero (`tourism_cancelled`, app y correo, en su idioma) con lo cancelado y el monto a devolver. (3) Las fotos se suben (JPG/PNG de hasta 3 MB, validadas por contenido) a `POST /admin/tourism/:id/photos` y `POST /organizations/:id/tourism/:itemId/photos`; se guardan con `FileStorage`, se registran en `tourism_photos` y su dirección `/api/v1/tourism/photos/:id` se agrega a la galería (que también acepta esa dirección y la portada). `GET /tourism/photos/:id` es público. (4) `tourism_reviews`: una opinión (1–5 y comentario opcional) por reserva pagada, solo cuando la salida ya ocurrió (`POST /me/tourism-bookings/:id/review`); pública en `GET /tourism/:slug/reviews` con el nombre y la inicial del apellido; el personal con `site.manage` puede ocultarla.
+
+**Alternativas descartadas.** Varios reembolsos parciales por reserva (hay que seguir el saldo del pago y de la liquidación; un solo reembolso cubre el caso del grupo que se reduce); opiniones antes del viaje o sin pago; moderación previa de cada opinión (el personal oculta después).
+
+**Consecuencias.** Migración `0159`. Al borrar la cuenta se borra el comentario de sus opiniones (queda la calificación como «Viajero»). Las fotos subidas no se borran del almacenamiento al quitar su dirección de la galería.
