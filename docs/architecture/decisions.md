@@ -3604,6 +3604,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** `pnpm menu network` ahora pregunta qué hacer (`network check` va directo a la revisión). En Windows la protección de los archivos depende de los permisos de la carpeta, no de `chmod`. Sin cambios de API ni base.
 
+## ADR-252: La página de la app explica qué hace, cómo instalarla y que no es obligatoria
+
+**Contexto.** `/es/app` (el enlace estable para carteles y respuestas rápidas de WhatsApp) tenía un título, una frase y un botón, o un «muy pronto». No decía qué hace la app, no ayudaba a instalarla (un APK pide un permiso extra en Android) y quien la abría desde una computadora no tenía cómo llevarla al teléfono.
+
+**Decisión.** La página queda con: un encabezado con el botón de descarga y, en pantallas grandes, un QR del mismo enlace (`qrSvg`, dibujado en el servidor) para escanearlo con el teléfono; un boleto de ejemplo (ilustrativo y marcado así); seis tarjetas con lo que la app hace de verdad (salidas, puestos, pago móvil o transferencia, boleto QR, avisos, taxi y moto); los pasos de instalación (con el permiso de «fuente desconocida» solo si el enlace termina en `.apk`; con una tienda, no); un bloque que dice que la app **no es obligatoria** (web, reserva por código y WhatsApp si está configurado) con la nota de iPhone; y preguntas frecuentes. Sin enlace configurado (`ANDROID_APP_URL`) se muestra el aviso «muy pronto» y se ocultan el QR y los pasos. Textos nuevos en `appPage` (es, en, pt-BR). Sin cambios de API ni de base.
+
+**Consecuencias.** No se promete nada que la app no haga: el boleto sin conexión es de la web, no de la app, y no aparece aquí. Cambiar el enlace de descarga sigue siendo solo cambiar `ANDROID_APP_URL`.
+
 ## ADR-251: Novedades: aviso en la campana, publicación programada y vista previa por público
 
 **Contexto.** Publicar una novedad no avisaba a nadie (había que entrar a Ayuda a verla), no se podía dejar lista para un día y no había forma de ver cómo la vería cada grupo antes de publicarla.
