@@ -1058,6 +1058,13 @@
       "when": 1798065050860,
       "tag": "0150_brl_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1798086313063,
+      "tag": "0151_ride_safety_checkin",
+      "breakpoints": true
     }
   ]
 }

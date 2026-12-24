@@ -763,6 +763,10 @@ const es = {
     shareMessage: (url: string) =>
       `Sigue mi viaje en VTP: verás la placa, el conductor y por dónde va. ${url}`,
     sos: 'Emergencia',
+    checkinTitle: '¿Todo bien en tu viaje?',
+    checkinBody:
+      'Tu viaje lleva más de lo normal. Avísanos que estás bien; si no respondes, el equipo de VTP te llamará.',
+    checkinOk: 'Estoy bien',
     sosTitle: '¿Estás en peligro?',
     sosBody: (phone: string) =>
       `Llamaremos al ${phone} y avisaremos al equipo de VTP con los datos de tu viaje y dónde está el conductor.`,
@@ -1518,6 +1522,10 @@ const en: Messages = {
     shareMessage: (url) =>
       `Follow my VTP ride: you will see the plate, the driver and where it is. ${url}`,
     sos: 'Emergency',
+    checkinTitle: 'Is everything OK on your ride?',
+    checkinBody:
+      'Your ride is taking longer than usual. Tell us you are fine; if you do not answer, the VTP team will call you.',
+    checkinOk: 'I am fine',
     sosTitle: 'Are you in danger?',
     sosBody: (phone) =>
       `We will call ${phone} and alert the VTP team with your ride's details and where the driver is.`,
@@ -2281,6 +2289,10 @@ const ptBR: Messages = {
     shareMessage: (url) =>
       `Acompanhe minha corrida na VTP: você verá a placa, o motorista e por onde está passando. ${url}`,
     sos: 'Emergência',
+    checkinTitle: 'Está tudo bem na sua corrida?',
+    checkinBody:
+      'Sua corrida está demorando mais que o normal. Avise que está bem; se não responder, a equipe da VTP vai ligar para você.',
+    checkinOk: 'Estou bem',
     sosTitle: 'Você está em perigo?',
     sosBody: (phone) =>
       `Vamos ligar para o ${phone} e avisar a equipe da VTP com os dados da sua corrida e onde está o motorista.`,

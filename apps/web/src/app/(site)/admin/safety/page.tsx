@@ -65,8 +65,11 @@ function IncidentCard({ incident }: { incident: SafetyIncident }) {
       <CardContent className="flex flex-col gap-4 p-6">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle>
-            {incident.reporterRole === 'driver' ? 'El conductor' : 'El pasajero'} pidió ayuda
+            {incident.automatic
+              ? 'El pasajero no respondió «¿Todo bien?»'
+              : `${incident.reporterRole === 'driver' ? 'El conductor' : 'El pasajero'} pidió ayuda`}
           </CardTitle>
+          {incident.automatic ? <Badge variant="warning">Automática</Badge> : null}
           <Badge variant={incident.resolvedAt ? 'secondary' : 'destructive'}>
             {incident.resolvedAt ? 'Atendida' : 'Abierta'}
           </Badge>

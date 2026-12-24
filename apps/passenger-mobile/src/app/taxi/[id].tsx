@@ -115,6 +115,14 @@ export default function TaxiRideScreen() {
       setError(userMessage(e));
     }
   };
+  const answerCheckin = async () => {
+    setError(null);
+    try {
+      ride.mutate(await api.request<TaxiRide>(`/me/taxi-rides/${id}/checkin`, { method: 'POST' }));
+    } catch (e) {
+      setError(userMessage(e));
+    }
+  };
   const emergency = () =>
     Alert.alert(t.taxi.sosTitle, t.taxi.sosBody(EMERGENCY_PHONE), [
       { text: t.taxi.sosCancel, style: 'cancel' },
@@ -182,6 +190,13 @@ export default function TaxiRideScreen() {
           <Body>{taxiRideHint(data, locale)}</Body>
           {data.tripPack ? (
             <Banner tone="success">{t.ride.paidWithPack(data.tripPack.code)}</Banner>
+          ) : null}
+          {data.checkinDue ? (
+            <Card>
+              <Subheading>{t.taxi.checkinTitle}</Subheading>
+              <Body>{t.taxi.checkinBody}</Body>
+              <Button title={t.taxi.checkinOk} onPress={() => void answerCheckin()} />
+            </Card>
           ) : null}
           {data.pickupCode && data.status === 'accepted' ? (
             <Card>

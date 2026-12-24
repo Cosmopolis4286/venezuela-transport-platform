@@ -18,6 +18,7 @@ import { users } from '../src/modules/identity/identity.schema.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { taxiRides } from '../src/modules/taxi/taxi.schema.js';
+import { TaxiService } from '../src/modules/taxi/taxi.service.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 
@@ -282,13 +283,74 @@ describe.runIf(expectDatabase)('Ride sharing and SOS (e2e)', () => {
       expect(attended).toMatchObject({ resolvedNotes: 'Llamamos al pasajero: está bien.' });
       expect(reason(await resolve('Otra vez').expect(409))).toBe('RELOAD_AND_RETRY');
       // Attended, the passenger can raise a new one.
-      expect(((await sos().expect(200)).body as SafetyIncident).id).not.toBe(alert.id);
+      const second = (await sos().expect(200)).body as SafetyIncident;
+      expect(second.id).not.toBe(alert.id);
 
-      // --- After the ride, the shared link shows how it ended, without location, for 2 hours.
+      // --- Safety check-in (ADR-229): a ride on board for hours asks "¿Todo bien?", once.
+      await http()
+        .post('/api/v1/me/push-devices')
+        .set('Authorization', rider.auth)
+        .send({
+          token: `ExponentPushToken[rid${randomUUID().slice(0, 8)}]`,
+          app: 'passenger',
+          platform: 'android',
+          locale: 'es',
+        })
+        .expect(204);
+      const taxi = app.get(TaxiService);
       await http()
         .post(`/api/v1/me/taxi/rides/${ride.id}/pickup`)
         .set('Authorization', owner.auth)
         .expect(200);
+      await db
+        .update(taxiRides)
+        .set({ pickedUpAt: new Date(Date.now() - 3 * 3_600_000) })
+        .where(eq(taxiRides.id, ride.id));
+      expect((await taxi.sweepCheckins()).asked).toBeGreaterThanOrEqual(1);
+      expect((await taxi.sweepCheckins()).asked).toBe(0); // only once
+      await app.get(NotificationsService).settled();
+      const asked = await db
+        .select({ kind: notifications.kind })
+        .from(notifications)
+        .where(eq(notifications.userId, rider.user.id));
+      expect(asked.some((n) => n.kind === 'ride_checkin')).toBe(true);
+      const answer = () =>
+        http().post(`/api/v1/me/taxi-rides/${ride.id}/checkin`).set('Authorization', rider.auth);
+      const aged = (answered: boolean) =>
+        db
+          .update(taxiRides)
+          .set({
+            checkinSentAt: new Date(Date.now() - 20 * 60_000),
+            checkinAnsweredAt: answered ? new Date() : null,
+          })
+          .where(eq(taxiRides.id, ride.id));
+      const automatic = async () =>
+        (
+          (
+            await http()
+              .get('/api/v1/admin/safety-incidents')
+              .set('Authorization', support.auth)
+              .expect(200)
+          ).body as SafetyIncident[]
+        ).filter((i) => i.ride.id === ride.id && i.automatic);
+      // Answered: no alert, even after the grace.
+      await aged(false);
+      expect(((await answer().expect(200)).body as { checkinDue: boolean }).checkinDue).toBe(false);
+      await taxi.sweepCheckins();
+      expect(await automatic()).toHaveLength(0);
+      // Silence: an automatic alert, unless the passenger's own button is already open.
+      await http()
+        .post(`/api/v1/admin/safety-incidents/${second.id}/resolve`)
+        .set('Authorization', support.auth)
+        .send({ notes: 'Atendida.' })
+        .expect(200);
+      await aged(false);
+      expect((await taxi.sweepCheckins()).alerted).toBeGreaterThanOrEqual(1);
+      const raised = await automatic();
+      expect(raised).toHaveLength(1);
+      expect(raised[0]).toMatchObject({ reporterRole: 'passenger', resolvedAt: null });
+
+      // --- After the ride, the shared link shows how it ended, without location, for 2 hours.
       await http()
         .post(`/api/v1/me/taxi/rides/${ride.id}/complete`)
         .set('Authorization', owner.auth)
