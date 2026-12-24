@@ -4,14 +4,18 @@ import {
   HELP_KINDS,
   HELP_KIND_LABELS,
   LOCALES,
+  todayInVenezuela,
+  type HelpKind,
   type AdminHelpEntry,
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input, Select, Textarea } from '@/components/ui/input';
+import { newsDateLabel, sortNews } from '@/lib/help-news';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { deleteHelpEntry, loadHelpDefaults, saveHelpEntry } from './actions';
@@ -21,23 +25,23 @@ export const metadata: Metadata = { title: 'Centro de ayuda' };
 
 const LOCALE_NAMES = { es: 'Español', en: 'English', 'pt-BR': 'Português' } as const;
 
-export default function AdminHelpPage() {
+export default function AdminHelpPage({ searchParams }: PageProps<'/admin/help'>) {
   return (
     <Suspense fallback={<LoadingBlock />}>
-      <Editor />
+      <Editor searchParams={searchParams} />
     </Suspense>
   );
 }
 
 /** The fields of one entry; with `entry` it edits it, without it adds a new one. */
-function EntryForm({ entry }: { entry?: AdminHelpEntry }) {
+function EntryForm({ entry, kind }: { entry?: AdminHelpEntry; kind?: HelpKind }) {
   return (
     <ActionForm action={saveHelpEntry} resetOnSuccess={!entry}>
       {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1 text-xs">
           Tipo
-          <Select name="kind" defaultValue={entry?.kind ?? 'faq'}>
+          <Select name="kind" defaultValue={entry?.kind ?? kind ?? 'faq'}>
             {HELP_KINDS.map((kind) => (
               <option key={kind} value={kind}>
                 {HELP_KIND_LABELS[kind]}
@@ -47,7 +51,11 @@ function EntryForm({ entry }: { entry?: AdminHelpEntry }) {
         </label>
         <label className="flex flex-col gap-1 text-xs">
           Fecha (solo novedades, AAAA-MM o AAAA-MM-DD)
-          <Input name="date" maxLength={10} defaultValue={entry?.date ?? ''} />
+          <Input
+            name="date"
+            maxLength={10}
+            defaultValue={entry?.date ?? (kind === 'news' ? todayInVenezuela() : '')}
+          />
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="published" defaultChecked={entry?.published ?? true} />
@@ -97,9 +105,18 @@ function EntryForm({ entry }: { entry?: AdminHelpEntry }) {
   );
 }
 
-async function Editor() {
+async function Editor({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requirePlatformPermission('site.manage');
-  const entries = await apiFetch<AdminHelpEntry[]>('/admin/help');
+  const raw = (await searchParams).kind;
+  const kind = HELP_KINDS.find((k) => k === raw);
+  const all = await apiFetch<AdminHelpEntry[]>('/admin/help');
+  const entries = kind ? all.filter((entry) => entry.kind === kind) : all;
+  // News read newest first, like the people who read them.
+  const shown = kind === 'news' ? sortNews(entries) : entries;
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -110,7 +127,22 @@ async function Editor() {
           crear la primera, solo se muestra lo que haya aquí.
         </p>
       </div>
-      {entries.length === 0 ? (
+      <nav className="flex flex-wrap gap-2" aria-label="Tipo de entrada">
+        {[['', 'Todas'] as const, ...HELP_KINDS.map((k) => [k, HELP_KIND_LABELS[k]] as const)].map(
+          ([key, label]) => (
+            <Link
+              key={key || 'all'}
+              href={key ? `/admin/help?kind=${key}` : '/admin/help'}
+              aria-current={(kind ?? '') === key ? 'page' : undefined}
+              className={`rounded-full border px-3 py-1 text-sm ${(kind ?? '') === key ? 'border-primary bg-primary/10 font-medium' : 'hover:bg-accent'}`}
+            >
+              {label}
+              {key ? ` (${all.filter((entry) => entry.kind === key).length})` : ` (${all.length})`}
+            </Link>
+          ),
+        )}
+      </nav>
+      {all.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col gap-3 p-6">
             <CardTitle>Empezar desde el contenido base</CardTitle>
@@ -125,18 +157,30 @@ async function Editor() {
       ) : null}
       <Card>
         <CardContent className="p-6">
-          <CardTitle>Nueva entrada</CardTitle>
+          <CardTitle>{kind === 'news' ? 'Nueva novedad' : 'Nueva entrada'}</CardTitle>
+          {kind === 'news' ? (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Se muestra primero a quienes la ven, con la etiqueta «Nuevo» durante dos semanas.
+              Elige a quién va dirigida y escribe al menos el texto en español.
+            </p>
+          ) : null}
           <div className="mt-3">
-            <EntryForm />
+            <EntryForm kind={kind} />
           </div>
         </CardContent>
       </Card>
-      {entries.map((entry) => (
+      {shown.length === 0 && kind ? (
+        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+          No hay entradas de este tipo.
+        </p>
+      ) : null}
+      {shown.map((entry) => (
         <Card key={entry.id}>
           <CardContent className="p-6">
             <details>
               <summary className="cursor-pointer font-medium">
                 {HELP_KIND_LABELS[entry.kind]} · {entry.content.es?.title ?? '(sin título)'}
+                {entry.date ? ` · ${newsDateLabel(entry.date)}` : ''}
                 {entry.published ? '' : ' · borrador'}
               </summary>
               <div className="mt-4 flex flex-col gap-3">
