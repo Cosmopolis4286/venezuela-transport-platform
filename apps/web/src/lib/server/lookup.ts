@@ -21,18 +21,35 @@ export const LOOKUP_COOKIE_OPTIONS = {
   maxAge: LOOKUP_MINUTES * 60,
 } as const;
 
-/** The booking of the last lookup this browser made, or null (none, expired or no longer valid). */
-export async function loadLookedUpBooking(): Promise<Booking | null> {
+/** What the cookie keeps: the two inputs and when they were entered (to say when it closes). */
+export function lookupCookieValue(code: string, documentNumber: string): string {
+  return JSON.stringify({ code, documentNumber, at: Date.now() });
+}
+
+/**
+ * The booking of the last lookup this browser made, and when the consultation closes by itself;
+ * null when there is none, it expired or it is no longer valid.
+ */
+export async function loadLookedUpBooking(): Promise<{
+  booking: Booking;
+  closesAt: number;
+} | null> {
   const raw = (await cookies()).get(LOOKUP_COOKIE)?.value;
   if (!raw) return null;
   try {
-    const { code, documentNumber } = JSON.parse(raw) as { code?: string; documentNumber?: string };
+    const { code, documentNumber, at } = JSON.parse(raw) as {
+      code?: string;
+      documentNumber?: string;
+      at?: number;
+    };
     if (!code || !documentNumber) return null;
-    return await apiRequest<Booking>('/bookings/lookup', {
+    const booking = await apiRequest<Booking>('/bookings/lookup', {
       method: 'POST',
       body: { code, documentNumber },
       auth: false,
     });
+    const started = typeof at === 'number' && at > 0 ? at : Date.now();
+    return { booking, closesAt: started + LOOKUP_MINUTES * 60_000 };
   } catch (error) {
     if (error instanceof ApiError && error.status >= 500) throw error;
     return null;
