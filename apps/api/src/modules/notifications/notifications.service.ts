@@ -261,7 +261,7 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
   }
 
   /**
-   * What each notice is about in a few words (ADR-231): the stops of the ride, the route of the
+   * What each notice is about in a few words (ADR-232): the stops of the ride, the route of the
    * booking, the code of the pack. Only for what belongs to the same person: a driver's notice
    * about a passenger's ride gets no detail. Language free (names and codes), so the apps and the
    * web show the same text; three queries at most, whatever the number of notices.

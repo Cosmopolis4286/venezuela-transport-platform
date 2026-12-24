@@ -3413,7 +3413,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Un viaje largo pero normal pide una respuesta de un toque; si el pasajero tiene el teléfono apagado el equipo recibe una alerta que quizá era falsa, y por eso el texto pide llamar antes de actuar. Los viajes por WhatsApp no tienen esta red de seguridad. El umbral de 2 horas es una decisión de producto que conviene revisar con los viajes reales de Casacoima.
 
-## ADR-231: Los avisos de la bandeja dicen de qué tratan
+## ADR-232: Los avisos de la bandeja dicen de qué tratan
 
 **Contexto.** La bandeja (la campana de la web y «Mis avisos» de las apps) solo mostraba el título del tipo de aviso («Pago confirmado…», «Nadie aceptó tu taxi a tiempo»): con varias reservas o taxis no se sabía cuál era sin abrirlo.
 
