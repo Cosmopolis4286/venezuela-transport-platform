@@ -360,7 +360,7 @@ function CashReservation({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const rules = eligibility.data;
-  // Progressive verification (ADR-223): what is missing, or what they have earned.
+  // Progressive verification (ADR-225): what is missing, or what they have earned.
   const note = !rules
     ? null
     : rules.blockedBy === 'CASH_NEEDS_VERIFIED_PHONE'

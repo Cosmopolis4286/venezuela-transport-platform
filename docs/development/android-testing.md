@@ -42,7 +42,9 @@ Hazlo solo en una red de confianza: cualquiera en esa red puede llegar a la API.
 
 1. En `apps/passenger-mobile/.env` (y en `apps/transport-mobile/.env`):
    `EXPO_PUBLIC_API_BASE_URL=http://192.168.1.50:4000/api/v1`.
-2. `pnpm dev:passenger` (o `pnpm dev:transport`). Windows puede pedir permiso para que Node.js use
+2. `pnpm dev:passenger` (o `pnpm dev:transport`): compila los tipos compartidos y arranca Metro
+   directo en esa terminal (sin el panel de Turbo, que escondía el QR y las preguntas de Expo; solo
+   `pnpm dev:all` lo usa). Windows puede pedir permiso para que Node.js use
    las redes privadas: permítelo, porque Metro también tiene que ser accesible.
 3. Abre **Expo Go** en el teléfono y escanea el código QR que aparece en la terminal. Las apps
    arrancan con `--go` (Expo Go) aunque tengan `expo-dev-client` instalado; sin eso, Expo apunta al
@@ -53,7 +55,7 @@ Hazlo solo en una red de confianza: cualquiera en esa red puede llegar a la API.
 
 Si Expo Go dice que el proyecto necesita otro SDK, actualiza Expo Go desde la Play Store (las apps
 usan el SDK 58). Si el teléfono no llega a Metro (Wi-Fi corporativa, WSL), inicia Metro con
-`--tunnel`: en el menú, **App de pasajeros por túnel** o **App de transportistas por túnel**
+`--tunnel`: en el menú, **Una app en el teléfono** y elige «Otra red, por túnel»
 (`pnpm tunnel:passenger`, `pnpm tunnel:transport`). El túnel necesita una cuenta gratis de Expo: el
 menú lo comprueba, ofrece iniciar sesión (`npx expo login`) y, si no quieres cuenta, te manda a la
 opción sin túnel (teléfono y computador en la misma red WiFi). Si lo arrancas a mano sin sesión,

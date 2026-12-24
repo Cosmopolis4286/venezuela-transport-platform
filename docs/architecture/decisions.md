@@ -3413,6 +3413,14 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Un viaje largo pero normal pide una respuesta de un toque; si el pasajero tiene el teléfono apagado el equipo recibe una alerta que quizá era falsa, y por eso el texto pide llamar antes de actuar. Los viajes por WhatsApp no tienen esta red de seguridad. El umbral de 2 horas es una decisión de producto que conviene revisar con los viajes reales de Casacoima.
 
+## ADR-231: Elegir asientos y reservar bloquean el viaje en el mismo orden
+
+**Contexto.** Un 500 intermitente aparecía en CI al reservar o elegir asientos a la vez. Reservar bloquea primero la fila del viaje y luego inserta los asientos; elegir asientos (`seat-picks`) insertaba sin bloquear el viaje. Dos personas que eligen los mismos asientos en orden distinto podían quedar en un deadlock de Postgres, que la API devolvía como 500. No logré reproducirlo en local: es una ventana de tiempo estrecha que solo aparece con carga.
+
+**Decisión.** `seat-picks` bloquea la fila del viaje (`for update`) igual que una reserva, así que todo lo que toca los asientos de un viaje va en fila. Además, si aun así Postgres cancela una reserva por deadlock o fallo de serialización (`40P01`, `40001`), se reintenta como ya se hace con los choques de PIN. Prueba e2e nueva: doce personas eligen los mismos asientos en orden opuesto a la vez, tres rondas.
+
+**Consecuencias.** Elegir asientos de un mismo viaje se serializa: son transacciones de milisegundos y solo compiten por ese viaje. Si el 500 reaparece, el registro `Database error:` dirá la causa real.
+
 ## ADR-232: Los avisos de la bandeja dicen de qué tratan
 
 **Contexto.** La bandeja (la campana de la web y «Mis avisos» de las apps) solo mostraba el título del tipo de aviso («Pago confirmado…», «Nadie aceptó tu taxi a tiempo»): con varias reservas o taxis no se sabía cuál era sin abrirlo.
