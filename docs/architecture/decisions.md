@@ -3536,7 +3536,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Los avisos de «tu taxi» de la campana ya llevan a una página donde se puede actuar.
 
-## ADR-241: La lista de espera conserva a las rutas que ya volvieron y ofrece las que siguen paradas
+## ADR-244: La lista de espera conserva a las rutas que ya volvieron y ofrece las que siguen paradas
 
 **Contexto.** «Mi lista de espera» (ADR-131) mostraba solo lo que se esperaba: al volver el servicio la entrada desaparecía justo cuando la persona la necesitaba, y sin esperas la página era un texto sin salida.
 
@@ -3544,7 +3544,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** `DELETE /me/waitlist/:routeId` sirve también para quitar una entrada de «Ya volvieron». La app móvil no muestra aún esas secciones (sigue con la lista de espera de siempre).
 
-## ADR-240: Las tasas de cambio tienen su propia página y los paquetes se pueden editar
+## ADR-243: Las tasas de cambio tienen su propia página y los paquetes se pueden editar
 
 **Contexto.** Las tasas de cambio de la plataforma estaban al pie de «Paquetes de viajes», aunque sirven a todo el dinero en bolívares y reales, y solo las veía quien tenía el permiso de paquetes aunque la API las pide con `finance.manage`. El catálogo era una lista plana sin filtros y un paquete mal puesto solo se podía dejar de vender.
 
@@ -3552,18 +3552,18 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Los enlaces viejos a las tasas dentro de paquetes desaparecen (se reemplazan por un enlace a la página nueva). Editar un producto no cambia los paquetes ya comprados, que copian sus condiciones al venderse (ya era así).
 
-## ADR-243: El menú local no abre la API a la red sin preguntar y no deja procesos ni descargas a medias
-
-**Contexto.** Una auditoría de `infrastructure/scripts/menu.mjs` encontró: argumentos de la línea de comandos perdidos (`menu phone passenger wifi` volvía a preguntar), el menú leyendo el teclado mientras Expo corría, un Node descargado a medias que se daba por bueno, la API compilada sin compilar `@vtp/shared-types`, la API abierta a toda la red (`0.0.0.0`) con cuentas de ejemplo de contraseña conocida, un script de PowerShell elevado en una carpeta temporal, procesos hijos que sobrevivían a Ctrl+C en Windows y comandos de Docker sin tiempo límite.
-
-**Decisión.** Cambios solo en el menú, sin tocar la API ni la base: todos los argumentos llegan a la opción; el menú suelta el teclado antes de Expo; Node se extrae en una carpeta temporal y se renombra al terminar, y solo cuenta si contiene el ejecutable; la API se compila con `turbo` (shared-types primero y con caché); abrir la API a la red local pide confirmación (`VTP_LAN_OK=1` responde que sí en scripts) y avisa de otras redes detectadas; el PowerShell elevado viaja con `-EncodedCommand`, no en un archivo; solo se ofrece desactivar reglas de bloqueo de `node.exe`, listadas antes de preguntar; `stopChild` también se usa al detener servidores y escala a `SIGKILL` a los 5 s; `output()` y las descargas tienen tiempo límite; `restore` valida la copia con `pg_restore --list` antes de borrar, y `restore`/`reset` guardan antes una copia automática (`antes-de-restaurar-…`, `antes-de-borrar-…`); `eas-cli` queda fijado a una versión; reinstalar depende del hash de `pnpm-lock.yaml`, no de su fecha; los argumentos con sintaxis de shell no se envían a otra ventana (se ejecutan en la misma).
-
-**Consecuencias.** Quien usaba `dev` en red o `phone` sin preguntas ahora debe confirmar o fijar `VTP_LAN_OK=1`. Subir la versión de `eas-cli` es una decisión explícita (constante `EAS_CLI`). Quedan para otro PR: unificar bloques repetidos, pruebas de las funciones puras, copias por flujo con rotación y un `monitor` sin parpadeo.
-
-## ADR-242: La app del pasajero muestra la lista de espera completa
+## ADR-245: La app del pasajero muestra la lista de espera completa
 
 **Contexto.** La web ya conserva las rutas que volvieron y ofrece las paradas (ADR-241), pero la app seguía con la lista simple: al volver el servicio la entrada desaparecía y la pantalla vacía no daba salida.
 
 **Decisión.** La pantalla `waitlist` de la app usa los mismos endpoints (`/me/waitlist`, `/resumed`, `/suggestions`) y las mismas secciones: Ya volvieron (Buscar un viaje / Quitar), Esperando (motivo y desde cuándo) y Otras rutas sin servicio ahora (Avísame). El inicio avisa con un botón cuando una ruta esperada ya volvió. Los textos están en es, en y pt-BR; `daysSince` (`lib/waitlist-view.ts`) cuenta los días. Sin cambios de API.
 
 **Consecuencias.** La app no tiene página de ruta, así que «Buscar un viaje» abre la búsqueda y no la ruta. Hay que reconstruir la app con EAS para que los usuarios la vean.
+
+## ADR-246: El menú local no abre la API a la red sin preguntar y no deja procesos ni descargas a medias
+
+**Contexto.** Una auditoría de `infrastructure/scripts/menu.mjs` encontró: argumentos de la línea de comandos perdidos (`menu phone passenger wifi` volvía a preguntar), el menú leyendo el teclado mientras Expo corría, un Node descargado a medias que se daba por bueno, la API compilada sin compilar `@vtp/shared-types`, la API abierta a toda la red (`0.0.0.0`) con cuentas de ejemplo de contraseña conocida, un script de PowerShell elevado en una carpeta temporal, procesos hijos que sobrevivían a Ctrl+C en Windows y comandos de Docker sin tiempo límite.
+
+**Decisión.** Cambios solo en el menú, sin tocar la API ni la base: todos los argumentos llegan a la opción; el menú suelta el teclado antes de Expo; Node se extrae en una carpeta temporal y se renombra al terminar, y solo cuenta si contiene el ejecutable; la API se compila con `turbo` (shared-types primero y con caché); abrir la API a la red local pide confirmación (`VTP_LAN_OK=1` responde que sí en scripts) y avisa de otras redes detectadas; el PowerShell elevado viaja con `-EncodedCommand`, no en un archivo; solo se ofrece desactivar reglas de bloqueo de `node.exe`, listadas antes de preguntar; `stopChild` también se usa al detener servidores y escala a `SIGKILL` a los 5 s; `output()` y las descargas tienen tiempo límite; `restore` valida la copia con `pg_restore --list` antes de borrar, y `restore`/`reset` guardan antes una copia automática (`antes-de-restaurar-…`, `antes-de-borrar-…`); `eas-cli` queda fijado a una versión; reinstalar depende del hash de `pnpm-lock.yaml`, no de su fecha; los argumentos con sintaxis de shell no se envían a otra ventana (se ejecutan en la misma).
+
+**Consecuencias.** Quien usaba `dev` en red o `phone` sin preguntas ahora debe confirmar o fijar `VTP_LAN_OK=1`. Subir la versión de `eas-cli` es una decisión explícita (constante `EAS_CLI`). Quedan para otro PR: unificar bloques repetidos, pruebas de las funciones puras, copias por flujo con rotación y un `monitor` sin parpadeo.
