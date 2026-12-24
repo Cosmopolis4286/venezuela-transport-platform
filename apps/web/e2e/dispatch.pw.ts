@@ -35,7 +35,9 @@ test('dispatch: filter departures by state, pause the refresh and ask for a vehi
   // Each departure's assignment is a group with its own label, and its history loads on demand.
   await expect(page.getByRole('group', { name: /^Asignar la salida de las/ })).toBeVisible();
   await page.getByText('Historial de cambios').click();
-  await expect(page.getByText('Aún no hay cambios registrados.')).toBeVisible();
+  // Loaded (empty or with whatever other tests did to this departure), not failed.
+  await expect(page.getByText('Cargando…')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText('No pudimos cargar el historial.')).toHaveCount(0);
 
   // «Asignar y confirmar» needs both a vehicle and a driver.
   await page.getByRole('button', { name: 'Asignar y confirmar' }).click();
