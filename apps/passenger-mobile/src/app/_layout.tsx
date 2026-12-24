@@ -24,7 +24,7 @@ import { api } from '@/lib/api';
 import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
 import { SavedTicketsView } from '@/components/saved-tickets-view';
 import { passengerTabs } from '@/lib/bar-tabs';
-import { BookingDraftProvider } from '@/lib/booking-draft';
+import { BookingDraftProvider, useBookingDraft } from '@/lib/booking-draft';
 import { clearLastStretch } from '@/lib/last-stretch-store';
 import { clearRecentRoutes } from '@/lib/recent-routes-store';
 import { clearSavedTravelers } from '@/lib/saved-travelers-store';
@@ -32,6 +32,7 @@ import { clearSavedTickets, useKeepTicketsSaved, useSavedTickets } from '@/lib/s
 import { SearchProvider } from '@/lib/search-context';
 
 function RootNavigator() {
+  const { clear: clearBookingDraft } = useBookingDraft();
   const headerOptions = useHeaderOptions();
   const { state } = useAuth();
   const { t } = useT();
@@ -73,8 +74,10 @@ function RootNavigator() {
       clearRecentRoutes();
       clearLastStretch();
       clearSavedTravelers();
+      // The names and documents typed for a booking in progress stay in memory otherwise.
+      clearBookingDraft();
     }
-  }, [state, userId, saved.userId]);
+  }, [state, userId, saved.userId, clearBookingDraft]);
 
   if (state.status === 'loading') return <SplashScreen />;
   if (state.status === 'unavailable') {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/auth-context';
 import { ApiError } from './errors';
 import { responseKey } from './response-cache';
@@ -27,9 +27,23 @@ type Result<T> = { data?: T; error?: ApiError; loading: boolean; savedAt?: strin
 export function useApi<T>(path: string | null, options: { auth?: boolean } = {}): ApiResource<T> {
   const auth = options.auth ?? true;
   const { api, cache } = useAuth();
-  const [result, setResult] = useState<Result<T>>({
-    loading: path !== null,
+  // The answer is kept with the path it belongs to: after the path changes, the previous one is
+  // never shown for the new screen (it would look loaded, with another booking's data).
+  const [held, setHeld] = useState<{ path: string | null; result: Result<T> }>({
+    path,
+    result: { loading: path !== null },
   });
+  const result: Result<T> = held.path === path ? held.result : { loading: path !== null };
+  // The newest request wins: a slow reload of an old path or an older reload never overwrites it.
+  const latest = useRef(0);
+  const setResult = useCallback(
+    (update: Result<T> | ((current: Result<T>) => Result<T>)) =>
+      setHeld((current) => {
+        const base = current.path === path ? current.result : { loading: path !== null };
+        return { path, result: typeof update === 'function' ? update(base) : update };
+      }),
+    [path],
+  );
 
   const load = useCallback(async (): Promise<Result<T>> => {
     if (path === null) return { loading: false };
@@ -50,17 +64,20 @@ export function useApi<T>(path: string | null, options: { auth?: boolean } = {})
 
   useEffect(() => {
     let active = true;
+    const ticket = ++latest.current;
     void load().then((next) => {
-      if (active) setResult(next);
+      if (active && ticket === latest.current) setResult(next);
     });
     return () => {
       active = false;
     };
-  }, [load]);
+  }, [load, setResult]);
 
   const reload = useCallback(async () => {
+    const ticket = ++latest.current;
     setResult((current) => ({ ...current, loading: true }));
     const next = await load();
+    if (ticket !== latest.current) return;
     // Keep showing the previous data if a background reload fails.
     setResult((current) =>
       next.error && current.data
@@ -72,9 +89,9 @@ export function useApi<T>(path: string | null, options: { auth?: boolean } = {})
           }
         : next,
     );
-  }, [load]);
+  }, [load, setResult]);
 
-  const mutate = useCallback((data: T) => setResult({ data, loading: false }), []);
+  const mutate = useCallback((data: T) => setResult({ data, loading: false }), [setResult]);
 
   return { ...result, reload, mutate };
 }

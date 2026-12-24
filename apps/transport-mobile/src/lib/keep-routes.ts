@@ -13,10 +13,15 @@ async function saveRoutes(api: ApiClient, organizationId: string): Promise<void>
   const base = `/organizations/${organizationId}/routes`;
   const list = await api.request<RouteSummary[]>(base);
   responseCache.write(responseKey(base), list);
-  for (const route of list.filter((r) => r.status === 'active')) {
-    const path = `${base}/${route.id}`;
-    responseCache.write(responseKey(path), await api.request<Route>(path));
-  }
+  // Together, not one after the other: each one was a round trip over a weak signal.
+  await Promise.all(
+    list
+      .filter((r) => r.status === 'active')
+      .map(async (route) => {
+        const path = `${base}/${route.id}`;
+        responseCache.write(responseKey(path), await api.request<Route>(path));
+      }),
+  );
 }
 
 export function useKeepRoutesSaved(api: ApiClient, organizationId: string): void {
