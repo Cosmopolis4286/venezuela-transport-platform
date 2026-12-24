@@ -27,6 +27,8 @@ export interface NotificationMessages {
   problemReportAnswered: (bookingCode: string) => NotificationText;
   /** VTP support answered a request; open it in the help center to read and reply. */
   supportReplied: (code: string, subject: string) => NotificationText;
+  /** News from the help center; `title` is the news title in the person's language. */
+  helpNews: (title: string) => NotificationText;
   departureReleased: (route: string, when: string, passengers: number) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
@@ -275,6 +277,10 @@ const es: NotificationMessages = {
   departureReleased: (route, when, passengers) => ({
     title: `Salida devuelta con pasajeros: ${route}`,
     body: `Un conductor devolvió la salida del ${when}, que tiene ${passengers} ${passengers === 1 ? 'pasajero' : 'pasajeros'} con reserva. Asígnale otro conductor y vehículo cuanto antes.`,
+  }),
+  helpNews: (title) => ({
+    title: 'Novedad en VTP',
+    body: `${title}. Entra en Ayuda para leerla.`,
   }),
   supportReplied: (code, subject) => ({
     title: 'Soporte respondió tu solicitud',
@@ -652,6 +658,10 @@ const en: NotificationMessages = {
     title: `Departure given back with passengers: ${route}`,
     body: `A driver gave back the ${when} departure, which has ${passengers} ${passengers === 1 ? 'passenger' : 'passengers'} booked. Assign another driver and vehicle as soon as you can.`,
   }),
+  helpNews: (title) => ({
+    title: 'News from VTP',
+    body: `${title}. Open Help to read it.`,
+  }),
   supportReplied: (code, subject) => ({
     title: 'Support answered your request',
     body: `We answered your request ${code} (“${subject}”). Open Help and support to read the reply and answer.`,
@@ -1025,6 +1035,10 @@ const ptBR: NotificationMessages = {
   departureReleased: (route, when, passengers) => ({
     title: `Saída devolvida com passageiros: ${route}`,
     body: `Um motorista devolveu a saída de ${when}, que tem ${passengers} ${passengers === 1 ? 'passageiro' : 'passageiros'} com reserva. Atribua outro motorista e veículo o quanto antes.`,
+  }),
+  helpNews: (title) => ({
+    title: 'Novidade na VTP',
+    body: `${title}. Abra a Ajuda para ler.`,
   }),
   supportReplied: (code, subject) => ({
     title: 'O suporte respondeu à sua solicitação',

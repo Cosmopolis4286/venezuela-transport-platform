@@ -3604,13 +3604,27 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** `pnpm menu network` ahora pregunta qué hacer (`network check` va directo a la revisión). En Windows la protección de los archivos depende de los permisos de la carpeta, no de `chmod`. Sin cambios de API ni base.
 
-## ADR-251: La página de la app explica qué hace, cómo instalarla y que no es obligatoria
+## ADR-252: La página de la app explica qué hace, cómo instalarla y que no es obligatoria
 
 **Contexto.** `/es/app` (el enlace estable para carteles y respuestas rápidas de WhatsApp) tenía un título, una frase y un botón, o un «muy pronto». No decía qué hace la app, no ayudaba a instalarla (un APK pide un permiso extra en Android) y quien la abría desde una computadora no tenía cómo llevarla al teléfono.
 
 **Decisión.** La página queda con: un encabezado con el botón de descarga y, en pantallas grandes, un QR del mismo enlace (`qrSvg`, dibujado en el servidor) para escanearlo con el teléfono; un boleto de ejemplo (ilustrativo y marcado así); seis tarjetas con lo que la app hace de verdad (salidas, puestos, pago móvil o transferencia, boleto QR, avisos, taxi y moto); los pasos de instalación (con el permiso de «fuente desconocida» solo si el enlace termina en `.apk`; con una tienda, no); un bloque que dice que la app **no es obligatoria** (web, reserva por código y WhatsApp si está configurado) con la nota de iPhone; y preguntas frecuentes. Sin enlace configurado (`ANDROID_APP_URL`) se muestra el aviso «muy pronto» y se ocultan el QR y los pasos. Textos nuevos en `appPage` (es, en, pt-BR). Sin cambios de API ni de base.
 
 **Consecuencias.** No se promete nada que la app no haga: el boleto sin conexión es de la web, no de la app, y no aparece aquí. Cambiar el enlace de descarga sigue siendo solo cambiar `ANDROID_APP_URL`.
+
+## ADR-251: Novedades: aviso en la campana, publicación programada y vista previa por público
+
+**Contexto.** Publicar una novedad no avisaba a nadie (había que entrar a Ayuda a verla), no se podía dejar lista para un día y no había forma de ver cómo la vería cada grupo antes de publicarla.
+
+**Decisión.** Tres cosas sobre `help_entries` (`publish_at`, `notify`, `notified_at`):
+
+- **Programar.** Una entrada publicada con `publish_at` futuro no es pública hasta esa hora (la ayuda y las apps la ocultan); el formulario pide la hora de Venezuela.
+- **Aviso.** En una novedad con «Avisar en la campana», al hacerse pública se manda **una vez** el aviso `help_news` (categoría «Premios y novedades», que cada persona puede apagar): cuentas de trabajo (conductores y miembros de organizaciones, según los públicos elegidos) en la app de transportistas y el resto de pasajeros registrados activos (no invitados) en la de pasajeros, **una sola vez por persona**, con el título en su idioma. La frecuencia se controla con la casilla (nada se avisa sin pedirlo), con `notified_at` (se reclama antes de enviar, así dos instancias o editar después no lo repiten) y con una tarea cada minuto que avisa las programadas cuando llega su hora (omitida en `NODE_ENV=test`). El aviso lleva a `/portal/help#novedades`.
+- **Vista previa.** `GET /admin/help/preview?audience=&locale=` devuelve la ayuda de un público con borradores y programadas marcadas, y `/admin/help/preview` la muestra con los mismos componentes del portal (buscador, guías, novedades) por público e idioma.
+
+**Alternativas descartadas.** Avisar siempre al publicar (se avisaría de cambios menores); push o correo para todos (demasiado ruido para una novedad; solo campana y push según las preferencias de «Premios y novedades»); una vista previa con datos aparte (se duplicaría el diseño).
+
+**Consecuencias.** Un envío masivo llega a todos los pasajeros activos: conviene usarlo solo para novedades que importen. La pantalla de avisos de la app de transportistas no lista «Premios y novedades», así que quien trabaja ahí solo puede apagarlo desde la web (Mi cuenta → Avisos). Editar el texto de una novedad ya avisada no la vuelve a avisar.
 
 ## ADR-250: El resumen de la organización muestra qué hacer y manda cada recurso a su página
 

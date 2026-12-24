@@ -22,6 +22,8 @@ export interface Seed {
   /** The taxi line and its owner (the taxi dispatch page of the portal). */
   taxiOrganizationId: string;
   taxiOwnerEmail: string;
+  /** A platform admin (site content, help center). */
+  adminEmail: string;
   /** Two stops of a selling zone, by name. */
   stretchStops: [string, string];
   originId: string;
@@ -224,6 +226,7 @@ export default async function seed(): Promise<void> {
     organizationId: organization.id,
     taxiOrganizationId: line.organization.id,
     taxiOwnerEmail: taxiOwner.user.email,
+    adminEmail: admin.user.email,
     stretchStops: [`Parada Norte ${run}`, `Parada Sur ${run}`],
     originId: origin.id,
     destinationId: destination.id,
