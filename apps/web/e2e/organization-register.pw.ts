@@ -20,6 +20,12 @@ test('registering an organization: the type is chosen on cards that say what it 
   await signUp(page);
   await page.goto('/portal/organizations/new');
 
+  // Help sits next to the form.
+  await expect(page.getByRole('complementary', { name: 'Ayuda' })).toContainText(
+    '¿Necesitas ayuda?',
+  );
+  await expect(page.getByRole('link', { name: 'Ayuda y soporte' }).last()).toBeVisible();
+
   // Bus company is the default: it asks for the constitutive act and a permit.
   const checked = page.getByRole('radio', { name: /Empresa de autobuses/ });
   await expect(checked).toBeChecked();
