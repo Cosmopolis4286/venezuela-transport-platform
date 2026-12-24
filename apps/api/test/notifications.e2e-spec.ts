@@ -408,6 +408,10 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
         key: 'bookingId',
         id: later.id,
       });
+      // The entry says what it is about (stops and code), and only for the person's own booking.
+      expect(inbox.items.find((item) => item.kind === 'booking_cancelled')?.detail).toMatch(
+        new RegExp(`→.*· ${later.code}$`),
+      );
       // Each app lists its own notices: these are all the passengers' (bookings, reminders).
       const inboxOf = async (query: string) =>
         (await http().get(`/api/v1/me/notices${query}`).set('Authorization', passenger.auth))
