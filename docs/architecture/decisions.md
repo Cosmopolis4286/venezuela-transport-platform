@@ -3412,3 +3412,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Preguntar a los 30 o 60 minutos: los viajes interurbanos de la zona pueden durar más de una hora, y una pregunta falsa a cada viaje normal enseña a ignorarla. Alertar directamente sin preguntar: demasiadas falsas alarmas (un conductor que olvidó cerrar el viaje). Aplicarlo a los pedidos por WhatsApp o por el personal: no hay app en la que responder. Detectar desvíos de ruta con el GPS del conductor: queda para después, necesita una ruta esperada que los viajes a pedido no tienen.
 
 **Consecuencias.** Un viaje largo pero normal pide una respuesta de un toque; si el pasajero tiene el teléfono apagado el equipo recibe una alerta que quizá era falsa, y por eso el texto pide llamar antes de actuar. Los viajes por WhatsApp no tienen esta red de seguridad. El umbral de 2 horas es una decisión de producto que conviene revisar con los viajes reales de Casacoima.
+
+## ADR-231 — Panel del pasajero: lo que importa antes de salir
+
+**Contexto.** La portada del pasajero mostraba cifras y un solo botón; no decía de dónde sale el bus, qué puesto y conductor tiene, ni avisaba de retrasos. Además, en desarrollo Next marcaba un error en cada página por leer la marca del sitio en `generateMetadata()` con `connection()`.
+
+**Decisión.** La portada muestra el próximo viaje con día, salida/llegada (con el retraso si lo hay), terminal, empresa, puestos, conductor y unidad, cuenta regresiva en vivo, y acciones: boletos, agregar al calendario (`GET /portal/bookings/:id/calendar`, `.ics` con aviso 2 h antes, solo de reservas por pagar o confirmadas del propio pasajero), avisar a alguien por WhatsApp (solo dónde y cuándo, nunca el boleto) y taxi al terminal. Avisos arriba para reservas por pagar y retrasos; las cifras enlazan a su lista; sin viaje, tres pasos para empezar; accesos nuevos a taxi/moto, estado de las vías y cuenta. `getBrandForMetadata()` lee la marca del caché sin `connection()` para que el `<head>` no vuelva dinámica la ruta.
+
+**Consecuencias.** Sin cambios de API ni migración. El texto del panel sigue en español (portal).

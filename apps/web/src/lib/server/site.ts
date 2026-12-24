@@ -47,6 +47,18 @@ export async function getSite(): Promise<SiteConfig> {
   }
 }
 
+/**
+ * The brand for the page `<head>`: read from the cache directly, with no `connection()`, so the
+ * metadata does not turn the whole route dynamic (Next flags that as an error in development).
+ */
+export async function getBrandForMetadata(): Promise<SiteBrand> {
+  try {
+    return (await cachedSite()).brand ?? DEFAULT_BRAND;
+  } catch {
+    return DEFAULT_BRAND;
+  }
+}
+
 /** The platform's name and logo from the administration, or the built-in brand if the API is down. */
 export async function getBrand(): Promise<SiteBrand> {
   return (await getSite()).brand ?? DEFAULT_BRAND;
