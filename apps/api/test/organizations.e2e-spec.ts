@@ -215,6 +215,45 @@ describe.runIf(expectDatabase)('Organizations (e2e)', () => {
     });
   });
 
+  describe('overview (ADR-249)', () => {
+    it('counts what the panel home needs, for members only', async () => {
+      const owner = await newUser();
+      const stranger = await newUser();
+      const { organization } = await createOrganization(owner.auth);
+      const overview = await http()
+        .get(`/api/v1/organizations/${organization.id}/overview`)
+        .set('Authorization', owner.auth)
+        .expect(200);
+      expect(overview.body).toMatchObject({
+        routes: { total: 0, active: 0, schedules: 0 },
+        vehicles: { active: 0, stopped: 0 },
+        seatLayouts: 0,
+        members: 1,
+        drivers: 0,
+        pendingInvitations: 0,
+      });
+      expect(overview.body.documentsMissing).toBeGreaterThanOrEqual(0);
+      await http()
+        .post(`/api/v1/organizations/${organization.id}/invitations`)
+        .set('Authorization', owner.auth)
+        .send({
+          contactKind: 'email',
+          destination: `x${randomInt(1e9)}@example.com`,
+          role: 'driver',
+        })
+        .expect(201);
+      const after = await http()
+        .get(`/api/v1/organizations/${organization.id}/overview`)
+        .set('Authorization', owner.auth)
+        .expect(200);
+      expect(after.body.pendingInvitations).toBe(1);
+      await http()
+        .get(`/api/v1/organizations/${organization.id}/overview`)
+        .set('Authorization', stranger.auth)
+        .expect(404);
+    });
+  });
+
   describe('invitations and roles', () => {
     it('invites a driver by phone; the driver accepts after signing in with that phone', async () => {
       const owner = await newUser();

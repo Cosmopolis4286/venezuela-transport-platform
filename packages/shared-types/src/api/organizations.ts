@@ -450,6 +450,22 @@ export interface OrganizationMembershipSummary {
   permissions: OrganizationPermission[];
 }
 
+/**
+ * `GET /organizations/:id/overview` — what the panel's home needs in one call (ADR-249): the
+ * counts that drive the "first steps" list, the sidebar badges and the alerts. Counts only; a
+ * member sees them whatever their role, the pages they link to check the permission.
+ */
+export interface OrganizationOverview {
+  routes: { total: number; active: number; schedules: number };
+  vehicles: { active: number; stopped: number };
+  seatLayouts: number;
+  members: number;
+  drivers: number;
+  pendingInvitations: number;
+  /** Required documents not yet uploaded or approved (0 while the organization is active). */
+  documentsMissing: number;
+}
+
 export interface OrganizationMember {
   userId: string;
   firstName: string | null;

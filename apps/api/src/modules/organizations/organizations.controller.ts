@@ -27,6 +27,7 @@ import type {
   OrganizationInvitation,
   OrganizationMember,
   OrganizationMembershipSummary,
+  OrganizationOverview,
 } from '@vtp/shared-types';
 import { AuthThrottle, CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -83,6 +84,13 @@ export class OrganizationsController {
   @RequireOrganizationAccess()
   get(@CurrentOrganization() access: OrganizationAccess): OrganizationMembershipSummary {
     return this.organizations.summary(access.organization, access.membership.role);
+  }
+
+  /** Counts for the panel's home: first steps, badges and alerts (ADR-249). */
+  @Get(':organizationId/overview')
+  @RequireOrganizationAccess()
+  overview(@CurrentOrganization() access: OrganizationAccess): Promise<OrganizationOverview> {
+    return this.organizations.overview(access.organization.id);
   }
 
   @Patch(':organizationId')

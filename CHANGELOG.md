@@ -14,6 +14,8 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Agregado
 
+- **Resumen de la organización, más claro (ADR-249)**: el panel deja de ser una página larga. El resumen muestra el avance de los primeros pasos, los pendientes (documentos, invitaciones) y una fila con los recursos y su conteo; el equipo, las rutas, los mapas de puestos y las tasas de cambio pasan a páginas propias con entrada en el menú lateral, con números en Flota, Equipo y Documentos. Nuevo `GET /organizations/:id/overview`. «Primeros pasos» marca como hechos los pasos que ya lo están.
+
 - **Menores que viajan en una reserva (ADR-247)**: el pasajero declara si es menor de 18 años y da su fecha de nacimiento; un niño menor de 12 años necesita un adulto en la misma reserva y un adolescente sin adulto, la autorización de su representante. El conductor y el operador ven la insignia «Menor» (también sin señal) con el aviso de pedir documento y autorización escrita. La fecha de nacimiento se guarda solo de los menores y se borra con los demás datos del pasajero (migración 0153).
 
 - **Consulta de reserva más completa y segura (ADR-235)**: el resultado muestra el pase de abordar de cada pasajero, calendario, imprimir, línea de tiempo y, si falta pagar, cuánto tiempo queda; indica a qué hora se cierra la consulta; el código pegado se limpia solo. La API ya no entrega pago, factura ni teléfono, enmascara el documento y limita los intentos fallidos por código y dirección, por código desde cualquier lugar y por dirección, para que nadie pueda bloquear el código de otra persona con facilidad.
