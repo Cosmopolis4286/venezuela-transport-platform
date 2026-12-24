@@ -141,7 +141,7 @@ export async function PassengerHome({ user }: { user: UserProfile }) {
         <h2 className="text-lg font-semibold">Accesos</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Shortcut
-            href="/es/taxi"
+            href="/portal/taxi"
             icon={CarTaxiFront}
             label="Pedir taxi o moto"
             hint="Al terminal o desde él"
@@ -300,7 +300,7 @@ function NextTrip({ booking }: { booking: Booking }) {
             </a>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/es/taxi">
+            <Link href="/portal/taxi">
               <CarTaxiFront aria-hidden /> Taxi al terminal
             </Link>
           </Button>

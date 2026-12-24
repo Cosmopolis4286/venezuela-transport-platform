@@ -266,7 +266,7 @@ Si el conductor te esperó 10 minutos y no llegaste, se cancela y debes la misma
    pasajeros son y, si quieres, notas y un teléfono de contacto.
 2. Las líneas de taxis de ese terminal ven tu solicitud; la primera que la toma te asigna un taxi
    y una tarifa. Te llega un aviso con la placa y la tarifa.
-3. Sigue el estado en la app. Puedes cancelar mientras no hayas subido. **Al taxi se le paga
+3. Sigue el estado en la app (o en la web: **Pedir taxi o moto** del menú, que también deja pedirlo al terminal, ver el estado, cancelar y calificar; la página se actualiza sola). Puedes cancelar mientras no hayas subido. **Al taxi se le paga
    directamente al conductor.** Mientras viene a buscarte (también en los viajes por tramo) ves a
    cuántos km está, en cuántos minutos llega más o menos y un mapa con él y el punto donde te busca
    (se mueve solo; **Ver en el mapa** lo abre en tu app de mapas).
