@@ -94,7 +94,7 @@ export async function deleteTourismDeparture(_: FormState, form: FormData): Prom
   return { success: 'Salida borrada.' };
 }
 
-/** Finance cancels a paid booking and sends back a share of it (ADR-263). */
+/** Finance cancels a paid booking and sends back a share of it (ADR-264). */
 export async function refundTourismBooking(_: FormState, form: FormData): Promise<FormState> {
   const id = text(form, 'id');
   try {

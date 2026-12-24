@@ -310,7 +310,7 @@ export class TourismBookingsService {
   }
 
   /**
-   * Staff cancel a paid booking and send `refundPercent` % of it back (ADR-263): the seats free
+   * Staff cancel a paid booking and send `refundPercent` % of it back (ADR-264): the seats free
    * up, the payment joins the refund queue (finance sends the money and records the reference)
    * and the operator's earning is reversed by the same share. 0 cancels without refunding.
    */

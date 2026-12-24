@@ -331,7 +331,7 @@ export class OperatorTourismController {
   }
 }
 
-/** Finance cancels a paid booking and refunds it (ADR-263). */
+/** Finance cancels a paid booking and refunds it (ADR-264). */
 @ApiTags('admin')
 @ApiBearerAuth()
 @RequirePlatformPermission('finance.manage')

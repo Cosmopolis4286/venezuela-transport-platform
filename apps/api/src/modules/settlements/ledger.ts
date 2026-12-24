@@ -562,7 +562,7 @@ export async function recordTourismEarning(tx: Transaction, bookingId: string): 
 }
 
 /**
- * Takes a refunded tourism booking's money out of the operator's ledger (ADR-263): negative
+ * Takes a refunded tourism booking's money out of the operator's ledger (ADR-264): negative
  * amounts, once per booking. Like a bus cancellation, the refund comes out of what the operator
  * earned and the platform keeps its commission, except the part beyond that. Platform-owned
  * offers have no entry and nothing happens.

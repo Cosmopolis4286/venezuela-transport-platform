@@ -46,7 +46,7 @@ export function Departures({
   travelers: Record<string, AdminTourismBooking[]>;
   actions?: DepartureActions;
   hidden?: Record<string, string>;
-  /** Finance's refund of a paid booking (ADR-263); operators do not have it. */
+  /** Finance's refund of a paid booking (ADR-264); operators do not have it. */
   refund?: Action;
 }) {
   const extra = Object.entries(hidden).map(([name, value]) => (
