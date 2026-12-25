@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   NotFoundException,
   Param,
   ParseUUIDPipe,
@@ -21,6 +22,7 @@ import type {
   CatalogCompanyDetail,
   CatalogDestination,
   CatalogDestinationDetail,
+  CatalogHome,
   CatalogRoute,
   CatalogRouteDetail,
   CatalogTerminalDetail,
@@ -71,6 +73,14 @@ export class SiteController {
 @Controller({ path: 'catalog', version: '1' })
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
+
+  /** What the landing page shows, in one small answer the browser and CDNs may keep a while. */
+  @Public()
+  @Get('home')
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120')
+  home(): Promise<CatalogHome> {
+    return this.catalog.cached('home', () => this.catalog.home());
+  }
 
   @Public()
   @Get('routes')

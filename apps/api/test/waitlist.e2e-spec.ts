@@ -7,6 +7,7 @@ import {
   type OrganizationMembershipSummary,
   type OtpChallengeResponse,
   type CatalogCompany,
+  type CatalogHome,
   type CatalogRoute,
   type CatalogTerminal,
   type CatalogTerminalDetail,
@@ -223,6 +224,13 @@ describe.runIf(expectDatabase)('Waitlist and reliability (e2e)', () => {
         reliability: { rate: null, level: null },
       });
       expect(detail.fare).toMatchObject({ amount: '5.00', currency: 'USD' });
+      // The landing page's one small answer (ADR-274): this route is running and has a fare.
+      const homeRes = await http().get('/api/v1/catalog/home').expect(200);
+      expect(homeRes.headers['cache-control']).toContain('max-age=30');
+      const home = homeRes.body as CatalogHome;
+      expect(home.stats.routes).toBeGreaterThanOrEqual(1);
+      expect(home.routes.length).toBeLessThanOrEqual(4);
+      expect(home.chips.length).toBeLessThanOrEqual(6);
       const companies = (await http().get('/api/v1/catalog/companies').expect(200))
         .body as CatalogCompany[];
       expect(companies.find((c) => c.id === organization.id)?.reliability.level).toBeNull();

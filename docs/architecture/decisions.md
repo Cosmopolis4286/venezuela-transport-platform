@@ -3821,3 +3821,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Redis para la caché (más piezas para un dato que se recalcula barato); subir `DATABASE_POOL_MAX` (no era el límite); `pg_trgm` para las búsquedas con `ilike` (necesita una extensión y no pesa con el volumen actual).
 
 **Consecuencias.** Con varias instancias de la API cada una guarda su caché; un número de puestos puede tener hasta 8 s de retraso en la lista, pero reservar siempre lo vuelve a comprobar. Un cambio del personal en rutas o empresas tarda hasta 30 s en verse en el catálogo público.
+
+## ADR-274 — Portada: una sola petición pequeña, atajos de ruta y precios
+
+**Contexto.** La portada pedía a la API las listas completas de rutas y destinos solo para mostrar 4 y 8 tarjetas, la foto principal era un fondo CSS (el navegador la descubre tarde) y el buscador era lo único accionable.
+
+**Decisión.** Nuevo `GET /catalog/home` (público, `Cache-Control: public, max-age=30, stale-while-revalidate=120`): arma con las listas ya cacheadas en memoria (ADR-271) las cifras de la plataforma, las ciudades con más rutas, las rutas en servicio con más salidas (una por par de ciudades) y los atajos. La web lo pide una vez (`getCatalogHome`, caché de minutos). Bajo el buscador salen los atajos de ruta (búsqueda de hoy con un toque) y las cifras; las tarjetas muestran precio «desde» y salidas por semana, con botón «Buscar salidas». La foto principal es un `<img fetchpriority="high">`.
+
+**Consecuencias.** Sin migración. Los textos están en es/en/pt-BR. Si la API falla, la portada se muestra sin esos bloques.
