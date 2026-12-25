@@ -35,6 +35,7 @@ import type {
   PendingDriverPayout,
   RefundDuePayment,
   SettlementEntry,
+  SettlementMonthSummary,
   ScheduledSetting,
   SettingChange,
   SettlementPolicy,
@@ -97,7 +98,15 @@ export class OrganizationSettlementsController {
     @CurrentOrganization() access: OrganizationAccess,
     @Query() query: SettlementEntriesQueryDto,
   ): Promise<SettlementEntry[]> {
-    return this.settlements.entries(access.organization.id, query.month);
+    return this.settlements.entries(access.organization.id, query.month, query);
+  }
+
+  @Get('settlement/entries/summary')
+  entriesSummary(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() query: SettlementEntriesQueryDto,
+  ): Promise<SettlementMonthSummary[]> {
+    return this.settlements.monthSummary(access.organization.id, query.month);
   }
 
   @Get('settlement/partners')
@@ -154,7 +163,15 @@ export class AdminSettlementsController {
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Query() query: SettlementEntriesQueryDto,
   ): Promise<SettlementEntry[]> {
-    return this.settlements.entries(organizationId, query.month);
+    return this.settlements.entries(organizationId, query.month, query);
+  }
+
+  @Get('organizations/:organizationId/settlement/entries/summary')
+  entriesSummary(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Query() query: SettlementEntriesQueryDto,
+  ): Promise<SettlementMonthSummary[]> {
+    return this.settlements.monthSummary(organizationId, query.month);
   }
 
   @Get('organizations/:organizationId/payouts')

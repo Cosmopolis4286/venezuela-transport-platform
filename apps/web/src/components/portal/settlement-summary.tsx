@@ -1,4 +1,5 @@
 import { TriangleAlert, Wallet } from 'lucide-react';
+import Link from 'next/link';
 import {
   formatPaymentAmount,
   PAYOUT_METHOD_LABELS,
@@ -208,83 +209,124 @@ export function DriverBalances({
 }
 
 /** Paid bookings of a month, newest first. */
-export function SettlementEntries({ entries }: { entries: SettlementEntry[] }) {
+export function SettlementEntries({
+  entries,
+  page = 1,
+  newerHref,
+  olderHref,
+}: {
+  entries: SettlementEntry[];
+  /** Which page of the month this is (1 is the newest) and the links to its neighbours, if any. */
+  page?: number;
+  newerHref?: string;
+  olderHref?: string;
+}) {
   if (entries.length === 0) {
     return <p className="text-sm text-muted-foreground">No hay reservas pagadas en este mes.</p>;
   }
   return (
-    <DataTable
-      caption="Reservas pagadas del mes"
-      rows={entries}
-      rowKey={(e) => e.id}
-      columns={[
-        { key: 'paid', header: 'Pagada', cell: (e) => formatDate(e.createdAt) },
-        {
-          key: 'booking',
-          header: 'Reserva',
-          primary: true,
-          cell: (e) => (
-            <>
-              {e.bookingCode}
-              {e.kind === 'cancellation' ? (
-                <span className="text-muted-foreground"> · cancelada</span>
-              ) : null}
-              {e.kind === 'ride_cancellation_fee' ? (
-                <span className="text-muted-foreground"> · tasa de cancelación</span>
-              ) : null}
-              {e.kind === 'ride_driver_penalty' ? (
-                <span className="text-muted-foreground"> · tasa por liberar un viaje</span>
-              ) : null}
-              {e.collectedBy === 'operator' ? (
-                <span className="text-muted-foreground"> · cobró la empresa</span>
-              ) : null}
-            </>
-          ),
-        },
-        {
-          key: 'route',
-          header: 'Ruta y fecha',
-          hideBelow: 'sm',
-          cell: (e) => `${e.route.name} · ${formatDate(`${e.serviceDate}T12:00:00-04:00`)}`,
-        },
-        {
-          key: 'method',
-          header: 'Medio de pago',
-          hideBelow: 'lg',
-          cell: (e) => (e.paymentMethod ? SALE_METHOD_LABELS[e.paymentMethod] : '—'),
-        },
-        { key: 'seats', header: 'Puestos', align: 'right', hideBelow: 'md', cell: (e) => e.seats },
-        {
-          key: 'gross',
-          header: 'Pagado',
-          align: 'right',
-          cell: (e) => (
-            <>
-              {formatPaymentAmount(e.gross, e.currency)}
-              {e.vesPerUsd ? (
-                <span className="block text-xs text-muted-foreground">
-                  tasa BCV {Number(e.vesPerUsd).toFixed(2)}
-                </span>
-              ) : null}
-            </>
-          ),
-        },
-        {
-          key: 'commission',
-          header: 'Cargo por servicio',
-          align: 'right',
-          hideBelow: 'md',
-          cell: (e) =>
-            `${formatPaymentAmount(e.commission, e.currency)} (${percent(e.commissionRate)})`,
-        },
-        {
-          key: 'earned',
-          header: 'Para la empresa',
-          align: 'right',
-          cell: (e) => formatPaymentAmount(e.earned, e.currency),
-        },
-      ]}
-    />
+    <div className="flex flex-col gap-3">
+      <DataTable
+        caption="Reservas pagadas del mes"
+        rows={entries}
+        rowKey={(e) => e.id}
+        columns={[
+          { key: 'paid', header: 'Pagada', cell: (e) => formatDate(e.createdAt) },
+          {
+            key: 'booking',
+            header: 'Reserva',
+            primary: true,
+            cell: (e) => (
+              <>
+                {e.bookingCode}
+                {e.kind === 'cancellation' ? (
+                  <span className="text-muted-foreground"> · cancelada</span>
+                ) : null}
+                {e.kind === 'ride_cancellation_fee' ? (
+                  <span className="text-muted-foreground"> · tasa de cancelación</span>
+                ) : null}
+                {e.kind === 'ride_driver_penalty' ? (
+                  <span className="text-muted-foreground"> · tasa por liberar un viaje</span>
+                ) : null}
+                {e.collectedBy === 'operator' ? (
+                  <span className="text-muted-foreground"> · cobró la empresa</span>
+                ) : null}
+              </>
+            ),
+          },
+          {
+            key: 'route',
+            header: 'Ruta y fecha',
+            hideBelow: 'sm',
+            cell: (e) => `${e.route.name} · ${formatDate(`${e.serviceDate}T12:00:00-04:00`)}`,
+          },
+          {
+            key: 'method',
+            header: 'Medio de pago',
+            hideBelow: 'lg',
+            cell: (e) => (e.paymentMethod ? SALE_METHOD_LABELS[e.paymentMethod] : '—'),
+          },
+          {
+            key: 'seats',
+            header: 'Puestos',
+            align: 'right',
+            hideBelow: 'md',
+            cell: (e) => e.seats,
+          },
+          {
+            key: 'gross',
+            header: 'Pagado',
+            align: 'right',
+            cell: (e) => (
+              <>
+                {formatPaymentAmount(e.gross, e.currency)}
+                {e.vesPerUsd ? (
+                  <span className="block text-xs text-muted-foreground">
+                    tasa BCV {Number(e.vesPerUsd).toFixed(2)}
+                  </span>
+                ) : null}
+              </>
+            ),
+          },
+          {
+            key: 'commission',
+            header: 'Cargo por servicio',
+            align: 'right',
+            hideBelow: 'md',
+            cell: (e) =>
+              `${formatPaymentAmount(e.commission, e.currency)} (${percent(e.commissionRate)})`,
+          },
+          {
+            key: 'earned',
+            header: 'Para la empresa',
+            align: 'right',
+            cell: (e) => formatPaymentAmount(e.earned, e.currency),
+          },
+        ]}
+      />
+      {newerHref || olderHref ? (
+        <nav
+          aria-label="Páginas de movimientos del mes"
+          className="flex flex-wrap items-center justify-between gap-2 text-sm"
+        >
+          {newerHref ? (
+            <Link href={newerHref} className="font-medium text-primary hover:underline">
+              ← Más recientes
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-muted-foreground">Página {page}</span>
+          {olderHref ? (
+            <Link href={olderHref} className="font-medium text-primary hover:underline">
+              Más antiguas →
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      ) : null}
+    </div>
   );
 }
 

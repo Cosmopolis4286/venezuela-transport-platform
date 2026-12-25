@@ -30,6 +30,8 @@ import {
   type RefundDuePayment,
   type SettlementBalance,
   type SettlementEntry,
+  type SettlementMonthSummary,
+  SETTLEMENT_ENTRIES_MAX_PAGE,
   type DriverBalance,
   type DriverEarnings,
   type DriverPayoutAccount,
@@ -123,8 +125,41 @@ export class SettlementsService {
     return summary!;
   }
 
-  /** Paid bookings of one Venezuelan calendar month (`YYYY-MM`, the current one by default). */
-  async entries(organizationId: string, month?: string): Promise<SettlementEntry[]> {
+  /**
+   * What one month's entries add up to per currency, computed by the database so the page can show
+   * the totals while the list below it pages through the entries (USD first).
+   */
+  async monthSummary(organizationId: string, month?: string): Promise<SettlementMonthSummary[]> {
+    const [from, to] = monthRange(month ?? todayInVenezuela().slice(0, 7));
+    const rows = await this.database.db
+      .select({
+        currency: settlementEntries.currency,
+        sales: sql<number>`count(*) filter (where ${settlementEntries.kind} = 'booking')::int`,
+        gross: total(settlementEntries.gross),
+        commission: total(settlementEntries.commission),
+        earned: total(settlementEntries.earned),
+      })
+      .from(settlementEntries)
+      .where(
+        and(
+          eq(settlementEntries.organizationId, organizationId),
+          gte(settlementEntries.createdAt, from),
+          lt(settlementEntries.createdAt, to),
+        ),
+      )
+      .groupBy(settlementEntries.currency);
+    return rows.sort((a, b) => Number(b.currency === 'USD') - Number(a.currency === 'USD'));
+  }
+
+  /**
+   * Paid bookings of one Venezuelan calendar month (`YYYY-MM`, the current one by default), newest
+   * first, `limit` (100 at most, and by default) at a time after skipping `offset`.
+   */
+  async entries(
+    organizationId: string,
+    month?: string,
+    page: { limit?: number; offset?: number } = {},
+  ): Promise<SettlementEntry[]> {
     const [from, to] = monthRange(month ?? todayInVenezuela().slice(0, 7));
     const rows = await this.database.db
       .select({
@@ -144,7 +179,10 @@ export class SettlementsService {
           lt(settlementEntries.createdAt, to),
         ),
       )
-      .orderBy(desc(settlementEntries.createdAt));
+      // `id` breaks ties so entries written together never swap places between pages.
+      .orderBy(desc(settlementEntries.createdAt), desc(settlementEntries.id))
+      .limit(page.limit ?? SETTLEMENT_ENTRIES_MAX_PAGE)
+      .offset(page.offset ?? 0);
     // Taxi and motorcycle rides paid with a pack (ADR-028): described by their stretch.
     const rideIds = rows.flatMap((r) => (r.entry.taxiRideId ? [r.entry.taxiRideId] : []));
     const rides = rideIds.length

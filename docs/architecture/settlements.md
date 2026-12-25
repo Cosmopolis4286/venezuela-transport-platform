@@ -185,27 +185,29 @@ lo pagado de lo ganado.
 
 ## Endpoints (`/api/v1`)
 
-| Método y ruta                                                    | Quién            |
-| ---------------------------------------------------------------- | ---------------- |
-| `GET /organizations/:id/settlement`                              | `finance.view`   |
-| `GET /organizations/:id/settlement/entries?month=YYYY-MM`        | `finance.view`   |
-| `GET /organizations/:id/payouts`                                 | `finance.view`   |
-| `GET /admin/settlements`                                         | Administrador    |
-| `GET /admin/organizations/:id/settlement`                        | Administrador    |
-| `GET /admin/organizations/:id/settlement/entries?month=YYYY-MM`  | Administrador    |
-| `GET /admin/organizations/:id/payouts`                           | Administrador    |
-| `GET /admin/settlement-policy`, `PUT /admin/settlement-policy`   | Administrador    |
-| `GET /admin/settings-history` (ADR-066)                          | Administrador    |
-| `GET`/`POST /admin/scheduled-settings`, `DELETE …/:id` (ADR-068) | Administrador    |
-| `PUT /admin/organizations/:id/policy`                            | Administrador    |
-| `GET /me/bookings/:id/cancellation`                              | El pasajero      |
-| `POST /me/bookings/:id/cancel`                                   | El pasajero      |
-| `POST /admin/organizations/:id/payouts`                          | Administrador    |
-| `POST /admin/payouts/:id/void`                                   | Administrador    |
-| `GET /admin/refunds`                                             | Administrador    |
-| `POST /admin/refunds/:paymentId`                                 | Administrador    |
-| `GET /organizations/:id/refunds`                                 | `finance.manage` |
-| `POST /organizations/:id/refunds/:paymentId`                     | `finance.manage` |
+| Método y ruta                                                                | Quién            |
+| ---------------------------------------------------------------------------- | ---------------- |
+| `GET /organizations/:id/settlement`                                          | `finance.view`   |
+| `GET /organizations/:id/settlement/entries?month=YYYY-MM&limit&offset`       | `finance.view`   |
+| `GET /organizations/:id/settlement/entries/summary?month=YYYY-MM`            | `finance.view`   |
+| `GET /organizations/:id/payouts`                                             | `finance.view`   |
+| `GET /admin/settlements`                                                     | Administrador    |
+| `GET /admin/organizations/:id/settlement`                                    | Administrador    |
+| `GET /admin/organizations/:id/settlement/entries?month=YYYY-MM&limit&offset` | Administrador    |
+| `GET /admin/organizations/:id/settlement/entries/summary?month=YYYY-MM`      | Administrador    |
+| `GET /admin/organizations/:id/payouts`                                       | Administrador    |
+| `GET /admin/settlement-policy`, `PUT /admin/settlement-policy`               | Administrador    |
+| `GET /admin/settings-history` (ADR-066)                                      | Administrador    |
+| `GET`/`POST /admin/scheduled-settings`, `DELETE …/:id` (ADR-068)             | Administrador    |
+| `PUT /admin/organizations/:id/policy`                                        | Administrador    |
+| `GET /me/bookings/:id/cancellation`                                          | El pasajero      |
+| `POST /me/bookings/:id/cancel`                                               | El pasajero      |
+| `POST /admin/organizations/:id/payouts`                                      | Administrador    |
+| `POST /admin/payouts/:id/void`                                               | Administrador    |
+| `GET /admin/refunds`                                                         | Administrador    |
+| `POST /admin/refunds/:paymentId`                                             | Administrador    |
+| `GET /organizations/:id/refunds`                                             | `finance.manage` |
+| `POST /organizations/:id/refunds/:paymentId`                                 | `finance.manage` |
 
 El mes de `entries` es el calendario venezolano (por defecto, el actual) y se cuenta por la fecha
 en que se confirmó el pago. `GET /admin/settlements` lista las empresas de autobuses activas y

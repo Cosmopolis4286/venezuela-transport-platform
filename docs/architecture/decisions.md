@@ -3831,3 +3831,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Guardar en caché el resumen de la organización del portal (`/organizations/:id/overview`): son conteos baratos sobre índices por organización y la página de inicio y «Primeros pasos» deben verse al día después de cada acción. `Cache-Control` en el catálogo: la web lo pide con `no-store` y la API ya lo guarda 30 s en memoria (ADR-271); solo serviría con un CDN delante, que aún no existe.
 
 **Consecuencias.** Un coche en la ruta en vivo puede verse hasta 5 s más tarde (el refresco ya era de 15 s), por instancia de la API. El índice se creó sin medirlo en una base grande, a diferencia de los de ADR-271: ocupa espacio y suma un poco al insertar pasajeros; si no se nota mejoría en el reporte de ocupación con datos reales, se puede quitar con otra migración.
+
+## ADR-274 — «Saldo»: movimientos del mes por páginas y totales en el servidor
+
+**Contexto.** `GET …/settlement/entries` devolvía todos los movimientos del mes, y la página de Saldo los sumaba en el servidor web para mostrar los totales por moneda. Con una empresa de muchos movimientos al mes, cada visita bajaba y dibujaba la lista entera, y los totales dependían de tener todas las filas.
+
+**Decisión.** `entries` acepta `limit` (1 a 100, 100 por defecto) y `offset`, ordenado del más nuevo al más viejo con `id` como desempate para que filas escritas a la vez no cambien de página. Nuevo `GET …/settlement/entries/summary` (portal y admin): los totales del mes por moneda, USD primero, que calcula la base de datos con el mismo filtro que la lista; cuentan como venta solo los movimientos `booking`. El portal y el admin piden 50 por página (más una, para saber si hay otra) y muestran «← Más recientes» / «Más antiguas →» con `?entriesPage=N`. Se quita `summarizeMonth` del web: ya no tiene de dónde sumar.
+
+**Alternativas descartadas.** Un cursor por `createdAt` como el de los pagos: varios movimientos pueden compartir el mismo instante. Seguir sumando en la página con todas las filas: justo lo que se quería evitar. Paginar también las demás listas (cierres, cobros, reembolsos): no se midió que lo necesiten.
+
+**Consecuencias.** Sin `limit` la API ya no devuelve más de 100 movimientos (antes, todos): un cliente que necesite el mes completo debe pedir páginas. Con `offset`, un movimiento nuevo mientras se pasa de página puede correr la lista una fila; es aceptable en una lista de consulta. Sin medir con una base grande: el filtro por organización y fecha ya usa los índices de `settlement_entries`.
