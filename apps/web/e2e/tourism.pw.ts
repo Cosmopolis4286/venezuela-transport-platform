@@ -171,10 +171,12 @@ test('a company reviews its payment methods and saves a collection account (ADR-
   await dialog.getByRole('button', { name: 'Cancelar' }).click();
   await expect(dialog).toHaveCount(0);
   await rowAgain.getByRole('button', { name: 'Eliminar la cuenta' }).click();
+  await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(rowAgain.getByText(/Editar la cuenta/)).toBeVisible();
   await rowAgain.getByRole('button', { name: 'Eliminar la cuenta' }).click();
+  await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Sí, eliminar' }).click();
   // The account is gone: the row offers to register it again.
   await expect(rowAgain.getByText('Registrar la cuenta')).toBeVisible();
