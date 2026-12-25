@@ -86,6 +86,16 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
 
       {board ? <BoardStats /> : null}
 
+      {/* What is done all day goes first; the fares, the map and the terminals are set up once. */}
+      {board ? <BoardPanel /> : null}
+
+      <div className="flex flex-col gap-1 pt-2">
+        <h2 className="text-lg font-semibold">Configuración de la línea</h2>
+        <p className="text-sm text-muted-foreground">
+          Lo que se ajusta pocas veces: tarifas por tramo, disponibilidad en el mapa y terminales.
+        </p>
+      </div>
+
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
@@ -196,8 +206,6 @@ async function Taxi({ params }: { params: Promise<{ organizationId: string }> })
           </CardContent>
         </Card>
       ) : null}
-
-      {board ? <BoardPanel /> : null}
     </>
   );
   // The board refreshes by itself (only it, not the whole page); the rest renders once.

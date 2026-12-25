@@ -211,7 +211,11 @@ queda parada, y en la página de la empresa aparece la tarjeta «Unidades parada
    quitar la mayoría de las tarifas, hay que marcar «Confirmo quitar las tarifas».
    Si otra persona de tu equipo guardó tarifas mientras tú editabas, tu guardado se rechaza con el aviso
    «Otra persona cambió las tarifas…»: recarga la página y vuelve a hacer tus cambios.
-5. **Tablero del despachador**: se actualiza solo cada 10 segundos (cada minuto si la pestaña está
+5. **Tablero del despachador**: lo que se hace todo el día (solicitudes y viajes de la línea) va
+   arriba, y la configuración (tarifas, mapa y terminales) abajo, en **Configuración de la línea**.
+   Arriba ves cuántas solicitudes hay abiertas y cuánto espera la más antigua, cuántos viajes están en
+   curso y cuántos conductores están en línea; una solicitud que lleva 5 minutos o más sin tomarse
+   se marca «Espera hace N min». Se actualiza solo cada 10 segundos (cada minuto si la pestaña está
    oculta, y el título muestra cuántas solicitudes esperan). Si pierde la conexión o la sesión vence,
    avisa en rojo; con la sesión vencida te lleva a iniciar sesión. «Liberar» pide confirmación, y una
    tarifa mucho mayor que lo habitual en la línea pide confirmar antes de asignar. El teléfono del

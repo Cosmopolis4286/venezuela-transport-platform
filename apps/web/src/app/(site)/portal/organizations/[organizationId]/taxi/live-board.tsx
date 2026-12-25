@@ -11,7 +11,7 @@ import {
   type TaxiDispatchBoard,
   type TaxiRequest,
 } from '@vtp/shared-types';
-import { CarTaxiFront, ClipboardList, Pause, Play, Users } from 'lucide-react';
+import { CarTaxiFront, ClipboardList, Navigation, Pause, Play, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
@@ -196,9 +196,22 @@ const what = (ride: Pick<TaxiRequest, 'kind' | 'direction' | 'mode' | 'scheduled
       }`
     : TAXI_DIRECTION_LABELS[ride.direction];
 
-/** The three figures above the page. */
+/** Whole minutes a request has been waiting for a driver. */
+const waitedMinutes = (requestedAt: string, now: number) =>
+  Math.max(0, Math.floor((now - Date.parse(requestedAt)) / 60_000));
+
+/** A request nobody took after this many minutes is flagged: the passenger is still waiting. */
+const SLOW_REQUEST_MINUTES = 5;
+
+/** The four figures above the page. */
 export function BoardStats() {
-  const { board } = useBoard();
+  const { board, at } = useBoard();
+  const onTheWay = board.rides.filter((r) => r.status === 'accepted' || r.status === 'in_progress');
+  const longest = board.requests.reduce(
+    (max, r) => Math.max(max, waitedMinutes(r.requestedAt, at)),
+    0,
+  );
+  const online = board.drivers.filter((d) => d.online).length;
   return (
     <PortalStats>
       <PortalStat
@@ -206,19 +219,29 @@ export function BoardStats() {
         tint="amber"
         label="Solicitudes abiertas"
         value={board.requests.length}
+        note={board.requests.length ? `la más antigua espera ${longest} min` : undefined}
         tone={board.requests.length ? 'warning' : 'default'}
+      />
+      <PortalStat
+        icon={Navigation}
+        tint="teal"
+        label="En curso ahora"
+        value={onTheWay.length}
+        note={onTheWay.length ? 'camino al pasajero o en viaje' : undefined}
       />
       <PortalStat
         icon={CarTaxiFront}
         tint="blue"
         label="Viajes de la línea"
         value={board.rides.length}
+        note="en las últimas 24 horas"
       />
       <PortalStat
         icon={Users}
         tint="green"
         label="Conductores en línea"
-        value={`${board.drivers.filter((d) => d.online).length} de ${board.drivers.length}`}
+        value={`${online} de ${board.drivers.length}`}
+        note={board.requests.length > 0 && online === 0 ? 'nadie verá las solicitudes' : undefined}
       />
     </PortalStats>
   );
@@ -286,7 +309,14 @@ export function BoardPanel() {
               {data.requests.map((request) => (
                 <li key={request.id} className="flex flex-col gap-3 py-3">
                   <div>
-                    <p className="font-medium">{route(request)}</p>
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      {route(request)}
+                      {waitedMinutes(request.requestedAt, board.at) >= SLOW_REQUEST_MINUTES ? (
+                        <Badge variant="warning">
+                          Espera hace {waitedMinutes(request.requestedAt, board.at)} min
+                        </Badge>
+                      ) : null}
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       {what(request)}
                       {request.paidWithPack ? ' · pagado con paquete' : ''} · {request.passengers}{' '}
