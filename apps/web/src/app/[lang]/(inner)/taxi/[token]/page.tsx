@@ -144,7 +144,13 @@ async function TrackedRide({ params }: { params: Promise<{ lang: string; token: 
       {ride.canCancel ? (
         <ActionForm action={cancelTrackedRide} hidden={hidden}>
           <div>
-            <SubmitButton variant="outline" size="lg">
+            <SubmitButton
+              variant="outline"
+              size="lg"
+              confirm={t.track.cancelAsk}
+              confirmTitle={t.track.cancelAskTitle}
+              confirmLabel={t.track.cancelAskYes}
+            >
               {t.track.cancel}
             </SubmitButton>
           </div>

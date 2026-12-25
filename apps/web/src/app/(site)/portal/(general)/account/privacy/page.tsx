@@ -127,7 +127,14 @@ async function Privacy() {
                 placeholder="Escribe BORRAR"
                 aria-label="Escribe BORRAR para confirmar"
               />
-              <SubmitButton variant="destructive">Borrar mi cuenta</SubmitButton>
+              <SubmitButton
+                confirm="Se borra tu cuenta y tus datos personales. No se puede deshacer."
+                confirmTitle="¿Borrar tu cuenta?"
+                confirmLabel="Sí, borrar mi cuenta"
+                variant="destructive"
+              >
+                Borrar mi cuenta
+              </SubmitButton>
             </div>
           </ActionForm>
         </CardContent>

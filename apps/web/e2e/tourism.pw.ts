@@ -161,6 +161,25 @@ test('a company reviews its payment methods and saves a collection account (ADR-
   await row.getByLabel('Banco').fill('0102 – Banco de Venezuela');
   await row.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Cuenta guardada.').first()).toBeVisible();
+
+  // Deleting asks first (ADR-282): «Cancelar» and Esc keep the account, «Sí, eliminar» removes it.
+  const rowAgain = page.getByRole('listitem').filter({ hasText: 'Pago móvil' }).first();
+  await rowAgain.locator('details').evaluate((el) => el.setAttribute('open', ''));
+  await rowAgain.getByRole('button', { name: 'Eliminar la cuenta' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog.getByText('¿Eliminar la cuenta?')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialog).toHaveCount(0);
+  await rowAgain.getByRole('button', { name: 'Eliminar la cuenta' }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(rowAgain.getByText(/Editar la cuenta/)).toBeVisible();
+  await rowAgain.getByRole('button', { name: 'Eliminar la cuenta' }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Sí, eliminar' }).click();
+  // The account is gone: the row offers to register it again.
+  await expect(rowAgain.getByText('Registrar la cuenta')).toBeVisible();
 });
 
 test('a company reads the exchange rates and their history but cannot edit them (ADR-277)', async ({

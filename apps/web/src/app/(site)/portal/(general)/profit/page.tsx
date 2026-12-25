@@ -233,7 +233,13 @@ async function Books({
                     </span>
                   </div>
                   <ActionForm action={voidOwnRide} hidden={{ id: ride.id }}>
-                    <SubmitButton size="sm" variant="outline">
+                    <SubmitButton
+                      confirm="Se borra este viaje de tus ganancias."
+                      confirmTitle="¿Borrar el viaje?"
+                      confirmLabel="Sí, borrar"
+                      size="sm"
+                      variant="outline"
+                    >
                       Borrar
                     </SubmitButton>
                   </ActionForm>

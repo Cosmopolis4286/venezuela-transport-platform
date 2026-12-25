@@ -300,7 +300,13 @@ function CollectionRequestPanel({
               action={cancelOwnCollectionRequest}
               hidden={{ ...hidden, requestId: pending.id }}
             >
-              <SubmitButton size="sm" variant="outline">
+              <SubmitButton
+                confirm="Se cancela tu solicitud para cobrar con tus propias cuentas."
+                confirmTitle="¿Cancelar la solicitud?"
+                confirmLabel="Sí, cancelar"
+                size="sm"
+                variant="outline"
+              >
                 Cancelar la solicitud
               </SubmitButton>
             </ActionForm>

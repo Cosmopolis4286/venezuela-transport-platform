@@ -82,7 +82,14 @@ export function Departures({
               <ActionForm action={actions.remove}>
                 {extra}
                 <input type="hidden" name="id" value={departure.id} />
-                <SubmitButton variant="ghost">Borrar</SubmitButton>
+                <SubmitButton
+                  confirm="Se borra esta salida."
+                  confirmTitle="¿Borrar la salida?"
+                  confirmLabel="Sí, borrar"
+                  variant="ghost"
+                >
+                  Borrar
+                </SubmitButton>
               </ActionForm>
             </li>
           ))}
@@ -195,7 +202,14 @@ function Travelers({ bookings, refund }: { bookings: AdminTourismBooking[]; refu
                             </option>
                           ))}
                         </Select>
-                        <SubmitButton variant="outline">Cancelar y reembolsar</SubmitButton>
+                        <SubmitButton
+                          confirm="Se cancela la salida y se devuelve el dinero a todos los viajeros con reserva. No se puede deshacer."
+                          confirmTitle="¿Cancelar la salida y reembolsar?"
+                          confirmLabel="Sí, cancelar y reembolsar"
+                          variant="outline"
+                        >
+                          Cancelar y reembolsar
+                        </SubmitButton>
                       </div>
                     </ActionForm>
                   ) : null}

@@ -93,7 +93,13 @@ async function Security() {
             </div>
             {sessions.length > 1 ? (
               <ActionForm action={closeOtherSessions}>
-                <SubmitButton variant="outline" size="sm">
+                <SubmitButton
+                  confirm="Se cierra tu sesión en todos los demás dispositivos."
+                  confirmTitle="¿Cerrar las demás sesiones?"
+                  confirmLabel="Cerrar las demás"
+                  variant="outline"
+                  size="sm"
+                >
                   Cerrar las demás
                 </SubmitButton>
               </ActionForm>

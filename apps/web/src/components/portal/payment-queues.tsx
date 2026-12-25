@@ -99,7 +99,13 @@ export function PaymentReviewList({
                   placeholder="Por qué (lo verá el pasajero)"
                   aria-label="Motivo del rechazo"
                 />
-                <SubmitButton size="sm" variant="outline">
+                <SubmitButton
+                  confirm="Se rechaza este pago y el pasajero recibe el motivo que escribiste."
+                  confirmTitle="¿Rechazar el pago?"
+                  confirmLabel="Sí, rechazar"
+                  size="sm"
+                  variant="outline"
+                >
                   Rechazar
                 </SubmitButton>
               </div>
@@ -180,7 +186,13 @@ export function PaymentAccountsEditor({
             {account && remove ? (
               <ActionForm action={remove} hidden={{ ...hidden, method }}>
                 <div>
-                  <SubmitButton size="sm" variant="outline">
+                  <SubmitButton
+                    confirm="Se elimina esta cuenta de cobro."
+                    confirmTitle="¿Eliminar la cuenta?"
+                    confirmLabel="Sí, eliminar"
+                    size="sm"
+                    variant="outline"
+                  >
                     Eliminar cuenta
                   </SubmitButton>
                 </div>
@@ -252,7 +264,14 @@ export function RefundDueList({
                 placeholder="Referencia de la devolución"
                 aria-label="Referencia de la devolución"
               />
-              <SubmitButton size="sm">Marcar como reembolsado</SubmitButton>
+              <SubmitButton
+                confirm="Confirmas que ya devolviste el dinero. Queda registrado con tu referencia y sale de la lista."
+                confirmTitle="¿Marcar como reembolsado?"
+                confirmLabel="Sí, ya lo devolví"
+                size="sm"
+              >
+                Marcar como reembolsado
+              </SubmitButton>
             </div>
           </ActionForm>
         </li>

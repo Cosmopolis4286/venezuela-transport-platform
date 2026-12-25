@@ -213,7 +213,15 @@ export async function OperatorHome({ user, query }: { user: UserProfile; query: 
                           <SubmitButton name="decision" value="accept" size="sm">
                             Aceptar
                           </SubmitButton>
-                          <SubmitButton name="decision" value="decline" size="sm" variant="outline">
+                          <SubmitButton
+                            confirm="Rechazas la invitación a esta empresa. Tendrán que invitarte de nuevo."
+                            confirmTitle="¿Rechazar la invitación?"
+                            confirmLabel="Sí, rechazar"
+                            name="decision"
+                            value="decline"
+                            size="sm"
+                            variant="outline"
+                          >
                             Rechazar
                           </SubmitButton>
                         </div>

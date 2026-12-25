@@ -398,18 +398,37 @@ function PayoutApprovalActions({ payout }: { payout: Payout }) {
     <div className="flex flex-col gap-2">
       {waiting ? (
         <ActionForm action={approvePayout} hidden={{ payoutId: payout.id }}>
-          <SubmitButton size="sm">Aprobar pago</SubmitButton>
+          <SubmitButton
+            confirm="Das tu aprobación a este pago. Con todas las aprobaciones necesarias queda listo para pagar."
+            confirmTitle="¿Aprobar este pago?"
+            confirmLabel="Sí, aprobar"
+            size="sm"
+          >
+            Aprobar pago
+          </SubmitButton>
         </ActionForm>
       ) : null}
       {payout.voidRequest ? (
         <div className="flex flex-wrap gap-2">
           <ActionForm action={approveVoid} hidden={{ payoutId: payout.id }}>
-            <SubmitButton size="sm" variant="outline">
+            <SubmitButton
+              confirm="El pago se anula. No se puede deshacer."
+              confirmTitle="¿Anular este pago?"
+              confirmLabel="Sí, anular"
+              size="sm"
+              variant="outline"
+            >
               Aprobar la anulación
             </SubmitButton>
           </ActionForm>
           <ActionForm action={cancelVoid} hidden={{ payoutId: payout.id }}>
-            <SubmitButton size="sm" variant="ghost">
+            <SubmitButton
+              confirm="Se retira la solicitud de anulación y el pago sigue vigente."
+              confirmTitle="¿Retirar la solicitud?"
+              confirmLabel="Sí, retirar"
+              size="sm"
+              variant="ghost"
+            >
               Retirar la solicitud
             </SubmitButton>
           </ActionForm>

@@ -47,7 +47,17 @@ export function PaymentMethodRules({
                 action={save}
                 hidden={{ ...hidden, method: rule.method, enabled: String(!current) }}
               >
-                <SubmitButton size="sm" variant="outline">
+                <SubmitButton
+                  confirm={
+                    current
+                      ? 'Se bloquea este método para la empresa: sus pasajeros dejan de poder pagar con él.'
+                      : undefined
+                  }
+                  confirmTitle="¿Bloquear el método?"
+                  confirmLabel="Sí, bloquear"
+                  size="sm"
+                  variant="outline"
+                >
                   {current ? 'Bloquear' : 'Permitir'}
                 </SubmitButton>
               </ActionForm>

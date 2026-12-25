@@ -273,7 +273,13 @@ async function Dispatch({
                                 placeholder="Motivo (lo verán los pasajeros)"
                                 aria-label={`Motivo para ${route.name}`}
                               />
-                              <SubmitButton size="sm" variant="destructive">
+                              <SubmitButton
+                                confirm="Se avisa públicamente a los pasajeros que esta ruta no está saliendo."
+                                confirmTitle="¿Publicar el aviso?"
+                                confirmLabel="Sí, publicar"
+                                size="sm"
+                                variant="destructive"
+                              >
                                 Publicar aviso
                               </SubmitButton>
                             </>

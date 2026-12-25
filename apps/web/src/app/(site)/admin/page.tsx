@@ -226,7 +226,15 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
                         <SubmitButton name="decision" value="accept" size="sm">
                           Aprobar
                         </SubmitButton>
-                        <SubmitButton name="decision" value="reject" size="sm" variant="outline">
+                        <SubmitButton
+                          confirm="Se rechaza la renovación y la persona recibe el motivo que escribiste. Tendrá que enviarla de nuevo."
+                          confirmTitle="¿Rechazar la renovación?"
+                          confirmLabel="Sí, rechazar"
+                          name="decision"
+                          value="reject"
+                          size="sm"
+                          variant="outline"
+                        >
                           Rechazar
                         </SubmitButton>
                       </div>
@@ -291,10 +299,25 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
                             placeholder="Motivo (obligatorio para rechazar)"
                             className="max-w-sm"
                           />
-                          <SubmitButton name="decision" value="approve" size="sm">
+                          <SubmitButton
+                            confirm="La empresa queda aprobada y puede empezar a operar en la plataforma."
+                            confirmTitle="¿Aprobar la empresa?"
+                            confirmLabel="Sí, aprobar"
+                            name="decision"
+                            value="approve"
+                            size="sm"
+                          >
                             Aprobar
                           </SubmitButton>
-                          <SubmitButton name="decision" value="reject" size="sm" variant="outline">
+                          <SubmitButton
+                            confirm="Se rechaza la solicitud de esta empresa y se le avisa con tu nota."
+                            confirmTitle="¿Rechazar la empresa?"
+                            confirmLabel="Sí, rechazar"
+                            name="decision"
+                            value="reject"
+                            size="sm"
+                            variant="outline"
+                          >
                             Rechazar
                           </SubmitButton>
                         </div>

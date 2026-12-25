@@ -95,7 +95,13 @@ export default async function IndependentCodesPage() {
                   </span>
                   {code.status === 'pending' ? (
                     <ActionForm action={revokeIndependentCode} hidden={{ codeId: code.id }}>
-                      <SubmitButton size="sm" variant="ghost">
+                      <SubmitButton
+                        confirm="El código deja de servir y quien lo recibió ya no podrá registrarse con él."
+                        confirmTitle="¿Anular el código?"
+                        confirmLabel="Sí, anular"
+                        size="sm"
+                        variant="ghost"
+                      >
                         Anular
                       </SubmitButton>
                     </ActionForm>
