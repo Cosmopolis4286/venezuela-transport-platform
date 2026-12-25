@@ -14,11 +14,13 @@ import type {
   TourismCancellationQuote,
   TourismReviews,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { setOfficialRate } from './support/official-rate.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { notifications } from '../src/modules/notifications/notifications.schema.js';
+import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { tourismDepartures } from '../src/modules/tourism/tourism.schema.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -796,6 +798,23 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
       ((await http().get(`/api/v1/tourism/${slug}/reviews`).expect(200)).body as TourismReviews)
         .reviews[0]!.reply,
     ).toBe('Gracias por venir, Rosa.');
+    // The traveler is told about the answer (once), not about its removal.
+    await app.get(NotificationsService).settled();
+    const told = () =>
+      app
+        .get(DatabaseService)
+        .db.select({ kind: notifications.kind })
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.reference, booking.id),
+            eq(notifications.kind, 'tourism_review_reply'),
+          ),
+        );
+    expect(await told()).toHaveLength(1);
+    await reply('Gracias por venir, Rosa.', admin).expect(204);
+    await app.get(NotificationsService).settled();
+    expect(await told()).toHaveLength(1);
     await reply('', admin).expect(204);
     expect(
       ((await http().get(`/api/v1/tourism/${slug}/reviews`).expect(200)).body as TourismReviews)

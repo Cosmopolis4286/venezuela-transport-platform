@@ -34,6 +34,7 @@ export interface NotificationMessages {
   tourismPaymentRejected: (code: string, reason: string) => NotificationText;
   /** `detail`: what was cancelled and any refund, already worded. */
   tourismCancelled: (code: string, detail: string) => NotificationText;
+  tourismReviewReply: (offer: string, reply: string) => NotificationText;
   departureReleased: (route: string, when: string, passengers: number) => NotificationText;
   tripReminder: (route: string, departs: string, from: string) => NotificationText;
   /** A "sale cuando se llena" departure reached its minimum (ADR-132). */
@@ -290,6 +291,10 @@ const es: NotificationMessages = {
   tourismCancelled: (code, detail) => ({
     title: 'Reserva de turismo cancelada',
     body: `Tu reserva ${code}: ${detail}`,
+  }),
+  tourismReviewReply: (offer, reply) => ({
+    title: 'Respondieron tu opinión',
+    body: `Sobre ${offer}: «${reply}»`,
   }),
   tourismPaymentRejected: (code, reason) => ({
     title: 'No encontramos tu pago de la reserva',
@@ -683,6 +688,10 @@ const en: NotificationMessages = {
     title: 'Tourism booking cancelled',
     body: `Your booking ${code}: ${detail}`,
   }),
+  tourismReviewReply: (offer, reply) => ({
+    title: 'Someone replied to your review',
+    body: `About ${offer}: “${reply}”`,
+  }),
   tourismPaymentRejected: (code, reason) => ({
     title: 'We could not find the payment for booking',
     body: `We could not find your payment: ${reason}. You can try again.`,
@@ -1072,6 +1081,10 @@ const ptBR: NotificationMessages = {
   tourismCancelled: (code, detail) => ({
     title: 'Reserva de turismo cancelada',
     body: `Sua reserva ${code}: ${detail}`,
+  }),
+  tourismReviewReply: (offer, reply) => ({
+    title: 'Responderam à sua avaliação',
+    body: `Sobre ${offer}: “${reply}”`,
   }),
   tourismPaymentRejected: (code, reason) => ({
     title: 'Não encontramos o pagamento da reserva',
