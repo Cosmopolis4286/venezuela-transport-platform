@@ -88,6 +88,9 @@ En la página **Equipo** (menú «Organización»):
 10. **Tasas de cambio**: los bolívares usan siempre la tasa oficial del BCV, que la plataforma
     actualiza sola (la ves en el portal). Solo escribes la de reales por dólar si aceptas PIX; sin
     ella, PIX no se ofrece para tarifas en dólares.
+    La página muestra un **ejemplo**: cuánto se cobra hoy por un pasaje de US$ 10,00 en bolívares, en
+    reales (PIX) y en USDT, con las tasas que de verdad se usan. Si la tasa en reales que escribiste
+    tiene 30 días o más, aparece un aviso para que la revises o la borres.
 
 ## 4. El día de la salida
 
@@ -211,7 +214,11 @@ queda parada, y en la página de la empresa aparece la tarjeta «Unidades parada
    quitar la mayoría de las tarifas, hay que marcar «Confirmo quitar las tarifas».
    Si otra persona de tu equipo guardó tarifas mientras tú editabas, tu guardado se rechaza con el aviso
    «Otra persona cambió las tarifas…»: recarga la página y vuelve a hacer tus cambios.
-5. **Tablero del despachador**: se actualiza solo cada 10 segundos (cada minuto si la pestaña está
+5. **Tablero del despachador**: lo que se hace todo el día (solicitudes y viajes de la línea) va
+   arriba, y la configuración (tarifas, mapa y terminales) abajo, en **Configuración de la línea**.
+   Arriba ves cuántas solicitudes hay abiertas y cuánto espera la más antigua, cuántos viajes están en
+   curso y cuántos conductores están en línea; una solicitud que lleva 5 minutos o más sin tomarse
+   se marca «Espera hace N min». Se actualiza solo cada 10 segundos (cada minuto si la pestaña está
    oculta, y el título muestra cuántas solicitudes esperan). Si pierde la conexión o la sesión vence,
    avisa en rojo; con la sesión vencida te lleva a iniciar sesión. «Liberar» pide confirmación, y una
    tarifa mucho mayor que lo habitual en la línea pide confirmar antes de asignar. El teléfono del
@@ -253,7 +260,10 @@ de la tarifa. En **Liquidaciones** (dueño y administrador) ves:
 - el **saldo** por moneda: vendido, comisión, ganado, lo cobrado por tu empresa, los pagos en cada
   sentido y lo que falta por pagar (o «Debe», si tu empresa le debe la comisión a VTP);
 - la **comisión** y la **política de reembolsos** que se aplican a tu empresa;
-- las **reservas pagadas** de cada mes, incluidas las canceladas (con monto negativo);
+- las **reservas pagadas** de cada mes, incluidas las canceladas (con monto negativo). Cambia de mes
+  con las flechas ‹ › (o «Este mes») y arriba de la lista ves el resumen del mes por moneda: lo
+  ganado por tu empresa, cuántas reservas se pagaron, lo pagado por los pasajeros y el cargo por
+  servicio;
 - los **pagos recibidos** de VTP, con su referencia.
 
 ## 7. Reportes
@@ -318,6 +328,8 @@ de la línea pide el vínculo al terminal y el terminal lo acepta (sección **Te
 ## Encomiendas
 
 Si tu línea también lleva paquetes, entra a **Encomiendas** en el menú (lo ven el dueño, el administrador, el despachador, el taquillero y el conductor). Elige el tramo, escribe remitente y destinatario con sus teléfonos, qué lleva, el tamaño y el monto que cobras en efectivo, y di si paga el remitente o el destinatario. Al registrarla sale un **código de seguimiento**: dáselo al remitente, que lo escribe en `/es/encomiendas` para ver dónde va su paquete (sin cuenta y sin ver datos personales). Marca **Cargada** cuando sale, **Llegó al destino** cuando llega y **Entregar** cuando el destinatario te dice su **PIN de 4 dígitos**. Si no se puede llevar, **Cancelar** con el motivo. Por ahora VTP no cobra comisión por las encomiendas.
+
+La página de **Encomiendas** abre en las **Abiertas** (las que aún tienes en tus manos), con pestañas por estado y su cantidad, y un buscador por código, nombre, teléfono o contenido. Arriba ves cuánto te falta **por cobrar** (por moneda), cuántas están **por cargar**, **en camino** y cuántas llevan **2 días o más en el destino sin recoger**; en ese caso aparece un aviso. En las que llegaron, **Avisar por WhatsApp** abre un mensaje al destinatario con el código (sin el PIN). Para registrar una nueva, abre **+ Registrar una encomienda** (si no tienes ninguna abierta ya aparece desplegado).
 
 ## Salidas que salen cuando se llenan
 
