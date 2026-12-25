@@ -326,6 +326,8 @@ Solo en la línea operada por la plataforma: al agregar un horario de una sola s
 
 En **Viajes → Teléfonos** (permiso de miembros) ves los teléfonos con los que tu equipo aborda pasajeros. El primer teléfono de cada persona queda aprobado solo. Si abordan desde otro (cambio o préstamo de teléfono), esos abordajes **se aceptan** pero aparecen en **Incidencias** como "Teléfono sin aprobar" hasta que lo apruebes. Si se pierde o roban un teléfono, **revócalo**: los abordajes que lleguen de él no se aceptan y el pasajero puede abordar de nuevo en otro teléfono. Cada persona puede tener hasta 5 teléfonos registrados.
 
+La página junta los teléfonos **por persona** (con cuántos lleva de los 5 permitidos) y pone primero a quien tiene uno esperando. Arriba ves cuántos hay por aprobar, aprobados, revocados y cuántas personas. Las pestañas filtran por estado y, con más de tres personas, puedes buscar por nombre. Un teléfono aprobado que nadie usa desde hace 30 días o más lleva la marca **Sin uso hace tiempo**: suele ser un teléfono cambiado o de alguien que ya no trabaja contigo, y conviene revocarlo.
+
 ### Totales en una sola moneda y medio de pago
 
 En **Ventas** ves, además de una tarjeta por moneda, una línea con **todo junto** en dólares y en bolívares: cada venta se valora con la tasa BCV del día en que se registró, así que el total no cambia si la tasa se mueve después. También hay una tabla **Medio de pago** (pago móvil, transferencia, PIX, USDT, efectivo a bordo, paquete de viajes). Las ventas anteriores a esta función aparecen como "Sin dato". Si algún movimiento no tenía tasa BCV cargada, no entra en el total y el reporte lo avisa. El CSV incluye las filas por medio de pago y los dos totales.
