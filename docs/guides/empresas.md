@@ -102,7 +102,9 @@ En la página **Equipo** (menú «Organización»):
   anulada»).
 - **Vehículos**: arriba ves cuántas unidades tienes, cuántas están disponibles, averiadas o con
   documentos por atender; toca un contador (o un filtro) para ver solo esas, o busca por placa, nombre
-  o dueño. Cada fila muestra el estado y tres puntos de color: certificado, seguro y permiso. Toca
+  o dueño. Cada fila muestra el estado y tres puntos de color: certificado, seguro y permiso, y, en
+  naranja, qué le impide salir («Averiado desde hace 3 días: caja dañada», «1 papel vencido»,
+  «1 papel vence en 5 días»). Toca
   **Gestionar** para abrir la unidad: sus datos, su **historial de estados** y sus documentos. Registra
   placas y el mapa de puestos de cada unidad, y en **Documentos** el
   certificado de circulación, la póliza RCV y el permiso de transporte con su vencimiento. Se
