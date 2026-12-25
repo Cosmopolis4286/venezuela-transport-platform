@@ -43,6 +43,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
     label: 'Operación',
     icon: 'operations',
     sections: [
+      ['/admin/launch', 'Listo para abrir', 'organizations.view', 'Lanzamiento'],
       ['/admin/bookings', 'Buscar reserva', 'bookings.search', 'Pasajeros'],
       ['/admin/problem-reports', 'Incidencias de pasajeros', 'bookings.search', 'Pasajeros'],
       ['/admin/support', 'Solicitudes de soporte', 'support.manage', 'Pasajeros'],

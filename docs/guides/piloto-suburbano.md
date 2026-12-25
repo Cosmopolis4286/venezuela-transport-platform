@@ -7,6 +7,7 @@ lo hace y qué debe pasar; anota cualquier diferencia.
 ## Antes de empezar
 
 - La [guía de lanzamiento](../deployment/launch-guide.md) está completa hasta el paso 7.
+- `/admin/launch` («Listo para abrir») no muestra nada en **Falta**.
 - Participan: la administración (tú), la empresa (dueño o administrador), 2–3 conductores y unos
   12 pasajeros con Android (los probadores de Google Play).
 

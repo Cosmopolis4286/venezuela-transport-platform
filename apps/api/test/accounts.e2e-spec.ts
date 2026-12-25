@@ -423,6 +423,13 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
     expect(
       Array.isArray((await get('/api/v1/admin/vehicles/rcv-gaps', support.auth).expect(200)).body),
     ).toBe(true);
+    // The launch checklist is readable by the staff that sees organizations, not by anyone else.
+    await get('/api/v1/admin/launch-readiness', nobody.auth).expect(403);
+    const readiness = (await get('/api/v1/admin/launch-readiness', support.auth).expect(200)).body;
+    expect(readiness.checks.map((c: { id: string }) => c.id)).toEqual(
+      expect.arrayContaining(['mail', 'push', 'stops', 'fares', 'rcv', 'payment-accounts']),
+    );
+    expect(JSON.stringify(readiness)).not.toMatch(/password|secret|smtp/i);
     // Fares are money: finance and admins only.
     await get('/api/v1/admin/taxi/low-fares', support.auth).expect(403);
     await get('/api/v1/admin/taxi/low-fares', nobody.auth).expect(403);

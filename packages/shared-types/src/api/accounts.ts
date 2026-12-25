@@ -196,3 +196,29 @@ export interface AccountAbuseSignal {
   count: number;
   lastAt: string;
 }
+
+/** How one launch check stands: `ok` is ready, `warn` works but leaves a risk, `fail` blocks opening. */
+export type LaunchCheckStatus = 'ok' | 'warn' | 'fail';
+
+/** What a launch check looks at: the server settings or the data staff load in the admin. */
+export type LaunchCheckGroup = 'server' | 'network' | 'lines' | 'money';
+
+/** One thing to have in place before opening the suburban service. */
+export interface LaunchCheck {
+  /** Stable key; the web maps it to a link and a Spanish text. */
+  id: string;
+  group: LaunchCheckGroup;
+  status: LaunchCheckStatus;
+  /** How many exist (stops, fares, vehicles without RCV…), when counting makes sense. */
+  count: number | null;
+}
+
+/**
+ * Whether the platform is ready to open the suburban cars and motorcycles service: server settings
+ * and the data staff load before the pilot. `GET /api/v1/admin/launch-readiness`.
+ */
+export interface LaunchReadiness {
+  checks: LaunchCheck[];
+  /** Zone the network and fare checks look at (the first active one), if any. */
+  zone: { id: string; name: string } | null;
+}

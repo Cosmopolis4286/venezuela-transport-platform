@@ -129,6 +129,14 @@ pega uno de los ids en el buscador y bloquea esa cuenta. Los invitados de WhatsA
 
 Para responder «¿por qué no me llegó el aviso?». Arriba verás cuántos avisos salieron y cuántos fallaron en las últimas 24 horas, y cuántos esperan un reintento o se rindieron. En **Cola de reintentos** los que se rindieron van primero, con el último error: si el problema ya se arregló (por ejemplo, el correo estaba caído), toca **Reintentar**. Abajo, el **Registro** se filtra por estado y canal; toca el correo de una persona para ver solo sus avisos. No se muestra el texto de los avisos.
 
+## Listo para abrir (`/admin/launch`, personal que ve organizaciones)
+
+Antes del piloto de carros y motos, esta página dice qué falta, en cuatro grupos: servidor
+(correo, push, pagos manuales, alertas), zona, paradas y tarifas, líneas, conductores y pólizas
+RCV, y dinero (cuentas de cobro, datos fiscales, tasa BCV, comisión de independientes). **Falta**
+bloquea la apertura; **Revisar** funciona pero deja un riesgo. Cada pendiente trae un enlace a la
+página que lo arregla. No sustituye la prueba en teléfonos reales ni la revisión del abogado.
+
 ## Pólizas RCV (`/admin/rcv`, todo el personal)
 
 Lista los vehículos activos de las líneas de taxi y moto que **no pueden tomar viajes** porque su
