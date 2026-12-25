@@ -12,6 +12,8 @@ export class ApiException extends HttpException {
     status: HttpStatus,
     /** For clients: what exactly went wrong, when `code` is too coarse (see API_ERROR_REASONS). */
     readonly reason?: ApiErrorReason,
+    /** Numbers the client can show: when to retry, how many attempts are left. */
+    readonly hints?: { retryAfterSeconds?: number; attemptsLeft?: number },
   ) {
     super(message, status);
   }
@@ -21,8 +23,14 @@ export class ApiException extends HttpException {
     return new ApiException('CONFLICT', message, HttpStatus.CONFLICT, reason);
   }
 
-  static invalidCredentials(): ApiException {
-    return new ApiException('INVALID_CREDENTIALS', 'Invalid credentials', HttpStatus.UNAUTHORIZED);
+  static invalidCredentials(attemptsLeft?: number): ApiException {
+    return new ApiException(
+      'INVALID_CREDENTIALS',
+      'Invalid credentials',
+      HttpStatus.UNAUTHORIZED,
+      undefined,
+      attemptsLeft === undefined ? undefined : { attemptsLeft },
+    );
   }
 
   static sessionExpired(): ApiException {

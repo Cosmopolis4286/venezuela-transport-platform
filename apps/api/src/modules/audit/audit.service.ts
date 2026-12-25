@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { and, count, eq, gt, inArray } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, min } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import { auditEvents } from './audit.schema.js';
 
@@ -59,5 +59,24 @@ export class AuditService {
         ),
       );
     return row?.total ?? 0;
+  }
+
+  /** When the oldest event of this kind inside the window happened (null if none). */
+  async oldestRecent(filter: {
+    actions: string[];
+    targetId?: string;
+    since: Date;
+  }): Promise<Date | null> {
+    const [row] = await this.database.db
+      .select({ at: min(auditEvents.createdAt) })
+      .from(auditEvents)
+      .where(
+        and(
+          inArray(auditEvents.action, filter.actions),
+          gt(auditEvents.createdAt, filter.since),
+          filter.targetId ? eq(auditEvents.targetId, filter.targetId) : undefined,
+        ),
+      );
+    return row?.at ?? null;
   }
 }

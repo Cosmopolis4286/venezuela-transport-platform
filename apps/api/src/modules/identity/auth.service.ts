@@ -85,13 +85,28 @@ export class AuthService {
     // Failures are counted per e-mail (a keyed hash, never the address), so bots that rotate IPs
     // still hit the limit, and unknown addresses behave like real ones (ADR-206).
     const attemptKey = this.tokens.hash(`login:${email ?? input.email.trim().toLowerCase()}`);
-    const failures = await this.audit.countRecent({
+    const lockMs = this.config.get('LOGIN_LOCK_MINUTES') * 60_000;
+    const window = {
       actions: ['auth.login.password_failed'],
       targetId: attemptKey,
-      since: new Date(Date.now() - this.config.get('LOGIN_LOCK_MINUTES') * 60_000),
-    });
-    if (failures >= this.config.get('LOGIN_MAX_FAILURES')) {
-      throw this.tooMany('Too many failed sign-in attempts, try again in a few minutes');
+      since: new Date(Date.now() - lockMs),
+    };
+    const failures = await this.audit.countRecent(window);
+    const maxFailures = this.config.get('LOGIN_MAX_FAILURES');
+    if (failures >= maxFailures) {
+      // The lock ends when the oldest failure in the window ages out (ADR-280).
+      const oldest = await this.audit.oldestRecent(window);
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil(((oldest?.getTime() ?? Date.now()) + lockMs - Date.now()) / 1000),
+      );
+      throw new ApiException(
+        'RATE_LIMITED',
+        'Too many failed sign-in attempts, try again in a few minutes',
+        HttpStatus.TOO_MANY_REQUESTS,
+        undefined,
+        { retryAfterSeconds },
+      );
     }
     const user = email ? await this.users.findByEmail(email) : undefined;
     // Always run the hash so response time does not reveal whether the e-mail exists.
@@ -104,7 +119,7 @@ export class AuthService {
         targetId: attemptKey,
         ip: meta.ip,
       });
-      throw ApiException.invalidCredentials();
+      throw ApiException.invalidCredentials(Math.max(0, maxFailures - failures - 1));
     }
     this.assertActive(user);
     await this.audit.record({ action: 'auth.login.password', actorUserId: user.id, ip: meta.ip });

@@ -19,6 +19,8 @@ export class ApiError extends Error {
     message: string,
     readonly details: ApiFieldError[] = [],
     readonly reason?: ApiErrorReason,
+    readonly retryAfterSeconds?: number,
+    readonly attemptsLeft?: number,
   ) {
     super(message);
   }
@@ -86,6 +88,8 @@ export async function apiRequest<T>(path: string, options: ApiRequest = {}): Pro
         body.error.message,
         body.error.details,
         body.error.reason,
+        body.error.retryAfterSeconds,
+        body.error.attemptsLeft,
       );
     }
     throw new ApiError(response.status, undefined, `API error ${response.status}`);

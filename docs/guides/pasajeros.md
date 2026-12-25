@@ -452,3 +452,7 @@ Cada pestaña de **Mi cuenta** abre con un resumen. **Seguridad** muestra tu niv
 ## La portada
 
 Bajo el buscador ves las **rutas frecuentes**: tócalas y se busca el viaje de hoy. Las tarjetas de destinos y rutas muestran el precio desde y las salidas por semana, y **Buscar salidas** abre la búsqueda ya llena.
+
+## Iniciar sesión
+
+La pantalla **recuerda** en tu teléfono o computador si entras con código o con contraseña, y por qué canal recibes el código. Si escribes mal el dominio de tu correo (por ejemplo `gmial.com`) te sugiere la corrección. Con contraseña, cuando te quedan pocos intentos te lo avisa; si se bloquea, te dice **cuántos minutos esperar** y te deja entrar con un código mientras tanto.

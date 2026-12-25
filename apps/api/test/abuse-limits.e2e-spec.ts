@@ -55,11 +55,13 @@ describe.runIf(expectDatabase)('Abuse limits (e2e)', () => {
       .expect(201);
     for (const email of [known, `limits-unknown-${run}@example.test`]) {
       for (let attempt = 0; attempt < 3; attempt += 1) {
-        await http()
+        const failed = await http()
           .post('/api/v1/auth/login')
           .set('X-Forwarded-For', ipOf())
           .send({ email, password: 'incorrecta', client: 'web' })
           .expect(401);
+        // The client can warn before the lock: 3 failures lock, so 2, 1, 0 attempts are left (ADR-280).
+        expect(failed.body.error.attemptsLeft).toBe(2 - attempt);
       }
       // Another IP, the right password: still waiting (a known account is not told apart).
       const blocked = await http()
@@ -68,6 +70,10 @@ describe.runIf(expectDatabase)('Abuse limits (e2e)', () => {
         .send({ email, password: PASSWORD, client: 'web' })
         .expect(429);
       expect(blocked.body.error.code).toBe('RATE_LIMITED');
+      // …and says for how long: within the lock window, and in the standard header too.
+      expect(blocked.body.error.retryAfterSeconds).toBeGreaterThan(0);
+      expect(blocked.body.error.retryAfterSeconds).toBeLessThanOrEqual(15 * 60);
+      expect(Number(blocked.headers['retry-after'])).toBe(blocked.body.error.retryAfterSeconds);
     }
   });
 

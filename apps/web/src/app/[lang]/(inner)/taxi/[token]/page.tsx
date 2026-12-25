@@ -88,6 +88,11 @@ async function TrackedRide({ params }: { params: Promise<{ lang: string; token: 
                 <span className="text-2xl font-semibold tracking-wider">{ride.vehicle.plate}</span>
                 {ride.vehicle.label ? ` · ${ride.vehicle.label}` : ''}
               </Item>
+              {ride.vehicleAmenities.length ? (
+                <Item label={t.track.amenities}>
+                  {ride.vehicleAmenities.map((a) => shared.vehicleAmenity[a]).join(' · ')}
+                </Item>
+              ) : null}
               {ride.driverFirstName ? (
                 <Item label={t.track.driver}>{ride.driverFirstName}</Item>
               ) : null}

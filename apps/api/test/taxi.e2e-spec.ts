@@ -142,12 +142,12 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
             .expect(204);
           return member;
         };
-        const vehicle = async (plate: string) => {
+        const vehicle = async (plate: string, amenities?: string[]) => {
           const created = (
             await http()
               .post(`${url}/vehicles`)
               .set('Authorization', owner.auth)
-              .send({ plate })
+              .send({ plate, ...(amenities ? { amenities } : {}) })
               .expect(201)
           ).body as FleetVehicle;
           // A vehicle takes rides only with an RCV policy on record.
@@ -192,7 +192,8 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
       ];
       const b1 = await lineB.addMember('driver');
       const [carA1, carA2, carB] = [
-        await lineA.vehicle('TX001AA'),
+        // What the car offers reaches the passenger once a driver takes the ride (ADR-281).
+        await lineA.vehicle('TX001AA', ['wifi', 'air_conditioning']),
         await lineA.vehicle('TX002AA'),
         await lineB.vehicle('TX900BB'),
       ];
@@ -331,6 +332,7 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
         status: 'accepted',
         organization: { id: lineA.id },
         vehicle: { plate: 'TX001AA' },
+        vehicleAmenities: ['air_conditioning', 'wifi'],
         fare: { amount: '8.00' },
       });
 
