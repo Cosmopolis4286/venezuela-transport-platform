@@ -1,0 +1,4 @@
+CREATE INDEX "bookings_active_window_idx" ON "bookings" USING btree ("departs_at","arrives_at") WHERE "bookings"."status" = 'confirmed';--> statement-breakpoint
+CREATE INDEX "bookings_cash_due_idx" ON "bookings" USING btree ("user_id","arrives_at") WHERE "bookings"."status" = 'confirmed' and "bookings"."pay_on_boarding" and "bookings"."cash_collected_at" is null;--> statement-breakpoint
+CREATE INDEX "trips_driver_arrived_idx" ON "trips" USING btree ("driver_user_id","arrived_at") WHERE "trips"."arrived_at" is not null;--> statement-breakpoint
+CREATE INDEX "payments_refund_queue_idx" ON "payments" USING btree ("collector_organization_id","updated_at") WHERE "payments"."status" = 'refund_due' or ("payments"."status" = 'confirmed' and "payments"."excess_amount" is not null and "payments"."excess_refunded_at" is null);

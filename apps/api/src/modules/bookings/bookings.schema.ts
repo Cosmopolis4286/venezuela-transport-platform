@@ -91,6 +91,10 @@ export const trips = pgTable(
     // route pages and deletes of a route.
     index('trips_service_date_idx').on(t.serviceDate),
     index('trips_route_idx').on(t.routeId),
+    // The driver's weekly summary reads the trips they finished in a date window.
+    index('trips_driver_arrived_idx')
+      .on(t.driverUserId, t.arrivedAt)
+      .where(sql`${t.arrivedAt} is not null`),
   ],
 );
 
@@ -189,6 +193,16 @@ export const bookings = pgTable(
     index('bookings_trip_pack_idx').on(t.tripPackId, t.status),
     index('bookings_user_idx').on(t.userId, t.createdAt),
     index('bookings_trip_status_idx').on(t.tripId, t.status),
+    // «On board now» lists and the offline-ticket packs look at confirmed bookings around today.
+    index('bookings_active_window_idx')
+      .on(t.departsAt, t.arrivesAt)
+      .where(sql`${t.status} = 'confirmed'`),
+    // Cash reservations still to be collected, per passenger (the strike counter and the sweep).
+    index('bookings_cash_due_idx')
+      .on(t.userId, t.arrivesAt)
+      .where(
+        sql`${t.status} = 'confirmed' and ${t.payOnBoarding} and ${t.cashCollectedAt} is null`,
+      ),
   ],
 );
 
