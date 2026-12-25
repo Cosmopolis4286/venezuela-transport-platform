@@ -31,6 +31,12 @@ import { apiFetch } from '@/lib/server/api';
 import { formatDate } from '@/lib/labels';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import {
+  oldestRefundMinutes,
+  oldestReviewMinutes,
+  soonestHoldMinutes,
+  waitedLabel,
+} from '@/lib/payment-queues';
+import {
   cancelOwnCollectionRequest,
   chooseOwnMethod,
   confirmOwnPayment,
@@ -84,6 +90,10 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
         ])
       : [[], []];
   const hidden = { organizationId: organization.id };
+  const now = new Date().getTime();
+  const oldestReview = oldestReviewMinutes(queue, now);
+  const oldestRefund = oldestRefundMinutes(refunds, now);
+  const soonestHold = soonestHoldMinutes(queue, now);
 
   return (
     <>
@@ -109,6 +119,15 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
             tint="amber"
             label="Pagos por verificar"
             value={queue.length}
+            note={
+              soonestHold !== null
+                ? soonestHold === 0
+                  ? 'hay un apartado vencido: los puestos ya se liberaron'
+                  : `un apartado vence en ${waitedLabel(soonestHold)}`
+                : oldestReview !== null
+                  ? `el más antiguo espera ${waitedLabel(oldestReview)}`
+                  : undefined
+            }
             tone={queue.length ? 'warning' : 'default'}
           />
           <PortalStat
@@ -116,6 +135,11 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
             tint="blue"
             label="Reembolsos por hacer"
             value={refunds.length}
+            note={
+              oldestRefund !== null
+                ? `el más antiguo espera ${waitedLabel(oldestRefund)}`
+                : undefined
+            }
           />
         </PortalStats>
       ) : null}
@@ -193,6 +217,13 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
           )}
         </CardContent>
       </Card>
+
+      <div className="flex flex-col gap-1 pt-2">
+        <h2 className="text-lg font-semibold">Configuración de cobros</h2>
+        <p className="text-sm text-muted-foreground">
+          Lo que se ajusta pocas veces: quién cobra, los métodos permitidos y tus cuentas.
+        </p>
+      </div>
 
       {!collects ? (
         <Card>
