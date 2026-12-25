@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
 import type { OfflineBoardingIncident } from '@vtp/shared-types';
 import { Suspense } from 'react';
+import { CheckCircle2, WifiOff } from 'lucide-react';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/input';
+import { currentTime } from '@/lib/clock';
 import { formatDateTime } from '@/lib/labels';
+import { agoLabel } from '@/lib/problems';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { reviewOfflineBoardingIncident } from '../actions';
@@ -22,10 +26,22 @@ export default function OfflineBoardingIncidentsPage() {
   );
 }
 
+/** Reviewed incidents kept on the page; the audit log holds the rest. */
+const RECENT_REVIEWED = 20;
+
 async function Incidents() {
   await requirePlatformPermission('tickets.offline-review');
   const incidents = await apiFetch<OfflineBoardingIncident[]>('/admin/offline-boarding-incidents');
-  const pending = incidents.filter((incident) => !incident.decision);
+  const now = currentTime();
+  // What waits goes first, the oldest at the top; the reviewed ones below, the latest first.
+  const pending = incidents
+    .filter((incident) => !incident.decision)
+    .sort((x, y) => Date.parse(x.createdAt) - Date.parse(y.createdAt));
+  const reviewed = incidents
+    .filter((incident) => incident.decision)
+    .sort(
+      (x, y) => Date.parse(y.reviewedAt ?? y.createdAt) - Date.parse(x.reviewedAt ?? x.createdAt),
+    );
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -36,36 +52,55 @@ async function Incidents() {
           pasajero como abordado.
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Pendientes</p>
-            <p className="text-2xl font-semibold">{pending.length}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Revisadas</p>
-            <p className="text-2xl font-semibold">{incidents.length - pending.length}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Revisadas recientes (máx. 200)</p>
-            <p className="text-2xl font-semibold">{incidents.length}</p>
-          </CardContent>
-        </Card>
-      </div>
+      <PortalStats>
+        <PortalStat
+          icon={WifiOff}
+          tint="amber"
+          label="Por revisar"
+          value={pending.length}
+          tone={pending.length ? 'warning' : 'default'}
+          note={
+            pending.length
+              ? `La más antigua: ${agoLabel(pending[0]!.createdAt, new Date(now)).replace('hace ', '')}`
+              : 'Al día'
+          }
+        />
+        <PortalStat
+          icon={CheckCircle2}
+          tint="green"
+          label="Revisadas"
+          value={reviewed.length}
+          note="Entre las últimas 200 incidencias"
+        />
+      </PortalStats>
       {incidents.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No hay incidencias pendientes ni revisiones recientes.
         </p>
       ) : null}
+      {pending.length === 0 && incidents.length > 0 ? (
+        <Card>
+          <CardContent className="flex items-center gap-3 p-6 text-sm">
+            <CheckCircle2 className="h-5 w-5 text-success" />
+            <span>No hay incidencias por revisar.</span>
+          </CardContent>
+        </Card>
+      ) : null}
       <div className="flex flex-col gap-4">
-        {incidents.map((incident) => (
+        {pending.map((incident) => (
           <IncidentCard key={incident.id} incident={incident} />
         ))}
       </div>
+      {reviewed.length > 0 ? (
+        <section aria-labelledby="reviewed-title" className="flex flex-col gap-3">
+          <h2 id="reviewed-title" className="text-lg font-semibold">
+            Revisadas recientemente
+          </h2>
+          {reviewed.slice(0, RECENT_REVIEWED).map((incident) => (
+            <IncidentCard key={incident.id} incident={incident} />
+          ))}
+        </section>
+      ) : null}
     </>
   );
 }
@@ -143,10 +178,25 @@ function IncidentCard({ incident }: { incident: OfflineBoardingIncident }) {
               placeholder="Motivo y evidencia revisada (obligatorio)"
             />
             <div className="flex flex-wrap gap-2">
-              <SubmitButton name="decision" value="accepted_as_reported" size="sm">
+              <SubmitButton
+                confirm="El reporte queda aceptado administrativamente con tu nota. No cambia el boleto ni registra al pasajero como abordado, y no se puede deshacer."
+                confirmTitle="¿Aceptar el reporte?"
+                confirmLabel="Sí, aceptar"
+                name="decision"
+                value="accepted_as_reported"
+                size="sm"
+              >
                 Aceptar como reporte administrativo
               </SubmitButton>
-              <SubmitButton name="decision" value="not_accepted" size="sm" variant="outline">
+              <SubmitButton
+                confirm="El reporte queda como no aceptado con tu nota y no se puede deshacer."
+                confirmTitle="¿No aceptar el reporte?"
+                confirmLabel="Sí, no aceptar"
+                name="decision"
+                value="not_accepted"
+                size="sm"
+                variant="outline"
+              >
                 No aceptar el reporte
               </SubmitButton>
             </div>
