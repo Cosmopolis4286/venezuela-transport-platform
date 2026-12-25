@@ -209,6 +209,16 @@ export class AdminSafetyController {
     return this.taxi.incidents();
   }
 
+  @Post(':incidentId/claim')
+  @HttpCode(HttpStatus.OK)
+  claim(
+    @CurrentAuth() auth: Authenticated,
+    @Param('incidentId', ParseUUIDPipe) incidentId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<SafetyIncident> {
+    return this.taxi.claimIncident(auth, incidentId, meta);
+  }
+
   @Post(':incidentId/resolve')
   @HttpCode(HttpStatus.OK)
   resolve(

@@ -582,6 +582,11 @@ export interface SafetyIncident {
   /** The platform raised it: the passenger did not answer a safety check-in (ADR-230). */
   automatic: boolean;
   createdAt: string;
+  /** Who on the team took it (ADR-285), and when; null while nobody has. */
+  claimedAt: string | null;
+  claimedByName: string | null;
+  /** Reminders sent to all platform staff because nobody took it. */
+  escalations: number;
   /** Where the driver's app last was when it was sent, if it shared a location. */
   location: { latitude: number; longitude: number } | null;
   resolvedAt: string | null;
@@ -599,6 +604,9 @@ export interface SafetyIncident {
     passenger: { name: string; phone: string | null };
   };
 }
+
+/** Minutes without anyone taking an emergency alert before staff are reminded, and the pace after. */
+export const SAFETY_ESCALATION_MINUTES = 3;
 
 /** `POST /admin/safety-incidents/:id/resolve`: what was done. */
 export interface ResolveSafetyIncidentRequest {

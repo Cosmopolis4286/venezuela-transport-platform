@@ -3953,3 +3953,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Integración con bancos o lectura automática del estado de cuenta: costo y dependencia externa. Guardar lo pegado: son datos bancarios de terceros sin necesidad. Confirmar sin que una persona pulse el botón: el dinero lo decide una persona.
 
 **Consecuencias.** Sin cambios de API ni de base de datos. Un movimiento ambiguo (número repetido en otra línea) se resuelve a favor de coincidir si alguna línea trae el monto; por eso el botón avisa que se confirma solo si el banco muestra ese dinero. Un banco que exporte con otro formato de monto puede dar «no aparece»: se cae al método manual.
+
+## ADR-286 — SOS: «Tomar la alerta» y recordatorio a todo el personal si nadie responde
+
+**Contexto.** El SOS (ADR-043) avisaba una sola vez al equipo con `safety.manage` y se cerraba escribiendo qué se hizo. Si ese aviso no se veía (teléfono en silencio, nadie en turno) no pasaba nada más, y dos personas podían actuar a la vez sin saberlo.
+
+**Decisión.** Dos pasos nuevos, decididos por el dueño del producto. (1) **Tomar la alerta**: `POST /admin/safety-incidents/:id/claim` guarda quién y cuándo (`claimed_at`, `claimed_by`); el resto ve «La atiende …». Tomar la propia otra vez no hace nada; la de otro da `RELOAD_AND_RETRY`. Cerrar una sin tomarla cuenta como tomada. (2) **Escalada**: cada 10 s el servicio revisa las alertas abiertas sin tomar; a los 3 minutos (`SAFETY_ESCALATION_MINUTES`) y luego cada 3 se avisa a **todo el personal de la plataforma** (administración, soporte, finanzas y revisión; push y correo) con el tiempo que lleva sin atender. El `UPDATE … RETURNING` que marca el recordatorio es el que lo reclama, así que con varias instancias de la API cada recordatorio sale una vez. Se omite con `NODE_ENV=test`; las pruebas llaman a `sweepEscalations()`.
+
+**Alternativas descartadas.** Avisar a un contacto de confianza de la persona: pide pantallas, datos personales y revisión legal. Escalar solo a quien ya tenía el permiso: ya recibió el primer aviso. Cerrar sola la alerta tras un tiempo: nunca debe cerrarse sin una persona.
+
+**Consecuencias.** Migración 0168 (4 columnas y un índice parcial de las alertas sin tomar). Sin tope de recordatorios: insiste hasta que alguien la tome. No hay llamada ni SMS: sigue siendo push y correo, así que un equipo sin conexión no se entera.

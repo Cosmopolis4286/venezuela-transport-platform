@@ -189,7 +189,11 @@ Cuando un pasajero o un conductor toca **Emergencia** en un viaje de taxi o moto
 permiso `safety.manage` le llega un aviso (push y correo) y la alerta aparece arriba, en rojo, con
 la placa, el recorrido, los nombres y teléfonos de ambos y **Ver en el mapa** (la última ubicación
 del conductor). Llama primero a quien la envió; si hay riesgo, al 911 con la placa y la ubicación.
-Al terminar, escribe qué hiciste y **Marcar como atendida**. Cada alerta queda registrada.
+Pulsa **Tomar la alerta** apenas empieces: el resto del equipo ve «La atiende …» y los avisos se
+detienen. Si **nadie la toma en 3 minutos**, se vuelve a avisar (push y correo) a **todo el personal
+de la plataforma**, y otra vez cada 3 minutos hasta que alguien la tome; la alerta muestra «avisamos
+de nuevo N veces». Al terminar, escribe qué hiciste y **Marcar como atendida** (si la cierras sin
+tomarla, cuenta como tomada). Cada alerta queda registrada.
 
 ## Problemas reportados (en Métricas)
 

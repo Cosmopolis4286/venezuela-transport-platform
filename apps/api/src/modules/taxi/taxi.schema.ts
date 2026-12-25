@@ -4,6 +4,7 @@ import {
   check,
   doublePrecision,
   index,
+  integer,
   numeric,
   pgEnum,
   pgTable,
@@ -256,6 +257,12 @@ export const safetyIncidents = pgTable(
     automatic: boolean().notNull().default(false),
     latitude: doublePrecision(),
     longitude: doublePrecision(),
+    /** Someone on the team took it (ADR-285): the reminders stop and the others see who. */
+    claimedAt: timestamp({ withTimezone: true }),
+    claimedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    /** The last reminder to all platform staff because nobody took it, and how many were sent. */
+    escalatedAt: timestamp({ withTimezone: true }),
+    escalations: integer().notNull().default(0),
     resolvedAt: timestamp({ withTimezone: true }),
     resolvedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     resolvedNotes: text(),
@@ -266,6 +273,9 @@ export const safetyIncidents = pgTable(
       .on(t.rideId, t.reporterUserId)
       .where(sql`${t.resolvedAt} is null`),
     index('safety_incidents_created_idx').on(t.createdAt),
+    index('safety_incidents_unclaimed_idx')
+      .on(t.createdAt)
+      .where(sql`${t.resolvedAt} is null and ${t.claimedAt} is null`),
   ],
 );
 

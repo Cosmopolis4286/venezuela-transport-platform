@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { resolveSafetyIncident } from '../actions';
+import { claimSafetyIncident, resolveSafetyIncident } from '../actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Emergencias' };
@@ -41,7 +41,8 @@ async function Safety() {
       <p className="text-sm text-muted-foreground">
         Alertas del botón de Emergencia de pasajeros y conductores. Llama primero a quien la envió;
         si hay riesgo, al {EMERGENCY_PHONE} con la placa y la ubicación. Al terminar, escribe qué
-        hiciste. La página se actualiza sola.
+        hiciste. Toma la alerta para que el resto del equipo sepa que la atiendes: si nadie la toma,
+        avisamos de nuevo a todo el personal cada 3 minutos. La página se actualiza sola.
       </p>
       {incidents.length === 0 ? (
         <p className="text-sm text-muted-foreground">No hay alertas.</p>
@@ -73,6 +74,19 @@ function IncidentCard({ incident }: { incident: SafetyIncident }) {
           <Badge variant={incident.resolvedAt ? 'secondary' : 'destructive'}>
             {incident.resolvedAt ? 'Atendida' : 'Abierta'}
           </Badge>
+          {!incident.resolvedAt && incident.claimedAt ? (
+            <Badge variant="teal">
+              La atiende {incident.claimedByName ?? 'alguien del equipo'}
+            </Badge>
+          ) : null}
+          {!incident.resolvedAt && !incident.claimedAt ? (
+            <Badge variant="warning">
+              Sin tomar
+              {incident.escalations
+                ? ` · avisamos de nuevo ${incident.escalations} ${incident.escalations === 1 ? 'vez' : 'veces'}`
+                : ''}
+            </Badge>
+          ) : null}
           <span className="text-sm text-muted-foreground">
             {formatDateTime(incident.createdAt)}
           </span>
@@ -118,12 +132,26 @@ function IncidentCard({ incident }: { incident: SafetyIncident }) {
             Atendida {formatDateTime(incident.resolvedAt)}: {incident.resolvedNotes}
           </p>
         ) : (
-          <ActionForm action={resolveSafetyIncident} hidden={{ incidentId: incident.id }}>
-            <Textarea name="notes" placeholder="Qué hiciste (obligatorio)" required minLength={3} />
-            <div>
-              <SubmitButton size="sm">Marcar como atendida</SubmitButton>
-            </div>
-          </ActionForm>
+          <>
+            {incident.claimedAt ? null : (
+              <ActionForm action={claimSafetyIncident} hidden={{ incidentId: incident.id }}>
+                <div>
+                  <SubmitButton size="sm">Tomar la alerta</SubmitButton>
+                </div>
+              </ActionForm>
+            )}
+            <ActionForm action={resolveSafetyIncident} hidden={{ incidentId: incident.id }}>
+              <Textarea
+                name="notes"
+                placeholder="Qué hiciste (obligatorio)"
+                required
+                minLength={3}
+              />
+              <div>
+                <SubmitButton size="sm">Marcar como atendida</SubmitButton>
+              </div>
+            </ActionForm>
+          </>
         )}
       </CardContent>
     </Card>

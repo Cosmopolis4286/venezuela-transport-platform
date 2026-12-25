@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { SAFETY_ESCALATION_MINUTES } from '@vtp/shared-types';
 import type {
   AuthResponse,
   FleetVehicle,
@@ -11,7 +12,7 @@ import type {
   Stop,
   TaxiRide,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
@@ -272,6 +273,51 @@ describe.runIf(expectDatabase)('Ride sharing and SOS (e2e)', () => {
           .map((i) => i.id)
           .sort(),
       ).toEqual([alert.id, driverAlert.id].sort());
+      // --- Escalation (ADR-285): nobody took them, so after the wait everyone is reminded, once.
+      const taxiService = app.get(TaxiService);
+      const afterWait = new Date(Date.now() + (SAFETY_ESCALATION_MINUTES + 1) * 60_000);
+      expect(await taxiService.sweepEscalations(afterWait)).toBeGreaterThanOrEqual(2);
+      expect(await taxiService.sweepEscalations(afterWait)).toBe(0);
+      await app.get(NotificationsService).settled();
+      // The reviewer is not on the safety team, so only the escalation reaches them.
+      const reminders = await db
+        .select({ reference: notifications.reference })
+        .from(notifications)
+        .where(
+          and(eq(notifications.userId, reviewer.user.id), eq(notifications.kind, 'safety_alert')),
+        );
+      expect(reminders.some((n) => n.reference === ride.id)).toBe(true);
+      const listAfter = (
+        await http()
+          .get('/api/v1/admin/safety-incidents')
+          .set('Authorization', support.auth)
+          .expect(200)
+      ).body as SafetyIncident[];
+      expect(listAfter.find((i) => i.id === alert.id)).toMatchObject({
+        escalations: 1,
+        claimedAt: null,
+      });
+      // Taking one stops its reminders; taking it again is harmless; the other keeps being reminded.
+      const take = () =>
+        http()
+          .post(`/api/v1/admin/safety-incidents/${alert.id}/claim`)
+          .set('Authorization', support.auth);
+      const taken = (await take().expect(200)).body as SafetyIncident;
+      expect(taken.claimedByName).toBeTruthy();
+      expect(((await take().expect(200)).body as SafetyIncident).claimedAt).toBe(taken.claimedAt);
+      await http()
+        .post(`/api/v1/admin/safety-incidents/${alert.id}/claim`)
+        .set('Authorization', reviewer.auth)
+        .expect(403);
+      await taxiService.sweepEscalations(new Date(afterWait.getTime() + 4 * 60_000));
+      const listTaken = (
+        await http()
+          .get('/api/v1/admin/safety-incidents')
+          .set('Authorization', support.auth)
+          .expect(200)
+      ).body as SafetyIncident[];
+      expect(listTaken.find((i) => i.id === alert.id)?.escalations).toBe(1);
+      expect(listTaken.find((i) => i.id === driverAlert.id)?.escalations).toBe(2);
       const resolve = (notes?: string) =>
         http()
           .post(`/api/v1/admin/safety-incidents/${alert.id}/resolve`)

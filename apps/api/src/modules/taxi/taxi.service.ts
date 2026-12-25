@@ -56,6 +56,7 @@ import {
   type TaxiRide,
   type TaxiTerminal,
   PLATFORM_ROLES,
+  SAFETY_ESCALATION_MINUTES,
   platformRoleHasPermission,
   taxiRideRoute,
   type ResolveSafetyIncidentRequest,
@@ -382,6 +383,9 @@ export class TaxiService {
       );
       this.sweepCheckins().catch((error: unknown) =>
         this.logger.error(`Safety check-ins failed: ${(error as Error).message}`),
+      );
+      this.sweepEscalations().catch((error: unknown) =>
+        this.logger.error(`Safety escalation failed: ${(error as Error).message}`),
       );
     }, WIDEN_EVERY_MS);
     this.widenTimer.unref();
@@ -1434,6 +1438,84 @@ export class TaxiService {
     return this.toIncidents(rows);
   }
 
+  /**
+   * A team member takes an open alert (ADR-285): the reminders stop and the others see who is on
+   * it. Taking one that is already yours returns it; someone else's is a conflict.
+   */
+  async claimIncident(auth: Actor, incidentId: string, meta: RequestMeta): Promise<SafetyIncident> {
+    const [row] = await this.database.db
+      .update(safetyIncidents)
+      .set({ claimedAt: new Date(), claimedBy: auth.user.id })
+      .where(
+        and(
+          eq(safetyIncidents.id, incidentId),
+          isNull(safetyIncidents.resolvedAt),
+          isNull(safetyIncidents.claimedAt),
+        ),
+      )
+      .returning();
+    if (!row) {
+      const [current] = await this.database.db
+        .select()
+        .from(safetyIncidents)
+        .where(eq(safetyIncidents.id, incidentId));
+      if (!current) {
+        throw new ApiException('NOT_FOUND', 'Alert not found', HttpStatus.NOT_FOUND);
+      }
+      if (!current.resolvedAt && current.claimedBy === auth.user.id) {
+        return (await this.toIncidents([current]))[0]!;
+      }
+      throw conflict('This alert was already taken or attended', 'RELOAD_AND_RETRY');
+    }
+    await this.audit.record({
+      action: 'taxi.sos_claimed',
+      actorUserId: auth.user.id,
+      targetType: 'taxi_ride',
+      targetId: row.rideId,
+      ip: meta.ip,
+    });
+    return (await this.toIncidents([row]))[0]!;
+  }
+
+  /**
+   * Reminds all platform staff of each open alert nobody took, `SAFETY_ESCALATION_MINUTES` after
+   * it was raised and again every that many minutes (ADR-285). The update claims the reminder, so
+   * with several API instances each one goes out once.
+   */
+  async sweepEscalations(now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - SAFETY_ESCALATION_MINUTES * 60_000);
+    const due = await this.database.db
+      .update(safetyIncidents)
+      .set({ escalatedAt: now, escalations: sql`${safetyIncidents.escalations} + 1` })
+      .where(
+        and(
+          isNull(safetyIncidents.resolvedAt),
+          isNull(safetyIncidents.claimedAt),
+          sql`coalesce(${safetyIncidents.escalatedAt}, ${safetyIncidents.createdAt}) <= ${cutoff}`,
+        ),
+      )
+      .returning();
+    if (!due.length) return 0;
+    const incidents = await this.toIncidents(due);
+    for (const incident of incidents) {
+      const minutes = (incident.escalations + 1) * SAFETY_ESCALATION_MINUTES;
+      this.notifications.later(async () => ({
+        kind: 'safety_alert',
+        userIds: (
+          await this.database.db
+            .select({ id: users.id })
+            .from(users)
+            .where(inArray(users.platformRole, [...PLATFORM_ROLES]))
+        ).map((u) => u.id),
+        app: 'transport',
+        email: true,
+        reference: { key: 'rideId', id: incident.ride.id },
+        text: (m) => m.safetyEscalation(minutes, incident.ride.plate ?? '—', incident.ride.route),
+      }));
+    }
+    return due.length;
+  }
+
   async resolveIncident(
     auth: Actor,
     incidentId: string,
@@ -1444,7 +1526,14 @@ export class TaxiService {
     if (!notes) throw invalid('Write what was done');
     const [row] = await this.database.db
       .update(safetyIncidents)
-      .set({ resolvedAt: new Date(), resolvedBy: auth.user.id, resolvedNotes: notes })
+      .set({
+        resolvedAt: new Date(),
+        resolvedBy: auth.user.id,
+        resolvedNotes: notes,
+        // Closing it without taking it first counts as taking it (the reminders stop either way).
+        claimedAt: sql`coalesce(${safetyIncidents.claimedAt}, now())`,
+        claimedBy: sql`coalesce(${safetyIncidents.claimedBy}, ${auth.user.id})`,
+      })
       .where(and(eq(safetyIncidents.id, incidentId), isNull(safetyIncidents.resolvedAt)))
       .returning();
     if (!row) {
@@ -1475,6 +1564,18 @@ export class TaxiService {
       .from(taxiRides)
       .where(inArray(taxiRides.id, [...new Set(rows.map((r) => r.rideId))]));
     const { user, line, vehicle, stop } = await this.related(rides);
+    const claimers = new Map(
+      (
+        await this.database.db
+          .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+          .from(users)
+          .where(
+            inArray(users.id, [
+              ...new Set(rows.flatMap((r) => (r.claimedBy ? [r.claimedBy] : []))),
+            ]),
+          )
+      ).map((u) => [u.id, [u.firstName, u.lastName].filter(Boolean).join(' ') || 'Sin nombre']),
+    );
     const person = (id: string | null) => {
       const u = id ? user.get(id) : undefined;
       return u
@@ -1493,6 +1594,9 @@ export class TaxiService {
         reporterRole: row.reporterRole,
         automatic: row.automatic,
         createdAt: row.createdAt.toISOString(),
+        claimedAt: row.claimedAt?.toISOString() ?? null,
+        claimedByName: row.claimedBy ? (claimers.get(row.claimedBy) ?? null) : null,
+        escalations: row.escalations,
         location:
           row.latitude !== null && row.longitude !== null
             ? { latitude: row.latitude, longitude: row.longitude }
