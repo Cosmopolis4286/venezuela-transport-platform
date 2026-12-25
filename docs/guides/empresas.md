@@ -268,10 +268,14 @@ Arriba, las cifras dicen **cuánto espera** lo más antiguo: si un apartado est�
 reembolsos, cuánto lleva esperando el más antiguo. Lo que se ajusta pocas veces (quién cobra, métodos
 permitidos y cuentas) está abajo, en **Configuración de cobros**.
 
-**Métodos de pago.** En **Cobros → Métodos de pago permitidos** ves qué métodos liberó la plataforma para tu
-empresa. Entre esos, el dueño, administrador o contador puede tocar **Dejar de usar** para no ofrecer uno (y **Volver
+**Métodos de pago.** En **Cobros → Métodos de pago y cuentas de cobro** ves, en una sola lista, cada método con su
+estado (se ofrece, falta la cuenta, apagado, bloqueado por VTP) y su cuenta, que se registra o edita en la misma fila.
+Ves qué métodos liberó la plataforma para tu empresa. Entre esos, el dueño, administrador o contador puede tocar **Dejar de usar** para no ofrecer uno (y **Volver
 a usar** para ofrecerlo otra vez). Lo que bloqueó la plataforma no se puede activar desde aquí. Pagar en efectivo al
-abordar siempre está disponible.
+abordar siempre está disponible. Si tu empresa cobra con sus cuentas, no puedes desactivar ni eliminar su última
+cuenta activa ni dejar de usar su único método disponible: primero pídele a VTP volver a cobrar por la plataforma. Las
+cuentas se validan por formato: el banco empieza por su código de 4 dígitos (y la cuenta de 20 dígitos por el mismo
+código), el titular lleva nombre, la chave PIX es válida y la dirección USDT corresponde a su red.
 
 Por cada reserva pagada, tu empresa gana la tarifa menos la comisión de la plataforma, en la moneda
 de la tarifa. En **Liquidaciones** (dueño y administrador) ves:
