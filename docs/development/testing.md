@@ -108,3 +108,11 @@ recargar la página.
 - Textos nuevos de una app → el compilador exige las tres traducciones; `messages.test.ts`
   comprueba que no queden vacías.
 - Una variable de entorno nueva → un caso en `env.schema.spec.ts`.
+
+## Prueba de carga
+
+`pnpm load:test` (`infrastructure/scripts/load-test.mjs`) simula la hora pico contra una **copia local**
+de la API: curiosos que buscan salidas y compradores que apartan puestos, y mide latencias y errores.
+Solo corre contra tu máquina o una red privada. Cómo prepararla, leerla y registrar el resultado:
+[Prueba de carga y ensayo de recuperación](../deployment/load-and-recovery.md). Su parte pura
+(percentiles, clasificación, protección contra producción) se prueba con `pnpm test:scripts`.
