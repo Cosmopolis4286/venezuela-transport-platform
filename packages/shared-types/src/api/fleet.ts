@@ -81,6 +81,18 @@ export function normalizeAmenities(
   return VEHICLE_AMENITIES.filter((amenity) => wanted.has(amenity));
 }
 
+/**
+ * What a service promises that a unit does not have (ADR-284), in the canonical order. Empty when
+ * the unit has everything or the service promised nothing.
+ */
+export function missingAmenities(
+  promised: readonly VehicleAmenity[],
+  offered: readonly VehicleAmenity[],
+): VehicleAmenity[] {
+  const has = new Set(offered);
+  return normalizeAmenities(promised).filter((amenity) => !has.has(amenity));
+}
+
 export const SEAT_LAYOUT_PRESETS = ['coach_2_2', 'sleeper_2_1', 'double_decker', 'car_4'] as const;
 export type SeatLayoutPreset = (typeof SEAT_LAYOUT_PRESETS)[number];
 

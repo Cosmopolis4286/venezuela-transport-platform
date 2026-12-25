@@ -3933,3 +3933,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Un endpoint por cola (más llamadas y más código en la web); calcular las colas con los servicios de cada módulo (traen filas que no se usan); comparar hoy con el día completo de ayer (siempre se vería mal por la mañana).
 
 **Consecuencias.** Las cifras y los números pueden tener hasta 10 s de retraso (la hora de lectura se ve en la página); decidir un asunto lo quita de la lista en cuanto se recarga, y de los contadores en pocos segundos. Las ventas del día son tarifas pagadas, sin descontar reembolsos. Si el API de resumen falla, la página muestra las listas completas como antes y los números del menú quedan en cero.
+
+## ADR-284 — Despacho avisa si la unidad no tiene lo que promete el horario
+
+**Contexto.** El ADR-282 dejó dos datos distintos: lo que el horario promete y lo que la unidad tiene. Nadie los comparaba, así que quien despachaba podía asignar una unidad sin Wi-Fi a un servicio que lo promete sin enterarse.
+
+**Decisión.** Cada salida del tablero de despacho trae `amenities` (lo que promete su horario). En «Despacho», cada unidad del selector muestra «⚠ le falta: Wi-Fi» cuando le falta algo, y bajo la salida con unidad asignada aparece un aviso amarillo. La comparación es la función `missingAmenities` (`shared-types`, con prueba). **Solo avisa, no bloquea**: a veces la unidad de reemplazo es la única disponible y quien despacha decide; el pasajero ve en su boleto lo que de verdad tiene la unidad.
+
+**Alternativas descartadas.** Bloquear la asignación: dejaría salidas sin unidad por un detalle. Avisar al pasajero del cambio: queda como idea aparte. Avisar por correo al dueño: ruido sin acción clara.
+
+**Consecuencias.** Sin comodidades prometidas no hay aviso (los horarios existentes quedan así hasta que la empresa las marque). Una unidad que el tablero no lista (inactiva o de otro mapa de puestos) no genera aviso porque no se conocen sus comodidades. El aviso es de la pantalla; la API no rechaza nada.

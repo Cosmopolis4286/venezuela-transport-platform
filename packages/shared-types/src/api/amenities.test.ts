@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
-import { VEHICLE_AMENITIES, normalizeAmenities } from './fleet.js';
+import { VEHICLE_AMENITIES, missingAmenities, normalizeAmenities } from './fleet.js';
 import { SERVICE_CLASSES } from './network.js';
 
 describe('normalizeAmenities', () => {
@@ -29,5 +29,20 @@ describe('labels', () => {
         expect(SHARED_MESSAGES[locale].serviceClass[serviceClass]).toBeTruthy();
       }
     }
+  });
+});
+
+describe('missingAmenities', () => {
+  it('lists what the service promises and the unit lacks, in the canonical order', () => {
+    expect(missingAmenities(['wifi', 'water', 'air_conditioning'], ['water'])).toEqual([
+      'air_conditioning',
+      'wifi',
+    ]);
+  });
+
+  it('is empty when the unit has everything or the service promised nothing', () => {
+    expect(missingAmenities(['wifi'], ['wifi', 'water'])).toEqual([]);
+    expect(missingAmenities([], ['wifi'])).toEqual([]);
+    expect(missingAmenities([], [])).toEqual([]);
   });
 });

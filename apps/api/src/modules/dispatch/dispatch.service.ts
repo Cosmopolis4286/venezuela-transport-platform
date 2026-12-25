@@ -28,6 +28,7 @@ import {
   type SetServiceNoticeRequest,
   type SetServiceNoticeResult,
   type TripDriver,
+  normalizeAmenities,
 } from '@vtp/shared-types';
 import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
@@ -167,6 +168,7 @@ export class DispatchService {
         departsAt,
         arrivesAt: later(departsAt, ends.get(trip.route.id)?.duration ?? 0),
         serviceClass: trip.serviceClass,
+        amenities: normalizeAmenities(byId.get(trip.scheduleId)?.schedule.amenities),
         seatLayoutId: byId.get(trip.scheduleId)?.schedule.seatLayoutId ?? null,
         capacity: trip.capacity,
         soldSeats: trip.soldSeats,
@@ -205,6 +207,7 @@ export class DispatchService {
         departsAt: occurrence.departsAt,
         arrivesAt: occurrence.arrivesAt,
         serviceClass: schedule.serviceClass,
+        amenities: normalizeAmenities(schedule.amenities),
         seatLayoutId: schedule.seatLayoutId,
         capacity: schedule.seats,
         soldSeats: 0,
