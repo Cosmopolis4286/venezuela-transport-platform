@@ -87,6 +87,14 @@ export const trips = pgTable(
     index('trips_organization_date_idx').on(t.organizationId, t.serviceDate),
     index('trips_vehicle_departs_idx').on(t.vehicleId, t.departsAt),
     index('trips_driver_departs_idx').on(t.driverUserId, t.departsAt),
+    // Reliability and the day's boards read trips by date alone; the route index serves the
+    // route pages and deletes of a route.
+    index('trips_service_date_idx').on(t.serviceDate),
+    index('trips_route_idx').on(t.routeId),
+    // The driver's weekly summary reads the trips they finished in a date window.
+    index('trips_driver_arrived_idx')
+      .on(t.driverUserId, t.arrivedAt)
+      .where(sql`${t.arrivedAt} is not null`),
   ],
 );
 
@@ -185,6 +193,16 @@ export const bookings = pgTable(
     index('bookings_trip_pack_idx').on(t.tripPackId, t.status),
     index('bookings_user_idx').on(t.userId, t.createdAt),
     index('bookings_trip_status_idx').on(t.tripId, t.status),
+    // «On board now» lists and the offline-ticket packs look at confirmed bookings around today.
+    index('bookings_active_window_idx')
+      .on(t.departsAt, t.arrivesAt)
+      .where(sql`${t.status} = 'confirmed'`),
+    // Cash reservations still to be collected, per passenger (the strike counter and the sweep).
+    index('bookings_cash_due_idx')
+      .on(t.userId, t.arrivesAt)
+      .where(
+        sql`${t.status} = 'confirmed' and ${t.payOnBoarding} and ${t.cashCollectedAt} is null`,
+      ),
   ],
 );
 
@@ -393,6 +411,8 @@ export const problemReports = pgTable(
   (t) => [
     uniqueIndex('problem_reports_booking_key').on(t.bookingId),
     index('problem_reports_organization_idx').on(t.organizationId, t.status, t.createdAt),
+    index('problem_reports_user_idx').on(t.userId),
+    index('problem_reports_trip_idx').on(t.tripId),
   ],
 );
 

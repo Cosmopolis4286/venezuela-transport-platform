@@ -137,6 +137,13 @@ export const payments = pgTable(
       sql`(${t.bookingId} is not null)::int + (${t.tripPackId} is not null)::int + (${t.tourismBookingId} is not null)::int = 1`,
     ),
     index('payments_status_idx').on(t.status),
+    index('payments_user_idx').on(t.userId),
+    // The refund queue of each collector: refunds due and overpayments not yet returned.
+    index('payments_refund_queue_idx')
+      .on(t.collectorOrganizationId, t.updatedAt)
+      .where(
+        sql`${t.status} = 'refund_due' or (${t.status} = 'confirmed' and ${t.excessAmount} is not null and ${t.excessRefundedAt} is null)`,
+      ),
   ],
 );
 
