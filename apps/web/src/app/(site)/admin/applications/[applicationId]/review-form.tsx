@@ -5,6 +5,7 @@ import { Check, ExternalLink, FileText, X } from 'lucide-react';
 import { useActionState, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/portal/action-form';
 import { Input, Textarea } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
@@ -199,15 +200,17 @@ export function ReviewForm({
         >
           Pedir cambios
         </Button>
-        <Button
-          type="submit"
+        <SubmitButton
           name="decision"
           value="reject"
           variant="destructive"
           disabled={pending}
+          confirm="Se rechaza la solicitud y el solicitante recibe tus notas. No se puede deshacer."
+          confirmTitle="¿Rechazar la solicitud?"
+          confirmLabel="Sí, rechazar"
         >
           Rechazar solicitud
-        </Button>
+        </SubmitButton>
         {anyRejected ? (
           <p className="text-sm text-muted-foreground">
             Hay documentos rechazados: aprobar no está disponible.

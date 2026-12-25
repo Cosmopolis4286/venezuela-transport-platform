@@ -194,7 +194,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
             daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
             validFrom: today,
             serviceClass: 'executive',
-            // The morning service promises water and Wi-Fi; the board carries it (ADR-283).
+            // The morning service promises water and Wi-Fi; the board carries it (ADR-284).
             ...(departureTime === '08:00' ? { amenities: ['wifi', 'water'] } : {}),
             seatLayoutId: sleeper.id,
           })

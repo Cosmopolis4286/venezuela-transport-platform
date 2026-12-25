@@ -75,7 +75,14 @@ async function SeatLayoutDetail({
       {canManage ? (
         <ActionForm action={deleteSeatLayout} hidden={hidden}>
           <div>
-            <SubmitButton variant="outline">Eliminar mapa</SubmitButton>
+            <SubmitButton
+              confirm="Se elimina este mapa de asientos. No se puede deshacer."
+              confirmTitle="¿Eliminar el mapa?"
+              confirmLabel="Sí, eliminar"
+              variant="outline"
+            >
+              Eliminar mapa
+            </SubmitButton>
           </div>
         </ActionForm>
       ) : null}

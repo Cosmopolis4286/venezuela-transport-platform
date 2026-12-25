@@ -3896,6 +3896,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El pasajero solo ve las comodidades cuando ya tiene unidad asignada. Los horarios ya guardados siguen como estaban (nadie cambia de clase solo). Taxis y motos pueden marcar comodidades en su ficha, pero el pasajero de una carrera no las ve todavía: este cambio cubre el boleto de bus. Las clases nuevas aparecen en las listas de selección y en el boleto sin más cambios, pero no se filtra la búsqueda por clase ni por comodidad.
 
+## ADR-282 — Confirmación antes de las acciones difíciles de deshacer
+
+**Contexto.** `SubmitButton` ya aceptaba `confirm`, pero lo usaban 8 de unos 220 botones y lo mostraba el `window.confirm` del navegador (feo, sin título, sin botón rojo, distinto en cada navegador). Acciones como borrar una cuenta, quitar a un miembro, rechazar una solicitud, anular un pago o cancelar una salida con reembolso se ejecutaban con un solo clic.
+
+**Decisión.** Nuevo componente `ConfirmDialog` (`components/ui/confirm-dialog.tsx`, Radix AlertDialog): título, texto, botón «Cancelar» con el foco inicial (un Enter suelto no confirma), Esc cierra y el botón de seguir es rojo si la acción es destructiva. `SubmitButton` lo usa por dentro: la API no cambia (`confirm`, más `confirmTitle` y `confirmLabel` opcionales), así que los usos antiguos mejoran solos. Se aplicó a unas 60 acciones del portal y de la administración que cumplen alguna de estas reglas: no se pueden deshacer (borrar, eliminar, anular), mueven dinero (aprobar un pago, marcar un reembolso, cancelar y reembolsar), llegan a otras personas (rechazar, bloquear, quitar un miembro, publicar un aviso) o quitan acceso (revocar, cerrar sesiones). No llevan confirmación las acciones reversibles o de rutina (aprobar un documento, pausar un horario, cerrar la propia sesión, guardar). El texto de la confirmación dice qué pasa, no repite el botón.
+
+**Consecuencias.** Sin migración. Las pantallas traducidas (seguimiento del taxi) llevan sus textos en los tres idiomas. Una acción nueva destructiva debe pasar `confirm`; está en `CLAUDE.md`.
+
 ## ADR-281 — Comodidades del carro en la carrera de taxi (solo carros)
 
 **Contexto.** El ADR-279 permitía marcar comodidades en cualquier vehículo, pero el pasajero de una carrera a pedido (taxi o mototaxi) no las veía: solo placa y nombre del conductor.
@@ -3916,7 +3924,17 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** La empresa marca dos veces (horario y unidad) si quiere ambas; es opcional y sin marcar no se muestra nada. Los horarios ya guardados quedan sin comodidades hasta que la empresa las marque. No se valida que la unidad asignada cumpla lo prometido (se podría avisar al despachar; queda como mejora). Precisión sobre el ADR-279: la búsqueda **ya** se puede filtrar por clase de servicio (botones que aparecen cuando hay más de una clase, en web y app), y las clases nuevas entran solas; lo que no existe es filtrar por comodidad.
 
-## ADR-283 — Despacho avisa si la unidad no tiene lo que promete el horario
+## ADR-283 — Resumen de la administración: una lectura, antigüedad de las colas y cifras del día
+
+**Contexto.** El inicio del panel de la plataforma contaba cinco colas leyendo cada lista completa, y lo repetían el menú, la campana y la página en cada pantalla (cinco llamadas al API por navegación). No decía cuánto llevaba esperando cada asunto, ni cubría emergencias, incidencias, soporte ni vías, ni mostraba cómo iba el día.
+
+**Decisión.** `GET /admin/overview` (cualquier rol de la plataforma, `RequirePlatformStaff`) devuelve las colas que el rol puede ver, cada una con su tamaño y la fecha de su asunto más antiguo (un `count` y un `min` por cola, sin traer filas), y, con `metrics.view`, las cifras del día venezolano frente a ayer hasta la misma hora, y las salidas de hoy por estado. La respuesta se guarda 10 s por rol (`TtlCache`): es la misma para todas las personas de un rol. La web la lee una vez por solicitud (`adminOverview`, `cache` de React) para el menú, la campana y la página; la página solo pide una lista completa si su cola tiene algo y muestra las 10 más antiguas. Cada cola tiene un límite de espera (`ADMIN_QUEUE_LATE_HOURS`) y una que lo pasa sube al principio con «Atrasada»; una emergencia cuenta como atrasada de inmediato.
+
+**Alternativas descartadas.** Un endpoint por cola (más llamadas y más código en la web); calcular las colas con los servicios de cada módulo (traen filas que no se usan); comparar hoy con el día completo de ayer (siempre se vería mal por la mañana).
+
+**Consecuencias.** Las cifras y los números pueden tener hasta 10 s de retraso (la hora de lectura se ve en la página); decidir un asunto lo quita de la lista en cuanto se recarga, y de los contadores en pocos segundos. Las ventas del día son tarifas pagadas, sin descontar reembolsos. Si el API de resumen falla, la página muestra las listas completas como antes y los números del menú quedan en cero.
+
+## ADR-284 — Despacho avisa si la unidad no tiene lo que promete el horario
 
 **Contexto.** El ADR-282 dejó dos datos distintos: lo que el horario promete y lo que la unidad tiene. Nadie los comparaba, así que quien despachaba podía asignar una unidad sin Wi-Fi a un servicio que lo promete sin enterarse.
 

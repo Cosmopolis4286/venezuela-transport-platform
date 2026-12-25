@@ -67,7 +67,15 @@ export function DriverPhotoQueue({
                         <SubmitButton name="decision" value="approve" size="sm">
                           Aprobar
                         </SubmitButton>
-                        <SubmitButton name="decision" value="reject" size="sm" variant="outline">
+                        <SubmitButton
+                          confirm="Se rechaza la foto y el conductor recibe el motivo; tendrá que subir otra."
+                          confirmTitle="¿Rechazar la foto?"
+                          confirmLabel="Sí, rechazar"
+                          name="decision"
+                          value="reject"
+                          size="sm"
+                          variant="outline"
+                        >
                           Rechazar
                         </SubmitButton>
                       </div>

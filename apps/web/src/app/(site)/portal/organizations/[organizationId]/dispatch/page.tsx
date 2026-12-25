@@ -274,7 +274,13 @@ async function Dispatch({
                                 placeholder="Motivo (lo verán los pasajeros)"
                                 aria-label={`Motivo para ${route.name}`}
                               />
-                              <SubmitButton size="sm" variant="destructive">
+                              <SubmitButton
+                                confirm="Se avisa públicamente a los pasajeros que esta ruta no está saliendo."
+                                confirmTitle="¿Publicar el aviso?"
+                                confirmLabel="Sí, publicar"
+                                size="sm"
+                                variant="destructive"
+                              >
                                 Publicar aviso
                               </SubmitButton>
                             </>
@@ -450,7 +456,7 @@ async function Dispatch({
                     ) =>
                       [...list].sort((a, b) => Number(taken.has(a.id)) - Number(taken.has(b.id)));
                     const sortedVehicles = rank(vehicles, busy.vehicles);
-                    // What the schedule promises and a unit lacks (ADR-283). A unit the board does
+                    // What the schedule promises and a unit lacks (ADR-284). A unit the board does
                     // not list (inactive, other layout) has unknown amenities: no warning for it.
                     const lacks = (vehicleId: string) => {
                       const unit = board.vehicles.find((v) => v.id === vehicleId);

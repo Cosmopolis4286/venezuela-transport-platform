@@ -2,7 +2,9 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import {
+  ADMIN_QUEUE_KEYS,
   todayInVenezuela,
+  type AdminOverview,
   withServiceFee,
   type AuthResponse,
   type Booking,
@@ -419,6 +421,31 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
         1,
       );
       expect(metrics.refundsPending).toBeGreaterThanOrEqual(1);
+
+      // --- The staff home (ADR-279): any role opens it and sees only what its permissions allow.
+      await http().get('/api/v1/admin/overview').set('Authorization', passenger.auth).expect(403);
+      const adminHome = (
+        await http().get('/api/v1/admin/overview').set('Authorization', admin.auth).expect(200)
+      ).body as AdminOverview;
+      expect(adminHome.queues.map((q) => q.key)).toEqual([...ADMIN_QUEUE_KEYS]);
+      const refundQueue = adminHome.queues.find((q) => q.key === 'refunds')!;
+      // The queue is the refund list of the Dinero page (it also holds money received in excess).
+      const refundList = (
+        await http().get('/api/v1/admin/refunds').set('Authorization', admin.auth).expect(200)
+      ).body as unknown[];
+      expect(refundQueue.count).toBe(refundList.length);
+      expect(refundQueue.count).toBeGreaterThanOrEqual(metrics.refundsPending);
+      expect(refundQueue.oldestAt).not.toBeNull();
+      expect(adminHome.day!.date).toBe(today);
+      expect(adminHome.day!.today.bookings).toBe(
+        metrics.sales.reduce((n, sale) => n + sale.bookings, 0),
+      );
+      const reviewerHome = (
+        await http().get('/api/v1/admin/overview').set('Authorization', reviewer.auth).expect(200)
+      ).body as AdminOverview;
+      expect(reviewerHome.queues.map((q) => q.key)).not.toContain('refunds');
+      expect(reviewerHome.queues.map((q) => q.key)).toContain('applications');
+      expect(reviewerHome.day).toBeNull();
       // The headline count covers every company, not only the ten listed.
       expect(metrics.problemReports.opened).toBeGreaterThanOrEqual(
         metrics.problemReports.byOrganization.reduce((n, o) => n + o.opened, 0),

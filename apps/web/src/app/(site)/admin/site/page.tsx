@@ -175,7 +175,14 @@ export default async function SiteAdminPage() {
             </ActionForm>
             {logo ? (
               <ActionForm action={removeLogo}>
-                <SubmitButton variant="outline">Quitar logo</SubmitButton>
+                <SubmitButton
+                  confirm="Se quita el logo actual de la plataforma."
+                  confirmTitle="¿Quitar el logo?"
+                  confirmLabel="Sí, quitar"
+                  variant="outline"
+                >
+                  Quitar logo
+                </SubmitButton>
               </ActionForm>
             ) : null}
           </div>

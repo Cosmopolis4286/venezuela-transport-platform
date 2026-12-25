@@ -82,7 +82,7 @@ export function normalizeAmenities(
 }
 
 /**
- * What a service promises that a unit does not have (ADR-283), in the canonical order. Empty when
+ * What a service promises that a unit does not have (ADR-284), in the canonical order. Empty when
  * the unit has everything or the service promised nothing.
  */
 export function missingAmenities(

@@ -113,10 +113,25 @@ export default async function AdminSettlementsPage() {
                         placeholder="Nota o motivo (obligatorio para rechazar)"
                         className="max-w-sm"
                       />
-                      <SubmitButton name="decision" value="approve" size="sm">
+                      <SubmitButton
+                        confirm="La empresa empezará a cobrar con sus propias cuentas en lugar de la plataforma."
+                        confirmTitle="¿Aprobar el cobro propio?"
+                        confirmLabel="Sí, aprobar"
+                        name="decision"
+                        value="approve"
+                        size="sm"
+                      >
                         Aprobar
                       </SubmitButton>
-                      <SubmitButton name="decision" value="reject" size="sm" variant="outline">
+                      <SubmitButton
+                        confirm="Se rechaza la solicitud de cobrar con sus cuentas y se avisa a la empresa con tu nota."
+                        confirmTitle="¿Rechazar la solicitud?"
+                        confirmLabel="Sí, rechazar"
+                        name="decision"
+                        value="reject"
+                        size="sm"
+                        variant="outline"
+                      >
                         Rechazar
                       </SubmitButton>
                     </div>
@@ -216,10 +231,25 @@ export default async function AdminSettlementsPage() {
                           placeholder="Motivo (para rechazar)"
                           className="max-w-xs"
                         />
-                        <SubmitButton name="decision" value="confirm" size="sm">
+                        <SubmitButton
+                          confirm="Se registra que el pago llegó y se descuenta de la deuda del conductor."
+                          confirmTitle="¿Confirmar que llegó el pago?"
+                          confirmLabel="Sí, confirmar"
+                          name="decision"
+                          value="confirm"
+                          size="sm"
+                        >
                           Llegó: confirmar
                         </SubmitButton>
-                        <SubmitButton name="decision" value="reject" size="sm" variant="outline">
+                        <SubmitButton
+                          confirm="Se rechaza el reporte de pago y el conductor recibe el motivo."
+                          confirmTitle="¿Rechazar el reporte?"
+                          confirmLabel="Sí, rechazar"
+                          name="decision"
+                          value="reject"
+                          size="sm"
+                          variant="outline"
+                        >
                           Rechazar
                         </SubmitButton>
                       </div>

@@ -22,7 +22,7 @@ El menú tiene **Resumen** y varios grupos; al entrar a un grupo se abre su list
 - **Sitio web**: Página de inicio y menú, Turismo, Destinos, Centro de ayuda.
 - **Métricas**.
 
-Trucos del menú: escribe en **Buscar en el menú** (o pulsa `/`) para llegar a una pantalla sin abrir los grupos; no hace falta poner tildes. Un número naranja junto a **Resumen** o **Reembolsos** dice cuántas cosas esperan una decisión. El botón **Contraer el menú** (abajo) lo deja solo con íconos; al tocar un ícono se abre la lista de ese grupo, y el navegador recuerda tu elección.
+Trucos del menú: escribe en **Buscar en el menú** (o pulsa `/`) para llegar a una pantalla sin abrir los grupos; no hace falta poner tildes. Un número naranja junto a **Resumen**, **Reembolsos**, **Emergencias**, **Incidencias de pasajeros**, **Solicitudes de soporte** o **Estado de las vías** dice cuántas cosas esperan una decisión. El botón **Contraer el menú** (abajo) lo deja solo con íconos; al tocar un ícono se abre la lista de ese grupo, y el navegador recuerda tu elección.
 
 Cada rol ve en el menú solo sus secciones (un grupo sin pantallas para su rol no aparece); si abre otra por su dirección, vuelve al inicio con un
 aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca desde la web:
@@ -31,7 +31,15 @@ aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca d
 
 ## Revisiones (`/admin`)
 
-La pantalla de inicio se llama **Por decidir**: arriba dice cuántos asuntos esperan y muestra una tarjeta por cola (solicitudes, documentos renovados, fotos, organizaciones y, para finanzas, reembolsos), la más cargada primero. Toca una tarjeta para ir a esa cola. Las colas sin pendientes no aparecen. Cada rol ve solo las colas que puede abrir.
+El **Resumen** es la pantalla de inicio y se lee de arriba abajo:
+
+- **Aviso rojo de emergencias**, si hay alguna abierta (rol con permiso de seguridad): atiéndelas primero.
+- **Hoy** (roles con métricas): reservas pagadas, ventas por moneda, personas nuevas y taxis pedidos, cada uno comparado con ayer **a la misma hora** (no con el día completo), y las salidas de hoy por estado: por salir, en ruta, llegaron y canceladas.
+- **Por decidir**: una tarjeta por cola con cuántos asuntos hay y **cuánto lleva esperando el más antiguo**. Las colas son emergencias, reembolsos, solicitudes KYC, organizaciones, documentos renovados, fotos de conductores, incidencias de pasajeros, soporte y estado de las vías. Una cola que pasa de su límite (24 h en KYC y soporte, 48 h en reembolsos, organizaciones, documentos, fotos e incidencias, 12 h en las vías y al instante en emergencias) sale primero y con la marca **Atrasada**. Cada rol ve solo las colas que puede abrir.
+- **Accesos rápidos** a las pantallas que tu rol usa más.
+- Debajo, las solicitudes, documentos, fotos y organizaciones para decidir ahí mismo: se muestran las 10 más antiguas de cada cola; al decidir aparecen las siguientes.
+
+Las cifras se actualizan cada pocos segundos (la hora de la última lectura está bajo el título). El número naranja del menú y la campana usan la misma lectura.
 
 - **Organizaciones**: revisa la razón social y el RIF. **Aprobar** las habilita para operar;
   **Rechazar** o **Suspender** exige una nota que el dueño verá.

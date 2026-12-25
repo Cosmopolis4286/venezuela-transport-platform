@@ -58,7 +58,7 @@ export interface DispatchDeparture {
   departsAt: string;
   arrivesAt: string;
   serviceClass: ServiceClass;
-  /** What the line promises on this service (ADR-282); the board warns when a unit lacks it (ADR-283). */
+  /** What the line promises on this service (ADR-282); the board warns when a unit lacks it (ADR-284). */
   amenities: VehicleAmenity[];
   /** Seat map of the departure; only vehicles with this layout (or none) fit. */
   seatLayoutId: string | null;
