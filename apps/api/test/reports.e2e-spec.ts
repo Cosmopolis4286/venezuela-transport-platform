@@ -429,7 +429,12 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
       ).body as AdminOverview;
       expect(adminHome.queues.map((q) => q.key)).toEqual([...ADMIN_QUEUE_KEYS]);
       const refundQueue = adminHome.queues.find((q) => q.key === 'refunds')!;
-      expect(refundQueue.count).toBe(metrics.refundsPending);
+      // The queue is the refund list of the Dinero page (it also holds money received in excess).
+      const refundList = (
+        await http().get('/api/v1/admin/refunds').set('Authorization', admin.auth).expect(200)
+      ).body as unknown[];
+      expect(refundQueue.count).toBe(refundList.length);
+      expect(refundQueue.count).toBeGreaterThanOrEqual(metrics.refundsPending);
       expect(refundQueue.oldestAt).not.toBeNull();
       expect(adminHome.day!.date).toBe(today);
       expect(adminHome.day!.today.bookings).toBe(
