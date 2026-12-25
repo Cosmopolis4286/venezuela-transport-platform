@@ -22,7 +22,7 @@ import { formatDateTime } from '@/lib/labels';
 import { agoLabel } from '@/lib/problems';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { resolveSafetyIncident } from '../actions';
+import { claimSafetyIncident, resolveSafetyIncident } from '../actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 export const metadata: Metadata = { title: 'Emergencias' };
@@ -59,7 +59,8 @@ async function Safety() {
       <p className="text-sm text-muted-foreground">
         Alertas del botón de Emergencia de pasajeros y conductores. Llama primero a quien la envió;
         si hay riesgo, al {EMERGENCY_PHONE} con la placa y la ubicación. Al terminar, escribe qué
-        hiciste. La página se actualiza sola.
+        hiciste. Toma la alerta para que el resto del equipo sepa que la atiendes: si nadie la toma,
+        avisamos de nuevo a todo el personal cada 3 minutos. La página se actualiza sola.
       </p>
       <PortalStats>
         <PortalStat
@@ -142,6 +143,19 @@ function IncidentCard({ incident, now }: { incident: SafetyIncident; now: number
           <Badge variant={incident.resolvedAt ? 'secondary' : 'destructive'}>
             {incident.resolvedAt ? 'Atendida' : 'Abierta'}
           </Badge>
+          {!incident.resolvedAt && incident.claimedAt ? (
+            <Badge variant="teal">
+              La atiende {incident.claimedByName ?? 'alguien del equipo'}
+            </Badge>
+          ) : null}
+          {!incident.resolvedAt && !incident.claimedAt ? (
+            <Badge variant="warning">
+              Sin tomar
+              {incident.escalations
+                ? ` · avisamos de nuevo ${incident.escalations} ${incident.escalations === 1 ? 'vez' : 'veces'}`
+                : ''}
+            </Badge>
+          ) : null}
           <span className="text-sm text-muted-foreground">
             {formatDateTime(incident.createdAt)}
             {incident.resolvedAt ? '' : ` · ${agoLabel(incident.createdAt, new Date(now))}`}
@@ -188,19 +202,33 @@ function IncidentCard({ incident, now }: { incident: SafetyIncident; now: number
             Atendida {formatDateTime(incident.resolvedAt)}: {incident.resolvedNotes}
           </p>
         ) : (
-          <ActionForm action={resolveSafetyIncident} hidden={{ incidentId: incident.id }}>
-            <Textarea name="notes" placeholder="Qué hiciste (obligatorio)" required minLength={3} />
-            <div>
-              <SubmitButton
-                size="sm"
-                confirm="La alerta sale de las abiertas y queda registrada con lo que escribiste. Confirma que ya hablaste con la persona o con quien corresponde."
-                confirmTitle="¿Marcar la alerta como atendida?"
-                confirmLabel="Sí, atendida"
-              >
-                Marcar como atendida
-              </SubmitButton>
-            </div>
-          </ActionForm>
+          <>
+            {incident.claimedAt ? null : (
+              <ActionForm action={claimSafetyIncident} hidden={{ incidentId: incident.id }}>
+                <div>
+                  <SubmitButton size="sm">Tomar la alerta</SubmitButton>
+                </div>
+              </ActionForm>
+            )}
+            <ActionForm action={resolveSafetyIncident} hidden={{ incidentId: incident.id }}>
+              <Textarea
+                name="notes"
+                placeholder="Qué hiciste (obligatorio)"
+                required
+                minLength={3}
+              />
+              <div>
+                <SubmitButton
+                  size="sm"
+                  confirm="La alerta sale de las abiertas y queda registrada con lo que escribiste. Confirma que ya hablaste con la persona o con quien corresponde."
+                  confirmTitle="¿Marcar la alerta como atendida?"
+                  confirmLabel="Sí, atendida"
+                >
+                  Marcar como atendida
+                </SubmitButton>
+              </div>
+            </ActionForm>
+          </>
         )}
       </CardContent>
     </Card>
