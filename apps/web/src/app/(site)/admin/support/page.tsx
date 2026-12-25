@@ -1,6 +1,8 @@
 import {
+  ADMIN_QUEUE_LATE_HOURS,
   SUPPORT_CATEGORY_LABELS,
   SUPPORT_TICKET_STATUS_LABELS,
+  type AdminSupportCounts,
   type AdminSupportTicketSummary,
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
@@ -10,6 +12,8 @@ import { PageTitle } from '@/components/layout/page-header';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
 import { LoadingBlock } from '@/components/ui/loading-block';
+import { waitLabel } from '@/lib/admin-queues';
+import { currentTime } from '@/lib/clock';
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
@@ -29,6 +33,8 @@ const FILTERS = [
   ['answered', 'Respondidas'],
   ['closed', 'Cerradas'],
 ] as const;
+/** A request waiting this long for an answer is marked as late (the same limit as the home). */
+const LATE_AFTER_HOURS = ADMIN_QUEUE_LATE_HOURS.support;
 const STATUS_STYLE = { open: 'warning', answered: 'success', closed: 'secondary' } as const;
 
 /** What people wrote from the help center (ADR-237): the ones waiting for an answer come first. */
@@ -40,9 +46,11 @@ async function Inbox({
   await requirePlatformPermission('support.manage');
   const raw = (await searchParams).status;
   const status = FILTERS.some(([key]) => key === raw) ? (raw as string) : 'open';
-  const tickets = await apiFetch<AdminSupportTicketSummary[]>(
-    `/admin/support/tickets?status=${status}`,
-  );
+  const [tickets, counts] = await Promise.all([
+    apiFetch<AdminSupportTicketSummary[]>(`/admin/support/tickets?status=${status}`),
+    apiFetch<AdminSupportCounts>('/admin/support/tickets/counts'),
+  ]);
+  const now = currentTime();
   return (
     <>
       <AutoRefresh seconds={30} />
@@ -59,7 +67,10 @@ async function Inbox({
             aria-current={key === status ? 'page' : undefined}
             className={`rounded-full border px-3 py-1 text-sm ${key === status ? 'border-primary bg-primary/10 font-medium' : 'hover:bg-accent'}`}
           >
-            {label}
+            {label}{' '}
+            <span className="text-muted-foreground tabular-nums">
+              {counts[key as keyof AdminSupportCounts]}
+            </span>
           </Link>
         ))}
       </nav>
@@ -83,9 +94,22 @@ async function Inbox({
                     {ticket.messageCount === 1 ? '' : 's'} · {formatDateTime(ticket.updatedAt)}
                   </span>
                 </span>
-                <Badge variant={STATUS_STYLE[ticket.status]}>
-                  {SUPPORT_TICKET_STATUS_LABELS[ticket.status]}
-                </Badge>
+                <span className="flex items-center gap-2">
+                  {ticket.status === 'open' ? (
+                    <span
+                      className={
+                        now - Date.parse(ticket.updatedAt) >= LATE_AFTER_HOURS * 3_600_000
+                          ? 'text-sm font-medium text-destructive'
+                          : 'text-sm text-muted-foreground'
+                      }
+                    >
+                      Espera {waitLabel(ticket.updatedAt, now)}
+                    </span>
+                  ) : null}
+                  <Badge variant={STATUS_STYLE[ticket.status]}>
+                    {SUPPORT_TICKET_STATUS_LABELS[ticket.status]}
+                  </Badge>
+                </span>
               </Link>
             </li>
           ))}

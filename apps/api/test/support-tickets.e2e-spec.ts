@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type {
+  AdminSupportCounts,
   AdminSupportTicketDetail,
   AdminSupportTicketSummary,
   AuthResponse,
@@ -111,6 +112,19 @@ describe.runIf(expectDatabase)('Support tickets (e2e)', () => {
         .expect(200)
     ).body as AdminSupportTicketSummary[];
     expect(inbox.find((t) => t.id === ticket.id)?.requester.name).toBe('Persona Prueba');
+    // The tabs of the inbox: counts per state, for staff only.
+    await http()
+      .get('/api/v1/admin/support/tickets/counts')
+      .set('Authorization', me.auth)
+      .expect(403);
+    const before = (
+      await http()
+        .get('/api/v1/admin/support/tickets/counts')
+        .set('Authorization', staff.auth)
+        .expect(200)
+    ).body as AdminSupportCounts;
+    expect(before.open).toBeGreaterThanOrEqual(1);
+    expect(before.open).toBe(inbox.length);
 
     const thread = (
       await http()

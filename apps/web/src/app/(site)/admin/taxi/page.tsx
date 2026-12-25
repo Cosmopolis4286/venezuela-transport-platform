@@ -16,18 +16,25 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { Car, CheckCircle2, Hourglass, XCircle } from 'lucide-react';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
+import { waitLabel } from '@/lib/admin-queues';
+import { currentTime } from '@/lib/clock';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { customerWhatsappLink } from '@/lib/taxi-whatsapp';
 import { requestTaxiForCustomer } from '../actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
+
+/** A request still without a driver after this long is shown in red: call or ask a driver. */
+const NO_DRIVER_MS = 10 * 60_000;
 
 export const metadata: Metadata = { title: 'Taxis por WhatsApp' };
 
@@ -75,7 +82,28 @@ async function AssistedTaxi() {
       ))}
     </optgroup>
   ));
-  const open = rides.some((r) => ['requested', 'accepted', 'in_progress'].includes(r.ride.status));
+  const now = currentTime();
+  const isActive = (r: AssistedTaxiRide) =>
+    ['requested', 'accepted', 'in_progress'].includes(r.ride.status);
+  const open = rides.some(isActive);
+  const waiting = rides
+    .filter((r) => r.ride.status === 'requested')
+    .sort((x, y) => Date.parse(x.ride.requestedAt) - Date.parse(y.ride.requestedAt));
+  const underway = rides.filter(
+    (r) => r.ride.status === 'accepted' || r.ride.status === 'in_progress',
+  );
+  const finished = rides.filter((r) => r.ride.status === 'completed').length;
+  const lost = rides.filter(
+    (r) => r.ride.status === 'cancelled' || r.ride.status === 'expired',
+  ).length;
+  // What needs someone now goes first (the one waiting longest on top), then the rest by time.
+  const ordered = [
+    ...waiting,
+    ...underway.sort((x, y) => Date.parse(y.ride.requestedAt) - Date.parse(x.ride.requestedAt)),
+    ...rides
+      .filter((r) => !isActive(r))
+      .sort((x, y) => Date.parse(y.ride.requestedAt) - Date.parse(x.ride.requestedAt)),
+  ];
 
   return (
     <>
@@ -92,6 +120,28 @@ async function AssistedTaxi() {
           calificar sin cuenta. Por tramo, el precio es la tarifa fija de la línea.
         </p>
       </div>
+
+      <PortalStats>
+        <PortalStat
+          icon={Hourglass}
+          tint="amber"
+          label="Sin conductor"
+          value={waiting.length}
+          tone={
+            waiting.some((r) => now - Date.parse(r.ride.requestedAt) >= NO_DRIVER_MS)
+              ? 'warning'
+              : 'default'
+          }
+          note={
+            waiting.length
+              ? `El que más espera: ${waitLabel(waiting[0]!.ride.requestedAt, now)}`
+              : 'Ninguno esperando'
+          }
+        />
+        <PortalStat icon={Car} tint="blue" label="En camino o en viaje" value={underway.length} />
+        <PortalStat icon={CheckCircle2} tint="green" label="Completados (48 h)" value={finished} />
+        <PortalStat icon={XCircle} tint="amber" label="Cancelados o vencidos (48 h)" value={lost} />
+      </PortalStats>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
@@ -229,7 +279,7 @@ async function AssistedTaxi() {
             <p className="text-sm text-muted-foreground">Ningún pedido por WhatsApp todavía.</p>
           ) : (
             <ul className="flex flex-col divide-y">
-              {rides.map((assisted) => {
+              {ordered.map((assisted) => {
                 const { ride, customer } = assisted;
                 const url = `${origin}/es${assisted.trackingPath}`;
                 const link = customerWhatsappLink(assisted, url);
@@ -241,7 +291,10 @@ async function AssistedTaxi() {
                     <div className="flex flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">
-                          {customer.name} · {localPhone(customer.phone)}
+                          {customer.name} ·{' '}
+                          <a href={`tel:${customer.phone}`} className="underline">
+                            {localPhone(customer.phone)}
+                          </a>
                         </span>
                         <Badge
                           variant={
@@ -260,6 +313,18 @@ async function AssistedTaxi() {
                       </p>
                       <p className="text-sm text-muted-foreground">
                         Pedido a las {networkClock(ride.requestedAt)}
+                        {ride.status === 'requested' ? (
+                          <span
+                            className={
+                              now - Date.parse(ride.requestedAt) >= NO_DRIVER_MS
+                                ? 'font-medium text-destructive'
+                                : undefined
+                            }
+                          >
+                            {' '}
+                            · sin conductor hace {waitLabel(ride.requestedAt, now)}
+                          </span>
+                        ) : null}
                         {ride.vehicle ? ` · ${vehicleName(ride.vehicle)}` : ''}
                         {ride.driver?.firstName ? ` · ${ride.driver.firstName}` : ''}
                         {ride.driver?.phone ? ` (${localPhone(ride.driver.phone)})` : ''}
