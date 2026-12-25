@@ -46,6 +46,7 @@ import {
   removeClosure,
   saveFares,
   setScheduleActive,
+  setScheduleAmenities,
   setScheduleEmptySeats,
   setScheduleMinimum,
   setScheduleLayout,
@@ -57,6 +58,7 @@ import {
   setRoutePayee,
 } from '../actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
+import { AmenityBadges, AmenityFields } from '../../vehicles/vehicle-bits';
 
 export default function RoutePage({
   params,
@@ -580,6 +582,32 @@ function Schedules({
                     {schedule.validFrom}
                     {schedule.validUntil ? ` hasta ${schedule.validUntil}` : ''}
                   </p>
+                  <div className="mt-2 flex flex-col gap-2">
+                    <AmenityBadges amenities={schedule.amenities} />
+                    {canManage && route.mode !== 'motorcycle' ? (
+                      <details className="text-sm">
+                        <summary className="cursor-pointer text-muted-foreground">
+                          Comodidades que promete este servicio
+                        </summary>
+                        <ActionForm
+                          action={setScheduleAmenities}
+                          hidden={{ ...hidden, scheduleId: schedule.id }}
+                          className="mt-2"
+                        >
+                          <AmenityFields
+                            amenities={schedule.amenities}
+                            legend={`Comodidades del horario de las ${schedule.departureTime}`}
+                            hint="Lo que la línea promete en este servicio. El pasajero lo ve al buscar y al comprar; en su boleto verá lo que tiene la unidad asignada."
+                          />
+                          <div>
+                            <SubmitButton size="sm" variant="outline">
+                              Guardar comodidades
+                            </SubmitButton>
+                          </div>
+                        </ActionForm>
+                      </details>
+                    ) : null}
+                  </div>
                 </div>
                 {canManage ? (
                   <div className="flex gap-2">
@@ -821,6 +849,12 @@ function AddSchedule({
             ))}
           </div>
         </fieldset>
+        {motorcycle ? null : (
+          <AmenityFields
+            legend="Comodidades que promete este servicio (opcional)"
+            hint="Lo que la línea promete en este horario. El pasajero lo ve al buscar y al comprar."
+          />
+        )}
         <div>
           <SubmitButton>Agregar horario</SubmitButton>
         </div>

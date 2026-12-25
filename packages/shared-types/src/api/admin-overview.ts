@@ -1,7 +1,7 @@
 import type { Currency } from './network.js';
 
 /**
- * `GET /admin/overview` — what the platform's staff see first (ADR-282): the queues waiting for a
+ * `GET /admin/overview` — what the platform's staff see first (ADR-283): the queues waiting for a
  * decision, how long the oldest one has waited, and how the day is going. One read for the home
  * page, the bell and the sidebar badges, instead of one list per queue.
  */

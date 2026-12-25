@@ -1170,6 +1170,13 @@
       "when": 1798206635407,
       "tag": "0166_comodidades_y_clases_de_servicio",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1798215832525,
+      "tag": "0167_comodidades_por_horario",
+      "breakpoints": true
     }
   ]
 }

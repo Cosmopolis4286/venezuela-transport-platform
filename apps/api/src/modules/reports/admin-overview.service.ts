@@ -119,7 +119,7 @@ const QUEUES: Record<AdminQueueKey, QueueSource> = {
 };
 
 /**
- * The staff home in one read (ADR-282). Everything here is the same for every person of a role, so
+ * The staff home in one read (ADR-283). Everything here is the same for every person of a role, so
  * it is cached per role for a few seconds: the home page, the bell and the sidebar badges of all
  * the staff online cost one set of small count queries per role, not one list each per page view.
  */

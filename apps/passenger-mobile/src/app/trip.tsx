@@ -283,6 +283,9 @@ export default function TripScreen() {
       <Body muted>
         {data.from.name} → {data.to.name}
       </Body>
+      {data.amenities.length ? (
+        <Body muted>{data.amenities.map((a) => shared.vehicleAmenity[a]).join(' · ')}</Body>
+      ) : null}
       {data.serviceNotice ? (
         <Banner tone="warning">{t.trip.noService(data.serviceNotice.reason)}</Banner>
       ) : !data.bookable ? (

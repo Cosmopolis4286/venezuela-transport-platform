@@ -101,7 +101,7 @@ export class AdminMetricsController {
 }
 
 /**
- * The staff home in one read (ADR-282): any platform role may open it, and gets only the queues
+ * The staff home in one read (ADR-283): any platform role may open it, and gets only the queues
  * and figures its permissions allow.
  */
 @ApiTags('admin')
