@@ -1,5 +1,6 @@
 import {
   modesFor,
+  todayInVenezuela,
   TRANSPORT_MODE_LABELS,
   VEHICLE_FILTER_LABELS,
   VEHICLE_FILTERS,
@@ -21,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
+import { vehicleIssues } from '@/lib/fleet-issues';
 import { apiFetch } from '@/lib/server/api';
 import { createVehicle, importVehicles } from './actions';
 import {
@@ -75,6 +77,8 @@ async function Vehicles({
   const root = `/portal/organizations/${organization.id}/vehicles`;
   const filtered = Boolean(q || filter);
   const attention = summary.documentsExpired + summary.documentsExpiring;
+  const now = new Date();
+  const today = todayInVenezuela(now);
 
   const filterHref = (value: VehicleFilter | null) => {
     const next = new URLSearchParams();
@@ -349,6 +353,11 @@ async function Vehicles({
                         ? ` · de ${[vehicle.owner.firstName, vehicle.owner.lastName].filter(Boolean).join(' ')} (independiente)`
                         : ''}
                     </span>
+                    {vehicleIssues(vehicle, now, today).map((issue) => (
+                      <span key={issue} className="text-amber-700 dark:text-amber-400">
+                        {issue}
+                      </span>
+                    ))}
                   </div>
                   <AvailabilityChip vehicle={vehicle} />
                   <DocumentChips vehicle={vehicle} />
