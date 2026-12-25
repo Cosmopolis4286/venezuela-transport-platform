@@ -302,7 +302,7 @@ const ROUTE_LIVE_CACHE_MS = 5_000;
 export class LiveMapController {
   /**
    * The public page of a route asks again every 15 seconds for everyone who has it open; the
-   * answer is the same for all of them, so it is kept for a few seconds (ADR-272).
+   * answer is the same for all of them, so it is kept for a few seconds (ADR-273).
    */
   private readonly routeCache = new TtlCache<RouteLive>(ROUTE_LIVE_CACHE_MS);
 

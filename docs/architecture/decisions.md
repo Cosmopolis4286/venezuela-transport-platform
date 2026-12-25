@@ -3822,7 +3822,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Con varias instancias de la API cada una guarda su caché; un número de puestos puede tener hasta 8 s de retraso en la lista, pero reservar siempre lo vuelve a comprobar. Un cambio del personal en rutas o empresas tarda hasta 30 s en verse en el catálogo público.
 
-## ADR-272 — Ruta en vivo desde memoria e índice de pasajeros por salida
+## ADR-273 — Ruta en vivo desde memoria e índice de pasajeros por salida
 
 **Contexto.** La página pública de una ruta (`/ruta/[id]`) se refresca sola cada 15 segundos para cada persona que la tiene abierta, y la respuesta (`GET /routes/:id/live`) es la misma para todas. Cada refresco hacía sus consultas de nuevo, de modo que la carga crecía con el número de visitantes anónimos. Aparte, los tres índices de `booking_passengers` que empiezan por `trip_id` son parciales (`WHERE active`); las consultas que no filtran por `active` (el reporte de ocupación y el conteo de abordados) no pueden usarlos.
 
