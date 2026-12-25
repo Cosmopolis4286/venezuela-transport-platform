@@ -1,5 +1,5 @@
 {
-  "id": "7716368e-d55c-43ce-a8c5-dc7f6e481edb",
+  "id": "0210d2e3-73ed-4731-99cb-5f6a43dd0213",
   "prevId": "fb84518d-b012-4f16-8319-6da23ea89c43",
   "version": "7",
   "dialect": "postgresql",
@@ -3131,171 +3131,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.vehicle_expenses": {
-      "name": "vehicle_expenses",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vehicle_id": {
-          "name": "vehicle_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "expense_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "numeric(12, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
-          "type": "currency",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "spent_on": {
-          "name": "spent_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "vehicle_expenses_vehicle_idx": {
-          "name": "vehicle_expenses_vehicle_idx",
-          "columns": [
-            {
-              "expression": "vehicle_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "spent_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "vehicle_expenses_org_idx": {
-          "name": "vehicle_expenses_org_idx",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "spent_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "vehicle_expenses_organization_id_organizations_id_fk": {
-          "name": "vehicle_expenses_organization_id_organizations_id_fk",
-          "tableFrom": "vehicle_expenses",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "vehicle_expenses_vehicle_id_vehicles_id_fk": {
-          "name": "vehicle_expenses_vehicle_id_vehicles_id_fk",
-          "tableFrom": "vehicle_expenses",
-          "tableTo": "vehicles",
-          "columnsFrom": [
-            "vehicle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "vehicle_expenses_created_by_user_id_users_id_fk": {
-          "name": "vehicle_expenses_created_by_user_id_users_id_fk",
-          "tableFrom": "vehicle_expenses",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "vehicle_expenses_amount_check": {
-          "name": "vehicle_expenses_amount_check",
-          "value": "\"vehicle_expenses\".\"amount\" > 0"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.official_fares": {
@@ -8413,6 +8248,31 @@
           "primaryKey": false,
           "notNull": false
         },
+        "claimed_at": {
+          "name": "claimed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "claimed_by": {
+          "name": "claimed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "escalated_at": {
+          "name": "escalated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "escalations": {
+          "name": "escalations",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "resolved_at": {
           "name": "resolved_at",
           "type": "timestamp with time zone",
@@ -8476,6 +8336,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "safety_incidents_unclaimed_idx": {
+          "name": "safety_incidents_unclaimed_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"safety_incidents\".\"resolved_at\" is null and \"safety_incidents\".\"claimed_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -8503,6 +8379,19 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "safety_incidents_claimed_by_users_id_fk": {
+          "name": "safety_incidents_claimed_by_users_id_fk",
+          "tableFrom": "safety_incidents",
+          "tableTo": "users",
+          "columnsFrom": [
+            "claimed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "safety_incidents_resolved_by_users_id_fk": {
@@ -18549,7 +18438,6 @@
         "fuel",
         "parts",
         "maintenance",
-        "toll",
         "food",
         "other"
       ]

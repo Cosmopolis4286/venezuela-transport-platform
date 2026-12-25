@@ -181,6 +181,8 @@ export interface NotificationMessages {
     plate: string,
     route: string,
   ) => NotificationText;
+  /** To all platform staff: nobody took an emergency alert for `minutes` minutes (ADR-285). */
+  safetyEscalation: (minutes: number, plate: string, route: string) => NotificationText;
   /** "¿Todo bien?": the ride has run long (ADR-230). */
   rideCheckin: () => NotificationText;
   /** Driver quality (ADR-044): to the driver, their average is low, or they were suspended. */
@@ -576,6 +578,10 @@ const es: NotificationMessages = {
         ? `El pasajero del viaje ${plate} (${route}) no respondió a «¿Todo bien?» y el viaje sigue en curso. Llámalo ya y revisa en el portal, en Emergencias.`
         : `${reporter === 'driver' ? 'El conductor' : 'El pasajero'} del viaje ${plate} (${route}) tocó Emergencia. Atiéndelo ya en el portal, en Emergencias.`,
   }),
+  safetyEscalation: (minutes, plate, route) => ({
+    title: '🚨 Emergencia SIN ATENDER',
+    body: `Nadie ha tomado la alerta del viaje ${plate} (${route}) en ${minutes} min. Entra ya al portal, en Emergencias, toma la alerta y llama a quien la envió.`,
+  }),
   rideCheckin: () => ({
     title: '¿Todo bien en tu viaje?',
     body: 'Tu viaje lleva más de lo normal. Toca para avisarnos que estás bien; si necesitas ayuda, usa el botón de Emergencia.',
@@ -969,6 +975,10 @@ const en: NotificationMessages = {
       reporter === 'automatic'
         ? `The passenger of ride ${plate} (${route}) did not answer "Is everything OK?" and the ride is still going. Call them now and check the portal, under Emergencies.`
         : `The ${reporter === 'driver' ? 'driver' : 'passenger'} of ride ${plate} (${route}) pressed Emergency. Attend to it now in the portal, under Emergencies.`,
+  }),
+  safetyEscalation: (minutes, plate, route) => ({
+    title: '🚨 Emergency NOT ATTENDED',
+    body: `Nobody has taken the alert for ride ${plate} (${route}) in ${minutes} min. Open the portal, under Emergencies, take the alert and call the person who sent it.`,
   }),
   rideCheckin: () => ({
     title: 'Is everything OK on your ride?',
@@ -1366,6 +1376,10 @@ const ptBR: NotificationMessages = {
       reporter === 'automatic'
         ? `O passageiro da corrida ${plate} (${route}) não respondeu a "Está tudo bem?" e a corrida continua. Ligue agora e veja no portal, em Emergências.`
         : `${reporter === 'driver' ? 'O motorista' : 'O passageiro'} da corrida ${plate} (${route}) tocou em Emergência. Atenda agora no portal, em Emergências.`,
+  }),
+  safetyEscalation: (minutes, plate, route) => ({
+    title: '🚨 Emergência SEM ATENDIMENTO',
+    body: `Ninguém assumiu o alerta da corrida ${plate} (${route}) há ${minutes} min. Entre já no portal, em Emergências, assuma o alerta e ligue para quem o enviou.`,
   }),
   rideCheckin: () => ({
     title: 'Está tudo bem na sua corrida?',

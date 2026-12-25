@@ -1181,8 +1181,15 @@
     {
       "idx": 168,
       "version": "7",
-      "when": 1798238161614,
-      "tag": "0168_gastos_por_unidad",
+      "when": 1798222734547,
+      "tag": "0168_sos_tomado_y_escalada",
+      "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1798239270683,
+      "tag": "0169_gastos_por_unidad",
       "breakpoints": true
     }
   ]
