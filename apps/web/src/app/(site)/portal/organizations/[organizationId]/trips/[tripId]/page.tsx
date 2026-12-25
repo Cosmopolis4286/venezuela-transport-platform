@@ -119,6 +119,11 @@ async function Manifest({
                 <Link href={`${base}/dispatch?date=${manifest.serviceDate}`}>Ver en Despacho</Link>
               </Button>
             ) : null}
+            {permissions.includes('tickets.validate') ? (
+              <Button asChild size="sm">
+                <Link href={`${base}/validar?tripId=${tripId}`}>Validar boletos</Link>
+              </Button>
+            ) : null}
             <PrintButton label="Imprimir lista" />
           </div>
         </div>
