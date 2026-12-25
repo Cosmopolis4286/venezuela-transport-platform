@@ -88,6 +88,9 @@ En la página **Equipo** (menú «Organización»):
 10. **Tasas de cambio**: los bolívares usan siempre la tasa oficial del BCV, que la plataforma
     actualiza sola (la ves en el portal). Solo escribes la de reales por dólar si aceptas PIX; sin
     ella, PIX no se ofrece para tarifas en dólares.
+    La página muestra un **ejemplo**: cuánto se cobra hoy por un pasaje de US$ 10,00 en bolívares, en
+    reales (PIX) y en USDT, con las tasas que de verdad se usan. Si la tasa en reales que escribiste
+    tiene 30 días o más, aparece un aviso para que la revises o la borres.
 
 ## 4. El día de la salida
 
