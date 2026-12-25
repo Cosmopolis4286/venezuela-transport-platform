@@ -274,6 +274,8 @@ en **Cobros**:
 2. Revisa **Por verificar** varias veces al día: busca cada pago en tu banco por el número de
    operación y el concepto (`VTP-…`) y **Confirma** o **Rechaza** con un motivo (los puestos
    esperan hasta 6 horas).
+   Para muchos pagos a la vez, usa **Conciliar con el banco**: pega los movimientos de tu banco y
+   confirma de una vez los que coinciden en número de operación y monto.
 3. Atiende tus **Reembolsos**: devuelve el dinero por el mismo medio y registra la referencia.
 4. Págale a VTP su **comisión**; tu saldo en Liquidaciones muestra cuánto debes.
 

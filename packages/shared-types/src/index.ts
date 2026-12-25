@@ -16,6 +16,7 @@ export * from './api/trip-packs.js';
 export * from './api/fleet.js';
 export * from './api/bookings.js';
 export * from './api/passenger-trust.js';
+export * from './api/bank-statement.js';
 export * from './api/payments.js';
 export * from './api/ticket-verdict.js';
 export * from './api/admin-overview.js';

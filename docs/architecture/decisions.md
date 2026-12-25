@@ -3952,6 +3952,16 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin migraciones. La espera se calcula al cargar la página (se recarga sola en las pantallas que ya lo hacían). Las listas cortadas por la API (200) siguen sin mostrar más: el aviso de cada pantalla lo dice.
 
+## ADR-286 — Conciliar los pagos informados con los movimientos del banco pegados
+
+**Contexto.** Con pago móvil y transferencia verificados a mano (ADR-027), quien confirma busca cada número de operación en su banco, uno por uno. No hay integración bancaria ni se va a pagar una.
+
+**Decisión.** «Conciliar con el banco» (Cobros de la empresa que cobra y Pagos del admin): la persona pega los movimientos copiados de su banco y el navegador marca cada pago informado como _coincide_ (la línea trae el número de operación, completo o sus últimos dígitos, y el mismo monto), _monto distinto_ o _no aparece_. Un botón confirma solo los que coinciden, hasta 50 por clic, con el mismo `confirm` de siempre (un pago a la vez, con su auditoría y el bloqueo de confirmar el propio). La comparación es texto puro en `shared-types` (`matchStatement`): entiende `1.234,56` y `1,234.56`, ignora fechas y el número tras «Ref», exige 4 caracteres mínimos de referencia.
+
+**Alternativas descartadas.** Integración con bancos o lectura automática del estado de cuenta: costo y dependencia externa. Guardar lo pegado: son datos bancarios de terceros sin necesidad. Confirmar sin que una persona pulse el botón: el dinero lo decide una persona.
+
+**Consecuencias.** Sin cambios de API ni de base de datos. Un movimiento ambiguo (número repetido en otra línea) se resuelve a favor de coincidir si alguna línea trae el monto; por eso el botón avisa que se confirma solo si el banco muestra ese dinero. Un banco que exporte con otro formato de monto puede dar «no aparece»: se cae al método manual.
+
 ## ADR-288 — Gastos por unidad: la empresa anota lo de su vehículo y se ve la rentabilidad por unidad
 
 **Contexto.** Los costos de una salida dependían de que cada conductor decidiera compartir los suyos (ADR-199). Una empresa con buses no podía anotar lo que ella paga por una unidad (gasolina, repuestos, peajes) ni ver cuánto deja cada vehículo.
