@@ -2,6 +2,7 @@ import { LOW_FARE_LIMITS, type LowFareRide, type LowFareSettings } from '@vtp/sh
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { DataTable } from '@/components/ui/data-table';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -23,6 +24,15 @@ export default async function LowFaresPage() {
     apiFetch<LowFareRide[]>('/admin/taxi/low-fares'),
     apiFetch<LowFareSettings>('/admin/taxi/low-fares/settings'),
   ]);
+  // How far under the usual fare each ride was; the deepest drops first.
+  const dropPercent = (ride: LowFareRide) => {
+    const usual = Number(ride.median.amount);
+    return usual > 0 ? Math.round((1 - Number(ride.fare.amount) / usual) * 100) : 0;
+  };
+  rides.sort((a, b) => dropPercent(b) - dropPercent(a));
+  const repeat = new Set(
+    rides.filter((ride) => ride.driverFlagged > 1).map((ride) => ride.driver.userId),
+  );
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -38,6 +48,20 @@ export default async function LowFaresPage() {
           tienen tarifa fija y no aparecen aquí.
         </p>
       </div>
+      <PortalStats>
+        <PortalStat
+          label="Viajes sospechosos"
+          value={rides.length}
+          tone={rides.length ? 'warning' : 'default'}
+          note={`Últimos ${settings.windowDays} días`}
+        />
+        <PortalStat
+          label="Conductores que repiten"
+          value={repeat.size}
+          tone={repeat.size ? 'warning' : 'default'}
+          note="Con más de un viaje marcado"
+        />
+      </PortalStats>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <CardTitle>Qué se considera bajo</CardTitle>
@@ -121,6 +145,12 @@ export default async function LowFaresPage() {
                   header: 'Cuándo',
                   hideBelow: 'sm',
                   cell: (ride) => formatDateTime(ride.completedAt),
+                },
+                {
+                  key: 'drop',
+                  header: 'Por debajo',
+                  align: 'right',
+                  cell: (ride) => `−${dropPercent(ride)} %`,
                 },
                 {
                   key: 'flagged',

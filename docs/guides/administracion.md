@@ -156,7 +156,7 @@ cada semana.
 
 Viajes de terminal cobrados por debajo de lo usual en ese terminal, con cuántas veces aparece el
 mismo conductor. Es para detectar a quien declara menos para pagar menos comisión: uno solo puede
-ser un descuento; si se repite, llámalo. Los viajes por tramo tienen tarifa fija y no aparecen.
+ser un descuento; si se repite, llámalo. Arriba ves cuántos viajes hay y cuántos conductores repiten; la lista va de la mayor rebaja a la menor, con la columna **Por debajo** (el porcentaje bajo lo usual). Los viajes por tramo tienen tarifa fija y no aparecen.
 
 Arriba de la lista está **Qué se considera bajo**: el porcentaje de lo usual (por defecto 50 %), los
 viajes mínimos de referencia (5) y los días que se miran (30). Si el terminal tiene pocos viajes,
@@ -215,6 +215,8 @@ Agrega los terminales, paradas y **embarcaderos** (el punto donde cargan y desca
 ubicación). La zona se asigna sola por la ubicación; se puede elegir o cambiar a mano. Desactivar una parada la saca de las búsquedas nuevas, sin romper las rutas que ya la
 usan.
 
+Arriba ves cuántas paradas hay, cuántas son terminales, cuántas **no tienen ubicación** (no salen en el mapa ni en cercanas) y cuántas están inactivas; tocar una cifra filtra la lista. El catálogo se filtra por nombre o ciudad, tipo, zona (o «Sin zona») y estado, se pagina de 25 en 25 y cada filtro activo se quita con un toque. **Editar datos**, en cada parada, cambia su nombre, tipo, ciudad, estado, dirección y coordenadas.
+
 ## Tarifas oficiales (`/admin/official-fares`, solo administradores)
 
 La tarifa que fija la alcaldía para cada tramo (ADR-060): elige las dos paradas (sirve en los dos
@@ -222,11 +224,11 @@ sentidos), el tipo de vehículo y la tarifa **en dólares**, y una nota de dónd
 fecha). Volver a guardar el mismo tramo y vehículo la cambia. Los pasajeros la ven junto al precio de
 cada línea y se marca a la que cobra más; abajo ves **Líneas que cobran más** (los precios en
 bolívares se comparan con la tasa del BCV de hoy). No bloquea ninguna venta: si una línea la supera,
-escríbele a la empresa. Cuando la alcaldía ajuste la tarifa (cada mes), actualízala aquí.
+escríbele a la empresa; las que más se pasan salen primero, con el porcentaje sobre la oficial. Las tarifas cargadas se filtran por tipo de vehículo. Cuando la alcaldía ajuste la tarifa (cada mes), actualízala aquí.
 
 ## Zonas operativas (`/admin/zones`, solo administradores)
 
-Cada ciudad o región donde opera la plataforma. Para abrir una ciudad nueva:
+Cada ciudad o región donde opera la plataforma. Arriba ves cuántas zonas hay en cada estado y cuántas paradas activas **no tienen zona** (enlace a esas paradas). Pausar una zona o pasarla a «Próximamente» pide confirmar. Para abrir una ciudad nueva:
 
 1. Crea la zona en **Próximamente**, con su moneda, su comisión (vacía usa la de la plataforma) y
    el centro y radio del área (por ejemplo, 40 km).

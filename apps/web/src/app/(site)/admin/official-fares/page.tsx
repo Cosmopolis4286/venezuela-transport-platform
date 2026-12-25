@@ -7,8 +7,11 @@ import {
   type Stop,
 } from '@vtp/shared-types';
 import Link from 'next/link';
+import { AlertTriangle, ListChecks } from 'lucide-react';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
@@ -21,14 +24,30 @@ import { removeOfficialFare, setOfficialFare } from './actions';
  * Official fares (ADR-060): the municipality's fare of each stretch, in US$ and per vehicle type.
  * Passengers see it next to each line's price; lines above it are flagged here and in their portal.
  */
-export default async function OfficialFaresPage() {
+/** How far above the official fare a line charges, in percent (null: no US$ figure to compare). */
+const overPercent = (v: OfficialFareViolation): number | null => {
+  const charged = Number(v.fareUsd ?? (v.fare.currency === 'USD' ? v.fare.amount : NaN));
+  const official = Number(v.officialAmount);
+  return Number.isFinite(charged) && official > 0
+    ? Math.round(((charged - official) / official) * 100)
+    : null;
+};
+
+export default async function OfficialFaresPage({
+  searchParams,
+}: PageProps<'/admin/official-fares'>) {
   await requirePlatformPermission('zones.manage');
+  const { mode: modeParam } = await searchParams;
+  const mode = TRANSPORT_MODES.find((m) => m === modeParam) ?? '';
   const [fares, above, zones, allStops] = await Promise.all([
     apiFetch<OfficialFare[]>('/admin/official-fares'),
     apiFetch<OfficialFareViolation[]>('/admin/official-fares/above'),
     apiFetch<OperatingZone[]>('/admin/zones'),
     apiFetch<Stop[]>('/admin/stops'),
   ]);
+  // The ones that overcharge the most come first.
+  above.sort((a, b) => (overPercent(b) ?? -1) - (overPercent(a) ?? -1));
+  const shownFares = mode ? fares.filter((fare) => fare.mode === mode) : fares;
   const areas = zones.map((z) => ({
     id: z.id,
     name: z.name,
@@ -64,9 +83,28 @@ export default async function OfficialFaresPage() {
         </p>
       </div>
 
+      <PortalStats>
+        <PortalStat icon={ListChecks} tint="blue" label="Tarifas cargadas" value={fares.length} />
+        <PortalStat
+          icon={AlertTriangle}
+          tint="amber"
+          label="Líneas que cobran más"
+          value={above.length}
+          tone={above.length ? 'warning' : 'default'}
+          note={
+            above.length && overPercent(above[0]!) !== null
+              ? `La que más: +${overPercent(above[0]!)} % sobre la oficial`
+              : 'Ninguna supera la tarifa oficial'
+          }
+        />
+      </PortalStats>
+
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <CardTitle>Agregar o cambiar una tarifa</CardTitle>
+          <CardDescription>
+            Si el tramo y el tipo de vehículo ya tienen tarifa, esta la reemplaza.
+          </CardDescription>
           <ActionForm action={setOfficialFare} resetOnSuccess>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Desde" htmlFor="stopA">
@@ -105,12 +143,39 @@ export default async function OfficialFaresPage() {
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
-          <CardTitle>Tarifas cargadas · {fares.length}</CardTitle>
-          {fares.length === 0 ? (
-            <CardDescription>Todavía no hay tarifas oficiales.</CardDescription>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>
+              Tarifas cargadas · {shownFares.length}
+              {shownFares.length !== fares.length ? ` de ${fares.length}` : ''}
+            </CardTitle>
+            <form className="flex gap-2" role="search">
+              <Select
+                name="mode"
+                className="w-auto"
+                defaultValue={mode}
+                aria-label="Tipo de vehículo"
+              >
+                <option value="">Todos los vehículos</option>
+                {TRANSPORT_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {TRANSPORT_MODE_LABELS[m]}
+                  </option>
+                ))}
+              </Select>
+              <Button type="submit" variant="outline">
+                Filtrar
+              </Button>
+            </form>
+          </div>
+          {shownFares.length === 0 ? (
+            <CardDescription>
+              {fares.length
+                ? 'No hay tarifas de ese tipo de vehículo.'
+                : 'Todavía no hay tarifas oficiales.'}
+            </CardDescription>
           ) : (
             <ul className="flex flex-col divide-y">
-              {fares.map((fare) => (
+              {shownFares.map((fare) => (
                 <li
                   key={fare.id}
                   className="flex flex-wrap items-center justify-between gap-3 py-3"
@@ -172,6 +237,7 @@ export default async function OfficialFaresPage() {
                     cobra {v.fare.amount} {v.fare.currency}
                     {v.fareUsd && v.fare.currency !== 'USD' ? ` (≈ US$ ${v.fareUsd})` : ''} ·
                     oficial US$ {v.officialAmount}
+                    {overPercent(v) !== null ? ` · +${overPercent(v)} %` : ''}
                   </span>
                 </li>
               ))}

@@ -3971,3 +3971,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Avisar a un contacto de confianza de la persona: pide pantallas, datos personales y revisión legal. Escalar solo a quien ya tenía el permiso: ya recibió el primer aviso. Cerrar sola la alerta tras un tiempo: nunca debe cerrarse sin una persona.
 
 **Consecuencias.** Migración 0168 (4 columnas y un índice parcial de las alertas sin tomar). Sin tope de recordatorios: insiste hasta que alguien la tome. No hay llamada ni SMS: sigue siendo push y correo, así que un equipo sin conexión no se entera.
+
+## ADR-289 — Red y tarifas del panel: catálogo filtrable, edición de paradas y confirmaciones
+
+**Contexto.** El catálogo de paradas solo se buscaba por texto, sin paginar y sin poder corregir un nombre, una dirección o unas coordenadas mal escritas (solo zona y activa); las zonas, las tarifas oficiales y las bajas no mostraban dónde mirar primero, y pausar una zona (deja de vender) o apagar las invitaciones no pedían confirmar (ADR-282).
+
+**Decisión.** Las cifras de cada pantalla enlazan a la lista ya filtrada; las listas ordenan por lo más grave (mayor rebaja, mayor sobreprecio). El catálogo de paradas filtra y pagina en el servidor web sobre `GET /admin/stops` (el catálogo es de cientos, no de miles) con los chips de `ActiveFilters`, y `PATCH /admin/stops/:id`, que ya existía, se usa también para editar nombre, tipo, ciudad, estado, dirección y coordenadas. Acciones que cambian lo que venden los pasajeros piden confirmar.
+
+**Consecuencias.** Sin cambios de API ni migraciones. Si el catálogo creciera a miles de paradas habría que mover el filtro y la paginación a la API.
