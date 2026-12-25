@@ -212,6 +212,12 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
       const paymentStatus = async (id: string) =>
         (await db.select().from(payments).where(eq(payments.id, id)))[0]!.status;
 
+      // The platform's fallback rates start empty, whatever other test files left behind.
+      const rateAdmin = await signIn();
+      await db.update(users).set({ platformRole: 'admin' }).where(eq(users.id, rateAdmin.user.id));
+      const rates = '/api/v1/admin/exchange-rates';
+      await http().put(rates).set('Authorization', rateAdmin.auth).send({ rates: [] }).expect(200);
+
       // --- Bolívares at the BCV's official rate (ADR-048); USDT 1:1 with the dollar; no PIX
       // until the operator sets its BRL rate.
       const ana = await signIn();
@@ -233,16 +239,22 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
         (await http().get('/api/v1/exchange-rates/official').expect(200)).body.rate,
       ).toMatchObject({ unitsPerUsd: OFFICIAL_RATE });
 
-      // --- The operator sets its BRL rate; bolívares cannot be set by hand.
-      const rates = `${org}/exchange-rates`;
+      // --- Only the platform's administration sets the fallback BRL rate; bolívares cannot be set
+      // by hand, and an operator can only read it (ADR-277).
+      await http()
+        .put(`${org}/exchange-rates`)
+        .set('Authorization', owner.auth)
+        .send({ rates: [] })
+        .expect(404);
+      await http().get(`${org}/exchange-rates`).set('Authorization', owner.auth).expect(200);
       await http()
         .put(rates)
-        .set('Authorization', owner.auth)
+        .set('Authorization', rateAdmin.auth)
         .send({ rates: [{ currency: 'VES', unitsPerUsd: '40' }] })
         .expect(400);
       await http()
         .put(rates)
-        .set('Authorization', owner.auth)
+        .set('Authorization', rateAdmin.auth)
         .send({
           rates: [
             { currency: 'BRL', unitsPerUsd: '5.4' },
@@ -252,14 +264,14 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
         .expect(400);
       await http()
         .put(rates)
-        .set('Authorization', owner.auth)
+        .set('Authorization', rateAdmin.auth)
         .send({ rates: [{ currency: 'BRL', unitsPerUsd: '0' }] })
         .expect(400);
-      await http().put(rates).set('Authorization', ana.auth).send({ rates: [] }).expect(404);
+      await http().put(rates).set('Authorization', ana.auth).send({ rates: [] }).expect(403);
       const saved = (
         await http()
           .put(rates)
-          .set('Authorization', owner.auth)
+          .set('Authorization', rateAdmin.auth)
           .send({ rates: [{ currency: 'BRL', unitsPerUsd: '5.4321' }] })
           .expect(200)
       ).body as ExchangeRate[];
@@ -267,7 +279,7 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
       // A wrong digit (5.4 typed as 54) is refused; the rate stays as it was (ADR-215).
       await http()
         .put(rates)
-        .set('Authorization', owner.auth)
+        .set('Authorization', rateAdmin.auth)
         .send({ rates: [{ currency: 'BRL', unitsPerUsd: '54.321' }] })
         .expect(409)
         .expect((res) => expect(res.body.error.reason).toBe('RATE_CHANGE_TOO_BIG'));
@@ -277,6 +289,14 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
         { method: 'pix', amount: '249.88', currency: 'BRL', rate: '5.432100' },
         { method: 'usdt', amount: '46.00', currency: 'USDT', rate: null },
       ]);
+
+      // The public history of the official rates, with the day's move (ADR-277).
+      const history = (await http().get('/api/v1/exchange-rates/history?days=7').expect(200))
+        .body as {
+        series: { currency: string; points: { date: string }[] }[];
+      };
+      expect(history.series.map((x) => x.currency)).toEqual(['VES', 'BRL']);
+      expect(history.series[0]!.points.length).toBeGreaterThanOrEqual(1);
 
       // --- Paying: one pending payment at a time; switching method voids the previous one.
       const luis = await signIn();

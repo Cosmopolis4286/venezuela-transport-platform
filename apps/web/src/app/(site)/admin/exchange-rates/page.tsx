@@ -10,6 +10,7 @@ import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { OfficialRate } from '@/components/portal/official-rate';
+import { RateHistoryPanel } from '@/components/portal/rate-history';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
@@ -51,6 +52,8 @@ async function Rates() {
         </p>
       </div>
 
+      <RateHistoryPanel />
+
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
@@ -69,8 +72,9 @@ async function Rates() {
           <div className="flex flex-col gap-1">
             <CardTitle>Tasas de respaldo (a mano)</CardTitle>
             <CardDescription>
-              Solo se usan si no hay una tasa oficial reciente: sin ninguna, o con una de más de{' '}
-              {PLATFORM_RATE_MAX_HOURS} horas, PIX no se ofrece.
+              Valen para todas las empresas y para la plataforma. Solo se usan si no hay una tasa
+              oficial reciente: sin ninguna, o con una de más de {PLATFORM_RATE_MAX_HOURS} horas,
+              PIX no se ofrece.
               {latest
                 ? ` Última actualización: ${networkClock(new Date(latest).toISOString())} del ${toNetworkIso(new Date(latest).toISOString()).slice(0, 10)}.`
                 : ''}

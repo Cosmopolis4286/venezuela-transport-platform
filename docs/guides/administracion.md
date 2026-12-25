@@ -287,7 +287,7 @@ al cancelar.
 **Tasas de cambio** (Dinero → Tasas de cambio, `/admin/exchange-rates`): los bolívares usan la tasa oficial del
 BCV y los reales (PIX) la oficial del Banco Central do Brasil, ambas automáticas. La de reales
 escrita a mano solo se usa si no hay una oficial reciente; en ese caso, con más de 24 horas, PIX
-deja de ofrecerse.
+deja de ofrecerse. Esa tasa de respaldo es **única para toda la plataforma**: las empresas no escriben tasas, solo ven las vigentes. La página muestra también el **histórico** de 30 días con la variación contra el día anterior, 7 y 30 días.
 
 ### Una empresa
 

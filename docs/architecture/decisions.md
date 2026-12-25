@@ -3850,6 +3850,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin `limit` la API ya no devuelve más de 100 movimientos (antes, todos): un cliente que necesite el mes completo debe pedir páginas. Con `offset`, un movimiento nuevo mientras se pasa de página puede correr la lista una fila; es aceptable en una lista de consulta. Sin medir con una base grande: el filtro por organización y fecha ya usa los índices de `settlement_entries`.
 
+## ADR-277 — Tasas de cambio: solo las fija la plataforma, con histórico y variación
+
+**Contexto.** Cada empresa podía escribir su tasa de reales (PIX) de respaldo. Un dato de dinero que afecta lo que paga el pasajero quedaba en manos de cada operador, y nadie veía cómo se movían las tasas oficiales.
+
+**Decisión.** Se elimina `PUT /organizations/:id/exchange-rates`; el `GET` devuelve la tasa de respaldo de la plataforma. Los cobros convierten con `platform_exchange_rates` (la oficial del BCV y del Banco Central do Brasil siguen primero). La tabla `exchange_rates` queda sin uso, sin migración, para no perder el rastro. Nuevo `GET /exchange-rates/history?days=` (público, 7 a 90 días, `max-age=60`): por moneda, los días con su variación contra el día anterior y la variación del último dato contra 1, 7 y 30 días antes (`buildRateSeries`). El portal de la empresa es de solo lectura y la administración muestra el mismo panel de histórico (cifras, mini gráfico y tabla).
+
+**Consecuencias.** Las empresas que tenían una tasa propia pasan a la de la plataforma. Quien administre la plataforma debe mantener la tasa de respaldo en reales si quiere PIX cuando falle la oficial.
+
 ## ADR-275 — Conciliación del admin: caché de un minuto y carga aparte
 
 **Contexto.** La página «Liquidaciones» del admin hacía 10 llamadas en paralelo en cada visita. Nueve son lecturas baratas de configuración; la décima, `GET /admin/reconciliation` (ADR-213), ejecuta tres consultas seguidas que cruzan todos los pagos confirmados con todas las ganancias y todos los pagos a empresas, y crece con el historial completo. El sistema ya la corre solo cada 6 horas y avisa por correo; la página la repetía en cada visita y cada recarga, y la página entera esperaba su resultado.
