@@ -47,8 +47,11 @@ const STARS = (['1', '2', '3', '4', '5'] as const).map((value) => ({
   label: '★'.repeat(Number(value)),
 }));
 
-/** While the ride is open, it is reloaded this often to show the taxi as soon as one takes it. */
-const POLL_MS = 5000;
+/**
+ * While the ride is open, it is reloaded this often as a safety net: a push notice (the taxi
+ * accepted, arrived…) refreshes it at once, so the interval can be slow (ADR-286).
+ */
+const POLL_MS = 15_000;
 
 const TONES = {
   requested: 'warning',

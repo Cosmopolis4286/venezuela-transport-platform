@@ -38,8 +38,11 @@ import { usePolling } from '@/lib/use-polling';
 import { useDriverLocation } from '@/lib/use-driver-location';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
-/** New requests and the current ride's status are reloaded this often. */
-const POLL_MS = 5000;
+/**
+ * New requests and the current ride's status are reloaded this often as a safety net: a push
+ * notice (a new request, a cancellation) refreshes the board at once (ADR-286).
+ */
+const POLL_MS = 15_000;
 const CURRENCY_OPTIONS = [
   { value: 'USD', label: 'US$' },
   { value: 'VES', label: 'Bs.' },
