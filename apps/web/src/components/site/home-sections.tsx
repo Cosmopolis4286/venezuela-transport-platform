@@ -9,7 +9,7 @@ import {
   type Locale,
   type SiteModule,
 } from '@vtp/shared-types';
-import { ArrowRight, BadgeCheck, Clock, MapPin, Palmtree } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, ChevronDown, Clock, MapPin, Palmtree } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -83,9 +83,13 @@ export async function PopularSection({ module, locale, t }: SectionProps) {
         />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {destinations.map((destination) => (
-            <Link key={destination.stopId} href={`/${segment}/destinos/${destination.stopId}`}>
+            <Link
+              key={destination.stopId}
+              href={`/${segment}/destinos/${destination.stopId}`}
+              className="rounded-xl focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            >
               <Card className="group overflow-hidden transition-shadow hover:shadow-md">
-                <div className="relative aspect-[4/3] overflow-hidden">
+                <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-navy to-teal-800">
                   {/* eslint-disable-next-line @next/next/no-img-element -- editable address, no fixed host */}
                   <img
                     src={cityPhoto(destination.city, destination.image)}
@@ -296,8 +300,10 @@ export function TaxiBand({ module, locale, t }: SectionProps) {
             </p>
             <ul className="mt-4 space-y-2 text-sm">
               {siteLines(module, locale, 'items', l.taxiItems).map((item) => (
-                <li key={item} className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-teal" />
+                <li key={item} className="flex items-center gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal/15">
+                    <Check className="h-3 w-3 text-teal" />
+                  </span>
                   {item}
                 </li>
               ))}
@@ -308,7 +314,7 @@ export function TaxiBand({ module, locale, t }: SectionProps) {
               </Link>
             </Button>
           </div>
-          <div className="relative aspect-[16/10] overflow-hidden rounded-xl border bg-muted">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border bg-gradient-to-br from-navy to-teal-800 shadow-lg">
             {/* eslint-disable-next-line @next/next/no-img-element -- editable address, no fixed host */}
             <img
               src={image}
@@ -325,8 +331,23 @@ export function TaxiBand({ module, locale, t }: SectionProps) {
 
 export function FaqSection({ module, locale, t }: SectionProps) {
   const l = t.landing;
+  const items = sitePairs(module, locale, 'items', l.faq);
+  // Structured data so search engines can show the answers (FAQPage).
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map(([name, text]) => ({
+      '@type': 'Question',
+      name,
+      acceptedAnswer: { '@type': 'Answer', text },
+    })),
+  };
   return (
     <section aria-labelledby="faq-heading" className="bg-muted/50 py-12 lg:py-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
       <div className="container max-w-3xl">
         <div className="mb-8 text-center">
           <h2
@@ -340,15 +361,16 @@ export function FaqSection({ module, locale, t }: SectionProps) {
           </p>
         </div>
         <div className="space-y-3">
-          {sitePairs(module, locale, 'items', l.faq).map(([question, answer]) => (
-            <details key={question} className="group rounded-lg border bg-card p-4">
-              <summary className="flex cursor-pointer items-center justify-between font-medium text-navy dark:text-foreground">
+          {items.map(([question, answer]) => (
+            <details
+              key={question}
+              className="group rounded-xl border bg-card p-4 shadow-sm transition-shadow open:border-primary/40 open:shadow-md"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-navy marker:content-none focus-visible:outline-2 focus-visible:outline-primary dark:text-foreground [&::-webkit-details-marker]:hidden">
                 {question}
-                <span className="ml-4 text-muted-foreground transition-transform group-open:rotate-180">
-                  ▾
-                </span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
               </summary>
-              <p className="mt-3 text-sm text-muted-foreground">{answer}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{answer}</p>
             </details>
           ))}
         </div>
