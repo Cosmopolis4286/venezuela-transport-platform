@@ -175,7 +175,7 @@ export interface Schedule {
   serviceClass: ServiceClass;
   /**
    * What the line promises on this service (air, Wi-Fi, water…), shown while searching and buying
-   * (ADR-280). The ticket shows what the assigned unit really has.
+   * (ADR-281). The ticket shows what the assigned unit really has.
    */
   amenities: VehicleAmenity[];
   seats: number;
@@ -418,7 +418,7 @@ export interface Departure {
   arrivesAt: string;
   durationMinutes: number;
   serviceClass: ServiceClass;
-  /** What the line promises on this service (ADR-280); empty when it did not say. */
+  /** What the line promises on this service (ADR-281); empty when it did not say. */
   amenities: VehicleAmenity[];
   seats: number;
   /** Seats not held or sold on this departure. */

@@ -202,7 +202,7 @@ export const routeSchedules = pgTable(
     validFrom: date({ mode: 'string' }).notNull(),
     validUntil: date({ mode: 'string' }),
     serviceClass: serviceClass().notNull(),
-    /** What the line promises on this service (ADR-280); text, not enum, so a new one needs no migration. */
+    /** What the line promises on this service (ADR-281); text, not enum, so a new one needs no migration. */
     amenities: text().array().$type<VehicleAmenity[]>().notNull().default([]),
     seats: integer().notNull(),
     /** When set, `seats` mirrors the layout's capacity. */

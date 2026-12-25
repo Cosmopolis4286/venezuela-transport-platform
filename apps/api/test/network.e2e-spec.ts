@@ -357,7 +357,7 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         daysOfWeek: [6, 0, 1, 2, 3, 4, 5],
         validFrom: tomorrow,
         serviceClass: 'sleeper',
-        // What the line promises (ADR-280): known ones only, once each, in the canonical order.
+        // What the line promises (ADR-281): known ones only, once each, in the canonical order.
         amenities: ['wifi', 'air_conditioning', 'wifi'],
         seats: 36,
       }).expect(201)

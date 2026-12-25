@@ -3896,7 +3896,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El pasajero solo ve las comodidades cuando ya tiene unidad asignada. Los horarios ya guardados siguen como estaban (nadie cambia de clase solo). Taxis y motos pueden marcar comodidades en su ficha, pero el pasajero de una carrera no las ve todavía: este cambio cubre el boleto de bus. Las clases nuevas aparecen en las listas de selección y en el boleto sin más cambios, pero no se filtra la búsqueda por clase ni por comodidad.
 
-## ADR-280 — Comodidades que promete el horario, visibles al buscar y al comprar
+## ADR-281 — Comodidades que promete el horario, visibles al buscar y al comprar
 
 **Contexto.** El ADR-279 guardó las comodidades en la unidad y las muestra al pasajero cuando ya tiene unidad asignada. Pero la decisión de compra ocurre antes: al buscar y al elegir la salida no hay unidad, así que el pasajero no sabía si el servicio «Confort» trae aire o Wi-Fi.
 
