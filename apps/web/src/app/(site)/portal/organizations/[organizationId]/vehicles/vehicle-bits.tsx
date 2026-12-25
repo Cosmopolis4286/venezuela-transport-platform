@@ -1,4 +1,7 @@
 import {
+  VEHICLE_AMENITIES,
+  VEHICLE_AMENITY_LABELS,
+  type VehicleAmenity,
   VEHICLE_AVAILABILITY_LABELS,
   BOAT_MAX_PASSENGERS,
   VEHICLE_DOCUMENT_LABELS,
@@ -172,5 +175,45 @@ export function BoatFields({ vehicle }: { vehicle?: FleetVehicle }) {
         />
       </Field>
     </>
+  );
+}
+
+/** What the unit offers passengers, ticked by the company (ADR-279); the passenger sees it on their booking. */
+export function AmenityFields({ vehicle }: { vehicle?: FleetVehicle }) {
+  const ticked = new Set<VehicleAmenity>(vehicle?.amenities ?? []);
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="text-sm font-medium">Qué ofrece la unidad (opcional)</legend>
+      <p className="text-xs text-muted-foreground">
+        Marca solo lo que esta unidad tiene. El pasajero lo ve en su reserva cuando se le asigna.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {VEHICLE_AMENITIES.map((amenity) => (
+          <label key={amenity} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="amenities"
+              value={amenity}
+              defaultChecked={ticked.has(amenity)}
+            />
+            {VEHICLE_AMENITY_LABELS[amenity]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** The ticked amenities as small tags; nothing when there are none. */
+export function AmenityBadges({ amenities }: { amenities: readonly VehicleAmenity[] }) {
+  if (amenities.length === 0) return null;
+  return (
+    <ul aria-label="Comodidades de la unidad" className="flex flex-wrap gap-1.5">
+      {amenities.map((amenity) => (
+        <li key={amenity}>
+          <Badge variant="outline">{VEHICLE_AMENITY_LABELS[amenity]}</Badge>
+        </li>
+      ))}
+    </ul>
   );
 }

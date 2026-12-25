@@ -164,6 +164,11 @@ const KIND_STOP_NAMES: Record<string, StopKind> = {
 const CLASS_NAMES: Record<string, ServiceClass> = {
   standard: 'standard',
   estandar: 'standard',
+  normal: 'standard',
+  convencional: 'standard',
+  comfort: 'comfort',
+  confort: 'comfort',
+  premium: 'premium',
   executive: 'executive',
   ejecutivo: 'executive',
   sleeper: 'sleeper',
@@ -302,7 +307,11 @@ export function parseImport(text: string): ParsedImport {
       if (!Number.isInteger(seats) || seats < 1 || seats > 100)
         return fail(line, kind, 'Los asientos son un número entre 1 y 100');
       if (!serviceClass || !SERVICE_CLASSES.includes(serviceClass))
-        return fail(line, kind, 'Clase desconocida: estándar, ejecutivo o cama');
+        return fail(
+          line,
+          kind,
+          'Clase desconocida: convencional, confort, ejecutivo, premium o cama',
+        );
       route.schedules.push({
         line,
         departureTime: `${time[1]!.padStart(2, '0')}:${time[2]}`,

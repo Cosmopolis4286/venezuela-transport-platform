@@ -27,6 +27,7 @@ import { apiFetch } from '@/lib/server/api';
 import { createVehicle, importVehicles } from './actions';
 import {
   AvailabilityChip,
+  AmenityFields,
   BoatFields,
   DocumentChips,
   SpecFields,
@@ -221,6 +222,7 @@ async function Vehicles({
                 <SpecFields />
                 {modes.includes('boat') ? <BoatFields /> : null}
               </div>
+              <AmenityFields />
               <div>
                 <SubmitButton>Agregar</SubmitButton>
               </div>

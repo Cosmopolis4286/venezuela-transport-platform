@@ -2,6 +2,7 @@ import {
   localTime,
   longDate,
   networkClock,
+  SHARED_MESSAGES,
   type Booking,
   type BookingPassenger,
   type Locale,
@@ -165,6 +166,15 @@ export function BoardingPass({
         ) : (
           <p className="text-muted-foreground">{t.crewPending}</p>
         )}
+        {vehicle && vehicle.amenities.length > 0 ? (
+          <p className="mt-1 text-muted-foreground">
+            {fill(t.vehicleAmenities, {
+              list: vehicle.amenities
+                .map((amenity) => SHARED_MESSAGES[locale].vehicleAmenity[amenity])
+                .join(' · '),
+            })}
+          </p>
+        ) : null}
       </footer>
     </article>
   );

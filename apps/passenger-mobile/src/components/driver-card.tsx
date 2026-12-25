@@ -1,5 +1,5 @@
 import { AuthImage, Body, Button, Card, Heading, Subheading } from '@vtp/mobile-core';
-import { localTime, longDate, type Booking } from '@vtp/shared-types';
+import { localTime, longDate, SHARED_MESSAGES, type Booking } from '@vtp/shared-types';
 import { Share, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
@@ -35,6 +35,13 @@ export function DriverCard({ booking }: { booking: Booking }) {
           ) : null}
           <Heading>{driver.name}</Heading>
           {car ? <Body>{car}</Body> : null}
+          {vehicle && vehicle.amenities.length > 0 ? (
+            <Body muted>
+              {t.booking.vehicleAmenities(
+                vehicle.amenities.map((a) => SHARED_MESSAGES[locale].vehicleAmenity[a]).join(' · '),
+              )}
+            </Body>
+          ) : null}
           <Body>
             {driver.rating.average !== null
               ? t.booking.driverRating(driver.rating.average, driver.rating.count)

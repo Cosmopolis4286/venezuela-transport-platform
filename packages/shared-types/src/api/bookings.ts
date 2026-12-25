@@ -1,9 +1,9 @@
 import type { LineReviewStatus, Rating } from './reviews.js';
 import type { InvoiceBuyer, InvoiceStatus } from './fiscal.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
-import type { TripDriver, TripVehicle } from './dispatch.js';
+import type { AssignedVehicle, TripDriver } from './dispatch.js';
 import type { IdentityDocumentType } from './onboarding.js';
-import type { LayoutSeat } from './fleet.js';
+import type { LayoutSeat, VehicleAmenity } from './fleet.js';
 import type {
   Currency,
   Departure,
@@ -271,7 +271,8 @@ export interface Booking {
      * average only from `RATING_PUBLIC_MIN_COUNT` ratings (ADR-073); a new driver has none yet.
      */
     driver: { name: string; photo: boolean; rating: Rating } | null;
-    vehicle: { plate: string; label: string | null } | null;
+    /** The unit's plate and what it offers (air, Wi-Fi, water…; ADR-279), once assigned. */
+    vehicle: { plate: string; label: string | null; amenities: VehicleAmenity[] } | null;
   };
   operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName' | 'brandLogoUrl'>;
   route: { id: string; name: string };
@@ -385,7 +386,7 @@ export interface TripSummary {
   /** Seats in unexpired holds. */
   heldSeats: number;
   /** Assigned by a dispatcher. */
-  vehicle: TripVehicle | null;
+  vehicle: AssignedVehicle | null;
   driver: TripDriver | null;
   /** Marked by the driver when the bus leaves the origin and reaches the last stop (UTC ISO). */
   departedAt: string | null;

@@ -394,6 +394,7 @@ const es = {
     driverPhotoA11y: (name: string) => `Foto de ${name}`,
     driverCar: (plate: string, label: string | null) =>
       label ? `${label} · placa ${plate}` : `Placa ${plate}`,
+    vehicleAmenities: (list: string) => `Incluye: ${list}`,
     driverRating: (average: number, count: number) =>
       `★ ${average.toFixed(1)} · ${count} calificaciones de pasajeros`,
     driverNew: 'Conductor nuevo: todavía tiene pocas calificaciones.',
@@ -1214,6 +1215,7 @@ const en: Messages = {
       `We pick you up at your door: ${reference} (+${extra} per passenger).`,
     driverPhotoA11y: (name) => `Photo of ${name}`,
     driverCar: (plate, label) => (label ? `${label} · plate ${plate}` : `Plate ${plate}`),
+    vehicleAmenities: (list) => `Includes: ${list}`,
     driverRating: (average, count) => `★ ${average.toFixed(1)} · ${count} passenger ratings`,
     driverNew: 'New driver: not many ratings yet.',
     driverCheck: 'Before getting in, check that the face and the plate match.',
@@ -2018,6 +2020,7 @@ const ptBR: Messages = {
       `Buscamos você na sua porta: ${reference} (+${extra} por passageiro).`,
     driverPhotoA11y: (name) => `Foto de ${name}`,
     driverCar: (plate, label) => (label ? `${label} · placa ${plate}` : `Placa ${plate}`),
+    vehicleAmenities: (list) => `Inclui: ${list}`,
     driverRating: (average, count) =>
       `★ ${average.toFixed(1)} · ${count} avaliações de passageiros`,
     driverNew: 'Motorista novo: ainda tem poucas avaliações.',

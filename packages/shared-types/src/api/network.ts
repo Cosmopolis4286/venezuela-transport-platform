@@ -140,7 +140,12 @@ export interface Fare {
   currency: Currency;
 }
 
-export const SERVICE_CLASSES = ['standard', 'executive', 'sleeper'] as const;
+/**
+ * Class of service of a schedule, from plainest to most comfortable (`sleeper` is the bus with
+ * reclining beds). What each unit offers (air, Wi-Fi, water…) is not decided by the class but by the
+ * vehicle's own `amenities` (ADR-279).
+ */
+export const SERVICE_CLASSES = ['standard', 'comfort', 'executive', 'premium', 'sleeper'] as const;
 export type ServiceClass = (typeof SERVICE_CLASSES)[number];
 
 export const SERVICE_CLASS_LABELS: Record<ServiceClass, string> = SHARED_MESSAGES.es.serviceClass;

@@ -3877,3 +3877,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Reescribir la validación en el cliente (duplicaría reglas); validar sin señal en la web (necesita un almacén local y la sincronización de ADR-049: queda para la app).
 
 **Consecuencias.** Nueva dependencia `jsqr` (~130 KB, solo se descarga si el navegador no trae lector). Hace falta HTTPS para la cámara (en `localhost` también funciona). El permiso de cámara es por navegador y puede estar denegado: entonces la página lo dice y quedan las otras dos formas. La web no registra el id de teléfono de ADR-193 (solo aplica a la sincronización sin señal).
+
+## ADR-279 — Clases Confort y Premium, y comodidades por unidad
+
+**Contexto.** La clase de servicio de un horario solo tenía tres valores (Convencional, Ejecutivo, Buscama) y el vehículo no guardaba nada de lo que ofrece: ni aire, ni Wi-Fi, ni agua. Las empresas venden categorías más finas (Confort, Premium) y el pasajero quiere saber si su unidad tiene aire o baño. La clase está en el **horario**, no en el vehículo, así que no garantiza lo que trae la unidad asignada.
+
+**Decisión.** Dos clases más, `comfort` y `premium` (migración 0166, `ALTER TYPE … ADD VALUE`), con sus textos en es, en y pt-BR; la importación masiva de horarios entiende «normal», «convencional», «confort» y «premium». Las comodidades se guardan **por unidad**, no por clase: `vehicles.amenities`, una lista de texto con valores de `VEHICLE_AMENITIES` (aire acondicionado, Wi-Fi, agua, baño, USB, pantallas, mantas, asientos reclinables, equipaje en bodega), validada por la API, ordenada y sin repetidos. Es texto y no una enumeración de PostgreSQL para que agregar una comodidad sea tocar la lista y los tres diccionarios, sin migración. La empresa las marca en la ficha del vehículo; el pasajero las ve en su boleto (web y app) y quien despacha, junto a cada unidad al asignarla.
+
+**Alternativas descartadas.** Comodidades por clase (todo Premium tiene aire): sería una promesa que la unidad asignada puede no cumplir. Texto libre: no se traduce ni se compara. Mostrarlas en los resultados de búsqueda: el viaje se crea al primer uso y la unidad se asigna después, así que ahí no hay unidad de la que hablar y se prometería algo sin certeza.
+
+**Consecuencias.** El pasajero solo ve las comodidades cuando ya tiene unidad asignada. Los horarios ya guardados siguen como estaban (nadie cambia de clase solo). Taxis y motos pueden marcar comodidades en su ficha, pero el pasajero de una carrera no las ve todavía: este cambio cubre el boleto de bus. Las clases nuevas aparecen en las listas de selección y en el boleto sin más cambios, pero no se filtra la búsqueda por clase ni por comodidad.
