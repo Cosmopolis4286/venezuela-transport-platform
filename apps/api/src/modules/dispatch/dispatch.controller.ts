@@ -28,6 +28,7 @@ import type {
   SetServiceNoticeResult,
   DispatchHistoryEntry,
 } from '@vtp/shared-types';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
@@ -293,16 +294,25 @@ export class DriverController {
 }
 
 /** The map of a route's cars (ADR-062). */
+/** How long the live positions of a route are answered from memory. */
+const ROUTE_LIVE_CACHE_MS = 5_000;
+
 @ApiTags('dispatch')
 @Controller({ version: '1' })
 export class LiveMapController {
+  /**
+   * The public page of a route asks again every 15 seconds for everyone who has it open; the
+   * answer is the same for all of them, so it is kept for a few seconds (ADR-273).
+   */
+  private readonly routeCache = new TtlCache<RouteLive>(ROUTE_LIVE_CACHE_MS);
+
   constructor(private readonly liveMap: LiveMapService) {}
 
   /** Public: the cars on the way, only when the line shows its map to everyone. */
   @Public()
   @Get('routes/:routeId/live')
   route(@Param('routeId', ParseUUIDPipe) routeId: string): Promise<RouteLive> {
-    return this.liveMap.routeLive(routeId);
+    return this.routeCache.get(routeId, () => this.liveMap.routeLive(routeId));
   }
 
   /** Where the passenger's car is. */
