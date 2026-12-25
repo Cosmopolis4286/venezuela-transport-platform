@@ -9,6 +9,7 @@ import type {
   ProfitabilityReport,
   PunctualityReport,
   SalesReport,
+  UnitProfitabilityReport,
 } from '@vtp/shared-types';
 import { CurrentAuth } from '../identity/auth.decorators.js';
 import type { Authenticated } from '../identity/sessions.service.js';
@@ -65,6 +66,19 @@ export class OrganizationReportsController {
     @Query() query: ReportRangeQueryDto,
   ): Promise<ProfitabilityReport> {
     return this.reports.profitability(access.organization.id, reportRange(query.from, query.to));
+  }
+
+  /** Earnings against company and shared costs, vehicle by vehicle (ADR-288). */
+  @Get('unit-profitability')
+  @RequireOrganizationAccess('finance.view')
+  unitProfitability(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() query: ReportRangeQueryDto,
+  ): Promise<UnitProfitabilityReport> {
+    return this.reports.unitProfitability(
+      access.organization.id,
+      reportRange(query.from, query.to),
+    );
   }
 
   /** Break-even fare per route from shared costs and kilometers (ADR-200). */

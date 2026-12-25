@@ -3943,3 +3943,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Bloquear la asignación: dejaría salidas sin unidad por un detalle. Avisar al pasajero del cambio: queda como idea aparte. Avisar por correo al dueño: ruido sin acción clara.
 
 **Consecuencias.** Sin comodidades prometidas no hay aviso (los horarios existentes quedan así hasta que la empresa las marque). Una unidad que el tablero no lista (inactiva o de otro mapa de puestos) no genera aviso porque no se conocen sus comodidades. El aviso es de la pantalla; la API no rechaza nada.
+
+## ADR-288 — Gastos por unidad: la empresa anota lo de su vehículo y se ve la rentabilidad por unidad
+
+**Contexto.** Los costos de una salida dependían de que cada conductor decidiera compartir los suyos (ADR-199). Una empresa con buses no podía anotar lo que ella paga por una unidad (gasolina, repuestos, peajes) ni ver cuánto deja cada vehículo.
+
+**Decisión.** Tabla `vehicle_expenses` (migración 0168): la empresa anota gastos por vehículo (tipo, monto, moneda, día, nota, quién). Lo hacen quienes tienen `finance.manage` (dueño y finanzas; decidido por el dueño del producto) y lo leen los de `finance.view`, en la ficha del vehículo (`/organizations/:id/vehicles/:vehicleId/expenses`). `GET /organizations/:id/reports/unit-profitability` agrupa por unidad lo ganado en el libro (como la rentabilidad por salida, solo salidas con unidad asignada), los gastos de la empresa fechados en el rango y los que los conductores comparten en esas salidas; el resultado no convierte monedas (solo donde hay gastos en la moneda en que ganó, o no ganó nada). «Peaje» (`toll`) se agrega a los tipos de gasto de todos, incluidos los conductores. La cuenta pura está en `unit-profitability.ts`, con pruebas.
+
+**Alternativas descartadas.** Reutilizar `driver_expenses` con un usuario «empresa»: mezcla gastos privados con los de la empresa. Obligar a los conductores a compartir: ADR-199 los protege. Evitar el doble conteo con una regla automática: no hay forma fiable de saber que dos gastos son el mismo; la guía lo advierte.
+
+**Consecuencias.** Si el conductor comparte un gasto que la empresa también anotó, se cuenta dos veces. Las salidas sin vehículo asignado no aparecen por unidad. Un gasto anotado en un día sin salidas de esa unidad resta igual (es el costo de tenerla). Sin edición de un gasto: se borra y se vuelve a anotar. Esta migración y la del SOS (ADR-286, PR #641) usan el número 0168: la segunda en entrar a `main` se renumera como 0169.

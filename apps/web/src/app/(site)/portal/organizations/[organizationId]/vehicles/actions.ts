@@ -219,3 +219,41 @@ export async function rotateVehicleSticker(_: FormState, form: FormData): Promis
   refresh();
   return { success: 'Pegatina nueva lista: imprímela y pégala; la anterior ya no vale.' };
 }
+
+const expensePath = (form: FormData) =>
+  `${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}/expenses`;
+
+/** What the company spent on the vehicle (ADR-288); the API checks `finance.manage`. */
+export async function addVehicleExpense(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(expensePath(form), {
+      method: 'POST',
+      body: {
+        kind: text(form, 'kind'),
+        amount: text(form, 'amount').replace(',', '.'),
+        currency: text(form, 'currency'),
+        spentOn: text(form, 'spentOn'),
+        ...(text(form, 'note') ? { note: text(form, 'note') } : {}),
+      },
+    });
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED:
+        'Revisa el monto (un número mayor que cero, con hasta dos decimales) y que la fecha no sea futura.',
+    });
+  }
+  refresh();
+  return { success: 'Gasto guardado.' };
+}
+
+export async function removeVehicleExpense(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`${expensePath(form)}/${encodeURIComponent(text(form, 'expenseId'))}`, {
+      method: 'DELETE',
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Gasto borrado.' };
+}

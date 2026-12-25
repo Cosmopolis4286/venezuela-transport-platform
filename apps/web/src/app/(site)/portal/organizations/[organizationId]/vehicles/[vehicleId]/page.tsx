@@ -10,6 +10,7 @@ import {
   type OrganizationMembershipSummary,
   type SeatLayout,
   type VehicleAvailabilityEntry,
+  type VehicleExpense,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -39,6 +40,7 @@ import {
   SpecFields,
   vehicleSpec,
 } from '../vehicle-bits';
+import { VehicleExpensesCard } from '../vehicle-expenses';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function VehiclePage({
@@ -69,6 +71,10 @@ async function Vehicle({
     ? await apiFetch<VehicleAvailabilityEntry[]>(
         `${base}/vehicles/${encodeURIComponent(vehicleId)}/availability`,
       )
+    : [];
+  const canSeeCosts = permissions.includes('finance.view');
+  const expenses = canSeeCosts
+    ? await apiFetch<VehicleExpense[]>(`${base}/vehicles/${encodeURIComponent(vehicleId)}/expenses`)
     : [];
   const motorcycles = organization.type === 'moto_line';
   const needsPolicy = organization.type === 'taxi_line' || motorcycles;
@@ -383,6 +389,13 @@ async function Vehicle({
           </ul>
         </CardContent>
       </Card>
+      {canSeeCosts ? (
+        <VehicleExpensesCard
+          expenses={expenses}
+          canManage={permissions.includes('finance.manage')}
+          hidden={hidden}
+        />
+      ) : null}
     </>
   );
 }
