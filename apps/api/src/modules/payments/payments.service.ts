@@ -1150,6 +1150,7 @@ export class PaymentsService {
     );
     const problem = paymentAccountProblem(method, fields);
     if (problem) throw new ApiException('VALIDATION_FAILED', problem, HttpStatus.BAD_REQUEST);
+    if (!input.active) await this.assertKeepsAnActiveAccount(owner, method);
     const values = { fields, active: input.active, updatedByUserId: auth.user.id };
     const { row } = await this.database.db.transaction(async (tx) => {
       // Serialize writes for this owner/method so concurrent first-time saves have one
@@ -1201,6 +1202,11 @@ export class PaymentsService {
     auth: Authenticated,
     meta: RequestMeta,
   ): Promise<void> {
+    const [current] = await this.database.db
+      .select({ active: paymentAccounts.active })
+      .from(paymentAccounts)
+      .where(and(accountOwner(owner), eq(paymentAccounts.method, method)));
+    if (current?.active) await this.assertKeepsAnActiveAccount(owner, method);
     const [row] = await this.database.db
       .delete(paymentAccounts)
       .where(and(accountOwner(owner), eq(paymentAccounts.method, method)))
@@ -1221,6 +1227,24 @@ export class PaymentsService {
       metadata: { organizationId: owner, method },
     });
     this.tellMoneySetting(owner, `se quitó la cuenta donde se cobra (${method})`, auth);
+  }
+
+  /**
+   * An operator that collects with its own accounts cannot end up with none active: its
+   * passengers would have nowhere to pay online. It must first go back to the platform's
+   * collection (the platform's own accounts are the admin's business).
+   */
+  private async assertKeepsAnActiveAccount(owner: string | null, method: PaymentMethod) {
+    if (!owner || (await this.collectorFor(owner)) !== owner) return;
+    const others = await this.database.db
+      .select({ method: paymentAccounts.method })
+      .from(paymentAccounts)
+      .where(and(accountOwner(owner), eq(paymentAccounts.active, true)));
+    if (others.every((a) => a.method === method)) {
+      throw conflict(
+        'Tu empresa cobra con sus cuentas: deja al menos una cuenta activa o pídele a VTP volver a cobrar por la plataforma.',
+      );
+    }
   }
 
   /**

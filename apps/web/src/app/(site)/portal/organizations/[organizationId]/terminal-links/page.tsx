@@ -6,10 +6,12 @@ import {
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Select } from '@/components/ui/input';
 import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
+import { countByStatus, linkSummary, sortLinks } from '@/lib/terminal-links';
 import { acceptTerminalLink, endTerminalLink, requestTerminalLink } from './actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
@@ -45,7 +47,8 @@ async function Links({ params }: { params: Promise<{ organizationId: string }> }
       ? Promise.resolve([])
       : apiFetch<{ id: string; name: string }[]>(`${base}/terminal-links/terminals`),
   ]);
-  const open = links.filter((l) => l.status !== 'ended');
+  const open = sortLinks(links.filter((l) => l.status !== 'ended'));
+  const summary = linkSummary(isTerminal, countByStatus(links));
   const taken = new Set(open.map((l) => l.terminal.id));
   const available = terminals.filter((t) => !taken.has(t.id));
   const ended = links.filter((l) => l.status === 'ended');
@@ -56,8 +59,12 @@ async function Links({ params }: { params: Promise<{ organizationId: string }> }
       <li key={link.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
         <div>
           <p className="font-medium">{other.name}</p>
-          <p className="text-xs text-muted-foreground">
-            {TERMINAL_LINK_STATUS_LABELS[link.status]} · pedido el {formatDate(link.createdAt)}
+          <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <Badge variant={link.status === 'active' ? 'success' : 'warning'}>
+              {TERMINAL_LINK_STATUS_LABELS[link.status]}
+            </Badge>
+            pedido el {formatDate(link.createdAt)}
+            {link.acceptedAt ? ` · aceptado el ${formatDate(link.acceptedAt)}` : ''}
           </p>
         </div>
         {link.status !== 'ended' ? (
@@ -97,6 +104,12 @@ async function Links({ params }: { params: Promise<{ organizationId: string }> }
         </p>
       </div>
 
+      {summary ? (
+        <p className="rounded-md border px-3 py-2 text-sm font-medium" aria-live="polite">
+          {summary}
+        </p>
+      ) : null}
+
       {!isTerminal ? (
         <Card>
           <CardContent className="flex flex-col gap-3 p-6">
@@ -132,7 +145,12 @@ async function Links({ params }: { params: Promise<{ organizationId: string }> }
         <CardContent className="flex flex-col gap-1 p-6">
           <CardTitle>{isTerminal ? 'Líneas' : 'Vínculos'}</CardTitle>
           {open.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Todavía no hay vínculos.</p>
+            <p className="text-sm text-muted-foreground">
+              Todavía no hay vínculos.
+              {isTerminal
+                ? ' Cuando una línea te lo pida, aparecerá aquí para que la aceptes.'
+                : ' Pide el vínculo al terminal donde operas.'}
+            </p>
           ) : (
             <ul className="divide-y">{open.map(row)}</ul>
           )}

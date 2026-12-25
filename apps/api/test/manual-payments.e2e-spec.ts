@@ -39,7 +39,7 @@ import { addDays, todayInVenezuela } from '../src/modules/network/departures.js'
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
-import { payments } from '../src/modules/payments/payments.schema.js';
+import { paymentAccounts, payments } from '../src/modules/payments/payments.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
 import { recordRideCommission } from '../src/modules/settlements/ledger.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
@@ -298,7 +298,10 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
         })
         .expect(200);
       await asAdmin(http().put('/api/v1/admin/payment-accounts/usdt'))
-        .send({ fields: { network: 'TRON (TRC-20)', address: 'TXYZ123' }, active: false })
+        .send({
+          fields: { network: 'TRON (TRC-20)', address: 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE' },
+          active: false,
+        })
         .expect(200);
       expect(
         (
@@ -656,19 +659,33 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
       const gaps = async () =>
         (await asAdmin(http().get('/api/v1/admin/payment-collection-gaps')).expect(200))
           .body as PaymentCollectionGaps;
-      // (The account it registered while asking for the collection is switched off first.)
+      // It collects with its own accounts: it cannot switch off or delete the last active one,
+      // nor stop offering the only method it can be paid with (ADR-272).
+      const companyFields = {
+        bank: '0105 – Banco Mercantil',
+        phone: '0412-9998877',
+        document: 'J-30111222-3',
+      };
       await http()
         .put(`${org}/payment-accounts/pago_movil`)
         .set('Authorization', owner.auth)
-        .send({
-          fields: {
-            bank: '0105 – Banco Mercantil',
-            phone: '0412-9998877',
-            document: 'J-30111222-3',
-          },
-          active: false,
-        })
-        .expect(200);
+        .send({ fields: companyFields, active: false })
+        .expect(409);
+      await http()
+        .delete(`${org}/payment-accounts/pago_movil`)
+        .set('Authorization', owner.auth)
+        .expect(409);
+      await http()
+        .put(`${org}/payment-methods/pago_movil`)
+        .set('Authorization', owner.auth)
+        .send({ use: false })
+        .expect(409);
+      // (A gap can still appear, e.g. an account deactivated by hand: simulate it.)
+      await app
+        .get(DatabaseService)
+        .db.update(paymentAccounts)
+        .set({ active: false })
+        .where(eq(paymentAccounts.organizationId, organization.id));
       expect(await available()).toEqual([]);
       expect((await gaps()).operators.map((o) => o.id)).toContain(organization.id);
       await http().get('/api/v1/admin/payment-collection-gaps').expect(401);
