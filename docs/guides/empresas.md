@@ -122,7 +122,8 @@ Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para 
   tiene: aire acondicionado, Wi-Fi, agua, baño, cargador USB, pantallas, mantas, asientos reclinables y
   equipaje en bodega (todas opcionales). Marca solo lo que de verdad hay: el pasajero lo ve en su boleto
   (web y app) **cuando ya se le asignó esa unidad**, no antes, porque hasta entonces no se sabe cuál
-  saldrá. Quien despacha también lo ve junto a cada unidad al elegirla. En taxis, el pasajero ve las
+  saldrá. Quien despacha también lo ve junto a cada unidad al elegirla, y **Despacho avisa** («⚠ le falta:
+  Wi-Fi») si la unidad no tiene algo que el horario promete; es solo un aviso, no impide asignarla. En taxis, el pasajero ve las
   comodidades del **carro** cuando un conductor toma su carrera; en motos no se muestran.
 - **Vehículos**: arriba ves cuántas unidades tienes, cuántas están disponibles, averiadas o con
   documentos por atender; toca un contador (o un filtro) para ver solo esas, o busca por placa, nombre

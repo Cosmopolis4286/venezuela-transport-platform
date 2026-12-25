@@ -3915,3 +3915,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Copiar las comodidades de la última unidad que hizo ese horario: automático, pero puede prometer algo que ese día no hay. Comodidades por clase: obligaría a todo «Premium» a tener lo mismo. Mostrar solo la clase: es lo que había y no responde la pregunta del pasajero.
 
 **Consecuencias.** La empresa marca dos veces (horario y unidad) si quiere ambas; es opcional y sin marcar no se muestra nada. Los horarios ya guardados quedan sin comodidades hasta que la empresa las marque. No se valida que la unidad asignada cumpla lo prometido (se podría avisar al despachar; queda como mejora). Precisión sobre el ADR-279: la búsqueda **ya** se puede filtrar por clase de servicio (botones que aparecen cuando hay más de una clase, en web y app), y las clases nuevas entran solas; lo que no existe es filtrar por comodidad.
+
+## ADR-283 — Despacho avisa si la unidad no tiene lo que promete el horario
+
+**Contexto.** El ADR-282 dejó dos datos distintos: lo que el horario promete y lo que la unidad tiene. Nadie los comparaba, así que quien despachaba podía asignar una unidad sin Wi-Fi a un servicio que lo promete sin enterarse.
+
+**Decisión.** Cada salida del tablero de despacho trae `amenities` (lo que promete su horario). En «Despacho», cada unidad del selector muestra «⚠ le falta: Wi-Fi» cuando le falta algo, y bajo la salida con unidad asignada aparece un aviso amarillo. La comparación es la función `missingAmenities` (`shared-types`, con prueba). **Solo avisa, no bloquea**: a veces la unidad de reemplazo es la única disponible y quien despacha decide; el pasajero ve en su boleto lo que de verdad tiene la unidad.
+
+**Alternativas descartadas.** Bloquear la asignación: dejaría salidas sin unidad por un detalle. Avisar al pasajero del cambio: queda como idea aparte. Avisar por correo al dueño: ruido sin acción clara.
+
+**Consecuencias.** Sin comodidades prometidas no hay aviso (los horarios existentes quedan así hasta que la empresa las marque). Una unidad que el tablero no lista (inactiva o de otro mapa de puestos) no genera aviso porque no se conocen sus comodidades. El aviso es de la pantalla; la API no rechaza nada.

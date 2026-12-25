@@ -1,5 +1,10 @@
 import type { BookingStatus, Pickup, TripDelay, TripSummary } from './bookings.js';
-import type { FleetVehicle, VehicleAvailability, VehicleDocumentStatus } from './fleet.js';
+import type {
+  FleetVehicle,
+  VehicleAmenity,
+  VehicleAvailability,
+  VehicleDocumentStatus,
+} from './fleet.js';
 import type {
   Departure,
   ServiceClass,
@@ -53,6 +58,8 @@ export interface DispatchDeparture {
   departsAt: string;
   arrivesAt: string;
   serviceClass: ServiceClass;
+  /** What the line promises on this service (ADR-282); the board warns when a unit lacks it (ADR-283). */
+  amenities: VehicleAmenity[];
   /** Seat map of the departure; only vehicles with this layout (or none) fit. */
   seatLayoutId: string | null;
   capacity: number;

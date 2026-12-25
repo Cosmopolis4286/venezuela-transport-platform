@@ -4,6 +4,7 @@ import {
   isCalendarDate,
   todayInVenezuela,
   VEHICLE_AMENITY_LABELS,
+  missingAmenities,
   type VehicleAmenity,
   VEHICLE_AVAILABILITY_LABELS,
   vehicleName,
@@ -449,6 +450,13 @@ async function Dispatch({
                     ) =>
                       [...list].sort((a, b) => Number(taken.has(a.id)) - Number(taken.has(b.id)));
                     const sortedVehicles = rank(vehicles, busy.vehicles);
+                    // What the schedule promises and a unit lacks (ADR-283). A unit the board does
+                    // not list (inactive, other layout) has unknown amenities: no warning for it.
+                    const lacks = (vehicleId: string) => {
+                      const unit = board.vehicles.find((v) => v.id === vehicleId);
+                      return unit ? missingAmenities(departure.amenities, unit.amenities) : [];
+                    };
+                    const assignedLacks = departure.vehicle ? lacks(departure.vehicle.id) : [];
                     const sortedDrivers = rank(
                       drivers.map((d) => ({ ...d, id: d.userId })),
                       busy.drivers,
@@ -554,6 +562,11 @@ async function Dispatch({
                                         {vehicle.amenities.length
                                           ? ` · ${vehicle.amenities.map((a) => VEHICLE_AMENITY_LABELS[a]).join(', ')}`
                                           : ''}
+                                        {lacks(vehicle.id).length
+                                          ? ` · ⚠ le falta: ${lacks(vehicle.id)
+                                              .map((a) => VEHICLE_AMENITY_LABELS[a])
+                                              .join(', ')}`
+                                          : ''}
                                         {vehicle.availability !== 'available'
                                           ? ` · ${VEHICLE_AVAILABILITY_LABELS[vehicle.availability]}`
                                           : ''}
@@ -598,6 +611,20 @@ async function Dispatch({
                                   ) : null}
                                 </div>
                               </fieldset>
+                              {assignedLacks.length ? (
+                                <p
+                                  role="status"
+                                  className="mt-2 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+                                >
+                                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                                  <span>
+                                    Este servicio promete{' '}
+                                    {assignedLacks.map((a) => VEHICLE_AMENITY_LABELS[a]).join(', ')}{' '}
+                                    y la unidad asignada no lo tiene. Puedes dejarla, pero el
+                                    pasajero verá en su boleto lo que sí tiene la unidad.
+                                  </span>
+                                </p>
+                              ) : null}
                             </ActionForm>
                             {departure.tripId &&
                             departure.vehicle &&

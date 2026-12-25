@@ -194,6 +194,8 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
             daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
             validFrom: today,
             serviceClass: 'executive',
+            // The morning service promises water and Wi-Fi; the board carries it (ADR-283).
+            ...(departureTime === '08:00' ? { amenities: ['wifi', 'water'] } : {}),
             seatLayoutId: sleeper.id,
           })
           .expect(201);
@@ -308,6 +310,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         [`${date}T14:00:00-04:00`, `${addDays(date, 1)}T00:00:00-04:00`, null],
         [`${date}T20:00:00-04:00`, `${addDays(date, 1)}T06:00:00-04:00`, null],
       ]);
+      expect(board.departures.map((d) => d.amenities)).toEqual([['water', 'wifi'], [], []]);
       expect(board.vehicles.map((v) => v.plate)).toEqual(['AB123CD', 'SP001AA', 'XY987ZW']);
       expect(board.drivers.map((d) => d.userId).sort()).toEqual(
         [owner.user.id, driver.user.id].sort(),
