@@ -3811,3 +3811,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Redis para la caché (más piezas para un dato que se recalcula barato); subir `DATABASE_POOL_MAX` (no era el límite); `pg_trgm` para las búsquedas con `ilike` (necesita una extensión y no pesa con el volumen actual).
 
 **Consecuencias.** Con varias instancias de la API cada una guarda su caché; un número de puestos puede tener hasta 8 s de retraso en la lista, pero reservar siempre lo vuelve a comprobar. Un cambio del personal en rutas o empresas tarda hasta 30 s en verse en el catálogo público.
+
+## ADR-272 — Ruta en vivo desde memoria e índice de pasajeros por salida
+
+**Contexto.** La página pública de una ruta (`/ruta/[id]`) se refresca sola cada 15 segundos para cada persona que la tiene abierta, y la respuesta (`GET /routes/:id/live`) es la misma para todas. Cada refresco hacía sus consultas de nuevo, de modo que la carga crecía con el número de visitantes anónimos. Aparte, los tres índices de `booking_passengers` que empiezan por `trip_id` son parciales (`WHERE active`); las consultas que no filtran por `active` (el reporte de ocupación y el conteo de abordados) no pueden usarlos.
+
+**Decisión.** El endpoint público de la ruta en vivo usa `TtlCache` (ADR-271) con 5 segundos de vida, por ruta: peticiones simultáneas comparten una sola consulta y los errores no se guardan. Migración `0164`: índice `booking_passengers_trip_idx` sobre `trip_id`, para todas las filas.
+
+**Alternativas descartadas.** Guardar en caché el resumen de la organización del portal (`/organizations/:id/overview`): son conteos baratos sobre índices por organización y la página de inicio y «Primeros pasos» deben verse al día después de cada acción. `Cache-Control` en el catálogo: la web lo pide con `no-store` y la API ya lo guarda 30 s en memoria (ADR-271); solo serviría con un CDN delante, que aún no existe.
+
+**Consecuencias.** Un coche en la ruta en vivo puede verse hasta 5 s más tarde (el refresco ya era de 15 s), por instancia de la API. El índice se creó sin medirlo en una base grande, a diferencia de los de ADR-271: ocupa espacio y suma un poco al insertar pasajeros; si no se nota mejoría en el reporte de ocupación con datos reales, se puede quitar con otra migración.

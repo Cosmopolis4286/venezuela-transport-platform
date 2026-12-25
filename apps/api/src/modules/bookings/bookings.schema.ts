@@ -249,6 +249,9 @@ export const bookingPassengers = pgTable(
       .on(t.tripId, t.pin)
       .where(sql`${t.active}`),
     index('booking_passengers_booking_idx').on(t.bookingId),
+    // The two unique indexes above only cover active passengers; reports and counts per trip
+    // (occupancy, boarded) also read the ones that were cancelled (ADR-272).
+    index('booking_passengers_trip_idx').on(t.tripId),
   ],
 );
 
