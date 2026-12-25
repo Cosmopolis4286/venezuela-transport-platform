@@ -5,6 +5,7 @@ import {
   TOURISM_DEPARTURE_STATUSES,
   TOURISM_KINDS,
   TOURISM_REVIEW_COMMENT_MAX,
+  TOURISM_REVIEW_REPLY_MAX,
   TOURISM_SLUG_PATTERN,
   type CreateTourismBookingRequest,
   type SaveTourismDepartureRequest,
@@ -143,6 +144,12 @@ export class CreateTourismReviewDto {
   @IsString()
   @MaxLength(TOURISM_REVIEW_COMMENT_MAX)
   comment?: string;
+}
+
+export class ReplyTourismReviewDto {
+  @IsString()
+  @MaxLength(TOURISM_REVIEW_REPLY_MAX)
+  reply!: string;
 }
 
 export class HideTourismReviewDto {

@@ -14,6 +14,7 @@ import { requirePlatformPermission } from '@/lib/server/session';
 import {
   deleteTourismItem,
   refundTourismBooking,
+  replyTourismReview,
   updateTourismItem,
   uploadTourismPhoto,
 } from '../actions';
@@ -73,7 +74,7 @@ async function Edit({ params }: { params: Promise<{ itemId: string }> }) {
         travelers={travelers}
         refund={refundTourismBooking}
       />
-      <Reviews reviews={reviews} />
+      <Reviews reviews={reviews} reply={replyTourismReview} />
       <Card>
         <CardContent className="flex flex-col gap-3 p-6">
           <p className="text-sm text-muted-foreground">

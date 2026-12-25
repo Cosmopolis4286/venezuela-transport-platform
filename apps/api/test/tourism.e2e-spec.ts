@@ -654,6 +654,14 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
       .post(`/api/v1/admin/tourism/${offer.id}/photos`)
       .attach('file', PNG, 'a.png')
       .expect(401);
+
+    // Taking it out of the gallery deletes the photo (ADR-268).
+    await http()
+      .put(`/api/v1/admin/tourism/${offer.id}`)
+      .set('Authorization', admin)
+      .send(item(slug, { gallery: [] }))
+      .expect(200);
+    await http().get(saved.gallery[0]!).expect(404);
   });
 
   it('refunds some seats once, tells the traveler, and lets paid travelers review the trip (ADR-265)', async () => {
@@ -776,6 +784,23 @@ describe.runIf(expectDatabase)('Tourism and detail pages (e2e)', () => {
         .expect(200)
     ).body as { id: string; bookingCode: string }[];
     expect(all[0]!.bookingCode).toBe(booking.code);
+    // Staff answer in public; the traveler cannot, and an empty answer removes it.
+    const reply = (text: string, who: string) =>
+      http()
+        .put(`/api/v1/admin/tourism/reviews/${all[0]!.id}/reply`)
+        .set('Authorization', who)
+        .send({ reply: text });
+    await reply('Gracias', rosa).expect(403);
+    await reply('Gracias por venir, Rosa.', admin).expect(204);
+    expect(
+      ((await http().get(`/api/v1/tourism/${slug}/reviews`).expect(200)).body as TourismReviews)
+        .reviews[0]!.reply,
+    ).toBe('Gracias por venir, Rosa.');
+    await reply('', admin).expect(204);
+    expect(
+      ((await http().get(`/api/v1/tourism/${slug}/reviews`).expect(200)).body as TourismReviews)
+        .reviews[0]!.reply,
+    ).toBeNull();
     await http()
       .post(`/api/v1/admin/tourism/reviews/${all[0]!.id}/hidden`)
       .set('Authorization', rosa)

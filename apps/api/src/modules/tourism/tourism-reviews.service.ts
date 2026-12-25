@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   TOURISM_REVIEW_COMMENT_MAX,
+  TOURISM_REVIEW_REPLY_MAX,
   type AdminTourismReview,
   type CreateTourismReviewRequest,
   type TourismReviews,
@@ -128,18 +129,21 @@ export class TourismReviewsService {
         comment: r.review.comment,
         author: author(r.first, r.last),
         createdAt: r.review.createdAt.toISOString(),
+        reply: r.review.reply,
       })),
     };
   }
 
   /** Every review of an offer, hidden ones included, for the platform's staff. */
-  async forStaff(itemId: string): Promise<AdminTourismReview[]> {
+  async forStaff(itemId: string, scope?: string): Promise<AdminTourismReview[]> {
+    if (scope) await this.requireOwned(itemId, scope);
     return (await this.list(itemId, true)).map((r) => ({
       id: r.review.id,
       rating: r.review.rating,
       comment: r.review.comment,
       author: author(r.first, r.last),
       createdAt: r.review.createdAt.toISOString(),
+      reply: r.review.reply,
       hidden: r.review.hidden,
       bookingCode: r.code,
     }));
@@ -159,6 +163,46 @@ export class TourismReviewsService {
     if (!row) throw new ApiException('NOT_FOUND', 'Review not found', HttpStatus.NOT_FOUND);
     await this.audit.record({
       action: hidden ? 'tourism.review_hidden' : 'tourism.review_shown',
+      actorUserId: auth.user.id,
+      targetType: 'tourism_review',
+      targetId: id,
+      ip: meta.ip,
+    });
+  }
+
+  private async requireOwned(itemId: string, organizationId: string): Promise<void> {
+    const [item] = await this.database.db
+      .select({ id: tourismItems.id })
+      .from(tourismItems)
+      .where(and(eq(tourismItems.id, itemId), eq(tourismItems.organizationId, organizationId)));
+    if (!item) throw new ApiException('NOT_FOUND', 'Offer not found', HttpStatus.NOT_FOUND);
+  }
+
+  /** Answers a review (or removes the answer with an empty text); a company only its own offers. */
+  async reply(
+    id: string,
+    text: string,
+    auth: Authenticated,
+    meta: RequestMeta,
+    scope?: string,
+  ): Promise<void> {
+    const reply = text.replace(/\r\n/g, '\n').trim().slice(0, TOURISM_REVIEW_REPLY_MAX);
+    const [review] = await this.database.db
+      .select({ id: tourismReviews.id, itemId: tourismReviews.itemId })
+      .from(tourismReviews)
+      .where(eq(tourismReviews.id, id));
+    if (!review) throw new ApiException('NOT_FOUND', 'Review not found', HttpStatus.NOT_FOUND);
+    if (scope) await this.requireOwned(review.itemId, scope);
+    await this.database.db
+      .update(tourismReviews)
+      .set(
+        reply
+          ? { reply, repliedAt: new Date(), repliedBy: auth.user.id }
+          : { reply: null, repliedAt: null, repliedBy: null },
+      )
+      .where(eq(tourismReviews.id, id));
+    await this.audit.record({
+      action: reply ? 'tourism.review_replied' : 'tourism.review_reply_removed',
       actorUserId: auth.user.id,
       targetType: 'tourism_review',
       targetId: id,

@@ -224,6 +224,14 @@ async function TourismItemView({ params }: { params: Promise<{ slug: string }> }
                 {review.comment ? (
                   <p className="mt-1 text-muted-foreground">{review.comment}</p>
                 ) : null}
+                {review.reply ? (
+                  <p className="mt-2 border-l-2 pl-3 text-muted-foreground">
+                    <span className="font-medium text-foreground">
+                      {c.departures.reviews.reply}:
+                    </span>{' '}
+                    {review.reply}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>
