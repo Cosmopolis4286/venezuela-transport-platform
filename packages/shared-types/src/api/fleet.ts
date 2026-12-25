@@ -53,7 +53,7 @@ export interface SeatLayoutInput {
 }
 
 /**
- * What a unit offers its passengers, ticked in the vehicle's page (ADR-278). A fixed short list so
+ * What a unit offers its passengers, ticked in the vehicle's page (ADR-279). A fixed short list so
  * every company describes its units the same way and the app can translate it; to add one, add it
  * here and to the three dictionaries (no migration: the column is plain text).
  */
@@ -231,7 +231,7 @@ export interface FleetVehicle {
   passengerCapacity: number | null;
   /** Boats only: how many life jackets it carries (ADR-202); null until it is written down. */
   lifeJackets: number | null;
-  /** What the unit offers passengers: air, Wi-Fi, water… (ADR-278); empty until the company ticks them. */
+  /** What the unit offers passengers: air, Wi-Fi, water… (ADR-279); empty until the company ticks them. */
   amenities: VehicleAmenity[];
   /** Retired from the fleet, kept with its history; only listed under the `archived` filter (ADR-197). */
   archived: boolean;

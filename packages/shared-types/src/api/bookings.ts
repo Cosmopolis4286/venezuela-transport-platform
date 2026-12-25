@@ -271,7 +271,7 @@ export interface Booking {
      * average only from `RATING_PUBLIC_MIN_COUNT` ratings (ADR-073); a new driver has none yet.
      */
     driver: { name: string; photo: boolean; rating: Rating } | null;
-    /** The unit's plate and what it offers (air, Wi-Fi, water…; ADR-278), once assigned. */
+    /** The unit's plate and what it offers (air, Wi-Fi, water…; ADR-279), once assigned. */
     vehicle: { plate: string; label: string | null; amenities: VehicleAmenity[] } | null;
   };
   operator: Pick<Organization, 'id' | 'type' | 'legalName' | 'tradeName' | 'brandLogoUrl'>;

@@ -39,7 +39,7 @@ asigna a salidas vendidas con ese mapa; uno sin mapa, a cualquiera.
 Cada unidad guarda también lo que **ofrece al pasajero** (`amenities`: aire acondicionado, Wi-Fi, agua,
 baño, USB, pantallas, mantas, asientos reclinables, equipaje en bodega), marcado por la empresa en su
 ficha. La lista fija está en `VEHICLE_AMENITIES` (`shared-types`) y la API la valida, la ordena y quita
-repetidos; el pasajero la ve en su boleto una vez asignada la unidad (ADR-278). La **clase de servicio**
+repetidos; el pasajero la ve en su boleto una vez asignada la unidad (ADR-279). La **clase de servicio**
 (`standard`, `comfort`, `executive`, `premium`, `sleeper`) sigue siendo del horario: es la categoría
 que se vende, no una garantía de lo que trae la unidad.
 

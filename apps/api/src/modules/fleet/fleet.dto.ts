@@ -192,7 +192,7 @@ export class VehicleDto implements VehicleInput {
     required: false,
     enum: VEHICLE_AMENITIES,
     isArray: true,
-    description: 'What the unit offers passengers; the list replaces the previous one (ADR-278)',
+    description: 'What the unit offers passengers; the list replaces the previous one (ADR-279)',
   })
   @IsOptional()
   @IsArray()

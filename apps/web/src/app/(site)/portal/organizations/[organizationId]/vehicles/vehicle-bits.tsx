@@ -178,7 +178,7 @@ export function BoatFields({ vehicle }: { vehicle?: FleetVehicle }) {
   );
 }
 
-/** What the unit offers passengers, ticked by the company (ADR-278); the passenger sees it on their booking. */
+/** What the unit offers passengers, ticked by the company (ADR-279); the passenger sees it on their booking. */
 export function AmenityFields({ vehicle }: { vehicle?: FleetVehicle }) {
   const ticked = new Set<VehicleAmenity>(vehicle?.amenities ?? []);
   return (

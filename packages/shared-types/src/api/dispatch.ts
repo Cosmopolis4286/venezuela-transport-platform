@@ -13,7 +13,7 @@ import type { DriverLive } from './live-map.js';
 /** The vehicle and driver of a trip, as shown on trip lists. */
 export type TripVehicle = Pick<FleetVehicle, 'id' | 'plate' | 'label'>;
 
-/** The unit of a bus trip, with what it offers passengers (air, Wi-Fi, water…; ADR-278). */
+/** The unit of a bus trip, with what it offers passengers (air, Wi-Fi, water…; ADR-279). */
 export type AssignedVehicle = TripVehicle & Pick<FleetVehicle, 'amenities'>;
 
 export interface TripDriver {

@@ -135,6 +135,8 @@ export function organizationNavGroups(
             },
           routes && can('bookings.view') && { href: `${base}/problems`, label: 'Incidencias' },
           routes && can('reports.view') && { href: `${base}/closures`, label: 'Cierres de caja' },
+          routes &&
+            can('tickets.validate') && { href: `${base}/validar`, label: 'Validar boletos' },
           routes && can('members.manage') && { href: `${base}/devices`, label: 'Teléfonos' },
         ]),
         ...(routes && can('operations.dispatch')
