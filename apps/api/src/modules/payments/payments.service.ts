@@ -47,7 +47,6 @@ import { recordChanges } from '../history/history.js';
 import { holdMinutesFor } from '../network/hold-time.js';
 import { routes } from '../network/network.schema.js';
 import { memberships, organizations } from '../organizations/organizations.schema.js';
-import type { OrganizationAccess } from '../organizations/organization-access.js';
 import { departureText } from '../notifications/format.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { draftFeeInvoice } from '../fiscal/fiscal-ledger.js';
@@ -63,7 +62,6 @@ import { compareAmounts, convert, subtractAmounts, toScaled } from './money.js';
 import { accountOwner, PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 import { toPayment } from './payment-view.js';
 import {
-  exchangeRates,
   paymentAccounts,
   platformExchangeRates,
   payments,
@@ -129,63 +127,14 @@ export class PaymentsService {
     private readonly referrals: ReferralsService,
   ) {}
 
-  // --- Exchange rates (operators) ------------------------------------------------------------
+  // --- Exchange rates ------------------------------------------------------------
 
-  async rates(organizationId: string): Promise<ExchangeRate[]> {
-    const rows = await this.database.db
-      .select()
-      .from(exchangeRates)
-      .where(eq(exchangeRates.organizationId, organizationId))
-      .orderBy(exchangeRates.currency);
-    return rows.map((r) => ({
-      currency: r.currency,
-      unitsPerUsd: r.unitsPerUsd,
-      updatedAt: r.updatedAt.toISOString(),
-    }));
-  }
-
-  async replaceRates(
-    access: OrganizationAccess,
-    input: ReplaceExchangeRatesRequest,
-    auth: Authenticated,
-    meta: RequestMeta,
-  ): Promise<ExchangeRate[]> {
-    assertRates(input);
-    const organizationId = access.organization.id;
-    await this.database.db.transaction(async (tx) => {
-      const before = await tx
-        .select()
-        .from(exchangeRates)
-        .where(eq(exchangeRates.organizationId, organizationId));
-      assertRateJump(before, input.rates);
-      await recordChanges(tx, {
-        entity: 'exchange_rate',
-        organizationId,
-        userId: auth.user.id,
-        changes: rateDeltas(before, input.rates),
-      });
-      await tx.delete(exchangeRates).where(eq(exchangeRates.organizationId, organizationId));
-      if (input.rates.length) {
-        await tx.insert(exchangeRates).values(
-          input.rates.map((r) => ({
-            organizationId,
-            currency: r.currency,
-            unitsPerUsd: r.unitsPerUsd,
-            updatedByUserId: auth.user.id,
-          })),
-        );
-      }
-    });
-    await this.audit.record({
-      action: 'exchange_rates.replaced',
-      actorUserId: auth.user.id,
-      targetType: 'organization',
-      targetId: organizationId,
-      ip: meta.ip,
-      metadata: Object.fromEntries(input.rates.map((r) => [r.currency, r.unitsPerUsd])),
-    });
-    this.tellMoneySetting(organizationId, 'las tasas de cambio', auth);
-    return this.rates(organizationId);
+  /**
+   * The hand-written fallback rates (reais for PIX when there is no recent official one). Only the
+   * platform's administration sets them (ADR-275); operators read them here.
+   */
+  async rates(): Promise<ExchangeRate[]> {
+    return this.platformRates();
   }
 
   /** The platform's own rates, for what it sells (trip packs). */
@@ -1404,9 +1353,11 @@ export class PaymentsService {
     collector: string | null,
   ): Promise<PaymentOption[]> {
     const rows = await this.database.db
-      .select({ currency: exchangeRates.currency, unitsPerUsd: exchangeRates.unitsPerUsd })
-      .from(exchangeRates)
-      .where(eq(exchangeRates.organizationId, organizationId));
+      .select({
+        currency: platformExchangeRates.currency,
+        unitsPerUsd: platformExchangeRates.unitsPerUsd,
+      })
+      .from(platformExchangeRates);
     return this.convertedOptions(
       booking.totalAmount,
       booking.currency,
@@ -1462,9 +1413,11 @@ export class PaymentsService {
    */
   async availableMethods(organizationId: string, currency: Currency): Promise<PaymentMethod[]> {
     const rows = await this.database.db
-      .select({ currency: exchangeRates.currency, unitsPerUsd: exchangeRates.unitsPerUsd })
-      .from(exchangeRates)
-      .where(eq(exchangeRates.organizationId, organizationId));
+      .select({
+        currency: platformExchangeRates.currency,
+        unitsPerUsd: platformExchangeRates.unitsPerUsd,
+      })
+      .from(platformExchangeRates);
     const options = await this.convertedOptions(
       '1.00',
       currency,

@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -23,6 +24,7 @@ import type {
   PaymentCollectionGaps,
   PaymentOption,
   PaymentReview,
+  RateHistory,
   TourismBooking,
   TripPack,
 } from '@vtp/shared-types';
@@ -47,6 +49,9 @@ import {
   SimulatePaymentDto,
 } from './payments.dto.js';
 import { PaymentsService } from './payments.service.js';
+import { buildRateSeries } from './rate-history.js';
+import { BcvRatesService } from '../bcv-rates/bcv-rates.service.js';
+import { BrlRatesService } from '../brl-rates/brl-rates.service.js';
 
 /** `:method` alone (a DTO for `@Param()` would also receive `:organizationId` and reject it). */
 const methodPipe = new ParseEnumPipe(Object.fromEntries(PAYMENT_METHODS.map((m) => [m, m])));
@@ -154,7 +159,7 @@ export class MyPaymentsController {
   }
 }
 
-/** Each operator sets the rates its fares are converted with. */
+/** Operators read the fallback rates; only the platform's administration writes them (ADR-275). */
 @ApiTags('payments')
 @ApiBearerAuth()
 @Controller({ path: 'organizations/:organizationId/exchange-rates', version: '1' })
@@ -163,19 +168,30 @@ export class ExchangeRatesController {
 
   @Get()
   @RequireOrganizationAccess()
-  list(@CurrentOrganization() access: OrganizationAccess): Promise<ExchangeRate[]> {
-    return this.payments.rates(access.organization.id);
+  list(): Promise<ExchangeRate[]> {
+    return this.payments.rates();
   }
+}
 
-  @Put()
-  @RequireOrganizationAccess('routes.manage')
-  replace(
-    @CurrentOrganization() access: OrganizationAccess,
-    @Body() body: ReplaceExchangeRatesDto,
-    @CurrentAuth() auth: Authenticated,
-    @ReqMeta() meta: RequestMeta,
-  ): Promise<ExchangeRate[]> {
-    return this.payments.replaceRates(access, body, auth, meta);
+/** The official BCV and PTAX rates by day with their moves (public, ADR-275). */
+@ApiTags('payments')
+@Controller({ path: 'exchange-rates/history', version: '1' })
+export class RateHistoryController {
+  constructor(
+    private readonly bcv: BcvRatesService,
+    private readonly brl: BrlRatesService,
+  ) {}
+
+  @Public()
+  @Get()
+  @Header('Cache-Control', 'public, max-age=60')
+  async history(@Query('days') raw?: string): Promise<RateHistory> {
+    const days = Math.min(Math.max(Number.parseInt(raw ?? '30', 10) || 30, 7), 90);
+    // Extra rows so the 30 day move still has something to compare with.
+    const [bcv, brl] = await Promise.all([this.bcv.list(days + 31), this.brl.list(days + 31)]);
+    return {
+      series: [buildRateSeries('VES', bcv, days), buildRateSeries('BRL', brl, days)],
+    };
   }
 }
 

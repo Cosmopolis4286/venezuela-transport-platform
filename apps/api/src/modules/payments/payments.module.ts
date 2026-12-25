@@ -25,6 +25,7 @@ import {
   AvailableMethodsController,
   MyPaymentsController,
   OrganizationPaymentsController,
+  RateHistoryController,
 } from './payments.controller.js';
 import { HoldsSweepService } from './holds-sweep.service.js';
 import { PaymentsService } from './payments.service.js';
@@ -47,6 +48,7 @@ import { PaymentsService } from './payments.service.js';
     AvailableMethodsController,
     MyPaymentsController,
     ExchangeRatesController,
+    RateHistoryController,
     AdminPaymentsController,
     OrganizationPaymentsController,
     PlatformMethodRulesController,

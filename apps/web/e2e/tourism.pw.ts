@@ -162,3 +162,19 @@ test('a company reviews its payment methods and saves a collection account (ADR-
   await row.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Cuenta guardada.').first()).toBeVisible();
 });
+
+test('a company reads the exchange rates and their history but cannot edit them (ADR-275)', async ({
+  page,
+}) => {
+  const s = seed();
+  const url = `/portal/organizations/${s.tourismOrganizationId}/exchange-rates`;
+  await page.goto(`/login?next=${url}`);
+  await page.getByRole('tab', { name: 'Con contraseña' }).click();
+  await page.getByLabel('Correo').fill(s.tourismOwnerEmail);
+  await page.getByLabel('Contraseña').fill(s.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { name: 'Histórico y variación' })).toBeVisible();
+  await expect(page.getByText('Día anterior').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Guardar tasas' })).toHaveCount(0);
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+});

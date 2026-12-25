@@ -129,6 +129,29 @@ export interface BrlRate {
   updatedAt: string;
 }
 
+/** One day of an official rate, with how much it moved from the previous day shown (ADR-275). */
+export interface RateHistoryPoint {
+  date: string;
+  unitsPerUsd: string;
+  /** Percent change from the previous day with a rate, e.g. `0.42`; null for the oldest point. */
+  changePct: number | null;
+}
+
+/** The official rate of one currency: its days (newest first) and the moves that matter. */
+export interface RateHistorySeries {
+  currency: 'VES' | 'BRL';
+  points: RateHistoryPoint[];
+  /** Percent change of the latest rate against the one a day, 7 days and 30 days before. */
+  changeDayPct: number | null;
+  change7Pct: number | null;
+  change30Pct: number | null;
+}
+
+/** `GET /exchange-rates/history`: the BCV and PTAX rates by day (public). */
+export interface RateHistory {
+  series: RateHistorySeries[];
+}
+
 export interface BrlSyncResult {
   ok: boolean;
   rate: BrlRate | null;

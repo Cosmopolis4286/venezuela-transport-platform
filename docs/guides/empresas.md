@@ -98,8 +98,9 @@ Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para 
    servicio» en Despacho. Quitar el día lo reabre.
 9. **Publicar** la ruta: desde ese momento aparece en las búsquedas.
 10. **Tasas de cambio**: los bolívares usan siempre la tasa oficial del BCV, que la plataforma
-    actualiza sola (la ves en el portal). Solo escribes la de reales por dólar si aceptas PIX; sin
-    ella, PIX no se ofrece para tarifas en dólares.
+    actualiza sola, y los reales (PIX) la oficial del Banco Central do Brasil. **Tu empresa no escribe
+    tasas**: las administra VTP. La página muestra las tasas vigentes, el **histórico** de los últimos 30
+    días y cuánto subieron o bajaron (contra el día anterior, 7 y 30 días).
     La página muestra un **ejemplo**: cuánto se cobra hoy por un pasaje de US$ 10,00 en bolívares, en
     reales (PIX) y en USDT, con las tasas que de verdad se usan. Si la tasa en reales que escribiste
     tiene 30 días o más, aparece un aviso para que la revises o la borres.
