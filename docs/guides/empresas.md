@@ -56,6 +56,11 @@ En la página **Equipo** (menú «Organización»):
 
 ## 3. Publicar rutas (empresas de autobuses)
 
+La lista de **Rutas** tiene pestañas con su cantidad (**Todas**, **Activas**, **Borradores**,
+**Inactivas** y **Necesitan atención**) y, con más de cinco rutas, un buscador por nombre o ciudad.
+Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para publicarla»,
+«Borrador: publícala…», «Activa pero sin horarios» o «Marcada sin servicio».
+
 1. **Mapas de puestos**: crea el de cada tipo de bus (hay plantillas).
 2. **Rutas → Nueva ruta**: nombre y paradas en orden, con los minutos desde el origen. Las paradas
    salen del catálogo de VTP; si falta un terminal, pídeselo a la administración.
