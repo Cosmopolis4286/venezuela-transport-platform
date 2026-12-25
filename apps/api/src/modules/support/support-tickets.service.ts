@@ -4,6 +4,7 @@ import {
   SUPPORT_MAX_OPEN_TICKETS,
   SUPPORT_MAX_UNANSWERED_MESSAGES,
   type AdminSupportTicketDetail,
+  type AdminSupportCounts,
   type AdminSupportTicketSummary,
   type CreateSupportTicketRequest,
   type RateSupportTicketRequest,
@@ -273,6 +274,19 @@ export class SupportTicketsService {
 
   // ── Support staff ───────────────────────────────────────────────────────
 
+  /** Tickets per state, counted in the database (the inbox tabs). */
+  async adminCounts(): Promise<AdminSupportCounts> {
+    const rows = await this.database.db
+      .select({ status: supportTickets.status, total: count() })
+      .from(supportTickets)
+      .groupBy(supportTickets.status);
+    const result: AdminSupportCounts = { open: 0, answered: 0, closed: 0 };
+    for (const row of rows) {
+      if (row.status in result) result[row.status as SupportTicketStatus] = row.total;
+    }
+    return result;
+  }
+
   async adminList(status?: SupportTicketStatus): Promise<AdminSupportTicketSummary[]> {
     const rows = await this.database.db
       .select({
@@ -283,8 +297,9 @@ export class SupportTicketsService {
       .from(supportTickets)
       .innerJoin(users, eq(users.id, supportTickets.userId))
       .where(status ? eq(supportTickets.status, status) : undefined)
-      // Waiting for support first, the oldest at the top (they have waited longest).
-      .orderBy(asc(supportTickets.updatedAt))
+      // Waiting for support first, the oldest at the top (they have waited longest); the closed
+      // ones the other way round: the cap of 200 must keep the latest, not the oldest.
+      .orderBy(status === 'closed' ? desc(supportTickets.updatedAt) : asc(supportTickets.updatedAt))
       .limit(200);
     const counts = rows.length
       ? await this.database.db

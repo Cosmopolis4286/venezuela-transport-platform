@@ -257,7 +257,7 @@ export const safetyIncidents = pgTable(
     automatic: boolean().notNull().default(false),
     latitude: doublePrecision(),
     longitude: doublePrecision(),
-    /** Someone on the team took it (ADR-285): the reminders stop and the others see who. */
+    /** Someone on the team took it (ADR-287): the reminders stop and the others see who. */
     claimedAt: timestamp({ withTimezone: true }),
     claimedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     /** The last reminder to all platform staff because nobody took it, and how many were sent. */

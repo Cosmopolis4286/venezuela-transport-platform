@@ -1439,7 +1439,7 @@ export class TaxiService {
   }
 
   /**
-   * A team member takes an open alert (ADR-285): the reminders stop and the others see who is on
+   * A team member takes an open alert (ADR-287): the reminders stop and the others see who is on
    * it. Taking one that is already yours returns it; someone else's is a conflict.
    */
   async claimIncident(auth: Actor, incidentId: string, meta: RequestMeta): Promise<SafetyIncident> {
@@ -1479,7 +1479,7 @@ export class TaxiService {
 
   /**
    * Reminds all platform staff of each open alert nobody took, `SAFETY_ESCALATION_MINUTES` after
-   * it was raised and again every that many minutes (ADR-285). The update claims the reminder, so
+   * it was raised and again every that many minutes (ADR-287). The update claims the reminder, so
    * with several API instances each one goes out once.
    */
   async sweepEscalations(now = new Date()): Promise<number> {

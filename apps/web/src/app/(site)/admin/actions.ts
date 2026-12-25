@@ -60,7 +60,7 @@ export async function reviewApplication(_: FormState, form: FormData): Promise<F
   redirect('/admin?reviewed=1');
 }
 
-/** A team member takes an open emergency alert (ADR-285): the reminders stop. */
+/** A team member takes an open emergency alert (ADR-287): the reminders stop. */
 export async function claimSafetyIncident(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(

@@ -59,10 +59,13 @@ export const ADMIN_QUEUE_INFO: Record<
 
 const HOUR = 3_600_000;
 
-/** "3 h", "2 días": how long the oldest item of a queue has waited. */
+/** "12 min", "3 h", "2 días": how long the oldest item of a queue has waited. */
 export function waitLabel(oldestAt: string, now: number): string {
   const hours = Math.max(0, (now - Date.parse(oldestAt)) / HOUR);
-  if (hours < 1) return 'menos de 1 h';
+  if (hours < 1) {
+    const minutes = Math.floor(hours * 60);
+    return minutes < 1 ? 'menos de 1 min' : `${minutes} min`;
+  }
   if (hours < 24) return `${Math.floor(hours)} h`;
   const days = Math.floor(hours / 24);
   return `${days} ${days === 1 ? 'día' : 'días'}`;

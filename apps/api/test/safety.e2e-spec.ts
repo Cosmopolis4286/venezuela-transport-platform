@@ -273,7 +273,7 @@ describe.runIf(expectDatabase)('Ride sharing and SOS (e2e)', () => {
           .map((i) => i.id)
           .sort(),
       ).toEqual([alert.id, driverAlert.id].sort());
-      // --- Escalation (ADR-285): nobody took them, so after the wait everyone is reminded, once.
+      // --- Escalation (ADR-287): nobody took them, so after the wait everyone is reminded, once.
       const taxiService = app.get(TaxiService);
       const afterWait = new Date(Date.now() + (SAFETY_ESCALATION_MINUTES + 1) * 60_000);
       expect(await taxiService.sweepEscalations(afterWait)).toBeGreaterThanOrEqual(2);
