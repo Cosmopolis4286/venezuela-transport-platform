@@ -3867,3 +3867,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Quitar la tarjeta y dejar solo el correo: finanzas quiere ver «todo cuadra ahora mismo». Una tabla de resultados guardados por el trabajo: más piezas para algo que se arregla con un minuto de memoria. Aligerar las consultas: sin medir con datos grandes no se sabe cuál aprieta.
 
 **Consecuencias.** La tarjeta puede mostrar una diferencia que ya se corrigió hasta 60 s después (por instancia de la API), pero la página dice cuándo se revisó. No se midió el tiempo de las consultas con una base grande. `TtlCache` se documentó para lecturas públicas; aquí se usa en una ruta con permiso porque el resultado no depende de quién la pide.
+
+## ADR-278 — Validar boletos desde el portal web, con cámara
+
+**Contexto.** La validación de boletos (ADR-049/052) solo existía en la app de transportistas. Un taquillero o despachante sin app, o con el teléfono dañado, no podía marcar un abordaje desde la computadora, y quien entra al portal desde el celular tampoco tenía cámara.
+
+**Decisión.** Página `/portal/organizations/:id/validar` (permiso `tickets.validate`, el mismo del API) y botón en el detalle de cada salida. Una Server Action (`validateTicket`) solo transporta la petición a `POST /organizations/:id/tickets/validate`; las reglas y el resultado son los del API. En el navegador: la cámara trasera con `getUserMedia`; se lee con `BarcodeDetector` si existe y, si no, con `jsQR` (cargada solo entonces), a 8 cuadros por segundo y 640 px; se ignora el mismo código durante 4 s; la cámara se apaga al ocultarse la página, al cambiar de pestaña o al salir. Siguen disponibles el código de reserva con el puesto y el PIN, que no necesitan cámara. El veredicto (`ticketVerdict`, `ticketErrorMessage`) pasó de la app a `@vtp/shared-types` para que ambos muestren lo mismo. Caddy: `Permissions-Policy: camera=(self)` (antes `camera=()` la bloqueaba para todos).
+
+**Alternativas descartadas.** Reescribir la validación en el cliente (duplicaría reglas); validar sin señal en la web (necesita un almacén local y la sincronización de ADR-049: queda para la app).
+
+**Consecuencias.** Nueva dependencia `jsqr` (~130 KB, solo se descarga si el navegador no trae lector). Hace falta HTTPS para la cámara (en `localhost` también funciona). El permiso de cámara es por navegador y puede estar denegado: entonces la página lo dice y quedan las otras dos formas. La web no registra el id de teléfono de ADR-193 (solo aplica a la sincronización sin señal).
