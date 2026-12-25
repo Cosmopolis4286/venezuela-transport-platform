@@ -1,0 +1,2 @@
+CREATE INDEX "payments_confirmed_at_idx" ON "payments" USING btree ("confirmed_at") WHERE "payments"."confirmed_at" is not null;--> statement-breakpoint
+CREATE INDEX "settlement_entries_booking_created_idx" ON "settlement_entries" USING btree ("created_at") WHERE "settlement_entries"."kind" = 'booking';

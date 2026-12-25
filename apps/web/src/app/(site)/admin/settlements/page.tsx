@@ -525,8 +525,9 @@ async function ReconciliationCard() {
           <CardTitle>Conciliación</CardTitle>
           <CardDescription>
             Cada día el sistema cruza los pagos confirmados con las ganancias de las empresas y
-            revisa las aprobaciones atrasadas. Si algo no cuadra, avisa por correo a finanzas (una
-            vez por cada diferencia nueva). Solo mira: no cambia ningún saldo.
+            revisa las aprobaciones atrasadas (los pagos, de los últimos 30 días). Si algo no
+            cuadra, avisa por correo a finanzas (una vez por cada diferencia nueva). Solo mira: no
+            cambia ningún saldo.
           </CardDescription>
         </div>
         {report.findings.length === 0 ? (
