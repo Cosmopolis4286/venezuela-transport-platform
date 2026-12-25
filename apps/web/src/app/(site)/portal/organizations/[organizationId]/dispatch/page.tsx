@@ -3,6 +3,8 @@ import {
   longDate,
   isCalendarDate,
   todayInVenezuela,
+  VEHICLE_AMENITY_LABELS,
+  type VehicleAmenity,
   VEHICLE_AVAILABILITY_LABELS,
   vehicleName,
   type DispatchBoard,
@@ -423,6 +425,7 @@ async function Dispatch({
                         ? [
                             {
                               ...departure.vehicle,
+                              amenities: [] as VehicleAmenity[],
                               documentAlert: null,
                               availability: 'available' as const,
                             },
@@ -548,6 +551,9 @@ async function Dispatch({
                                         }
                                       >
                                         {vehicleName(vehicle)}
+                                        {vehicle.amenities.length
+                                          ? ` · ${vehicle.amenities.map((a) => VEHICLE_AMENITY_LABELS[a]).join(', ')}`
+                                          : ''}
                                         {vehicle.availability !== 'available'
                                           ? ` · ${VEHICLE_AVAILABILITY_LABELS[vehicle.availability]}`
                                           : ''}

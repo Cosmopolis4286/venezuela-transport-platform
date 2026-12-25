@@ -190,6 +190,23 @@ describe.runIf(expectDatabase)('Seat layouts (e2e)', () => {
     const schedule = scheduled.schedules[0]!;
     expect(schedule).toMatchObject({ seats: 30, seatLayoutId: sleeper.id });
 
+    // The classes added in ADR-279 are stored like the first three; an unknown one is refused.
+    for (const serviceClass of ['comfort', 'premium'] as const) {
+      const changed = (
+        await http()
+          .patch(`${schedulesUrl}/${schedule.id}`)
+          .set('Authorization', owner.auth)
+          .send({ serviceClass })
+          .expect(200)
+      ).body as Route;
+      expect(changed.schedules[0]).toMatchObject({ serviceClass });
+    }
+    await http()
+      .patch(`${schedulesUrl}/${schedule.id}`)
+      .set('Authorization', owner.auth)
+      .send({ serviceClass: 'gold' })
+      .expect(400);
+
     // Editing the layout updates the schedule; a layout in use cannot be deleted.
     const smaller = presetLayout('sleeper_2_1').seats.slice(0, 27);
     const edited = (
@@ -316,6 +333,70 @@ describe.runIf(expectDatabase)('Seat layouts (e2e)', () => {
       .expect(404);
     await http().get(`${url}/${randomUUID()}`).set('Authorization', owner.auth).expect(404);
   });
+  it('keeps what a unit offers passengers and refuses unknown amenities (ADR-279)', async () => {
+    const owner = await signIn();
+    const company = await organization(owner.auth, 'bus_company');
+    await app
+      .get(DatabaseService)
+      .db.update(organizations)
+      .set({ status: 'active' })
+      .where(eq(organizations.id, company.id));
+    const url = `/api/v1/organizations/${company.id}/vehicles`;
+    const letters = run
+      .replace(/[^a-z]/gi, 'Z')
+      .toUpperCase()
+      .padEnd(3, 'Z')
+      .slice(0, 3);
+
+    const bare = (
+      await http()
+        .post(url)
+        .set('Authorization', owner.auth)
+        .send({ plate: `${letters}333` })
+    ).body as FleetVehicle;
+    expect(bare.amenities).toEqual([]);
+
+    // Kept once each and in the canonical order; the list replaces the previous one.
+    const equipped = (
+      await http()
+        .post(url)
+        .set('Authorization', owner.auth)
+        .send({ plate: `${letters}444`, amenities: ['wifi', 'air_conditioning', 'wifi'] })
+        .expect(201)
+    ).body as FleetVehicle;
+    expect(equipped.amenities).toEqual(['air_conditioning', 'wifi']);
+    const edited = (
+      await http()
+        .patch(`${url}/${equipped.id}`)
+        .set('Authorization', owner.auth)
+        .send({ amenities: ['water'] })
+        .expect(200)
+    ).body as FleetVehicle;
+    expect(edited.amenities).toEqual(['water']);
+    // Omitting the field keeps it; an empty list clears it.
+    const kept = (
+      await http()
+        .patch(`${url}/${equipped.id}`)
+        .set('Authorization', owner.auth)
+        .send({ label: 'Unidad 7' })
+        .expect(200)
+    ).body as FleetVehicle;
+    expect(kept.amenities).toEqual(['water']);
+    const cleared = (
+      await http()
+        .patch(`${url}/${equipped.id}`)
+        .set('Authorization', owner.auth)
+        .send({ amenities: [] })
+        .expect(200)
+    ).body as FleetVehicle;
+    expect(cleared.amenities).toEqual([]);
+    await http()
+      .patch(`${url}/${equipped.id}`)
+      .set('Authorization', owner.auth)
+      .send({ amenities: ['jacuzzi'] })
+      .expect(400);
+  });
+
   it('keeps vehicle details, archives, imports a fleet and reports days out of service (ADR-196)', async () => {
     const owner = await signIn();
     const company = await organization(owner.auth, 'bus_company');

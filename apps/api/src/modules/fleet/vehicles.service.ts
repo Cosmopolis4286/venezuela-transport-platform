@@ -3,6 +3,7 @@ import type { Readable } from 'node:stream';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   modesFor,
+  normalizeAmenities,
   normalizePlate,
   plateProblem,
   runsRoutes,
@@ -624,6 +625,7 @@ export class VehiclesService {
         | 'year'
         | 'passengerCapacity'
         | 'lifeJackets'
+        | 'amenities'
         | 'archivedAt'
       >
     > = {};
@@ -654,6 +656,7 @@ export class VehiclesService {
     }
     if (input.passengerCapacity !== undefined) values.passengerCapacity = input.passengerCapacity;
     if (input.lifeJackets !== undefined) values.lifeJackets = input.lifeJackets;
+    if (input.amenities !== undefined) values.amenities = normalizeAmenities(input.amenities);
     if (input.archived !== undefined) {
       values.archivedAt = input.archived ? new Date() : null;
       // Archiving retires the vehicle; bringing it back leaves it inactive until someone reactivates it.
@@ -770,6 +773,7 @@ function toVehicle(
     year: row.year,
     passengerCapacity: row.passengerCapacity,
     lifeJackets: row.lifeJackets,
+    amenities: normalizeAmenities(row.amenities),
     archived: row.archivedAt !== null,
     documents,
     documentAlert: worstDocumentStatus(documents.map((d) => d.status)),

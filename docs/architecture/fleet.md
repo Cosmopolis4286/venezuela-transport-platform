@@ -36,6 +36,13 @@ espacios ni guiones y en mayúsculas, única dentro de la organización), un nom
 ("Unidad 12") y, si se quiere, el **mapa de puestos** que tiene. Un vehículo con mapa solo se
 asigna a salidas vendidas con ese mapa; uno sin mapa, a cualquiera.
 
+Cada unidad guarda también lo que **ofrece al pasajero** (`amenities`: aire acondicionado, Wi-Fi, agua,
+baño, USB, pantallas, mantas, asientos reclinables, equipaje en bodega), marcado por la empresa en su
+ficha. La lista fija está en `VEHICLE_AMENITIES` (`shared-types`) y la API la valida, la ordena y quita
+repetidos; el pasajero la ve en su boleto una vez asignada la unidad (ADR-279). La **clase de servicio**
+(`standard`, `comfort`, `executive`, `premium`, `sleeper`) sigue siendo del horario: es la categoría
+que se vende, no una garantía de lo que trae la unidad.
+
 Los vehículos no se borran: se **desactivan**. Uno inactivo conserva sus viajes pasados pero no se
 puede asignar de nuevo. Los administra `fleet.manage` en el portal (**Vehículos**); cualquier
 miembro puede verlos.

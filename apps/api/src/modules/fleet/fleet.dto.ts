@@ -3,6 +3,7 @@ import {
   SEAT_LAYOUT_LIMITS,
   TRANSPORT_MODES,
   BOAT_MAX_PASSENGERS,
+  VEHICLE_AMENITIES,
   VEHICLE_AVAILABILITIES,
   VEHICLE_FILTERS,
   VEHICLE_IMPORT_MAX_ROWS,
@@ -16,6 +17,7 @@ import {
   type VehicleFilter,
   type VehicleImportRequest,
   type VehicleImportRow,
+  type VehicleAmenity,
   type VehicleInput,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
@@ -185,6 +187,18 @@ export class VehicleDto implements VehicleInput {
   @Min(0)
   @Max(BOAT_MAX_PASSENGERS)
   lifeJackets?: number | null;
+
+  @ApiProperty({
+    required: false,
+    enum: VEHICLE_AMENITIES,
+    isArray: true,
+    description: 'What the unit offers passengers; the list replaces the previous one (ADR-279)',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(VEHICLE_AMENITIES.length)
+  @IsIn(VEHICLE_AMENITIES, { each: true })
+  amenities?: VehicleAmenity[];
 
   @ApiProperty({ required: false, description: 'Only on PATCH: retires the vehicle (ADR-197)' })
   @IsOptional()

@@ -231,6 +231,7 @@ export class DispatchService {
           id: v.id,
           plate: v.plate,
           label: v.label,
+          amenities: v.amenities,
           mode: v.mode,
           seatLayoutId: v.seatLayout?.id ?? null,
           documentAlert: v.documentAlert,
@@ -1492,7 +1493,12 @@ export class DispatchService {
           tradeName: organizations.tradeName,
           operatedByPlatform: organizations.operatedByPlatform,
         },
-        vehicle: { id: vehicles.id, plate: vehicles.plate, label: vehicles.label },
+        vehicle: {
+          id: vehicles.id,
+          plate: vehicles.plate,
+          label: vehicles.label,
+          amenities: vehicles.amenities,
+        },
       })
       .from(trips)
       .innerJoin(routes, eq(routes.id, trips.routeId))
