@@ -16,12 +16,8 @@ import { Clock, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
-import { PaymentMethodRules } from '@/components/portal/method-rules';
-import {
-  PaymentAccountsEditor,
-  PaymentReviewList,
-  RefundDueList,
-} from '@/components/portal/payment-queues';
+import { OrganizationPaymentMethods } from '@/components/portal/payment-methods-panel';
+import { PaymentReviewList, RefundDueList } from '@/components/portal/payment-queues';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
@@ -147,7 +143,7 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
       {collects && canManage ? (
         <>
           <Card>
-            <CardContent className="flex flex-col gap-4 p-6">
+            <CardContent className="flex flex-col gap-3 p-4">
               <div className="flex flex-col gap-1">
                 <CardTitle>Por verificar · {queue.length}</CardTitle>
                 <CardDescription>
@@ -163,7 +159,7 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="flex flex-col gap-4 p-6">
+            <CardContent className="flex flex-col gap-3 p-4">
               <div className="flex flex-col gap-1">
                 <CardTitle>Reembolsos · {refunds.length}</CardTitle>
                 <CardDescription>
@@ -177,7 +173,7 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
       ) : null}
 
       <Card>
-        <CardContent className="flex flex-col gap-4 p-6">
+        <CardContent className="flex flex-col gap-3 p-4">
           <div className="flex flex-col gap-1">
             <CardTitle>Lo que se debe entre tu empresa y la plataforma</CardTitle>
             <CardDescription>
@@ -227,7 +223,7 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
 
       {!collects ? (
         <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
+          <CardContent className="flex flex-col gap-3 p-4">
             <div className="flex flex-col gap-1">
               <CardTitle>Cobrar con tus propias cuentas</CardTitle>
               <CardDescription>
@@ -246,44 +242,27 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
       ) : null}
 
       <Card>
-        <CardContent className="flex flex-col gap-4 p-6">
-          <div className="flex flex-col gap-1">
-            <CardTitle>Métodos de pago permitidos</CardTitle>
+        <CardContent className="flex flex-col gap-3 p-4">
+          <div className="flex flex-col gap-0.5">
+            <CardTitle>Métodos de pago y cuentas de cobro</CardTitle>
             <CardDescription>
-              La plataforma libera los métodos que tu empresa puede usar; entre los liberados tú
-              eliges cuáles ofrecer. Pagar en efectivo al abordar siempre está disponible.
+              {collects
+                ? 'VTP libera los métodos que tu empresa puede usar; tú eliges cuáles ofrecer y en qué cuenta te pagan. Un método se ofrece solo si está permitido y tiene una cuenta activa. Pagar en efectivo al abordar siempre está disponible.'
+                : 'VTP libera los métodos que tu empresa puede usar y tú eliges cuáles ofrecer. Prepara tus cuentas desde ya: las verán tus pasajeros cuando VTP apruebe tu solicitud; mientras tanto, los pagos van a las cuentas de la plataforma. El efectivo al abordar siempre está disponible.'}
             </CardDescription>
           </div>
-          <PaymentMethodRules
+          <OrganizationPaymentMethods
             rules={rules}
-            save={null}
-            choose={canManage ? chooseOwnMethod : null}
+            accounts={accounts}
+            collects={collects}
+            canManage={canManage}
+            choose={chooseOwnMethod}
+            save={saveOwnAccount}
+            remove={removeOwnAccount}
             hidden={hidden}
-            forOrganization
           />
         </CardContent>
       </Card>
-
-      {collects || canManage || accounts.length ? (
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-6">
-            <div className="flex flex-col gap-1">
-              <CardTitle>Tus cuentas de cobro</CardTitle>
-              <CardDescription>
-                {collects
-                  ? 'Los pasajeros ven estos datos al pagar. Solo se ofrecen los métodos con una cuenta activa.'
-                  : 'Prepáralas desde ya: son las que verán tus pasajeros cuando VTP apruebe tu solicitud. Mientras tanto, los pagos van a las cuentas de la plataforma.'}
-              </CardDescription>
-            </div>
-            <PaymentAccountsEditor
-              accounts={accounts}
-              save={canManage ? saveOwnAccount : null}
-              remove={canManage ? removeOwnAccount : null}
-              hidden={hidden}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
     </>
   );
 }

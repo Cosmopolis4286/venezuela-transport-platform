@@ -135,3 +135,30 @@ test('a tourism operator saves an offer that waits for the platform to review it
     /\/api\/v1\/tourism\/photos\//,
   );
 });
+
+test('a company reviews its payment methods and saves a collection account (ADR-271)', async ({
+  page,
+}) => {
+  const s = seed();
+  const url = `/portal/organizations/${s.tourismOrganizationId}/payments`;
+  await page.goto(`/login?next=${url}`);
+  await page.getByRole('tab', { name: 'Con contraseña' }).click();
+  await page.getByLabel('Correo').fill(s.tourismOwnerEmail);
+  await page.getByLabel('Contraseña').fill(s.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Métodos de pago y cuentas de cobro' }),
+  ).toBeVisible();
+
+  // One compact row per method; the account form opens in place and is checked by format.
+  const row = page.getByRole('listitem').filter({ hasText: 'Pago móvil' }).first();
+  await row.getByText(/Registrar la cuenta|Editar la cuenta/).click();
+  await row.getByLabel('Banco').fill('Banco de Venezuela');
+  await row.getByLabel('Teléfono').fill('0414-1234567');
+  await row.getByLabel('RIF o cédula').fill('J-12345678-9');
+  await row.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText(/código de 4 dígitos/).first()).toBeVisible();
+  await row.getByLabel('Banco').fill('0102 – Banco de Venezuela');
+  await row.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Cuenta guardada.').first()).toBeVisible();
+});

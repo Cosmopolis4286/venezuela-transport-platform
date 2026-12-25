@@ -3799,3 +3799,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Un documento estático (se desactualiza); reutilizar `check-env` (solo mira variables y corre al desplegar, no ve los datos).
 
 **Consecuencias.** Sin migración. Las comprobaciones miran la primera zona activa; si hay varias zonas, solo se evalúa esa.
+
+## ADR-271 — Cobros de la empresa: lista compacta y reglas más firmes
+
+**Contexto.** En `/portal/organizations/:id/payments` los métodos permitidos y las cuentas de cobro eran dos tarjetas largas, y nada impedía que una empresa que cobra con sus cuentas se quedara sin ninguna activa (sus pasajeros no podrían pagar en línea) ni que se aceptaran cuentas con datos mal escritos.
+
+**Decisión.** La pantalla muestra una sola lista, una fila por método, con su estado real (se ofrece, falta la cuenta, cuenta inactiva, apagado, bloqueado), el resumen de la cuenta y la edición en la misma fila. Si no queda ningún método ofrecible, un aviso lo dice. `paymentAccountProblem` (compartida por la API y el formulario) valida además el código de 4 dígitos del banco, que los 4 primeros dígitos de la cuenta sean ese código, el titular, la chave PIX (correo, CPF, CNPJ, teléfono +55 o aleatoria) y la dirección USDT según la red (TRON, Ethereum/BSC). La API rechaza con 409 desactivar o eliminar la última cuenta activa y que la empresa apague su único método ofrecible, mientras cobra con sus propias cuentas.
+
+**Alternativas descartadas.** Bloquear también a la plataforma (sus cuentas son asunto del administrador y ya hay un aviso de «huecos» de cobro); validar la dirección USDT con su suma de control (dependería de librerías por red).
+
+**Consecuencias.** Sin migración. Cuentas guardadas antes con datos que no cumplen se aceptan hasta que se editen.

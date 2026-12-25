@@ -331,16 +331,35 @@ export interface PaymentAccountInput {
 /** Hints shown under each field of the account form (the same rules `paymentAccountProblem` checks). */
 export const PAYMENT_ACCOUNT_HINTS: Partial<Record<PaymentMethod, Record<string, string>>> = {
   pago_movil: {
-    bank: 'Código y nombre, por ejemplo 0102 – Banco de Venezuela.',
+    bank: 'Empieza por el código de 4 dígitos, por ejemplo 0102 – Banco de Venezuela.',
     phone: '11 dígitos, por ejemplo 0414-1234567.',
     document: 'Por ejemplo V-12345678 o J-12345678-9.',
   },
   bank_transfer: {
-    account: '20 dígitos, sin espacios ni guiones.',
+    bank: 'Empieza por el código de 4 dígitos, por ejemplo 0105 – Mercantil.',
+    account: '20 dígitos; los 4 primeros son el código del banco.',
+    holder: 'Nombre completo o razón social, como está en el banco.',
     document: 'Por ejemplo V-12345678 o J-12345678-9.',
   },
-  usdt: { address: 'Solo letras y números, sin espacios.' },
+  pix: {
+    key: 'Correo, CPF (11 dígitos), CNPJ (14), teléfono con +55 o chave aleatória.',
+    holder: 'Nombre del titular de la chave.',
+  },
+  usdt: {
+    network: 'Por ejemplo TRON (TRC-20), Ethereum (ERC-20) o BSC (BEP-20).',
+    address: 'Cópiala del monedero, sin espacios: TRON empieza por T; Ethereum y BSC por 0x.',
+  },
 };
+
+/** A PIX key: e-mail, CPF, CNPJ, phone with +55, or a random key (a UUID). */
+function isPixKey(key: string): boolean {
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key)) return true;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)) return true;
+  if (/^\+55[\d\s()-]{10,16}$/.test(key)) return digitsOf(key).length >= 12;
+  return (
+    /^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(key) || /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(key)
+  );
+}
 
 const hasControl = (value: string) => [...value].some((c) => c < ' ' || c === '\u007f');
 const digitsOf = (value: string) => value.replace(/\D/g, '');
@@ -366,6 +385,17 @@ export function paymentAccountProblem(
   }
   const value = (key: string) => fields[key]!.trim();
   if (method === 'pago_movil' || method === 'bank_transfer') {
+    if (!/^\d{4}(\D|$)/.test(value('bank'))) {
+      return 'El banco debe empezar por su código de 4 dígitos, por ejemplo 0102 – Banco de Venezuela.';
+    }
+  }
+  if (method === 'bank_transfer' || method === 'pix') {
+    const holder = value('holder');
+    if (holder.length < 3 || !/\p{L}/u.test(holder)) {
+      return 'El titular debe ser un nombre o una razón social (al menos 3 caracteres, con letras).';
+    }
+  }
+  if (method === 'pago_movil' || method === 'bank_transfer') {
     if (!/^[VEJGPvejgp]?[-\s]?\d[\d.\-\s]{0,14}$/.test(value('document'))) {
       return 'El RIF o la cédula solo lleva una letra (V, E, J, G o P) y números, por ejemplo V-12345678.';
     }
@@ -376,11 +406,31 @@ export function paymentAccountProblem(
       return 'El teléfono debe tener 11 dígitos y empezar por 04, por ejemplo 0414-1234567.';
     }
   }
-  if (method === 'bank_transfer' && !/^\d{20}$/.test(value('account').replace(/[\s-]/g, ''))) {
-    return 'La cuenta bancaria debe tener 20 dígitos.';
+  if (method === 'bank_transfer') {
+    const account = value('account').replace(/[\s-]/g, '');
+    if (!/^\d{20}$/.test(account)) return 'La cuenta bancaria debe tener 20 dígitos.';
+    if (account.slice(0, 4) !== value('bank').slice(0, 4)) {
+      return 'Los 4 primeros dígitos de la cuenta deben ser el código del banco.';
+    }
   }
-  if (method === 'usdt' && !/^[A-Za-z0-9]+$/.test(value('address'))) {
-    return 'La dirección solo lleva letras y números, sin espacios.';
+  if (method === 'pix' && !isPixKey(value('key'))) {
+    return 'La chave PIX debe ser un correo, un CPF (11 dígitos), un CNPJ (14), un teléfono con +55 o una chave aleatória.';
+  }
+  if (method === 'usdt') {
+    const address = value('address');
+    if (!/^[A-Za-z0-9]+$/.test(address))
+      return 'La dirección solo lleva letras y números, sin espacios.';
+    const network = value('network').toLowerCase();
+    if (/tron|trc/.test(network) && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) {
+      return 'Una dirección TRON (TRC-20) empieza por T y tiene 34 caracteres.';
+    }
+    if (/eth|erc|bsc|bep|binance|polygon|matic|arbitrum|optimism|base/.test(network)) {
+      if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
+        return 'Una dirección de esa red empieza por 0x y tiene 42 caracteres.';
+      }
+    } else if (address.length < 20 || address.length > 128) {
+      return 'La dirección no parece completa: revisa que la copiaste entera.';
+    }
   }
   return null;
 }

@@ -7,8 +7,9 @@ import { AuditService } from '../audit/audit.service.js';
 import { recordChanges } from '../history/history.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { policyFor } from '../settlements/ledger.js';
 import { blockedMethods, methodRules } from './method-rules.js';
-import { paymentMethodRules } from './payments.schema.js';
+import { paymentAccounts, paymentMethodRules } from './payments.schema.js';
 
 const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
 
@@ -107,6 +108,7 @@ export class PaymentMethodRulesService {
     meta: RequestMeta,
   ): Promise<PaymentMethodRule[]> {
     await this.requireOrganization(organizationId);
+    if (!use) await this.assertStillOffers(organizationId, method);
     const where = and(
       eq(paymentMethodRules.organizationId, organizationId),
       eq(paymentMethodRules.method, method),
@@ -145,6 +147,30 @@ export class PaymentMethodRulesService {
       });
     }
     return this.list(organizationId);
+  }
+
+  /**
+   * An operator that collects with its own accounts must keep at least one method its
+   * passengers can pay with: allowed, and with an active account.
+   */
+  private async assertStillOffers(organizationId: string, turnedOff: PaymentMethod): Promise<void> {
+    const { paymentCollection } = await policyFor(this.database.db, organizationId);
+    if (paymentCollection !== 'operator') return;
+    const active = await this.database.db
+      .select({ method: paymentAccounts.method })
+      .from(paymentAccounts)
+      .where(
+        and(eq(paymentAccounts.organizationId, organizationId), eq(paymentAccounts.active, true)),
+      );
+    const withAccount = new Set(active.map((a) => a.method));
+    const left = (await this.list(organizationId)).filter(
+      (rule) => rule.allowed && rule.method !== turnedOff && withAccount.has(rule.method),
+    );
+    if (left.length === 0) {
+      throw ApiException.conflict(
+        'Tu empresa cobra con sus cuentas: deja al menos un método activo con cuenta, o pídele a VTP volver a cobrar por la plataforma.',
+      );
+    }
   }
 
   private async requireOrganization(organizationId: string): Promise<void> {
