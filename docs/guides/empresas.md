@@ -56,7 +56,14 @@ En la página **Equipo** (menú «Organización»):
 
 ## 3. Publicar rutas (empresas de autobuses)
 
+La lista de **Rutas** tiene pestañas con su cantidad (**Todas**, **Activas**, **Borradores**,
+**Inactivas** y **Necesitan atención**) y, con más de cinco rutas, un buscador por nombre o ciudad.
+Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para publicarla»,
+«Borrador: publícala…», «Activa pero sin horarios» o «Marcada sin servicio».
+
 1. **Mapas de puestos**: crea el de cada tipo de bus (hay plantillas).
+   En la lista, cada mapa muestra un dibujo de su distribución (el piso de abajo si tiene dos),
+   cuántos puestos tiene y si está en uso: uno sin usar se puede eliminar.
 2. **Rutas → Nueva ruta**: nombre y paradas en orden, con los minutos desde el origen. Las paradas
    salen del catálogo de VTP; si falta un terminal, pídeselo a la administración.
    Si tu empresa corre **lanchas** además de buses, elige el **tipo de vehículo** (Bus o Lancha) al
@@ -102,7 +109,9 @@ En la página **Equipo** (menú «Organización»):
   anulada»).
 - **Vehículos**: arriba ves cuántas unidades tienes, cuántas están disponibles, averiadas o con
   documentos por atender; toca un contador (o un filtro) para ver solo esas, o busca por placa, nombre
-  o dueño. Cada fila muestra el estado y tres puntos de color: certificado, seguro y permiso. Toca
+  o dueño. Cada fila muestra el estado y tres puntos de color: certificado, seguro y permiso, y, en
+  naranja, qué le impide salir («Averiado desde hace 3 días: caja dañada», «1 papel vencido»,
+  «1 papel vence en 5 días»). Toca
   **Gestionar** para abrir la unidad: sus datos, su **historial de estados** y sus documentos. Registra
   placas y el mapa de puestos de cada unidad, y en **Documentos** el
   certificado de circulación, la póliza RCV y el permiso de transporte con su vencimiento. Se
@@ -272,6 +281,11 @@ de la tarifa. En **Liquidaciones** (dueño y administrador) ves:
 - los **pagos recibidos** de VTP, con su referencia.
 
 ## 7. Reportes
+
+En **Reportes** (menú Finanzas) los botones **‹ N días antes** y **N días después ›** mueven el periodo
+sin escribir fechas (mismo largo que el que estás viendo, sin pasar de hoy). En **Ventas**, lo ganado
+por la empresa muestra si subió (▲) o bajó (▼) frente al periodo anterior del mismo largo; si no hay
+ventas antes para comparar, no aparece.
 
 **Rentabilidad por salida** (menú Finanzas, dueño y contador): por salida, lo que ganó la empresa
 contra los costos que el conductor decidió compartir, con las pérdidas primero. Un conductor que no
