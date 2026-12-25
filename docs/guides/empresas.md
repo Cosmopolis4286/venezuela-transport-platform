@@ -249,6 +249,11 @@ en **Cobros**:
 3. Atiende tus **Reembolsos**: devuelve el dinero por el mismo medio y registra la referencia.
 4. Págale a VTP su **comisión**; tu saldo en Liquidaciones muestra cuánto debes.
 
+Arriba, las cifras dicen **cuánto espera** lo más antiguo: si un apartado está por vencer
+(«un apartado vence en 12 min») verifícalo primero, porque al vencer los puestos se liberan; y en los
+reembolsos, cuánto lleva esperando el más antiguo. Lo que se ajusta pocas veces (quién cobra, métodos
+permitidos y cuentas) está abajo, en **Configuración de cobros**.
+
 **Métodos de pago.** En **Cobros → Métodos de pago permitidos** ves qué métodos liberó la plataforma para tu
 empresa. Entre esos, el dueño, administrador o contador puede tocar **Dejar de usar** para no ofrecer uno (y **Volver
 a usar** para ofrecerlo otra vez). Lo que bloqueó la plataforma no se puede activar desde aquí. Pagar en efectivo al
