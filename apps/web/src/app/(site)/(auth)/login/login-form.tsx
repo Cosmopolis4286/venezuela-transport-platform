@@ -1,17 +1,60 @@
 'use client';
 
+import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PasswordInput } from '@/components/auth/password-input';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
+import { suggestEmail } from '@/lib/login-hints';
 import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
 import { cn } from '@/lib/utils';
-import { loginWithPassword, signInWithCode, type CodeState } from '../actions';
+import { loginWithPassword, signInWithCode, type CodeState, type PasswordState } from '../actions';
+
+const MODE_KEY = 'vtp.login.mode';
+const CHANNEL_KEY = 'vtp.login.channel';
+
+const listeners = new Set<() => void>();
+
+/**
+ * A preference kept on this device only (never the e-mail or phone itself). Read with
+ * `useSyncExternalStore`, so the server and the first client render agree on `fallback`.
+ */
+function useRemembered<T extends string>(
+  key: string,
+  allowed: readonly T[],
+  fallback: T,
+): [T, (value: T) => void] {
+  const read = (): T => {
+    try {
+      const value = localStorage.getItem(key);
+      return allowed.includes(value as T) ? (value as T) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const value = useSyncExternalStore(
+    (notify) => {
+      listeners.add(notify);
+      return () => listeners.delete(notify);
+    },
+    read,
+    () => fallback,
+  );
+  const set = (next: T) => {
+    try {
+      localStorage.setItem(key, next);
+    } catch {
+      // Private mode: the preference just is not kept.
+    }
+    listeners.forEach((listener) => listener());
+  };
+  return [value, set];
+}
 
 /** Seconds left until `iso`, ticking every second (0 once reached). */
 function useSecondsUntil(iso: string | undefined): number {
@@ -32,13 +75,13 @@ function useSecondsUntil(iso: string | undefined): number {
 export function LoginForm() {
   const params = useSearchParams();
   const next = params.get('next') ?? '/portal';
-  const [mode, setMode] = useState<'code' | 'password'>('code');
+  const [mode, setMode] = useRemembered(MODE_KEY, ['code', 'password'] as const, 'code');
 
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 p-6">
         <div className="flex flex-col gap-1">
-          <CardTitle>Iniciar sesión</CardTitle>
+          <CardTitle>Bienvenido de nuevo</CardTitle>
           <CardDescription>Usa un código por teléfono o correo, o tu contraseña.</CardDescription>
         </div>
         {params.get('expired') ? <Alert>Tu sesión expiró. Inicia sesión de nuevo.</Alert> : null}
@@ -64,7 +107,11 @@ export function LoginForm() {
             </button>
           ))}
         </div>
-        {mode === 'code' ? <CodeForm next={next} /> : <PasswordForm next={next} />}
+        {mode === 'code' ? (
+          <CodeForm next={next} />
+        ) : (
+          <PasswordForm next={next} onUseCode={() => setMode('code')} />
+        )}
         <p className="text-center text-sm text-muted-foreground">
           ¿No tienes cuenta?{' '}
           <Link
@@ -79,8 +126,12 @@ export function LoginForm() {
   );
 }
 
-function PasswordForm({ next }: { next: string }) {
-  const [state, action, pending] = useActionState(loginWithPassword, initialFormState);
+function PasswordForm({ next, onUseCode }: { next: string; onUseCode: () => void }) {
+  const [state, action, pending] = useActionState<PasswordState, FormData>(
+    loginWithPassword,
+    initialFormState,
+  );
+  const [checked, setChecked] = useState(false);
   // Controlled, so the e-mail survives the form reset after a wrong password.
   const [email, setEmail] = useState('');
   return (
@@ -98,8 +149,21 @@ function PasswordForm({ next }: { next: string }) {
           required
           autoFocus
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setChecked(false);
+          }}
+          onBlur={() => setChecked(true)}
         />
+        {checked && suggestEmail(email) ? (
+          <button
+            type="button"
+            onClick={() => setEmail(suggestEmail(email) ?? email)}
+            className="mt-1 text-left text-xs text-primary underline-offset-4 hover:underline"
+          >
+            ¿Quisiste decir {suggestEmail(email)}?
+          </button>
+        ) : null}
       </Field>
       <Field label="Contraseña" htmlFor="password">
         <PasswordInput
@@ -110,9 +174,29 @@ function PasswordForm({ next }: { next: string }) {
           required
         />
       </Field>
-      {state.error ? <Alert variant="destructive">{state.error}</Alert> : null}
+      {state.error ? (
+        <Alert variant="destructive" className="flex flex-col gap-2">
+          <span>{state.error}</span>
+          {state.suggestCode ? (
+            <button
+              type="button"
+              onClick={onUseCode}
+              className="self-start font-medium underline underline-offset-4"
+            >
+              Entrar con un código
+            </button>
+          ) : null}
+        </Alert>
+      ) : null}
       <Button type="submit" disabled={pending}>
-        {pending ? 'Entrando…' : 'Entrar'}
+        {pending ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            Entrando…
+          </>
+        ) : (
+          'Entrar'
+        )}
       </Button>
       <Link
         href="/login/forgot"
@@ -138,7 +222,11 @@ function CodeSteps({ next, onRestart }: { next: string; onRestart: () => void })
   const challenge = state.challenge;
   const formRef = useRef<HTMLFormElement>(null);
   // Controlled, so what was typed survives the form reset after a server answer.
-  const [channel, setChannel] = useState('sms');
+  const [channel, setChannel] = useRemembered(
+    CHANNEL_KEY,
+    ['sms', 'whatsapp', 'email'] as const,
+    'sms',
+  );
   const [destination, setDestination] = useState('');
   const [complete, setComplete] = useState(false);
   const resendIn = useSecondsUntil(challenge?.resendAvailableAt);
@@ -167,7 +255,7 @@ function CodeSteps({ next, onRestart }: { next: string; onRestart: () => void })
             <Select
               id="channel-select"
               value={channel}
-              onChange={(event) => setChannel(event.target.value)}
+              onChange={(event) => setChannel(event.target.value as 'sms' | 'whatsapp' | 'email')}
             >
               <option value="sms">SMS</option>
               <option value="whatsapp">WhatsApp</option>

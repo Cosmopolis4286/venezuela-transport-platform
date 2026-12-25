@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import type { FormState } from '@/lib/form-state';
 import { safeNextPath } from '@/lib/form-state';
 import { ApiError, apiRequest } from '@/lib/server/api';
+import { loginProblemMessage } from '@/lib/login-hints';
 import { claimGuest, guestAccessToken, startSession } from '@/lib/server/session';
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
@@ -17,7 +18,12 @@ function failure(error: unknown): FormState {
   return { error: 'No pudimos conectar con el servidor. Inténtalo de nuevo.' };
 }
 
-export async function loginWithPassword(_: FormState, form: FormData): Promise<FormState> {
+export interface PasswordState extends FormState {
+  /** The failure suggests signing in with a code instead (a lockout or few attempts left). */
+  suggestCode?: boolean;
+}
+
+export async function loginWithPassword(_: FormState, form: FormData): Promise<PasswordState> {
   let response: AuthResponse;
   // A guest who bought on this browser keeps those bookings when they sign in to their account.
   const guest = await guestAccessToken();
@@ -32,6 +38,15 @@ export async function loginWithPassword(_: FormState, form: FormData): Promise<F
       },
     });
   } catch (error) {
+    if (error instanceof ApiError) {
+      const base = failure(error);
+      const error_ = loginProblemMessage(error, base.error ?? '');
+      return {
+        ...base,
+        error: error_,
+        suggestCode: error_ !== base.error,
+      };
+    }
     return failure(error);
   }
   await claimGuest(guest, response);

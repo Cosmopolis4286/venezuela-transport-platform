@@ -277,6 +277,10 @@ export interface ApiErrorResponse {
     /** Human-readable summary, safe to show to end users. Never contains secrets or PII. */
     message: string;
     details?: ApiFieldError[];
+    /** Seconds until the same request may work (a lockout or a rate limit), ADR-280. */
+    retryAfterSeconds?: number;
+    /** Failed sign-in attempts left before a temporary lockout, ADR-280. */
+    attemptsLeft?: number;
     /** Correlates the response with server logs. Include it in support requests. */
     requestId?: string;
     /** ISO-8601 timestamp. */
