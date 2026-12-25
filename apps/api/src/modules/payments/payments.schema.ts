@@ -138,6 +138,10 @@ export const payments = pgTable(
     ),
     index('payments_status_idx').on(t.status),
     index('payments_user_idx').on(t.userId),
+    // The daily reconciliation reads the payments confirmed in its window.
+    index('payments_confirmed_at_idx')
+      .on(t.confirmedAt)
+      .where(sql`${t.confirmedAt} is not null`),
     // The refund queue of each collector: refunds due and overpayments not yet returned.
     index('payments_refund_queue_idx')
       .on(t.collectorOrganizationId, t.updatedAt)
