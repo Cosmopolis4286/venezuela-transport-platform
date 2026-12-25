@@ -100,6 +100,9 @@ export const stops = pgTable(
     index('stops_zone_idx').on(t.zoneId),
     uniqueIndex('stops_name_city_key').on(sql`lower(${t.name})`, sql`lower(${t.city})`),
     index('stops_location_idx').using('gist', t.location),
+    // «Near me» searches compare distances in meters (`location::geography`); the plain geometry
+    // index above cannot serve a cast, this one can.
+    index('stops_location_geography_idx').using('gist', sql`(${t.location}::geography)`),
   ],
 );
 

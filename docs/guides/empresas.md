@@ -21,6 +21,8 @@ ver
 
 En **Organización → Documentos** sube una foto o un PDF del RIF, del acta constitutiva (empresas de autobuses y terminales), del permiso de transporte (con su fecha de vencimiento) y de la cédula del representante legal. Quienes administran la organización reciben un aviso 30 días antes de que venza el permiso y otro el día que vence: sube la copia renovada en el mismo lugar. El equipo de VTP los revisa uno por uno; si rechaza alguno verás el motivo y puedes **Reemplazar** el archivo. Sin todos los documentos aceptados la plataforma puede no aprobar tu organización.
 
+Arriba de la lista ves el avance («2 de 4 listos · 1 falta · 1 por corregir»). Los papeles que te piden algo van primero (los que faltan, los rechazados y los vencidos) y los que ya están listos al final; un permiso por vencer muestra «Vence en N días».
+
 ### Tu panel de inicio
 
 Al entrar al portal ves **Mis organizaciones**: arriba, los totales de hoy en todas tus organizaciones (salidas por hacer, puestos vendidos, salidas sin vehículo o conductor); si hay algo pendiente, el bloque **Requiere tu atención** (invitaciones que puedes aceptar o rechazar ahí mismo, organizaciones en revisión o suspendidas, y salidas de hoy sin asignar con un botón a **Despacho**). Cada organización tiene su tarjeta con las salidas de hoy, la ocupación, la próxima salida y accesos directos a **Viajes**, **Despacho** y **Ventas** según tu rol. Con 4 o más organizaciones puedes buscar por nombre o RIF.
@@ -29,12 +31,15 @@ Al entrar al portal ves **Mis organizaciones**: arriba, los totales de hoy en to
 
 Al abrir una organización, el **Resumen** va de lo urgente a lo habitual: el avance de los **primeros pasos** (documentos, una unidad, una ruta con horario, ruta publicada, equipo) mientras falte algo, los **pendientes** (documentos por subir o renovar, invitaciones sin respuesta), los accesos rápidos, las cifras de hoy con las próximas salidas, las unidades paradas y, al final, una fila con tus recursos: **Rutas**, **Flota**, **Mapas de puestos**, **Equipo** y **Tasas de cambio**, cada una con su conteo y un enlace a su página. En el menú lateral, **Flota**, **Equipo** y **Documentos** muestran un número cuando hay unidades paradas, invitaciones pendientes o documentos por subir.
 
-Quien administra la organización (el dueño y los administradores) puede **cambiar el logo** tocando la imagen de arriba a la izquierda, la que lleva una cámara: abre **Identidad comercial**, donde se sube una imagen JPG o PNG de hasta 2 MB o se vuelve al diseño predeterminado. El logo aparece en las búsquedas, los viajes y las reservas. El resto del equipo ve la imagen sin ese atajo.
+Quien administra la organización (el dueño y los administradores) puede **cambiar el logo** tocando la imagen de arriba a la izquierda, la que lleva una cámara: abre **Identidad comercial**, donde se sube una imagen JPG o PNG de hasta 2 MB o se vuelve al diseño predeterminado. El logo aparece en las búsquedas, los viajes y las reservas, y en la misma página ves una vista previa de cómo se ve en grande y en pequeño. Si la imagen no es válida o pesa más de 2 MB, la página te lo dice en un aviso en lugar de fallar. El resto del equipo ve la imagen sin ese atajo.
 
 ## 2. Tu equipo
 
 En la página **Equipo** (menú «Organización»):
 
+- **Ver y filtrar**: arriba de la lista hay un botón por rol con cuántas personas lo tienen
+  (**Conductor (4)**, **Despachador (1)**…); tócalo para ver solo esas. Con más de seis personas
+  aparece un buscador por nombre, correo o teléfono. Si estás solo, un aviso te lleva a invitar.
 - **Invitar** a tus conductores y personal, por correo (recomendado) o teléfono, con un rol. Es la
   única forma de sumarlos: tu empresa no aparece en ningún buscador y nadie se postula a ella. A la
   persona le llega un correo (o un push, si ya tiene cuenta); instala la app **VTP Transportistas**
@@ -349,6 +354,8 @@ antiguo. Cada cierre tiene un enlace **Ver pasajeros** a la lista de esa salida.
 
 Para que un terminal pueda leer los QR de tu personal y tus vehículos, tu línea debe estar vinculada a él: el dueño
 de la línea pide el vínculo al terminal y el terminal lo acepta (sección **Terminales** de la barra lateral del portal). Cualquiera de las dos partes puede terminarlo y la lectura se cierra de inmediato. La otra organización recibe un aviso (app y correo) con cada cambio.
+
+En la página, arriba de la lista, un aviso dice qué espera respuesta («1 línea espera tu respuesta» en el terminal; «1 solicitud espera que el terminal la acepte» en la línea). Las solicitudes pendientes van primero, cada vínculo muestra su estado y cuándo se pidió y se aceptó, y los terminados quedan plegados al final.
 
 ## Encomiendas
 

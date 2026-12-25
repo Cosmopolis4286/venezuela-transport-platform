@@ -3800,7 +3800,7 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Sin migración. Las comprobaciones miran la primera zona activa; si hay varias zonas, solo se evalúa esa.
 
-## ADR-271 — Cobros de la empresa: lista compacta y reglas más firmes
+## ADR-272 — Cobros de la empresa: lista compacta y reglas más firmes
 
 **Contexto.** En `/portal/organizations/:id/payments` los métodos permitidos y las cuentas de cobro eran dos tarjetas largas, y nada impedía que una empresa que cobra con sus cuentas se quedara sin ninguna activa (sus pasajeros no podrían pagar en línea) ni que se aceptaran cuentas con datos mal escritos.
 
@@ -3809,3 +3809,15 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Bloquear también a la plataforma (sus cuentas son asunto del administrador y ya hay un aviso de «huecos» de cobro); validar la dirección USDT con su suma de control (dependería de librerías por red).
 
 **Consecuencias.** Sin migración. Cuentas guardadas antes con datos que no cumplen se aceptan hasta que se editen.
+
+## ADR-271 — Caché corta de lecturas públicas e índices de rendimiento
+
+**Contexto.** Una auditoría de carga (50 usuarios simultáneos, API compilada) mostró que la búsqueda de salidas se satura por CPU de Node (unas 15 consultas Drizzle por petición), no por la base de datos: subir el pool de conexiones no cambió el techo. Además, la búsqueda de paradas cercanas convertía `location` a `geography` y no podía usar el índice `gist` sobre `geometry`.
+
+**Decisión.** `TtlCache` (`common/ttl-cache.ts`): memoria por instancia, con vida corta, una sola ejecución para peticiones simultáneas con la misma clave, sin guardar errores, con tope de claves y apagada en `NODE_ENV=test`. Se usa en los tres endpoints públicos de búsqueda (8 s) y en el catálogo (30 s; `updateDestination` lo vacía). Las llamadas internas (alertas de lista de espera, conexiones, Telegram) siguen leyendo en vivo. Migración `0162`: índice `gist` sobre `(location::geography)` y índices de clave foránea para `trips.service_date`, `trips.route_id`, `payments.user_id`, `problem_reports.user_id` y `trip_id`, `otp_challenges.user_id`.
+
+Migración `0163`, con índices parciales que se eligieron midiendo (base de prueba con ~480 mil reservas, pagos y pasajeros): `bookings(departs_at, arrives_at) where status = 'confirmed'`, `bookings(user_id, arrives_at)` para el efectivo pendiente, `payments(collector_organization_id, updated_at)` para la cola de reembolsos y `trips(driver_user_id, arrived_at)`. La conciliación (`/admin/reconciliation`, ~200 ms con 480 mil pagos) no mejora con un índice: recorre todos los pagos confirmados buscando los que no tienen asiento de liquidación; si crece, hay que acotarla por fecha.
+
+**Alternativas descartadas.** Redis para la caché (más piezas para un dato que se recalcula barato); subir `DATABASE_POOL_MAX` (no era el límite); `pg_trgm` para las búsquedas con `ilike` (necesita una extensión y no pesa con el volumen actual).
+
+**Consecuencias.** Con varias instancias de la API cada una guarda su caché; un número de puestos puede tener hasta 8 s de retraso en la lista, pero reservar siempre lo vuelve a comprobar. Un cambio del personal en rutas o empresas tarda hasta 30 s en verse en el catálogo público.

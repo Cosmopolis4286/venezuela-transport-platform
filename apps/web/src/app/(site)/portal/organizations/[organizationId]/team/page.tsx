@@ -9,16 +9,19 @@ import {
   type OrganizationMember,
   type OrganizationType,
 } from '@vtp/shared-types';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { DriverPhotoQueue } from '@/components/portal/driver-photo-queue';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { LoadingBlock } from '@/components/ui/loading-block';
 import { formatDate } from '@/lib/labels';
+import { filterMembers, memberName, roleCounts } from '@/lib/team-list';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import {
@@ -33,16 +36,26 @@ import {
 
 export default function TeamPage({
   params,
+  searchParams,
 }: PageProps<'/portal/organizations/[organizationId]/team'>) {
   return (
     <Suspense fallback={<LoadingBlock />}>
-      <Team params={params} />
+      <Team params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Team({ params }: { params: Promise<{ organizationId: string }> }) {
+async function Team({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ organizationId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { organizationId } = await params;
+  const raw = await searchParams;
+  const q = (typeof raw.q === 'string' ? raw.q : '').slice(0, 60);
+  const roleParam = typeof raw.role === 'string' ? raw.role : '';
   const { organization, role, permissions } = await requireOrganizationPermission(
     organizationId,
     'members.view',
@@ -60,6 +73,8 @@ async function Team({ params }: { params: Promise<{ organizationId: string }> })
         type={organization.type}
         canManage={canManage}
         myRole={role}
+        q={q}
+        roleParam={roleParam}
       />
       {canManage &&
       ROLES_BY_ORGANIZATION_TYPE[organization.type].some((r) =>
@@ -109,25 +124,94 @@ async function Members({
   type,
   canManage,
   myRole,
+  q,
+  roleParam,
 }: {
   organizationId: string;
   type: OrganizationType;
   canManage: boolean;
   myRole: string;
+  q: string;
+  roleParam: string;
 }) {
-  const members = await apiFetch<OrganizationMember[]>(`/organizations/${organizationId}/members`);
+  const all = await apiFetch<OrganizationMember[]>(`/organizations/${organizationId}/members`);
   const isOwner = myRole === 'owner';
+  const counts = roleCounts(all);
+  const roleFilter = counts.find((c) => c.role === roleParam)?.role ?? null;
+  const members = filterMembers(all, q, roleFilter, (r) => ORGANIZATION_ROLE_LABELS[r]);
+  const root = `/portal/organizations/${organizationId}/team`;
+  const href = (role: string | null) => {
+    const params = new URLSearchParams();
+    if (role) params.set('role', role);
+    if (q) params.set('q', q);
+    const qs = params.toString();
+    return qs ? `${root}?${qs}` : root;
+  };
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 p-6">
-        <CardTitle>Equipo ({members.length})</CardTitle>
+        <CardTitle>
+          Equipo ({members.length}
+          {members.length !== all.length ? ` de ${all.length}` : ''})
+        </CardTitle>
+        {all.length > 1 ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <Link
+              href={href(null)}
+              aria-current={roleFilter ? undefined : 'true'}
+              className={
+                'rounded-full border px-3 py-1 hover:bg-muted ' +
+                (roleFilter ? '' : 'border-primary bg-primary/10 font-medium')
+              }
+            >
+              Todos ({all.length})
+            </Link>
+            {counts.map((c) => (
+              <Link
+                key={c.role}
+                href={href(c.role)}
+                aria-current={roleFilter === c.role ? 'true' : undefined}
+                className={
+                  'rounded-full border px-3 py-1 hover:bg-muted ' +
+                  (roleFilter === c.role ? 'border-primary bg-primary/10 font-medium' : '')
+                }
+              >
+                {ORGANIZATION_ROLE_LABELS[c.role]} ({c.count})
+              </Link>
+            ))}
+          </div>
+        ) : null}
+        {all.length > 6 ? (
+          <form className="flex flex-wrap items-center gap-2" role="search">
+            {roleFilter ? <input type="hidden" name="role" value={roleFilter} /> : null}
+            <Input
+              name="q"
+              type="search"
+              defaultValue={q}
+              placeholder="Buscar por nombre, correo o teléfono"
+              aria-label="Buscar a alguien del equipo"
+              className="max-w-sm"
+            />
+            <Button type="submit" size="sm" variant="outline">
+              Buscar
+            </Button>
+          </form>
+        ) : null}
+        {members.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nadie coincide con este filtro.</p>
+        ) : null}
+        {all.length === 1 && canManage ? (
+          <p className="rounded-md border px-3 py-2 text-sm">
+            Por ahora solo estás tú.{' '}
+            <a href="#equipo" className="text-primary hover:underline">
+              Invita a tus conductores y a tu personal
+            </a>
+            .
+          </p>
+        ) : null}
         <ul className="flex flex-col divide-y">
           {members.map((member) => {
-            const name =
-              [member.firstName, member.lastName].filter(Boolean).join(' ') ||
-              member.email ||
-              member.phone ||
-              'Sin nombre';
+            const name = memberName(member);
             const editable =
               canManage && (isOwner || (member.role !== 'owner' && member.role !== 'admin'));
             return (

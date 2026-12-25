@@ -154,7 +154,10 @@ export const otpChallenges = pgTable(
     consumedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('otp_challenges_destination_created_idx').on(t.destination, t.createdAt)],
+  (t) => [
+    index('otp_challenges_destination_created_idx').on(t.destination, t.createdAt),
+    index('otp_challenges_user_idx').on(t.userId),
+  ],
 );
 
 export type User = typeof users.$inferSelect;

@@ -2,7 +2,7 @@ import { OrganizationLogo } from '@/components/organizations/organization-logo';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { uploadOrganizationBrandLogo, removeOrganizationBrandLogo } from './actions';
 
 export default async function OrganizationBrandPage({
@@ -11,6 +11,7 @@ export default async function OrganizationBrandPage({
   const { organizationId } = await params;
   const membership = await requireOrganizationPermission(organizationId, 'organization.manage');
   const { organization } = membership;
+  const name = organization.tradeName ?? organization.legalName;
   return (
     <Card>
       <CardContent className="flex flex-col gap-5 p-6">
@@ -23,13 +24,13 @@ export default async function OrganizationBrandPage({
         </div>
         <div className="flex items-center gap-4">
           <OrganizationLogo
-            name={organization.tradeName ?? organization.legalName}
+            name={name}
             type={organization.type}
             logoUrl={organization.brandLogoUrl}
             className="h-24 w-24 rounded-xl"
           />
           <div className="flex flex-col gap-1">
-            <p className="font-medium">{organization.tradeName ?? organization.legalName}</p>
+            <p className="font-medium">{name}</p>
             <p className="text-sm text-muted-foreground">
               {organization.brandLogoUrl
                 ? 'Logo personalizado activo'
@@ -37,8 +38,35 @@ export default async function OrganizationBrandPage({
             </p>
           </div>
         </div>
-        <form action={uploadOrganizationBrandLogo} className="flex max-w-xl flex-col gap-3">
-          <input type="hidden" name="organizationId" value={organizationId} />
+        <div className="flex flex-col gap-2 rounded-lg border p-4">
+          <p className="text-sm font-medium">Así lo ven los pasajeros</p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+            <span className="flex items-center gap-2">
+              <OrganizationLogo
+                name={name}
+                type={organization.type}
+                logoUrl={organization.brandLogoUrl}
+                className="h-8 w-8 rounded-md"
+              />
+              En búsquedas y viajes
+            </span>
+            <span className="flex items-center gap-2">
+              <OrganizationLogo
+                name={name}
+                type={organization.type}
+                logoUrl={organization.brandLogoUrl}
+                className="h-12 w-12 rounded-lg"
+              />
+              En reservas
+            </span>
+          </div>
+        </div>
+        <ActionForm
+          action={uploadOrganizationBrandLogo}
+          hidden={{ organizationId }}
+          className="max-w-xl"
+          resetOnSuccess
+        >
           <label htmlFor="brand-logo-file" className="text-sm font-medium">
             Seleccionar nuevo logo
           </label>
@@ -53,16 +81,15 @@ export default async function OrganizationBrandPage({
             Recomendado: imagen cuadrada, fondo transparente en PNG y buena resolución.
           </p>
           <div>
-            <Button type="submit">Guardar logo</Button>
+            <SubmitButton>Guardar logo</SubmitButton>
           </div>
-        </form>
+        </ActionForm>
         {organization.brandLogoUrl ? (
-          <form action={removeOrganizationBrandLogo}>
-            <input type="hidden" name="organizationId" value={organizationId} />
-            <Button type="submit" variant="outline">
-              Restablecer diseño predeterminado
-            </Button>
-          </form>
+          <ActionForm action={removeOrganizationBrandLogo} hidden={{ organizationId }}>
+            <div>
+              <SubmitButton variant="outline">Restablecer diseño predeterminado</SubmitButton>
+            </div>
+          </ActionForm>
         ) : null}
       </CardContent>
     </Card>

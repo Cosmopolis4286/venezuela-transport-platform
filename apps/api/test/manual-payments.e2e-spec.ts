@@ -660,7 +660,7 @@ describe.runIf(expectDatabase)('Manual payments (e2e)', () => {
         (await asAdmin(http().get('/api/v1/admin/payment-collection-gaps')).expect(200))
           .body as PaymentCollectionGaps;
       // It collects with its own accounts: it cannot switch off or delete the last active one,
-      // nor stop offering the only method it can be paid with (ADR-271).
+      // nor stop offering the only method it can be paid with (ADR-272).
       const companyFields = {
         bank: '0105 – Banco Mercantil',
         phone: '0412-9998877',

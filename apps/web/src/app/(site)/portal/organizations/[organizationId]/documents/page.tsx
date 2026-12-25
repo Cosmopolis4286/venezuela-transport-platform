@@ -1,5 +1,6 @@
 import {
   ORGANIZATION_DOCUMENT_HINTS,
+  todayInVenezuela,
   ORGANIZATION_DOCUMENT_LABELS,
   type OrganizationDocumentsResponse,
 } from '@vtp/shared-types';
@@ -8,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatDate, statusVariant } from '@/lib/labels';
+import { documentProgress, documentRows, expiryLabel } from '@/lib/org-documents';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { uploadOrganizationDocument } from './actions';
@@ -22,6 +24,8 @@ export default async function OrganizationDocumentsPage({
   const result = await apiFetch<OrganizationDocumentsResponse>(
     `/organizations/${encodeURIComponent(organizationId)}/documents`,
   );
+  const today = todayInVenezuela();
+  const rows = documentRows(result, today);
   return (
     <Card>
       <CardContent className="flex flex-col gap-5 p-6">
@@ -32,14 +36,16 @@ export default async function OrganizationDocumentsPage({
             uno. Si cambias un documento, vuelve a revisión.
           </CardDescription>
         </div>
+        <p className="text-sm font-medium" aria-live="polite">
+          {documentProgress(rows)}
+        </p>
         {result.complete ? (
           <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-900">
             Todos tus documentos están aceptados y vigentes.
           </p>
         ) : null}
         <ul className="flex flex-col divide-y">
-          {result.required.map((kind) => {
-            const document = result.documents.find((d) => d.kind === kind);
+          {rows.map(({ kind, document, state }) => {
             return (
               <li key={kind} className="flex flex-col gap-3 py-4">
                 <div className="flex flex-wrap items-center gap-2">
@@ -51,6 +57,10 @@ export default async function OrganizationDocumentsPage({
                   ) : (
                     <Badge variant="warning">Falta</Badge>
                   )}
+                  {state === 'expired' ? <Badge variant="destructive">Vencido</Badge> : null}
+                  {state === 'expiring' && document?.expiresOn ? (
+                    <Badge variant="warning">{expiryLabel(document.expiresOn, today)}</Badge>
+                  ) : null}
                 </div>
                 <p className="text-sm text-muted-foreground">{ORGANIZATION_DOCUMENT_HINTS[kind]}</p>
                 {document ? (

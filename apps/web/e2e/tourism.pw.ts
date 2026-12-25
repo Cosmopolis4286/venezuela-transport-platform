@@ -136,7 +136,7 @@ test('a tourism operator saves an offer that waits for the platform to review it
   );
 });
 
-test('a company reviews its payment methods and saves a collection account (ADR-271)', async ({
+test('a company reviews its payment methods and saves a collection account (ADR-272)', async ({
   page,
 }) => {
   const s = seed();

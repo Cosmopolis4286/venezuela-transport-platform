@@ -75,49 +75,51 @@ export class CatalogController {
   @Public()
   @Get('routes')
   routes(): Promise<CatalogRoute[]> {
-    return this.catalog.routes();
+    return this.catalog.cached('routes', () => this.catalog.routes());
   }
 
   @Public()
   @Get('destinations')
   destinations(): Promise<CatalogDestination[]> {
-    return this.catalog.destinations();
+    return this.catalog.cached('destinations', () => this.catalog.destinations());
   }
 
   @Public()
   @Get('companies')
   companies(): Promise<CatalogCompany[]> {
-    return this.catalog.companies();
+    return this.catalog.cached('companies', () => this.catalog.companies());
   }
 
   @Public()
   @Get('routes/:routeId')
   route(@Param('routeId', ParseUUIDPipe) routeId: string): Promise<CatalogRouteDetail> {
-    return this.catalog.routeDetail(routeId);
+    return this.catalog.cached(`route:${routeId}`, () => this.catalog.routeDetail(routeId));
   }
 
   @Public()
   @Get('companies/:companyId')
   company(@Param('companyId', ParseUUIDPipe) id: string): Promise<CatalogCompanyDetail> {
-    return this.catalog.companyDetail(id);
+    return this.catalog.cached(`company:${id}`, () => this.catalog.companyDetail(id));
   }
 
   @Public()
   @Get('destinations/:stopId')
   destination(@Param('stopId', ParseUUIDPipe) stopId: string): Promise<CatalogDestinationDetail> {
-    return this.catalog.destinationDetail(stopId);
+    return this.catalog.cached(`destination:${stopId}`, () =>
+      this.catalog.destinationDetail(stopId),
+    );
   }
 
   @Public()
   @Get('terminals')
   terminals(): Promise<CatalogTerminal[]> {
-    return this.catalog.terminals();
+    return this.catalog.cached('terminals', () => this.catalog.terminals());
   }
 
   @Public()
   @Get('terminals/:stopId')
   terminal(@Param('stopId', ParseUUIDPipe) stopId: string): Promise<CatalogTerminalDetail> {
-    return this.catalog.terminalDetail(stopId);
+    return this.catalog.cached(`terminal:${stopId}`, () => this.catalog.terminalDetail(stopId));
   }
 }
 
