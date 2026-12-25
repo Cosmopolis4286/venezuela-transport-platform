@@ -87,6 +87,10 @@ export const trips = pgTable(
     index('trips_organization_date_idx').on(t.organizationId, t.serviceDate),
     index('trips_vehicle_departs_idx').on(t.vehicleId, t.departsAt),
     index('trips_driver_departs_idx').on(t.driverUserId, t.departsAt),
+    // Reliability and the day's boards read trips by date alone; the route index serves the
+    // route pages and deletes of a route.
+    index('trips_service_date_idx').on(t.serviceDate),
+    index('trips_route_idx').on(t.routeId),
   ],
 );
 
@@ -393,6 +397,8 @@ export const problemReports = pgTable(
   (t) => [
     uniqueIndex('problem_reports_booking_key').on(t.bookingId),
     index('problem_reports_organization_idx').on(t.organizationId, t.status, t.createdAt),
+    index('problem_reports_user_idx').on(t.userId),
+    index('problem_reports_trip_idx').on(t.tripId),
   ],
 );
 

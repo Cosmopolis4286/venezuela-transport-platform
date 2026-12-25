@@ -34,11 +34,23 @@ import { isRiverTransportEnabled } from '../network/river-transport.js';
 import { serviceNoticeOf } from '../network/routes.service.js';
 import { lineRatings, noRating } from '../reviews/ratings.js';
 import { NO_HISTORY, reliabilityStats } from './reliability.js';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { destinationProfiles } from './site.schema.js';
 
 /** Public lists behind the website's Rutas, Destinos, Empresas and Terminales pages (ADR-116). */
 @Injectable()
 export class CatalogService {
+  /**
+   * The public lists and details are the same for everyone and change rarely, but every visit to
+   * a catalog page reads them: a short memory cache spares the database. Staff edits clear it.
+   */
+  private readonly cache = new TtlCache<unknown>(30_000, 300);
+
+  /** Answers `compute` from memory for a few seconds, keyed by `key`. */
+  cached<T>(key: string, compute: () => Promise<T>): Promise<T> {
+    return this.cache.get(key, compute) as Promise<T>;
+  }
+
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
@@ -422,6 +434,7 @@ export class CatalogService {
       targetType: 'destination',
       ip: meta.ip,
     });
+    this.cache.clear();
     return this.destinationDetail(stopId);
   }
 }

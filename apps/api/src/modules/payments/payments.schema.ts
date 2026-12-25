@@ -137,6 +137,7 @@ export const payments = pgTable(
       sql`(${t.bookingId} is not null)::int + (${t.tripPackId} is not null)::int + (${t.tourismBookingId} is not null)::int = 1`,
     ),
     index('payments_status_idx').on(t.status),
+    index('payments_user_idx').on(t.userId),
   ],
 );
 
