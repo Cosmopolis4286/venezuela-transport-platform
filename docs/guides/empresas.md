@@ -35,6 +35,9 @@ Quien administra la organización (el dueño y los administradores) puede **camb
 
 En la página **Equipo** (menú «Organización»):
 
+- **Ver y filtrar**: arriba de la lista hay un botón por rol con cuántas personas lo tienen
+  (**Conductor (4)**, **Despachador (1)**…); tócalo para ver solo esas. Con más de seis personas
+  aparece un buscador por nombre, correo o teléfono. Si estás solo, un aviso te lleva a invitar.
 - **Invitar** a tus conductores y personal, por correo (recomendado) o teléfono, con un rol. Es la
   única forma de sumarlos: tu empresa no aparece en ningún buscador y nadie se postula a ella. A la
   persona le llega un correo (o un push, si ya tiene cuenta); instala la app **VTP Transportistas**
