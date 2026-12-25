@@ -82,6 +82,8 @@ export interface TripAvailability {
   departsAt: string;
   arrivesAt: string;
   serviceClass: ServiceClass;
+  /** What the line promises on this service (ADR-280). */
+  amenities: VehicleAmenity[];
   /** Seat map, or null when the schedule only has a seat count (seats are then `1`…`capacity`). */
   layout: { decks: number; rows: number; columns: number; seats: LayoutSeat[] } | null;
   capacity: number;

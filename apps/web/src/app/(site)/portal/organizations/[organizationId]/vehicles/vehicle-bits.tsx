@@ -179,14 +179,20 @@ export function BoatFields({ vehicle }: { vehicle?: FleetVehicle }) {
 }
 
 /** What the unit offers passengers, ticked by the company (ADR-279); the passenger sees it on their booking. */
-export function AmenityFields({ vehicle }: { vehicle?: FleetVehicle }) {
-  const ticked = new Set<VehicleAmenity>(vehicle?.amenities ?? []);
+export function AmenityFields({
+  amenities,
+  legend = 'Qué ofrece la unidad (opcional)',
+  hint = 'Marca solo lo que esta unidad tiene. El pasajero lo ve en su reserva cuando se le asigna.',
+}: {
+  amenities?: readonly VehicleAmenity[];
+  legend?: string;
+  hint?: string;
+}) {
+  const ticked = new Set<VehicleAmenity>(amenities ?? []);
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-medium">Qué ofrece la unidad (opcional)</legend>
-      <p className="text-xs text-muted-foreground">
-        Marca solo lo que esta unidad tiene. El pasajero lo ve en su reserva cuando se le asigna.
-      </p>
+      <legend className="text-sm font-medium">{legend}</legend>
+      <p className="text-xs text-muted-foreground">{hint}</p>
       <div className="grid gap-2 sm:grid-cols-3">
         {VEHICLE_AMENITIES.map((amenity) => (
           <label key={amenity} className="flex items-center gap-2 text-sm">

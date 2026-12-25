@@ -1,6 +1,6 @@
 'use server';
 
-import type { Fare, Route, TransportMode } from '@vtp/shared-types';
+import { normalizeAmenities, type Fare, type Route, type TransportMode } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/lib/form-state';
@@ -204,6 +204,7 @@ export async function addSchedule(_: FormState, form: FormData): Promise<FormSta
         validFrom: text(form, 'validFrom'),
         validUntil: text(form, 'validUntil') || null,
         serviceClass: text(form, 'serviceClass'),
+        amenities: normalizeAmenities(form.getAll('amenities')),
         seats: Number(text(form, 'seats')) || undefined,
         // Frequency service: open tickets, so no seat map (ADR-032).
         seatLayoutId: text(form, 'headwayMinutes') ? null : text(form, 'seatLayoutId') || null,
@@ -254,6 +255,20 @@ export async function setScheduleMinimum(_: FormState, form: FormData): Promise<
   }
   refresh();
   return { success: 'Mínimo guardado.' };
+}
+
+/** What the line promises on a schedule (ADR-280); an empty list clears it. */
+export async function setScheduleAmenities(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(
+      `${routePath(form)}/schedules/${encodeURIComponent(text(form, 'scheduleId'))}`,
+      { method: 'PATCH', body: { amenities: normalizeAmenities(form.getAll('amenities')) } },
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Comodidades guardadas.' };
 }
 
 /** "Puestos vacíos" (ADR-220): allow paying the free seats, and at what percentage of the fare. */

@@ -26,6 +26,7 @@ import {
   SERVICE_CLASSES,
   STOP_KINDS,
   ZONE_STATUSES,
+  type VehicleAmenity,
 } from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
 import { seatLayouts, transportMode } from '../fleet/fleet.schema.js';
@@ -201,6 +202,8 @@ export const routeSchedules = pgTable(
     validFrom: date({ mode: 'string' }).notNull(),
     validUntil: date({ mode: 'string' }),
     serviceClass: serviceClass().notNull(),
+    /** What the line promises on this service (ADR-280); text, not enum, so a new one needs no migration. */
+    amenities: text().array().$type<VehicleAmenity[]>().notNull().default([]),
     seats: integer().notNull(),
     /** When set, `seats` mirrors the layout's capacity. */
     seatLayoutId: uuid().references(() => seatLayouts.id, { onDelete: 'restrict' }),

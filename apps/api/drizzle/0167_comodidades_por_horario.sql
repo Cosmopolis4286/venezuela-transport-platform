@@ -1,0 +1,1 @@
+ALTER TABLE "route_schedules" ADD COLUMN "amenities" text[] DEFAULT '{}' NOT NULL;

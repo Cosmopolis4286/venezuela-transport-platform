@@ -170,7 +170,7 @@ async function Vehicle({
                 <SpecFields vehicle={vehicle} />
                 {vehicle.mode === 'boat' ? <BoatFields vehicle={vehicle} /> : null}
               </div>
-              <AmenityFields vehicle={vehicle} />
+              <AmenityFields amenities={vehicle.amenities} />
               <div className="flex flex-wrap items-center gap-4">
                 <label className="flex h-9 items-center gap-2 text-sm">
                   <input type="checkbox" name="active" defaultChecked={vehicle.active} />

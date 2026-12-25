@@ -81,8 +81,10 @@ Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para 
    a la línea que cobra más (no se bloquea la venta).
 4. **Horarios**: hora de salida, días de la semana, vigencia, clase de servicio y mapa de puestos.
    La clase puede ser **Convencional**, **Confort**, **Ejecutivo**, **Premium** o **Buscama** (cama).
-   La clase es la categoría que ve el pasajero al buscar; lo que de verdad ofrece cada unidad (aire,
-   Wi-Fi, agua…) se marca en la ficha del vehículo.
+   La clase es la categoría que ve el pasajero al buscar. Al crear el horario (o después, en
+   **Comodidades que promete este servicio**) marca lo que la línea promete en ese servicio: aire,
+   Wi-Fi, agua…; el pasajero lo ve al buscar y al comprar. Lo que de verdad trae cada unidad se marca
+   aparte en la ficha del vehículo, y es lo que ve en su boleto. En motos no aplica.
    En rutas **urbanas o suburbanas** puedes poner una **frecuencia** (por ejemplo, cada 15
    minutos) y la **última salida**: se vende un **boleto abierto** para el día, válido en
    cualquier unidad, sin puesto ni mapa. "Puestos" es entonces la capacidad de una unidad.

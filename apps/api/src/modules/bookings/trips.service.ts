@@ -6,6 +6,7 @@ import type {
   TransportMode,
   TripAvailability,
 } from '@vtp/shared-types';
+import { normalizeAmenities } from '@vtp/shared-types';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -280,6 +281,7 @@ export class TripsService {
       departsAt: context.occurrence.departsAt,
       arrivesAt: context.occurrence.arrivesAt,
       serviceClass: context.schedule.serviceClass,
+      amenities: normalizeAmenities(context.schedule.amenities),
       layout,
       capacity,
       takenSeats: taken.map((t) => t.seatNumber).sort(compareSeats),

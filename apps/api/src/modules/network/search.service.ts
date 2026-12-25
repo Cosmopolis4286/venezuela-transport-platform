@@ -9,6 +9,7 @@ import {
   type NextDeparture,
   type TransportMode,
   NEXT_DEPARTURE_DAYS,
+  normalizeAmenities,
 } from '@vtp/shared-types';
 import { and, eq, gt, gte, inArray, lte, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -414,6 +415,7 @@ export class SearchService {
             arrivesAt: trip.arrivesAt,
             durationMinutes: trip.durationMinutes,
             serviceClass: row.schedule.serviceClass,
+            amenities: normalizeAmenities(row.schedule.amenities),
             seats: scheduleCapacity(row.schedule),
             seatsAvailable: Math.max(
               0,

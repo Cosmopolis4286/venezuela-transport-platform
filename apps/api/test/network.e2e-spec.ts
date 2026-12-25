@@ -357,6 +357,8 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         daysOfWeek: [6, 0, 1, 2, 3, 4, 5],
         validFrom: tomorrow,
         serviceClass: 'sleeper',
+        // What the line promises (ADR-280): known ones only, once each, in the canonical order.
+        amenities: ['wifi', 'air_conditioning', 'wifi'],
         seats: 36,
       }).expect(201)
     ).body as Route;
@@ -365,9 +367,18 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         departureTime: '22:00',
         daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
         validUntil: null,
+        amenities: ['air_conditioning', 'wifi'],
         active: true,
       }),
     ]);
+    await schedule({
+      departureTime: '23:00',
+      daysOfWeek: [1],
+      validFrom: tomorrow,
+      serviceClass: 'comfort',
+      amenities: ['jacuzzi'],
+      seats: 40,
+    }).expect(400);
     const morning = (
       await schedule({
         departureTime: '07:15',
@@ -379,6 +390,25 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
       }).expect(201)
     ).body as Route;
     const morningId = morning.schedules.find((s) => s.departureTime === '07:15')!.id;
+    expect(morning.schedules.find((s) => s.id === morningId)!.amenities).toEqual([]);
+    // Replace, keep (a PATCH without them) and clear.
+    const patchMorning = (body: object) =>
+      http()
+        .patch(`${routeUrl}/schedules/${morningId}`)
+        .set('Authorization', owner.auth)
+        .send(body);
+    const amenitiesOfMorning = (route: Route) =>
+      route.schedules.find((s) => s.id === morningId)!.amenities;
+    expect(
+      amenitiesOfMorning((await patchMorning({ amenities: ['water'] }).expect(200)).body),
+    ).toEqual(['water']);
+    expect(amenitiesOfMorning((await patchMorning({ active: false }).expect(200)).body)).toEqual([
+      'water',
+    ]);
+    expect(amenitiesOfMorning((await patchMorning({ amenities: [] }).expect(200)).body)).toEqual(
+      [],
+    );
+    await patchMorning({ amenities: ['jacuzzi'] }).expect(400);
 
     await status('active').expect(409); // organization still pending review
     await makeReviewer(reviewer.user.id);
@@ -401,6 +431,7 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
         arrivesAt: `${addDays(tomorrow, 1)}T08:00:00-04:00`,
         durationMinutes: 600,
         serviceClass: 'sleeper',
+        amenities: ['air_conditioning', 'wifi'],
         seats: 36,
         fare: { amount: '30.00', currency: 'USD' },
         operator: expect.objectContaining({ id: organization.id }),
