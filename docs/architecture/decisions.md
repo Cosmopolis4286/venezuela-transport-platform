@@ -3782,7 +3782,15 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 
 **Consecuencias.** Migración `0160`. Quitar una foto de la galería es definitivo: para recuperarla hay que subirla de nuevo.
 
-## ADR-269 — «Listo para abrir»: comprobación de lanzamiento del servicio suburbano
+## ADR-269 — Turismo: aviso al viajero cuando responden su opinión
+
+**Contexto.** Las respuestas a las opiniones (ADR-268) se publicaban sin avisar a quien opinó.
+
+**Decisión.** Nuevo tipo de notificación `tourism_review_reply` (es/en/pt-BR, app del pasajero y correo, sin categoría opcional): al guardar una respuesta nueva o distinta se avisa al autor de la opinión con el nombre de la oferta y un extracto (140 caracteres). No se avisa al quitar la respuesta ni al guardar el mismo texto otra vez. Se envía después de guardar, fuera de la transacción.
+
+**Consecuencias.** Migración `0161` (valor del enum `notification_kind`). El aviso usa el título de la oferta en español.
+
+## ADR-270 — «Listo para abrir»: comprobación de lanzamiento del servicio suburbano
 
 **Contexto.** Abrir carros y motos exige muchas piezas repartidas entre la configuración del servidor y datos que el personal carga en varias pantallas; faltar una (correo para el SOS, póliza RCV, tarifas por tramo) deja el servicio roto sin avisar.
 
