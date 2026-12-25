@@ -3896,7 +3896,17 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El pasajero solo ve las comodidades cuando ya tiene unidad asignada. Los horarios ya guardados siguen como estaban (nadie cambia de clase solo). Taxis y motos pueden marcar comodidades en su ficha, pero el pasajero de una carrera no las ve todavía: este cambio cubre el boleto de bus. Las clases nuevas aparecen en las listas de selección y en el boleto sin más cambios, pero no se filtra la búsqueda por clase ni por comodidad.
 
-## ADR-281 — Comodidades que promete el horario, visibles al buscar y al comprar
+## ADR-281 — Comodidades del carro en la carrera de taxi (solo carros)
+
+**Contexto.** El ADR-279 permitía marcar comodidades en cualquier vehículo, pero el pasajero de una carrera a pedido (taxi o mototaxi) no las veía: solo placa y nombre del conductor.
+
+**Decisión.** Cuando un conductor toma la carrera, el pasajero ve lo que ofrece su **carro**: campo `vehicleAmenities` en `TaxiRide` (app y portal) y en `PublicTaxiRide` (la página de seguimiento por enlace, también para invitados), con «Incluye: aire acondicionado · Wi-Fi» en la app y la página web. **Las motos no lo muestran**: la regla vive en `rideAmenities` (`taxi/ride-amenities.ts`, con prueba) y devuelve vacío para una moto aunque la empresa haya marcado casillas. Antes de que un conductor la tome, la lista va vacía.
+
+**Alternativas descartadas.** Ampliar `TripVehicle` con las comodidades: lo comparten el tablero del despacho, los viajes de bus y los taxis, y el operador de un taxi no las necesita. Mostrarlo también en motos: poco sentido (sin aire, baño ni pantallas).
+
+**Consecuencias.** El formulario de la ficha de una moto sigue mostrando las casillas (no se ocultan para no tocar la pantalla que cambia el ADR-280); se guardan pero no se muestran. Los carros sin marcar no muestran nada. La carrera que ve el conductor u operador no cambia. La app necesita un nuevo build (EAS) para mostrar la línea.
+
+## ADR-282 — Comodidades que promete el horario, visibles al buscar y al comprar
 
 **Contexto.** El ADR-279 guardó las comodidades en la unidad y las muestra al pasajero cuando ya tiene unidad asignada. Pero la decisión de compra ocurre antes: al buscar y al elegir la salida no hay unidad, así que el pasajero no sabía si el servicio «Confort» trae aire o Wi-Fi.
 

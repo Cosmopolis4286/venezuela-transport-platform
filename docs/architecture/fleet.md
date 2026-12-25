@@ -42,7 +42,7 @@ ficha. La lista fija está en `VEHICLE_AMENITIES` (`shared-types`) y la API la v
 repetidos; el pasajero la ve en su boleto una vez asignada la unidad (ADR-279). La **clase de servicio**
 (`standard`, `comfort`, `executive`, `premium`, `sleeper`) sigue siendo del horario: es la categoría
 que se vende, no una garantía de lo que trae la unidad. Por eso el horario guarda aparte sus propias
-`amenities` (lo que la línea **promete**, ADR-281), que se ven al buscar y comprar; el boleto muestra
+`amenities` (lo que la línea **promete**, ADR-282), que se ven al buscar y comprar; el boleto muestra
 lo que de verdad tiene la unidad.
 
 Los vehículos no se borran: se **desactivan**. Uno inactivo conserva sus viajes pasados pero no se

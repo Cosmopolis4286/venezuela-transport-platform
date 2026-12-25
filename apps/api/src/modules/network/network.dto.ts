@@ -301,7 +301,7 @@ export class ScheduleDto implements ScheduleInput {
   @ApiPropertyOptional({
     enum: VEHICLE_AMENITIES,
     isArray: true,
-    description: 'What the line promises on this service (ADR-281)',
+    description: 'What the line promises on this service (ADR-282)',
   })
   @IsOptional()
   @IsArray()

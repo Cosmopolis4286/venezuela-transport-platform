@@ -257,7 +257,7 @@ export async function setScheduleMinimum(_: FormState, form: FormData): Promise<
   return { success: 'Mínimo guardado.' };
 }
 
-/** What the line promises on a schedule (ADR-281); an empty list clears it. */
+/** What the line promises on a schedule (ADR-282); an empty list clears it. */
 export async function setScheduleAmenities(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(

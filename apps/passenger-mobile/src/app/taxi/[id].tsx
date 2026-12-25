@@ -216,6 +216,13 @@ export default function TaxiRideScreen() {
                 {data.mode === 'motorcycle' ? t.taxi.yourMoto : t.taxi.yourTaxi}
               </Subheading>
               <Body>{t.taxi.plate(vehicleName(data.vehicle))}</Body>
+              {data.vehicleAmenities.length ? (
+                <Body muted>
+                  {t.booking.vehicleAmenities(
+                    data.vehicleAmenities.map((a) => shared.vehicleAmenity[a]).join(' · '),
+                  )}
+                </Body>
+              ) : null}
               <Body>{driverLine(data.driver, t.taxi.driver)}</Body>
               {data.driver?.rating?.average ? (
                 <Body muted>{t.reviews.driverAverage(data.driver.rating.average.toFixed(1))}</Body>
