@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/labels';
+import { fareBelowBreakEven, filterTrips, totals, type TripView } from '@/lib/profitability';
 import { periodFromQuery } from '@/lib/period';
 import { periodShortcuts } from '@/lib/report-charts';
 import { apiFetch } from '@/lib/server/api';
@@ -43,14 +44,30 @@ async function Profitability({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { organizationId } = await params;
-  const { from, to } = periodFromQuery(await searchParams);
+  const query = await searchParams;
+  const { from, to } = periodFromQuery(query);
+  const view: TripView = query.show === 'loss' || query.show === 'costs' ? query.show : 'all';
   const { organization } = await requireOrganizationPermission(organizationId, 'finance.view');
   const base = `/organizations/${encodeURIComponent(organization.id)}`;
   const [report, fares] = await Promise.all([
     apiFetch<ProfitabilityReport>(`${base}/reports/profitability?from=${from}&to=${to}`),
     apiFetch<FareSuggestionReport>(`${base}/reports/fare-suggestions`),
   ]);
-  const losses = report.trips.filter((t) => t.atLoss).length;
+  const sum = totals(report.trips);
+  const losses = sum.atLoss;
+  const shown = filterTrips(report.trips, view);
+  const money = (rows: { currency: 'USD' | 'VES'; amount: string }[]) => {
+    const [first, ...rest] = rows;
+    return {
+      value: first ? formatPaymentAmount(first.amount, first.currency) : '—',
+      note: rest.length ? `y ${amounts(rest)}` : undefined,
+    };
+  };
+  const earnedStat = money(sum.earned);
+  const costsStat = money(sum.sharedCosts);
+  const netStat = money(sum.net);
+  const viewHref = (value: TripView) =>
+    `?from=${from}&to=${to}${value === 'all' ? '' : `&show=${value}`}`;
 
   return (
     <>
@@ -102,11 +119,46 @@ async function Profitability({
         </CardContent>
       </Card>
 
+      <dl
+        aria-label="Resumen del periodo"
+        className="grid gap-4 rounded-lg border bg-card p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <div>
+          <dt className="text-sm text-muted-foreground">Ganado</dt>
+          <dd className="text-xl font-semibold tabular-nums">{earnedStat.value}</dd>
+          <dd className="text-xs text-muted-foreground">
+            {earnedStat.note ?? `en ${sum.trips} ${sum.trips === 1 ? 'salida' : 'salidas'}`}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Costos compartidos</dt>
+          <dd className="text-xl font-semibold tabular-nums">{costsStat.value}</dd>
+          <dd className="text-xs text-muted-foreground">
+            {costsStat.note ?? `de ${sum.withCosts} ${sum.withCosts === 1 ? 'salida' : 'salidas'}`}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Resultado</dt>
+          <dd className="text-xl font-semibold tabular-nums">{netStat.value}</dd>
+          <dd className="text-xs text-muted-foreground">
+            {netStat.note ?? 'solo donde hay costos compartidos'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Con pérdida</dt>
+          <dd
+            className={'text-xl font-semibold tabular-nums ' + (losses ? 'text-destructive' : '')}
+          >
+            {losses}
+          </dd>
+        </div>
+      </dl>
+
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <div className="flex flex-col gap-1">
             <CardTitle>
-              Salidas ({report.trips.length}){losses ? ` · ${losses} con pérdida` : ''}
+              Salidas ({shown.length}){losses ? ` · ${losses} con pérdida` : ''}
             </CardTitle>
             <CardDescription>
               Ganado = lo que quedó para la empresa en el libro, sin comisión y con reembolsos
@@ -114,14 +166,36 @@ async function Profitability({
               calcula el resultado donde hay costos compartidos.
             </CardDescription>
           </div>
-          {report.trips.length === 0 ? (
+          <nav aria-label="Qué salidas ver" className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                ['all', `Todas (${sum.trips})`],
+                ['costs', `Con costos compartidos (${sum.withCosts})`],
+                ['loss', `Con pérdida (${losses})`],
+              ] as const
+            ).map(([value, label]) => (
+              <Link
+                key={value}
+                href={viewHref(value)}
+                aria-current={view === value ? 'true' : undefined}
+                className={
+                  'rounded-full border px-4 py-1.5 text-sm hover:bg-muted ' +
+                  (view === value ? 'border-primary bg-primary/10 font-medium' : '')
+                }
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {shown.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Ninguna salida de estas fechas tiene ganancias ni costos compartidos. Los conductores
-              comparten un costo desde su app, en «Mi ganancia».
+              {report.trips.length === 0
+                ? 'Ninguna salida de estas fechas tiene ganancias ni costos compartidos. Los conductores comparten un costo desde su app, en «Mi ganancia».'
+                : 'Ninguna salida cumple este filtro en estas fechas.'}
             </p>
           ) : (
             <ul className="flex flex-col divide-y">
-              {report.trips.map((trip) => (
+              {shown.map((trip) => (
                 <li key={trip.tripId} className="flex flex-col gap-1 py-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{trip.routeName}</span>
@@ -181,6 +255,11 @@ async function Profitability({
                       ? ` (hoy cobras ${formatPaymentAmount(s.currentFare, s.currency)} de punta a punta)`
                       : ''}
                   </span>
+                  {fareBelowBreakEven(s) ? (
+                    <Badge variant="warning" className="self-start">
+                      Tu tarifa de hoy no cubre los costos
+                    </Badge>
+                  ) : null}
                 </li>
               ))}
             </ul>
