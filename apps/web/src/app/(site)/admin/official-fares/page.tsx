@@ -127,7 +127,13 @@ export default async function OfficialFaresPage() {
                     </span>
                   </div>
                   <ActionForm action={removeOfficialFare} hidden={{ fareId: fare.id }}>
-                    <SubmitButton size="sm" variant="outline">
+                    <SubmitButton
+                      confirm="Se quita esta tarifa oficial de la lista."
+                      confirmTitle="¿Quitar la tarifa?"
+                      confirmLabel="Sí, quitar"
+                      size="sm"
+                      variant="outline"
+                    >
                       Quitar
                     </SubmitButton>
                   </ActionForm>

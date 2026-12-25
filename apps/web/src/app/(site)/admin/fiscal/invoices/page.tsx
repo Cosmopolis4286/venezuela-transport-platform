@@ -253,7 +253,14 @@ async function Invoices({
                       />
                     </Field>
                     <div>
-                      <SubmitButton variant="destructive">Anular documento</SubmitButton>
+                      <SubmitButton
+                        confirm="El documento queda anulado y no se puede volver a usar. No se puede deshacer."
+                        confirmTitle="¿Anular este documento?"
+                        confirmLabel="Sí, anular"
+                        variant="destructive"
+                      >
+                        Anular documento
+                      </SubmitButton>
                     </div>
                   </ActionForm>
                 </details>

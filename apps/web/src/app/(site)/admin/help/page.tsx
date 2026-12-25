@@ -231,7 +231,14 @@ async function Editor({
                 <EntryForm entry={entry} />
                 <ActionForm action={deleteHelpEntry}>
                   <input type="hidden" name="id" value={entry.id} />
-                  <SubmitButton variant="outline">Eliminar</SubmitButton>
+                  <SubmitButton
+                    confirm="Se elimina esta entrada del centro de ayuda para todos."
+                    confirmTitle="¿Eliminar la entrada?"
+                    confirmLabel="Sí, eliminar"
+                    variant="outline"
+                  >
+                    Eliminar
+                  </SubmitButton>
                 </ActionForm>
               </div>
             </details>

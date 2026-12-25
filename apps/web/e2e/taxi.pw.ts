@@ -51,5 +51,6 @@ test('staff ask for a taxi for a WhatsApp customer, who follows and cancels it b
   await expect(page.getByText(s.originName)).toBeVisible();
   await expect(page.getByText(digits)).toHaveCount(0);
   await page.getByRole('button', { name: 'Cancelar el viaje' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, cancelar' }).click();
   await expect(page.getByText('Este viaje fue cancelado.')).toBeVisible();
 });

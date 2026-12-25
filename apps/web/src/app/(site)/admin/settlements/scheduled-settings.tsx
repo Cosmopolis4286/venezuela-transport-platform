@@ -38,7 +38,13 @@ export function ScheduledList({ items }: { items: ScheduledSetting[] }) {
             {item.reason ? ` · «${item.reason}»` : ''}
           </p>
           <ActionForm action={cancelScheduledSetting} hidden={{ id: item.id }}>
-            <SubmitButton size="sm" variant="outline">
+            <SubmitButton
+              confirm="El cambio programado no llegará a aplicarse."
+              confirmTitle="¿Cancelar este cambio?"
+              confirmLabel="Sí, cancelar el cambio"
+              size="sm"
+              variant="outline"
+            >
               Cancelar este cambio
             </SubmitButton>
           </ActionForm>

@@ -205,7 +205,14 @@ function AccountForm({
       </ActionForm>
       {account ? (
         <ActionForm action={remove} hidden={{ ...hidden, method }}>
-          <SubmitButton size="sm" variant="ghost" className="text-destructive">
+          <SubmitButton
+            confirm="Se elimina esta cuenta de cobro y tus pasajeros ya no verán sus datos para pagar."
+            confirmTitle="¿Eliminar la cuenta?"
+            confirmLabel="Sí, eliminar"
+            size="sm"
+            variant="ghost"
+            className="text-destructive"
+          >
             Eliminar la cuenta
           </SubmitButton>
         </ActionForm>

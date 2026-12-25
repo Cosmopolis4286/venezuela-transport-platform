@@ -121,7 +121,14 @@ async function User({ params }: { params: Promise<{ userId: string }> }) {
               <SubmitButton>Guardar datos</SubmitButton>
             </ActionForm>
             <ActionForm action={closeAccountSessions} hidden={{ userId: account.userId }}>
-              <SubmitButton variant="outline">Cerrar todas sus sesiones</SubmitButton>
+              <SubmitButton
+                confirm="Se cerrará la sesión de esta persona en todos sus dispositivos y tendrá que volver a entrar."
+                confirmTitle="¿Cerrar todas sus sesiones?"
+                confirmLabel="Cerrar sesiones"
+                variant="outline"
+              >
+                Cerrar todas sus sesiones
+              </SubmitButton>
             </ActionForm>
           </CardContent>
         </Card>
@@ -205,7 +212,14 @@ async function User({ params }: { params: Promise<{ userId: string }> }) {
                 Escribe BORRAR para confirmar
                 <Input name="confirm" autoComplete="off" required />
               </label>
-              <SubmitButton variant="destructive">Borrar cuenta</SubmitButton>
+              <SubmitButton
+                confirm="Se borra la cuenta y se anonimizan los datos personales de esta persona. No se puede deshacer."
+                confirmTitle="¿Borrar esta cuenta?"
+                confirmLabel="Sí, borrar la cuenta"
+                variant="destructive"
+              >
+                Borrar cuenta
+              </SubmitButton>
             </ActionForm>
           </CardContent>
         </Card>

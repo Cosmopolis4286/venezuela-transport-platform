@@ -87,7 +87,14 @@ export default async function OrganizationBrandPage({
         {organization.brandLogoUrl ? (
           <ActionForm action={removeOrganizationBrandLogo} hidden={{ organizationId }}>
             <div>
-              <SubmitButton variant="outline">Restablecer diseño predeterminado</SubmitButton>
+              <SubmitButton
+                confirm="Tu empresa vuelve al diseño predeterminado y se pierden los cambios de colores y estilo."
+                confirmTitle="¿Restablecer el diseño?"
+                confirmLabel="Sí, restablecer"
+                variant="outline"
+              >
+                Restablecer diseño predeterminado
+              </SubmitButton>
             </div>
           </ActionForm>
         ) : null}

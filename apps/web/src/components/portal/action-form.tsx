@@ -13,6 +13,7 @@ import {
 import { useFormStatus } from 'react-dom';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { toast } from '@/components/ui/use-toast';
 import { connectionText } from '@/i18n/connection';
 import { guardAction } from '@/lib/guard-action';
@@ -128,33 +129,63 @@ const PendingContext = createContext(false);
 /** Submit button disabled while its form's action is running. */
 export function SubmitButton({
   confirm,
+  confirmTitle,
+  confirmLabel,
   onClick,
   ...props
 }: React.ComponentProps<typeof Button> & {
   /**
-   * Asks «Aceptar/Cancelar» before submitting: a text, or a function of the form that returns the
-   * text (or null to not ask). Functions only from Client Components.
+   * Asks for confirmation (a dialog with «Cancelar» and «Sí, continuar») before submitting: a text,
+   * or a function of the form that returns the text (or null to not ask). Functions only from
+   * Client Components. Use it for what is hard to undo, moves money or reaches other people.
    */
   confirm?: string | ((form: HTMLFormElement) => string | null);
+  /** Heading of the confirmation; defaults to «¿Confirmas esta acción?». */
+  confirmTitle?: string;
+  /** Text of the button that goes ahead; defaults to «Sí, continuar». */
+  confirmLabel?: string;
 }) {
   const { pending: nativePending } = useFormStatus();
   const pending = useContext(PendingContext) || nativePending;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [asking, setAsking] = useState<string | null>(null);
   return (
-    <Button
-      type="submit"
-      {...props}
-      disabled={pending || props.disabled}
-      onClick={(event) => {
-        onClick?.(event);
-        if (!confirm || event.defaultPrevented) return;
-        const message =
-          typeof confirm === 'string'
-            ? confirm
-            : event.currentTarget.form
-              ? confirm(event.currentTarget.form)
-              : null;
-        if (message && !window.confirm(message)) event.preventDefault();
-      }}
-    />
+    <>
+      <Button
+        ref={buttonRef}
+        type="submit"
+        {...props}
+        disabled={pending || props.disabled}
+        onClick={(event) => {
+          onClick?.(event);
+          if (!confirm || event.defaultPrevented) return;
+          const message =
+            typeof confirm === 'string'
+              ? confirm
+              : event.currentTarget.form
+                ? confirm(event.currentTarget.form)
+                : null;
+          if (!message) return;
+          event.preventDefault();
+          setAsking(message);
+        }}
+      />
+      <ConfirmDialog
+        open={asking !== null}
+        onOpenChange={(open) => {
+          if (!open) setAsking(null);
+        }}
+        description={asking ?? ''}
+        title={confirmTitle}
+        confirmLabel={confirmLabel}
+        destructive={props.variant === 'destructive'}
+        onConfirm={() => {
+          const button = buttonRef.current;
+          setAsking(null);
+          // The same submit the click would have made, with this button as the submitter.
+          if (button?.form) button.form.requestSubmit(button);
+        }}
+      />
+    </>
   );
 }

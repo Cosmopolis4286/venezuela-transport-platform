@@ -166,7 +166,14 @@ async function Booking({
           />
           {!reported ? (
             <ActionForm action={cancelTourismBooking} hidden={{ bookingId: booking.id }}>
-              <SubmitButton variant="ghost">Cancelar esta reserva</SubmitButton>
+              <SubmitButton
+                confirm="Se cancela la reserva y se liberan tus cupos."
+                confirmTitle="¿Cancelar la reserva?"
+                confirmLabel="Sí, cancelar"
+                variant="ghost"
+              >
+                Cancelar esta reserva
+              </SubmitButton>
             </ActionForm>
           ) : null}
         </>
@@ -220,7 +227,14 @@ async function Booking({
               </strong>
             </p>
             <ActionForm action={cancelTourismBooking} hidden={{ bookingId: booking.id }}>
-              <SubmitButton variant="outline">Cancelar y pedir reembolso</SubmitButton>
+              <SubmitButton
+                confirm="Se cancela tu reserva con el reembolso indicado arriba. No se puede deshacer."
+                confirmTitle="¿Cancelar y pedir el reembolso?"
+                confirmLabel="Sí, cancelar"
+                variant="outline"
+              >
+                Cancelar y pedir reembolso
+              </SubmitButton>
             </ActionForm>
           </CardContent>
         </Card>

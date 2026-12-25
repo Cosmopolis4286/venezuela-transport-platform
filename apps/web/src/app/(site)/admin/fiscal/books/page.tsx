@@ -184,7 +184,13 @@ async function Books({
                   header: <span className="sr-only">Acciones</span>,
                   cell: (row) => (
                     <ActionForm action={deletePurchase} hidden={{ purchaseId: row.id }}>
-                      <SubmitButton size="sm" variant="ghost">
+                      <SubmitButton
+                        confirm="Se borra esta compra del libro de compras."
+                        confirmTitle="¿Borrar esta compra?"
+                        confirmLabel="Sí, borrar"
+                        size="sm"
+                        variant="ghost"
+                      >
                         Borrar
                       </SubmitButton>
                     </ActionForm>

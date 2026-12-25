@@ -254,7 +254,13 @@ function DeviceRow({
             action={decideDevice}
             hidden={{ organizationId, deviceId: device.id, decision: 'revoke' }}
           >
-            <SubmitButton size="sm" variant="outline">
+            <SubmitButton
+              confirm="El dispositivo pierde su acceso y tendrá que volver a pedir aprobación."
+              confirmTitle="¿Revocar el dispositivo?"
+              confirmLabel="Sí, revocar"
+              size="sm"
+              variant="outline"
+            >
               Revocar
             </SubmitButton>
           </ActionForm>
