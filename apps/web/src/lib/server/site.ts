@@ -15,6 +15,7 @@ import {
   type TourismKind,
   type TourismReviews,
   type CatalogDestination,
+  type CatalogHome,
   type CatalogRoute,
   type CatalogTerminal,
   type RoadReport,
@@ -90,6 +91,22 @@ async function catalog<T>(path: string): Promise<T[]> {
     return await cachedCatalog<T>(path);
   } catch {
     return [];
+  }
+}
+
+async function cachedHome(): Promise<CatalogHome> {
+  'use cache';
+  cacheLife('minutes');
+  return apiRequest<CatalogHome>('/catalog/home', { auth: false, forwardClient: false });
+}
+
+/** What the landing page needs, in one small request; null while the API is down. */
+export async function getCatalogHome(): Promise<CatalogHome | null> {
+  await connection();
+  try {
+    return await cachedHome();
+  } catch {
+    return null;
   }
 }
 
