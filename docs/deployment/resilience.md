@@ -67,7 +67,8 @@ y `WEB_TRUST_PROXY_HOPS` a 2 y está **sin hacer** (decisión del dueño).
 
 Nada de lo siguiente se ha hecho; hasta entonces no hay cifras de capacidad.
 
-1. **Carga**: con una herramienta gratuita (k6) contra una copia con datos de prueba, simular la
+1. **Carga**: con `infrastructure/scripts/load-test.mjs` (Node, sin instalar nada; guía y registro en
+   [carga y recuperación](load-and-recovery.md)) contra una copia con datos de prueba, simular la
    hora pico: búsquedas de salidas, reservas con asientos retenidos y pagos reportados. Mirar
    latencia p95, errores 5xx y uso de las 10 conexiones del pool (`DATABASE_POOL_MAX`); si el pool
    se satura antes que la CPU, subirlo (la base admite 60).
