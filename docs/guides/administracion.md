@@ -254,6 +254,12 @@ antiguos primero. Para cada uno:
    **Reembolsos**.
 3. Si no llegó, **Rechazar** con un motivo claro: el pasajero lo recibe y puede pagar de nuevo.
 
+**Conciliar con el banco** (atajo, opcional): abre «Conciliar con el banco», copia los movimientos de
+tu banco (una línea por movimiento, con número de operación y monto) y pégalos. Cada pago queda
+marcado: _Coincide en el banco_ (mismo número y monto), _Monto distinto_ (te muestra lo que dice el
+banco) o _No aparece_. El botón confirma de una vez solo los que coinciden (hasta 50). Lo pegado no
+se guarda ni sale de tu navegador; los demás los revisas uno por uno como siempre.
+
 Los puestos esperan hasta 6 horas; revisa la cola varias veces al día. Los pagos de las empresas
 que cobran con sus propias cuentas no aparecen aquí: los verifican ellas en su portal.
 

@@ -4,6 +4,7 @@ import { refresh } from 'next/cache';
 import {
   COLLECTION_REQUEST_NOTE_MAX,
   COLLECTION_REQUEST_NOTE_MIN,
+  MAX_BULK_CONFIRM,
   PAYMENT_ACCOUNT_FIELDS,
   PAYMENT_METHODS,
   paymentAccountProblem,
@@ -85,6 +86,29 @@ export async function confirmOwnPayment(_: FormState, form: FormData): Promise<F
   }
   refresh();
   return { success: 'Pago confirmado.' };
+}
+
+/** «Conciliar con el banco» (ADR-285): confirms, one by one, the payments that matched. */
+export async function confirmOwnMatching(_: FormState, form: FormData): Promise<FormState> {
+  const ids = form.getAll('paymentId').map(String).slice(0, MAX_BULK_CONFIRM);
+  let confirmed = 0;
+  for (const id of ids) {
+    try {
+      await apiRequest(`${org(form)}/payments/${encodeURIComponent(id)}/confirm`, {
+        method: 'POST',
+        body: {},
+      });
+      confirmed += 1;
+    } catch {
+      // Left in the list: the person sees it and decides.
+    }
+  }
+  refresh();
+  return confirmed === ids.length
+    ? { success: `${confirmed} pagos confirmados.` }
+    : {
+        error: `Se confirmaron ${confirmed} de ${ids.length}. Los demás siguen en la lista: revísalos uno por uno.`,
+      };
 }
 
 export async function rejectOwnPayment(_: FormState, form: FormData): Promise<FormState> {

@@ -3943,3 +3943,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Bloquear la asignación: dejaría salidas sin unidad por un detalle. Avisar al pasajero del cambio: queda como idea aparte. Avisar por correo al dueño: ruido sin acción clara.
 
 **Consecuencias.** Sin comodidades prometidas no hay aviso (los horarios existentes quedan así hasta que la empresa las marque). Una unidad que el tablero no lista (inactiva o de otro mapa de puestos) no genera aviso porque no se conocen sus comodidades. El aviso es de la pantalla; la API no rechaza nada.
+
+## ADR-285 — Conciliar los pagos informados con los movimientos del banco pegados
+
+**Contexto.** Con pago móvil y transferencia verificados a mano (ADR-027), quien confirma busca cada número de operación en su banco, uno por uno. No hay integración bancaria ni se va a pagar una.
+
+**Decisión.** «Conciliar con el banco» (Cobros de la empresa que cobra y Pagos del admin): la persona pega los movimientos copiados de su banco y el navegador marca cada pago informado como _coincide_ (la línea trae el número de operación, completo o sus últimos dígitos, y el mismo monto), _monto distinto_ o _no aparece_. Un botón confirma solo los que coinciden, hasta 50 por clic, con el mismo `confirm` de siempre (un pago a la vez, con su auditoría y el bloqueo de confirmar el propio). La comparación es texto puro en `shared-types` (`matchStatement`): entiende `1.234,56` y `1,234.56`, ignora fechas y el número tras «Ref», exige 4 caracteres mínimos de referencia.
+
+**Alternativas descartadas.** Integración con bancos o lectura automática del estado de cuenta: costo y dependencia externa. Guardar lo pegado: son datos bancarios de terceros sin necesidad. Confirmar sin que una persona pulse el botón: el dinero lo decide una persona.
+
+**Consecuencias.** Sin cambios de API ni de base de datos. Un movimiento ambiguo (número repetido en otra línea) se resuelve a favor de coincidir si alguna línea trae el monto; por eso el botón avisa que se confirma solo si el banco muestra ese dinero. Un banco que exporte con otro formato de monto puede dar «no aparece»: se cae al método manual.
