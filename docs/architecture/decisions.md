@@ -3822,6 +3822,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Con varias instancias de la API cada una guarda su caché; un número de puestos puede tener hasta 8 s de retraso en la lista, pero reservar siempre lo vuelve a comprobar. Un cambio del personal en rutas o empresas tarda hasta 30 s en verse en el catálogo público.
 
+## ADR-274 — Portada: una sola petición pequeña, atajos de ruta y precios
+
+**Contexto.** La portada pedía a la API las listas completas de rutas y destinos solo para mostrar 4 y 8 tarjetas, la foto principal era un fondo CSS (el navegador la descubre tarde) y el buscador era lo único accionable.
+
+**Decisión.** Nuevo `GET /catalog/home` (público, `Cache-Control: public, max-age=30, stale-while-revalidate=120`): arma con las listas ya cacheadas en memoria (ADR-271) las cifras de la plataforma, las ciudades con más rutas, las rutas en servicio con más salidas (una por par de ciudades) y los atajos. La web lo pide una vez (`getCatalogHome`, caché de minutos). Bajo el buscador salen los atajos de ruta (búsqueda de hoy con un toque) y las cifras; las tarjetas muestran precio «desde» y salidas por semana, con botón «Buscar salidas». La foto principal es un `<img fetchpriority="high">`.
+
+**Consecuencias.** Sin migración. Los textos están en es/en/pt-BR. Si la API falla, la portada se muestra sin esos bloques.
+
 ## ADR-273 — Ruta en vivo desde memoria e índice de pasajeros por salida
 
 **Contexto.** La página pública de una ruta (`/ruta/[id]`) se refresca sola cada 15 segundos para cada persona que la tiene abierta, y la respuesta (`GET /routes/:id/live`) es la misma para todas. Cada refresco hacía sus consultas de nuevo, de modo que la carga crecía con el número de visitantes anónimos. Aparte, los tres índices de `booking_passengers` que empiezan por `trip_id` son parciales (`WHERE active`); las consultas que no filtran por `active` (el reporte de ocupación y el conteo de abordados) no pueden usarlos.
@@ -3832,7 +3840,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Un coche en la ruta en vivo puede verse hasta 5 s más tarde (el refresco ya era de 15 s), por instancia de la API. El índice se creó sin medirlo en una base grande, a diferencia de los de ADR-271: ocupa espacio y suma un poco al insertar pasajeros; si no se nota mejoría en el reporte de ocupación con datos reales, se puede quitar con otra migración.
 
-## ADR-274 — «Saldo»: movimientos del mes por páginas y totales en el servidor
+## ADR-276 — «Saldo»: movimientos del mes por páginas y totales en el servidor
 
 **Contexto.** `GET …/settlement/entries` devolvía todos los movimientos del mes, y la página de Saldo los sumaba en el servidor web para mostrar los totales por moneda. Con una empresa de muchos movimientos al mes, cada visita bajaba y dibujaba la lista entera, y los totales dependían de tener todas las filas.
 
@@ -3841,3 +3849,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Un cursor por `createdAt` como el de los pagos: varios movimientos pueden compartir el mismo instante. Seguir sumando en la página con todas las filas: justo lo que se quería evitar. Paginar también las demás listas (cierres, cobros, reembolsos): no se midió que lo necesiten.
 
 **Consecuencias.** Sin `limit` la API ya no devuelve más de 100 movimientos (antes, todos): un cliente que necesite el mes completo debe pedir páginas. Con `offset`, un movimiento nuevo mientras se pasa de página puede correr la lista una fila; es aceptable en una lista de consulta. Sin medir con una base grande: el filtro por organización y fecha ya usa los índices de `settlement_entries`.
+
+## ADR-275 — Conciliación del admin: caché de un minuto y carga aparte
+
+**Contexto.** La página «Liquidaciones» del admin hacía 10 llamadas en paralelo en cada visita. Nueve son lecturas baratas de configuración; la décima, `GET /admin/reconciliation` (ADR-213), ejecuta tres consultas seguidas que cruzan todos los pagos confirmados con todas las ganancias y todos los pagos a empresas, y crece con el historial completo. El sistema ya la corre solo cada 6 horas y avisa por correo; la página la repetía en cada visita y cada recarga, y la página entera esperaba su resultado.
+
+**Decisión.** El endpoint guarda el informe 60 s en memoria (`TtlCache`, ADR-271), con una sola entrada porque el informe es el mismo para cualquier persona con `finance.manage`; el informe lleva su propio `checkedAt`. El trabajo de correo llama a `check()` directamente y no pasa por esta caché. En la página, la tarjeta «Conciliación» es un componente aparte dentro de su `<Suspense>`: el resto de «Liquidaciones» se muestra sin esperarla.
+
+**Alternativas descartadas.** Quitar la tarjeta y dejar solo el correo: finanzas quiere ver «todo cuadra ahora mismo». Una tabla de resultados guardados por el trabajo: más piezas para algo que se arregla con un minuto de memoria. Aligerar las consultas: sin medir con datos grandes no se sabe cuál aprieta.
+
+**Consecuencias.** La tarjeta puede mostrar una diferencia que ya se corrigió hasta 60 s después (por instancia de la API), pero la página dice cuándo se revisó. No se midió el tiempo de las consultas con una base grande. `TtlCache` se documentó para lecturas públicas; aquí se usa en una ruta con permiso porque el resultado no depende de quién la pide.
