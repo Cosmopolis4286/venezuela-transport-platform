@@ -11,7 +11,7 @@ import {
   type RouteSummary,
   type TripDriver,
 } from '@vtp/shared-types';
-import { Bus, CircleCheck, TriangleAlert, Users } from 'lucide-react';
+import { Bus, ChevronLeft, ChevronRight, CircleCheck, TriangleAlert, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
@@ -25,6 +25,7 @@ import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/c
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { apiFetch } from '@/lib/server/api';
+import { departureWhen, shiftDate } from '@/lib/trips';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import {
   assignTrip,
@@ -41,8 +42,10 @@ import {
   DISPATCH_STATES,
   DISPATCH_STATE_LABELS,
   busyOnOthers,
+  minutesToDeparture,
   needsAction,
   stateOf,
+  urgency,
   type DispatchState,
 } from './states';
 
@@ -79,7 +82,10 @@ async function Dispatch({
   const { organizationId } = await params;
   await requireOrganizationPermission(organizationId, 'operations.dispatch');
   const { date: rawDate, route: rawRoute, state: rawState } = await searchParams;
-  const date = isCalendarDate(rawDate) ? rawDate : todayInVenezuela();
+  const today = todayInVenezuela();
+  const date = isCalendarDate(rawDate) ? rawDate : today;
+  const isToday = date === today;
+  const now = new Date();
   const routeFilter = typeof rawRoute === 'string' ? rawRoute : '';
   const stateFilter =
     rawState === 'action' ? 'action' : (DISPATCH_STATES.find((value) => value === rawState) ?? '');
@@ -91,6 +97,11 @@ async function Dispatch({
   ]);
   const publishedRoutes = routeList.filter((r) => r.status === 'active');
   const needing = board.departures.filter(needsAction).length;
+  const urgent = board.departures.filter((d) => isToday && urgency(d, now) !== null).length;
+  const upcoming = board.departures.filter((d) => !d.departedAt && !d.cancellation).length;
+  const assignedDrivers = new Set(
+    board.departures.flatMap((d) => (d.driver && !d.cancellation ? [d.driver.userId] : [])),
+  ).size;
   const counts = Object.fromEntries(DISPATCH_STATES.map((state) => [state, 0])) as Record<
     DispatchState,
     number
@@ -110,6 +121,12 @@ async function Dispatch({
     const query = new URLSearchParams({ date });
     if (routeFilter) query.set('route', routeFilter);
     if (state) query.set('state', state);
+    return `?${query.toString()}`;
+  };
+  const dayHref = (day: string) => {
+    const query = new URLSearchParams({ date: day });
+    if (routeFilter) query.set('route', routeFilter);
+    if (stateFilter) query.set('state', stateFilter);
     return `?${query.toString()}`;
   };
   // A backup car (ADR-055): the other departures of the same route that day, not left nor cancelled.
@@ -145,22 +162,50 @@ async function Dispatch({
           tint="blue"
           label="Salidas del día"
           value={board.departures.length}
+          note={board.departures.length ? `${upcoming} por salir` : undefined}
         />
         <PortalStat
           icon={CircleCheck}
           tint="green"
           label="Confirmadas"
           value={board.departures.filter((d) => d.operationalStatus === 'confirmed').length}
+          note={upcoming ? `de ${upcoming} por salir` : undefined}
         />
         <PortalStat
           icon={TriangleAlert}
           tint="amber"
           label="Necesitan acción"
           value={needing}
+          note={urgent ? `${urgent} ${urgent === 1 ? 'urgente' : 'urgentes'}` : undefined}
           tone={needing ? 'warning' : 'default'}
+          href={needing ? filterHref('action') : undefined}
         />
-        <PortalStat icon={Users} tint="teal" label="Conductores" value={board.drivers.length} />
+        <PortalStat
+          icon={Users}
+          tint="teal"
+          label="Conductores"
+          value={board.drivers.length}
+          note={assignedDrivers ? `${assignedDrivers} con salida hoy` : undefined}
+        />
       </PortalStats>
+      {urgent > 0 ? (
+        <p
+          role="status"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-sm"
+        >
+          <TriangleAlert aria-hidden className="h-4 w-4 shrink-0 text-warning" />
+          <span>
+            <strong>
+              {urgent} {urgent === 1 ? 'salida urgente' : 'salidas urgentes'}
+            </strong>
+            : sale en menos de 2 horas (o ya debió salir) y le falta vehículo, conductor o
+            confirmación.
+          </span>
+          <Link href={filterHref('action')} className="font-medium underline">
+            Verlas
+          </Link>
+        </p>
+      ) : null}
       {publishedRoutes.length ? (
         <Card>
           <CardContent className="p-6">
@@ -247,11 +292,40 @@ async function Dispatch({
             <div className="flex flex-col gap-1">
               <CardTitle className="first-letter:uppercase">{longDate(date)}</CardTitle>
               <CardDescription>
-                Todas las salidas publicadas del día, por hora de salida desde el origen.
+                Todas las salidas publicadas del día, por hora de salida desde el origen.{' '}
+                <Link
+                  href={`/portal/organizations/${organization.id}/trips?date=${date}`}
+                  className="font-medium text-foreground underline"
+                >
+                  Ver salidas y pasajeros
+                </Link>
               </CardDescription>
             </div>
-            <form className="flex flex-wrap gap-2">
-              <Input type="date" name="date" defaultValue={date} aria-label="Fecha" />
+            <form className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1">
+                <Button asChild variant="outline" size="icon" aria-label="Día anterior">
+                  <Link href={dayHref(shiftDate(date, -1))}>
+                    <ChevronLeft aria-hidden className="h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button asChild variant={isToday ? 'default' : 'outline'}>
+                  <Link href={dayHref(today)} aria-current={isToday ? 'date' : undefined}>
+                    Hoy
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="icon" aria-label="Día siguiente">
+                  <Link href={dayHref(shiftDate(date, 1))}>
+                    <ChevronRight aria-hidden className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+              <Input
+                type="date"
+                name="date"
+                defaultValue={date}
+                aria-label="Fecha"
+                className="w-auto"
+              />
               {routesToday.length > 1 ? (
                 <Select
                   name="route"
@@ -378,8 +452,15 @@ async function Dispatch({
                     );
                     const key = `${departure.scheduleId}-${departure.serviceDate}`;
                     const state = stateOf(departure);
+                    const rush = isToday ? urgency(departure, now) : null;
                     return (
-                      <li key={key} className="flex flex-col gap-3 py-3">
+                      <li
+                        key={key}
+                        className={
+                          'flex flex-col gap-3 py-3 ' +
+                          (rush ? '-mx-3 rounded-lg bg-warning/5 px-3' : '')
+                        }
+                      >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
                             <RowTile>{clock(departure.departsAt, departure.serviceDate)}</RowTile>
@@ -405,6 +486,11 @@ async function Dispatch({
                             )}
                             {departure.delay && !departure.departedAt ? (
                               <Badge variant="warning">Retraso {departure.delay.minutes} min</Badge>
+                            ) : null}
+                            {rush ? (
+                              <Badge variant={rush === 'late' ? 'destructive' : 'warning'}>
+                                {departureWhen(minutesToDeparture(departure, now))}
+                              </Badge>
                             ) : null}
                           </div>
                           <span className="text-sm text-muted-foreground">
