@@ -347,6 +347,31 @@ export interface CatalogTerminal {
   companies: number;
 }
 
+// --- Landing page ------------------------------------------------------------------------------
+
+/** A route people search a lot: a chip under the search that prefills it (ADR-274). */
+export interface HomeRouteChip {
+  originId: string;
+  originCity: string;
+  destinationId: string;
+  destinationCity: string;
+  fare: { amount: string; currency: string } | null;
+}
+
+/**
+ * `GET /catalog/home` (public): what the landing page needs, in one small answer instead of the
+ * four full catalog lists (ADR-274).
+ */
+export interface CatalogHome {
+  stats: { routes: number; companies: number; destinations: number; terminals: number };
+  /** The cities with the most routes, busiest first. */
+  destinations: CatalogDestination[];
+  /** Running routes with the most schedules, at most one per pair of cities. */
+  routes: CatalogRoute[];
+  /** The same pairs as `routes` plus a few more, for the chips under the search. */
+  chips: HomeRouteChip[];
+}
+
 // --- Detail pages ------------------------------------------------------------------------------
 
 export interface CatalogRouteDetail extends CatalogRoute {

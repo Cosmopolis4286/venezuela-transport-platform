@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import {
   FaqSection,
   FeaturedSection,
+  HeroHighlights,
   PopularSection,
   TaxiBand,
   TourismSection,
@@ -51,11 +52,14 @@ async function Landing() {
     const showTrust = trustModule?.enabled ?? true;
     return (
       <section key="hero" className="relative overflow-hidden bg-navy text-white">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{
-            backgroundImage: `url(${httpsUrl(text(module, 'image', HERO_IMAGE)) ?? HERO_IMAGE})`,
-          }}
+        {/* A real image, not a CSS background: the browser finds it early and loads it first (LCP). */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- the address is editable; no fixed host to allow */}
+        <img
+          src={httpsUrl(text(module, 'image', HERO_IMAGE)) ?? HERO_IMAGE}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover opacity-20"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-navy/80 via-navy/90 to-navy" />
         <div className="container relative py-16 lg:py-24">
@@ -72,6 +76,9 @@ async function Landing() {
               <SearchForm locale={locale} action={`/${localeSegment(locale)}/buscar`} />
             </Suspense>
           </div>
+          <Suspense fallback={<div className="mx-auto mt-6 h-16 max-w-5xl" />}>
+            <HeroHighlights locale={locale} t={t} />
+          </Suspense>
           {showTrust && trustModule ? (
             <ul className="mx-auto mt-6 flex max-w-3xl flex-wrap items-center justify-center gap-6">
               {trust(trustModule).map((label, i) => {

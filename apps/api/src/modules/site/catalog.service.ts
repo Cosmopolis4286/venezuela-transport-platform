@@ -4,6 +4,7 @@ import {
   type Locale,
   type AdminDestinationRow,
   type CatalogCompany,
+  type CatalogHome,
   type CatalogCompanyDetail,
   type CatalogDestination,
   type CatalogDestinationDetail,
@@ -34,6 +35,7 @@ import { isRiverTransportEnabled } from '../network/river-transport.js';
 import { serviceNoticeOf } from '../network/routes.service.js';
 import { lineRatings, noRating } from '../reviews/ratings.js';
 import { NO_HISTORY, reliabilityStats } from './reliability.js';
+import { buildHome } from './catalog-home.js';
 import { TtlCache } from '../../common/ttl-cache.js';
 import { destinationProfiles } from './site.schema.js';
 
@@ -55,6 +57,17 @@ export class CatalogService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
   ) {}
+
+  /** The landing page's data, built from the cached lists (no extra queries). */
+  async home(): Promise<CatalogHome> {
+    const [routes, destinations, companies, terminals] = await Promise.all([
+      this.cached('routes', () => this.routes()),
+      this.cached('destinations', () => this.destinations()),
+      this.cached('companies', () => this.companies()),
+      this.cached('terminals', () => this.terminals()),
+    ]);
+    return buildHome(routes, destinations, companies, terminals);
+  }
 
   /** Active interurban routes of active companies, with their first and last stop. */
   async routes(filter?: { routeId?: string; organizationId?: string }): Promise<CatalogRoute[]> {

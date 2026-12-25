@@ -448,3 +448,7 @@ En **Mi cuenta → Datos personales** ves tu nombre y apellido, pero no se puede
 ## Seguridad, avisos y privacidad en la web
 
 Cada pestaña de **Mi cuenta** abre con un resumen. **Seguridad** muestra tu nivel de protección (contraseña, correo y teléfono verificados) y los dispositivos con sesión abierta. **Avisos** cuenta cuántos grupos recibes en el teléfono y por correo, y te deja fijar **horas de silencio** (el teléfono recibe los avisos sin sonido en ese horario). **Privacidad** muestra los Términos aceptados, los datos de tu perfil y, aparte, cómo borrar la cuenta.
+
+## La portada
+
+Bajo el buscador ves las **rutas frecuentes**: tócalas y se busca el viaje de hoy. Las tarjetas de destinos y rutas muestran el precio desde y las salidas por semana, y **Buscar salidas** abre la búsqueda ya llena.
