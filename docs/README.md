@@ -67,4 +67,5 @@ Por dónde empezar según lo que necesites.
   [Preparación del VPS](deployment/vps-preparation.md) · [Monitoreo](deployment/monitoring.md) ·
   [Copias de seguridad](deployment/backups.md) ·
   [Resistencia y resiliencia](deployment/resilience.md) ·
+  [Prueba de carga y ensayo de recuperación](deployment/load-and-recovery.md) ·
   [Revisión de seguridad](deployment/security-review.md)

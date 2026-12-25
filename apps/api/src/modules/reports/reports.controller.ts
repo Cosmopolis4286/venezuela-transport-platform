@@ -68,7 +68,7 @@ export class OrganizationReportsController {
     return this.reports.profitability(access.organization.id, reportRange(query.from, query.to));
   }
 
-  /** Earnings against company and shared costs, vehicle by vehicle (ADR-288). */
+  /** Earnings against company and shared costs, vehicle by vehicle (ADR-289). */
   @Get('unit-profitability')
   @RequireOrganizationAccess('finance.view')
   unitProfitability(

@@ -477,7 +477,7 @@ export class ReportsService {
 
   /**
    * What each vehicle earned in the range against what the company wrote for it and what drivers
-   * shared on its departures (ADR-288). Earnings are the organization's ledger lines of the
+   * shared on its departures (ADR-289). Earnings are the organization's ledger lines of the
    * departures that ran with that vehicle; a departure without an assigned vehicle is not
    * counted. If a driver shares a cost the company also wrote, it counts twice: the guide says so.
    */

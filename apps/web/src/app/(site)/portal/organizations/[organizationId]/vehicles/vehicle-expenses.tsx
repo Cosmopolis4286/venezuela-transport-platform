@@ -15,7 +15,7 @@ import { formatDate } from '@/lib/labels';
 import { addVehicleExpense, removeVehicleExpense } from './actions';
 
 /**
- * What the company spends on one vehicle: fuel, parts, tolls… (ADR-288). Whoever has
+ * What the company spends on one vehicle: fuel, parts, tolls… (ADR-289). Whoever has
  * `finance.manage` writes and deletes; `finance.view` only reads. These costs add to the ones
  * drivers share, in «Rentabilidad por unidad».
  */

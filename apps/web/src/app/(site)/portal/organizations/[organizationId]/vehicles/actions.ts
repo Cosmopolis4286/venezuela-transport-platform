@@ -223,7 +223,7 @@ export async function rotateVehicleSticker(_: FormState, form: FormData): Promis
 const expensePath = (form: FormData) =>
   `${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}/expenses`;
 
-/** What the company spent on the vehicle (ADR-288); the API checks `finance.manage`. */
+/** What the company spent on the vehicle (ADR-289); the API checks `finance.manage`. */
 export async function addVehicleExpense(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(expensePath(form), {

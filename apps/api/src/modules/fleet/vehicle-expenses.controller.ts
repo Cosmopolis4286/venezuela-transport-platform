@@ -21,7 +21,7 @@ import {
 import { CreateVehicleExpenseDto } from './vehicle-expenses.dto.js';
 import { VehicleExpensesService } from './vehicle-expenses.service.js';
 
-/** What the company spends on a vehicle (ADR-288): money, so `finance.*` and not `fleet.*`. */
+/** What the company spends on a vehicle (ADR-289): money, so `finance.*` and not `fleet.*`. */
 @ApiTags('fleet')
 @ApiBearerAuth()
 @Controller({ path: 'organizations/:organizationId/vehicles/:vehicleId/expenses', version: '1' })

@@ -32,6 +32,7 @@
     "env:init": "node infrastructure/scripts/init-env.mjs",
     "menu": "node infrastructure/scripts/menu.mjs",
     "seed:demo": "node infrastructure/scripts/seed-demo.mjs",
+    "load:test": "node infrastructure/scripts/load-test.mjs",
     "telegram:webhook": "node infrastructure/scripts/telegram-webhook.mjs",
     "infra:up": "docker compose up -d --wait postgres",
     "infra:up:redis": "docker compose --profile redis up -d --wait",
