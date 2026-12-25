@@ -1,7 +1,12 @@
 'use server';
 
 import { refresh } from 'next/cache';
-import { PAYMENT_ACCOUNT_FIELDS, PAYMENT_METHODS, type PaymentMethod } from '@vtp/shared-types';
+import {
+  MAX_BULK_CONFIRM,
+  PAYMENT_ACCOUNT_FIELDS,
+  PAYMENT_METHODS,
+  type PaymentMethod,
+} from '@vtp/shared-types';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
 import { failure, text } from '@/lib/server/form-actions';
@@ -57,6 +62,29 @@ export async function confirmPayment(_: FormState, form: FormData): Promise<Form
   }
   refresh();
   return { success: 'Pago confirmado.' };
+}
+
+/** «Conciliar con el banco» (ADR-286): confirms, one by one, the payments that matched. */
+export async function confirmMatching(_: FormState, form: FormData): Promise<FormState> {
+  const ids = form.getAll('paymentId').map(String).slice(0, MAX_BULK_CONFIRM);
+  let confirmed = 0;
+  for (const id of ids) {
+    try {
+      await apiRequest(`/admin/payments/${encodeURIComponent(id)}/confirm`, {
+        method: 'POST',
+        body: {},
+      });
+      confirmed += 1;
+    } catch {
+      // Left in the list: the person sees it and decides (for example, their own payment).
+    }
+  }
+  refresh();
+  return confirmed === ids.length
+    ? { success: `${confirmed} pagos confirmados.` }
+    : {
+        error: `Se confirmaron ${confirmed} de ${ids.length}. Los demás siguen en la lista: revísalos uno por uno.`,
+      };
 }
 
 export async function rejectPayment(_: FormState, form: FormData): Promise<FormState> {

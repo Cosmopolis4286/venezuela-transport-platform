@@ -3951,3 +3951,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** En cada pantalla: lo pendiente primero y el que más espera arriba, con su espera (`waitLabel`, en minutos, horas o días) y, pasado el límite de su cola (`ADMIN_QUEUE_LATE_HOURS`, 10 min para taxis sin conductor), la marca de atrasada; lo ya atendido, aparte y acotado a las últimas 10 o 20. Soporte cuenta por estado en la base de datos (`GET /admin/support/tickets/counts`) y ordena las cerradas de la más reciente. Las acciones que no se deshacen (atender una emergencia, aceptar o no un reporte offline) piden confirmar (ADR-282). El lector de QR por cámara pasa a un componente compartido (`QrCamera`) que usan Validar boletos y el Escáner del personal; el escáner envía el código leído por el mismo formulario, así el resultado y la auditoría son los de siempre.
 
 **Consecuencias.** Sin migraciones. La espera se calcula al cargar la página (se recarga sola en las pantallas que ya lo hacían). Las listas cortadas por la API (200) siguen sin mostrar más: el aviso de cada pantalla lo dice.
+
+## ADR-286 — Conciliar los pagos informados con los movimientos del banco pegados
+
+**Contexto.** Con pago móvil y transferencia verificados a mano (ADR-027), quien confirma busca cada número de operación en su banco, uno por uno. No hay integración bancaria ni se va a pagar una.
+
+**Decisión.** «Conciliar con el banco» (Cobros de la empresa que cobra y Pagos del admin): la persona pega los movimientos copiados de su banco y el navegador marca cada pago informado como _coincide_ (la línea trae el número de operación, completo o sus últimos dígitos, y el mismo monto), _monto distinto_ o _no aparece_. Un botón confirma solo los que coinciden, hasta 50 por clic, con el mismo `confirm` de siempre (un pago a la vez, con su auditoría y el bloqueo de confirmar el propio). La comparación es texto puro en `shared-types` (`matchStatement`): entiende `1.234,56` y `1,234.56`, ignora fechas y el número tras «Ref», exige 4 caracteres mínimos de referencia.
+
+**Alternativas descartadas.** Integración con bancos o lectura automática del estado de cuenta: costo y dependencia externa. Guardar lo pegado: son datos bancarios de terceros sin necesidad. Confirmar sin que una persona pulse el botón: el dinero lo decide una persona.
+
+**Consecuencias.** Sin cambios de API ni de base de datos. Un movimiento ambiguo (número repetido en otra línea) se resuelve a favor de coincidir si alguna línea trae el monto; por eso el botón avisa que se confirma solo si el banco muestra ese dinero. Un banco que exporte con otro formato de monto puede dar «no aparece»: se cae al método manual.
