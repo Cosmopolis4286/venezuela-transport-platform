@@ -39,6 +39,8 @@ import {
   LIVE_SHARINGS,
   type LiveMapVisibility,
   type LiveSharing,
+  VEHICLE_AMENITIES,
+  type VehicleAmenity,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
 import {
@@ -295,6 +297,17 @@ export class ScheduleDto implements ScheduleInput {
   @ApiProperty({ enum: SERVICE_CLASSES })
   @IsIn(SERVICE_CLASSES)
   serviceClass!: ServiceClass;
+
+  @ApiPropertyOptional({
+    enum: VEHICLE_AMENITIES,
+    isArray: true,
+    description: 'What the line promises on this service (ADR-282)',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(VEHICLE_AMENITIES.length)
+  @IsIn(VEHICLE_AMENITIES, { each: true })
+  amenities?: VehicleAmenity[];
 
   @ApiPropertyOptional({ example: 42, description: 'Required without a seat layout' })
   @IsOptional()

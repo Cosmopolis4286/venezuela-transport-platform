@@ -18,6 +18,7 @@ import {
   type ScheduleInput,
   defaultPayee,
   EMPTY_SEATS_MAX_CAPACITY,
+  normalizeAmenities,
 } from '@vtp/shared-types';
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
@@ -370,6 +371,7 @@ export class RoutesService {
         validFrom: input.validFrom,
         validUntil: input.validUntil ?? null,
         serviceClass: input.serviceClass,
+        amenities: normalizeAmenities(input.amenities ?? []),
         ...seating,
         ...frequency,
         minPassengers: minPassengersOf(
@@ -423,6 +425,7 @@ export class RoutesService {
         validFrom,
         validUntil,
         ...(input.serviceClass ? { serviceClass: input.serviceClass } : {}),
+        ...(input.amenities ? { amenities: normalizeAmenities(input.amenities) } : {}),
         ...seating,
         ...frequency,
         minPassengers: minPassengersOf(
@@ -682,6 +685,7 @@ export function toSchedule(row: RouteScheduleRow): Schedule {
     validFrom: row.validFrom,
     validUntil: row.validUntil,
     serviceClass: row.serviceClass,
+    amenities: normalizeAmenities(row.amenities),
     seats: row.seats,
     seatLayoutId: row.seatLayoutId,
     headwayMinutes: row.headwayMinutes,

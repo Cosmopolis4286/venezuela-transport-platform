@@ -330,6 +330,11 @@ function DepartureCard({ departure }: { departure: Departure }) {
         <Badge label={shared.transportMode[departure.mode]} />
         <Badge label={shared.serviceClass[departure.serviceClass]} />
       </Row>
+      {departure.amenities.length ? (
+        <Text style={{ color: colors.muted, fontSize: 13 }}>
+          {departure.amenities.map((a) => shared.vehicleAmenity[a]).join(' · ')}
+        </Text>
+      ) : null}
       {departure.fillToDepart ? (
         <Banner tone="info">
           {t.results.fillToDepart(

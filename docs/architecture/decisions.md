@@ -3905,3 +3905,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Ampliar `TripVehicle` con las comodidades: lo comparten el tablero del despacho, los viajes de bus y los taxis, y el operador de un taxi no las necesita. Mostrarlo también en motos: poco sentido (sin aire, baño ni pantallas).
 
 **Consecuencias.** El formulario de la ficha de una moto sigue mostrando las casillas (no se ocultan para no tocar la pantalla que cambia el ADR-280); se guardan pero no se muestran. Los carros sin marcar no muestran nada. La carrera que ve el conductor u operador no cambia. La app necesita un nuevo build (EAS) para mostrar la línea.
+
+## ADR-282 — Comodidades que promete el horario, visibles al buscar y al comprar
+
+**Contexto.** El ADR-279 guardó las comodidades en la unidad y las muestra al pasajero cuando ya tiene unidad asignada. Pero la decisión de compra ocurre antes: al buscar y al elegir la salida no hay unidad, así que el pasajero no sabía si el servicio «Confort» trae aire o Wi-Fi.
+
+**Decisión.** El horario guarda `amenities` (`route_schedules.amenities`, texto con la misma lista fija `VEHICLE_AMENITIES`, migración 0167): lo que **la línea promete** en ese servicio. Se marca al crear el horario o después, en «Comodidades que promete este servicio» (no en motos). Se muestran en el resultado de búsqueda (`Departure.amenities`), en la pantalla de compra (`TripAvailability.amenities`, web y app) y en el portal de la empresa. El boleto sigue mostrando lo que de verdad tiene la unidad asignada (ADR-279): son dos datos distintos a propósito, la promesa y la realidad.
+
+**Alternativas descartadas.** Copiar las comodidades de la última unidad que hizo ese horario: automático, pero puede prometer algo que ese día no hay. Comodidades por clase: obligaría a todo «Premium» a tener lo mismo. Mostrar solo la clase: es lo que había y no responde la pregunta del pasajero.
+
+**Consecuencias.** La empresa marca dos veces (horario y unidad) si quiere ambas; es opcional y sin marcar no se muestra nada. Los horarios ya guardados quedan sin comodidades hasta que la empresa las marque. No se valida que la unidad asignada cumpla lo prometido (se podría avisar al despachar; queda como mejora). Precisión sobre el ADR-279: la búsqueda **ya** se puede filtrar por clase de servicio (botones que aparecen cuando hay más de una clase, en web y app), y las clases nuevas entran solas; lo que no existe es filtrar por comodidad.

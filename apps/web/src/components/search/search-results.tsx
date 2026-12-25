@@ -389,6 +389,11 @@ async function DepartureCard({ departure, locale }: { departure: Departure; loca
             t={t.catalog.reliability}
           />
         </div>
+        {departure.amenities.length ? (
+          <p className="text-xs text-muted-foreground">
+            {departure.amenities.map((a) => shared.vehicleAmenity[a]).join(' · ')}
+          </p>
+        ) : null}
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1">
           <time
             dateTime={nextUnit ?? departure.departsAt}

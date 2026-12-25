@@ -1,3 +1,4 @@
+import type { VehicleAmenity } from './fleet.js';
 import type { Reliability } from './reliability.js';
 import type { Rating } from './reviews.js';
 import { DEFAULT_LOCALE, INTL_LOCALES, type Locale } from '../i18n/locales.js';
@@ -172,6 +173,11 @@ export interface Schedule {
   validFrom: string;
   validUntil: string | null;
   serviceClass: ServiceClass;
+  /**
+   * What the line promises on this service (air, Wi-Fi, water…), shown while searching and buying
+   * (ADR-282). The ticket shows what the assigned unit really has.
+   */
+  amenities: VehicleAmenity[];
   seats: number;
   /** Seat map passengers choose from; `seats` then equals its capacity. */
   seatLayoutId: string | null;
@@ -200,6 +206,8 @@ export interface ScheduleInput {
   validFrom: string;
   validUntil?: string | null;
   serviceClass: ServiceClass;
+  /** What the line promises on this service; omitted: none (PATCH keeps what it has). */
+  amenities?: VehicleAmenity[];
   /** Required without a seat layout; with one, the layout's capacity is used. */
   seats?: number;
   seatLayoutId?: string | null;
@@ -410,6 +418,8 @@ export interface Departure {
   arrivesAt: string;
   durationMinutes: number;
   serviceClass: ServiceClass;
+  /** What the line promises on this service (ADR-282); empty when it did not say. */
+  amenities: VehicleAmenity[];
   seats: number;
   /** Seats not held or sold on this departure. */
   seatsAvailable: number;

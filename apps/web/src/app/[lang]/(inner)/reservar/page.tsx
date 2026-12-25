@@ -113,6 +113,11 @@ async function Book({
             <span className="rounded-full bg-white/15 px-3 py-1">
               {shared.serviceClass[trip.serviceClass]}
             </span>
+            {trip.amenities.map((a) => (
+              <span key={a} className="rounded-full bg-white/10 px-3 py-1">
+                {shared.vehicleAmenity[a]}
+              </span>
+            ))}
             {seatsLeft !== null ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-300 px-3 py-1 text-amber-950">
                 <Armchair className="h-3.5 w-3.5" aria-hidden />
