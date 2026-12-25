@@ -3943,3 +3943,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Bloquear la asignación: dejaría salidas sin unidad por un detalle. Avisar al pasajero del cambio: queda como idea aparte. Avisar por correo al dueño: ruido sin acción clara.
 
 **Consecuencias.** Sin comodidades prometidas no hay aviso (los horarios existentes quedan así hasta que la empresa las marque). Una unidad que el tablero no lista (inactiva o de otro mapa de puestos) no genera aviso porque no se conocen sus comodidades. El aviso es de la pantalla; la API no rechaza nada.
+
+## ADR-287 — Prueba de carga con un script de Node, sin herramientas nuevas
+
+**Contexto.** La guía de resistencia pedía medir la hora pico «con k6» y no había nada hecho. k6 es un programa aparte que instalar, mantener y aprender, y el proyecto lo mantiene una sola persona.
+
+**Decisión.** `infrastructure/scripts/load-test.mjs` (Node 24, `fetch` incluido, sin dependencias) simula curiosos (búsqueda de salidas y mapa de puestos) y compradores (cuenta de invitado y apartar puestos), imprime p50/p95/p99 por tipo de petición y sale con código 1 si hay errores 5xx, peticiones sin respuesta, rechazos inesperados o lecturas lentas (`--browse-p95-ms`, 800 por defecto). Los conflictos de puesto (409) y el límite de peticiones (429) se cuentan aparte y no la hacen fallar. Escribe en la base, así que se niega a correr contra un anfitrión que no sea la máquina propia o una red privada salvo con `--allow-remote`. La lógica pura está en `load-test-lib.mjs`, con pruebas en `pnpm test:scripts`. La guía `docs/deployment/load-and-recovery.md` explica cómo correrla, leerla y registrar el resultado, y ordena el ensayo de recuperación con los procedimientos que ya existían (copias, `restore-check.sh`, fallos a propósito).
+
+**Alternativas descartadas.** k6: más potente (rampas, métricas por escenario) pero una herramienta más. Un servicio de carga en la nube: costo y datos fuera. Inventar un procedimiento nuevo de respaldos: ya existían y solo faltaba ordenarlos como ensayo.
+
+**Consecuencias.** Un solo proceso de Node genera la carga de un VPS pequeño, no la de miles de usuarios: sirve para encontrar el primer cuello de botella, no para dimensionar un lanzamiento masivo. Las pruebas del script se hicieron contra una API simulada; contra la API real con base de datos todavía no se ha corrido y las cifras reales están pendientes. Con una sola IP choca con los topes por IP: hay que subir `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` y `GUEST_MAX_PER_IP_HOUR` en la copia que se mide.
