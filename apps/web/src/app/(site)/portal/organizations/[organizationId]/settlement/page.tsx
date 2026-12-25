@@ -1,4 +1,5 @@
 import {
+  formatPaymentAmount,
   type OrganizationMembershipSummary,
   type OrganizationSettlement,
   type PartnerEarnings,
@@ -19,7 +20,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { monthParam } from '@/lib/month';
+import { monthLabel, monthParam, shiftMonth } from '@/lib/month';
+import { summarizeMonth } from '@/lib/settlement';
+import { todayInVenezuela } from '@vtp/shared-types';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { LoadingBlock } from '@/components/ui/loading-block';
@@ -57,6 +60,10 @@ async function Settlement({
       `${base}/payouts${payoutsBefore ? `?before=${encodeURIComponent(payoutsBefore)}` : ''}`,
     ),
   ]);
+
+  const summary = summarizeMonth(entries);
+  const current = todayInVenezuela().slice(0, 7);
+  const monthHref = (value: string) => `?month=${value}`;
 
   return (
     <>
@@ -105,13 +112,76 @@ async function Settlement({
               <CardTitle>Reservas pagadas</CardTitle>
               <CardDescription>Por la fecha en que se confirmó el pago.</CardDescription>
             </div>
-            <form className="flex gap-2">
-              <Input type="month" name="month" defaultValue={month} aria-label="Mes" />
-              <Button type="submit" variant="outline">
-                Ver
-              </Button>
-            </form>
+            <div className="flex flex-wrap items-center gap-2">
+              <nav aria-label="Mes" className="flex items-center gap-1">
+                <Link
+                  href={monthHref(shiftMonth(month, -1))}
+                  aria-label="Mes anterior"
+                  className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+                >
+                  ‹
+                </Link>
+                <span className="min-w-36 px-2 text-center text-sm font-medium first-letter:uppercase">
+                  {monthLabel(month)}
+                </span>
+                <Link
+                  href={monthHref(shiftMonth(month, 1))}
+                  aria-label="Mes siguiente"
+                  aria-disabled={month >= current}
+                  className={
+                    'rounded-md border px-3 py-1.5 text-sm hover:bg-muted ' +
+                    (month >= current ? 'pointer-events-none opacity-40' : '')
+                  }
+                >
+                  ›
+                </Link>
+                {month !== current ? (
+                  <Link
+                    href={monthHref(current)}
+                    className="ml-1 rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+                  >
+                    Este mes
+                  </Link>
+                ) : null}
+              </nav>
+              <form className="flex gap-2">
+                <Input type="month" name="month" defaultValue={month} aria-label="Otro mes" />
+                <Button type="submit" variant="outline">
+                  Ver
+                </Button>
+              </form>
+            </div>
           </div>
+          {summary.map((row) => (
+            <dl
+              key={row.currency}
+              aria-label={`Resumen de ${monthLabel(month)} en ${row.currency}`}
+              className="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-4"
+            >
+              <div>
+                <dt className="text-sm text-muted-foreground">Ganado por la empresa</dt>
+                <dd className="text-xl font-semibold tabular-nums">
+                  {formatPaymentAmount(row.earned, row.currency)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted-foreground">Reservas pagadas</dt>
+                <dd className="text-xl font-semibold tabular-nums">{row.sales}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted-foreground">Pagado por pasajeros</dt>
+                <dd className="text-xl font-semibold tabular-nums">
+                  {formatPaymentAmount(row.gross, row.currency)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted-foreground">Cargo por servicio</dt>
+                <dd className="text-xl font-semibold tabular-nums">
+                  {formatPaymentAmount(row.commission, row.currency)}
+                </dd>
+              </div>
+            </dl>
+          ))}
           <SettlementEntries entries={entries} />
         </CardContent>
       </Card>
