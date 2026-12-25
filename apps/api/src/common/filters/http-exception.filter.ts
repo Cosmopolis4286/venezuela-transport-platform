@@ -56,11 +56,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let message = 'Internal server error';
     let details: ApiFieldError[] | undefined;
     let reason: ApiErrorReason | undefined;
+    let hints: ApiException['hints'];
 
     if (exception instanceof ApiException) {
       code = exception.code;
       message = exception.message;
       reason = exception.reason;
+      hints = exception.hints;
     } else if (exception instanceof RequestValidationException) {
       code = 'VALIDATION_FAILED';
       message = exception.message;
@@ -83,10 +85,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
         ...(reason ? { reason } : {}),
         message,
         ...(details ? { details } : {}),
+        ...(hints?.retryAfterSeconds !== undefined
+          ? { retryAfterSeconds: hints.retryAfterSeconds }
+          : {}),
+        ...(hints?.attemptsLeft !== undefined ? { attemptsLeft: hints.attemptsLeft } : {}),
         ...(request.id !== undefined ? { requestId: String(request.id) } : {}),
         timestamp: new Date().toISOString(),
       },
     };
+    if (hints?.retryAfterSeconds !== undefined) {
+      response.setHeader('Retry-After', String(hints.retryAfterSeconds));
+    }
     response.status(status).json(body);
   }
 }

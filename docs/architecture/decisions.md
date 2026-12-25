@@ -3878,6 +3878,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Nueva dependencia `jsqr` (~130 KB, solo se descarga si el navegador no trae lector). Hace falta HTTPS para la cámara (en `localhost` también funciona). El permiso de cámara es por navegador y puede estar denegado: entonces la página lo dice y quedan las otras dos formas. La web no registra el id de teléfono de ADR-193 (solo aplica a la sincronización sin señal).
 
+## ADR-280 — Inicio de sesión: avisos con números y preferencias del dispositivo
+
+**Contexto.** Quien se equivocaba de contraseña solo veía «credenciales inválidas», y tras el límite de intentos «demasiados intentos» sin saber cuánto esperar ni qué hacer.
+
+**Decisión.** La API añade a los errores dos números opcionales: `attemptsLeft` (intentos que quedan antes del bloqueo, en el 401 de la contraseña) y `retryAfterSeconds` (en el 429 del bloqueo, calculado desde el fallo más antiguo de la ventana; también va en la cabecera `Retry-After`). Cuentan igual para correos desconocidos, así que no revelan si la cuenta existe. La web los convierte en mensajes («Te quedan 2 intentos…», «Podrás volver a intentarlo en 11 minutos») y ofrece pasar a entrar con un código. La pantalla recuerda en el dispositivo el método (código o contraseña) y el canal del código (solo esa preferencia, nunca el correo ni el teléfono), y sugiere la corrección de errores de dominio frecuentes (`gmial.com` → `gmail.com`).
+
+**Consecuencias.** Sin migración. Los errores sin esos campos se muestran como siempre.
+
 ## ADR-279 — Clases Confort y Premium, y comodidades por unidad
 
 **Contexto.** La clase de servicio de un horario solo tenía tres valores (Convencional, Ejecutivo, Buscama) y el vehículo no guardaba nada de lo que ofrece: ni aire, ni Wi-Fi, ni agua. Las empresas venden categorías más finas (Confort, Premium) y el pasajero quiere saber si su unidad tiene aire o baño. La clase está en el **horario**, no en el vehículo, así que no garantiza lo que trae la unidad asignada.
