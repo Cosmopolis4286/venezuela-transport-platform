@@ -13,7 +13,10 @@ import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
+import { waitLabel } from '@/lib/admin-queues';
+import { currentTime } from '@/lib/clock';
 import { formatDateTime } from '@/lib/labels';
+import { LATE_AFTER_HOURS } from '@/lib/problems';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { LoadingBlock } from '@/components/ui/loading-block';
@@ -68,9 +71,21 @@ async function Reports({
   await requirePlatformPermission('bookings.search');
   const query = await searchParams;
   const status: ProblemStatus = query.status === 'resolved' ? 'resolved' : 'open';
-  const reports = await apiFetch<PlatformProblemReport[]>(
+  const fetched = await apiFetch<PlatformProblemReport[]>(
     `/admin/problem-reports?status=${status}`,
   );
+  const now = currentTime();
+  // Pending ones: the one waiting longest first (the answer is owed to them); answered: latest first.
+  const reports =
+    status === 'open'
+      ? fetched.slice().sort((x, y) => Date.parse(x.createdAt) - Date.parse(y.createdAt))
+      : fetched;
+  const lateCount =
+    status === 'open'
+      ? reports.filter(
+          (report) => (now - Date.parse(report.createdAt)) / 3_600_000 >= LATE_AFTER_HOURS,
+        ).length
+      : 0;
 
   return (
     <>
@@ -88,8 +103,15 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">Reportes por responder (vista actual)</p>
-              <p className="text-2xl font-semibold">{status === 'open' ? reports.length : '—'}</p>
+              <p className="text-sm text-muted-foreground">
+                {status === 'open' ? 'Por responder' : 'Respondidos (vista actual)'}
+              </p>
+              <p className="text-2xl font-semibold">{reports.length}</p>
+              {status === 'open' && reports.length > 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  El más antiguo espera {waitLabel(reports[0]!.createdAt, now)}
+                </p>
+              ) : null}
             </div>
           </CardContent>
         </Card>
@@ -97,9 +119,14 @@ async function Reports({
           <CardContent className="flex items-center gap-3 p-4">
             <CircleCheck className="h-5 w-5 text-emerald-600" aria-hidden />
             <div>
-              <p className="text-sm text-muted-foreground">Reportes respondidos (vista actual)</p>
-              <p className="text-2xl font-semibold">
-                {status === 'resolved' ? reports.length : '—'}
+              <p className="text-sm text-muted-foreground">
+                {status === 'open' ? `Sin respuesta en más de ${LATE_AFTER_HOURS} h` : 'Pendientes'}
+              </p>
+              <p className="text-2xl font-semibold">{status === 'open' ? lateCount : '—'}</p>
+              <p className="text-xs text-muted-foreground">
+                {status === 'open'
+                  ? 'La empresa debe responder; la plataforma supervisa.'
+                  : 'Cambia a «Ver pendientes» para verlos.'}
               </p>
             </div>
           </CardContent>
@@ -139,6 +166,17 @@ async function Reports({
                     <span className="text-sm text-muted-foreground">
                       {report.route.name} · {report.serviceDate} · reserva {report.bookingCode}
                     </span>
+                    {status === 'open' ? (
+                      (now - Date.parse(report.createdAt)) / 3_600_000 >= LATE_AFTER_HOURS ? (
+                        <Badge variant="destructive">
+                          Atrasada · {waitLabel(report.createdAt, now)}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Espera {waitLabel(report.createdAt, now)}
+                        </span>
+                      )
+                    ) : null}
                   </div>
                   <p className="text-xs text-muted-foreground">
                     Recibido {formatDateTime(report.createdAt)}
@@ -236,8 +274,9 @@ async function Reports({
             </ul>
           )}
           <p className="text-xs text-muted-foreground">
-            Se muestran como máximo 200 reportes por estado, ordenados del más reciente al más
-            antiguo. No se exponen teléfonos ni documentos de pasajeros en esta vista.
+            Se muestran como máximo 200 reportes por estado: los pendientes, del que más espera al
+            más reciente; los respondidos, del más reciente. No se exponen teléfonos ni documentos
+            de pasajeros en esta vista.
           </p>
         </CardContent>
       </Card>
