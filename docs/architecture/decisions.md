@@ -3781,3 +3781,13 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Avisar al viajero de la respuesta (otro tipo de notificación; queda para después); varias respuestas por opinión o hilos.
 
 **Consecuencias.** Migración `0160`. Quitar una foto de la galería es definitivo: para recuperarla hay que subirla de nuevo.
+
+## ADR-269 — «Listo para abrir»: comprobación de lanzamiento del servicio suburbano
+
+**Contexto.** Abrir carros y motos exige muchas piezas repartidas entre la configuración del servidor y datos que el personal carga en varias pantallas; faltar una (correo para el SOS, póliza RCV, tarifas por tramo) deja el servicio roto sin avisar.
+
+**Decisión.** `GET /admin/launch-readiness` (permiso `organizations.view`) devuelve una lista de comprobaciones con estado `ok`, `warn` o `fail`, grupo y, si aplica, una cantidad. Solo expone si algo está configurado, nunca valores. La web la muestra en `/admin/launch` con el texto en español y el enlace para corregir cada una.
+
+**Alternativas descartadas.** Un documento estático (se desactualiza); reutilizar `check-env` (solo mira variables y corre al desplegar, no ve los datos).
+
+**Consecuencias.** Sin migración. Las comprobaciones miran la primera zona activa; si hay varias zonas, solo se evalúa esa.
