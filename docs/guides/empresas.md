@@ -271,10 +271,12 @@ de la tarifa. En **Liquidaciones** (dueño y administrador) ves:
 **Rentabilidad por salida** (menú Finanzas, dueño y contador): por salida, lo que ganó la empresa
 contra los costos que el conductor decidió compartir, con las pérdidas primero. Un conductor que no
 comparte sus gastos deja esa salida sin costos: no significa que no los tuviera. No incluye el
-efectivo que el conductor vendió por su cuenta.
+efectivo que el conductor vendió por su cuenta. Arriba ves el resumen del periodo (ganado, costos
+compartidos, resultado y cuántas salidas dieron pérdida) y puedes filtrar la lista: **Todas**, **Con
+costos compartidos** o **Con pérdida**.
 
 Debajo sale **Tarifa para cubrir los costos**: por ruta, cuánto cobrar por pasajero para cubrir los
-costos compartidos (sin ganancia), junto a lo que cobras hoy de punta a punta. Para que una ruta
+costos compartidos (sin ganancia), junto a lo que cobras hoy de punta a punta; si tu tarifa de hoy es menor, aparece «Tu tarifa de hoy no cubre los costos». Para que una ruta
 aparezca, escribe sus **Kilómetros** en la página de la ruta y espera a tener 3 salidas con costos
 compartidos. Es solo una ayuda: la tarifa la fijas tú. Cada lunes, si una ruta perdió dinero la
 semana anterior, el dueño recibe un aviso.
