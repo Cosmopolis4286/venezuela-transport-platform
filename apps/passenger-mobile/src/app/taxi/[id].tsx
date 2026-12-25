@@ -49,7 +49,7 @@ const STARS = (['1', '2', '3', '4', '5'] as const).map((value) => ({
 
 /**
  * While the ride is open, it is reloaded this often as a safety net: a push notice (the taxi
- * accepted, arrived…) refreshes it at once, so the interval can be slow (ADR-286).
+ * accepted, arrived…) refreshes it at once, so the interval can be slow (ADR-287).
  */
 const POLL_MS = 15_000;
 

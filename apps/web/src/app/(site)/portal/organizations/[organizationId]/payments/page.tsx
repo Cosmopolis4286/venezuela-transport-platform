@@ -18,6 +18,7 @@ import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { OrganizationPaymentMethods } from '@/components/portal/payment-methods-panel';
 import { PaymentReviewList, RefundDueList } from '@/components/portal/payment-queues';
+import { StatementReconciler } from '@/components/portal/statement-reconciler';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +36,7 @@ import {
 import {
   cancelOwnCollectionRequest,
   chooseOwnMethod,
+  confirmOwnMatching,
   confirmOwnPayment,
   markOwnRefunded,
   rejectOwnPayment,
@@ -150,6 +152,7 @@ async function Payments({ params }: { params: Promise<{ organizationId: string }
                   Busca cada pago en tu banco por el número de operación y el concepto.
                 </CardDescription>
               </div>
+              <StatementReconciler queue={queue} confirmMany={confirmOwnMatching} hidden={hidden} />
               <PaymentReviewList
                 queue={queue}
                 confirm={confirmOwnPayment}

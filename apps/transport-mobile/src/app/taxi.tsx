@@ -40,7 +40,7 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 /**
  * New requests and the current ride's status are reloaded this often as a safety net: a push
- * notice (a new request, a cancellation) refreshes the board at once (ADR-286).
+ * notice (a new request, a cancellation) refreshes the board at once (ADR-287).
  */
 const POLL_MS = 15_000;
 const CURRENCY_OPTIONS = [

@@ -9,6 +9,7 @@ import { PageTitle } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
 import { PaymentMethodRules } from '@/components/portal/method-rules';
 import { PaymentAccountsEditor, PaymentReviewList } from '@/components/portal/payment-queues';
+import { StatementReconciler } from '@/components/portal/statement-reconciler';
 import { Clock, Landmark } from 'lucide-react';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -16,6 +17,7 @@ import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { userHasPermission } from '@vtp/shared-types';
 import {
+  confirmMatching,
   confirmPayment,
   rejectPayment,
   removeAccount,
@@ -77,6 +79,7 @@ export default async function AdminPaymentsPage() {
             <CardTitle>Por verificar · {queue.length}</CardTitle>
             <CardDescription>Los más antiguos primero.</CardDescription>
           </div>
+          <StatementReconciler queue={queue} confirmMany={confirmMatching} />
           <PaymentReviewList
             queue={queue}
             confirm={confirmPayment}
