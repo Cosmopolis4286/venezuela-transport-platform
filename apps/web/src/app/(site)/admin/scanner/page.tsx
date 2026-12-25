@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
-import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { scanQr } from './actions';
+import { ScannerPanel } from './scanner-panel';
 
 export const metadata: Metadata = { title: 'Escáner del personal' };
 
@@ -24,28 +23,14 @@ export default async function ScannerPage() {
         <PageTitle>Escáner del personal</PageTitle>
         <p className="text-sm text-muted-foreground">
           Lee la credencial de un trabajador (empieza por VTPS1.) o la calcomanía de un vehículo
-          (VTPV1.) de cualquier empresa. Pega el contenido del código o usa un lector que escriba en
-          el campo; cada lectura queda registrada.
+          (VTPV1.) de cualquier empresa. Usa la cámara, pega el contenido del código o usa un lector
+          que escriba en el campo; cada lectura queda registrada.
         </p>
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <CardTitle>Leer un código</CardTitle>
-          <ActionForm action={scanQr} resetOnSuccess>
-            <Input
-              name="qr"
-              maxLength={100}
-              minLength={10}
-              required
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="VTPS1.… o VTPV1.…"
-              aria-label="Contenido del código QR"
-              className="font-mono"
-            />
-            <SubmitButton>Verificar</SubmitButton>
-          </ActionForm>
+          <ScannerPanel action={scanQr} />
         </CardContent>
       </Card>
     </>

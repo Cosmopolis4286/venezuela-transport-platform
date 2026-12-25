@@ -42,6 +42,7 @@ import { Input } from '@/components/ui/input';
 import { ADMIN_QUEUE_INFO, deltaLabel, waitLabel } from '@/lib/admin-queues';
 import { formatDate } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
+import { currentTime } from '@/lib/clock';
 import { adminOverview } from '@/lib/server/admin-pending';
 import { requirePlatformStaff } from '@/lib/server/session';
 import { reviewDriverPhoto, reviewOrganization, reviewRenewal } from './actions';
@@ -163,9 +164,6 @@ const QUEUE_ICONS: Record<AdminQueue['key'], LucideIcon> = {
   support: LifeBuoy,
   road_reports: Route,
 };
-
-/** The clock, read apart so the page body stays free of impure calls. */
-const currentTime = () => Date.now();
 
 /** The most the home lists inline per queue: the oldest first; deciding brings the next ones up. */
 const INLINE_LIMIT = 10;

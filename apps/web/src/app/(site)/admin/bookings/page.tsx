@@ -130,8 +130,22 @@ function BookingDetails({ result }: { result: AdminBookingLookup }) {
               <dt className="text-muted-foreground">Cliente</dt>
               <dd>
                 {customer.name ?? '—'}
-                {customer.email ? ` · ${customer.email}` : ''}
-                {customer.phone ? ` · ${customer.phone}` : ''}
+                {customer.email ? (
+                  <>
+                    {' · '}
+                    <a href={`mailto:${customer.email}`} className="underline">
+                      {customer.email}
+                    </a>
+                  </>
+                ) : null}
+                {customer.phone ? (
+                  <>
+                    {' · '}
+                    <a href={`tel:${customer.phone}`} className="underline">
+                      {customer.phone}
+                    </a>
+                  </>
+                ) : null}
               </dd>
               {phone ? (
                 <a

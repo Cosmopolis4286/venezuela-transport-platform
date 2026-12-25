@@ -95,6 +95,9 @@ export interface SupportTicketDetail extends SupportTicketSummary {
 }
 
 /** An inbox row for the support team (`GET /admin/support/tickets`). */
+/** `GET /admin/support/tickets/counts`: how many tickets are in each state (the tabs of the inbox). */
+export type AdminSupportCounts = Record<SupportTicketStatus, number>;
+
 export interface AdminSupportTicketSummary extends SupportTicketSummary {
   requester: { id: string; name: string };
   /** Messages in the thread. */
