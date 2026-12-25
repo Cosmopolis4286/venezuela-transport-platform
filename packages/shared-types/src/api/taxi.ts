@@ -2,6 +2,7 @@ import type { LineReviewStatus, Rating } from './reviews.js';
 import { DEFAULT_LOCALE, type Locale } from '../i18n/locales.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { TripVehicle } from './dispatch.js';
+import type { VehicleAmenity } from './fleet.js';
 import type { Currency, StopSummary, TransportMode } from './network.js';
 import type { Organization } from './organizations.js';
 
@@ -151,6 +152,8 @@ export interface TaxiRide {
     rating: Rating | null;
   } | null;
   vehicle: TripVehicle | null;
+  /** What the car offers (air, Wi-Fi, water…, ADR-281); empty on a motorcycle or before it is taken. */
+  vehicleAmenities: VehicleAmenity[];
   requestedAt: string;
   /** Until when a `requested` ride waits for a taxi. */
   expiresAt: string;
@@ -534,6 +537,8 @@ export interface PublicTaxiRide {
   line: string | null;
   driverFirstName: string | null;
   vehicle: { plate: string; label: string | null } | null;
+  /** What the car offers (ADR-281); empty on a motorcycle or before a driver takes the ride. */
+  vehicleAmenities: VehicleAmenity[];
   fare: { amount: string; currency: Currency } | null;
   requestedAt: string;
   expiresAt: string;

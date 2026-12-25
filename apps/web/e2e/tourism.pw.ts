@@ -162,7 +162,7 @@ test('a company reviews its payment methods and saves a collection account (ADR-
   await row.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Cuenta guardada.').first()).toBeVisible();
 
-  // Deleting asks first (ADR-281): «Cancelar» and Esc keep the account, «Sí, eliminar» removes it.
+  // Deleting asks first (ADR-282): «Cancelar» and Esc keep the account, «Sí, eliminar» removes it.
   const rowAgain = page.getByRole('listitem').filter({ hasText: 'Pago móvil' }).first();
   await rowAgain.locator('details').evaluate((el) => el.setAttribute('open', ''));
   await rowAgain.getByRole('button', { name: 'Eliminar la cuenta' }).click();

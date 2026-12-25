@@ -3896,10 +3896,20 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El pasajero solo ve las comodidades cuando ya tiene unidad asignada. Los horarios ya guardados siguen como estaban (nadie cambia de clase solo). Taxis y motos pueden marcar comodidades en su ficha, pero el pasajero de una carrera no las ve todavía: este cambio cubre el boleto de bus. Las clases nuevas aparecen en las listas de selección y en el boleto sin más cambios, pero no se filtra la búsqueda por clase ni por comodidad.
 
-## ADR-281 — Confirmación antes de las acciones difíciles de deshacer
+## ADR-282 — Confirmación antes de las acciones difíciles de deshacer
 
 **Contexto.** `SubmitButton` ya aceptaba `confirm`, pero lo usaban 8 de unos 220 botones y lo mostraba el `window.confirm` del navegador (feo, sin título, sin botón rojo, distinto en cada navegador). Acciones como borrar una cuenta, quitar a un miembro, rechazar una solicitud, anular un pago o cancelar una salida con reembolso se ejecutaban con un solo clic.
 
 **Decisión.** Nuevo componente `ConfirmDialog` (`components/ui/confirm-dialog.tsx`, Radix AlertDialog): título, texto, botón «Cancelar» con el foco inicial (un Enter suelto no confirma), Esc cierra y el botón de seguir es rojo si la acción es destructiva. `SubmitButton` lo usa por dentro: la API no cambia (`confirm`, más `confirmTitle` y `confirmLabel` opcionales), así que los usos antiguos mejoran solos. Se aplicó a unas 60 acciones del portal y de la administración que cumplen alguna de estas reglas: no se pueden deshacer (borrar, eliminar, anular), mueven dinero (aprobar un pago, marcar un reembolso, cancelar y reembolsar), llegan a otras personas (rechazar, bloquear, quitar un miembro, publicar un aviso) o quitan acceso (revocar, cerrar sesiones). No llevan confirmación las acciones reversibles o de rutina (aprobar un documento, pausar un horario, cerrar la propia sesión, guardar). El texto de la confirmación dice qué pasa, no repite el botón.
 
 **Consecuencias.** Sin migración. Las pantallas traducidas (seguimiento del taxi) llevan sus textos en los tres idiomas. Una acción nueva destructiva debe pasar `confirm`; está en `CLAUDE.md`.
+
+## ADR-281 — Comodidades del carro en la carrera de taxi (solo carros)
+
+**Contexto.** El ADR-279 permitía marcar comodidades en cualquier vehículo, pero el pasajero de una carrera a pedido (taxi o mototaxi) no las veía: solo placa y nombre del conductor.
+
+**Decisión.** Cuando un conductor toma la carrera, el pasajero ve lo que ofrece su **carro**: campo `vehicleAmenities` en `TaxiRide` (app y portal) y en `PublicTaxiRide` (la página de seguimiento por enlace, también para invitados), con «Incluye: aire acondicionado · Wi-Fi» en la app y la página web. **Las motos no lo muestran**: la regla vive en `rideAmenities` (`taxi/ride-amenities.ts`, con prueba) y devuelve vacío para una moto aunque la empresa haya marcado casillas. Antes de que un conductor la tome, la lista va vacía.
+
+**Alternativas descartadas.** Ampliar `TripVehicle` con las comodidades: lo comparten el tablero del despacho, los viajes de bus y los taxis, y el operador de un taxi no las necesita. Mostrarlo también en motos: poco sentido (sin aire, baño ni pantallas).
+
+**Consecuencias.** El formulario de la ficha de una moto sigue mostrando las casillas (no se ocultan para no tocar la pantalla que cambia el ADR-280); se guardan pero no se muestran. Los carros sin marcar no muestran nada. La carrera que ve el conductor u operador no cambia. La app necesita un nuevo build (EAS) para mostrar la línea.
