@@ -3840,7 +3840,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Un coche en la ruta en vivo puede verse hasta 5 s más tarde (el refresco ya era de 15 s), por instancia de la API. El índice se creó sin medirlo en una base grande, a diferencia de los de ADR-271: ocupa espacio y suma un poco al insertar pasajeros; si no se nota mejoría en el reporte de ocupación con datos reales, se puede quitar con otra migración.
 
-## ADR-274 — «Saldo»: movimientos del mes por páginas y totales en el servidor
+## ADR-276 — «Saldo»: movimientos del mes por páginas y totales en el servidor
 
 **Contexto.** `GET …/settlement/entries` devolvía todos los movimientos del mes, y la página de Saldo los sumaba en el servidor web para mostrar los totales por moneda. Con una empresa de muchos movimientos al mes, cada visita bajaba y dibujaba la lista entera, y los totales dependían de tener todas las filas.
 
