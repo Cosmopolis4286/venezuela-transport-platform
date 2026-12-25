@@ -1,5 +1,17 @@
 import { localeSegment, type SiteModule } from '@vtp/shared-types';
-import { Check, Clock, ShieldCheck, Tag } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  Mail,
+  Phone,
+  Search,
+  ShieldCheck,
+  Tag,
+  Ticket,
+  Armchair,
+  CreditCard,
+} from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import {
@@ -12,7 +24,7 @@ import {
 } from '@/components/site/home-sections';
 import { SearchForm } from '@/components/search/search-form';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
 import { getSite } from '@/lib/server/site';
 import { siteLines, sitePairs, siteText } from '@/lib/site-content';
@@ -28,6 +40,7 @@ function httpsUrl(value: string): string | null {
 }
 
 const TRUST_ICONS = [ShieldCheck, Clock, Tag];
+const STEP_ICONS = [Search, Armchair, CreditCard, Ticket];
 
 /** The landing page: its sections, their order and texts come from the admin (ADR-116). */
 export default function HomePage() {
@@ -109,16 +122,30 @@ async function Landing() {
           </h2>
           <p className="mt-2 text-muted-foreground">{text(module, 'intro', l.howIntro)}</p>
         </div>
-        <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {sitePairs(module, locale, 'steps', l.steps).map(([title, description], i) => (
-            <li key={title}>
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
-                {i + 1}
-              </div>
-              <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-            </li>
-          ))}
+        <ol className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {/* The line that joins the steps on wide screens. */}
+          <div
+            aria-hidden
+            className="absolute top-12 right-[12%] left-[12%] hidden border-t-2 border-dashed border-primary/25 lg:block"
+          />
+          {sitePairs(module, locale, 'steps', l.steps).map(([title, description], i) => {
+            const Icon = STEP_ICONS[i % STEP_ICONS.length]!;
+            return (
+              <li
+                key={title}
+                className="relative rounded-2xl border bg-card p-5 text-center shadow-sm transition-shadow hover:shadow-md"
+              >
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <Icon className="h-6 w-6" />
+                </div>
+                <span className="absolute top-3 left-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 text-lg font-semibold">{title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+              </li>
+            );
+          })}
         </ol>
       </div>
     </section>
@@ -149,12 +176,19 @@ async function Landing() {
             ] as const
           ).map(([heading, items]) => (
             <div key={heading}>
-              <h3 className="mb-4 text-lg font-semibold">{heading}</h3>
+              <h3 className="mb-4 border-l-4 border-teal-400 pl-3 text-lg font-semibold">
+                {heading}
+              </h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 {items.map(([title, description]) => (
-                  <div key={title} className="rounded-lg border border-white/10 bg-white/5 p-4">
-                    <h4 className="flex items-center gap-2 font-medium">
-                      <Check className="h-4 w-4 text-teal-300" />
+                  <div
+                    key={title}
+                    className="rounded-xl border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10"
+                  >
+                    <h4 className="flex items-center gap-2.5 font-medium">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-400/20">
+                        <Check className="h-3.5 w-3.5 text-teal-300" />
+                      </span>
                       {title}
                     </h4>
                     <p className="mt-1 text-sm text-white/70">{description}</p>
@@ -171,19 +205,28 @@ async function Landing() {
   const cta = (module: SiteModule) => (
     <section key="cta" className="py-12 lg:py-16">
       <div className="container">
-        <Card>
-          <CardContent className="flex flex-col items-center gap-4 p-8 text-center">
-            <h2 className="text-2xl font-bold tracking-tight text-navy dark:text-foreground">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-navy to-teal-800 px-6 py-10 text-center text-white shadow-lg sm:px-12">
+          <div
+            aria-hidden
+            className="absolute -top-16 -right-16 h-56 w-56 rounded-full bg-white/5"
+          />
+          <div
+            aria-hidden
+            className="absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-teal-300/10"
+          />
+          <div className="relative flex flex-col items-center gap-4">
+            <h2 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
               {text(module, 'title', l.ctaTitle)}
             </h2>
-            <p className="text-muted-foreground">{text(module, 'intro', l.ctaIntro)}</p>
+            <p className="max-w-xl text-white/80">{text(module, 'intro', l.ctaIntro)}</p>
             <Button variant="accent" size="lg" asChild>
               <Link href="/portal" hrefLang="es">
                 {t.home.operatorsLink}
+                <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -204,17 +247,22 @@ async function Landing() {
               <div className="mt-6 space-y-3 text-sm">
                 {(
                   [
-                    ['📧', l.helpEmail, text(module, 'email', 'soporte@venruta.com')],
-                    ['📞', l.helpPhone, text(module, 'phone', '+58 212-555-0100')],
+                    [Mail, l.helpEmail, text(module, 'email', 'soporte@venruta.com'), 'mailto:'],
+                    [Phone, l.helpPhone, text(module, 'phone', '+58 212-555-0100'), 'tel:'],
                   ] as const
-                ).map(([icon, label, value]) => (
+                ).map(([Icon, label, value, scheme]) => (
                   <div key={label} className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted ">
-                      {icon}
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" />
                     </span>
                     <div>
                       <p className="font-medium">{label}</p>
-                      <p className="text-muted-foreground">{value}</p>
+                      <a
+                        href={`${scheme}${value.replace(scheme === 'tel:' ? /[^\d+]/g : /\s/g, '')}`}
+                        className="text-muted-foreground hover:text-primary hover:underline"
+                      >
+                        {value}
+                      </a>
                     </div>
                   </div>
                 ))}
