@@ -3829,3 +3829,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Nuevo `GET /catalog/home` (público, `Cache-Control: public, max-age=30, stale-while-revalidate=120`): arma con las listas ya cacheadas en memoria (ADR-271) las cifras de la plataforma, las ciudades con más rutas, las rutas en servicio con más salidas (una por par de ciudades) y los atajos. La web lo pide una vez (`getCatalogHome`, caché de minutos). Bajo el buscador salen los atajos de ruta (búsqueda de hoy con un toque) y las cifras; las tarjetas muestran precio «desde» y salidas por semana, con botón «Buscar salidas». La foto principal es un `<img fetchpriority="high">`.
 
 **Consecuencias.** Sin migración. Los textos están en es/en/pt-BR. Si la API falla, la portada se muestra sin esos bloques.
+
+## ADR-273 — Ruta en vivo desde memoria e índice de pasajeros por salida
+
+**Contexto.** La página pública de una ruta (`/ruta/[id]`) se refresca sola cada 15 segundos para cada persona que la tiene abierta, y la respuesta (`GET /routes/:id/live`) es la misma para todas. Cada refresco hacía sus consultas de nuevo, de modo que la carga crecía con el número de visitantes anónimos. Aparte, los tres índices de `booking_passengers` que empiezan por `trip_id` son parciales (`WHERE active`); las consultas que no filtran por `active` (el reporte de ocupación y el conteo de abordados) no pueden usarlos.
+
+**Decisión.** El endpoint público de la ruta en vivo usa `TtlCache` (ADR-271) con 5 segundos de vida, por ruta: peticiones simultáneas comparten una sola consulta y los errores no se guardan. Migración `0164`: índice `booking_passengers_trip_idx` sobre `trip_id`, para todas las filas.
+
+**Alternativas descartadas.** Guardar en caché el resumen de la organización del portal (`/organizations/:id/overview`): son conteos baratos sobre índices por organización y la página de inicio y «Primeros pasos» deben verse al día después de cada acción. `Cache-Control` en el catálogo: la web lo pide con `no-store` y la API ya lo guarda 30 s en memoria (ADR-271); solo serviría con un CDN delante, que aún no existe.
+
+**Consecuencias.** Un coche en la ruta en vivo puede verse hasta 5 s más tarde (el refresco ya era de 15 s), por instancia de la API. El índice se creó sin medirlo en una base grande, a diferencia de los de ADR-271: ocupa espacio y suma un poco al insertar pasajeros; si no se nota mejoría en el reporte de ocupación con datos reales, se puede quitar con otra migración.
