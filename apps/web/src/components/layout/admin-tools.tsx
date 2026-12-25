@@ -1,7 +1,8 @@
-import { userHasPermission, type UserProfile } from '@vtp/shared-types';
+import { ADMIN_QUEUE_KEYS, userHasPermission, type UserProfile } from '@vtp/shared-types';
 import { ClipboardList, Search } from 'lucide-react';
 import Link from 'next/link';
 import { TopMenu } from '@/components/layout/top-menu';
+import { ADMIN_QUEUE_INFO } from '@/lib/admin-queues';
 import { pendingCounts } from '@/lib/server/admin-pending';
 
 /** Look up a booking by its code from any admin page (the page behind it is `/admin/bookings`). */
@@ -35,15 +36,14 @@ interface Pending {
   count: number;
 }
 
-/** What waits for a decision of this person's role: the same lists the admin home shows. */
+/** What waits for a decision of this person's role: the same queues the admin home shows. */
 async function pendingWork(user: Staff): Promise<Pending[]> {
   const counts = await pendingCounts(user);
-  return [
-    { label: 'Empresas por revisar', href: '/admin', count: counts.organizations },
-    { label: 'Solicitudes de conductores', href: '/admin', count: counts.applications },
-    { label: 'Documentos renovados', href: '/admin', count: counts.renewals },
-    { label: 'Fotos de conductores', href: '/admin', count: counts.photos },
-  ].filter((item) => item.count > 0);
+  return ADMIN_QUEUE_KEYS.map((key) => ({
+    label: ADMIN_QUEUE_INFO[key].label,
+    href: ADMIN_QUEUE_INFO[key].href,
+    count: counts[key],
+  })).filter((item) => item.count > 0);
 }
 
 /** The bell: how many things wait for this person, and where. Reads the API: render inside <Suspense>. */

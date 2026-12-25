@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import {
   PLATFORM_ROLE_LABELS,
+  type AdminQueueKey,
   userHasPermission,
   type PlatformPermission,
 } from '@vtp/shared-types';
@@ -9,6 +10,7 @@ import { BrandedDashboardShell } from '@/components/layout/branded-shell';
 import type { NavGroup, NavItem } from '@/components/layout/dashboard-shell';
 import { AdminAlerts, AdminSearch } from '@/components/layout/admin-tools';
 import { UserCard, UserMenu } from '@/components/layout/user-card';
+import { ADMIN_QUEUE_INFO } from '@/lib/admin-queues';
 import { pendingCounts } from '@/lib/server/admin-pending';
 import { requirePlatformStaff } from '@/lib/server/session';
 import { LoadingBlock } from '@/components/ui/loading-block';
@@ -134,9 +136,11 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
   const pending = await pendingCounts(user);
   // What waits for a decision, shown where the person would act on it.
   const badges: Record<string, number> = {
-    '/admin': pending.organizations + pending.applications + pending.renewals + pending.photos,
-    '/admin/refunds': pending.refunds,
+    '/admin': Object.values(pending).reduce((n, c) => n + c, 0),
   };
+  for (const [key, info] of Object.entries(ADMIN_QUEUE_INFO)) {
+    if (info.sidebar) badges[info.sidebar] = pending[key as AdminQueueKey];
+  }
   const groups = GROUPS.map((group) => {
     const pages = group.sections.filter(([, , permission]) => userHasPermission(user, permission));
     // Headings only help when the role sees more than one block of pages.
