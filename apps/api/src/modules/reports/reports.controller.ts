@@ -1,6 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
+  AdminOverview,
   FareSuggestionReport,
   OccupancyReport,
   OrganizationReliability,
@@ -9,12 +10,18 @@ import type {
   PunctualityReport,
   SalesReport,
 } from '@vtp/shared-types';
-import { RequirePlatformPermission } from '../identity/platform-role.guard.js';
+import { CurrentAuth } from '../identity/auth.decorators.js';
+import type { Authenticated } from '../identity/sessions.service.js';
+import {
+  RequirePlatformPermission,
+  RequirePlatformStaff,
+} from '../identity/platform-role.guard.js';
 import {
   CurrentOrganization,
   RequireOrganizationAccess,
   type OrganizationAccess,
 } from '../organizations/organization-access.js';
+import { AdminOverviewService } from './admin-overview.service.js';
 import { ReportRangeQueryDto } from './reports.dto.js';
 import { reportRange, ReportsService } from './reports.service.js';
 
@@ -90,5 +97,22 @@ export class AdminMetricsController {
   @Get()
   metrics(@Query() query: ReportRangeQueryDto): Promise<PlatformMetrics> {
     return this.reports.platform(reportRange(query.from, query.to));
+  }
+}
+
+/**
+ * The staff home in one read (ADR-279): any platform role may open it, and gets only the queues
+ * and figures its permissions allow.
+ */
+@ApiTags('admin')
+@ApiBearerAuth()
+@RequirePlatformStaff()
+@Controller({ path: 'admin/overview', version: '1' })
+export class AdminOverviewController {
+  constructor(private readonly overview: AdminOverviewService) {}
+
+  @Get()
+  get(@CurrentAuth() auth: Authenticated): Promise<AdminOverview> {
+    return this.overview.overview(auth.user.platformRole!);
   }
 }
