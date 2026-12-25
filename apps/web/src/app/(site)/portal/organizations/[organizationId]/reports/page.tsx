@@ -23,7 +23,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { DataTable } from '@/components/ui/data-table';
 import { PageTitle } from '@/components/layout/page-header';
-import { periodFromQuery } from '@/lib/period';
+import { nextPeriod, percentChange, periodFromQuery, previousPeriod } from '@/lib/period';
 import {
   bucketFor,
   daysInRange,
@@ -76,11 +76,20 @@ async function Reports({
     'reports.view',
   );
   const canSales = permissions.includes('finance.view');
-  const [sales, occupancy, reliability, punctuality] = await Promise.all([
+  const previous = previousPeriod(from, to);
+  const following = nextPeriod(from, to);
+  const today = todayInVenezuela();
+  const [sales, occupancy, reliability, punctuality, before] = await Promise.all([
     canSales ? apiFetch<SalesReport>(`${base}/reports/sales?${range}`) : null,
     apiFetch<OccupancyReport>(`${base}/reports/occupancy?${range}`),
     apiFetch<OrganizationReliability>(`${base}/reports/reliability`),
     apiFetch<PunctualityReport>(`${base}/reports/punctuality?${range}`),
+    // To compare with the period before; if the API refuses a range that old, just no comparison.
+    canSales
+      ? apiFetch<SalesReport>(
+          `${base}/reports/sales?from=${previous.from}&to=${previous.to}`,
+        ).catch(() => null)
+      : null,
   ]);
   // Sales of the first currency as bars: per day for a month or less, then per week or month.
   const bucket = bucketFor(daysInRange(from, to));
@@ -106,6 +115,14 @@ async function Reports({
   const salesByRoute = chartCurrency
     ? (sales?.byRoute ?? []).filter((r) => r.currency === chartCurrency)
     : [];
+  /** «▲ 12 % frente a los 30 días anteriores · », or nothing without a base to compare. */
+  const trend = (currency: string, earned: string) => {
+    const prior = before?.totals.find((t) => t.currency === currency);
+    const change = prior ? percentChange(Number(earned), Number(prior.earned)) : null;
+    return change === null
+      ? ''
+      : `${change >= 0 ? '▲' : '▼'} ${Math.abs(change)} % frente a los ${previous.days} días anteriores · `;
+  };
   const exportHref = (kind: string) =>
     `/portal/organizations/${organization.id}/reports/export?kind=${kind}&${range}`;
 
@@ -147,6 +164,22 @@ async function Reports({
               Ver
             </Button>
           </form>
+          <nav aria-label="Periodo" className="flex flex-wrap items-center gap-2 text-sm">
+            <Button asChild size="sm" variant="outline">
+              <Link href={`?from=${previous.from}&to=${previous.to}`}>
+                ‹ {previous.days} días antes
+              </Link>
+            </Button>
+            {following.from <= today ? (
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  href={`?from=${following.from}&to=${following.to > today ? today : following.to}`}
+                >
+                  {following.days} días después ›
+                </Link>
+              </Button>
+            ) : null}
+          </nav>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Atajos:</span>
             {periodShortcuts(todayInVenezuela()).map((p) => (
@@ -201,7 +234,7 @@ async function Reports({
                       tint="green"
                       label={`Para la empresa (${t.currency})`}
                       value={formatPaymentAmount(t.earned, t.currency)}
-                      note={`${t.bookings} reservas · ${t.seats} puestos${
+                      note={`${trend(t.currency, t.earned)}${t.bookings} reservas · ${t.seats} puestos${
                         t.packSeats ? ` (${t.packSeats} con paquete de viajes)` : ''
                       } · vendido ${formatPaymentAmount(t.gross, t.currency)} · comisión ${formatPaymentAmount(t.commission, t.currency)}${
                         t.cancellations

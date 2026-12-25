@@ -21,3 +21,27 @@ export function cursorFromQuery(raw: string | string[] | undefined): string | un
     ? raw
     : undefined;
 }
+
+const DAY_MS = 86_400_000;
+const addDays = (day: string, days: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** The range of the same length that ends the day before `from` (both days included). */
+export function previousPeriod(from: string, to: string) {
+  const days =
+    Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
+  return { from: addDays(from, -days), to: addDays(from, -1), days };
+}
+
+/** The range of the same length that starts the day after `to`. */
+export function nextPeriod(from: string, to: string) {
+  const days =
+    Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
+  return { from: addDays(to, 1), to: addDays(to, days), days };
+}
+
+/** Change from `previous` to `current` in whole percent; null when there is nothing to compare. */
+export function percentChange(current: number, previous: number): number | null {
+  if (!Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}

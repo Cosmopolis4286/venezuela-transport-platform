@@ -273,6 +273,11 @@ de la tarifa. En **Liquidaciones** (dueño y administrador) ves:
 
 ## 7. Reportes
 
+En **Reportes** (menú Finanzas) los botones **‹ N días antes** y **N días después ›** mueven el periodo
+sin escribir fechas (mismo largo que el que estás viendo, sin pasar de hoy). En **Ventas**, lo ganado
+por la empresa muestra si subió (▲) o bajó (▼) frente al periodo anterior del mismo largo; si no hay
+ventas antes para comparar, no aparece.
+
 **Rentabilidad por salida** (menú Finanzas, dueño y contador): por salida, lo que ganó la empresa
 contra los costos que el conductor decidió compartir, con las pérdidas primero. Un conductor que no
 comparte sus gastos deja esa salida sin costos: no significa que no los tuviera. No incluye el
