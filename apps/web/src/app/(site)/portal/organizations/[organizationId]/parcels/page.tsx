@@ -457,7 +457,13 @@ async function Parcels({
                           placeholder="Motivo de la cancelación"
                           aria-label="Motivo"
                         />
-                        <SubmitButton size="sm" variant="outline">
+                        <SubmitButton
+                          confirm="Se cancela el envío con el motivo que escribiste. No se puede deshacer."
+                          confirmTitle="¿Cancelar el envío?"
+                          confirmLabel="Sí, cancelar el envío"
+                          size="sm"
+                          variant="outline"
+                        >
                           Cancelar
                         </SubmitButton>
                       </div>

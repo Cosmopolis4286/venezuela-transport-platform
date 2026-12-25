@@ -99,7 +99,15 @@ async function Documents({ params }: { params: Promise<{ organizationId: string 
                     <SubmitButton name="decision" value="accept" size="sm">
                       Aceptar
                     </SubmitButton>
-                    <SubmitButton name="decision" value="reject" size="sm" variant="outline">
+                    <SubmitButton
+                      confirm="Se rechaza el documento y la empresa recibe el motivo para subir uno nuevo."
+                      confirmTitle="¿Rechazar el documento?"
+                      confirmLabel="Sí, rechazar"
+                      name="decision"
+                      value="reject"
+                      size="sm"
+                      variant="outline"
+                    >
                       Rechazar
                     </SubmitButton>
                   </div>

@@ -83,7 +83,18 @@ async function Links({ params }: { params: Promise<{ organizationId: string }> }
               hidden={{ organizationId, linkId: link.id }}
               className="flex-row"
             >
-              <SubmitButton size="sm" variant="outline">
+              <SubmitButton
+                confirm={
+                  link.status === 'pending'
+                    ? isTerminal
+                      ? 'Se rechaza la solicitud de vínculo.'
+                      : 'Se cancela tu solicitud de vínculo.'
+                    : 'Se termina el vínculo con esta empresa.'
+                }
+                confirmLabel="Sí, continuar"
+                size="sm"
+                variant="outline"
+              >
                 {link.status === 'pending' ? (isTerminal ? 'Rechazar' : 'Cancelar') : 'Terminar'}
               </SubmitButton>
             </ActionForm>

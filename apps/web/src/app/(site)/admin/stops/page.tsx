@@ -203,7 +203,17 @@ export default async function StopsPage({ searchParams }: PageProps<'/admin/stop
                       action={setStopActive}
                       hidden={{ stopId: stop.id, active: String(!stop.active) }}
                     >
-                      <SubmitButton size="sm" variant="outline">
+                      <SubmitButton
+                        confirm={
+                          stop.active
+                            ? 'Una parada desactivada deja de aparecer en las búsquedas y en las rutas nuevas.'
+                            : undefined
+                        }
+                        confirmTitle="¿Desactivar la parada?"
+                        confirmLabel="Sí, desactivar"
+                        size="sm"
+                        variant="outline"
+                      >
                         {stop.active ? 'Desactivar' : 'Activar'}
                       </SubmitButton>
                     </ActionForm>

@@ -49,7 +49,13 @@ export function AccountCard({ account }: { account: AdminAccount }) {
                 required
               />
             </label>
-            <SubmitButton>Bloquear cuenta</SubmitButton>
+            <SubmitButton
+              confirm="La persona no podrá iniciar sesión ni usar la plataforma hasta que la desbloquees."
+              confirmTitle="¿Bloquear esta cuenta?"
+              confirmLabel="Sí, bloquear"
+            >
+              Bloquear cuenta
+            </SubmitButton>
           </ActionForm>
         )}
       </CardContent>

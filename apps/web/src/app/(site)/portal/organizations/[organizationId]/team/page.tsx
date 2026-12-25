@@ -256,7 +256,13 @@ async function Members({
                       action={removeMember}
                       hidden={{ organizationId, userId: member.userId }}
                     >
-                      <SubmitButton size="sm" variant="ghost">
+                      <SubmitButton
+                        confirm="La persona pierde el acceso a esta empresa."
+                        confirmTitle="¿Quitar a este miembro?"
+                        confirmLabel="Sí, quitar"
+                        size="sm"
+                        variant="ghost"
+                      >
                         Quitar
                       </SubmitButton>
                     </ActionForm>
@@ -362,7 +368,13 @@ async function Invite({
                   action={revokeInvitation}
                   hidden={{ organizationId, invitationId: invitation.id }}
                 >
-                  <SubmitButton size="sm" variant="ghost">
+                  <SubmitButton
+                    confirm="La invitación deja de servir."
+                    confirmTitle="¿Revocar la invitación?"
+                    confirmLabel="Sí, revocar"
+                    size="sm"
+                    variant="ghost"
+                  >
                     Revocar
                   </SubmitButton>
                 </ActionForm>
@@ -416,7 +428,13 @@ async function AccessCodes({ organizationId }: { organizationId: string }) {
                     action={revokeAccessCode}
                     hidden={{ organizationId, codeId: code.id }}
                   >
-                    <SubmitButton size="sm" variant="ghost">
+                    <SubmitButton
+                      confirm="El código deja de servir y quien lo recibió ya no podrá usarlo."
+                      confirmTitle="¿Anular el código?"
+                      confirmLabel="Sí, anular"
+                      size="sm"
+                      variant="ghost"
+                    >
                       Anular
                     </SubmitButton>
                   </ActionForm>

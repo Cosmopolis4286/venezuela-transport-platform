@@ -364,7 +364,14 @@ function Publish({ route, hidden }: { route: Route; hidden: Record<string, strin
             hidden={{ ...hidden, status: active ? 'inactive' : 'active' }}
           >
             <div>
-              <SubmitButton variant={active ? 'outline' : 'default'}>
+              <SubmitButton
+                confirm={
+                  active ? 'Los pasajeros dejarán de ver y de poder reservar esta ruta.' : undefined
+                }
+                confirmTitle="¿Desactivar la ruta?"
+                confirmLabel="Sí, desactivar"
+                variant={active ? 'outline' : 'default'}
+              >
                 {active
                   ? 'Desactivar ruta'
                   : route.status === 'draft'
@@ -376,7 +383,14 @@ function Publish({ route, hidden }: { route: Route; hidden: Record<string, strin
           {route.status === 'draft' ? (
             <ActionForm action={deleteRoute} hidden={hidden}>
               <div>
-                <SubmitButton variant="outline">Eliminar borrador</SubmitButton>
+                <SubmitButton
+                  confirm="Se elimina el borrador de la ruta. No se puede deshacer."
+                  confirmTitle="¿Eliminar el borrador?"
+                  confirmLabel="Sí, eliminar"
+                  variant="outline"
+                >
+                  Eliminar borrador
+                </SubmitButton>
               </div>
             </ActionForm>
           ) : null}
@@ -668,7 +682,13 @@ function Schedules({
                       action={deleteSchedule}
                       hidden={{ ...hidden, scheduleId: schedule.id }}
                     >
-                      <SubmitButton size="sm" variant="ghost">
+                      <SubmitButton
+                        confirm="Se elimina este horario."
+                        confirmTitle="¿Eliminar el horario?"
+                        confirmLabel="Sí, eliminar"
+                        size="sm"
+                        variant="ghost"
+                      >
                         Eliminar
                       </SubmitButton>
                     </ActionForm>
@@ -871,7 +891,13 @@ function Closures({
                 </span>
                 {canManage ? (
                   <ActionForm action={removeClosure} hidden={{ ...hidden, closureId: closure.id }}>
-                    <SubmitButton size="sm" variant="ghost">
+                    <SubmitButton
+                      confirm="Se quita este cierre y la ruta volverá a salir ese día."
+                      confirmTitle="¿Quitar el cierre?"
+                      confirmLabel="Sí, quitar"
+                      size="sm"
+                      variant="ghost"
+                    >
                       Quitar
                     </SubmitButton>
                   </ActionForm>

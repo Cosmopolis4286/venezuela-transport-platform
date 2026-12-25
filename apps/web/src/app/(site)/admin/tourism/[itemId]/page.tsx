@@ -82,7 +82,14 @@ async function Edit({ params }: { params: Promise<{ itemId: string }> }) {
           </p>
           <ActionForm action={deleteTourismItem}>
             <input type="hidden" name="id" value={item.id} />
-            <SubmitButton variant="destructive">Borrar oferta</SubmitButton>
+            <SubmitButton
+              confirm="Se borra la oferta y todo lo que tiene guardado. No se puede deshacer."
+              confirmTitle="¿Borrar esta oferta?"
+              confirmLabel="Sí, borrar la oferta"
+              variant="destructive"
+            >
+              Borrar oferta
+            </SubmitButton>
           </ActionForm>
         </CardContent>
       </Card>

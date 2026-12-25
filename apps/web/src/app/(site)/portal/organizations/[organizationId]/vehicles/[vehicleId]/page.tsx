@@ -187,7 +187,17 @@ async function Vehicle({
                 hidden={{ ...hidden, archived: vehicle.archived ? 'false' : 'true' }}
               >
                 <div className="flex flex-wrap items-center gap-3">
-                  <SubmitButton size="sm" variant={vehicle.archived ? 'outline' : 'ghost'}>
+                  <SubmitButton
+                    confirm={
+                      vehicle.archived
+                        ? undefined
+                        : 'El vehículo sale de la flota activa y no se podrá asignar a salidas.'
+                    }
+                    confirmTitle="¿Archivar el vehículo?"
+                    confirmLabel="Sí, archivar"
+                    size="sm"
+                    variant={vehicle.archived ? 'outline' : 'ghost'}
+                  >
                     {vehicle.archived ? 'Restaurar a la flota' : 'Archivar vehículo'}
                   </SubmitButton>
                   <span className="text-muted-foreground">
@@ -356,7 +366,13 @@ async function Vehicle({
                   ) : null}
                   {canManage && doc ? (
                     <ActionForm action={removeVehicleDocument} hidden={ids}>
-                      <SubmitButton size="sm" variant="ghost">
+                      <SubmitButton
+                        confirm="Se quita el documento del vehículo."
+                        confirmTitle="¿Quitar el documento?"
+                        confirmLabel="Sí, quitar"
+                        size="sm"
+                        variant="ghost"
+                      >
                         Quitar este documento
                       </SubmitButton>
                     </ActionForm>

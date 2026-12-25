@@ -61,7 +61,13 @@ export function Exceptions({
                   <ActionForm action={revokeDocumentException}>
                     <input type="hidden" name="applicationId" value={applicationId} />
                     <input type="hidden" name="exceptionId" value={exception.id} />
-                    <SubmitButton>Anular</SubmitButton>
+                    <SubmitButton
+                      confirm="La excepción deja de valer y la empresa tendrá que cumplir el requisito."
+                      confirmTitle="¿Anular la excepción?"
+                      confirmLabel="Sí, anular"
+                    >
+                      Anular
+                    </SubmitButton>
                   </ActionForm>
                 ) : null}
               </li>

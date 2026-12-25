@@ -50,7 +50,8 @@ that app.
   strings to the dictionaries (`shared-types/src/i18n`, `mobile-core/src/i18n`,
   `apps/passenger-mobile/src/i18n`, `apps/web/src/i18n`), never inline. Public web pages live in
   `app/[lang]`; portal, admin and login in `app/(site)` (Spanish).
-- Web forms: use `ActionForm` (pass `resetOnSuccess` only for "add" forms) and map API errors to
+- Web forms: use `ActionForm` (pass `resetOnSuccess` only for "add" forms); a button that deletes, revokes,
+  rejects, cancels or moves money takes `confirm="what happens"` on `SubmitButton` (ADR-281). Map API errors to
   Spanish with `failure(error, messages)` from `src/lib/server/form-actions.ts`.
 - Legal documents live in `docs/legal` (drafts for a lawyer, placeholders in `empresa.json`). After
   editing one, run `pnpm --filter @vtp/web legal:build`; a material change bumps `version` there and

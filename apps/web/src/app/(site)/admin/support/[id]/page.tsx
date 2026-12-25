@@ -119,7 +119,14 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
               <SubmitButton>Enviar respuesta</SubmitButton>
             </ActionForm>
             <ActionForm action={closeSupportRequest} hidden={{ ticketId: ticket.id }}>
-              <SubmitButton variant="outline">Cerrar sin responder</SubmitButton>
+              <SubmitButton
+                confirm="Se cierra la solicitud sin enviar ninguna respuesta a la persona."
+                confirmTitle="¿Cerrar sin responder?"
+                confirmLabel="Sí, cerrar"
+                variant="outline"
+              >
+                Cerrar sin responder
+              </SubmitButton>
             </ActionForm>
           </CardContent>
         </Card>

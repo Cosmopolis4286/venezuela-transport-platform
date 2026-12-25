@@ -39,7 +39,7 @@ test('a passenger asks for a taxi from the web, follows it and cancels it', asyn
   await expect(page.getByText('Ya tienes un taxi en curso')).toBeVisible();
   await page.getByRole('link', { name: 'Ver mi taxi' }).click();
 
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Cancelar taxi' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, continuar' }).click();
   await expect(page.getByText('Este viaje se canceló.')).toBeVisible();
 });
