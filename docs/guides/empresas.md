@@ -57,6 +57,8 @@ En la página **Equipo** (menú «Organización»):
 ## 3. Publicar rutas (empresas de autobuses)
 
 1. **Mapas de puestos**: crea el de cada tipo de bus (hay plantillas).
+   En la lista, cada mapa muestra un dibujo de su distribución (el piso de abajo si tiene dos),
+   cuántos puestos tiene y si está en uso: uno sin usar se puede eliminar.
 2. **Rutas → Nueva ruta**: nombre y paradas en orden, con los minutos desde el origen. Las paradas
    salen del catálogo de VTP; si falta un terminal, pídeselo a la administración.
    Si tu empresa corre **lanchas** además de buses, elige el **tipo de vehículo** (Bus o Lancha) al
