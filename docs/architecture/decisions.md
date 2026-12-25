@@ -3841,3 +3841,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Un cursor por `createdAt` como el de los pagos: varios movimientos pueden compartir el mismo instante. Seguir sumando en la página con todas las filas: justo lo que se quería evitar. Paginar también las demás listas (cierres, cobros, reembolsos): no se midió que lo necesiten.
 
 **Consecuencias.** Sin `limit` la API ya no devuelve más de 100 movimientos (antes, todos): un cliente que necesite el mes completo debe pedir páginas. Con `offset`, un movimiento nuevo mientras se pasa de página puede correr la lista una fila; es aceptable en una lista de consulta. Sin medir con una base grande: el filtro por organización y fecha ya usa los índices de `settlement_entries`.
+
+## ADR-275 — Conciliación del admin: caché de un minuto y carga aparte
+
+**Contexto.** La página «Liquidaciones» del admin hacía 10 llamadas en paralelo en cada visita. Nueve son lecturas baratas de configuración; la décima, `GET /admin/reconciliation` (ADR-213), ejecuta tres consultas seguidas que cruzan todos los pagos confirmados con todas las ganancias y todos los pagos a empresas, y crece con el historial completo. El sistema ya la corre solo cada 6 horas y avisa por correo; la página la repetía en cada visita y cada recarga, y la página entera esperaba su resultado.
+
+**Decisión.** El endpoint guarda el informe 60 s en memoria (`TtlCache`, ADR-271), con una sola entrada porque el informe es el mismo para cualquier persona con `finance.manage`; el informe lleva su propio `checkedAt`. El trabajo de correo llama a `check()` directamente y no pasa por esta caché. En la página, la tarjeta «Conciliación» es un componente aparte dentro de su `<Suspense>`: el resto de «Liquidaciones» se muestra sin esperarla.
+
+**Alternativas descartadas.** Quitar la tarjeta y dejar solo el correo: finanzas quiere ver «todo cuadra ahora mismo». Una tabla de resultados guardados por el trabajo: más piezas para algo que se arregla con un minuto de memoria. Aligerar las consultas: sin medir con datos grandes no se sabe cuál aprieta.
+
+**Consecuencias.** La tarjeta puede mostrar una diferencia que ya se corrigió hasta 60 s después (por instancia de la API), pero la página dice cuándo se revisó. No se midió el tiempo de las consultas con una base grande. `TtlCache` se documentó para lecturas públicas; aquí se usa en una ruta con permiso porque el resultado no depende de quién la pide.

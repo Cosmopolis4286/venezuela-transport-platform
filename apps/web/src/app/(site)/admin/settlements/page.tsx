@@ -27,6 +27,8 @@ import { Field } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
+import { Suspense } from 'react';
+import { LoadingBlock } from '@/components/ui/loading-block';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { formatDate } from '@/lib/labels';
@@ -54,7 +56,6 @@ export default async function AdminSettlementsPage() {
     collectionRequests,
     approval,
     emptySeats,
-    reconciliation,
   ] = await Promise.all([
     apiFetch<AdminSettlementSummary[]>('/admin/settlements'),
     apiFetch<SettlementPolicy>('/admin/settlement-policy'),
@@ -65,7 +66,6 @@ export default async function AdminSettlementsPage() {
     apiFetch<AdminCollectionRequest[]>('/admin/collection-requests'),
     apiFetch<PayoutApprovalSettings>('/admin/payout-approval'),
     apiFetch<EmptySeatsSettings>('/admin/empty-seats'),
-    apiFetch<ReconciliationReport>('/admin/reconciliation'),
   ]);
   const pct = (rate: string) => `${rate.replace('.', ',')} %`;
   return (
@@ -274,34 +274,9 @@ export default async function AdminSettlementsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-6">
-          <div className="flex flex-col gap-1">
-            <CardTitle>Conciliación</CardTitle>
-            <CardDescription>
-              Cada día el sistema cruza los pagos confirmados con las ganancias de las empresas y
-              revisa las aprobaciones atrasadas. Si algo no cuadra, avisa por correo a finanzas (una
-              vez por cada diferencia nueva). Solo mira: no cambia ningún saldo.
-            </CardDescription>
-          </div>
-          {reconciliation.findings.length === 0 ? (
-            <p className="text-sm">Todo cuadra ahora mismo.</p>
-          ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {reconciliation.findings.map((finding) => (
-                <li key={finding.check} className="flex flex-col gap-1">
-                  <span className="font-medium">
-                    {RECONCILIATION_CHECK_LABELS[finding.check]}: {finding.count}
-                  </span>
-                  <span className="break-all text-muted-foreground">
-                    Ejemplos: {finding.examples.join(', ')}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <Suspense fallback={<LoadingBlock />}>
+        <ReconciliationCard />
+      </Suspense>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
@@ -534,5 +509,43 @@ export default async function AdminSettlementsPage() {
         </CardContent>
       </Card>
     </>
+  );
+}
+
+/**
+ * Compares the money records; the API scans every payment and earning for it, so it loads on its own
+ * and the rest of the page does not wait for it.
+ */
+async function ReconciliationCard() {
+  const report = await apiFetch<ReconciliationReport>('/admin/reconciliation');
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-3 p-6">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Conciliación</CardTitle>
+          <CardDescription>
+            Cada día el sistema cruza los pagos confirmados con las ganancias de las empresas y
+            revisa las aprobaciones atrasadas. Si algo no cuadra, avisa por correo a finanzas (una
+            vez por cada diferencia nueva). Solo mira: no cambia ningún saldo.
+          </CardDescription>
+        </div>
+        {report.findings.length === 0 ? (
+          <p className="text-sm">Todo cuadra ahora mismo.</p>
+        ) : (
+          <ul className="flex flex-col gap-2 text-sm">
+            {report.findings.map((finding) => (
+              <li key={finding.check} className="flex flex-col gap-1">
+                <span className="font-medium">
+                  {RECONCILIATION_CHECK_LABELS[finding.check]}: {finding.count}
+                </span>
+                <span className="break-all text-muted-foreground">
+                  Ejemplos: {finding.examples.join(', ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }
