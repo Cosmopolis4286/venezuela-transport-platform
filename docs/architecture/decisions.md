@@ -3781,3 +3781,11 @@ decisiones (Cloudflare, réplica, entorno de pruebas) que quedan al dueño.
 **Alternativas descartadas.** Avisar al viajero de la respuesta (otro tipo de notificación; queda para después); varias respuestas por opinión o hilos.
 
 **Consecuencias.** Migración `0160`. Quitar una foto de la galería es definitivo: para recuperarla hay que subirla de nuevo.
+
+## ADR-269 — Turismo: aviso al viajero cuando responden su opinión
+
+**Contexto.** Las respuestas a las opiniones (ADR-268) se publicaban sin avisar a quien opinó.
+
+**Decisión.** Nuevo tipo de notificación `tourism_review_reply` (es/en/pt-BR, app del pasajero y correo, sin categoría opcional): al guardar una respuesta nueva o distinta se avisa al autor de la opinión con el nombre de la oferta y un extracto (140 caracteres). No se avisa al quitar la respuesta ni al guardar el mismo texto otra vez. Se envía después de guardar, fuera de la transacción.
+
+**Consecuencias.** Migración `0161` (valor del enum `notification_kind`). El aviso usa el título de la oferta en español.

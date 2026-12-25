@@ -10,6 +10,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
@@ -29,6 +30,7 @@ export class TourismReviewsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** One review per paid booking, once its departure has happened. */
@@ -188,7 +190,13 @@ export class TourismReviewsService {
   ): Promise<void> {
     const reply = text.replace(/\r\n/g, '\n').trim().slice(0, TOURISM_REVIEW_REPLY_MAX);
     const [review] = await this.database.db
-      .select({ id: tourismReviews.id, itemId: tourismReviews.itemId })
+      .select({
+        id: tourismReviews.id,
+        itemId: tourismReviews.itemId,
+        userId: tourismReviews.userId,
+        bookingId: tourismReviews.bookingId,
+        previous: tourismReviews.reply,
+      })
       .from(tourismReviews)
       .where(eq(tourismReviews.id, id));
     if (!review) throw new ApiException('NOT_FOUND', 'Review not found', HttpStatus.NOT_FOUND);
@@ -208,5 +216,22 @@ export class TourismReviewsService {
       targetId: id,
       ip: meta.ip,
     });
+    // The traveler is told once per new or changed answer, never when it is removed.
+    if (reply && reply !== review.previous) {
+      const [item] = await this.database.db
+        .select({ content: tourismItems.content })
+        .from(tourismItems)
+        .where(eq(tourismItems.id, review.itemId));
+      const offer = item?.content.es?.title ?? 'tu viaje';
+      const excerpt = reply.length > 140 ? `${reply.slice(0, 137)}…` : reply;
+      this.notifications.later(async () => ({
+        kind: 'tourism_review_reply',
+        userIds: [review.userId],
+        app: 'passenger',
+        email: true,
+        reference: { key: 'tourismBookingId', id: review.bookingId },
+        text: (m) => m.tourismReviewReply(offer, excerpt),
+      }));
+    }
   }
 }

@@ -82,6 +82,7 @@ export const NOTIFICATION_KINDS = [
   'help_news',
   'tourism_confirmed',
   'tourism_cancelled',
+  'tourism_review_reply',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -152,6 +153,7 @@ export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCa
   help_news: 'rewards',
   tourism_confirmed: null,
   tourism_cancelled: null,
+  tourism_review_reply: null,
   departure_released: 'work',
   maintenance_due: 'work',
   payout_sent: 'money',
@@ -343,6 +345,7 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   help_news: 'Novedad en VTP',
   tourism_confirmed: 'Reserva de turismo confirmada',
   tourism_cancelled: 'Reserva de turismo cancelada',
+  tourism_review_reply: 'Respondieron tu opinión',
   departure_released: 'Un conductor devolvió una salida con pasajeros',
   maintenance_due: 'Toca un mantenimiento del vehículo',
   payout_sent: 'Te enviamos un pago',
@@ -409,6 +412,7 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
     help_news: 'News from VTP',
     tourism_confirmed: 'Tourism booking confirmed',
     tourism_cancelled: 'Tourism booking cancelled',
+    tourism_review_reply: 'Someone replied to your review',
     maintenance_due: 'Vehicle maintenance is due',
     payout_sent: 'We sent you a payment',
     debt_payment: 'News about your payments or debts',
@@ -463,6 +467,7 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
     help_news: 'Novidade na VTP',
     tourism_confirmed: 'Reserva de turismo confirmada',
     tourism_cancelled: 'Reserva de turismo cancelada',
+    tourism_review_reply: 'Responderam à sua avaliação',
     maintenance_due: 'Está na hora de uma manutenção do veículo',
     payout_sent: 'Enviamos um pagamento a você',
     debt_payment: 'Novidade nos seus pagamentos ou dívidas',
