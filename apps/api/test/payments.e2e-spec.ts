@@ -240,7 +240,7 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
       ).toMatchObject({ unitsPerUsd: OFFICIAL_RATE });
 
       // --- Only the platform's administration sets the fallback BRL rate; bolívares cannot be set
-      // by hand, and an operator can only read it (ADR-275).
+      // by hand, and an operator can only read it (ADR-277).
       await http()
         .put(`${org}/exchange-rates`)
         .set('Authorization', owner.auth)
@@ -290,7 +290,7 @@ describe.runIf(expectDatabase)('Payments and tickets (e2e)', () => {
         { method: 'usdt', amount: '46.00', currency: 'USDT', rate: null },
       ]);
 
-      // The public history of the official rates, with the day's move (ADR-275).
+      // The public history of the official rates, with the day's move (ADR-277).
       const history = (await http().get('/api/v1/exchange-rates/history?days=7').expect(200))
         .body as {
         series: { currency: string; points: { date: string }[] }[];

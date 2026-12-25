@@ -141,7 +141,7 @@ function SeriesCard({ series }: { series: RateHistorySeries }) {
   );
 }
 
-/** The official rates by day with how much they moved (ADR-275): shown to operators and staff. */
+/** The official rates by day with how much they moved (ADR-277): shown to operators and staff. */
 export async function RateHistoryPanel({ days = 30 }: { days?: number }) {
   let history: RateHistory | null = null;
   try {

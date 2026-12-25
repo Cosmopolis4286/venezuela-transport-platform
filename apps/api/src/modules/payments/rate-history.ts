@@ -8,7 +8,7 @@ const pct = (now: number, before: number): number | null =>
   before > 0 ? Math.round(((now - before) / before) * 10_000) / 100 : null;
 
 /**
- * The history of an official rate for the pages (ADR-275). `rows` come newest first; the change
+ * The history of an official rate for the pages (ADR-277). `rows` come newest first; the change
  * of each day is against the previous day that has a rate, and the 7 and 30 day moves compare
  * the latest rate with the latest one at or before that many days earlier (null if the history
  * does not reach back that far). Only the newest `days` days are returned as points.

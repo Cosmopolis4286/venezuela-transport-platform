@@ -76,6 +76,7 @@ import {
 import { IndependentPayoutsService } from './independent-payouts.service.js';
 import { EmptySeatsSettingsService } from './empty-seats-settings.service.js';
 import { PayoutApprovalsService } from './payout-approvals.service.js';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { ReconciliationService } from './reconciliation.service.js';
 import { ScheduledSettingsService } from './scheduled-settings.service.js';
 import { SettlementsService } from './settlements.service.js';
@@ -140,10 +141,16 @@ export class AdminSettlementsController {
     private readonly emptySeats: EmptySeatsSettingsService,
   ) {}
 
-  /** Compares confirmed payments, earnings and payouts right now (ADR-213). */
+  /**
+   * Compares confirmed payments, earnings and payouts (ADR-213). The comparison scans every payment
+   * and earning, so it is kept for a minute: the same for everyone with finance access, and it
+   * reports its own `checkedAt`. The e-mail job calls `check()` itself and never sees this copy.
+   */
+  private readonly reconciliationCache = new TtlCache<ReconciliationReport>(60_000, 1);
+
   @Get('reconciliation')
   reconcile(): Promise<ReconciliationReport> {
-    return this.reconciliation.check();
+    return this.reconciliationCache.get('now', () => this.reconciliation.check());
   }
 
   @Get('settlements')

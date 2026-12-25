@@ -129,7 +129,7 @@ export interface BrlRate {
   updatedAt: string;
 }
 
-/** One day of an official rate, with how much it moved from the previous day shown (ADR-275). */
+/** One day of an official rate, with how much it moved from the previous day shown (ADR-277). */
 export interface RateHistoryPoint {
   date: string;
   unitsPerUsd: string;

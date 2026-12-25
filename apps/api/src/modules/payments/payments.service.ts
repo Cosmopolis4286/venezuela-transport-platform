@@ -131,7 +131,7 @@ export class PaymentsService {
 
   /**
    * The hand-written fallback rates (reais for PIX when there is no recent official one). Only the
-   * platform's administration sets them (ADR-275); operators read them here.
+   * platform's administration sets them (ADR-277); operators read them here.
    */
   async rates(): Promise<ExchangeRate[]> {
     return this.platformRates();

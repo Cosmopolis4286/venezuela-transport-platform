@@ -163,7 +163,7 @@ test('a company reviews its payment methods and saves a collection account (ADR-
   await expect(page.getByText('Cuenta guardada.').first()).toBeVisible();
 });
 
-test('a company reads the exchange rates and their history but cannot edit them (ADR-275)', async ({
+test('a company reads the exchange rates and their history but cannot edit them (ADR-277)', async ({
   page,
 }) => {
   const s = seed();

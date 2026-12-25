@@ -159,7 +159,7 @@ export class MyPaymentsController {
   }
 }
 
-/** Operators read the fallback rates; only the platform's administration writes them (ADR-275). */
+/** Operators read the fallback rates; only the platform's administration writes them (ADR-277). */
 @ApiTags('payments')
 @ApiBearerAuth()
 @Controller({ path: 'organizations/:organizationId/exchange-rates', version: '1' })
@@ -173,7 +173,7 @@ export class ExchangeRatesController {
   }
 }
 
-/** The official BCV and PTAX rates by day with their moves (public, ADR-275). */
+/** The official BCV and PTAX rates by day with their moves (public, ADR-277). */
 @ApiTags('payments')
 @Controller({ path: 'exchange-rates/history', version: '1' })
 export class RateHistoryController {
