@@ -178,7 +178,7 @@ nombre y el teléfono del cliente y el viaje: **entre dos paradas** de una zona 
 la tarifa fija de la línea) o **desde o hacia un terminal** (la línea dice la tarifa al tomarlo).
 Los conductores lo ven en su app. En la lista, **Escribirle por WhatsApp** abre el chat con el
 mensaje que toca según el estado (enlace de seguimiento, placa y tarifa, calificación) y **Ver lo
-que ve el cliente** abre su página. La lista se actualiza sola. Paso a paso en la
+que ve el cliente** abre su página; el teléfono del cliente es un enlace para llamar. Arriba, cuatro cifras: pedidos **sin conductor** (con cuánto lleva esperando el que más), en camino o en viaje, completados y cancelados o vencidos de las últimas 48 horas. En la lista salen primero los pedidos sin conductor (en rojo si pasan de 10 minutos: llama o avisa a un conductor), luego los que van en camino y después el resto. La lista se actualiza sola. Paso a paso en la
 [guía de WhatsApp](whatsapp-soporte.md#5-pedir-un-taxi-o-una-moto-por-whatsapp).
 
 ## Emergencias (`/admin/safety`, administradores y soporte)
@@ -189,7 +189,7 @@ Cuando un pasajero o un conductor toca **Emergencia** en un viaje de taxi o moto
 permiso `safety.manage` le llega un aviso (push y correo) y la alerta aparece arriba, en rojo, con
 la placa, el recorrido, los nombres y teléfonos de ambos y **Ver en el mapa** (la última ubicación
 del conductor). Llama primero a quien la envió; si hay riesgo, al 911 con la placa y la ubicación.
-Al terminar, escribe qué hiciste y **Marcar como atendida**. Cada alerta queda registrada.
+Los teléfonos son enlaces para llamar. Arriba ves cuántas hay abiertas y cuánto lleva la más antigua, cuántas atendiste hoy y cuántas son automáticas; las abiertas salen primero, la que más espera arriba y con «hace X min». Al terminar, escribe qué hiciste y **Marcar como atendida** (pide confirmar). Debajo quedan las 10 últimas atendidas. Cada alerta queda registrada.
 
 ## Problemas reportados (en Métricas)
 
@@ -409,9 +409,14 @@ terminados y cancelados o vencidos. Si se venden paquetes de viajes, también: p
 viajes usados (y las tarifas que se les deben a las empresas por ellos), viajes vendidos que
 todavía no se usan (servicio que la plataforma debe) y viajes que vencieron sin usarse.
 
+## Incidencias offline y de pasajeros
+
+- **Incidencias offline** (`/admin/offline-boarding-incidents`): arriba, cuántas hay por revisar y cuánto lleva la más antigua; las pendientes salen primero (la que más espera arriba) y debajo las 20 últimas revisadas. Aceptar o no aceptar un reporte pide confirmar y no se puede deshacer.
+- **Incidencias de pasajeros** (`/admin/problem-reports`): las pendientes salen de la que más espera a la más reciente, con «Espera 5 h» y la marca **Atrasada** pasadas las 48 horas; arriba, cuántas hay, cuánto lleva la más antigua y cuántas están atrasadas. La responde la empresa; esta vista solo supervisa.
+
 ## Escáner del personal (`/admin/scanner`, administradores y soporte)
 
-Verifica la credencial de un trabajador (código que empieza por `VTPS1.`) o la calcomanía de un vehículo (`VTPV1.`) de cualquier empresa. Pega el contenido del código, o usa un lector que escriba en el campo, y pulsa «Verificar»: ves si es válido, a quién corresponde, si tiene foto aprobada para compararla, y en un vehículo sus documentos, los viajes asignados y la última inspección. Cada lectura queda registrada (ADR-092).
+Verifica la credencial de un trabajador (código que empieza por `VTPS1.`) o la calcomanía de un vehículo (`VTPV1.`) de cualquier empresa. Enciende la **cámara** del teléfono o de la computadora y apunta al código (hace falta una conexión segura, https; el navegador pide permiso la primera vez), o pega el contenido del código, o usa un lector que escriba en el campo, y pulsa «Verificar»: ves si es válido, a quién corresponde, si tiene foto aprobada para compararla, y en un vehículo sus documentos, los viajes asignados y la última inspección. Cada lectura queda registrada (ADR-092).
 
 ## Historial de cambios (`/admin/change-history`)
 
@@ -531,7 +536,7 @@ Si llega más dinero del pedido, la reserva se confirma igual y el sobrante apar
 
 En **Operación → Solicitudes de soporte** (permiso `support.manage`: roles `admin` y `support`) llegan las
 solicitudes que las personas escriben desde **Ayuda**. Se filtran por estado (_Esperando a soporte_,
-_Respondidas_, _Cerradas_) y las que llevan más tiempo esperando salen primero. Al abrir una ves quién
+_Respondidas_, _Cerradas_; cada pestaña dice cuántas hay) y las que llevan más tiempo esperando salen primero, con «Espera 5 h» y en rojo desde las 24 h. Las cerradas salen de la más reciente a la más antigua. Al abrir una ves quién
 escribe (nombre, correo, teléfono, app y la reserva si la indicó, con enlace a su búsqueda) y la
 conversación. **Enviar respuesta** le llega a la persona como aviso (campana, app y correo) y la persona
 solo ve «Soporte VTP», nunca tu nombre. **Cerrar sin responder** cierra la solicitud; si la persona

@@ -1,5 +1,5 @@
 /**
- * Matching reported payments against bank movements the staff pasted (ADR-285). Pure text work:
+ * Matching reported payments against bank movements the staff pasted (ADR-286). Pure text work:
  * nothing is stored and no bank is contacted. The person still decides; this only finds, for each
  * reported operation number, the line of the statement that carries it and checks the amount.
  */

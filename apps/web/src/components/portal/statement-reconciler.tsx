@@ -25,7 +25,7 @@ const MATCH_BADGE: Record<
 };
 
 /**
- * «Conciliar con el banco» (ADR-285): the person pastes the movements copied from the bank and
+ * «Conciliar con el banco» (ADR-286): the person pastes the movements copied from the bank and
  * sees which reported payments appear with the right amount. Nothing pasted leaves the browser;
  * the button only confirms the matching ones, one by one, through the same confirm as the list.
  */

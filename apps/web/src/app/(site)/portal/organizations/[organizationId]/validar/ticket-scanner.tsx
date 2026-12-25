@@ -8,14 +8,15 @@ import {
   type TicketValidation,
   type ValidateTicketRequest,
 } from '@vtp/shared-types';
-import { Camera, CameraOff, Check, ScanLine, TriangleAlert, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, TriangleAlert, X } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { QrCamera } from '@/components/portal/qr-camera';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { isRepeatScan, requestFromPin, requestFromScan, requestFromTyped } from '@/lib/ticket-scan';
+import { requestFromPin, requestFromScan, requestFromTyped } from '@/lib/ticket-scan';
 import { cn } from '@/lib/utils';
 import { validateTicket } from './actions';
 
@@ -32,20 +33,6 @@ interface Entry {
   at: string;
 }
 
-/** The part of the browser's barcode reader this page uses (Chrome and Edge, Android and desktop). */
-interface BarcodeReader {
-  detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
-}
-declare global {
-  interface Window {
-    BarcodeDetector?: new (options?: { formats?: string[] }) => BarcodeReader;
-  }
-}
-
-/** Frames per second the camera is read at: enough to catch a QR and light on a cheap phone. */
-const SCAN_FPS = 8;
-/** Width the frame is shrunk to before decoding; QR codes survive it and phones keep cool. */
-const DECODE_WIDTH = 640;
 const MAX_HISTORY = 8;
 
 /** A short tone and a buzz so the person at the door does not have to look at the screen. */
@@ -86,22 +73,14 @@ export function TicketScanner({
   tripId: string;
 }) {
   const [mode, setMode] = useState<'camera' | 'code' | 'pin'>('camera');
-  const [cameraOn, setCameraOn] = useState(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [validation, setValidation] = useState<TicketValidation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<Entry[]>([]);
   const [trip, setTrip] = useState(tripId || trips[0]?.id || '');
-  const video = useRef<HTMLVideoElement>(null);
   const counter = useRef(0);
-  const last = useRef<{ data: string; at: number } | null>(null);
-  // The loop reads these without being restarted on every change.
-  const paused = useRef(false);
+  // While a result is on screen the camera does not read the next ticket.
   const holding = busy || validation !== null || error !== null;
-  useEffect(() => {
-    paused.current = holding;
-  }, [holding]);
 
   const send = useCallback(
     async (request: ValidateTicketRequest) => {
@@ -139,95 +118,21 @@ export function TicketScanner({
   const next = () => {
     setValidation(null);
     setError(null);
-    last.current = null;
   };
 
-  // The camera: open it while the camera tab is shown and switched on, read frames, close it after.
-  useEffect(() => {
-    if (mode !== 'camera' || !cameraOn) return;
-    const element = video.current;
-    let stream: MediaStream | undefined;
-    let timer: number | undefined;
-    let stopped = false;
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-
-    const run = async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
-      } catch {
-        setCameraError(
-          'No se pudo abrir la cámara. Permite el acceso en el navegador o usa «Código y puesto».',
-        );
-        setCameraOn(false);
+  // A code read by the camera: a ticket of VTP, or a message when it is something else.
+  const onScan = useCallback(
+    (data: string) => {
+      const request = requestFromScan(data);
+      if (!request) {
+        setError('Ese código no es un boleto de VTP.');
+        feedback(false);
         return;
       }
-      if (stopped || !element) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      element.srcObject = stream;
-      await element.play().catch(() => undefined);
-      let reader: BarcodeReader | undefined;
-      try {
-        reader = window.BarcodeDetector
-          ? new window.BarcodeDetector({ formats: ['qr_code'] })
-          : undefined;
-      } catch {
-        reader = undefined;
-      }
-      // The fallback is loaded only when the browser has no reader of its own.
-      const decoder = reader ? null : (await import('jsqr')).default;
-
-      const read = async () => {
-        if (stopped) return;
-        timer = window.setTimeout(read, 1000 / SCAN_FPS);
-        if (paused.current || element.readyState < 2 || !element.videoWidth) return;
-        let data: string | undefined;
-        if (reader) {
-          data = (await reader.detect(element).catch(() => []))[0]?.rawValue;
-        } else if (decoder && context) {
-          const width = Math.min(DECODE_WIDTH, element.videoWidth);
-          canvas.width = width;
-          canvas.height = Math.round((element.videoHeight / element.videoWidth) * width);
-          context.drawImage(element, 0, 0, canvas.width, canvas.height);
-          const image = context.getImageData(0, 0, canvas.width, canvas.height);
-          data = decoder(image.data, image.width, image.height, {
-            inversionAttempts: 'dontInvert',
-          })?.data;
-        }
-        if (!data || paused.current) return;
-        const now = Date.now();
-        if (isRepeatScan(last.current, data, now)) return;
-        last.current = { data, at: now };
-        const request = requestFromScan(data);
-        if (!request) {
-          setError('Ese código no es un boleto de VTP.');
-          feedback(false);
-          return;
-        }
-        void send(request);
-      };
-      void read();
-    };
-    void run();
-
-    // A phone that locks or switches app must not keep the camera on.
-    const onHidden = () => {
-      if (document.hidden) setCameraOn(false);
-    };
-    document.addEventListener('visibilitychange', onHidden);
-    return () => {
-      stopped = true;
-      document.removeEventListener('visibilitychange', onHidden);
-      if (timer) window.clearTimeout(timer);
-      stream?.getTracks().forEach((track) => track.stop());
-      if (element) element.srcObject = null;
-    };
-  }, [mode, cameraOn, send]);
+      void send(request);
+    },
+    [send],
+  );
 
   const submitTyped = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -301,7 +206,6 @@ export function TicketScanner({
         value={mode}
         onValueChange={(value) => {
           setMode(value as typeof mode);
-          setCameraOn(false);
           next();
         }}
       >
@@ -317,44 +221,12 @@ export function TicketScanner({
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="camera" className="flex flex-col gap-3">
-          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-black">
-            <video
-              ref={video}
-              playsInline
-              muted
-              className={cn('h-full w-full object-cover', !cameraOn && 'hidden')}
-            />
-            {cameraOn ? (
-              <div className="pointer-events-none absolute inset-8 rounded-xl border-4 border-white/70" />
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-white">
-                {cameraError ? <CameraOff className="size-10" /> : <ScanLine className="size-10" />}
-                <p className="text-sm">
-                  {cameraError ?? 'Apunta la cámara al QR del boleto del pasajero.'}
-                </p>
-              </div>
-            )}
-          </div>
-          <Button
-            type="button"
-            size="lg"
-            className="h-12 text-base"
-            variant={cameraOn ? 'outline' : 'default'}
-            onClick={() => {
-              setCameraError(null);
-              next();
-              if (!cameraOn && !navigator.mediaDevices?.getUserMedia) {
-                setCameraError(
-                  'Este navegador no puede abrir la cámara (hace falta una conexión segura, https). Usa «Código y puesto».',
-                );
-                return;
-              }
-              setCameraOn((on) => !on);
-            }}
-          >
-            <Camera /> {cameraOn ? 'Apagar la cámara' : 'Encender la cámara'}
-          </Button>
+        <TabsContent value="camera">
+          <QrCamera
+            onScan={onScan}
+            paused={holding}
+            hint="Apunta la cámara al QR del boleto del pasajero."
+          />
         </TabsContent>
 
         <TabsContent value="code">

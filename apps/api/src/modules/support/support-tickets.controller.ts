@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   SUPPORT_TICKET_STATUSES,
   type AdminSupportTicketDetail,
+  type AdminSupportCounts,
   type AdminSupportTicketSummary,
   type SupportTicketDetail,
   type SupportTicketStatus,
@@ -82,6 +83,11 @@ export class MySupportTicketsController {
 @Controller({ path: 'admin/support/tickets', version: '1' })
 export class AdminSupportTicketsController {
   constructor(private readonly tickets: SupportTicketsService) {}
+
+  @Get('counts')
+  counts(): Promise<AdminSupportCounts> {
+    return this.tickets.adminCounts();
+  }
 
   @Get()
   list(@Query('status') status?: string): Promise<AdminSupportTicketSummary[]> {

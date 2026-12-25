@@ -64,7 +64,7 @@ export async function confirmPayment(_: FormState, form: FormData): Promise<Form
   return { success: 'Pago confirmado.' };
 }
 
-/** «Conciliar con el banco» (ADR-285): confirms, one by one, the payments that matched. */
+/** «Conciliar con el banco» (ADR-286): confirms, one by one, the payments that matched. */
 export async function confirmMatching(_: FormState, form: FormData): Promise<FormState> {
   const ids = form.getAll('paymentId').map(String).slice(0, MAX_BULK_CONFIRM);
   let confirmed = 0;
