@@ -345,6 +345,40 @@ describe.runIf(expectDatabase)('Settlements and refunds (e2e)', () => {
         ).body,
       ).toEqual([]);
 
+      // The list pages (newest first) and the totals come from their own call, whatever the page.
+      const second = (
+        await http()
+          .get(`${org}/settlement/entries`)
+          .query({ limit: 1, offset: 1 })
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as SettlementEntry[];
+      expect(second.map((e) => e.seats)).toEqual([2]);
+      await http()
+        .get(`${org}/settlement/entries`)
+        .query({ limit: 101 })
+        .set('Authorization', owner.auth)
+        .expect(400);
+      expect(
+        (
+          await http()
+            .get(`${org}/settlement/entries/summary`)
+            .set('Authorization', owner.auth)
+            .expect(200)
+        ).body,
+      ).toEqual([
+        { currency: 'USD', sales: 2, gross: '82.13', commission: '7.13', earned: '75.00' },
+      ]);
+      expect(
+        (
+          await http()
+            .get(`${org}/settlement/entries/summary`)
+            .query({ month: '2001-01' })
+            .set('Authorization', owner.auth)
+            .expect(200)
+        ).body,
+      ).toEqual([]);
+
       // The split by partner (ADR-209): without units assigned, everything is "no partner".
       const partners = (
         await http().get(`${org}/settlement/partners`).set('Authorization', owner.auth).expect(200)

@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { cursorFromQuery } from '@/lib/period';
+import { entriesPageParam, entriesPageQuery, splitEntriesPage } from '@/lib/settlement';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { PaymentMethodRules } from '@/components/portal/method-rules';
 import { RefundTierFields } from '@/components/portal/refund-policy';
@@ -66,16 +67,20 @@ async function OrganizationSettlementView({
   const query = await searchParams;
   const month = monthParam(query.month);
   const payoutsBefore = cursorFromQuery(query.payoutsBefore);
+  const entriesPage = entriesPageParam(query.entriesPage);
   const base = `/admin/organizations/${encodeURIComponent(organizationId)}`;
-  const [settlement, entries, payouts, allScheduled, rules] = await Promise.all([
+  const [settlement, entriesRaw, payouts, allScheduled, rules] = await Promise.all([
     apiFetch<AdminSettlementSummary>(`${base}/settlement`),
-    apiFetch<SettlementEntry[]>(`${base}/settlement/entries?month=${month}`),
+    apiFetch<SettlementEntry[]>(
+      `${base}/settlement/entries?month=${month}&${entriesPageQuery(entriesPage)}`,
+    ),
     apiFetch<Payout[]>(
       `${base}/payouts${payoutsBefore ? `?before=${encodeURIComponent(payoutsBefore)}` : ''}`,
     ),
     apiFetch<ScheduledSetting[]>('/admin/scheduled-settings'),
     canAllow ? apiFetch<PaymentMethodRule[]>(`${base}/payment-methods`) : Promise.resolve(null),
   ]);
+  const { rows: entries, hasMore } = splitEntriesPage(entriesRaw);
   const scheduled = allScheduled.filter((item) => item.organization?.id === organizationId);
   const hidden = { organizationId: settlement.organizationId };
   const owed = settlement.balances.filter((b) => b.balance !== '0.00');
@@ -371,7 +376,14 @@ async function OrganizationSettlementView({
               </Button>
             </form>
           </div>
-          <SettlementEntries entries={entries} />
+          <SettlementEntries
+            entries={entries}
+            page={entriesPage}
+            newerHref={
+              entriesPage > 1 ? `?month=${month}&entriesPage=${entriesPage - 1}` : undefined
+            }
+            olderHref={hasMore ? `?month=${month}&entriesPage=${entriesPage + 1}` : undefined}
+          />
         </CardContent>
       </Card>
     </>

@@ -8,6 +8,7 @@ import {
   type SchedulableSettingKey,
   type ScheduleSettingRequest,
   SETTING_KEYS,
+  SETTLEMENT_ENTRIES_MAX_PAGE,
   type SettingKey,
   PAYMENT_COLLECTIONS,
   PAYOUT_DIRECTIONS,
@@ -64,6 +65,22 @@ export class SettlementEntriesQueryDto implements SettlementEntriesQuery {
   @IsOptional()
   @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'month must look like 2026-10' })
   month?: string;
+
+  @ApiPropertyOptional({ example: 50, description: 'Page size, 1 to 100 (100 by default)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(SETTLEMENT_ENTRIES_MAX_PAGE)
+  limit?: number;
+
+  @ApiPropertyOptional({ example: 0, description: 'Entries to skip, newest first' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100_000)
+  offset?: number;
 }
 
 export class RefundTierDto implements RefundTier {

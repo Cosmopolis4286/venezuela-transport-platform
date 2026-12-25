@@ -1,38 +1,45 @@
-import type { SettlementEntry } from '@vtp/shared-types';
 import { describe, expect, it } from 'vitest';
-import { summarizeMonth } from './settlement';
+import {
+  ENTRIES_PAGE_SIZE,
+  entriesPageParam,
+  entriesPageQuery,
+  splitEntriesPage,
+} from './settlement';
 
-const entry = (extra: Partial<SettlementEntry>): SettlementEntry =>
-  ({
-    kind: 'booking',
-    currency: 'USD',
-    gross: '10.00',
-    commission: '0.10',
-    earned: '9.90',
-    ...extra,
-  }) as SettlementEntry;
+describe('entriesPageParam', () => {
+  it('reads a whole page number and falls back to the first page', () => {
+    expect(entriesPageParam('3')).toBe(3);
+    expect(entriesPageParam(undefined)).toBe(1);
+    expect(entriesPageParam(['2'])).toBe(1);
+    for (const bad of ['0', '-4', '2.5', 'abc', '', '99999']) {
+      expect(entriesPageParam(bad)).toBe(1);
+    }
+  });
+});
 
-describe('summarizeMonth', () => {
-  it('adds per currency without float drift, USD first', () => {
-    const rows = summarizeMonth([
-      entry({ currency: 'VES', gross: '1000.00', commission: '10.00', earned: '990.00' }),
-      entry({ gross: '0.10', commission: '0.01', earned: '0.09' }),
-      entry({ gross: '0.20', commission: '0.02', earned: '0.18' }),
-    ]);
-    expect(rows.map((r) => r.currency)).toEqual(['USD', 'VES']);
-    expect(rows[0]).toMatchObject({ sales: 2, gross: '0.30', commission: '0.03', earned: '0.27' });
-    expect(rows[1]).toMatchObject({ sales: 1, earned: '990.00' });
+describe('entriesPageQuery', () => {
+  it('asks for one more entry than a page and skips the earlier pages', () => {
+    expect(entriesPageQuery(1)).toBe(`limit=${ENTRIES_PAGE_SIZE + 1}&offset=0`);
+    expect(entriesPageQuery(3)).toBe(
+      `limit=${ENTRIES_PAGE_SIZE + 1}&offset=${ENTRIES_PAGE_SIZE * 2}`,
+    );
+  });
+});
+
+describe('splitEntriesPage', () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it('keeps a short page whole', () => {
+    expect(splitEntriesPage(rows(ENTRIES_PAGE_SIZE))).toEqual({
+      rows: rows(ENTRIES_PAGE_SIZE),
+      hasMore: false,
+    });
+    expect(splitEntriesPage([])).toEqual({ rows: [], hasMore: false });
   });
 
-  it('subtracts cancellations and does not count them as sales', () => {
-    const [usd] = summarizeMonth([
-      entry({}),
-      entry({ kind: 'cancellation', gross: '-4.00', commission: '-0.04', earned: '-3.96' }),
-    ]);
-    expect(usd).toMatchObject({ sales: 1, gross: '6.00', earned: '5.94' });
-  });
-
-  it('is empty without entries', () => {
-    expect(summarizeMonth([])).toEqual([]);
+  it('cuts the extra entry and says older ones remain', () => {
+    const page = splitEntriesPage(rows(ENTRIES_PAGE_SIZE + 1));
+    expect(page.rows).toHaveLength(ENTRIES_PAGE_SIZE);
+    expect(page.hasMore).toBe(true);
   });
 });

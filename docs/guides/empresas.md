@@ -286,7 +286,8 @@ de la tarifa. En **Liquidaciones** (dueño y administrador) ves:
 - las **reservas pagadas** de cada mes, incluidas las canceladas (con monto negativo). Cambia de mes
   con las flechas ‹ › (o «Este mes») y arriba de la lista ves el resumen del mes por moneda: lo
   ganado por tu empresa, cuántas reservas se pagaron, lo pagado por los pasajeros y el cargo por
-  servicio;
+  servicio. La lista muestra 50 reservas por página: abajo, «Más antiguas →» y «← Más recientes»
+  pasan de una página a otra, y el resumen siempre suma **todo el mes**, no solo la página que ves;
 - los **pagos recibidos** de VTP, con su referencia.
 
 ## 7. Reportes

@@ -5,6 +5,7 @@ import {
   type PartnerEarnings,
   type Payout,
   type SettlementEntry,
+  type SettlementMonthSummary,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -21,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { monthLabel, monthParam, shiftMonth } from '@/lib/month';
-import { summarizeMonth } from '@/lib/settlement';
+import { entriesPageParam, entriesPageQuery, splitEntriesPage } from '@/lib/settlement';
 import { todayInVenezuela } from '@vtp/shared-types';
 import { apiFetch } from '@/lib/server/api';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
@@ -50,20 +51,25 @@ async function Settlement({
   const query = await searchParams;
   const month = monthParam(query.month);
   const payoutsBefore = cursorFromQuery(query.payoutsBefore);
+  const entriesPage = entriesPageParam(query.entriesPage);
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
-  const [{ organization }, settlement, entries, partners, payouts] = await Promise.all([
+  const [{ organization }, settlement, entriesRaw, summary, partners, payouts] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
     apiFetch<OrganizationSettlement>(`${base}/settlement`),
-    apiFetch<SettlementEntry[]>(`${base}/settlement/entries?month=${month}`),
+    apiFetch<SettlementEntry[]>(
+      `${base}/settlement/entries?month=${month}&${entriesPageQuery(entriesPage)}`,
+    ),
+    apiFetch<SettlementMonthSummary[]>(`${base}/settlement/entries/summary?month=${month}`),
     apiFetch<PartnerEarnings[]>(`${base}/settlement/partners?month=${month}`),
     apiFetch<Payout[]>(
       `${base}/payouts${payoutsBefore ? `?before=${encodeURIComponent(payoutsBefore)}` : ''}`,
     ),
   ]);
 
-  const summary = summarizeMonth(entries);
+  const { rows: entries, hasMore } = splitEntriesPage(entriesRaw);
   const current = todayInVenezuela().slice(0, 7);
   const monthHref = (value: string) => `?month=${value}`;
+  const entriesHref = (value: number) => `?month=${month}&entriesPage=${value}`;
 
   return (
     <>
@@ -182,7 +188,12 @@ async function Settlement({
               </div>
             </dl>
           ))}
-          <SettlementEntries entries={entries} />
+          <SettlementEntries
+            entries={entries}
+            page={entriesPage}
+            newerHref={entriesPage > 1 ? entriesHref(entriesPage - 1) : undefined}
+            olderHref={hasMore ? entriesHref(entriesPage + 1) : undefined}
+          />
         </CardContent>
       </Card>
 

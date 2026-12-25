@@ -496,6 +496,26 @@ export const PAYOUT_APPROVAL_MAX_APPROVERS = 3;
 /** `GET /organizations/:id/settlement/entries?month=YYYY-MM` (Venezuelan calendar month). */
 export interface SettlementEntriesQuery {
   month?: string;
+  /** Page size (1-100, 100 by default) and how many entries to skip, newest first. */
+  limit?: number;
+  offset?: number;
+}
+
+/** Largest page of month entries the API returns. */
+export const SETTLEMENT_ENTRIES_MAX_PAGE = 100;
+
+/**
+ * `GET /organizations/:id/settlement/entries/summary?month=YYYY-MM`: what the whole month adds up
+ * to, one row per currency (USD first), however many entries the list pages through. Cancellations
+ * are negative entries, so they already reduce the totals and are not counted as sales.
+ */
+export interface SettlementMonthSummary {
+  currency: Currency;
+  /** Paid bookings (cancellations and fees are not sales). */
+  sales: number;
+  gross: string;
+  commission: string;
+  earned: string;
 }
 
 /** What the line's units of one partner (socio) earned in a month, per currency (ADR-209). */
