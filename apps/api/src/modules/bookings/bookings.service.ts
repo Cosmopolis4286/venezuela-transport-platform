@@ -146,7 +146,12 @@ export const drivers = alias(users, 'driver');
 
 /** The trip's vehicle and driver; left-join `vehicles` and `drivers` on the trip. */
 export const assignmentColumns = {
-  vehicle: { id: vehicles.id, plate: vehicles.plate, label: vehicles.label },
+  vehicle: {
+    id: vehicles.id,
+    plate: vehicles.plate,
+    label: vehicles.label,
+    amenities: vehicles.amenities,
+  },
   driver: { userId: drivers.id, firstName: drivers.firstName, lastName: drivers.lastName },
 };
 
@@ -2082,7 +2087,11 @@ export class BookingsService {
               : null,
           vehicle:
             booking.status === 'confirmed' && trip.vehicle
-              ? { plate: trip.vehicle.plate, label: trip.vehicle.label }
+              ? {
+                  plate: trip.vehicle.plate,
+                  label: trip.vehicle.label,
+                  amenities: trip.vehicle.amenities,
+                }
               : null,
           cancellation:
             trip.trip.status === 'cancelled'

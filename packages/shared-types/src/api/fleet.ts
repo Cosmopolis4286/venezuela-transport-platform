@@ -1,3 +1,4 @@
+import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { TransportMode } from './network.js';
 
 /**
@@ -49,6 +50,35 @@ export interface SeatLayoutInput {
   rows: number;
   columns: number;
   seats: LayoutSeat[];
+}
+
+/**
+ * What a unit offers its passengers, ticked in the vehicle's page (ADR-278). A fixed short list so
+ * every company describes its units the same way and the app can translate it; to add one, add it
+ * here and to the three dictionaries (no migration: the column is plain text).
+ */
+export const VEHICLE_AMENITIES = [
+  'air_conditioning',
+  'wifi',
+  'water',
+  'bathroom',
+  'usb',
+  'screens',
+  'blankets',
+  'reclining_seats',
+  'luggage_hold',
+] as const;
+export type VehicleAmenity = (typeof VEHICLE_AMENITIES)[number];
+
+export const VEHICLE_AMENITY_LABELS: Record<VehicleAmenity, string> =
+  SHARED_MESSAGES.es.vehicleAmenity;
+
+/** Keeps the known amenities of any list, once each and in the canonical order (never throws). */
+export function normalizeAmenities(
+  values: readonly unknown[] | null | undefined,
+): VehicleAmenity[] {
+  const wanted = new Set(values ?? []);
+  return VEHICLE_AMENITIES.filter((amenity) => wanted.has(amenity));
 }
 
 export const SEAT_LAYOUT_PRESETS = ['coach_2_2', 'sleeper_2_1', 'double_decker', 'car_4'] as const;
@@ -201,6 +231,8 @@ export interface FleetVehicle {
   passengerCapacity: number | null;
   /** Boats only: how many life jackets it carries (ADR-202); null until it is written down. */
   lifeJackets: number | null;
+  /** What the unit offers passengers: air, Wi-Fi, water… (ADR-278); empty until the company ticks them. */
+  amenities: VehicleAmenity[];
   /** Retired from the fleet, kept with its history; only listed under the `archived` filter (ADR-197). */
   archived: boolean;
   /** Registration, insurance and transport permit, each with its expiry. */
@@ -371,6 +403,8 @@ export interface VehicleInput {
   /** Boats only (ADR-202): passengers it may carry and life jackets on board; 1 to `BOAT_MAX_PASSENGERS`. */
   passengerCapacity?: number | null;
   lifeJackets?: number | null;
+  /** The amenities ticked for the unit; the list replaces the previous one (omit to keep it). */
+  amenities?: VehicleAmenity[];
   /** Only on PATCH: archiving also makes it inactive; un-archiving leaves it inactive. */
   archived?: boolean;
 }

@@ -80,6 +80,9 @@ Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para 
    al lado de tu precio y se te avisa si lo superas; los pasajeros también ven la oficial y se marca
    a la línea que cobra más (no se bloquea la venta).
 4. **Horarios**: hora de salida, días de la semana, vigencia, clase de servicio y mapa de puestos.
+   La clase puede ser **Convencional**, **Confort**, **Ejecutivo**, **Premium** o **Buscama** (cama).
+   La clase es la categoría que ve el pasajero al buscar; lo que de verdad ofrece cada unidad (aire,
+   Wi-Fi, agua…) se marca en la ficha del vehículo.
    En rutas **urbanas o suburbanas** puedes poner una **frecuencia** (por ejemplo, cada 15
    minutos) y la **última salida**: se vende un **boleto abierto** para el día, válido en
    cualquier unidad, sin puesto ni mapa. "Puestos" es entonces la capacidad de una unidad.
@@ -113,6 +116,11 @@ Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para 
   VTP Transportistas y ven si el vehículo está en regla. No lleva la placa ni los papeles y no da permisos.
   Si se pierde o la copian, toca **Reemplazar pegatina**: la anterior deja de valer (se lee como «Pegatina
   anulada»).
+- **Qué ofrece la unidad**: en la ficha del vehículo (botón **Gestionar**) marca las casillas de lo que
+  tiene: aire acondicionado, Wi-Fi, agua, baño, cargador USB, pantallas, mantas, asientos reclinables y
+  equipaje en bodega (todas opcionales). Marca solo lo que de verdad hay: el pasajero lo ve en su boleto
+  (web y app) **cuando ya se le asignó esa unidad**, no antes, porque hasta entonces no se sabe cuál
+  saldrá. Quien despacha también lo ve junto a cada unidad al elegirla.
 - **Vehículos**: arriba ves cuántas unidades tienes, cuántas están disponibles, averiadas o con
   documentos por atender; toca un contador (o un filtro) para ver solo esas, o busca por placa, nombre
   o dueño. Cada fila muestra el estado y tres puntos de color: certificado, seguro y permiso, y, en

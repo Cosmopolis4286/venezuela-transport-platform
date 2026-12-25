@@ -1,5 +1,6 @@
 // Only type imports from ../api: those modules derive their Spanish constants from this file.
 import type { BookingStatus } from '../api/bookings.js';
+import type { VehicleAmenity } from '../api/fleet.js';
 import type { ApiErrorCode, ApiErrorReason } from '../api/errors.js';
 import type { ServiceClass, StopKind, TransportMode } from '../api/network.js';
 import type { OrganizationType } from '../api/organizations.js';
@@ -14,6 +15,7 @@ import type { Locale } from './locales.js';
 export interface SharedMessages {
   stopKind: Record<StopKind, string>;
   serviceClass: Record<ServiceClass, string>;
+  vehicleAmenity: Record<VehicleAmenity, string>;
   transportMode: Record<TransportMode, string>;
   organizationType: Record<OrganizationType, string>;
   bookingStatus: Record<BookingStatus, string>;
@@ -35,7 +37,24 @@ export interface SharedMessages {
 
 const es: SharedMessages = {
   stopKind: { terminal: 'Terminal', stop: 'Parada', dock: 'Embarcadero' },
-  serviceClass: { standard: 'Convencional', executive: 'Ejecutivo', sleeper: 'Buscama' },
+  serviceClass: {
+    standard: 'Convencional',
+    comfort: 'Confort',
+    executive: 'Ejecutivo',
+    premium: 'Premium',
+    sleeper: 'Buscama',
+  },
+  vehicleAmenity: {
+    air_conditioning: 'Aire acondicionado',
+    wifi: 'Wi-Fi',
+    water: 'Agua',
+    bathroom: 'Baño',
+    usb: 'Cargador USB',
+    screens: 'Pantallas',
+    blankets: 'Mantas',
+    reclining_seats: 'Asientos reclinables',
+    luggage_hold: 'Equipaje en bodega',
+  },
   transportMode: { bus: 'Bus', car: 'Taxi', motorcycle: 'Moto', boat: 'Lancha' },
   organizationType: {
     bus_company: 'Empresa de autobuses',
@@ -389,7 +408,24 @@ const es: SharedMessages = {
 
 const en: SharedMessages = {
   stopKind: { terminal: 'Terminal', stop: 'Stop', dock: 'Dock' },
-  serviceClass: { standard: 'Standard', executive: 'Executive', sleeper: 'Sleeper' },
+  serviceClass: {
+    standard: 'Standard',
+    comfort: 'Comfort',
+    executive: 'Executive',
+    premium: 'Premium',
+    sleeper: 'Sleeper',
+  },
+  vehicleAmenity: {
+    air_conditioning: 'Air conditioning',
+    wifi: 'Wi-Fi',
+    water: 'Drinking water',
+    bathroom: 'Restroom',
+    usb: 'USB charging',
+    screens: 'Screens',
+    blankets: 'Blankets',
+    reclining_seats: 'Reclining seats',
+    luggage_hold: 'Luggage hold',
+  },
   transportMode: { bus: 'Bus', car: 'Taxi', motorcycle: 'Motorcycle', boat: 'Boat' },
   organizationType: {
     bus_company: 'Bus company',
@@ -743,7 +779,24 @@ const en: SharedMessages = {
 
 const ptBR: SharedMessages = {
   stopKind: { terminal: 'Terminal', stop: 'Parada', dock: 'Embarcadouro' },
-  serviceClass: { standard: 'Convencional', executive: 'Executivo', sleeper: 'Leito' },
+  serviceClass: {
+    standard: 'Convencional',
+    comfort: 'Conforto',
+    executive: 'Executivo',
+    premium: 'Premium',
+    sleeper: 'Leito',
+  },
+  vehicleAmenity: {
+    air_conditioning: 'Ar-condicionado',
+    wifi: 'Wi-Fi',
+    water: 'Água',
+    bathroom: 'Banheiro',
+    usb: 'Carregador USB',
+    screens: 'Telas',
+    blankets: 'Cobertores',
+    reclining_seats: 'Poltronas reclináveis',
+    luggage_hold: 'Bagageiro',
+  },
   transportMode: { bus: 'Ônibus', car: 'Táxi', motorcycle: 'Moto', boat: 'Lancha' },
   organizationType: {
     bus_company: 'Empresa de ônibus',

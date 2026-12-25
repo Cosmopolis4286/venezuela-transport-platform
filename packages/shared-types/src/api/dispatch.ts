@@ -13,6 +13,9 @@ import type { DriverLive } from './live-map.js';
 /** The vehicle and driver of a trip, as shown on trip lists. */
 export type TripVehicle = Pick<FleetVehicle, 'id' | 'plate' | 'label'>;
 
+/** The unit of a bus trip, with what it offers passengers (air, Wi-Fi, water…; ADR-278). */
+export type AssignedVehicle = TripVehicle & Pick<FleetVehicle, 'amenities'>;
+
 export interface TripDriver {
   userId: string;
   firstName: string | null;
@@ -27,7 +30,7 @@ export interface DispatchBoard {
   date: string;
   departures: DispatchDeparture[];
   /** Active vehicles that can be assigned, with a warning when their documents need attention. */
-  vehicles: (TripVehicle & {
+  vehicles: (AssignedVehicle & {
     mode: TransportMode;
     seatLayoutId: string | null;
     documentAlert: VehicleDocumentStatus | null;

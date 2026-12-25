@@ -1,11 +1,12 @@
 'use server';
 
-import type {
-  SetVehicleAvailabilityRequest,
-  VehicleImportResult,
-  VehicleAvailability,
-  VehicleInput,
-  TransportMode,
+import {
+  normalizeAmenities,
+  type SetVehicleAvailabilityRequest,
+  type VehicleImportResult,
+  type VehicleAvailability,
+  type VehicleInput,
+  type TransportMode,
 } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
@@ -27,7 +28,14 @@ function details(
   form: FormData,
 ): Pick<
   VehicleInput,
-  'brand' | 'model' | 'color' | 'partnerName' | 'year' | 'passengerCapacity' | 'lifeJackets'
+  | 'brand'
+  | 'model'
+  | 'color'
+  | 'partnerName'
+  | 'year'
+  | 'passengerCapacity'
+  | 'lifeJackets'
+  | 'amenities'
 > {
   const number = (name: string) => (text(form, name) ? Number(text(form, name)) : null);
   return {
@@ -38,6 +46,8 @@ function details(
     year: number('year'),
     passengerCapacity: number('passengerCapacity'),
     lifeJackets: number('lifeJackets'),
+    // Ticked boxes only: unticking all of them clears the list.
+    amenities: normalizeAmenities(form.getAll('amenities')),
   };
 }
 

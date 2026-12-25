@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import {
   TRANSPORT_MODES,
+  type VehicleAmenity,
   VEHICLE_AVAILABILITIES,
   VEHICLE_DOCUMENT_KINDS,
   type LayoutSeat,
@@ -85,6 +86,8 @@ export const vehicles = pgTable(
     model: text(),
     color: text(),
     year: integer(),
+    /** What the unit offers passengers (`VEHICLE_AMENITIES`, ADR-278); plain text so adding one needs no migration. */
+    amenities: text().array().$type<VehicleAmenity[]>().notNull().default([]),
     /** Boats only (ADR-202): passengers it may carry and life jackets on board. */
     passengerCapacity: integer(),
     lifeJackets: integer(),
