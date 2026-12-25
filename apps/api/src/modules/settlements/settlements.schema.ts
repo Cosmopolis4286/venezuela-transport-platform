@@ -200,6 +200,10 @@ export const settlementEntries = pgTable(
       sql`(case when ${t.bookingId} is null then 0 else 1 end) + (case when ${t.taxiRideId} is null then 0 else 1 end) + (case when ${t.tourismBookingId} is null then 0 else 1 end) = 1`,
     ),
     index('settlement_entries_organization_idx').on(t.organizationId, t.createdAt),
+    // The daily reconciliation reads the booking earnings of its window.
+    index('settlement_entries_booking_created_idx')
+      .on(t.createdAt)
+      .where(sql`${t.kind} = 'booking'`),
   ],
 );
 

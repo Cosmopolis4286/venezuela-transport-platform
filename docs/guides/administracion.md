@@ -329,7 +329,7 @@ escrita a mano no puede moverse más de 50 % de una vez: si el cambio es real, h
 
 ### Conciliación (ADR-213)
 
-En **Liquidaciones → Conciliación** ves si los registros de dinero cuadran: pagos confirmados sin la
+En **Liquidaciones → Conciliación** ves si los registros de dinero cuadran (los pagos se miran de los últimos 30 días): pagos confirmados sin la
 ganancia de la empresa, ganancias sin un pago confirmado y pagos que llevan más de 2 días
 esperando su segunda aprobación. Si algo no cuadra, finanzas recibe un correo (una vez por cada
 diferencia nueva; si sigue sin arreglarse, se repite a la semana). Con los códigos de ejemplo

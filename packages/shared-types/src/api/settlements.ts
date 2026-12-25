@@ -712,6 +712,12 @@ export const RECONCILIATION_CHECK_LABELS: Record<ReconciliationCheck, string> = 
 /** Days a payout or void request may wait for its second approval before it is flagged. */
 export const RECONCILIATION_APPROVAL_DAYS = 2;
 
+/**
+ * How far back the payment checks look. Older payments were reviewed in their time; reading the
+ * whole history on every look would make the check slower as the platform grows.
+ */
+export const RECONCILIATION_WINDOW_DAYS = 30;
+
 export interface ReconciliationFinding {
   check: ReconciliationCheck;
   /** How many records differ. */

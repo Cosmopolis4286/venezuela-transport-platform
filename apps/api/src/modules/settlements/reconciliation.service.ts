@@ -10,6 +10,7 @@ import {
   platformRoleHasPermission,
   RECONCILIATION_APPROVAL_DAYS,
   RECONCILIATION_CHECK_LABELS,
+  RECONCILIATION_WINDOW_DAYS,
   type ReconciliationCheck,
   type ReconciliationFinding,
   type ReconciliationReport,
@@ -81,7 +82,8 @@ export class ReconciliationService implements OnApplicationBootstrap, OnApplicat
         ? [{ check, count: rows.length, examples: rows.slice(0, EXAMPLES).map((r) => r.id) }]
         : [];
     };
-    // Counts are capped by the queries' limit; the point is to look, not to list everything.
+    // Counts are capped by the queries' limit; the point is to look, not to list everything. Only
+    // the last RECONCILIATION_WINDOW_DAYS days are read, so the cost does not grow with history.
     const findings: ReconciliationFinding[] = [
       // A payment confirmed more than an hour ago must have made its booking earn.
       ...(await found(
@@ -89,6 +91,7 @@ export class ReconciliationService implements OnApplicationBootstrap, OnApplicat
         sql`select distinct p.booking_id::text as id from payments p
             where p.status = 'confirmed' and p.booking_id is not null
               and p.confirmed_at < now() - interval '1 hour'
+              and p.confirmed_at >= now() - make_interval(days => ${RECONCILIATION_WINDOW_DAYS})
               and not exists (select 1 from settlement_entries e
                               where e.booking_id = p.booking_id and e.kind = 'booking')
             limit 500`,
@@ -100,6 +103,7 @@ export class ReconciliationService implements OnApplicationBootstrap, OnApplicat
             where e.kind = 'booking' and e.collected_by = 'platform'
               and e.payment_method is not null and e.payment_method not in ('cash', 'trip_pack')
               and e.created_at < now() - interval '1 hour'
+              and e.created_at >= now() - make_interval(days => ${RECONCILIATION_WINDOW_DAYS})
               and not exists (select 1 from payments p
                               where p.booking_id = e.booking_id and p.confirmed_at is not null)
             limit 500`,
