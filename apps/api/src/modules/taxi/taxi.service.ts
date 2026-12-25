@@ -101,6 +101,7 @@ import {
 import { AuditService } from '../audit/audit.service.js';
 import { vehicleDocuments, vehicles } from '../fleet/fleet.schema.js';
 import { VehiclesService } from '../fleet/vehicles.service.js';
+import { rideAmenities } from './ride-amenities.js';
 import { normalizePhone } from '../identity/contact.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -1260,7 +1261,7 @@ export class TaxiService {
 
   /** What the link shows: the driver's first name and the vehicle, never phones or surnames. */
   private async toPublic(ride: TaxiRideRow): Promise<PublicTaxiRide> {
-    const { user, line, vehicle, stop } = await this.related([ride]);
+    const { user, line, vehicle, amenities, stop } = await this.related([ride]);
     const approach = (await this.toRides([ride]))[0]?.driverApproach ?? null;
     const driver = ride.driverUserId ? user.get(ride.driverUserId) : undefined;
     const company = ride.organizationId ? line.get(ride.organizationId) : undefined;
@@ -1280,6 +1281,7 @@ export class TaxiService {
       line: company ? (company.tradeName ?? company.legalName) : null,
       driverFirstName: driver?.firstName ?? null,
       vehicle: unit ? { plate: unit.plate, label: unit.label } : null,
+      vehicleAmenities: (ride.vehicleId && amenities.get(ride.vehicleId)) || [],
       fare:
         ride.fareAmount && ride.fareCurrency
           ? { amount: ride.fareAmount, currency: ride.fareCurrency }
@@ -2650,7 +2652,13 @@ export class TaxiService {
         : [],
       ids('vehicleId').length
         ? this.database.db
-            .select({ id: vehicles.id, plate: vehicles.plate, label: vehicles.label })
+            .select({
+              id: vehicles.id,
+              plate: vehicles.plate,
+              label: vehicles.label,
+              mode: vehicles.mode,
+              amenities: vehicles.amenities,
+            })
             .from(vehicles)
             .where(inArray(vehicles.id, ids('vehicleId')))
         : [],
@@ -2679,14 +2687,16 @@ export class TaxiService {
       feesDue: (ride: TaxiRideRow) => feesDueOn(ride, fees),
       user: new Map(people.map((u) => [u.id, u])),
       line: new Map(lines.map((o) => [o.id, o])),
-      vehicle: new Map(fleet.map((v) => [v.id, v])),
+      vehicle: new Map(fleet.map((v) => [v.id, { id: v.id, plate: v.plate, label: v.label }])),
+      // Only cars: a motorcycle has nothing to promise (ADR-281).
+      amenities: new Map(fleet.map((v) => [v.id, rideAmenities(v.mode, v.amenities)])),
       stop: terminals,
     };
   }
 
   /** The passenger's view: the driver's name, verified phone and vehicle once taken. */
   private async toRides(rows: TaxiRideRow[]): Promise<TaxiRide[]> {
-    const { user, line, vehicle, stop, feesDue } = await this.related(rows);
+    const { user, line, vehicle, amenities, stop, feesDue } = await this.related(rows);
     const stars = await this.stars(rows);
     const policies = new Map<string, RideCancellationPolicy>();
     for (const id of new Set(rows.flatMap((r) => (r.organizationId ? [r.organizationId] : [])))) {
@@ -2771,6 +2781,7 @@ export class TaxiService {
             }
           : null,
         vehicle: (ride.vehicleId && vehicle.get(ride.vehicleId)) || null,
+        vehicleAmenities: (ride.vehicleId && amenities.get(ride.vehicleId)) || [],
         requestedAt: ride.createdAt.toISOString(),
         expiresAt: ride.expiresAt.toISOString(),
         acceptedAt: ride.acceptedAt?.toISOString() ?? null,
