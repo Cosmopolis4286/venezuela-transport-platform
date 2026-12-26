@@ -6,7 +6,7 @@ import { GoalsController } from './goals.controller.js';
 import { GoalsDigestService } from './goals-digest.service.js';
 import { GoalsService } from './goals.service.js';
 
-/** The platform's goals and how close they are (ADR-305). */
+/** The platform's goals and how close they are (ADR-306). */
 @Module({
   imports: [IdentityModule, AuditModule, ReportsModule],
   controllers: [GoalsController],

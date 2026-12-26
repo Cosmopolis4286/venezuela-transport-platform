@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { AnimatedRegion, Marker, Polyline, type MapMarkerProps } from 'react-native-maps';
 import { useColors } from '../ui/theme';
-import { fitRegion, nextHeading } from './map-geometry';
+import { clusterMarkers, fitRegion, nextHeading } from './map-geometry';
 
 export interface LiveMarker {
   id: string;
@@ -17,6 +17,12 @@ export interface LiveMarker {
 
 const PADDING = 0.6;
 const MIN_DELTA = 0.01;
+/** Past this many cars on the map they group by zoom (a route with many vehicles). */
+const CLUSTER_FROM = 12;
+/** The map is split in about this many cells across: cars of one cell show as one number. */
+const CLUSTER_CELLS = 6;
+/** Zoomed in beyond this, cars are never grouped. */
+const CLUSTER_MIN_CELL = 0.0005;
 /** The marker glides to each new position instead of jumping. */
 const GLIDE_MS = 900;
 
@@ -89,6 +95,8 @@ export function LiveMap({
   const colors = useColors();
   const map = useRef<MapView>(null);
   const [following, setFollowing] = useState(true);
+  // How much of the map is shown, to group the cars by zoom; follows the map, not the markers.
+  const [zoom, setZoom] = useState<number | null>(null);
   // The first look only; later the map is moved by `animateToRegion`, never by props, so a person
   // who panned or zoomed is not pulled back at every update.
   const initial = useMemo(() => fitRegion(markers, PADDING, MIN_DELTA), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -108,6 +116,18 @@ export function LiveMap({
     }
   }, [signature, following]);
 
+  // Many cars: the ones close together at this zoom show as one number (tap to zoom in).
+  const crowd = useMemo(() => {
+    const cars = markers.filter((m) => !m.pin);
+    const cell = (zoom ?? initial.latitudeDelta) / CLUSTER_CELLS;
+    if (cars.length < CLUSTER_FROM || cell < CLUSTER_MIN_CELL) {
+      return { markers, clusters: [] };
+    }
+    const { singles, clusters } = clusterMarkers(cars, cell);
+    return { markers: [...markers.filter((m) => m.pin), ...singles], clusters };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature, zoom, initial.latitudeDelta]);
+
   return (
     <View style={[styles.wrap, { height }]}>
       <MapView
@@ -116,14 +136,35 @@ export function LiveMap({
         initialRegion={initial}
         accessibilityLabel={label}
         onPanDrag={() => setFollowing(false)}
-        onRegionChangeComplete={(_, details) => {
+        onRegionChangeComplete={(region, details) => {
           if (details?.isGesture) setFollowing(false);
+          // Only a real change of zoom regroups the cars (not every small move).
+          setZoom((current) =>
+            current !== null && Math.abs(region.latitudeDelta - current) / current < 0.15
+              ? current
+              : region.latitudeDelta,
+          );
         }}
       >
         {line && line.length > 1 ? (
           <Polyline coordinates={line} strokeColor={colors.brand} strokeWidth={4} />
         ) : null}
-        {markers.map((m) => {
+        {crowd.clusters.map((cluster) => (
+          <Marker
+            key={`cluster:${cluster.key}`}
+            coordinate={{ latitude: cluster.latitude, longitude: cluster.longitude }}
+            tracksViewChanges={false}
+            onPress={() => {
+              setFollowing(false);
+              map.current?.animateToRegion(fitRegion(cluster.members, PADDING, MIN_DELTA / 2), 500);
+            }}
+          >
+            <View style={[styles.cluster, { backgroundColor: colors.brand }]}>
+              <Text style={styles.clusterText}>{cluster.members.length}</Text>
+            </View>
+          </Marker>
+        ))}
+        {crowd.markers.map((m) => {
           if (m.pin) {
             return (
               <Marker
@@ -164,6 +205,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  cluster: {
+    minWidth: 34,
+    height: 34,
+    paddingHorizontal: 6,
+    borderRadius: 17,
+    borderWidth: 2,
+    borderColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clusterText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },
   center: {
     position: 'absolute',
     right: 10,

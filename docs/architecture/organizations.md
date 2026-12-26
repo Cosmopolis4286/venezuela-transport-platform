@@ -138,7 +138,7 @@ secciones (`requirePlatformPermission` en `apps/web/src/lib/server/session.ts`).
 | `finance.manage` (pagos, cuentas, tasas, liquidaciones, pagos a empresas, reembolsos, facturación) |  ✅   |          |   ✅    |         |
 | `products.manage` (paquetes de viajes)                                                             |  ✅   |          |         |         |
 | `metrics.view` (métricas de la plataforma)                                                         |  ✅   |          |   ✅    |         |
-| `goals.view` (ver las metas de la plataforma, ADR-305)                                             |  ✅   |          |   ✅    |         |
+| `goals.view` (ver las metas de la plataforma, ADR-306)                                             |  ✅   |          |   ✅    |         |
 | `goals.manage` (crear, cambiar y borrar metas)                                                     |  ✅   |          |         |         |
 | `independents.manage` (líneas de independientes, ADR-039)                                          |  ✅   |          |         |         |
 | `kyc.configure` (qué documentos se pueden dispensar y por cuánto tiempo, ADR-072)                  |  ✅   |          |         |         |
