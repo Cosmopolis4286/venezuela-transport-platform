@@ -584,11 +584,17 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
           spentOn: today,
         }).expect(201)
       ).body as VehicleExpense;
-      expect(repeated.possibleMatches.map((r) => r.id)).toEqual([shared.id]);
-      // A different kind or a far amount does not look like it.
+      // A different kind or a far amount does not look like it; the list says which look alike.
       const other = (await write(owner.auth, { ...toll, amount: '12.50' }).expect(201))
         .body as VehicleExpense;
-      expect(other.possibleMatches).toEqual([]);
+      const costsList = async () =>
+        (await http().get(unitCosts).set('Authorization', owner.auth).expect(200))
+          .body as VehicleExpense[];
+      const looked = await costsList();
+      expect(looked.find((e) => e.id === repeated.id)?.possibleMatches.map((r) => r.id)).toEqual([
+        shared.id,
+      ]);
+      expect(looked.find((e) => e.id === other.id)?.possibleMatches).toEqual([]);
       await http().delete(`${unitCosts}/${other.id}`).set('Authorization', owner.auth).expect(204);
       const twice = (await unitReport().expect(200)).body as UnitProfitabilityReport;
       expect(twice).toMatchObject({ possibleDuplicates: 1 });
