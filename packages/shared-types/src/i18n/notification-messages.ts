@@ -63,6 +63,13 @@ export interface NotificationMessages {
   ) => NotificationText;
   /** Weekly note to who runs the company: routes that lost money on shared costs (ADR-200). */
   profitabilityWeekly: (routes: string[]) => NotificationText;
+  /**
+   * A driver shared a cost that matches one the company wrote for the same vehicle (ADR-298);
+   * `linked` says the system already linked them because they were identical.
+   */
+  expenseDuplicateFound: (plate: string, linked: boolean) => NotificationText;
+  /** Weekly reminder: costs that may be counted twice, with the plates of the vehicles. */
+  expenseDuplicatesWeekly: (plates: string[]) => NotificationText;
   /** The driver gave the ride back: it is open again for another one. */
   taxiDriverReleased: () => NotificationText;
   /** The driver waited and the passenger did not show up; `fee` is owed on the next ride, if any. */
@@ -347,6 +354,16 @@ const es: NotificationMessages = {
   profitabilityWeekly: (routes) => ({
     title: 'Rutas que perdieron dinero esta semana',
     body: `Con los costos que tus conductores compartieron, ${routes.length === 1 ? 'esta ruta dio pérdida' : 'estas rutas dieron pérdida'}: ${routes.join(', ')}. Mira el detalle en Rentabilidad por salida.`,
+  }),
+  expenseDuplicateFound: (plate, linked) => ({
+    title: `${plate}: un gasto puede estar repetido`,
+    body: linked
+      ? `Un conductor compartió un gasto idéntico a uno que anotaste para ${plate}. Los enlazamos para contarlo una sola vez; revísalo en la ficha del vehículo.`
+      : `Un conductor compartió un gasto parecido a uno que anotaste para ${plate}. Si es el mismo dinero, enlázalo en la ficha del vehículo para no contarlo dos veces.`,
+  }),
+  expenseDuplicatesWeekly: (plates) => ({
+    title: 'Gastos que pueden estar contados dos veces',
+    body: `${plates.length === 1 ? 'Esta unidad tiene' : 'Estas unidades tienen'} gastos de la empresa parecidos a los que compartieron los conductores: ${plates.join(', ')}. Enlázalos o márcalos como distintos en la ficha del vehículo.`,
   }),
   vehicleUnavailable: (plate, breakdown, note) => ({
     title: breakdown ? `${plate}: unidad averiada` : `${plate}: en mantenimiento`,
@@ -748,6 +765,16 @@ const en: NotificationMessages = {
     title: 'Routes that lost money this week',
     body: `With the costs your drivers shared, ${routes.length === 1 ? 'this route ran at a loss' : 'these routes ran at a loss'}: ${routes.join(', ')}. See the detail in Profitability by departure.`,
   }),
+  expenseDuplicateFound: (plate, linked) => ({
+    title: `${plate}: a cost may be counted twice`,
+    body: linked
+      ? `A driver shared a cost identical to one you wrote for ${plate}. We linked them so it counts once; check it on the vehicle page.`
+      : `A driver shared a cost similar to one you wrote for ${plate}. If it is the same money, link it on the vehicle page so it is not counted twice.`,
+  }),
+  expenseDuplicatesWeekly: (plates) => ({
+    title: 'Costs that may be counted twice',
+    body: `${plates.length === 1 ? 'This vehicle has' : 'These vehicles have'} company costs similar to ones drivers shared: ${plates.join(', ')}. Link them or mark them as different on the vehicle page.`,
+  }),
   vehicleUnavailable: (plate, breakdown, note) => ({
     title: breakdown ? `${plate}: vehicle broken down` : `${plate}: in maintenance`,
     body: `${note}. It cannot be assigned to departures until it is marked available.`,
@@ -1145,6 +1172,16 @@ const ptBR: NotificationMessages = {
   profitabilityWeekly: (routes) => ({
     title: 'Rotas que perderam dinheiro nesta semana',
     body: `Com os custos que seus motoristas compartilharam, ${routes.length === 1 ? 'esta rota deu prejuízo' : 'estas rotas deram prejuízo'}: ${routes.join(', ')}. Veja o detalhe em Rentabilidade por saída.`,
+  }),
+  expenseDuplicateFound: (plate, linked) => ({
+    title: `${plate}: um custo pode estar repetido`,
+    body: linked
+      ? `Um motorista compartilhou um custo idêntico a um que você registrou para ${plate}. Vinculamos os dois para contar uma só vez; confira na ficha do veículo.`
+      : `Um motorista compartilhou um custo parecido com um que você registrou para ${plate}. Se for o mesmo dinheiro, vincule na ficha do veículo para não contar duas vezes.`,
+  }),
+  expenseDuplicatesWeekly: (plates) => ({
+    title: 'Custos que podem estar contados duas vezes',
+    body: `${plates.length === 1 ? 'Este veículo tem' : 'Estes veículos têm'} custos da empresa parecidos com os que os motoristas compartilharam: ${plates.join(', ')}. Vincule ou marque como diferentes na ficha do veículo.`,
   }),
   vehicleUnavailable: (plate, breakdown, note) => ({
     title: breakdown ? `${plate}: veículo com defeito` : `${plate}: em manutenção`,

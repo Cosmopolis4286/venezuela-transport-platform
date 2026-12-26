@@ -558,6 +558,7 @@ export class ReportsService {
         amount: vehicleExpenses.amount,
         spentOn: vehicleExpenses.spentOn,
         covers: vehicleExpenses.coversDriverExpenseId,
+        reviewed: vehicleExpenses.duplicateReviewedAt,
       })
       .from(vehicleExpenses)
       .where(
@@ -635,7 +636,7 @@ export class ReportsService {
         atLoss,
         linkedExpenses: own.filter((c) => c.covers).length,
         possibleDuplicates: own.filter(
-          (c) => !c.covers && shared.some((l) => looksLikeSameExpense(c, l)),
+          (c) => !c.covers && !c.reviewed && shared.some((l) => looksLikeSameExpense(c, l)),
         ).length,
       };
     });
