@@ -4050,6 +4050,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Si nadie enlaza, el reporte sigue sumando los dos, pero ahora lo marca. El enlace no exige que los montos coincidan (puede ser un pago parcial); se resta el de la empresa. El conductor que deja de compartir el gasto lo saca del reporte como antes. El aviso al guardar solo cubre lo que el conductor ya compartió; si lo comparte después, queda como posible duplicado en la lista y en el reporte.
 
+## ADR-296 — Comunidad del panel: lo urgente primero y confirmación al moderar
+
+**Contexto.** Moderar reseñas y reportes de vías cambia lo que ven los pasajeros (promedios, avisos de ruta), pero se hacía sin confirmar (ADR-282); la cola de vías no ponía primero lo que varias personas dicen que ya pasó y las reseñas no se podían acotar a las críticas duras ni a las ocultas.
+
+**Decisión.** Cifras con los datos que cada pantalla ya carga; vistas por query (`?show=`) para reseñas; orden de vías por urgencia (ya pasó, sin verificar, resto; más antiguo primero) y tiempo restante hasta el vencimiento de 48 horas; confirmación en ocultar, restaurar, verificar, resolver y descartar.
+
+**Consecuencias.** Sin cambios de API ni migraciones. Reseñas muestra las 50 más recientes de la vista.
+
 ## ADR-295 — Transportistas del panel: cifras que piden acción y confirmación de lo que reubica o habilita
 
 **Contexto.** Levantar una suspensión, guardar la escalera de niveles (reubica a todos), las reglas de excepciones de documentos, crear una línea o generar un código de acceso se guardaban sin confirmar (ADR-282); las pantallas no decían de entrada cuántos casos requerían atención ni mezclaban bien lo abierto con la historia.
