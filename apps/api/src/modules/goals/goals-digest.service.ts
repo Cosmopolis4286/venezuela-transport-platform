@@ -28,7 +28,7 @@ function mondayOf(day: string): string {
 
 /**
  * Once a week tells the staff who can see the goals which figures are behind and which
- * milestones are past their date (ADR-306). An hourly check marks the week in `goal_digests`
+ * milestones are past their date (ADR-307). An hourly check marks the week in `goal_digests`
  * with `on conflict do nothing`, so the note goes out once even with several API instances, and
  * a server that was down on Monday still sends it later that week. Nothing late: no note.
  */

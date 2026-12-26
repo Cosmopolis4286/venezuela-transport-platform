@@ -4150,7 +4150,21 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Solo en la app; probado con pruebas de la función de agrupación, no en un teléfono. Un grupo muestra la cantidad pero no los asientos libres de cada carro: hay que acercarse o tocar para verlos.
 
-## ADR-306 — Metas de la plataforma en el admin
+## ADR-306 — Moto y taxi sin crear cuenta, con teléfono de contacto y paradas con buscador
+
+**Estado:** aceptada. **Fecha:** 2026-12-26.
+
+**Contexto.** Comprar un boleto de bus ya se podía sin cuenta (invitado, ADR-034), pero pedir un taxi o una moto mandaba a iniciar sesión con correo. En Casacoima, con poca señal y gente que quizá no usa correo, la moto es el servicio más corto y frecuente. Además el pedido por tramo no pedía teléfono: el conductor solo recibe el del pasajero si la cuenta lo tiene verificado, así que con un invitado o una cuenta de correo no tenía cómo llamar. Y origen y destino eran listas con todas las paradas de la zona, que crecen con el levantamiento real.
+
+**Decisión.**
+
+- «Pedir taxi o moto» (terminal y tramo) ofrece **Continuar sin crear cuenta** (`StartWithoutAccount`, el mismo componente que usa el boleto de bus) o iniciar sesión. La API ya aceptaba invitados en `/me/taxi-rides` (el bot de WhatsApp pide a nombre de un invitado); se agregó una prueba e2e que lo fija.
+- El pedido por tramo lleva un campo de **teléfono**: obligatorio si la cuenta no tiene teléfono verificado, opcional (pero válido si se escribe) si lo tiene. La app solo descarta texto obviamente malo (10 a 13 dígitos); la API valida de verdad. La dirección de recogida **sigue siendo opcional**: sin ella el conductor va a la parada (decisión de ADR-028); el teléfono es lo que permite encontrarse.
+- Origen y destino se eligen con `StopSelect`: unas pocas paradas, un buscador cuando hay más de seis y, en el origen, **Usar mi ubicación** (la parada más cercana, a menos de 30 km, calculada en el teléfono como en ADR-064; la posición no se envía). `nearestStop` y `filterStops` son funciones puras con pruebas.
+
+**Consecuencias.** Un invitado pierde sus viajes si pierde el teléfono (puede crear cuenta después y conservarlos, ADR-034). **Los paquetes de viajes siguen pidiendo cuenta**: son dinero prepagado y un invitado que pierde el teléfono lo perdería. No cambia la API, ni la base de datos, ni las tarifas.
+
+## ADR-307 — Metas de la plataforma en el admin
 
 **Contexto.** No había un lugar donde ver qué queremos lograr (dinero, uso, calidad, estrategia) ni cuánto falta. Las métricas (`/admin/metrics`) dicen qué pasó, no contra qué se compara.
 

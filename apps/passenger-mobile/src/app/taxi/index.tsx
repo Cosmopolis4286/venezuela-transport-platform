@@ -24,6 +24,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { ShareLocation, type Coordinates } from '@/components/share-location';
 import { StretchRideForm } from '@/components/stretch-ride-form';
+import { contactPhoneOk, mustAskPhone } from '@/lib/ride-contact';
+import { StartWithoutAccount } from '@/components/start-without-account';
 import { PendingFeesBanner } from '@/components/pending-fees';
 import { TerminalAvailabilityNote } from '@/components/terminal-availability';
 import { LoadError } from '@/components/load-error';
@@ -37,7 +39,35 @@ const PASSENGERS = (['1', '2', '3', '4'] as const).map((value) => ({ value, labe
 
 /** Ask for a taxi to or from a terminal; the taxi lines there take it. */
 export default function RequestTaxiScreen() {
-  const { api } = useAuth();
+  const { state } = useAuth();
+  // Not signed in: ask without an account (a guest with a phone, ADR-034) or sign in.
+  if (state.status !== 'signedIn') return <RequestWithoutSession />;
+  return <RequestTaxi />;
+}
+
+function RequestWithoutSession() {
+  const { t } = useT();
+  const zones = useSellingZones();
+  const params = useLocalSearchParams<{ kind?: string }>();
+  return (
+    <Screen>
+      <Hero title={t.ride.guestTitle} subtitle={t.ride.guestIntro} />
+      <Card>
+        <StartWithoutAccount
+          onStarted={() =>
+            router.replace({
+              pathname: '/taxi',
+              params: { kind: params.kind ?? (zones.length ? 'stretch' : 'terminal') },
+            })
+          }
+        />
+      </Card>
+    </Screen>
+  );
+}
+
+function RequestTaxi() {
+  const { api, state } = useAuth();
   const colors = useColors();
   const { t, shared } = useT();
   // To or from a terminal, or (where a zone sells) on demand between two stops of a zone.
@@ -66,7 +96,10 @@ export default function RequestTaxiScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const open = rides.data?.find(isOpenRide);
-  const ready = terminalId !== null && address.trim().length >= 5 && !busy;
+  // The driver gets the passenger's number only from a verified account: a guest types theirs.
+  const askPhone = mustAskPhone(state.status === 'signedIn' ? state.user : null);
+  const phoneOk = contactPhoneOk(phone, askPhone);
+  const ready = terminalId !== null && address.trim().length >= 5 && phoneOk && !busy;
 
   const submit = async () => {
     setBusy(true);
@@ -199,7 +232,15 @@ export default function RequestTaxiScreen() {
             <PendingFeesBanner />
             {error ? <Banner tone="error">{error}</Banner> : null}
             {!ready && !busy ? (
-              <Body muted>{terminalId === null ? t.taxi.needTerminal : t.taxi.needAddress}</Body>
+              <Body muted>
+                {terminalId === null
+                  ? t.taxi.needTerminal
+                  : address.trim().length < 5
+                    ? t.taxi.needAddress
+                    : phone.trim()
+                      ? t.ride.phoneInvalid
+                      : t.ride.phoneRequired}
+              </Body>
             ) : null}
             <Button
               title={t.taxi.request}

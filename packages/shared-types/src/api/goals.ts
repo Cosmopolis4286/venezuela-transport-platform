@@ -1,7 +1,7 @@
 import type { Currency } from './network.js';
 
 /**
- * What the platform's staff want to reach (ADR-306). Two kinds: figures the system measures by
+ * What the platform's staff want to reach (ADR-307). Two kinds: figures the system measures by
  * itself from the platform metrics, and strategic milestones somebody marks by hand.
  */
 export const GOAL_KINDS = ['metric', 'milestone'] as const;

@@ -287,6 +287,19 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
       await requestTaxi(ana.auth, { terminalStopId: oriente.id }).expect(409);
       await requestTaxi(ana.auth, { contactPhone: '12' }).expect(400);
       await requestTaxi(ana.auth, { passengers: 9 }).expect(400);
+      // A guest of the app (no account, ADR-034) can ask for a ride too, with the phone it gives.
+      const guest = (
+        await http()
+          .post('/api/v1/auth/guest')
+          .send({ client: 'passenger', acceptTerms: true })
+          .expect(201)
+      ).body as AuthResponse;
+      const guestAuth = `Bearer ${guest.tokens.accessToken}`;
+      const guestRide = (await requestTaxi(guestAuth).expect(201)).body as TaxiRide;
+      await http()
+        .post(`/api/v1/me/taxi-rides/${guestRide.id}/cancel`)
+        .set('Authorization', guestAuth)
+        .expect(200);
       // Drivers take requests (and hear about them) only while online ("en línea").
       const online = (auth: string, on = true) =>
         http().put('/api/v1/me/taxi/availability').set('Authorization', auth).send({ online: on });
