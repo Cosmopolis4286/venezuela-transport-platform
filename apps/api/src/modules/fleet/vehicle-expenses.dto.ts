@@ -4,10 +4,19 @@ import {
   EXPENSE_KINDS,
   MAX_EXPENSE_NOTE_LENGTH,
   type CreateVehicleExpenseRequest,
+  type LinkVehicleExpenseRequest,
   type Currency,
   type ExpenseKind,
 } from '@vtp/shared-types';
-import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 export class CreateVehicleExpenseDto implements CreateVehicleExpenseRequest {
@@ -32,4 +41,16 @@ export class CreateVehicleExpenseDto implements CreateVehicleExpenseRequest {
   @IsString()
   @MaxLength(MAX_EXPENSE_NOTE_LENGTH)
   note?: string;
+
+  @ApiPropertyOptional({ description: 'The cost a driver shared that this one repeats (ADR-293)' })
+  @IsOptional()
+  @IsUUID()
+  coversDriverExpenseId?: string | null;
+}
+
+export class LinkVehicleExpenseDto implements LinkVehicleExpenseRequest {
+  @ApiProperty({ nullable: true, type: String, description: 'null removes the link' })
+  @ValidateIf((_, value) => value !== null)
+  @IsUUID()
+  driverExpenseId!: string | null;
 }
