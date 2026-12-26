@@ -4149,3 +4149,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** `LiveMap` agrupa los carros por cuadrícula (`clusterMarkers`, en `map-geometry`) a partir de 12 carros: el mapa se divide en unas 6 celdas a lo ancho según el zoom visible y los carros de una misma celda se muestran como un círculo con su cantidad; al tocarlo el mapa se acerca a esos carros. Al acercarse, las celdas se achican y los carros se separan solos; con menos de 12 carros, o muy cerca (celda menor de ~50 m), no se agrupa. Los puntos fijos (recogidas) nunca se agrupan. Solo cambia el dibujo: la API y los datos no cambian, y se reagrupa únicamente con un cambio real de zoom (más de 15 %).
 
 **Consecuencias.** Solo en la app; probado con pruebas de la función de agrupación, no en un teléfono. Un grupo muestra la cantidad pero no los asientos libres de cada carro: hay que acercarse o tocar para verlos.
+
+## ADR-306 — Mapa en la web del seguimiento del taxi
+
+**Contexto.** Las páginas públicas de seguimiento (`/taxi/<token>`) y de viaje compartido (`/taxi/shared/<token>`) solo tenían un enlace «Ver dónde está el conductor» que abría Google Maps; la persona que sigue el taxi desde el navegador no veía el mapa en la página.
+
+**Decisión.** `DriverMap` incrusta el mapa de OpenStreetMap (`openstreetmap.org/export/embed.html`) en un `iframe` con un marcador sobre la última ubicación del conductor y unos 600 m alrededor; la página ya se refresca sola cada 15 s y el mapa con ella. El enlace a Google Maps se mantiene debajo. Se descartó Leaflet: añadiría una dependencia y su CSS, y obligaría a cargar teselas desde nuestro código con las condiciones de uso de OSM; el `iframe` no necesita script propio ni cambia el CSP, va con `sandbox`, `referrerPolicy="no-referrer"` y carga diferida.
+
+**Consecuencias.** Mientras la ubicación existe, el navegador de quien tiene el enlace consulta openstreetmap.org (la ubicación del conductor ya era visible para esa persona; el sitio de OSM recibe ese punto). El marcador salta cada 15 s en vez de deslizarse. Si OSM deja de permitir la inserción o el tráfico crece mucho, hay que pasar a teselas propias o de pago. No probado en un navegador real (los e2e no tienen red hacia OSM).
