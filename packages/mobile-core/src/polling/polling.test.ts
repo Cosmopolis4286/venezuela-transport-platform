@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { shouldPoll } from './polling';
 
 describe('shouldPoll', () => {

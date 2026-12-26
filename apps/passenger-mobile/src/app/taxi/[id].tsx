@@ -13,6 +13,7 @@ import {
   Subheading,
   useApi,
   useAuth,
+  usePolling,
   userMessage,
   webUrl,
 } from '@vtp/mobile-core';
@@ -40,7 +41,6 @@ import { LineReviewCard } from '@/components/line-review-card';
 import { driverLine, isOpenRide, ridePlace } from '@/lib/taxi';
 import { safeRouteId } from '@/lib/route-id';
 import { formatClock, useSecondsLeft } from '@/lib/use-countdown';
-import { usePolling } from '@/lib/use-polling';
 
 const STARS = (['1', '2', '3', '4', '5'] as const).map((value) => ({
   value,

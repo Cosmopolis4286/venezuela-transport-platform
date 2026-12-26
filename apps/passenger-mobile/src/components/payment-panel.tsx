@@ -9,6 +9,7 @@ import {
   useApi,
   useAuth,
   useColors,
+  usePolling,
   userMessage,
 } from '@vtp/mobile-core';
 import {
@@ -21,7 +22,6 @@ import {
 } from '@vtp/shared-types';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { usePolling } from '@/lib/use-polling';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 
