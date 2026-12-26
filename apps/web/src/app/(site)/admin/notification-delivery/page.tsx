@@ -8,6 +8,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
@@ -73,21 +74,35 @@ async function Content({
           de los avisos, solo el tipo, el canal y el error.
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-4">
-        {[
-          ['Enviados (24 h)', data.last24h.sent],
-          ['Fallidos (24 h)', data.last24h.failed],
-          ['Esperando reintento', data.pending],
-          ['Se rindieron', data.dead],
-        ].map(([label, value]) => (
-          <Card key={String(label)}>
-            <CardContent className="p-4">
-              <p className="text-2xl font-semibold">{value}</p>
-              <p className="text-xs text-muted-foreground">{label}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <PortalStats>
+        <PortalStat
+          label="Enviados (24 h)"
+          value={data.last24h.sent}
+          href={link({ status: 'sent' })}
+          note={
+            data.last24h.sent + data.last24h.failed
+              ? `${Math.round((data.last24h.sent * 100) / (data.last24h.sent + data.last24h.failed))} % de entrega`
+              : undefined
+          }
+        />
+        <PortalStat
+          label="Fallidos (24 h)"
+          value={data.last24h.failed}
+          tone={data.last24h.failed ? 'warning' : 'default'}
+          href={link({ status: 'failed' })}
+        />
+        <PortalStat
+          label="Esperando reintento"
+          value={data.pending}
+          tone={data.pending ? 'warning' : 'default'}
+        />
+        <PortalStat
+          label="Se rindieron"
+          value={data.dead}
+          tone={data.dead ? 'warning' : 'default'}
+          note={data.dead ? 'Reintenta desde la cola' : undefined}
+        />
+      </PortalStats>
       {data.queue.length > 0 ? (
         <Card>
           <CardContent className="flex flex-col gap-3 p-4">
@@ -130,7 +145,13 @@ async function Content({
                   cell: (n) =>
                     n.status === 'dead' ? (
                       <ActionForm action={retryNotice} hidden={{ noticeId: n.id }}>
-                        <SubmitButton size="sm" variant="outline">
+                        <SubmitButton
+                          size="sm"
+                          variant="outline"
+                          confirm="El aviso vuelve a la cola y se envía de nuevo a las personas que no lo recibieron."
+                          confirmTitle="¿Reintentar el aviso?"
+                          confirmLabel="Sí, reintentar"
+                        >
                           Reintentar
                         </SubmitButton>
                       </ActionForm>
@@ -142,7 +163,7 @@ async function Content({
         </Card>
       ) : null}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-        <span className="font-medium">Registro</span>
+        <span className="font-medium">Registro (los últimos 100)</span>
         <Link
           href={link({ status: '' })}
           className={status ? 'text-muted-foreground' : 'font-semibold'}

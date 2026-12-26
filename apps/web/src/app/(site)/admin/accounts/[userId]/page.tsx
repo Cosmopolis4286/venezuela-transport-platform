@@ -118,7 +118,13 @@ async function User({ params }: { params: Promise<{ userId: string }> }) {
                   <Input name="phone" maxLength={40} defaultValue={account.phone ?? ''} />
                 </label>
               </div>
-              <SubmitButton>Guardar datos</SubmitButton>
+              <SubmitButton
+                confirm="Cambia el correo y el teléfono con los que esta persona entra y recibe avisos. Confirma que ya verificaste que la solicitud es suya."
+                confirmTitle="¿Guardar los datos de la cuenta?"
+                confirmLabel="Sí, guardar"
+              >
+                Guardar datos
+              </SubmitButton>
             </ActionForm>
             <ActionForm action={closeAccountSessions} hidden={{ userId: account.userId }}>
               <SubmitButton
@@ -183,7 +189,13 @@ async function User({ params }: { params: Promise<{ userId: string }> }) {
                       ))}
                     </Select>
                   </label>
-                  <SubmitButton>Guardar rol</SubmitButton>
+                  <SubmitButton
+                    confirm="El rol da (o quita) acceso a pantallas y acciones del personal de la plataforma desde ya. Los permisos de cada rol están en Roles y permisos."
+                    confirmTitle="¿Cambiar el rol de la plataforma?"
+                    confirmLabel="Sí, cambiar rol"
+                  >
+                    Guardar rol
+                  </SubmitButton>
                 </div>
               </ActionForm>
             ) : (
