@@ -3998,6 +3998,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin cambios de API ni migraciones. Si el catálogo creciera a miles de paradas habría que mover el filtro y la paginación a la API.
 
+## ADR-291 — La app de pasajero guarda la última respuesta de sus pantallas
+
+**Contexto.** La caché de respuestas (ADR-051) existía solo en la app de transportista. Sin señal, el pasajero veía un error en lugar de lo último que vio (paradas, ayuda, sus viajes), aunque casi todo cambia poco.
+
+**Decisión.** El almacén sellado pasa a `@vtp/mobile-core` (`createSealedResponseCache`, con el archivo de cada app como adaptador) y lo usan las dos apps. En la de pasajero se guardan las respuestas con sesión (`/me/...`) y, con `cache: true` en `useApi`, algunos catálogos públicos: paradas, terminales de taxi, rutas del catálogo, ayuda y contacto, paquetes de viajes. Nunca se muestran desde el teléfono las respuestas que caducan en segundos (asientos libres, estado del pago, posición en vivo). Mismos plazos y cifrado que en transportista: 3 días, 120 entradas, archivo sellado con la clave del dispositivo, borrado al cerrar sesión o entrar otra cuenta. Una pantalla servida desde la copia muestra «Actualizados el… a las…» (es/en/pt-BR). Con perfil guardado, la app abre sin señal en lugar de la pantalla de «no disponible».
+
+**Consecuencias.** Sin cambios en la API. Una pantalla nueva con un catálogo público lento de cambiar puede pedir `cache: true`; una con datos que caducan, no.
+
 ## ADR-290 — Gastos por unidad: la empresa anota lo de su vehículo y se ve la rentabilidad por unidad
 
 **Contexto.** Los costos de una salida dependían de que cada conductor decidiera compartir los suyos (ADR-199). Una empresa con buses no podía anotar lo que ella paga por una unidad (gasolina, repuestos, peajes) ni ver cuánto deja cada vehículo.
