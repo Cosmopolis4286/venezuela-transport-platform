@@ -29,7 +29,10 @@ export const ReqMeta = createParamDecorator((_: unknown, ctx: ExecutionContext):
  * Stricter per-IP limit for credential and OTP endpoints (AUTH_RATE_LIMIT_MAX per minute,
  * validated at boot). Read lazily so tests can override the environment.
  */
+const authLimit = () => Number(process.env.AUTH_RATE_LIMIT_MAX ?? 10);
 export const AuthThrottle = () =>
   Throttle({
-    default: { limit: () => Number(process.env.AUTH_RATE_LIMIT_MAX ?? 10), ttl: 60_000 },
+    default: { limit: authLimit, ttl: 60_000 },
+    // A forged Authorization header must not skip the strict limit (ADR-302).
+    signed: { limit: authLimit, ttl: 60_000 },
   });
