@@ -1,6 +1,5 @@
-import { Body, useApi } from '@vtp/mobile-core';
+import { Body, useApi, usePolling } from '@vtp/mobile-core';
 import type { TerminalAvailability } from '@vtp/shared-types';
-import { usePolling } from '@/lib/use-polling';
 import { Platform } from 'react-native';
 import { LiveMap } from '@/components/live-map';
 import { useT } from '@/i18n/use-t';

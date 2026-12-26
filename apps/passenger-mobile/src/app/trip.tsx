@@ -12,6 +12,7 @@ import {
   useApi,
   useAuth,
   useColors,
+  usePolling,
   userMessage,
 } from '@vtp/mobile-core';
 import {
@@ -35,7 +36,6 @@ import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { useBookingDraft } from '@/lib/booking-draft';
 import { reconcileSeats, seatsUnavailable } from '@/lib/booking-seats';
-import { usePolling } from '@/lib/use-polling';
 import { useSearch } from '@/lib/search-context';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 

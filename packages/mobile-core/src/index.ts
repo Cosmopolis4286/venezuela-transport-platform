@@ -68,3 +68,5 @@ export {
   writeLockEnabled,
   type LockSetting,
 } from './lock/lock-store';
+export { usePolling } from './polling/use-polling';
+export { shouldPoll } from './polling/polling';
