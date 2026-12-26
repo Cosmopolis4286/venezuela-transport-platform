@@ -35,7 +35,17 @@ export default async function RiverTransportAdminPage() {
               <input type="checkbox" name="enabled" defaultChecked={enabled} />
               Transporte fluvial activo
             </label>
-            <SubmitButton>Guardar</SubmitButton>
+            <SubmitButton
+              confirm={
+                enabled
+                  ? 'Si desmarcas la casilla, las lanchas dejan de aparecer en las búsquedas y las empresas no podrán crear ni publicar rutas fluviales. Lo ya creado se conserva. Si la dejas marcada, no cambia nada.'
+                  : undefined
+              }
+              confirmTitle="¿Guardar el transporte fluvial?"
+              confirmLabel="Sí, guardar"
+            >
+              Guardar
+            </SubmitButton>
           </ActionForm>
         </CardContent>
       </Card>

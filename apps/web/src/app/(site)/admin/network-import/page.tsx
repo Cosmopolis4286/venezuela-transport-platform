@@ -50,7 +50,13 @@ export default async function NetworkImportPage() {
               <SubmitButton name="apply" value="false" variant="outline">
                 Revisar
               </SubmitButton>
-              <SubmitButton name="apply" value="true">
+              <SubmitButton
+                name="apply"
+                value="true"
+                confirm="Se guardan las paradas, rutas (en borrador), tarifas y horarios del archivo. Si alguna fila falla no se guarda nada; lo que ya existe no se toca. Si no lo has pasado por «Revisar», hazlo primero."
+                confirmTitle="¿Cargar el archivo?"
+                confirmLabel="Sí, cargar"
+              >
                 Cargar
               </SubmitButton>
             </div>

@@ -97,7 +97,14 @@ async function Rates() {
               ))}
             </div>
             <div>
-              <SubmitButton variant="outline">Guardar tasas</SubmitButton>
+              <SubmitButton
+                variant="outline"
+                confirm="Estas tasas convierten el precio en dólares cuando no hay una oficial reciente. Revisa que los números sean bolívares y reales por un dólar."
+                confirmTitle="¿Guardar las tasas de respaldo?"
+                confirmLabel="Sí, guardar"
+              >
+                Guardar tasas
+              </SubmitButton>
             </div>
           </ActionForm>
         </CardContent>

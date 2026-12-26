@@ -4016,6 +4016,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Si el conductor comparte un gasto que la empresa también anotó, se cuenta dos veces. Las salidas sin vehículo asignado no aparecen por unidad. Un gasto anotado en un día sin salidas de esa unidad resta igual (es el costo de tenerla). Sin edición de un gasto: se borra y se vuelve a anotar. Esta migración y la del SOS (ADR-287, PR #641) usaban el número 0168: esta quedó como 0169.
 
+## ADR-291 — Dinero y pendientes de Red: cifras que piden acción y confirmación de lo que cambia el cobro
+
+**Contexto.** Reembolsos y Liquidaciones no decían cuánto había por hacer ni desde cuándo, y varias acciones que cambian lo que se cobra o se factura (tasas de respaldo, datos fiscales, tasa escrita a mano) o lo que se vende (paquetes, transporte fluvial, carga masiva) se guardaban sin confirmar (ADR-282).
+
+**Decisión.** Cada pantalla abre con las cifras de lo que requiere acción, calculadas con los datos que ya carga (sin endpoints nuevos); los montos se suman por moneda, nunca entre monedas. Las acciones anteriores piden confirmar con el texto de lo que ocurre.
+
+**Consecuencias.** Sin cambios de API ni migraciones. Pagos y la ficha de cada empresa en Liquidaciones ya tenían cifras y confirmaciones y no cambian.
+
 ## ADR-292 — Gastos por unidad: enlazar el gasto de la empresa con el que compartió el conductor
 
 **Contexto.** ADR-290 sumaba los gastos de la empresa y los compartidos por los conductores; si era el mismo dinero (el conductor pagó el combustible y la empresa lo anotó después), se restaba dos veces y la unidad parecía peor de lo que era. La guía solo pedía no anotarlo.
