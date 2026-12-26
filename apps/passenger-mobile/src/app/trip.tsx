@@ -5,7 +5,6 @@ import {
   Button,
   Heading,
   Hero,
-  LegalLinks,
   Screen,
   Segmented,
   Subheading,
@@ -13,7 +12,6 @@ import {
   useAuth,
   useColors,
   usePolling,
-  userMessage,
 } from '@vtp/mobile-core';
 import {
   daysBetween,
@@ -33,6 +31,7 @@ import { PaymentMethodsNotice } from '@/components/payment-methods-notice';
 import { PriceBreakdown } from '@/components/price-breakdown';
 import { SeatMap } from '@/components/seat-map';
 import { LoadError } from '@/components/load-error';
+import { StartWithoutAccount } from '@/components/start-without-account';
 import { useT } from '@/i18n/use-t';
 import { useBookingDraft } from '@/lib/booking-draft';
 import { reconcileSeats, seatsUnavailable } from '@/lib/booking-seats';
@@ -52,9 +51,7 @@ export default function TripScreen() {
     serviceDate: string;
   }>();
   const { from, to } = useSearch();
-  const { state, continueAsGuest, api } = useAuth();
-  const [joining, setJoining] = useState(false);
-  const [joinError, setJoinError] = useState<string | null>(null);
+  const { state, api } = useAuth();
   const draft = useBookingDraft();
   const colors = useColors();
   const { t, shared, locale } = useT();
@@ -178,33 +175,8 @@ export default function TripScreen() {
     { length: Math.min(MAX_SEATS_PER_BOOKING, Math.max(free, 0)) },
     (_, i) => String(i + 1),
   );
-  /**
-   * Not signed in: buy without an account (a guest kept on this phone, ADR-034) and go on with
-   * `next`; or sign in. Continuing accepts the Terms and Privacy Policy, as the line says.
-   */
-  const startWithout = (next: () => void) => (
-    <>
-      <Button
-        title={t.trip.continueNoAccount}
-        loading={joining}
-        onPress={() => {
-          setJoining(true);
-          setJoinError(null);
-          continueAsGuest()
-            .then(next)
-            .catch((e: unknown) => setJoinError(userMessage(e)))
-            .finally(() => setJoining(false));
-        }}
-      />
-      <LegalLinks prefix="continue" />
-      {joinError ? <Banner tone="error">{joinError}</Banner> : null}
-      <Button
-        title={t.trip.haveAccount}
-        variant="secondary"
-        onPress={() => router.push('/sign-in')}
-      />
-    </>
-  );
+  /** Not signed in: buy without an account (a guest kept on this phone, ADR-034) or sign in. */
+  const startWithout = (next: () => void) => <StartWithoutAccount onStarted={next} />;
 
   if (open) {
     const passengers = Math.min(Number(count), counts.length);

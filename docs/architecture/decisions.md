@@ -4133,3 +4133,17 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Misma técnica que ADR-298, sin Redis: la migración 0174 añade triggers que avisan con `NOTIFY booking_events` cada cambio de estado de una reserva y de su pago (`bookings`, `payments`) y de un viaje (`trips`), y cada posición nueva del carro (`trip_positions`); el aviso solo lleva ids. `BookingEventsService` escucha en una conexión por instancia y `GET /me/bookings/:bookingId/stream` (solo el dueño; 404 a otro) empuja `ready`/`changed`/`ping` (como el taxi: máximo uno por segundo, 10 min de vida). La app de pasajeros abre el stream mientras la reserva está retenida o pagada: al recibir `ready`/`changed` recarga la reserva y el mapa del carro; con el stream abierto el sondeo del carro baja de 10 s a 60 s. El stream solo dice «algo cambió»: la app pide los datos y quién ve qué se decide en un solo lugar (el retraso del mapa público, ADR-063, sigue aplicándose en `/live`).
 
 **Consecuencias.** Un trigger más por escritura en esas cuatro tablas (barato; las posiciones llegan cada 10 s por viaje). Un servicio de escucha casi igual al del taxi (`BookingEventsService`): si aparece un tercer canal conviene extraer la base común. No probado en un teléfono ni tras el Caddy real (ya tiene `flush_interval -1` de ADR-298).
+
+## ADR-304 — Moto y taxi sin crear cuenta, con teléfono de contacto y paradas con buscador
+
+**Estado:** aceptada. **Fecha:** 2026-12-26.
+
+**Contexto.** Comprar un boleto de bus ya se podía sin cuenta (invitado, ADR-034), pero pedir un taxi o una moto mandaba a iniciar sesión con correo. En Casacoima, con poca señal y gente que quizá no usa correo, la moto es el servicio más corto y frecuente. Además el pedido por tramo no pedía teléfono: el conductor solo recibe el del pasajero si la cuenta lo tiene verificado, así que con un invitado o una cuenta de correo no tenía cómo llamar. Y origen y destino eran listas con todas las paradas de la zona, que crecen con el levantamiento real.
+
+**Decisión.**
+
+- «Pedir taxi o moto» (terminal y tramo) ofrece **Continuar sin crear cuenta** (`StartWithoutAccount`, el mismo componente que usa el boleto de bus) o iniciar sesión. La API ya aceptaba invitados en `/me/taxi-rides` (el bot de WhatsApp pide a nombre de un invitado); se agregó una prueba e2e que lo fija.
+- El pedido por tramo lleva un campo de **teléfono**: obligatorio si la cuenta no tiene teléfono verificado, opcional (pero válido si se escribe) si lo tiene. La app solo descarta texto obviamente malo (10 a 13 dígitos); la API valida de verdad. La dirección de recogida **sigue siendo opcional**: sin ella el conductor va a la parada (decisión de ADR-028); el teléfono es lo que permite encontrarse.
+- Origen y destino se eligen con `StopSelect`: unas pocas paradas, un buscador cuando hay más de seis y, en el origen, **Usar mi ubicación** (la parada más cercana, a menos de 30 km, calculada en el teléfono como en ADR-064; la posición no se envía). `nearestStop` y `filterStops` son funciones puras con pruebas.
+
+**Consecuencias.** Un invitado pierde sus viajes si pierde el teléfono (puede crear cuenta después y conservarlos, ADR-034). **Los paquetes de viajes siguen pidiendo cuenta**: son dinero prepagado y un invitado que pierde el teléfono lo perdería. No cambia la API, ni la base de datos, ni las tarifas.

@@ -26,8 +26,10 @@ import { PendingFeesBanner } from '@/components/pending-fees';
 import { TerminalAvailabilityNote } from '@/components/terminal-availability';
 import { ShareLocation, type Coordinates } from '@/components/share-location';
 import { useT } from '@/i18n/use-t';
+import { StopSelect } from '@/components/stop-select';
 import { upcomingDays } from '@/lib/dates';
 import { readLastStretch, saveLastStretch } from '@/lib/last-stretch-store';
+import { contactPhoneOk, mustAskPhone } from '@/lib/ride-contact';
 import { useSellingZones } from '@/lib/zones';
 
 const SEATS = (['1', '2', '3', '4'] as const).map((value) => ({ value, label: value }));
@@ -38,7 +40,7 @@ const SEATS = (['1', '2', '3', '4'] as const).map((value) => ({ value, label: va
  * near the origin stop.
  */
 export function StretchRideForm() {
-  const { api } = useAuth();
+  const { api, state } = useAuth();
   const { t, shared, locale } = useT();
   const areas = useSellingZones();
   // Several zones: choose one first, so the stops stay a short list.
@@ -48,7 +50,6 @@ export function StretchRideForm() {
   const area = areas.find((a) => a.id === areaId) ?? (areas.length === 1 ? areas[0] : undefined);
   const zoneStops = useApi<Stop[]>(area ? `/stops?zoneId=${area.id}` : null, { auth: false });
   const stops = [...(zoneStops.data ?? [])].sort((a, b) => a.city.localeCompare(b.city));
-  const stopOptions = stops.map((s) => ({ value: s.id, label: s.name }));
   const [from, setFrom] = useState<string>(last?.from ?? '');
   const [to, setTo] = useState<string>(last?.to ?? '');
   const [mode, setMode] = useState<OnDemandMode | null>(last?.mode ?? null);
@@ -59,6 +60,10 @@ export function StretchRideForm() {
   const [address, setAddress] = useState('');
   const [where, setWhere] = useState<Coordinates | null>(null);
   const [notes, setNotes] = useState('');
+  // The driver gets the passenger's number only from a verified account: guests type theirs.
+  const askPhone = mustAskPhone(state.status === 'signedIn' ? state.user : null);
+  const [phone, setPhone] = useState('');
+  const phoneOk = contactPhoneOk(phone, askPhone);
   const [seats, setSeats] = useState<(typeof SEATS)[number]['value']>(last?.seats ?? '1');
   const [busy, setBusy] = useState(false);
   // When the form opened: enough to tell a time that already passed (the API checks it again).
@@ -93,7 +98,7 @@ export function StretchRideForm() {
   const timeOk = when === 'now' || (timeValid && !past);
   // The pickup address is optional: left empty, the driver goes to the origin stop.
   const addressOk = address.trim().length === 0 || address.trim().length >= 5;
-  const ready = chosen !== null && addressOk && timeOk && !busy;
+  const ready = chosen !== null && addressOk && timeOk && phoneOk && !busy;
 
   const submit = async () => {
     if (!chosen) return;
@@ -115,6 +120,7 @@ export function StretchRideForm() {
           address: address.trim() || undefined,
           location: where ?? undefined,
           notes: notes.trim() || undefined,
+          contactPhone: phone.trim() || undefined,
           passengers: passengerCount,
           ...(payChoice !== 'driver' ? { tripPackId: payChoice } : {}),
         },
@@ -152,13 +158,15 @@ export function StretchRideForm() {
       ) : null}
       {area ? (
         <>
-          <Segmented label={t.ride.from} options={stopOptions} value={from} onChange={setFrom} />
-          <Segmented
-            label={t.ride.to}
-            options={stopOptions.filter((o) => o.value !== from)}
-            value={to}
-            onChange={setTo}
+          <StopSelect
+            label={t.ride.from}
+            stops={stops}
+            value={from}
+            onChange={setFrom}
+            exclude={to}
+            nearMe
           />
+          <StopSelect label={t.ride.to} stops={stops} value={to} onChange={setTo} exclude={from} />
         </>
       ) : null}
       {from ? <TerminalAvailabilityNote stopId={from} stop /> : null}
@@ -235,15 +243,29 @@ export function StretchRideForm() {
         onChangeText={setNotes}
         maxLength={200}
       />
+      <Field
+        label={askPhone ? t.ride.phoneLabel : t.ride.phoneLabelOptional}
+        hint={t.ride.phoneHint}
+        placeholder="0414-1234567"
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        value={phone}
+        onChangeText={setPhone}
+        maxLength={20}
+      />
       <PendingFeesBanner />
       {error ? <Banner tone="error">{error}</Banner> : null}
       {!ready && !busy && !error ? (
         <Body muted>
           {!from || !to || from === to
             ? t.ride.needStops
-            : !timeOk
-              ? t.ride.timeInvalid
-              : t.ride.addressShort}
+            : !phoneOk
+              ? phone.trim()
+                ? t.ride.phoneInvalid
+                : t.ride.phoneRequired
+              : !timeOk
+                ? t.ride.timeInvalid
+                : t.ride.addressShort}
         </Body>
       ) : null}
       <Button
