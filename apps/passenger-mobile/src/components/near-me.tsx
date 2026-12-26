@@ -1,12 +1,10 @@
 import { Body, Button, useApi } from '@vtp/mobile-core';
-import { distanceKm, type Stop } from '@vtp/shared-types';
+import type { Stop } from '@vtp/shared-types';
 import * as Location from 'expo-location';
 import { useState } from 'react';
 import { useT } from '@/i18n/use-t';
+import { nearestStop } from '@/lib/nearest-stop';
 import { useSearch } from '@/lib/search-context';
-
-/** Stops farther than this are not "near": the passenger chooses from the list instead. */
-const MAX_KM = 30;
 
 /**
  * Fills the origin with the stop closest to the passenger. The distance is computed on the phone
@@ -28,16 +26,8 @@ export function NearMeButton() {
       const position = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
-      let best: { stop: Stop; km: number } | null = null;
-      for (const stop of stops.data ?? []) {
-        if (stop.latitude === null || stop.longitude === null) continue;
-        const km = distanceKm(position.coords, {
-          latitude: stop.latitude,
-          longitude: stop.longitude,
-        });
-        if (!best || km < best.km) best = { stop, km };
-      }
-      if (!best || best.km > MAX_KM) return setNote(t.home.nearNone);
+      const best = nearestStop(stops.data ?? [], position.coords);
+      if (!best) return setNote(t.home.nearNone);
       setStop('from', best.stop);
       setNote(t.home.nearest(best.stop.name, Math.round(best.km * 10) / 10));
     } catch {
