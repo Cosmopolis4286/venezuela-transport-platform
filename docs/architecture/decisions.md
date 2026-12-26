@@ -3952,6 +3952,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin migraciones. La espera se calcula al cargar la página (se recarga sola en las pantallas que ya lo hacían). Las listas cortadas por la API (200) siguen sin mostrar más: el aviso de cada pantalla lo dice.
 
+## ADR-287 — Las apps se refrescan al llegar un aviso push, y el sondeo del taxi baja a 15 s
+
+**Contexto.** Las apps no tienen tiempo real: el pasajero consultaba el estado del taxi cada 5 s y el conductor su tablero cada 5 s, aunque casi nunca hubiera cambios, y las notificaciones push que ya llegan con la app abierta solo mostraban el banner.
+
+**Decisión.** Un aviso que llega con la app abierta emite una señal (`push-signal` en `@vtp/mobile-core`). `usePolling` (ambas apps) pide los datos al instante cuando la señal llega y la pantalla está al frente, y la campana (`useInbox`) también. Con eso el sondeo es solo una red de seguridad: el del taxi (pasajero y conductor) pasa de 5 s a 15 s. No hay cambios en la API: los avisos ya se envían después de confirmar la acción, así que el dato está en la base cuando llega el push.
+
+**Consecuencias.** Menos peticiones y batería con la misma sensación de inmediatez; si el push no llega (permiso denegado, Expo Go) la pantalla se actualiza como mucho cada 15 s. Un SSE solo para el taxi queda para cuando haga falta bajar más la latencia.
+
 ## ADR-286 — Conciliar los pagos informados con los movimientos del banco pegados
 
 **Contexto.** Con pago móvil y transferencia verificados a mano (ADR-027), quien confirma busca cada número de operación en su banco, uno por uno. No hay integración bancaria ni se va a pagar una.
@@ -3982,7 +3990,15 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Un solo proceso de Node genera la carga de un VPS pequeño, no la de miles de usuarios: sirve para encontrar el primer cuello de botella, no para dimensionar un lanzamiento masivo. Las pruebas del script se hicieron contra una API simulada; contra la API real con base de datos todavía no se ha corrido y las cifras reales están pendientes. Con una sola IP choca con los topes por IP: hay que subir `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` y `GUEST_MAX_PER_IP_HOUR` en la copia que se mide.
 
-## ADR-289 — Gastos por unidad: la empresa anota lo de su vehículo y se ve la rentabilidad por unidad
+## ADR-289 — Red y tarifas del panel: catálogo filtrable, edición de paradas y confirmaciones
+
+**Contexto.** El catálogo de paradas solo se buscaba por texto, sin paginar y sin poder corregir un nombre, una dirección o unas coordenadas mal escritas (solo zona y activa); las zonas, las tarifas oficiales y las bajas no mostraban dónde mirar primero, y pausar una zona (deja de vender) o apagar las invitaciones no pedían confirmar (ADR-282).
+
+**Decisión.** Las cifras de cada pantalla enlazan a la lista ya filtrada; las listas ordenan por lo más grave (mayor rebaja, mayor sobreprecio). El catálogo de paradas filtra y pagina en el servidor web sobre `GET /admin/stops` (el catálogo es de cientos, no de miles) con los chips de `ActiveFilters`, y `PATCH /admin/stops/:id`, que ya existía, se usa también para editar nombre, tipo, ciudad, estado, dirección y coordenadas. Acciones que cambian lo que venden los pasajeros piden confirmar.
+
+**Consecuencias.** Sin cambios de API ni migraciones. Si el catálogo creciera a miles de paradas habría que mover el filtro y la paginación a la API.
+
+## ADR-290 — Gastos por unidad: la empresa anota lo de su vehículo y se ve la rentabilidad por unidad
 
 **Contexto.** Los costos de una salida dependían de que cada conductor decidiera compartir los suyos (ADR-199). Una empresa con buses no podía anotar lo que ella paga por una unidad (gasolina, repuestos, peajes) ni ver cuánto deja cada vehículo.
 

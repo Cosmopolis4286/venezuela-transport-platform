@@ -19,7 +19,7 @@ const notFound = (what: string) =>
 const invalid = (message: string) =>
   new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
 
-/** What the company spends on each of its vehicles (ADR-289). */
+/** What the company spends on each of its vehicles (ADR-290). */
 @Injectable()
 export class VehicleExpensesService {
   constructor(

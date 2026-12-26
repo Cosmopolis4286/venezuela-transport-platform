@@ -509,7 +509,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .send({ shared: true })
         .expect(404);
 
-      // --- What the company writes for one of its vehicles (ADR-289), counted per unit.
+      // --- What the company writes for one of its vehicles (ADR-290), counted per unit.
       const unitCosts = `${org}/vehicles/${bus.id}/expenses`;
       const unitReport = (auth = owner.auth) =>
         http()

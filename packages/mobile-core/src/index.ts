@@ -46,6 +46,7 @@ export {
   unregisterFromPush,
   usePushNotifications,
 } from './push/push-registration';
+export { notifyPushArrived, onPushArrived } from './push/push-signal';
 export { DeleteAccount, LegalLinks, TermsPrompt, openLegalPage, webUrl } from './legal/legal-links';
 export { SupportButton } from './support/support-button';
 export { NotificationPreferences } from './notices/notification-preferences';

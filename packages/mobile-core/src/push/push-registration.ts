@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import type { ApiClient } from '../api/client';
 import { currentLocale } from '../i18n/active-locale';
+import { notifyPushArrived } from './push-signal';
 
 /**
  * The token this device registered for the signed-in person, to remove it on sign-out. Also kept in
@@ -126,16 +127,20 @@ export function usePushNotifications(
   useEffect(() => {
     if (Platform.OS === 'web') return;
     let cancelled = false;
-    let subscription: { remove: () => void } | undefined;
+    const subscriptions: { remove: () => void }[] = [];
     void notifications().then((Notifications) => {
       if (!Notifications || cancelled) return;
-      subscription = Notifications.addNotificationResponseReceivedListener((response) =>
-        onOpen(response.notification.request.content.data ?? {}),
+      subscriptions.push(
+        Notifications.addNotificationResponseReceivedListener((response) =>
+          onOpen(response.notification.request.content.data ?? {}),
+        ),
+        // With the app open, a notice means the screen in front may be stale: it asks again now.
+        Notifications.addNotificationReceivedListener(() => notifyPushArrived()),
       );
     });
     return () => {
       cancelled = true;
-      subscription?.remove();
+      subscriptions.forEach((subscription) => subscription.remove());
     };
   }, [onOpen]);
 }

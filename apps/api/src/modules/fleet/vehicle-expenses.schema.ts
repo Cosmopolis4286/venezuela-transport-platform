@@ -7,7 +7,7 @@ import { organizations } from '../organizations/organizations.schema.js';
 import { vehicles } from './fleet.schema.js';
 
 /**
- * What a company spends on one of its vehicles (ADR-289): written by whoever handles its money,
+ * What a company spends on one of its vehicles (ADR-290): written by whoever handles its money,
  * visible to the company. Not the drivers' private expenses (`driver_expenses`, ADR-076).
  */
 export const vehicleExpenses = pgTable(

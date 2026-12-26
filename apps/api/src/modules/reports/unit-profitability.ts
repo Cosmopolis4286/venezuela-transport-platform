@@ -14,7 +14,7 @@ export function mergeAmounts(...lists: Amounts[]): Amounts {
 }
 
 /**
- * Earned minus the company's costs and the costs drivers shared (ADR-289). Currencies are never
+ * Earned minus the company's costs and the costs drivers shared (ADR-290). Currencies are never
  * converted: a currency with costs gets a result when the unit also earned in it, or earned
  * nothing at all; a currency with only earnings has no result (its costs are unknown, not zero).
  */

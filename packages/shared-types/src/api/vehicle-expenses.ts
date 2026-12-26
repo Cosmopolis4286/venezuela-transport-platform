@@ -3,7 +3,7 @@ import type { Currency } from './network.js';
 
 /**
  * What a company spends on one of its vehicles (fuel, parts, tolls…), written by whoever handles
- * its money (ADR-289). It is the company's own record, unlike the drivers' private expenses
+ * its money (ADR-290). It is the company's own record, unlike the drivers' private expenses
  * (ADR-076) that a driver may choose to share per departure (ADR-199).
  */
 export interface VehicleExpense {

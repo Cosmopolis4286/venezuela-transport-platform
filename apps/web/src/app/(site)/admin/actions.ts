@@ -172,6 +172,32 @@ export async function setStopZone(_: FormState, form: FormData): Promise<FormSta
   return { success: 'Zona actualizada.' };
 }
 
+/** Edits the data of a stop (name, kind, place, address, coordinates); the zone has its own form. */
+export async function editStop(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    const latitude = coordinate(form, 'latitude');
+    const longitude = coordinate(form, 'longitude');
+    await apiRequest(`/admin/stops/${encodeURIComponent(text(form, 'stopId'))}`, {
+      method: 'PATCH',
+      body: {
+        kind: text(form, 'kind'),
+        name: text(form, 'name'),
+        city: text(form, 'city'),
+        state: text(form, 'state'),
+        address: text(form, 'address') || undefined,
+        ...(latitude !== undefined && longitude !== undefined ? { latitude, longitude } : {}),
+      },
+    });
+  } catch (error) {
+    return formFailure(error, {
+      VALIDATION_FAILED:
+        'Revisa los datos: nombre, ciudad y estado son obligatorios, y la latitud y la longitud van juntas.',
+    });
+  }
+  refresh();
+  return { success: 'Datos de la parada actualizados.' };
+}
+
 export async function setStopActive(_: FormState, form: FormData): Promise<FormState> {
   try {
     await apiRequest(`/admin/stops/${encodeURIComponent(text(form, 'stopId'))}`, {
