@@ -8,14 +8,28 @@ import { LaunchReadinessController } from './launch-readiness.controller.js';
 import { LaunchReadinessService } from './launch-readiness.service.js';
 import { RcvGapsController } from './rcv-gaps.controller.js';
 import { RcvGapsService } from './rcv-gaps.service.js';
+import { VehicleExpensesController } from './vehicle-expenses.controller.js';
+import { VehicleExpensesService } from './vehicle-expenses.service.js';
 import { VehiclesController } from './vehicles.controller.js';
 import { VehiclesService } from './vehicles.service.js';
 
 /** Seat layouts and the vehicles operators run. */
 @Module({
   imports: [IdentityModule, AuditModule, OrganizationsModule],
-  controllers: [FleetController, VehiclesController, RcvGapsController, LaunchReadinessController],
-  providers: [FleetService, VehiclesService, RcvGapsService, LaunchReadinessService],
+  controllers: [
+    FleetController,
+    VehiclesController,
+    VehicleExpensesController,
+    RcvGapsController,
+    LaunchReadinessController,
+  ],
+  providers: [
+    FleetService,
+    VehiclesService,
+    VehicleExpensesService,
+    RcvGapsService,
+    LaunchReadinessService,
+  ],
   exports: [FleetService, VehiclesService],
 })
 export class FleetModule {}

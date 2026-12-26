@@ -12,6 +12,8 @@ import {
   type ExpenseTrip,
   type FareSuggestionReport,
   type ProfitabilityReport,
+  type UnitProfitabilityReport,
+  type VehicleExpense,
   type DriverManifest,
   type DriverSummary,
   type DriverTrip,
@@ -506,6 +508,65 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .set('Authorization', owner.auth)
         .send({ shared: true })
         .expect(404);
+
+      // --- What the company writes for one of its vehicles (ADR-290), counted per unit.
+      const unitCosts = `${org}/vehicles/${bus.id}/expenses`;
+      const unitReport = (auth = owner.auth) =>
+        http()
+          .get(`${org}/reports/unit-profitability`)
+          .query({ from: today, to: addDays(today, 2) })
+          .set('Authorization', auth);
+      const toll = { kind: 'toll', amount: '20.00', currency: 'USD', spentOn: today };
+      const write = (auth: string, body: object, url = unitCosts) =>
+        http().post(url).set('Authorization', auth).send(body);
+      await write(dispatcher.auth, toll).expect(403);
+      await write(owner.auth, { ...toll, spentOn: addDays(today, 3) }).expect(400);
+      await write(owner.auth, { ...toll, amount: '0' }).expect(400);
+      await write(owner.auth, toll, `${org}/vehicles/${randomUUID()}/expenses`).expect(404);
+      const written = (await write(owner.auth, toll).expect(201)).body as VehicleExpense;
+      expect(written).toMatchObject({ kind: 'toll', amount: '20.00', vehicleId: bus.id });
+      const unitList = (await http().get(unitCosts).set('Authorization', owner.auth).expect(200))
+        .body as VehicleExpense[];
+      expect(unitList.map((e) => e.id)).toEqual([written.id]);
+      await http().get(unitCosts).set('Authorization', dispatcher.auth).expect(403);
+      const unit = (await unitReport().expect(200)).body as UnitProfitabilityReport;
+      expect(unit.withCosts).toBe(1);
+      expect(unit.units[0]).toMatchObject({
+        vehicleId: bus.id,
+        plate: 'AB123CD',
+        companyCosts: [{ currency: 'USD', amount: '20.00' }],
+        sharedCosts: [],
+        net: [{ currency: 'USD', amount: '-20.00' }],
+        atLoss: true,
+      });
+      // The driver shares the fuel again: both costs count on the unit.
+      await http()
+        .put(`${expenses}/${shared.id}/sharing`)
+        .set('Authorization', driver.auth)
+        .send({ shared: true })
+        .expect(200);
+      expect(
+        ((await unitReport().expect(200)).body as UnitProfitabilityReport).units[0],
+      ).toMatchObject({
+        sharedCosts: [{ currency: 'USD', amount: '12.50' }],
+        net: [{ currency: 'USD', amount: '-32.50' }],
+      });
+      await unitReport(dispatcher.auth).expect(403);
+      await http()
+        .delete(`${unitCosts}/${written.id}`)
+        .set('Authorization', dispatcher.auth)
+        .expect(403);
+      await http()
+        .delete(`${unitCosts}/${written.id}`)
+        .set('Authorization', owner.auth)
+        .expect(204);
+      await http()
+        .delete(`${unitCosts}/${written.id}`)
+        .set('Authorization', owner.auth)
+        .expect(404);
+      expect(
+        ((await unitReport().expect(200)).body as UnitProfitabilityReport).units[0],
+      ).toMatchObject({ companyCosts: [], net: [{ currency: 'USD', amount: '-12.50' }] });
 
       const conflictMessage = async (res: Promise<request.Response>) =>
         ((await res).body as { error: { message: string } }).error.message;

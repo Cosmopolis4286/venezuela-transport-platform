@@ -3998,10 +3998,20 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin cambios de API ni migraciones. Si el catálogo creciera a miles de paradas habría que mover el filtro y la paginación a la API.
 
-## ADR-290 — La app de pasajero guarda la última respuesta de sus pantallas
+## ADR-291 — La app de pasajero guarda la última respuesta de sus pantallas
 
 **Contexto.** La caché de respuestas (ADR-051) existía solo en la app de transportista. Sin señal, el pasajero veía un error en lugar de lo último que vio (paradas, ayuda, sus viajes), aunque casi todo cambia poco.
 
 **Decisión.** El almacén sellado pasa a `@vtp/mobile-core` (`createSealedResponseCache`, con el archivo de cada app como adaptador) y lo usan las dos apps. En la de pasajero se guardan las respuestas con sesión (`/me/...`) y, con `cache: true` en `useApi`, algunos catálogos públicos: paradas, terminales de taxi, rutas del catálogo, ayuda y contacto, paquetes de viajes. Nunca se muestran desde el teléfono las respuestas que caducan en segundos (asientos libres, estado del pago, posición en vivo). Mismos plazos y cifrado que en transportista: 3 días, 120 entradas, archivo sellado con la clave del dispositivo, borrado al cerrar sesión o entrar otra cuenta. Una pantalla servida desde la copia muestra «Actualizados el… a las…» (es/en/pt-BR). Con perfil guardado, la app abre sin señal en lugar de la pantalla de «no disponible».
 
 **Consecuencias.** Sin cambios en la API. Una pantalla nueva con un catálogo público lento de cambiar puede pedir `cache: true`; una con datos que caducan, no.
+
+## ADR-290 — Gastos por unidad: la empresa anota lo de su vehículo y se ve la rentabilidad por unidad
+
+**Contexto.** Los costos de una salida dependían de que cada conductor decidiera compartir los suyos (ADR-199). Una empresa con buses no podía anotar lo que ella paga por una unidad (gasolina, repuestos, peajes) ni ver cuánto deja cada vehículo.
+
+**Decisión.** Tabla `vehicle_expenses` (migración 0169): la empresa anota gastos por vehículo (tipo, monto, moneda, día, nota, quién). Lo hacen quienes tienen `finance.manage` (dueño y finanzas; decidido por el dueño del producto) y lo leen los de `finance.view`, en la ficha del vehículo (`/organizations/:id/vehicles/:vehicleId/expenses`). `GET /organizations/:id/reports/unit-profitability` agrupa por unidad lo ganado en el libro (como la rentabilidad por salida, solo salidas con unidad asignada), los gastos de la empresa fechados en el rango y los que los conductores comparten en esas salidas; el resultado no convierte monedas (solo donde hay gastos en la moneda en que ganó, o no ganó nada). «Peaje» (`toll`) se agrega a los tipos de gasto de todos, incluidos los conductores. La cuenta pura está en `unit-profitability.ts`, con pruebas.
+
+**Alternativas descartadas.** Reutilizar `driver_expenses` con un usuario «empresa»: mezcla gastos privados con los de la empresa. Obligar a los conductores a compartir: ADR-199 los protege. Evitar el doble conteo con una regla automática: no hay forma fiable de saber que dos gastos son el mismo; la guía lo advierte.
+
+**Consecuencias.** Si el conductor comparte un gasto que la empresa también anotó, se cuenta dos veces. Las salidas sin vehículo asignado no aparecen por unidad. Un gasto anotado en un día sin salidas de esa unidad resta igual (es el costo de tenerla). Sin edición de un gasto: se borra y se vuelve a anotar. Esta migración y la del SOS (ADR-287, PR #641) usaban el número 0168: esta quedó como 0169.

@@ -58,6 +58,7 @@ export * from './api/support.js';
 export * from './api/reviews.js';
 export * from './api/road-reports.js';
 export * from './api/driver-tools.js';
+export * from './api/vehicle-expenses.js';
 export * from './api/accounts.js';
 export * from './api/driver-levels.js';
 export * from './api/help.js';

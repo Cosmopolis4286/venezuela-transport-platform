@@ -5,12 +5,13 @@ import type { Currency } from './network.js';
  * reminders. All of it is private to the driver who writes it.
  */
 
-export const EXPENSE_KINDS = ['fuel', 'parts', 'maintenance', 'food', 'other'] as const;
+export const EXPENSE_KINDS = ['fuel', 'parts', 'maintenance', 'toll', 'food', 'other'] as const;
 export type ExpenseKind = (typeof EXPENSE_KINDS)[number];
 export const EXPENSE_KIND_LABELS: Record<ExpenseKind, string> = {
   fuel: 'Gasolina',
   parts: 'Repuestos',
   maintenance: 'Mantenimiento',
+  toll: 'Peaje',
   food: 'Comida',
   other: 'Otro',
 };
