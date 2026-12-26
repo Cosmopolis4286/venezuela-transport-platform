@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { onPushArrived } from '@vtp/mobile-core';
+import { onPushArrived } from '../push/push-signal';
 import { shouldPoll } from './polling';
 
 /**

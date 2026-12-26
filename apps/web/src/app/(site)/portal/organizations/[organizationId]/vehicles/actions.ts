@@ -220,6 +220,9 @@ export async function rotateVehicleSticker(_: FormState, form: FormData): Promis
   return { success: 'Pegatina nueva lista: imprímela y pégala; la anterior ya no vale.' };
 }
 
+const isUuid = (value: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
 const expensePath = (form: FormData) =>
   `${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}/expenses`;
 
@@ -234,6 +237,8 @@ export async function addVehicleExpense(_: FormState, form: FormData): Promise<F
         currency: text(form, 'currency'),
         spentOn: text(form, 'spentOn'),
         ...(text(form, 'note') ? { note: text(form, 'note') } : {}),
+        // «none» (or no list at all) says it repeats no cost a driver shared (ADR-293).
+        ...(isUuid(text(form, 'covers')) ? { coversDriverExpenseId: text(form, 'covers') } : {}),
       },
     });
   } catch (error) {
@@ -256,4 +261,33 @@ export async function removeVehicleExpense(_: FormState, form: FormData): Promis
   }
   refresh();
   return { success: 'Gasto borrado.' };
+}
+
+/** Says a company cost is the same money as one a driver shared, so it counts once (ADR-293). */
+export async function linkVehicleExpense(_: FormState, form: FormData): Promise<FormState> {
+  if (!isUuid(text(form, 'covers')))
+    return { error: 'Elige cuál gasto del conductor es el mismo.' };
+  try {
+    await apiRequest(`${expensePath(form)}/${encodeURIComponent(text(form, 'expenseId'))}/covers`, {
+      method: 'PUT',
+      body: { driverExpenseId: text(form, 'covers') },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Enlazado: ese dinero se cuenta una sola vez.' };
+}
+
+export async function unlinkVehicleExpense(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`${expensePath(form)}/${encodeURIComponent(text(form, 'expenseId'))}/covers`, {
+      method: 'PUT',
+      body: { driverExpenseId: null },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Enlace quitado: los dos gastos vuelven a contarse.' };
 }

@@ -4,6 +4,7 @@ import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import {
   addAmounts,
   CURRENCIES,
+  EXPENSE_MATCH_DAYS,
   MAX_REPORT_DAYS,
   negateAmount,
   NETWORK_TIME_ZONE,
@@ -51,6 +52,7 @@ import {
   lt,
   lte,
   ne,
+  notExists,
   or,
   sql,
   type AnyColumn,
@@ -69,6 +71,7 @@ import {
 import { cashSales } from '../cash-sales/cash-sales.schema.js';
 import { totals as cashTotals } from '../cash-sales/cash-sales.service.js';
 import { driverExpenses } from '../driver-tools/driver-tools.schema.js';
+import { looksLikeSameExpense } from '../fleet/expense-match.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import { vehicleExpenses } from '../fleet/vehicle-expenses.schema.js';
 import { users } from '../identity/identity.schema.js';
@@ -517,7 +520,19 @@ export class ReportsService {
       })
       .from(driverExpenses)
       .innerJoin(trips, eq(trips.id, driverExpenses.tripId))
-      .where(and(eq(driverExpenses.sharedWithOrganization, true), inRange))
+      .where(
+        and(
+          eq(driverExpenses.sharedWithOrganization, true),
+          inRange,
+          // A shared cost a company cost covers is the same money: only the company one counts.
+          notExists(
+            db
+              .select({ one: sql`1` })
+              .from(vehicleExpenses)
+              .where(eq(vehicleExpenses.coversDriverExpenseId, driverExpenses.id)),
+          ),
+        ),
+      )
       .groupBy(trips.vehicleId, driverExpenses.currency);
     const companyRows = await db
       .select({
@@ -534,6 +549,48 @@ export class ReportsService {
         ),
       )
       .groupBy(vehicleExpenses.vehicleId, vehicleExpenses.currency);
+    // Costs one by one, to tell the ones that cover a shared cost and the ones that look like one.
+    const companyLines = await db
+      .select({
+        vehicleId: vehicleExpenses.vehicleId,
+        kind: vehicleExpenses.kind,
+        currency: vehicleExpenses.currency,
+        amount: vehicleExpenses.amount,
+        spentOn: vehicleExpenses.spentOn,
+        covers: vehicleExpenses.coversDriverExpenseId,
+      })
+      .from(vehicleExpenses)
+      .where(
+        and(
+          eq(vehicleExpenses.organizationId, organizationId),
+          gte(vehicleExpenses.spentOn, addDays(range.from, -EXPENSE_MATCH_DAYS)),
+          lte(vehicleExpenses.spentOn, addDays(range.to, EXPENSE_MATCH_DAYS)),
+        ),
+      )
+      .limit(5000);
+    const sharedLines = await db
+      .select({
+        vehicleId: trips.vehicleId,
+        kind: driverExpenses.kind,
+        currency: driverExpenses.currency,
+        amount: driverExpenses.amount,
+        spentOn: driverExpenses.spentOn,
+      })
+      .from(driverExpenses)
+      .innerJoin(trips, eq(trips.id, driverExpenses.tripId))
+      .where(
+        and(
+          eq(driverExpenses.sharedWithOrganization, true),
+          inRange,
+          notExists(
+            db
+              .select({ one: sql`1` })
+              .from(vehicleExpenses)
+              .where(eq(vehicleExpenses.coversDriverExpenseId, driverExpenses.id)),
+          ),
+        ),
+      )
+      .limit(5000);
     const tripCounts = await db
       .select({ vehicleId: trips.vehicleId, trips: count() })
       .from(trips)
@@ -543,7 +600,8 @@ export class ReportsService {
     const ids = [
       ...new Set([...earnedRows, ...sharedRows, ...companyRows].map((r) => r.vehicleId!)),
     ];
-    if (ids.length === 0) return { from: range.from, to: range.to, units: [], withCosts: 0 };
+    if (ids.length === 0)
+      return { from: range.from, to: range.to, units: [], withCosts: 0, possibleDuplicates: 0 };
     const details = await db
       .select({ id: vehicles.id, plate: vehicles.plate, label: vehicles.label })
       .from(vehicles)
@@ -561,6 +619,10 @@ export class ReportsService {
       const companyCosts = amountsOf(companyRows, vehicle.id);
       const sharedCosts = amountsOf(sharedRows, vehicle.id);
       const { net, atLoss } = unitResult(earned, companyCosts, sharedCosts);
+      const own = companyLines.filter(
+        (c) => c.vehicleId === vehicle.id && c.spentOn >= range.from && c.spentOn <= range.to,
+      );
+      const shared = sharedLines.filter((l) => l.vehicleId === vehicle.id);
       return {
         vehicleId: vehicle.id,
         plate: vehicle.plate,
@@ -571,6 +633,10 @@ export class ReportsService {
         sharedCosts,
         net,
         atLoss,
+        linkedExpenses: own.filter((c) => c.covers).length,
+        possibleDuplicates: own.filter(
+          (c) => !c.covers && shared.some((l) => looksLikeSameExpense(c, l)),
+        ).length,
       };
     });
     units.sort((a, b) => Number(b.atLoss) - Number(a.atLoss) || a.plate.localeCompare(b.plate));
@@ -579,6 +645,7 @@ export class ReportsService {
       to: range.to,
       units,
       withCosts: units.filter((u) => u.companyCosts.length + u.sharedCosts.length > 0).length,
+      possibleDuplicates: units.reduce((sum, u) => sum + u.possibleDuplicates, 0),
     };
   }
 

@@ -1,7 +1,6 @@
-import { Body, Card, Subheading, useApi } from '@vtp/mobile-core';
+import { Body, Card, Subheading, useApi, usePolling } from '@vtp/mobile-core';
 import type { Booking, BookingLive } from '@vtp/shared-types';
 import { useState } from 'react';
-import { usePolling } from '@/lib/use-polling';
 import { Platform } from 'react-native';
 import { LiveMap } from '@/components/live-map';
 import { useT } from '@/i18n/use-t';

@@ -324,9 +324,13 @@ costos compartidos** o **Con pérdida**.
 anotó en su ficha y los que sus conductores compartieron, con las unidades con pérdida primero. Para
 anotar un gasto abre el vehículo en **Vehículos** y usa **Gastos de esta unidad** (gasolina,
 repuestos, mantenimiento, peaje, comida u otro; solo el dueño y quien lleva las finanzas pueden
-anotar o borrar, y el resto del equipo con acceso a finanzas puede verlos). **Cuidado con el doble
-conteo**: si un conductor ya comparte el mismo gasto desde su app, no lo anotes aquí, porque se suma
-dos veces. Solo cuentan las salidas que corrieron con esa unidad asignada, y el resultado sale solo
+anotar o borrar, y el resto del equipo con acceso a finanzas puede verlos). **Para que un gasto no se
+cuente dos veces**: si los conductores compartieron gastos de esa unidad que ninguno de la empresa
+cubre, al guardar el formulario te pregunta si el gasto que escribes es el mismo dinero (elige
+«Sí, es…» y solo se resta el de la empresa) o «No, es otro gasto». Si ya lo habías anotado, el gasto
+sale con la marca **Posible duplicado de un gasto del conductor** y el botón **Es el mismo gasto**;
+**Quitar enlace** los vuelve a contar a los dos. Un gasto de la empresa cubre uno solo del conductor.
+En «Por unidad» ves cuántos posibles duplicados quedan y cuántos gastos están enlazados. Solo cuentan las salidas que corrieron con esa unidad asignada, y el resultado sale solo
 donde hay gastos en la misma moneda que ganó (no se convierte entre dólares y bolívares).
 
 Debajo sale **Tarifa para cubrir los costos**: por ruta, cuánto cobrar por pasajero para cubrir los

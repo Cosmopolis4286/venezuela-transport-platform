@@ -13,6 +13,7 @@ import {
   sendSosWithRetry,
   useApi,
   useAuth,
+  usePolling,
   userMessage,
 } from '@vtp/mobile-core';
 import {
@@ -34,7 +35,6 @@ import { RatePassengerCard } from '@/components/rate-passenger-card';
 import { RouteLine } from '@/components/trip-timeline';
 import { feedback } from '@/lib/feedback';
 import { parseFare, requestSummary, rideEnds, feesNotice } from '@/lib/taxi-board';
-import { usePolling } from '@/lib/use-polling';
 import { useDriverLocation } from '@/lib/use-driver-location';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
