@@ -1226,6 +1226,13 @@
       "when": 1798309180035,
       "tag": "0174_avisos_en_vivo_de_la_reserva",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1798310074239,
+      "tag": "0175_metas_de_la_plataforma",
+      "breakpoints": true
     }
   ]
 }

@@ -176,6 +176,7 @@ const SHORTCUTS: { href: string; label: string; permission: PlatformPermission }
   { href: '/admin/payments', label: 'Pagos', permission: 'finance.manage' },
   { href: '/admin/settlements', label: 'Liquidaciones', permission: 'finance.manage' },
   { href: '/admin/metrics', label: 'Métricas', permission: 'metrics.view' },
+  { href: '/admin/goals', label: 'Metas', permission: 'goals.view' },
   { href: '/admin/accounts', label: 'Usuarios', permission: 'accounts.block' },
 ];
 

@@ -15,5 +15,6 @@ import { ReportsService } from './reports.service.js';
   imports: [IdentityModule, OrganizationsModule],
   controllers: [OrganizationReportsController, AdminMetricsController, AdminOverviewController],
   providers: [ReportsService, ProfitabilityDigestService, AdminOverviewService],
+  exports: [ReportsService],
 })
 export class ReportsModule {}
