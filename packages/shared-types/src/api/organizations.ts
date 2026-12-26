@@ -283,6 +283,10 @@ export const PLATFORM_PERMISSIONS = [
   'site.manage',
   /** Verify, resolve or discard road reports (ADR-128). */
   'roads.moderate',
+  /** See the platform's goals and how close they are (ADR-304). */
+  'goals.view',
+  /** Create, edit and delete the platform's goals (ADR-304). */
+  'goals.manage',
 ] as const;
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
 
@@ -312,6 +316,7 @@ export const PLATFORM_ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPe
     'bookings.search',
     'finance.manage',
     'metrics.view',
+    'goals.view',
   ],
   support: [
     'organizations.view',
@@ -430,6 +435,8 @@ export const PLATFORM_PERMISSION_LABELS: Record<PlatformPermission, string> = {
   'payment-methods.manage': 'Permitir o bloquear métodos de pago',
   'site.manage': 'Editar la página pública y su menú',
   'roads.moderate': 'Verificar, resolver o descartar reportes de vías',
+  'goals.view': 'Ver las metas de la plataforma',
+  'goals.manage': 'Crear y editar las metas de la plataforma',
 };
 
 export interface Organization {

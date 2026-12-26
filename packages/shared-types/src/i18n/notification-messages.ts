@@ -70,6 +70,8 @@ export interface NotificationMessages {
   expenseDuplicateFound: (plate: string, linked: boolean) => NotificationText;
   /** Weekly reminder: costs that may be counted twice, with the plates of the vehicles. */
   expenseDuplicatesWeekly: (plates: string[]) => NotificationText;
+  /** Monday note to platform staff: figure goals that are behind and milestones past their date. */
+  goalsWeekly: (behind: string[], overdue: string[]) => NotificationText;
   /** The driver gave the ride back: it is open again for another one. */
   taxiDriverReleased: () => NotificationText;
   /** The driver waited and the passenger did not show up; `fee` is owed on the next ride, if any. */
@@ -360,6 +362,16 @@ const es: NotificationMessages = {
     body: linked
       ? `Un conductor compartió un gasto idéntico a uno que anotaste para ${plate}. Los enlazamos para contarlo una sola vez; revísalo en la ficha del vehículo.`
       : `Un conductor compartió un gasto parecido a uno que anotaste para ${plate}. Si es el mismo dinero, enlázalo en la ficha del vehículo para no contarlo dos veces.`,
+  }),
+  goalsWeekly: (behind, overdue) => ({
+    title: 'Metas de la plataforma por revisar',
+    body: [
+      behind.length ? `Van atrasadas: ${behind.join(', ')}.` : '',
+      overdue.length ? `Hitos vencidos: ${overdue.join(', ')}.` : '',
+      'Míralas en Administración, Metas.',
+    ]
+      .filter(Boolean)
+      .join(' '),
   }),
   expenseDuplicatesWeekly: (plates) => ({
     title: 'Gastos que pueden estar contados dos veces',
@@ -771,6 +783,16 @@ const en: NotificationMessages = {
       ? `A driver shared a cost identical to one you wrote for ${plate}. We linked them so it counts once; check it on the vehicle page.`
       : `A driver shared a cost similar to one you wrote for ${plate}. If it is the same money, link it on the vehicle page so it is not counted twice.`,
   }),
+  goalsWeekly: (behind, overdue) => ({
+    title: 'Platform goals to review',
+    body: [
+      behind.length ? `Behind schedule: ${behind.join(', ')}.` : '',
+      overdue.length ? `Overdue milestones: ${overdue.join(', ')}.` : '',
+      'See them in Administration, Goals.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  }),
   expenseDuplicatesWeekly: (plates) => ({
     title: 'Costs that may be counted twice',
     body: `${plates.length === 1 ? 'This vehicle has' : 'These vehicles have'} company costs similar to ones drivers shared: ${plates.join(', ')}. Link them or mark them as different on the vehicle page.`,
@@ -1178,6 +1200,16 @@ const ptBR: NotificationMessages = {
     body: linked
       ? `Um motorista compartilhou um custo idêntico a um que você registrou para ${plate}. Vinculamos os dois para contar uma só vez; confira na ficha do veículo.`
       : `Um motorista compartilhou um custo parecido com um que você registrou para ${plate}. Se for o mesmo dinheiro, vincule na ficha do veículo para não contar duas vezes.`,
+  }),
+  goalsWeekly: (behind, overdue) => ({
+    title: 'Metas da plataforma para revisar',
+    body: [
+      behind.length ? `Atrasadas: ${behind.join(', ')}.` : '',
+      overdue.length ? `Marcos vencidos: ${overdue.join(', ')}.` : '',
+      'Veja em Administração, Metas.',
+    ]
+      .filter(Boolean)
+      .join(' '),
   }),
   expenseDuplicatesWeekly: (plates) => ({
     title: 'Custos que podem estar contados duas vezes',
