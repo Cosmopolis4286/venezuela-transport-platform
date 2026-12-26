@@ -1,7 +1,7 @@
 const TONES = {
   primary: 'bg-primary',
-  teal: 'bg-teal',
-  warning: 'bg-warning',
+  teal: 'bg-teal dark:bg-teal-400',
+  warning: 'bg-warning dark:bg-amber-500',
   destructive: 'bg-destructive',
   muted: 'bg-muted-foreground/40',
 } as const;
