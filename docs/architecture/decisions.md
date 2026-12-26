@@ -4024,7 +4024,15 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin cambios de API ni migraciones. Pagos y la ficha de cada empresa en Liquidaciones ya tenían cifras y confirmaciones y no cambian.
 
-## ADR-292 — Gastos por unidad: enlazar el gasto de la empresa con el que compartió el conductor
+## ADR-292 — Cuentas y accesos del panel: cifras y confirmación de lo que da o quita acceso
+
+**Contexto.** Cambiar los permisos de un rol, el rol de una persona, su correo o teléfono, o desbloquearla cambia quién puede entrar y qué puede hacer, pero se guardaba sin confirmar (ADR-282). Entrega de avisos y Roles no mostraban de entrada dónde mirar.
+
+**Decisión.** Las cifras se calculan con los datos que cada pantalla ya carga, y las de entrega filtran el registro. Las acciones que dan, quitan o devuelven acceso o cambian los datos con los que alguien entra piden confirmar con el texto de lo que ocurre.
+
+**Consecuencias.** Sin cambios de API ni migraciones. La lista de Usuarios ya tenía vistas rápidas, filtros con chips y paginación, y no cambia.
+
+## ADR-293 — Gastos por unidad: enlazar el gasto de la empresa con el que compartió el conductor
 
 **Contexto.** ADR-290 sumaba los gastos de la empresa y los compartidos por los conductores; si era el mismo dinero (el conductor pagó el combustible y la empresa lo anotó después), se restaba dos veces y la unidad parecía peor de lo que era. La guía solo pedía no anotarlo.
 

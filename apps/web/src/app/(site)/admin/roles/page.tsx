@@ -9,6 +9,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
@@ -44,6 +45,20 @@ async function Roles() {
           quedes sin acceso. Los roles se asignan a cada persona en su ficha de Usuarios.
         </p>
       </div>
+      <PortalStats>
+        {roles.map((role) => (
+          <PortalStat
+            key={role.role}
+            label={PLATFORM_ROLE_LABELS[role.role]}
+            value={role.permissions.length}
+            note={
+              role.locked
+                ? 'Todo, sin editar'
+                : `${role.permissions.filter((p) => role.defaults.includes(p) === false).length + role.defaults.filter((p) => !role.permissions.includes(p)).length} cambios sobre el rol de fábrica`
+            }
+          />
+        ))}
+      </PortalStats>
       {roles.map((role) => (
         <Card key={role.role}>
           <CardContent className="flex flex-col gap-3 p-6">
@@ -82,7 +97,13 @@ async function Roles() {
               </ul>
               {role.locked ? null : (
                 <div className="flex flex-wrap items-center gap-3">
-                  <SubmitButton>Guardar permisos</SubmitButton>
+                  <SubmitButton
+                    confirm="Las personas con este rol ganan o pierden estos permisos desde ya, en todas las sesiones, y el cambio queda en el historial."
+                    confirmTitle={`¿Guardar los permisos de ${PLATFORM_ROLE_LABELS[role.role]}?`}
+                    confirmLabel="Sí, guardar"
+                  >
+                    Guardar permisos
+                  </SubmitButton>
                   <CardDescription>
                     Los marcados «(cambiado)» difieren de lo que trae el rol de fábrica.
                   </CardDescription>

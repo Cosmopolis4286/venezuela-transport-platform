@@ -19,7 +19,7 @@ export interface VehicleExpense {
   createdByName: string | null;
   createdAt: string;
   /**
-   * The cost a driver shared that this one is the same as (ADR-292): only this one is subtracted
+   * The cost a driver shared that this one is the same as (ADR-293): only this one is subtracted
    * in the unit's profitability, so the money is counted once.
    */
   covers: SharedExpenseRef | null;
@@ -41,7 +41,7 @@ export interface SharedExpenseRef {
   departsAt: string | null;
 }
 
-/** A shared cost is looked for this many days around the company's one (ADR-292). */
+/** A shared cost is looked for this many days around the company's one (ADR-293). */
 export const EXPENSE_MATCH_DAYS = 3;
 /** …and its amount may differ by up to this percentage of the larger one. */
 export const EXPENSE_MATCH_TOLERANCE_PERCENT = 10;
@@ -63,7 +63,7 @@ export interface CreateVehicleExpenseRequest {
   /** Not in the future. */
   spentOn: string;
   note?: string;
-  /** The shared cost of a driver this one repeats, if any (ADR-292). */
+  /** The shared cost of a driver this one repeats, if any (ADR-293). */
   coversDriverExpenseId?: string | null;
 }
 
@@ -85,7 +85,7 @@ export interface UnitProfitability {
   /** Earned minus both costs, only in currencies with costs that earned in the same one. */
   net: { currency: Currency; amount: string }[];
   atLoss: boolean;
-  /** Company costs of the range that cover a shared one, so it is not counted twice (ADR-292). */
+  /** Company costs of the range that cover a shared one, so it is not counted twice (ADR-293). */
   linkedExpenses: number;
   /** Company costs of the range that look like a shared one but are not linked yet. */
   possibleDuplicates: number;

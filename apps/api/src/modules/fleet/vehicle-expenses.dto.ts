@@ -42,7 +42,7 @@ export class CreateVehicleExpenseDto implements CreateVehicleExpenseRequest {
   @MaxLength(MAX_EXPENSE_NOTE_LENGTH)
   note?: string;
 
-  @ApiPropertyOptional({ description: 'The cost a driver shared that this one repeats (ADR-292)' })
+  @ApiPropertyOptional({ description: 'The cost a driver shared that this one repeats (ADR-293)' })
   @IsOptional()
   @IsUUID()
   coversDriverExpenseId?: string | null;

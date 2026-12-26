@@ -135,6 +135,8 @@ pega uno de los ids en el buscador y bloquea esa cuenta. Los invitados de WhatsA
 
 ## Entrega de avisos (`/admin/notification-delivery`, administradores y soporte)
 
+Las cifras de arriba tocan para filtrar el registro (enviados, fallidos); en rojo cuando hay fallidos, avisos esperando reintento o que se rindieron, y se ve el porcentaje de entrega de las últimas 24 horas. Reintentar un aviso pide confirmar.
+
 Para responder «¿por qué no me llegó el aviso?». Arriba verás cuántos avisos salieron y cuántos fallaron en las últimas 24 horas, y cuántos esperan un reintento o se rindieron. En **Cola de reintentos** los que se rindieron van primero, con el último error: si el problema ya se arregló (por ejemplo, el correo estaba caído), toca **Reintentar**. Abajo, el **Registro** se filtra por estado y canal; toca el correo de una persona para ver solo sus avisos. No se muestra el texto de los avisos.
 
 ## Listo para abrir (`/admin/launch`, personal que ve organizaciones)
@@ -540,6 +542,8 @@ En **Sitio web → Destinos** (`/admin/destinations`) escribes el resumen y la d
 Tabla de todas las cuentas con registro, de 25 en 25, con columnas de contacto, rol en la plataforma, **empresas y líneas** a las que pertenece (con su rol en cada una), estado y fecha. Se filtra por texto (correo, teléfono o nombre), rol en la plataforma, **rol en una empresa** (dueño, despachador, conductor…), **empresa o línea** y estado; hay vistas rápidas («Personal de la plataforma», «Equipos de empresas y líneas», «Usuarios normales», «Bloqueadas»), los filtros activos salen como chips que se quitan con un clic, y la dirección guarda los filtros para compartir la vista. Los administradores pueden **crear** un usuario («Nuevo usuario»: nombre, apellido, correo y/o teléfono, contraseña opcional), y en la ficha de cada uno **editar** sus datos, **cerrar todas sus sesiones**, **borrar** la cuenta (hay que escribir BORRAR; se rechaza si tiene viajes próximos, pagos por revisar o devolver, o es la única dueña de una empresa) y dar o quitar su rol de plataforma. Nadie puede editar ni borrar su propia cuenta ni la de alguien del personal (primero se le quita el rol). Todo queda en el historial de cambios.
 
 ## Roles y permisos (`/admin/roles`)
+
+Arriba ves cuántos permisos tiene cada rol y cuántos cambios lleva sobre el rol de fábrica. Guardar los permisos de un rol pide confirmar; también piden confirmar, en la ficha de un usuario, guardar sus datos, cambiar su rol de la plataforma y desbloquear la cuenta.
 
 Solo administradores. Una tarjeta por rol con la lista de permisos: marca o desmarca y guarda; rige desde ya. Los permisos que difieren de fábrica salen como «(cambiado)». Administración siempre tiene todo y «Gestionar usuarios y roles» es solo suyo. Para dar un rol a una persona, usa su ficha en Usuarios. Todo cambio queda en el historial.
 
