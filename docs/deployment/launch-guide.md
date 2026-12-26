@@ -117,7 +117,7 @@ En la web los pasajeros **buscan**; para comprar usan la app Android (o la taqui
    `production`): `npx eas-cli init` (crea el proyecto de EAS y su `projectId`, que activa el
    push); las variables del entorno `production` de EAS con `npx eas-cli env:create`:
    `EXPO_PUBLIC_API_BASE_URL=https://api.tudominio/api/v1` (con `/v1` y en HTTPS),
-   `EXPO_PUBLIC_WEB_URL` y, en la app de pasajeros, `GOOGLE_MAPS_ANDROID_API_KEY`; y
+   `EXPO_PUBLIC_WEB_URL` y, en las apps de pasajeros y de transportistas, `GOOGLE_MAPS_ANDROID_API_KEY`; y
    `npx eas-cli build --platform android --profile production`. El plan gratuito de EAS alcanza
    para estas compilaciones (con cola). Detalles en [Probar en Android](../development/android-testing.md).
 4. En la API: `PUSH_DELIVERY=expo` (y `EXPO_ACCESS_TOKEN` si activas la seguridad reforzada).

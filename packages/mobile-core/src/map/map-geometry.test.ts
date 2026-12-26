@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { bearingDegrees, distanceMeters, fitRegion, nextHeading } from './map-geometry';
 
 describe('fitRegion', () => {

@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useColors } from '@vtp/mobile-core';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import MapView, { AnimatedRegion, Marker, type MapMarkerProps } from 'react-native-maps';
-import { useT } from '@/i18n/use-t';
-import { fitRegion, nextHeading } from '@/lib/map-geometry';
+import { useColors } from '../ui/theme';
+import { fitRegion, nextHeading } from './map-geometry';
 
 export interface LiveMarker {
   id: string;
@@ -75,14 +74,16 @@ function CarMarker({ marker, color }: { marker: LiveMarker; color: string }) {
 export function LiveMap({
   markers,
   label,
+  centerLabel,
   height = 260,
 }: {
   markers: LiveMarker[];
   label: string;
+  /** The accessibility label of the «Center» button (the app's language). */
+  centerLabel: string;
   height?: number;
 }) {
   const colors = useColors();
-  const { t } = useT();
   const map = useRef<MapView>(null);
   const [following, setFollowing] = useState(true);
   // The first look only; later the map is moved by `animateToRegion`, never by props, so a person
@@ -134,7 +135,7 @@ export function LiveMap({
       {!following ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t.liveMap.center}
+          accessibilityLabel={centerLabel}
           onPress={() => setFollowing(true)}
           style={[styles.center, { backgroundColor: colors.surface, borderColor: colors.border }]}
         >

@@ -72,3 +72,4 @@ export {
 } from './lock/lock-store';
 export { usePolling } from './polling/use-polling';
 export { shouldPoll } from './polling/polling';
+export { LiveMap, type LiveMarker } from './map/live-map';
