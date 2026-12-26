@@ -10,7 +10,7 @@ import {
 import { Banknote, Bus, ClipboardList, Route, Ticket, TriangleAlert, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
-import { WeekBars } from '@/components/portal/week-bars';
+import { TrendChart } from '@/components/charts/trend-chart';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { tripProgress } from '@/lib/labels';
@@ -167,7 +167,7 @@ export async function OrgDashboard({ membership }: { membership: OrganizationMem
                 <CardTitle className="text-sm tracking-wide uppercase">
                   Ventas de la semana
                 </CardTitle>
-                <WeekBars days={week} format={money} />
+                <TrendChart points={week} format={money} label="Ventas de la semana" />
               </CardContent>
             </Card>
           ) : null}

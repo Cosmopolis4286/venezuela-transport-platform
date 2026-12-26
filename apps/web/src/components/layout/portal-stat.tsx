@@ -1,5 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
+import { Meter } from '@/components/charts/meter';
+import { Sparkline } from '@/components/charts/sparkline';
 import { cn } from '@/lib/utils';
 
 const TINTS = {
@@ -21,6 +23,8 @@ export function PortalStat({
   icon: Icon,
   tint = 'blue',
   href,
+  trend,
+  meter,
 }: {
   label: string;
   value: React.ReactNode;
@@ -30,6 +34,10 @@ export function PortalStat({
   tint?: keyof typeof TINTS;
   /** Makes the whole tile a link. */
   href?: string;
+  /** The last days of this figure, drawn as a tiny line under it. */
+  trend?: number[];
+  /** A ratio against a limit (a wait against the time allowed), drawn as a thin meter. */
+  meter?: { value: number; max: number; label: string };
 }) {
   const classes = cn(
     'flex rounded-xl border bg-card p-4',
@@ -61,6 +69,8 @@ export function PortalStat({
         </span>
         <span className="truncate text-2xl font-semibold tabular-nums">{value}</span>
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
+        {trend ? <Sparkline values={trend} label={`Últimos días: ${label}`} /> : null}
+        {meter ? <Meter value={meter.value} max={meter.max} label={meter.label} /> : null}
       </div>
     </>
   );

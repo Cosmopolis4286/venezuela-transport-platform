@@ -5,24 +5,28 @@ import {
   SALE_METHOD_LABELS,
   MAX_REPORT_DAYS,
 } from '@vtp/shared-types';
+import { connection } from 'next/server';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
-import { periodFromQuery } from '@/lib/period';
+import { percentChange, periodFromQuery, previousPeriod } from '@/lib/period';
 import { Banknote, ChartColumn, Ticket, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
-import { PortalStat } from '@/components/layout/portal-stat';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { DateRangeGuard } from '@/components/form/date-range-guard';
 import { Input } from '@/components/ui/input';
 import { HBars } from '@/components/portal/hbars';
-import { WeekBars } from '@/components/portal/week-bars';
+import { SegmentedBar } from '@/components/charts/segmented-bar';
+import { TrendChart } from '@/components/charts/trend-chart';
 import { bucketFor, daysInRange, periodShortcuts, sumByBucket } from '@/lib/report-charts';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 /** The icon of a metric tile, by what its label talks about. */
+const METHOD_TONES = ['primary', 'teal', 'warning', 'destructive'] as const;
+
 function tileLook(label: string): { icon: LucideIcon; tint: 'blue' | 'teal' | 'green' | 'amber' } {
   const l = label.toLowerCase();
   if (/problema|reportad|sin responder/.test(l)) return { icon: TriangleAlert, tint: 'amber' };
@@ -47,9 +51,25 @@ async function Metrics({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requirePlatformPermission('metrics.view');
+  // Today's date and the comparison fetch below are per request, and a failed comparison is
+  // swallowed: say so first, or the prerender would take that for an error to hide.
+  await connection();
   const query = await searchParams;
   const { from, to } = periodFromQuery(query);
-  const m = await apiFetch<PlatformMetrics>(`/admin/metrics?from=${from}&to=${to}`);
+  const prior = previousPeriod(from, to);
+  // The period before, of the same length, to say how the figures moved. If it fails the page
+  // still shows the current period.
+  const [m, before] = await Promise.all([
+    apiFetch<PlatformMetrics>(`/admin/metrics?from=${from}&to=${to}`),
+    apiFetch<PlatformMetrics>(`/admin/metrics?from=${prior.from}&to=${prior.to}`).catch(() => null),
+  ]);
+  const versus = (now: number, then: number | undefined) => {
+    const change = then === undefined ? null : percentChange(now, then);
+    if (change === null) return undefined;
+    return change === 0
+      ? 'Igual que el periodo anterior'
+      : `${change > 0 ? '+' : '−'}${Math.abs(change)} % frente al periodo anterior`;
+  };
 
   const bucket = bucketFor(daysInRange(from, to));
   const bucketName = { day: 'día', week: 'semana', month: 'mes' }[bucket];
@@ -78,10 +98,32 @@ async function Metrics({
   );
   const operators = currency ? m.salesByOrganization.filter((o) => o.currency === currency) : [];
 
-  const tile = (label: string, value: string | number, detail?: string) => {
+  const tile = (label: string, value: string | number, detail?: string, href?: string) => {
     const { icon, tint } = tileLook(label);
     return (
-      <PortalStat key={label} icon={icon} tint={tint} label={label} value={value} note={detail} />
+      <PortalStat
+        key={label}
+        icon={icon}
+        tint={tint}
+        label={label}
+        value={value}
+        note={detail}
+        href={href}
+      />
+    );
+  };
+  const today = todayInVenezuela();
+  // The tile's line: one figure per day of the period (days with no movement count as zero).
+  const daily = (series: { date: string; value: number }[]) => {
+    const byDate = new Map(series.map((d) => [d.date, d.value]));
+    const days = daysInRange(from, to);
+    if (days < 2 || days > 92) return undefined;
+    return Array.from(
+      { length: days },
+      (_, i) =>
+        byDate.get(
+          new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
+        ) ?? 0,
     );
   };
 
@@ -89,7 +131,10 @@ async function Metrics({
     <>
       <div className="flex flex-col gap-2">
         <PageTitle>Métricas de la plataforma</PageTitle>
-        <p className="text-sm text-muted-foreground">Días de Venezuela, ambos incluidos.</p>
+        <p className="text-sm text-muted-foreground">
+          Días de Venezuela, ambos incluidos. Las variaciones comparan con los {prior.days} días
+          anteriores ({prior.from} a {prior.to}).
+        </p>
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
@@ -115,14 +160,57 @@ async function Metrics({
           </form>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Atajos:</span>
-            {periodShortcuts(todayInVenezuela()).map((p) => (
-              <Button key={p.label} asChild size="sm" variant="outline">
-                <Link href={`?from=${p.from}&to=${p.to}`}>{p.label}</Link>
+            {periodShortcuts(today).map((p) => (
+              <Button
+                key={p.label}
+                asChild
+                size="sm"
+                variant={p.from === from && p.to === to ? 'default' : 'outline'}
+              >
+                <Link
+                  href={`?from=${p.from}&to=${p.to}`}
+                  aria-current={p.from === from && p.to === to ? 'page' : undefined}
+                >
+                  {p.label}
+                </Link>
               </Button>
             ))}
           </div>
         </CardContent>
       </Card>
+
+      <PortalStats>
+        <PortalStat
+          label="Vendido (equivale a US$)"
+          value={formatPaymentAmount(m.reference.usd.gross, 'USD')}
+          note={versus(
+            Number(m.reference.usd.gross),
+            before ? Number(before.reference.usd.gross) : undefined,
+          )}
+        />
+        <PortalStat
+          label="Comisión (equivale a US$)"
+          value={formatPaymentAmount(m.reference.usd.commission, 'USD')}
+          note={versus(
+            Number(m.reference.usd.commission),
+            before ? Number(before.reference.usd.commission) : undefined,
+          )}
+        />
+        <PortalStat
+          label="Usuarios nuevos"
+          value={m.newUsers}
+          note={versus(m.newUsers, before?.newUsers)}
+          href="/admin/accounts"
+          trend={daily(m.activityByDay.map((d) => ({ date: d.date, value: d.newUsers })))}
+        />
+        <PortalStat
+          label="Taxis y motos pedidos"
+          value={m.taxiRides.requested}
+          note={versus(m.taxiRides.requested, before?.taxiRides.requested)}
+          href="/admin/taxi"
+          trend={daily(m.activityByDay.map((d) => ({ date: d.date, value: d.taxiRides })))}
+        />
+      </PortalStats>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
@@ -159,16 +247,18 @@ async function Metrics({
             </p>
           ) : null}
           {m.byMethod.length ? (
-            <ul className="flex flex-col gap-1 text-sm">
-              {m.byMethod.map((x) => (
-                <li key={`${x.method}-${x.currency}`} className="flex justify-between gap-2">
-                  <span>{x.method ? SALE_METHOD_LABELS[x.method] : 'Sin dato (anteriores)'}</span>
-                  <span className="text-muted-foreground">
-                    {x.count} · {formatPaymentAmount(x.gross, x.currency)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">Cómo pagaron (por número de ventas)</p>
+              <SegmentedBar
+                label="Ventas por medio de pago"
+                parts={m.byMethod.map((x, i) => ({
+                  name: x.method ? SALE_METHOD_LABELS[x.method] : 'Sin dato (anteriores)',
+                  value: x.count,
+                  text: `${x.count} · ${formatPaymentAmount(x.gross, x.currency)}`,
+                  tone: x.method ? METHOD_TONES[i % METHOD_TONES.length]! : 'muted',
+                }))}
+              />
+            </div>
           ) : null}
           {m.rideCash.totals.length ? (
             <p className="text-sm text-muted-foreground">
@@ -185,8 +275,8 @@ async function Metrics({
               <p className="text-sm text-muted-foreground">
                 Comisión de la plataforma por {bucketName} ({currency})
               </p>
-              <WeekBars
-                days={commissionBars}
+              <TrendChart
+                points={commissionBars}
                 format={(value) => formatPaymentAmount(value.toFixed(2), currency)}
                 label={`Comisión por ${bucketName}`}
               />
@@ -265,19 +355,31 @@ async function Metrics({
               </CardDescription>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              {tile('Reportados en estas fechas', m.problemReports.opened, 'Todas las empresas')}
-              {tile('Sin responder ahora', m.problemReports.open, 'De cualquier fecha')}
+              {tile(
+                'Reportados en estas fechas',
+                m.problemReports.opened,
+                'Todas las empresas',
+                '/admin/problem-reports',
+              )}
+              {tile(
+                'Sin responder ahora',
+                m.problemReports.open,
+                'De cualquier fecha',
+                '/admin/problem-reports',
+              )}
             </div>
             {m.problemReports.byOrganization.length ? (
               <ul className="flex flex-col divide-y text-sm">
-                {m.problemReports.byOrganization.map((o) => (
-                  <li key={o.organization.id} className="flex justify-between gap-3 py-2">
-                    <span>{o.organization.name}</span>
-                    <span className="text-muted-foreground">
-                      {o.opened} reportados · {o.open} sin responder
-                    </span>
-                  </li>
-                ))}
+                {[...m.problemReports.byOrganization]
+                  .sort((a, b) => b.open - a.open || b.opened - a.opened)
+                  .map((o) => (
+                    <li key={o.organization.id} className="flex justify-between gap-3 py-2">
+                      <span>{o.organization.name}</span>
+                      <span className="text-muted-foreground">
+                        {o.opened} reportados · {o.open} sin responder
+                      </span>
+                    </li>
+                  ))}
               </ul>
             ) : null}
           </CardContent>
@@ -294,6 +396,7 @@ async function Metrics({
               m.refundsSent.length
                 ? `Enviados: ${m.refundsSent.map((r) => `${r.count} (${r.amount} ${r.currency})`).join(', ')}`
                 : 'Ninguno enviado en estas fechas',
+              '/admin/refunds',
             )}
             {tile('Usuarios nuevos', m.newUsers)}
             {tile(
@@ -307,10 +410,50 @@ async function Metrics({
               `${m.taxiRides.completed} terminados · ${m.taxiRides.cancelledOrExpired} cancelados o vencidos`,
             )}
           </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">
+                Cómo terminaron los pedidos de taxi y moto
+              </p>
+              <SegmentedBar
+                label="Pedidos de taxi y moto por resultado"
+                parts={[
+                  { name: 'Terminados', value: m.taxiRides.completed, tone: 'primary' },
+                  {
+                    name: 'Cancelados o vencidos',
+                    value: m.taxiRides.cancelledOrExpired,
+                    tone: 'warning',
+                  },
+                  {
+                    name: 'En curso o sin cerrar',
+                    value: Math.max(
+                      0,
+                      m.taxiRides.requested -
+                        m.taxiRides.completed -
+                        m.taxiRides.cancelledOrExpired,
+                    ),
+                    tone: 'muted',
+                  },
+                ]}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">Organizaciones activas por tipo</p>
+              <SegmentedBar
+                label="Organizaciones activas por tipo"
+                parts={[
+                  { name: 'Autobuses', value: m.activeOrganizations.bus_company, tone: 'primary' },
+                  { name: 'Taxis', value: m.activeOrganizations.taxi_line, tone: 'teal' },
+                  { name: 'Mototaxis', value: m.activeOrganizations.moto_line, tone: 'warning' },
+                  { name: 'Terminales', value: m.activeOrganizations.terminal, tone: 'muted' },
+                ]}
+              />
+            </div>
+          </div>
           {signupBars.some((b) => b.value > 0) ? (
             <div className="flex flex-col gap-2">
               <p className="text-sm text-muted-foreground">Usuarios nuevos por {bucketName}</p>
-              <WeekBars days={signupBars} format={(v) => String(v)} label="Usuarios nuevos" />
+              <TrendChart points={signupBars} format={(v) => String(v)} label="Usuarios nuevos" />
             </div>
           ) : null}
           {rideBars.some((b) => b.value > 0) ? (
@@ -318,7 +461,11 @@ async function Metrics({
               <p className="text-sm text-muted-foreground">
                 Taxis y motos pedidos por {bucketName}
               </p>
-              <WeekBars days={rideBars} format={(v) => String(v)} label="Taxis y motos pedidos" />
+              <TrendChart
+                points={rideBars}
+                format={(v) => String(v)}
+                label="Taxis y motos pedidos"
+              />
             </div>
           ) : null}
         </CardContent>

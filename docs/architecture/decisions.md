@@ -4083,3 +4083,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Enlazar solo por parecido (puede ocultar un gasto distinto: ADR-293). Exigir montos iguales (impide pagos parciales y propinas reales). Avisar a todo el equipo (solo quien maneja el dinero puede decidir).
 
 **Consecuencias.** Un gasto idéntico anotado en silencio se enlaza sin que nadie lo vea hasta el aviso: se puede deshacer con «Quitar enlace». Si dos gastos de la empresa son idénticos a uno compartido, ninguno se enlaza solo (hay ambigüedad) y queda la sugerencia. El recordatorio semanal se calcula sobre los últimos 60 días de gastos de la empresa. Pendiente de medir con una base grande (el recordatorio lee hasta 5000 gastos por empresa).
+
+## ADR-299 — Métricas: comparar con el periodo anterior sin pagar por ello si falla
+
+**Contexto.** Las cifras de Métricas se veían sin referencia: no se sabía si un periodo era bueno o malo, y las que apuntan a trabajo pendiente (reembolsos, problemas) no llevaban a su pantalla.
+
+**Decisión.** La página pide también las métricas del periodo anterior de la misma duración (`previousPeriod`) en paralelo, y la variación se calcula en el servidor web con `percentChange` (sin cifra si el periodo anterior no tuvo nada). Si esa segunda lectura falla se ignora y se muestra solo el periodo actual. Como el fallo se traga, la página declara `await connection()` antes (Cache Components: si no, el prerender confunde el aborto con un error).
+
+**Gráficos.** El tipo de gráfico sigue al trabajo del dato, no al componente que ya existía: una serie en el tiempo es una **línea con área** (`TrendChart`), una división de un total en pocas partes es una **barra segmentada con leyenda** que lleva nombre, cifra y porcentaje (`SegmentedBar`, hasta 6 partes), una cifra con su historia lleva una **mini línea** (`Sparkline`, `PortalStat trend`) y una espera frente a su límite un **medidor** (`Meter`, `PortalStat meter`). Las **barras horizontales** (`HBars`) se quedan para comparar empresas y rutas. No se usan tortas ni anillos. Todo es SVG y CSS sin script ni dependencias, con los colores del tema (modo oscuro incluido); el valor se lee al pasar el cursor por cada punto (título nativo). Se retira `WeekBars`.
+
+**Consecuencias.** Sin cambios de API ni migraciones; una lectura más por visita (el cálculo de métricas del servidor se repite para el periodo anterior). Los puntos no tienen una línea guía ni un tooltip propio, solo el título nativo.

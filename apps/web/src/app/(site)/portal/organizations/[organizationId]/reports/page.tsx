@@ -33,7 +33,7 @@ import {
 } from '@/lib/report-charts';
 import { HBars } from '@/components/portal/hbars';
 import { PortalStat } from '@/components/layout/portal-stat';
-import { WeekBars } from '@/components/portal/week-bars';
+import { TrendChart } from '@/components/charts/trend-chart';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -280,8 +280,8 @@ async function Reports({
                     <p className="text-sm text-muted-foreground">
                       Vendido por {bucketName} ({chartCurrency})
                     </p>
-                    <WeekBars
-                      days={salesChart.points}
+                    <TrendChart
+                      points={salesChart.points}
                       format={salesChart.format}
                       label={`Vendido por ${bucketName}`}
                     />
@@ -540,8 +540,9 @@ async function Reports({
                     <p className="text-sm text-muted-foreground">
                       Ocupación por {bucketName} (puestos vendidos sobre ofrecidos)
                     </p>
-                    <WeekBars
-                      days={occupancyChart}
+                    <TrendChart
+                      points={occupancyChart}
+                      max={100}
                       format={(value) => `${value} %`}
                       label={`Ocupación por ${bucketName}`}
                     />
