@@ -4073,3 +4073,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Cifras y filtros con los datos que cada pantalla ya carga (filtros por query en Turismo y Destinos); las ofertas publicadas sin título en inglés o portugués y las ciudades sin texto se marcan y salen primero o se pueden filtrar; confirmación al guardar marca, portada y menú, y al cargar el contenido base de ayuda.
 
 **Consecuencias.** Sin cambios de API ni migraciones.
+
+## ADR-298 — Métricas: comparar con el periodo anterior sin pagar por ello si falla
+
+**Contexto.** Las cifras de Métricas se veían sin referencia: no se sabía si un periodo era bueno o malo, y las que apuntan a trabajo pendiente (reembolsos, problemas) no llevaban a su pantalla.
+
+**Decisión.** La página pide también las métricas del periodo anterior de la misma duración (`previousPeriod`) en paralelo, y la variación se calcula en el servidor web con `percentChange` (sin cifra si el periodo anterior no tuvo nada). Si esa segunda lectura falla se ignora y se muestra solo el periodo actual. Como el fallo se traga, la página declara `await connection()` antes (Cache Components: si no, el prerender confunde el aborto con un error).
+
+**Consecuencias.** Sin cambios de API ni migraciones; una lectura más por visita (el cálculo de métricas del servidor se repite para el periodo anterior).

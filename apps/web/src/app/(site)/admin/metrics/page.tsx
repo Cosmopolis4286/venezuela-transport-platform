@@ -5,12 +5,13 @@ import {
   SALE_METHOD_LABELS,
   MAX_REPORT_DAYS,
 } from '@vtp/shared-types';
+import { connection } from 'next/server';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
-import { periodFromQuery } from '@/lib/period';
+import { percentChange, periodFromQuery, previousPeriod } from '@/lib/period';
 import { Banknote, ChartColumn, Ticket, TriangleAlert, Users, type LucideIcon } from 'lucide-react';
-import { PortalStat } from '@/components/layout/portal-stat';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { DateRangeGuard } from '@/components/form/date-range-guard';
@@ -47,9 +48,25 @@ async function Metrics({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requirePlatformPermission('metrics.view');
+  // Today's date and the comparison fetch below are per request, and a failed comparison is
+  // swallowed: say so first, or the prerender would take that for an error to hide.
+  await connection();
   const query = await searchParams;
   const { from, to } = periodFromQuery(query);
-  const m = await apiFetch<PlatformMetrics>(`/admin/metrics?from=${from}&to=${to}`);
+  const prior = previousPeriod(from, to);
+  // The period before, of the same length, to say how the figures moved. If it fails the page
+  // still shows the current period.
+  const [m, before] = await Promise.all([
+    apiFetch<PlatformMetrics>(`/admin/metrics?from=${from}&to=${to}`),
+    apiFetch<PlatformMetrics>(`/admin/metrics?from=${prior.from}&to=${prior.to}`).catch(() => null),
+  ]);
+  const versus = (now: number, then: number | undefined) => {
+    const change = then === undefined ? null : percentChange(now, then);
+    if (change === null) return undefined;
+    return change === 0
+      ? 'Igual que el periodo anterior'
+      : `${change > 0 ? '+' : '−'}${Math.abs(change)} % frente al periodo anterior`;
+  };
 
   const bucket = bucketFor(daysInRange(from, to));
   const bucketName = { day: 'día', week: 'semana', month: 'mes' }[bucket];
@@ -78,18 +95,30 @@ async function Metrics({
   );
   const operators = currency ? m.salesByOrganization.filter((o) => o.currency === currency) : [];
 
-  const tile = (label: string, value: string | number, detail?: string) => {
+  const tile = (label: string, value: string | number, detail?: string, href?: string) => {
     const { icon, tint } = tileLook(label);
     return (
-      <PortalStat key={label} icon={icon} tint={tint} label={label} value={value} note={detail} />
+      <PortalStat
+        key={label}
+        icon={icon}
+        tint={tint}
+        label={label}
+        value={value}
+        note={detail}
+        href={href}
+      />
     );
   };
+  const today = todayInVenezuela();
 
   return (
     <>
       <div className="flex flex-col gap-2">
         <PageTitle>Métricas de la plataforma</PageTitle>
-        <p className="text-sm text-muted-foreground">Días de Venezuela, ambos incluidos.</p>
+        <p className="text-sm text-muted-foreground">
+          Días de Venezuela, ambos incluidos. Las variaciones comparan con los {prior.days} días
+          anteriores ({prior.from} a {prior.to}).
+        </p>
       </div>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
@@ -115,14 +144,55 @@ async function Metrics({
           </form>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Atajos:</span>
-            {periodShortcuts(todayInVenezuela()).map((p) => (
-              <Button key={p.label} asChild size="sm" variant="outline">
-                <Link href={`?from=${p.from}&to=${p.to}`}>{p.label}</Link>
+            {periodShortcuts(today).map((p) => (
+              <Button
+                key={p.label}
+                asChild
+                size="sm"
+                variant={p.from === from && p.to === to ? 'default' : 'outline'}
+              >
+                <Link
+                  href={`?from=${p.from}&to=${p.to}`}
+                  aria-current={p.from === from && p.to === to ? 'page' : undefined}
+                >
+                  {p.label}
+                </Link>
               </Button>
             ))}
           </div>
         </CardContent>
       </Card>
+
+      <PortalStats>
+        <PortalStat
+          label="Vendido (equivale a US$)"
+          value={formatPaymentAmount(m.reference.usd.gross, 'USD')}
+          note={versus(
+            Number(m.reference.usd.gross),
+            before ? Number(before.reference.usd.gross) : undefined,
+          )}
+        />
+        <PortalStat
+          label="Comisión (equivale a US$)"
+          value={formatPaymentAmount(m.reference.usd.commission, 'USD')}
+          note={versus(
+            Number(m.reference.usd.commission),
+            before ? Number(before.reference.usd.commission) : undefined,
+          )}
+        />
+        <PortalStat
+          label="Usuarios nuevos"
+          value={m.newUsers}
+          note={versus(m.newUsers, before?.newUsers)}
+          href="/admin/accounts"
+        />
+        <PortalStat
+          label="Taxis y motos pedidos"
+          value={m.taxiRides.requested}
+          note={versus(m.taxiRides.requested, before?.taxiRides.requested)}
+          href="/admin/taxi"
+        />
+      </PortalStats>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
@@ -265,19 +335,31 @@ async function Metrics({
               </CardDescription>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              {tile('Reportados en estas fechas', m.problemReports.opened, 'Todas las empresas')}
-              {tile('Sin responder ahora', m.problemReports.open, 'De cualquier fecha')}
+              {tile(
+                'Reportados en estas fechas',
+                m.problemReports.opened,
+                'Todas las empresas',
+                '/admin/problem-reports',
+              )}
+              {tile(
+                'Sin responder ahora',
+                m.problemReports.open,
+                'De cualquier fecha',
+                '/admin/problem-reports',
+              )}
             </div>
             {m.problemReports.byOrganization.length ? (
               <ul className="flex flex-col divide-y text-sm">
-                {m.problemReports.byOrganization.map((o) => (
-                  <li key={o.organization.id} className="flex justify-between gap-3 py-2">
-                    <span>{o.organization.name}</span>
-                    <span className="text-muted-foreground">
-                      {o.opened} reportados · {o.open} sin responder
-                    </span>
-                  </li>
-                ))}
+                {[...m.problemReports.byOrganization]
+                  .sort((a, b) => b.open - a.open || b.opened - a.opened)
+                  .map((o) => (
+                    <li key={o.organization.id} className="flex justify-between gap-3 py-2">
+                      <span>{o.organization.name}</span>
+                      <span className="text-muted-foreground">
+                        {o.opened} reportados · {o.open} sin responder
+                      </span>
+                    </li>
+                  ))}
               </ul>
             ) : null}
           </CardContent>
@@ -294,6 +376,7 @@ async function Metrics({
               m.refundsSent.length
                 ? `Enviados: ${m.refundsSent.map((r) => `${r.count} (${r.amount} ${r.currency})`).join(', ')}`
                 : 'Ninguno enviado en estas fechas',
+              '/admin/refunds',
             )}
             {tile('Usuarios nuevos', m.newUsers)}
             {tile(
