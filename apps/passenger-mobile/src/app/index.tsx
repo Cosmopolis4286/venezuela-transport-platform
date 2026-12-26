@@ -169,11 +169,7 @@ export default function SearchScreen() {
             title={t.home.askTaxi}
             onPress={() =>
               router.push(
-                state.status !== 'signedIn'
-                  ? '/sign-in'
-                  : zones.length
-                    ? { pathname: '/taxi', params: { kind: 'stretch' } }
-                    : '/taxi',
+                zones.length ? { pathname: '/taxi', params: { kind: 'stretch' } } : '/taxi',
               )
             }
           />
