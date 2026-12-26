@@ -29,6 +29,7 @@ import { clearLastStretch } from '@/lib/last-stretch-store';
 import { clearRecentRoutes } from '@/lib/recent-routes-store';
 import { clearSavedTravelers } from '@/lib/saved-travelers-store';
 import { clearSavedTickets, useKeepTicketsSaved, useSavedTickets } from '@/lib/saved-tickets-store';
+import { responseCache } from '@/lib/response-cache';
 import { SearchProvider } from '@/lib/search-context';
 
 function RootNavigator() {
@@ -152,7 +153,7 @@ export default function RootLayout() {
   return (
     // The device's language by default; the passenger can choose another on the home screen.
     <I18nProvider>
-      <AuthProvider api={api}>
+      <AuthProvider api={api} cache={responseCache}>
         {/* Optional lock on open (off until the passenger turns it on in "Mi cuenta"). */}
         <AppLockGate setting={APP_LOCK_SETTING} appName="VTP">
           <SearchProvider>

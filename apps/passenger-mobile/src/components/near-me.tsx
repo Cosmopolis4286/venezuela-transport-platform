@@ -15,7 +15,7 @@ const MAX_KM = 30;
 export function NearMeButton() {
   const { t } = useT();
   const { setStop } = useSearch();
-  const stops = useApi<Stop[]>('/stops', { auth: false });
+  const stops = useApi<Stop[]>('/stops', { auth: false, cache: true });
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

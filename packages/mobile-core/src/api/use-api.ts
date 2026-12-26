@@ -22,10 +22,16 @@ type Result<T> = { data?: T; error?: ApiError; loading: boolean; savedAt?: strin
 /**
  * GETs `path` and keeps the latest result. `null` skips the request. Sends the session's token
  * unless `auth: false` (public endpoints, usable while signed out). When the app has a response
- * cache, each answer is saved and shown again, with `savedAt`, when there is no signal.
+ * cache, each answer is saved and shown again, with `savedAt`, when there is no signal. Public
+ * answers are saved only with `cache: true` (catalogs that change little: stops, help); ones that
+ * go stale in seconds, like free seats, are never shown from the phone.
  */
-export function useApi<T>(path: string | null, options: { auth?: boolean } = {}): ApiResource<T> {
+export function useApi<T>(
+  path: string | null,
+  options: { auth?: boolean; cache?: boolean } = {},
+): ApiResource<T> {
   const auth = options.auth ?? true;
+  const saves = options.cache ?? auth;
   const { api, cache } = useAuth();
   // The answer is kept with the path it belongs to: after the path changes, the previous one is
   // never shown for the new screen (it would look loaded, with another booking's data).
@@ -50,17 +56,17 @@ export function useApi<T>(path: string | null, options: { auth?: boolean } = {})
     const key = responseKey(path);
     try {
       const data = await api.request<T>(path, { auth });
-      if (auth) cache?.write(key, data);
+      if (saves) cache?.write(key, data);
       return { data, loading: false };
     } catch (error) {
       const apiError =
         error instanceof ApiError ? error : new ApiError(0, 'INTERNAL_ERROR', String(error));
-      const saved = auth && apiError.code === 'NETWORK' ? cache?.read<T>(key) : null;
+      const saved = saves && apiError.code === 'NETWORK' ? cache?.read<T>(key) : null;
       return saved
         ? { data: saved.value, error: apiError, loading: false, savedAt: saved.savedAt }
         : { error: apiError, loading: false };
     }
-  }, [api, cache, path, auth]);
+  }, [api, cache, path, auth, saves]);
 
   useEffect(() => {
     let active = true;

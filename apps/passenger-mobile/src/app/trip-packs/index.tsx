@@ -33,7 +33,7 @@ export default function TripPacks() {
   const { api } = useAuth();
   const { t, shared, locale } = useT();
   const mine = useApi<TripPack[]>('/me/trip-packs');
-  const products = useApi<TripPackProduct[]>('/trip-pack-products', { auth: false });
+  const products = useApi<TripPackProduct[]>('/trip-pack-products', { auth: false, cache: true });
   const [buying, setBuying] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
