@@ -12,6 +12,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input, Select, Textarea } from '@/components/ui/input';
@@ -153,6 +154,22 @@ async function Editor({
           crear la primera, solo se muestra lo que haya aquí.
         </p>
       </div>
+      <PortalStats>
+        <PortalStat label="Entradas" value={all.length} />
+        <PortalStat
+          label="Publicadas"
+          value={all.filter((entry) => entry.state === 'live').length}
+        />
+        <PortalStat
+          label="Borradores"
+          value={all.filter((entry) => entry.state === 'draft').length}
+          tone={all.some((entry) => entry.state === 'draft') ? 'warning' : 'default'}
+        />
+        <PortalStat
+          label="Programadas"
+          value={all.filter((entry) => entry.state === 'scheduled').length}
+        />
+      </PortalStats>
       <p className="text-sm">
         <span className="text-muted-foreground">Vista previa como: </span>
         {HELP_AUDIENCES.map((audience, i) => (
@@ -190,7 +207,13 @@ async function Editor({
               Copia las preguntas y guías actuales para editarlas una por una.
             </p>
             <ActionForm action={loadHelpDefaults}>
-              <SubmitButton>Cargar contenido base</SubmitButton>
+              <SubmitButton
+                confirm="Se copian las preguntas y guías actuales como entradas editables. Desde ese momento el centro de ayuda muestra solo lo que haya aquí."
+                confirmTitle="¿Cargar el contenido base?"
+                confirmLabel="Sí, cargar"
+              >
+                Cargar contenido base
+              </SubmitButton>
             </ActionForm>
           </CardContent>
         </Card>
