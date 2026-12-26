@@ -20,6 +20,7 @@ import {
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { describeRefundTiers, RefundTierFields } from '@/components/portal/refund-policy';
 import { Input } from '@/components/ui/input';
@@ -78,6 +79,24 @@ export default async function AdminSettlementsPage() {
           fijar su cargo o registrar un pago.
         </p>
       </div>
+      <PortalStats>
+        <PortalStat
+          label="Pagos a conductores por hacer"
+          value={pending.length}
+          tone={pending.length ? 'warning' : 'default'}
+        />
+        <PortalStat
+          label="Pagos de deuda por revisar"
+          value={debtReports.length}
+          tone={debtReports.length ? 'warning' : 'default'}
+        />
+        <PortalStat
+          label="Empresas que piden cobrar solas"
+          value={collectionRequests.length}
+          tone={collectionRequests.length ? 'warning' : 'default'}
+        />
+        <PortalStat label="Empresas" value={summaries.length} />
+      </PortalStats>
       {collectionRequests.length ? (
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">

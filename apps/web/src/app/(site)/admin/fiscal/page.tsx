@@ -151,7 +151,13 @@ export default async function FiscalPage() {
               Un contribuyente formal no cobra IVA: sus ventas se registran como no gravadas.
             </p>
             <div>
-              <SubmitButton>Guardar datos fiscales</SubmitButton>
+              <SubmitButton
+                confirm="Estos datos (razón social, RIF, domicilio, régimen) salen en las facturas que se emitan desde ahora. Las ya emitidas no cambian."
+                confirmTitle="¿Guardar los datos fiscales?"
+                confirmLabel="Sí, guardar"
+              >
+                Guardar datos fiscales
+              </SubmitButton>
             </div>
           </ActionForm>
         </CardContent>
@@ -191,7 +197,14 @@ export default async function FiscalPage() {
             </ActionForm>
             <ActionForm action={replaceBcvRate}>
               <div>
-                <SubmitButton variant="outline">Reemplazar la escrita a mano</SubmitButton>
+                <SubmitButton
+                  variant="outline"
+                  confirm="La tasa oficial del BCV sustituye a la escrita a mano y con ella se cobra en bolívares y se facturan los cargos."
+                  confirmTitle="¿Reemplazar la tasa escrita a mano?"
+                  confirmLabel="Sí, reemplazar"
+                >
+                  Reemplazar la escrita a mano
+                </SubmitButton>
               </div>
             </ActionForm>
             <ActionForm action={syncBrlRate}>

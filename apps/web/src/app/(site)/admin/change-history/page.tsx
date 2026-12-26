@@ -15,6 +15,9 @@ import { requirePlatformPermission } from '@/lib/server/session';
 
 export const metadata: Metadata = { title: 'Historial de cambios' };
 
+const chip = (active: boolean) =>
+  `rounded-full border px-3 py-1 ${active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`;
+
 const show = (value: unknown) =>
   value === null || value === undefined
     ? '—'
@@ -43,10 +46,11 @@ export default async function ChangeHistoryPage({
           Los últimos 100 cambios, con el valor anterior y el nuevo. Solo se registran los cambios
           hechos desde que existe el historial.
         </p>
-        <div className="flex flex-wrap gap-2 text-sm">
+        <nav aria-label="Filtrar por tipo" className="flex flex-wrap gap-2 text-sm">
           <Link
             href="/admin/change-history"
-            className={entity ? 'text-muted-foreground hover:underline' : 'font-semibold'}
+            aria-current={entity ? undefined : 'page'}
+            className={chip(!entity)}
           >
             Todo
           </Link>
@@ -54,12 +58,13 @@ export default async function ChangeHistoryPage({
             <Link
               key={e}
               href={`/admin/change-history?entity=${e}`}
-              className={entity === e ? 'font-semibold' : 'text-muted-foreground hover:underline'}
+              aria-current={entity === e ? 'page' : undefined}
+              className={chip(entity === e)}
             >
               {CHANGE_ENTITY_LABELS[e]}
             </Link>
           ))}
-        </div>
+        </nav>
       </div>
       <Card>
         <CardContent className="overflow-x-auto p-0">
