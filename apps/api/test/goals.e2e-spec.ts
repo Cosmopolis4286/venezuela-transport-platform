@@ -13,7 +13,7 @@ import { NotificationsService } from '../src/modules/notifications/notifications
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 
-/** Platform goals (ADR-303): admins write, finance reads, the Monday note tells what is late. */
+/** Platform goals (ADR-304): admins write, finance reads, the Monday note tells what is late. */
 describe.runIf(expectDatabase)('Platform goals (e2e)', () => {
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());

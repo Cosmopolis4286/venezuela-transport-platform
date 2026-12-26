@@ -10,7 +10,7 @@ export const goalPeriod = pgEnum('goal_period', GOAL_PERIODS);
 export const milestoneStatus = pgEnum('milestone_status', MILESTONE_STATUSES);
 
 /**
- * What the platform's staff want to reach (ADR-303): a figure the system measures from the
+ * What the platform's staff want to reach (ADR-304): a figure the system measures from the
  * platform metrics (`kind = 'metric'`) or a strategic milestone marked by hand (`'milestone'`).
  */
 export const goals = pgTable(
@@ -42,7 +42,7 @@ export const goals = pgTable(
 );
 
 /**
- * The Monday note about goals behind schedule was already decided for a week (ADR-303): one row
+ * The Monday note about goals behind schedule was already decided for a week (ADR-304): one row
  * per Monday, inserted with `on conflict do nothing`, so it goes out once with several instances.
  */
 export const goalDigests = pgTable('goal_digests', {

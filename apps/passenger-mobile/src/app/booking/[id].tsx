@@ -13,6 +13,7 @@ import {
   useAuth,
   useColors,
   useCurrentUser,
+  useEventStream,
   userMessage,
   VerifyPhone,
 } from '@vtp/mobile-core';
@@ -63,6 +64,21 @@ export default function BookingScreen() {
   const user = useCurrentUser();
   const booking = useApi<Booking>(id ? `/me/bookings/${id}` : null);
   const saved = useSavedTickets();
+  // The booking, its payment, its trip and the car push their changes (ADR-303): the ticket shows
+  // «paid», the trip start or the car's move without pulling. Only while it can still change.
+  const [liveTick, setLiveTick] = useState(0);
+  const { reload } = booking;
+  const following = booking.data?.status === 'held' || booking.data?.status === 'confirmed';
+  const streaming = useEventStream(
+    id && following ? `/me/bookings/${id}/stream` : null,
+    (event) => {
+      const kind = (event.data as { kind?: string } | null)?.kind;
+      if (kind === 'ready' || kind === 'changed') {
+        void reload();
+        setLiveTick((tick) => tick + 1);
+      }
+    },
+  );
   // Paid, it stays on the phone to show without signal; cancelled, it goes away.
   useEffect(() => {
     if (booking.data) saveBooking(user.id, booking.data);
@@ -254,7 +270,9 @@ export default function BookingScreen() {
         </Banner>
       ) : null}
       {status === 'confirmed' && !operatorCancelled ? <DriverCard booking={data} /> : null}
-      {status === 'confirmed' && !operatorCancelled ? <LiveCar booking={data} /> : null}
+      {status === 'confirmed' && !operatorCancelled ? (
+        <LiveCar booking={data} liveTick={liveTick} streaming={streaming} />
+      ) : null}
       {status === 'confirmed' && !operatorCancelled ? <ShareTickets booking={data} /> : null}
       <ProblemReport booking={data} />
       <LineReviewCard

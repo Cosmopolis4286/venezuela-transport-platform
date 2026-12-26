@@ -11,7 +11,7 @@ const MESSAGES = {
     'Revisa los datos: el título necesita al menos 3 letras y la meta un número mayor que cero (con la moneda si es dinero).',
 };
 
-/** A goal measured by the system from the platform metrics (ADR-303). */
+/** A goal measured by the system from the platform metrics (ADR-304). */
 export async function createFigureGoal(_: FormState, form: FormData): Promise<FormState> {
   const metric = text(form, 'metric');
   const body = {
@@ -32,7 +32,7 @@ export async function createFigureGoal(_: FormState, form: FormData): Promise<Fo
   return { success: 'Meta creada. Su avance se calcula solo.' };
 }
 
-/** A strategic milestone somebody marks by hand (ADR-303). */
+/** A strategic milestone somebody marks by hand (ADR-304). */
 export async function createMilestone(_: FormState, form: FormData): Promise<FormState> {
   const body = {
     kind: 'milestone',

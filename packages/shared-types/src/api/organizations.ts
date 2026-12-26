@@ -283,9 +283,9 @@ export const PLATFORM_PERMISSIONS = [
   'site.manage',
   /** Verify, resolve or discard road reports (ADR-128). */
   'roads.moderate',
-  /** See the platform's goals and how close they are (ADR-303). */
+  /** See the platform's goals and how close they are (ADR-304). */
   'goals.view',
-  /** Create, edit and delete the platform's goals (ADR-303). */
+  /** Create, edit and delete the platform's goals (ADR-304). */
   'goals.manage',
 ] as const;
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];

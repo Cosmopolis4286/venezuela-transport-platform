@@ -1,11 +1,12 @@
 import { Body, Card, LiveMap, Subheading, useApi, usePolling } from '@vtp/mobile-core';
 import type { Booking, BookingLive } from '@vtp/shared-types';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { useT } from '@/i18n/use-t';
 import { useRouteLine } from '@/lib/use-route-line';
 
 const POLL_MS = 10_000;
+const STREAM_POLL_MS = 60_000;
 /** The map is looked up from this long before the departure until this long after the arrival. */
 const WINDOW_MS = 30 * 60_000;
 
@@ -13,7 +14,17 @@ const WINDOW_MS = 30 * 60_000;
  * Where the car of a paid booking is, while it is on the way (ADR-062). Shows nothing when the
  * line has no map; before the driver shares, a short note.
  */
-export function LiveCar({ booking }: { booking: Booking }) {
+export function LiveCar({
+  booking,
+  liveTick = 0,
+  streaming = false,
+}: {
+  booking: Booking;
+  /** Goes up when the booking's stream says something changed: the car is asked for again. */
+  liveTick?: number;
+  /** The stream is open: polling is only a safety net. */
+  streaming?: boolean;
+}) {
   const { t, locale } = useT();
   const [now, setNow] = useState(() => Date.now());
   const inWindow =
@@ -29,9 +40,13 @@ export function LiveCar({ booking }: { booking: Booking }) {
       setNow(Date.now());
       void reload();
     },
-    POLL_MS,
+    streaming ? STREAM_POLL_MS : POLL_MS,
     shouldPoll,
   );
+  // The stream says the car moved (or the trip changed): ask for it now.
+  useEffect(() => {
+    if (liveTick > 0 && shouldPoll) void reload();
+  }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!inWindow || !live.data) return null;
   const { position, status } = live.data;

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -9,7 +10,11 @@ import {
   Post,
   Put,
   Query,
+  Sse,
+  type MessageEvent,
 } from '@nestjs/common';
+import type { Observable } from 'rxjs';
+import { BookingEventsService } from './booking-events.service.js';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { OfflineIncidentsService } from './offline-incidents.service.js';
 import { HistoryPageQuery } from '../../common/pagination.dto.js';
@@ -77,6 +82,7 @@ export class BookingsController {
     private readonly sharing: BookingSharingService,
     private readonly picks: SeatPicksService,
     private readonly connections: ConnectionsService,
+    private readonly events: BookingEventsService,
   ) {}
 
   /**
@@ -173,6 +179,26 @@ export class BookingsController {
   @Get('me/bookings')
   mine(@CurrentAuth() auth: Authenticated, @Query() page: HistoryPageQuery): Promise<Booking[]> {
     return this.bookings.listMine(auth.user.id, page);
+  }
+
+  /**
+   * Server-sent events for one of the passenger's bookings (ADR-303): `ready` on opening, then
+   * `changed` when the booking, its payment, its trip or the car's position may differ; `ping` keeps
+   * the connection alive. The app answers by asking for the booking; nothing private is sent.
+   */
+  @ApiBearerAuth()
+  @Sse('me/bookings/:bookingId/stream')
+  @Header('Cache-Control', 'no-cache, no-transform')
+  @Header('X-Accel-Buffering', 'no')
+  @Header('Content-Encoding', 'identity')
+  async stream(
+    @CurrentAuth() auth: Authenticated,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ): Promise<Observable<MessageEvent>> {
+    return this.events.bookingStream(
+      bookingId,
+      await this.bookings.tripIdOfMine(auth.user.id, bookingId),
+    );
   }
 
   @ApiBearerAuth()

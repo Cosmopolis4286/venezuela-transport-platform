@@ -59,7 +59,7 @@ export default function GoalsPage() {
 }
 
 /**
- * What the platform wants to reach (ADR-303): figures measured by the system from the platform
+ * What the platform wants to reach (ADR-304): figures measured by the system from the platform
  * metrics, and strategic milestones marked by hand. `goals.manage` edits; `goals.view` reads.
  */
 async function Goals() {

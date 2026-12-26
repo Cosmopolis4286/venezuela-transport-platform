@@ -20,7 +20,7 @@ El menú tiene **Resumen** y varios grupos; al entrar a un grupo se abre su list
 - **Transportistas**: Independientes, Niveles de conductores, Conductores sin correo, Excepciones de documentos, Pólizas RCV.
 - **Comunidad**: Reseñas, Estado de las vías.
 - **Sitio web**: Página de inicio y menú, Turismo, Destinos, Centro de ayuda.
-- **Métricas**.
+- **Métricas**: Métricas, Metas.
 
 Trucos del menú: escribe en **Buscar en el menú** (o pulsa `/`) para llegar a una pantalla sin abrir los grupos; no hace falta poner tildes. Un número naranja junto a **Resumen**, **Reembolsos**, **Emergencias**, **Incidencias de pasajeros**, **Solicitudes de soporte** o **Estado de las vías** dice cuántas cosas esperan una decisión. El botón **Contraer el menú** (abajo) lo deja solo con íconos; al tocar un ícono se abre la lista de ese grupo, y el navegador recuerda tu elección.
 
@@ -435,6 +435,19 @@ que esperan en la cola, usuarios nuevos, organizaciones activas por tipo y taxis
 terminados y cancelados o vencidos. Si se venden paquetes de viajes, también: paquetes vendidos,
 viajes usados (y las tarifas que se les deben a las empresas por ellos), viajes vendidos que
 todavía no se usan (servicio que la plataforma debe) y viajes que vencieron sin usarse.
+
+## Metas (`/admin/goals`)
+
+Lo que queremos lograr con la plataforma, en un solo lugar. Hay dos clases: **metas con cifra**
+(comisión cobrada, ventas brutas, reservas pagadas, usuarios nuevos, empresas activas, carreras de
+taxi y moto completadas), que se miden solas con las métricas del mes o del trimestre en curso, y
+**hitos** estratégicos sin cifra (abrir una zona, cerrar la revisión legal), que alguien marca como
+pendiente, en curso o cumplido y que pueden tener fecha límite. Las metas en dinero llevan su
+moneda: no se suman dólares con bolívares. Cada meta muestra una barra con lo logrado, cuánto del
+período ya pasó y, si sigue el ritmo, dónde terminará; las atrasadas y los hitos vencidos salen
+primero. Solo los administradores crean, cambian o borran (`goals.manage`); finanzas puede verlas
+(`goals.view`). Cada lunes, quien puede ver las metas recibe un aviso con lo que va atrasado, si hay
+algo. En los primeros tres días del período una meta no se marca atrasada: todavía no hay ritmo.
 
 ## Incidencias offline y de pasajeros
 

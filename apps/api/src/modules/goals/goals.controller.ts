@@ -18,7 +18,7 @@ import type { Authenticated, RequestMeta } from '../identity/sessions.service.js
 import { CreateGoalDto, UpdateGoalDto } from './goals.dto.js';
 import { GoalsService } from './goals.service.js';
 
-/** The platform's goals (ADR-303): staff with `goals.view` read, `goals.manage` writes. */
+/** The platform's goals (ADR-304): staff with `goals.view` read, `goals.manage` writes. */
 @ApiTags('admin')
 @ApiBearerAuth()
 @Controller({ path: 'admin/goals', version: '1' })
