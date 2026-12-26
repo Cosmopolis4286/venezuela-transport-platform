@@ -2,6 +2,7 @@ import { type RcvGap } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { formatDate } from '@/lib/labels';
@@ -23,6 +24,9 @@ export default async function RcvGapsPage() {
     entry.gaps.push(gap);
     lines.set(gap.organization.id, entry);
   }
+  // The lines with the most vehicles stopped first.
+  const groups = [...lines.values()].sort((a, b) => b.gaps.length - a.gaps.length);
+  const missing = gaps.filter((gap) => gap.status === 'missing').length;
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -36,6 +40,17 @@ export default async function RcvGapsPage() {
           Documentos → Póliza de seguro (RCV). Antes de abrir el piloto esta lista debe estar vacía.
         </p>
       </div>
+      <PortalStats>
+        <PortalStat
+          label="Vehículos sin póliza vigente"
+          value={gaps.length}
+          tone={gaps.length ? 'warning' : 'default'}
+          note={gaps.length ? 'No pueden tomar viajes' : 'Todos al día'}
+        />
+        <PortalStat label="Sin registrar" value={missing} />
+        <PortalStat label="Vencidas" value={gaps.length - missing} />
+        <PortalStat label="Líneas afectadas" value={lines.size} />
+      </PortalStats>
       {lines.size === 0 ? (
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">
@@ -45,12 +60,18 @@ export default async function RcvGapsPage() {
           </CardContent>
         </Card>
       ) : null}
-      {[...lines.values()].map(({ line, gaps: rows }) => (
+      {groups.map(({ line, gaps: rows }) => (
         <Card key={line.id}>
           <CardContent className="flex flex-col gap-4 p-6">
             <CardTitle>{line.name}</CardTitle>
             <p className="text-sm text-muted-foreground">
-              {line.phone ?? 'Sin teléfono'}
+              {line.phone ? (
+                <a href={`tel:${line.phone}`} className="underline">
+                  {line.phone}
+                </a>
+              ) : (
+                'Sin teléfono'
+              )}
               {line.operatedByPlatform ? ' · línea de la plataforma' : ''} · {rows.length}{' '}
               {rows.length === 1 ? 'vehículo' : 'vehículos'} sin póliza vigente
             </p>

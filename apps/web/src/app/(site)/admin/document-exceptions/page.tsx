@@ -80,7 +80,13 @@ export default async function DocumentExceptionsPage() {
                 </div>
               ))}
             </div>
-            <SubmitButton>Guardar reglas</SubmitButton>
+            <SubmitButton
+              confirm="Cambia qué documentos puede dispensar el equipo y por cuántos días. Sin ninguna marcada, todos son obligatorios. Las excepciones ya dadas no cambian."
+              confirmTitle="¿Guardar las reglas de excepciones?"
+              confirmLabel="Sí, guardar"
+            >
+              Guardar reglas
+            </SubmitButton>
           </ActionForm>
         </CardContent>
       </Card>

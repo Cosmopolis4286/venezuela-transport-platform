@@ -75,7 +75,13 @@ export default async function IndependentCodesPage() {
                 </Select>
               </Field>
             </div>
-            <SubmitButton>Generar código</SubmitButton>
+            <SubmitButton
+              confirm="Comprueba que la cédula es de quien está delante y que vio los documentos originales. El código se muestra una sola vez."
+              confirmTitle="¿Generar el código?"
+              confirmLabel="Sí, generar"
+            >
+              Generar código
+            </SubmitButton>
           </ActionForm>
         </CardContent>
       </Card>
