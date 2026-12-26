@@ -9,6 +9,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/ui/data-table';
@@ -31,6 +32,7 @@ export default async function DriverLevelsPage() {
     apiFetch<AdminDriverLevelRow[]>('/admin/driver-levels/drivers'),
   ]);
   const financing = settings.financingEnabled;
+  const late = drivers.filter((driver) => driver.metrics.lateOnPayments).length;
   const rows = Math.min(MAX_DRIVER_LEVELS, levels.length + 2);
   return (
     <>
@@ -46,6 +48,22 @@ export default async function DriverLevelsPage() {
           niveles de menor a mayor; deja el nombre vacío para quitar uno.
         </p>
       </div>
+      <PortalStats>
+        <PortalStat label="Conductores" value={drivers.length} />
+        <PortalStat
+          label="Con pagos atrasados"
+          value={late}
+          tone={late ? 'warning' : 'default'}
+          note={late ? 'Bajan al primer nivel hasta que paguen' : undefined}
+        />
+        {levels.map((level) => (
+          <PortalStat
+            key={level.id}
+            label={level.name}
+            value={drivers.filter((driver) => driver.level === level.name).length}
+          />
+        ))}
+      </PortalStats>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <CardTitle>Escalera y reglas</CardTitle>
@@ -160,7 +178,13 @@ export default async function DriverLevelsPage() {
                 );
               })}
             </div>
-            <SubmitButton>Guardar niveles</SubmitButton>
+            <SubmitButton
+              confirm="Los conductores se reubican de inmediato en el nivel más alto cuyos requisitos cumplen con estas reglas. Quitar un nivel (nombre vacío) mueve a sus conductores al anterior."
+              confirmTitle="¿Guardar los niveles?"
+              confirmLabel="Sí, guardar"
+            >
+              Guardar niveles
+            </SubmitButton>
           </ActionForm>
         </CardContent>
       </Card>

@@ -4041,3 +4041,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Descartar duplicados en silencio (puede ocultar un gasto distinto parecido). Una sola fuente por unidad (pierde lo que aporta la otra). Borrar el gasto del conductor (es suyo y privado por defecto, ADR-076).
 
 **Consecuencias.** Si nadie enlaza, el reporte sigue sumando los dos, pero ahora lo marca. El enlace no exige que los montos coincidan (puede ser un pago parcial); se resta el de la empresa. El conductor que deja de compartir el gasto lo saca del reporte como antes. El aviso al guardar solo cubre lo que el conductor ya compartió; si lo comparte después, queda como posible duplicado en la lista y en el reporte.
+
+## ADR-295 — Transportistas del panel: cifras que piden acción y confirmación de lo que reubica o habilita
+
+**Contexto.** Levantar una suspensión, guardar la escalera de niveles (reubica a todos), las reglas de excepciones de documentos, crear una línea o generar un código de acceso se guardaban sin confirmar (ADR-282); las pantallas no decían de entrada cuántos casos requerían atención ni mezclaban bien lo abierto con la historia.
+
+**Decisión.** Cifras con los datos que cada pantalla ya carga; lo abierto primero y la historia acotada a las últimas 10; confirmación con el texto de lo que ocurre en esas cinco acciones.
+
+**Consecuencias.** Sin cambios de API ni migraciones.

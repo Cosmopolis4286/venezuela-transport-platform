@@ -61,6 +61,8 @@ Las cifras se actualizan cada pocos segundos (la hora de la última lectura est�
 
 ## Conductores sin correo (`/admin/independent-codes`, administradores y revisores)
 
+**Generar código** pide confirmar que comprobaste la cédula en persona.
+
 Para un taxista o mototaxista independiente que no usa correo (ADR-065):
 
 1. Que venga **en persona** con sus documentos originales; comprueba que la cédula es de quien
@@ -77,6 +79,8 @@ enviarla, y con 3 rechazos solo soporte reabre el caso. Si pierde el teléfono, 
 nuevo para la misma persona.
 
 ## Excepciones de documentos (`/admin/document-exceptions`, solo administradores)
+
+**Guardar reglas** pide confirmar.
 
 Por defecto **todos los documentos son obligatorios**. Aquí decides si el equipo puede dispensar
 por un tiempo el certificado médico, el carnet de circulación o la póliza RCV (la cédula y la
@@ -103,6 +107,8 @@ público ni cuenta en el promedio, y se puede **restaurar**. Una crítica dura p
 queda. Cada ocultamiento queda en la auditoría.
 
 ## Niveles de conductores (`/admin/driver-levels`, permiso de independientes)
+
+Arriba ves cuántos conductores hay, cuántos tienen pagos atrasados y cuántos hay en cada nivel. **Guardar niveles** pide confirmar porque reubica a los conductores de inmediato.
 
 Define la escalera de niveles de los conductores independientes: nombre, viajes, meses, calificación
 mínima (y cuántas calificaciones hacen falta) y «para qué sirve». Ordena de menor a mayor; deja el
@@ -148,6 +154,8 @@ bloquea la apertura; **Revisar** funciona pero deja un riesgo. Cada pendiente tr
 página que lo arregla. No sustituye la prueba en teléfonos reales ni la revisión del abogado.
 
 ## Pólizas RCV (`/admin/rcv`, todo el personal)
+
+Arriba ves cuántos vehículos están sin póliza vigente, cuántos sin registrar y cuántos vencidos, y cuántas líneas afectan. Las líneas con más vehículos detenidos salen primero y su teléfono es un enlace para llamar.
 
 Lista los vehículos activos de las líneas de taxi y moto que **no pueden tomar viajes** porque su
 póliza RCV no está registrada o venció, con el teléfono de la línea. La línea la carga en
@@ -462,6 +470,8 @@ Ver [fiscal.md](../architecture/fiscal.md).
    para el contador. Las facturas de compra (hosting, servicios, etc.) se registran a mano.
 
 ## Conductores independientes (`/admin/independents`, solo administradores)
+
+Arriba, los totales de conductores y vehículos activos, las solicitudes KYC en revisión y los suspendidos por calificación. Los suspendidos salen primero y debajo las 10 últimas suspensiones ya levantadas. Levantar una suspensión y crear una línea piden confirmar.
 
 Los taxistas y mototaxistas que trabajan por su cuenta «conducen con VTP» (ADR-039). Hay **una
 línea de la plataforma por tipo de vehículo** (taxis y motos): créala aquí con su razón social, un
