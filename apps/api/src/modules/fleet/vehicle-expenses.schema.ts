@@ -1,6 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { check, date, index, numeric, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { expenseKind } from '../driver-tools/driver-tools.schema.js';
+import {
+  check,
+  date,
+  index,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { driverExpenses, expenseKind } from '../driver-tools/driver-tools.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { currency } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -28,11 +38,19 @@ export const vehicleExpenses = pgTable(
     note: text(),
     createdByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /**
+     * The cost a driver shared that this one is the same as (ADR-291). The shared one is not
+     * subtracted again in the unit's profitability. One company cost per shared cost.
+     */
+    coversDriverExpenseId: uuid().references(() => driverExpenses.id, { onDelete: 'set null' }),
   },
   (t) => [
     check('vehicle_expenses_amount_check', sql`${t.amount} > 0`),
     index('vehicle_expenses_vehicle_idx').on(t.vehicleId, t.spentOn),
     index('vehicle_expenses_org_idx').on(t.organizationId, t.spentOn),
+    uniqueIndex('vehicle_expenses_covers_key')
+      .on(t.coversDriverExpenseId)
+      .where(sql`${t.coversDriverExpenseId} is not null`),
   ],
 );
 

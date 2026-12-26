@@ -10,6 +10,7 @@ import {
   type OrganizationMembershipSummary,
   type SeatLayout,
   type VehicleAvailabilityEntry,
+  type SharedExpenseRef,
   type VehicleExpense,
 } from '@vtp/shared-types';
 import Link from 'next/link';
@@ -73,9 +74,13 @@ async function Vehicle({
       )
     : [];
   const canSeeCosts = permissions.includes('finance.view');
-  const expenses = canSeeCosts
-    ? await apiFetch<VehicleExpense[]>(`${base}/vehicles/${encodeURIComponent(vehicleId)}/expenses`)
-    : [];
+  const costsPath = `${base}/vehicles/${encodeURIComponent(vehicleId)}/expenses`;
+  const [expenses, sharedExpenses] = canSeeCosts
+    ? await Promise.all([
+        apiFetch<VehicleExpense[]>(costsPath),
+        apiFetch<SharedExpenseRef[]>(`${costsPath}/shared`),
+      ])
+    : [[] as VehicleExpense[], [] as SharedExpenseRef[]];
   const motorcycles = organization.type === 'moto_line';
   const needsPolicy = organization.type === 'taxi_line' || motorcycles;
   const policy = vehicle.documents.find((d) => d.kind === 'insurance');
@@ -392,6 +397,7 @@ async function Vehicle({
       {canSeeCosts ? (
         <VehicleExpensesCard
           expenses={expenses}
+          shared={sharedExpenses}
           canManage={permissions.includes('finance.manage')}
           hidden={hidden}
         />

@@ -237,9 +237,19 @@ async function Profitability({
             <CardDescription>
               Lo que ganó cada vehículo contra los gastos que la empresa anotó en su ficha y los que
               sus conductores compartieron. Solo cuenta las salidas que corrieron con esa unidad
-              asignada. Si un gasto está en los dos lados se suma dos veces: anótalo solo en uno. El
-              resultado solo sale donde hay gastos en la misma moneda que ganó.
+              asignada. Si un gasto de la empresa es el mismo que compartió un conductor, enlázalo
+              en la ficha del vehículo y se cuenta una sola vez. El resultado solo sale donde hay
+              gastos en la misma moneda que ganó.
             </CardDescription>
+            {units.possibleDuplicates > 0 ? (
+              <p className="rounded-md border border-amber-500/50 bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/20">
+                {units.possibleDuplicates === 1
+                  ? '1 gasto de la empresa parece repetir uno que compartió un conductor'
+                  : `${units.possibleDuplicates} gastos de la empresa parecen repetir uno que compartió un conductor`}
+                : se están restando dos veces. Abre la unidad marcada y enlázalos si es el mismo
+                dinero.
+              </p>
+            ) : null}
           </div>
           {units.units.length === 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -262,6 +272,21 @@ async function Profitability({
                       {unit.trips} {unit.trips === 1 ? 'salida' : 'salidas'}
                     </span>
                     {unit.atLoss ? <Badge variant="destructive">Con pérdida</Badge> : null}
+                    {unit.possibleDuplicates > 0 ? (
+                      <Badge variant="warning">
+                        {unit.possibleDuplicates === 1
+                          ? '1 posible duplicado'
+                          : `${unit.possibleDuplicates} posibles duplicados`}
+                      </Badge>
+                    ) : null}
+                    {unit.linkedExpenses > 0 ? (
+                      <span className="text-xs text-muted-foreground">
+                        {unit.linkedExpenses === 1
+                          ? '1 gasto enlazado'
+                          : `${unit.linkedExpenses} gastos enlazados`}{' '}
+                        (contado una vez)
+                      </span>
+                    ) : null}
                   </div>
                   <div className="text-sm text-muted-foreground">
                     Ganó {amounts(unit.earned)} · gastos de la empresa {amounts(unit.companyCosts)}{' '}
