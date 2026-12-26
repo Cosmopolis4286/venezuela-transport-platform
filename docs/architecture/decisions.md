@@ -4057,3 +4057,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Cifras con los datos que cada pantalla ya carga; lo abierto primero y la historia acotada a las últimas 10; confirmación con el texto de lo que ocurre en esas cinco acciones.
 
 **Consecuencias.** Sin cambios de API ni migraciones.
+
+## ADR-297 — Sitio web del panel: lo que falta por traducir o escribir, a la vista, y confirmación al publicar
+
+**Contexto.** Guardar el nombre de la marca, el menú y la portada cambia la web pública para todos y se hacía sin confirmar (ADR-282). Turismo y Destinos no decían qué ofertas se veían en español en los otros idiomas ni qué ciudades seguían sin texto.
+
+**Decisión.** Cifras y filtros con los datos que cada pantalla ya carga (filtros por query en Turismo y Destinos); las ofertas publicadas sin título en inglés o portugués y las ciudades sin texto se marcan y salen primero o se pueden filtrar; confirmación al guardar marca, portada y menú, y al cargar el contenido base de ayuda.
+
+**Consecuencias.** Sin cambios de API ni migraciones.
