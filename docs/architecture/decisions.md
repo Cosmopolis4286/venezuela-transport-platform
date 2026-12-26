@@ -4023,3 +4023,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Cada pantalla abre con las cifras de lo que requiere acción, calculadas con los datos que ya carga (sin endpoints nuevos); los montos se suman por moneda, nunca entre monedas. Las acciones anteriores piden confirmar con el texto de lo que ocurre.
 
 **Consecuencias.** Sin cambios de API ni migraciones. Pagos y la ficha de cada empresa en Liquidaciones ya tenían cifras y confirmaciones y no cambian.
+
+## ADR-292 — Cuentas y accesos del panel: cifras y confirmación de lo que da o quita acceso
+
+**Contexto.** Cambiar los permisos de un rol, el rol de una persona, su correo o teléfono, o desbloquearla cambia quién puede entrar y qué puede hacer, pero se guardaba sin confirmar (ADR-282). Entrega de avisos y Roles no mostraban de entrada dónde mirar.
+
+**Decisión.** Las cifras se calculan con los datos que cada pantalla ya carga, y las de entrega filtran el registro. Las acciones que dan, quitan o devuelven acceso o cambian los datos con los que alguien entra piden confirmar con el texto de lo que ocurre.
+
+**Consecuencias.** Sin cambios de API ni migraciones. La lista de Usuarios ya tenía vistas rápidas, filtros con chips y paginación, y no cambia.

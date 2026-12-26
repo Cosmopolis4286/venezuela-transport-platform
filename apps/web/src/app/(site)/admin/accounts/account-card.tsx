@@ -35,7 +35,13 @@ export function AccountCard({ account }: { account: AdminAccount }) {
               {account.blockedReason}
             </p>
             <ActionForm action={unblockAccount} hidden={{ userId: account.userId }}>
-              <SubmitButton>Desbloquear</SubmitButton>
+              <SubmitButton
+                confirm="La persona vuelve a poder entrar y usar la plataforma."
+                confirmTitle="¿Desbloquear la cuenta?"
+                confirmLabel="Sí, desbloquear"
+              >
+                Desbloquear
+              </SubmitButton>
             </ActionForm>
           </>
         ) : account.staff || account.status === 'deleted' ? null : (
