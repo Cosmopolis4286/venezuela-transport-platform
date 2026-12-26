@@ -22,7 +22,7 @@ const invalid = (message: string) =>
   new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
 const notFound = () => new ApiException('NOT_FOUND', 'Goal not found', HttpStatus.NOT_FOUND);
 
-/** The platform's goals, with the figure ones measured from the platform metrics (ADR-304). */
+/** The platform's goals, with the figure ones measured from the platform metrics (ADR-305). */
 @Injectable()
 export class GoalsService {
   constructor(

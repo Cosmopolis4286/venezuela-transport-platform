@@ -4116,7 +4116,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Decisión.** Cada ruta puede tener un trazado: la tabla `route_geometries` (una fila por ruta, puntos `[lat, lng]` en orden, cantidad y kilómetros). La empresa lo carga en el portal (tarjeta «Trazado en el mapa» de la ruta, permiso `routes.manage`) subiendo un archivo GPX o GeoJSON (se exporta de OpenStreetMap con BRouter/GraphHopper/Google My Maps, o se graba con un GPS); el archivo no se guarda: se valida (dos puntos como mínimo, todos dentro de Venezuela, para cazar latitud/longitud invertidas), se simplifica con Douglas–Peucker (5 m, duplicando la tolerancia hasta 1500 puntos como máximo) y se guarda el resultado. Si la ruta no tenía `distance_km`, se rellena con el largo del trazado. `PUT/GET/DELETE /organizations/:id/routes/:routeId/geometry` (auditado) y `GET /catalog/routes/:routeId/geometry` público para rutas activas (caché de 5 min). La app de pasajeros dibuja la línea real en `TripMap` (resultados), en el mapa de la ruta en vivo y en el del carro de la reserva (`LiveMap` recibe `line`); sin trazado, igual que antes. El portal muestra una vista previa en SVG.
 
-**Consecuencias.** Es solo dibujo: tarifas, horarios, desviaciones y ETA siguen usando las paradas (usar el trazado para la ETA y la desviación queda pendiente). No hay importación automática desde un servicio de rutas: la empresa sube el archivo. Una ruta nueva sin trazado se ve como hasta ahora.
+**Consecuencias.** Es solo dibujo: tarifas, horarios, desviaciones y ETA siguen usando las paradas (ADR-304 lo usa para la ETA y el desvío). No hay importación automática desde un servicio de rutas: la empresa sube el archivo. Una ruta nueva sin trazado se ve como hasta ahora.
 
 ## ADR-302 — Límite de solicitudes por IP: cubeta aparte para sesiones iniciadas
 
@@ -4134,7 +4134,15 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Un trigger más por escritura en esas cuatro tablas (barato; las posiciones llegan cada 10 s por viaje). Un servicio de escucha casi igual al del taxi (`BookingEventsService`): si aparece un tercer canal conviene extraer la base común. No probado en un teléfono ni tras el Caddy real (ya tiene `flush_interval -1` de ADR-298).
 
-## ADR-304 — Metas de la plataforma en el admin
+## ADR-304 — El trazado de la ruta mide la ETA y el desvío
+
+**Contexto.** ADR-301 dejó el trazado solo como dibujo: la hora de llegada estimada y el aviso de desvío (ADR-178) seguían usando las líneas rectas entre paradas. En una carretera con curvas, un carro que va por la vía parece «desviado» y su avance se calcula mal.
+
+**Decisión.** Si la ruta tiene trazado (`route_geometries`), `LiveMapService` lo usa (caché de 60 s por ruta): el **desvío** se mide contra la línea del trazado en vez de la de las paradas, y la **ETA** ubica cada parada y el carro a lo largo del trazado (`track.ts`: distancia recorrida y distancia al trazado) e interpola el horario por distancia recorrida entre las dos paradas en que va (el retraso se calcula igual que antes). Si el trazado no encaja con las paradas (una parada a más de 1,5 km, o paradas en otro orden a lo largo del trazado) la ETA vuelve a las rectas entre paradas; sin trazado todo funciona como antes. Los barcos siguen sin medirse (ADR-203).
+
+**Consecuencias.** Mejor ETA y menos falsos desvíos en rutas con curvas, sin cambios de esquema ni de app. Un trazado nuevo o cambiado se aplica en menos de un minuto. Un trazado de mala calidad (con un tramo que no es de la ruta) ahora afecta lo que se mide: la vista previa del portal ayuda a revisarlo.
+
+## ADR-305 — Metas de la plataforma en el admin
 
 **Contexto.** No había un lugar donde ver qué queremos lograr (dinero, uso, calidad, estrategia) ni cuánto falta. Las métricas (`/admin/metrics`) dicen qué pasó, no contra qué se compara.
 
