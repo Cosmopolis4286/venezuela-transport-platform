@@ -127,7 +127,10 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
   {
     label: 'Métricas',
     icon: 'metrics',
-    sections: [['/admin/metrics', 'Métricas', 'metrics.view']],
+    sections: [
+      ['/admin/metrics', 'Métricas', 'metrics.view'],
+      ['/admin/goals', 'Metas', 'goals.view'],
+    ],
   },
 ];
 
