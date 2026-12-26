@@ -3952,6 +3952,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin migraciones. La espera se calcula al cargar la página (se recarga sola en las pantallas que ya lo hacían). Las listas cortadas por la API (200) siguen sin mostrar más: el aviso de cada pantalla lo dice.
 
+## ADR-287 — Las apps se refrescan al llegar un aviso push, y el sondeo del taxi baja a 15 s
+
+**Contexto.** Las apps no tienen tiempo real: el pasajero consultaba el estado del taxi cada 5 s y el conductor su tablero cada 5 s, aunque casi nunca hubiera cambios, y las notificaciones push que ya llegan con la app abierta solo mostraban el banner.
+
+**Decisión.** Un aviso que llega con la app abierta emite una señal (`push-signal` en `@vtp/mobile-core`). `usePolling` (ambas apps) pide los datos al instante cuando la señal llega y la pantalla está al frente, y la campana (`useInbox`) también. Con eso el sondeo es solo una red de seguridad: el del taxi (pasajero y conductor) pasa de 5 s a 15 s. No hay cambios en la API: los avisos ya se envían después de confirmar la acción, así que el dato está en la base cuando llega el push.
+
+**Consecuencias.** Menos peticiones y batería con la misma sensación de inmediatez; si el push no llega (permiso denegado, Expo Go) la pantalla se actualiza como mucho cada 15 s. Un SSE solo para el taxi queda para cuando haga falta bajar más la latencia.
+
 ## ADR-286 — Conciliar los pagos informados con los movimientos del banco pegados
 
 **Contexto.** Con pago móvil y transferencia verificados a mano (ADR-027), quien confirma busca cada número de operación en su banco, uno por uno. No hay integración bancaria ni se va a pagar una.

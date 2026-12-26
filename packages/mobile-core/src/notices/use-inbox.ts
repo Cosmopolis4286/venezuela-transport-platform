@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '../auth/auth-context';
 import { setAppBadge } from '../push/push-registration';
+import { onPushArrived } from '../push/push-signal';
 
 const POLL_MS = 60_000;
 
@@ -36,10 +37,13 @@ export function useInbox(app: PushApp) {
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') void reload();
     });
+    // A notice that just arrived is on the server already: the bell updates without waiting.
+    const stopPush = onPushArrived(() => void reload());
     return () => {
       clearTimeout(first);
       clearInterval(timer);
       subscription.remove();
+      stopPush();
     };
   }, [signedIn, reload]);
 
