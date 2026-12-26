@@ -320,6 +320,15 @@ efectivo que el conductor vendió por su cuenta. Arriba ves el resumen del perio
 compartidos, resultado y cuántas salidas dieron pérdida) y puedes filtrar la lista: **Todas**, **Con
 costos compartidos** o **Con pérdida**.
 
+**Por unidad** (en la misma pantalla): lo que ganó cada vehículo contra los gastos que tu empresa
+anotó en su ficha y los que sus conductores compartieron, con las unidades con pérdida primero. Para
+anotar un gasto abre el vehículo en **Vehículos** y usa **Gastos de esta unidad** (gasolina,
+repuestos, mantenimiento, peaje, comida u otro; solo el dueño y quien lleva las finanzas pueden
+anotar o borrar, y el resto del equipo con acceso a finanzas puede verlos). **Cuidado con el doble
+conteo**: si un conductor ya comparte el mismo gasto desde su app, no lo anotes aquí, porque se suma
+dos veces. Solo cuentan las salidas que corrieron con esa unidad asignada, y el resultado sale solo
+donde hay gastos en la misma moneda que ganó (no se convierte entre dólares y bolívares).
+
 Debajo sale **Tarifa para cubrir los costos**: por ruta, cuánto cobrar por pasajero para cubrir los
 costos compartidos (sin ganancia), junto a lo que cobras hoy de punta a punta; si tu tarifa de hoy es menor, aparece «Tu tarifa de hoy no cubre los costos». Para que una ruta
 aparezca, escribe sus **Kilómetros** en la página de la ruta y espera a tener 3 salidas con costos
