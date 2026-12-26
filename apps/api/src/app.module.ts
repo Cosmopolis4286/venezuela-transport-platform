@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import type { ThrottlerStorage } from '@nestjs/throttler';
+import type { ExecutionContext } from '@nestjs/common';
 import {
   REDIS_THROTTLER_STORAGE,
   RedisThrottlerStorageModule,
@@ -68,8 +69,23 @@ import { StorageModule } from './storage/storage.module.js';
       imports: [RedisThrottlerStorageModule],
       inject: [AppConfigService, REDIS_THROTTLER_STORAGE],
       useFactory: (config: AppConfigService, storage: ThrottlerStorage | null) => ({
+        // Two buckets per IP (ADR-302): requests with a session token have a much higher limit,
+        // because a terminal full of phones shares one IP and each polls or streams. The token
+        // is not checked here (the auth guard does), so a forged header only buys the higher
+        // limit, never an unlimited one; credential endpoints enforce their own limit on both.
         throttlers: [
-          { ttl: config.get('RATE_LIMIT_TTL_SECONDS') * 1000, limit: config.get('RATE_LIMIT_MAX') },
+          {
+            name: 'default',
+            ttl: config.get('RATE_LIMIT_TTL_SECONDS') * 1000,
+            limit: config.get('RATE_LIMIT_MAX'),
+            skipIf: hasBearerToken,
+          },
+          {
+            name: 'signed',
+            ttl: config.get('RATE_LIMIT_TTL_SECONDS') * 1000,
+            limit: config.get('RATE_LIMIT_SIGNED_MAX'),
+            skipIf: (context) => !hasBearerToken(context),
+          },
         ],
         ...(storage ? { storage } : {}),
       }),
@@ -122,3 +138,10 @@ import { StorageModule } from './storage/storage.module.js';
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
+
+/** The request carries a session token (checked later by the auth guard). */
+function hasBearerToken(context: ExecutionContext): boolean {
+  const header = context.switchToHttp().getRequest<{ headers?: Record<string, unknown> }>()
+    .headers?.authorization;
+  return typeof header === 'string' && /^Bearer\s+\S/i.test(header);
+}

@@ -56,6 +56,8 @@ export const envSchema = z
     /** Global rate limit per client IP: at most RATE_LIMIT_MAX requests per window. */
     RATE_LIMIT_TTL_SECONDS: z.coerce.number().int().min(1).max(3600).default(60),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(100_000).default(120),
+    /** Same window, for requests with a session token: many phones can share one IP (a terminal's wifi). */
+    RATE_LIMIT_SIGNED_MAX: z.coerce.number().int().min(1).max(1_000_000).default(1200),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
