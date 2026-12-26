@@ -1219,6 +1219,13 @@
       "when": 1798307092169,
       "tag": "0173_trazado_de_rutas",
       "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1798309180035,
+      "tag": "0174_avisos_en_vivo_de_la_reserva",
+      "breakpoints": true
     }
   ]
 }
