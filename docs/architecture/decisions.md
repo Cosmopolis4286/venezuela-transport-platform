@@ -4141,3 +4141,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Si la ruta tiene trazado (`route_geometries`), `LiveMapService` lo usa (caché de 60 s por ruta): el **desvío** se mide contra la línea del trazado en vez de la de las paradas, y la **ETA** ubica cada parada y el carro a lo largo del trazado (`track.ts`: distancia recorrida y distancia al trazado) e interpola el horario por distancia recorrida entre las dos paradas en que va (el retraso se calcula igual que antes). Si el trazado no encaja con las paradas (una parada a más de 1,5 km, o paradas en otro orden a lo largo del trazado) la ETA vuelve a las rectas entre paradas; sin trazado todo funciona como antes. Los barcos siguen sin medirse (ADR-203).
 
 **Consecuencias.** Mejor ETA y menos falsos desvíos en rutas con curvas, sin cambios de esquema ni de app. Un trazado nuevo o cambiado se aplica en menos de un minuto. Un trazado de mala calidad (con un tramo que no es de la ruta) ahora afecta lo que se mide: la vista previa del portal ayuda a revisarlo.
+
+## ADR-305 — Carros agrupados en el mapa cuando son muchos
+
+**Contexto.** El mapa de una ruta con muchos carros en camino (`route-live`) se llenaba de marcadores animados encimados, ilegibles y pesados de dibujar.
+
+**Decisión.** `LiveMap` agrupa los carros por cuadrícula (`clusterMarkers`, en `map-geometry`) a partir de 12 carros: el mapa se divide en unas 6 celdas a lo ancho según el zoom visible y los carros de una misma celda se muestran como un círculo con su cantidad; al tocarlo el mapa se acerca a esos carros. Al acercarse, las celdas se achican y los carros se separan solos; con menos de 12 carros, o muy cerca (celda menor de ~50 m), no se agrupa. Los puntos fijos (recogidas) nunca se agrupan. Solo cambia el dibujo: la API y los datos no cambian, y se reagrupa únicamente con un cambio real de zoom (más de 15 %).
+
+**Consecuencias.** Solo en la app; probado con pruebas de la función de agrupación, no en un teléfono. Un grupo muestra la cantidad pero no los asientos libres de cada carro: hay que acercarse o tocar para verlos.

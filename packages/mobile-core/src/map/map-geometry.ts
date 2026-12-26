@@ -55,3 +55,43 @@ export function nextHeading(
     ? previous.heading
     : bearingDegrees(previous.position, next);
 }
+
+/** What a cluster stands for: the markers that fall in the same cell of the map. */
+export interface Cluster<T extends LatLng> extends LatLng {
+  /** More than one marker. */
+  members: T[];
+  key: string;
+}
+
+/**
+ * Groups the markers that share a cell of `cellDegrees` (grid clustering): a lone marker stays as
+ * it is and a crowd becomes one point at the average of its members. Cheap enough to run at every
+ * render, and stable (the same cars always group the same way at the same zoom).
+ */
+export function clusterMarkers<T extends LatLng & { id: string }>(
+  markers: readonly T[],
+  cellDegrees: number,
+): { singles: T[]; clusters: Cluster<T>[] } {
+  const cells = new Map<string, T[]>();
+  for (const marker of markers) {
+    const key = `${Math.floor(marker.latitude / cellDegrees)}:${Math.floor(marker.longitude / cellDegrees)}`;
+    const cell = cells.get(key);
+    if (cell) cell.push(marker);
+    else cells.set(key, [marker]);
+  }
+  const singles: T[] = [];
+  const clusters: Cluster<T>[] = [];
+  for (const [key, members] of cells) {
+    if (members.length === 1) {
+      singles.push(members[0]!);
+      continue;
+    }
+    clusters.push({
+      key,
+      members,
+      latitude: members.reduce((sum, m) => sum + m.latitude, 0) / members.length,
+      longitude: members.reduce((sum, m) => sum + m.longitude, 0) / members.length,
+    });
+  }
+  return { singles, clusters };
+}
