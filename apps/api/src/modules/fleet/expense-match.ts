@@ -30,3 +30,23 @@ export function looksLikeSameExpense(a: MatchableExpense, b: MatchableExpense): 
   const larger = Math.max(x, y);
   return larger > 0 && Math.abs(x - y) <= (larger * EXPENSE_MATCH_TOLERANCE_PERCENT) / 100;
 }
+
+const sameAmount = (a: string, b: string) => Number(a).toFixed(2) === Number(b).toFixed(2);
+
+/** Same kind, currency, amount and day: the system may link them on its own (ADR-298). */
+export function isIdenticalExpense(a: MatchableExpense, b: MatchableExpense): boolean {
+  return (
+    a.kind === b.kind &&
+    a.currency === b.currency &&
+    sameAmount(a.amount, b.amount) &&
+    a.spentOn === b.spentOn
+  );
+}
+
+/** Whether linking a company cost to a shared one must be explained (amount or kind differ). */
+export function coverNeedsNote(
+  cost: Pick<MatchableExpense, 'kind' | 'amount'>,
+  shared: Pick<MatchableExpense, 'kind' | 'amount'>,
+): boolean {
+  return cost.kind !== shared.kind || !sameAmount(cost.amount, shared.amount);
+}

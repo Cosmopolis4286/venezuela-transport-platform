@@ -1,4 +1,4 @@
-/** What PostgreSQL announces on the `taxi_events` channel (migration 0171): ids and status only. */
+/** What PostgreSQL announces on the `taxi_events` channel (migration 0172): ids and status only. */
 export type TaxiEvent =
   | {
       kind: 'ride';

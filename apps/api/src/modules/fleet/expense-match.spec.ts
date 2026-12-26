@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { looksLikeSameExpense } from './expense-match.js';
+import { coverNeedsNote, isIdenticalExpense, looksLikeSameExpense } from './expense-match.js';
 
 const fuel = { kind: 'fuel', currency: 'USD', amount: '40.00', spentOn: '2026-12-10' } as const;
 
@@ -31,5 +31,23 @@ describe('looksLikeSameExpense', () => {
   it('is symmetric', () => {
     const other = { ...fuel, amount: '44.00', spentOn: '2026-12-13' };
     expect(looksLikeSameExpense(fuel, other)).toBe(looksLikeSameExpense(other, fuel));
+  });
+});
+
+describe('isIdenticalExpense', () => {
+  it('needs the same kind, currency, amount and day', () => {
+    expect(isIdenticalExpense(fuel, { ...fuel, amount: '40' })).toBe(true);
+    expect(isIdenticalExpense(fuel, { ...fuel, amount: '40.01' })).toBe(false);
+    expect(isIdenticalExpense(fuel, { ...fuel, spentOn: '2026-12-11' })).toBe(false);
+    expect(isIdenticalExpense(fuel, { ...fuel, kind: 'toll' })).toBe(false);
+    expect(isIdenticalExpense(fuel, { ...fuel, currency: 'VES' })).toBe(false);
+  });
+});
+
+describe('coverNeedsNote', () => {
+  it('asks for a reason only when the amount or the kind differ', () => {
+    expect(coverNeedsNote(fuel, { ...fuel, amount: '40.00' })).toBe(false);
+    expect(coverNeedsNote(fuel, { ...fuel, amount: '42.00' })).toBe(true);
+    expect(coverNeedsNote(fuel, { ...fuel, kind: 'toll' })).toBe(true);
   });
 });
