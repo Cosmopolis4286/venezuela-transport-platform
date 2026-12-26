@@ -4073,3 +4073,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Dos flujos SSE (`GET /me/taxi-rides/:id/stream` para el pasajero dueño de la carrera y `GET /me/taxi/stream` para el tablero del conductor) que emiten `ready` al conectar, `changed` cuando hay algo nuevo y `ping` cada 20 s; terminan a los 10 minutos y la app reconecta y recarga. El aviso no lleva datos: la app pide la carrera con la API de siempre, así que quién ve qué se decide en un solo lugar. Los cambios los anuncia PostgreSQL: triggers (migración 0171) hacen `pg_notify('taxi_events', …)` con ids y estado en cada cambio de `taxi_rides` y cada posición nueva de `driver_presence`; cada instancia de la API escucha con una conexión (`LISTEN`, con reconexión y un `resync` al volver) y reparte a sus flujos con un máximo de un `changed` por segundo. Funciona con varias instancias y sin Redis. En las apps, `useEventStream` (XMLHttpRequest, porque `fetch` de React Native no lee cuerpos en streaming): mientras el flujo está abierto el sondeo baja a 60 s y es solo una red de seguridad; sin flujo vuelve a 5 s. Caddy no almacena en búfer (`flush_interval -1`); la web sigue con `router.refresh()`.
 
 **Consecuencias.** Un trigger más por escritura en `taxi_rides` y en la posición del conductor (barato). Cada pasajero con carrera abierta y cada conductor en el tablero mantienen una conexión HTTP; el límite práctico es el de conexiones del proceso Node, no la base de datos. Pendiente: lo mismo para la reserva en curso de autobús.
+
+## ADR-297 — Sitio web del panel: lo que falta por traducir o escribir, a la vista, y confirmación al publicar
+
+**Contexto.** Guardar el nombre de la marca, el menú y la portada cambia la web pública para todos y se hacía sin confirmar (ADR-282). Turismo y Destinos no decían qué ofertas se veían en español en los otros idiomas ni qué ciudades seguían sin texto.
+
+**Decisión.** Cifras y filtros con los datos que cada pantalla ya carga (filtros por query en Turismo y Destinos); las ofertas publicadas sin título en inglés o portugués y las ciudades sin texto se marcan y salen primero o se pueden filtrar; confirmación al guardar marca, portada y menú, y al cargar el contenido base de ayuda.
+
+**Consecuencias.** Sin cambios de API ni migraciones.

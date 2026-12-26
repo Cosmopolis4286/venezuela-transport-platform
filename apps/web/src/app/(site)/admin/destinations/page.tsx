@@ -1,6 +1,7 @@
 import type { AdminDestinationRow } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
@@ -9,9 +10,17 @@ import { requirePlatformPermission } from '@/lib/server/session';
 export const metadata: Metadata = { title: 'Destinos' };
 
 /** Cities with a terminal; the platform can write a summary and a description for each. */
-export default async function DestinationsAdminPage() {
+export default async function DestinationsAdminPage({
+  searchParams,
+}: PageProps<'/admin/destinations'>) {
   await requirePlatformPermission('site.manage');
-  const rows = await apiFetch<AdminDestinationRow[]>('/admin/destinations');
+  const all = await apiFetch<AdminDestinationRow[]>('/admin/destinations');
+  const onlyMissing = (await searchParams).show === 'missing';
+  // The ones still without text come first: they are the work.
+  const rows = [...all]
+    .filter((row) => !onlyMissing || !row.hasProfile)
+    .sort((a, b) => Number(a.hasProfile) - Number(b.hasProfile));
+  const missing = all.filter((row) => !row.hasProfile).length;
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -24,6 +33,17 @@ export default async function DestinationsAdminPage() {
           descripción que aparecen en la página de cada destino.
         </p>
       </div>
+      <PortalStats>
+        <PortalStat label="Ciudades" value={all.length} href="/admin/destinations" />
+        <PortalStat label="Con texto" value={all.length - missing} />
+        <PortalStat
+          label="Sin texto"
+          value={missing}
+          tone={missing ? 'warning' : 'default'}
+          note={missing ? 'Su página usa el texto por defecto' : undefined}
+          href="/admin/destinations?show=missing"
+        />
+      </PortalStats>
       {rows.length === 0 ? <p className="text-muted-foreground">No hay ciudades todavía.</p> : null}
       <div className="grid gap-2 sm:grid-cols-2">
         {rows.map((row) => (
