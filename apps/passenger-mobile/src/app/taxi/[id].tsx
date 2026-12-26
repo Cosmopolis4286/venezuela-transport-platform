@@ -13,6 +13,7 @@ import {
   Subheading,
   useApi,
   useAuth,
+  useEventStream,
   usePolling,
   userMessage,
   webUrl,
@@ -48,10 +49,12 @@ const STARS = (['1', '2', '3', '4', '5'] as const).map((value) => ({
 }));
 
 /**
- * While the ride is open, it is reloaded this often as a safety net: a push notice (the taxi
- * accepted, arrived…) refreshes it at once, so the interval can be slow (ADR-287).
+ * While the ride is open without a live connection, it is reloaded this often to show the taxi as
+ * soon as one takes it. With the connection open (ADR-298) the server says when something changed
+ * and this is only a safety net.
  */
-const POLL_MS = 15_000;
+const POLL_MS = 5000;
+const STREAM_POLL_MS = 60_000;
 
 const TONES = {
   requested: 'warning',
@@ -88,7 +91,12 @@ export default function TaxiRideScreen() {
     ? formatMoney(data.lateCancellationFee.amount, data.lateCancellationFee.currency, locale)
     : null;
 
-  usePolling(reload, POLL_MS, open);
+  // The ride and the driver coming for it push their changes (ADR-298); polling is the fallback.
+  const streaming = useEventStream(open && id ? `/me/taxi-rides/${id}/stream` : null, (event) => {
+    const kind = (event.data as { kind?: string } | null)?.kind;
+    if (kind === 'ready' || kind === 'changed') void reload();
+  });
+  usePolling(reload, streaming ? STREAM_POLL_MS : POLL_MS, open);
 
   const cancel = async () => {
     setBusy(true);

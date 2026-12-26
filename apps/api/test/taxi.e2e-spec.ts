@@ -47,6 +47,63 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
   const http = () => request(app.getHttpServer());
   const run = randomUUID().slice(0, 8);
 
+  /** Opens a server-sent events stream and lets the test wait for the next event kind. */
+  const openStream = async (path: string, auth: string) => {
+    const base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
+    const controller = new AbortController();
+    const response = await fetch(`${base}/api/v1${path}`, {
+      headers: { Authorization: auth, Accept: 'text/event-stream' },
+      signal: controller.signal,
+    });
+    const kinds: string[] = [];
+    let waiting = null as (() => void) | null;
+    let cursor = 0;
+    void (async () => {
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) return;
+          buffer += decoder.decode(value, { stream: true });
+          for (let end = buffer.indexOf('\n\n'); end >= 0; end = buffer.indexOf('\n\n')) {
+            const block = buffer.slice(0, end);
+            buffer = buffer.slice(end + 2);
+            const data = block.split('\n').find((line) => line.startsWith('data:'));
+            if (data) kinds.push((JSON.parse(data.slice(5)) as { kind: string }).kind);
+            waiting?.();
+          }
+        }
+      } catch {
+        // Closed by the test.
+      }
+    })();
+    return {
+      status: response.status,
+      contentType: response.headers.get('content-type'),
+      /** Waits for the next event of this kind, counting from the last one waited for. */
+      next: async (kind: string, ms = 5000) => {
+        const deadline = Date.now() + ms;
+        for (;;) {
+          const at = kinds.indexOf(kind, cursor);
+          if (at >= 0) {
+            cursor = at + 1;
+            return;
+          }
+          if (Date.now() > deadline)
+            throw new Error(`No "${kind}" event; got ${kinds.slice(cursor)}`);
+          await new Promise<void>((resolve) => {
+            waiting = resolve;
+            setTimeout(resolve, 100);
+          });
+        }
+      },
+      seen: () => [...kinds],
+      close: () => controller.abort(),
+    };
+  };
+
   beforeAll(async () => {
     process.env.AUTH_RATE_LIMIT_MAX = '1000';
     process.env.RATE_LIMIT_MAX = '10000';
@@ -61,7 +118,7 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureApp(app);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
   });
 
   afterAll(async () => {
@@ -289,6 +346,20 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
           .post(`/api/v1/me/taxi/rides/${rideId}/accept`)
           .set('Authorization', auth)
           .send({ organizationId, vehicleId, fareAmount, fareCurrency: 'USD' });
+      // Server-sent events (ADR-298): Ana follows her ride and a driver of another line watches the
+      // board; both hear it when the ride is taken, without asking again.
+      const anaStream = await openStream(`/me/taxi-rides/${ride1.id}/stream`, ana.auth);
+      const boardStream = await openStream('/me/taxi/stream', b1.auth);
+      expect(anaStream.status).toBe(200);
+      expect(anaStream.contentType).toContain('text/event-stream');
+      await anaStream.next('ready');
+      await boardStream.next('ready');
+      const strangerStream = await fetch(
+        `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}/api/v1/me/taxi-rides/${ride1.id}/stream`,
+        { headers: { Authorization: (await signIn()).auth } },
+      );
+      expect(strangerStream.status).toBe(404);
+      await strangerStream.body?.cancel();
       await accept(a1.auth, ride1.id, lineA.id, carA1.id, '0').expect(400);
       await accept(a1.auth, ride1.id, lineB.id, carB.id).expect(404);
       await accept(a1.auth, ride1.id, lineA.id, carB.id).expect(404);
@@ -304,6 +375,10 @@ describe.runIf(expectDatabase)('Taxi dispatch (e2e)', () => {
       expect((await board(a1.auth)).current?.id).toBe(ride1.id);
       expect((await board(b1.auth)).requests.some((r) => r.id === ride1.id)).toBe(false);
       await accept(b1.auth, ride1.id, lineB.id, carB.id).expect(409);
+      await anaStream.next('changed');
+      await boardStream.next('changed');
+      anaStream.close();
+      boardStream.close();
       // Drivers of both lines heard about the request; Ana heard her taxi is coming.
       await app.get(NotificationsService).settled();
       const noticesAbout = async (userId: string) =>

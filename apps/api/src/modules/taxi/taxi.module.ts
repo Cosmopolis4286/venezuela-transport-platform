@@ -20,6 +20,7 @@ import {
 } from './taxi.controller.js';
 import { DriverQualityService } from './driver-quality.service.js';
 import { LowFaresService } from './low-fares.service.js';
+import { TaxiEventsService } from './taxi-events.service.js';
 import { TaxiService } from './taxi.service.js';
 
 /** Taxis to and from the terminals: requests, taking them, and the ride's lifecycle. */
@@ -45,7 +46,7 @@ import { TaxiService } from './taxi.service.js';
     AdminDriverQualityController,
     AdminLowFaresController,
   ],
-  providers: [TaxiService, DriverQualityService, LowFaresService],
+  providers: [TaxiService, TaxiEventsService, DriverQualityService, LowFaresService],
   exports: [TaxiService],
 })
 export class TaxiModule {}

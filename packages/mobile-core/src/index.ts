@@ -6,6 +6,8 @@ export {
 } from './api/client';
 export { ApiError, userMessage } from './api/errors';
 export { useApi, type ApiResource } from './api/use-api';
+export { useEventStream } from './api/use-event-stream';
+export { openEventStream, parseEventStream, type StreamEvent } from './api/event-stream';
 export { memoryResponseCache, responseKey, type ResponseCache } from './api/response-cache';
 export {
   createSealedResponseCache,

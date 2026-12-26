@@ -912,6 +912,11 @@ export class TaxiService {
     return this.toRides(rows);
   }
 
+  /** Who drives a passenger's ride (null while nobody does): the stream also follows that driver. */
+  async driverOfMine(userId: string, rideId: string): Promise<string | null> {
+    return (await this.requireMine(userId, rideId)).driverUserId;
+  }
+
   async getMine(userId: string, rideId: string): Promise<TaxiRide> {
     return (await this.toRides([await this.requireMine(userId, rideId)]))[0]!;
   }
