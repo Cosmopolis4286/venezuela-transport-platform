@@ -44,6 +44,7 @@ import { stops } from '../src/modules/network/network.schema.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
 import { inboxNotices, notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import { ExpenseDuplicatesDigestService } from '../src/modules/fleet/expense-duplicates-digest.service.js';
 import { ProfitabilityDigestService } from '../src/modules/reports/profitability-digest.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
@@ -605,18 +606,37 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         linkedExpenses: 0,
         possibleDuplicates: 1,
       });
-      const cover = (auth: string, expenseId: string, driverExpenseId: string | null) =>
+      const cover = (
+        auth: string,
+        expenseId: string,
+        driverExpenseId: string | null,
+        extra: object = {},
+      ) =>
         http()
           .put(`${unitCosts}/${expenseId}/covers`)
           .set('Authorization', auth)
-          .send({ driverExpenseId });
+          .send({ driverExpenseId, ...extra });
       await cover(dispatcher.auth, repeated.id, shared.id).expect(403);
       await cover(owner.auth, repeated.id, randomUUID()).expect(400);
       await cover(owner.auth, randomUUID(), shared.id).expect(404);
       await cover(owner.auth, repeated.id, 'not-a-uuid').expect(400);
-      const linked = (await cover(owner.auth, repeated.id, shared.id).expect(200))
-        .body as VehicleExpense;
+      // The amounts differ (13.00 vs 12.50): linking needs the reason (ADR-294).
+      const noNote = await cover(owner.auth, repeated.id, shared.id).expect(400);
+      expect((noNote.body as { error: { reason?: string } }).error.reason).toBe(
+        'EXPENSE_COVER_NOTE_REQUIRED',
+      );
+      await cover(owner.auth, repeated.id, shared.id, { coverNote: 'ab' }).expect(400);
+      const linked = (
+        await cover(owner.auth, repeated.id, shared.id, { coverNote: 'Incluye propina' }).expect(
+          200,
+        )
+      ).body as VehicleExpense;
       expect(linked.covers).toMatchObject({ id: shared.id, kind: 'fuel', amount: '12.50' });
+      expect(linked).toMatchObject({
+        coverNote: 'Incluye propina',
+        coverDifference: '0.50',
+        coverAuto: false,
+      });
       // One company cost per shared cost.
       await write(owner.auth, {
         kind: 'fuel',
@@ -662,9 +682,98 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(
         ((await unitReport().expect(200)).body as UnitProfitabilityReport).units[0],
       ).toMatchObject({ net: [{ currency: 'USD', amount: '-12.50' }], linkedExpenses: 1 });
+      expect(born).toMatchObject({ coverNote: null, coverDifference: null, coverAuto: false });
       // Deleting the company cost frees the shared one again.
       await http().delete(`${unitCosts}/${born.id}`).set('Authorization', owner.auth).expect(204);
       expect((await sharedFree()).map((r) => r.id)).toEqual([shared.id]);
+
+      // --- Reinforcing the limits (ADR-294).
+      const costOf = async (id: string) => (await costsList()).find((e) => e.id === id)!;
+      const duplicateNotices = async () =>
+        (
+          await db
+            .select({ id: inboxNotices.id })
+            .from(inboxNotices)
+            .where(
+              and(
+                eq(inboxNotices.userId, owner.user.id),
+                eq(inboxNotices.kind, 'expense_duplicate'),
+              ),
+            )
+        ).length;
+      const driverSharing = (value: boolean) =>
+        http()
+          .put(`${expenses}/${shared.id}/sharing`)
+          .set('Authorization', driver.auth)
+          .send({ shared: value })
+          .expect(200);
+      const settle = () => app.get(NotificationsService).settled();
+      const fuelToday = { kind: 'fuel', amount: '12.50', currency: 'USD', spentOn: today };
+      // Writing an identical cost with no decision links it on its own; saying it is another cost
+      // does not, and then it is never suggested.
+      const auto = (await write(owner.auth, fuelToday).expect(201)).body as VehicleExpense;
+      expect(auto).toMatchObject({ covers: { id: shared.id }, coverAuto: true, coverNote: null });
+      await http().delete(`${unitCosts}/${auto.id}`).set('Authorization', owner.auth).expect(204);
+      const distinct = (await write(owner.auth, { ...fuelToday, notDuplicate: true }).expect(201))
+        .body as VehicleExpense;
+      expect(distinct).toMatchObject({ covers: null, duplicateReviewed: true });
+      expect((await costOf(distinct.id)).possibleMatches).toEqual([]);
+      expect(
+        ((await unitReport().expect(200)).body as UnitProfitabilityReport).possibleDuplicates,
+      ).toBe(0);
+      await http()
+        .delete(`${unitCosts}/${distinct.id}`)
+        .set('Authorization', owner.auth)
+        .expect(204);
+      // The driver shares later: an identical cost is linked and who runs the money is told.
+      await driverSharing(false);
+      const waiting = (await write(owner.auth, fuelToday).expect(201)).body as VehicleExpense;
+      expect(waiting.covers).toBeNull();
+      expect(await duplicateNotices()).toBe(0);
+      await driverSharing(true);
+      await settle();
+      expect(await costOf(waiting.id)).toMatchObject({
+        covers: { id: shared.id },
+        coverAuto: true,
+      });
+      expect(await duplicateNotices()).toBe(1);
+      // Removing a link the system made keeps it from being linked or suggested again.
+      await cover(owner.auth, waiting.id, null).expect(200);
+      expect(await costOf(waiting.id)).toMatchObject({ covers: null, duplicateReviewed: true });
+      await http()
+        .delete(`${unitCosts}/${waiting.id}`)
+        .set('Authorization', owner.auth)
+        .expect(204);
+      // A similar one (not identical) is only suggested, with a notice; the weekly reminder
+      // repeats it once, until somebody says it is not a duplicate.
+      await driverSharing(false);
+      const similar = (await write(owner.auth, { ...fuelToday, amount: '13.00' }).expect(201))
+        .body as VehicleExpense;
+      await driverSharing(true);
+      await settle();
+      expect(await duplicateNotices()).toBe(2);
+      expect(await costOf(similar.id)).toMatchObject({ covers: null, coverAuto: false });
+      expect((await costOf(similar.id)).possibleMatches.map((r) => r.id)).toEqual([shared.id]);
+      const reminders = app.get(ExpenseDuplicatesDigestService);
+      expect(await reminders.run()).toBe(1);
+      expect(await reminders.run()).toBe(0);
+      await settle();
+      expect(await duplicateNotices()).toBe(3);
+      await cover(dispatcher.auth, similar.id, null, { notDuplicate: true }).expect(403);
+      const dismissed = (
+        await cover(owner.auth, similar.id, null, { notDuplicate: true }).expect(200)
+      ).body as VehicleExpense;
+      expect(dismissed).toMatchObject({ covers: null, duplicateReviewed: true });
+      expect((await costOf(similar.id)).possibleMatches).toEqual([]);
+      expect(
+        ((await unitReport().expect(200)).body as UnitProfitabilityReport).possibleDuplicates,
+      ).toBe(0);
+      // Nothing left to remind about, even in a later week.
+      expect(await reminders.run(new Date(Date.now() + 8 * 24 * 3_600_000))).toBe(0);
+      await http()
+        .delete(`${unitCosts}/${similar.id}`)
+        .set('Authorization', owner.auth)
+        .expect(204);
 
       const conflictMessage = async (res: Promise<request.Response>) =>
         ((await res).body as { error: { message: string } }).error.message;

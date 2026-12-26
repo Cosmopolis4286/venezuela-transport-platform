@@ -330,6 +330,12 @@ cubre, al guardar el formulario te pregunta si el gasto que escribes es el mismo
 «Sí, es…» y solo se resta el de la empresa) o «No, es otro gasto». Si ya lo habías anotado, el gasto
 sale con la marca **Posible duplicado de un gasto del conductor** y el botón **Es el mismo gasto**;
 **Quitar enlace** los vuelve a contar a los dos. Un gasto de la empresa cubre uno solo del conductor.
+Si el gasto que anotas es **idéntico** (mismo tipo, moneda, día y monto) a uno que compartió un
+conductor y no dices nada, el sistema los enlaza solo y te avisa; si el conductor lo comparte
+después, también te avisa (a ti y a quien lleva las finanzas). Cuando los montos o el tipo no
+coinciden, al enlazar escribes **por qué** (propina, pago parcial, error) y la lista muestra la
+diferencia; se sigue restando el de la empresa. **No es duplicado** deja de sugerirlo. Cada semana
+te llega un recordatorio con las unidades que todavía tienen gastos por revisar.
 En «Por unidad» ves cuántos posibles duplicados quedan y cuántos gastos están enlazados. Solo cuentan las salidas que corrieron con esa unidad asignada, y el resultado sale solo
 donde hay gastos en la misma moneda que ganó (no se convierte entre dólares y bolívares).
 

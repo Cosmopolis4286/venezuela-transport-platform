@@ -25,6 +25,14 @@ export interface VehicleExpense {
   covers: SharedExpenseRef | null;
   /** Shared costs that look like this one (same kind, near date and amount) and are not linked. */
   possibleMatches: SharedExpenseRef[];
+  /** Why the amount or kind differs from the shared cost it covers (ADR-294); null when equal. */
+  coverNote: string | null;
+  /** Company amount minus the shared one, signed, when it covers one and the amounts differ. */
+  coverDifference: string | null;
+  /** The link was made by the system because the two were identical (ADR-294). */
+  coverAuto: boolean;
+  /** A person said this one is not a duplicate: it is no longer suggested or reminded. */
+  duplicateReviewed: boolean;
 }
 
 /** A cost a driver shared with the organization on a departure of one of its vehicles (ADR-199). */
@@ -48,10 +56,18 @@ export const EXPENSE_MATCH_TOLERANCE_PERCENT = 10;
 /** Unlinked shared costs of the vehicle are offered when writing a cost: the last N days. */
 export const SHARED_EXPENSE_WINDOW_DAYS = 60;
 
+/** Longest and shortest «why the amount differs» note (ADR-294). */
+export const MAX_COVER_NOTE_LENGTH = 200;
+export const MIN_COVER_NOTE_LENGTH = 3;
+
 /** `PUT /organizations/:id/vehicles/:vehicleId/expenses/:expenseId/covers` (`finance.manage`). */
 export interface LinkVehicleExpenseRequest {
   /** The shared cost this one is the same as; `null` removes the link. */
   driverExpenseId: string | null;
+  /** Required when the amount or the kind differs from the shared cost (ADR-294). */
+  coverNote?: string;
+  /** With `driverExpenseId: null`: this cost is not a duplicate, stop suggesting or reminding. */
+  notDuplicate?: boolean;
 }
 
 /** `POST /organizations/:id/vehicles/:vehicleId/expenses` (`finance.manage`). */
@@ -63,8 +79,15 @@ export interface CreateVehicleExpenseRequest {
   /** Not in the future. */
   spentOn: string;
   note?: string;
-  /** The shared cost of a driver this one repeats, if any (ADR-293). */
+  /**
+   * The shared cost of a driver this one repeats (ADR-293). Left out, an identical unlinked one
+   * is linked by the system (ADR-294).
+   */
   coversDriverExpenseId?: string | null;
+  /** Required when the amount or the kind differs from the shared cost it covers (ADR-294). */
+  coverNote?: string;
+  /** This cost repeats none: it is not linked by the system nor suggested as a duplicate. */
+  notDuplicate?: boolean;
 }
 
 /** Most expenses the list of one vehicle returns, newest first. */

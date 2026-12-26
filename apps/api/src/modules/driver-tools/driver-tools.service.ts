@@ -52,6 +52,7 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
 import { cashSales } from '../cash-sales/cash-sales.schema.js';
+import { VehicleExpensesService } from '../fleet/vehicle-expenses.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { reportRange } from '../reports/reports.service.js';
 import { settlementEntries } from '../settlements/settlements.schema.js';
@@ -87,6 +88,7 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
     private readonly database: DatabaseService,
     private readonly config: AppConfigService,
     private readonly notifications: NotificationsService,
+    private readonly vehicleExpenses: VehicleExpensesService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -128,6 +130,8 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
         sharedWithOrganization: Boolean(input.shareWithOrganization),
       })
       .returning();
+    // Shared on creation: the company may have written the same cost already (ADR-294).
+    if (row!.sharedWithOrganization) await this.vehicleExpenses.afterShared(row!.id);
     return (await this.expenseById(userId, row!.id))!;
   }
 
@@ -142,6 +146,8 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
       .update(driverExpenses)
       .set({ sharedWithOrganization: shared })
       .where(and(eq(driverExpenses.id, expenseId), eq(driverExpenses.userId, userId)));
+    if (shared && !current.sharedWithOrganization)
+      await this.vehicleExpenses.afterShared(expenseId);
     return (await this.expenseById(userId, expenseId))!;
   }
 

@@ -237,8 +237,16 @@ export async function addVehicleExpense(_: FormState, form: FormData): Promise<F
         currency: text(form, 'currency'),
         spentOn: text(form, 'spentOn'),
         ...(text(form, 'note') ? { note: text(form, 'note') } : {}),
-        // «none» (or no list at all) says it repeats no cost a driver shared (ADR-293).
-        ...(isUuid(text(form, 'covers')) ? { coversDriverExpenseId: text(form, 'covers') } : {}),
+        // «none» says it repeats no cost a driver shared; a cost chosen from the list is linked, and
+        // the reason is needed when the amount or the kind differs (ADR-293, ADR-294).
+        ...(isUuid(text(form, 'covers'))
+          ? {
+              coversDriverExpenseId: text(form, 'covers'),
+              ...(text(form, 'coverNote') ? { coverNote: text(form, 'coverNote') } : {}),
+            }
+          : text(form, 'covers') === 'none'
+            ? { notDuplicate: true }
+            : {}),
       },
     });
   } catch (error) {
@@ -270,13 +278,33 @@ export async function linkVehicleExpense(_: FormState, form: FormData): Promise<
   try {
     await apiRequest(`${expensePath(form)}/${encodeURIComponent(text(form, 'expenseId'))}/covers`, {
       method: 'PUT',
-      body: { driverExpenseId: text(form, 'covers') },
+      body: {
+        driverExpenseId: text(form, 'covers'),
+        ...(text(form, 'coverNote') ? { coverNote: text(form, 'coverNote') } : {}),
+      },
     });
   } catch (error) {
     return failure(error);
   }
   refresh();
   return { success: 'Enlazado: ese dinero se cuenta una sola vez.' };
+}
+
+/** Says a company cost repeats none a driver shared: it is not suggested or reminded again (ADR-294). */
+export async function dismissVehicleExpenseDuplicate(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  try {
+    await apiRequest(`${expensePath(form)}/${encodeURIComponent(text(form, 'expenseId'))}/covers`, {
+      method: 'PUT',
+      body: { driverExpenseId: null, notDuplicate: true },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Listo: no se vuelve a sugerir como duplicado.' };
 }
 
 export async function unlinkVehicleExpense(_: FormState, form: FormData): Promise<FormState> {
