@@ -23,6 +23,7 @@ const es = {
     failed: 'No se pudo comprobar que eres tú. Inténtalo de nuevo.',
   },
   liveMap: {
+    center: 'Centrar el mapa',
     title: 'Dónde viene tu carro',
     waiting: 'Cuando el conductor salga y comparta su ubicación, verás aquí por dónde viene.',
     notStarted: 'El conductor aún no ha marcado la salida.',
@@ -850,6 +851,7 @@ const en: Messages = {
     failed: 'We could not check that it is you. Try again.',
   },
   liveMap: {
+    center: 'Center the map',
     title: 'Where your car is',
     waiting: 'Once the driver leaves and shares their location, you will see where they are here.',
     notStarted: 'The driver has not marked the departure yet.',
@@ -1651,6 +1653,7 @@ const ptBR: Messages = {
     failed: 'Não foi possível confirmar que é você. Tente de novo.',
   },
   liveMap: {
+    center: 'Centralizar o mapa',
     title: 'Onde está o seu carro',
     waiting:
       'Quando o motorista sair e compartilhar a localização, você verá aqui por onde ele vem.',

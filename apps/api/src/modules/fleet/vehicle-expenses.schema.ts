@@ -45,9 +45,9 @@ export const vehicleExpenses = pgTable(
      * subtracted again in the unit's profitability. One company cost per shared cost.
      */
     coversDriverExpenseId: uuid().references(() => driverExpenses.id, { onDelete: 'set null' }),
-    /** Why the amount or kind differs from the cost it covers; required then (ADR-294). */
+    /** Why the amount or kind differs from the cost it covers; required then (ADR-297). */
     coverNote: text(),
-    /** The system linked it because the two were identical (ADR-294). */
+    /** The system linked it because the two were identical (ADR-297). */
     coverAuto: boolean().notNull().default(false),
     /** A person said this cost is not a duplicate: not suggested, auto-linked or reminded. */
     duplicateReviewedAt: timestamp({ withTimezone: true }),
@@ -64,7 +64,7 @@ export const vehicleExpenses = pgTable(
 
 /**
  * The weekly reminder about costs that may be counted twice was already decided for an
- * organization and week (ADR-294); inserted with `on conflict do nothing`, so it goes out once
+ * organization and week (ADR-297); inserted with `on conflict do nothing`, so it goes out once
  * even with several API instances.
  */
 export const expenseDuplicateDigests = pgTable(

@@ -33,7 +33,7 @@ export function looksLikeSameExpense(a: MatchableExpense, b: MatchableExpense): 
 
 const sameAmount = (a: string, b: string) => Number(a).toFixed(2) === Number(b).toFixed(2);
 
-/** Same kind, currency, amount and day: the system may link them on its own (ADR-294). */
+/** Same kind, currency, amount and day: the system may link them on its own (ADR-297). */
 export function isIdenticalExpense(a: MatchableExpense, b: MatchableExpense): boolean {
   return (
     a.kind === b.kind &&

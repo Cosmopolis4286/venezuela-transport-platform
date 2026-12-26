@@ -31,7 +31,7 @@ function mondayOf(day: string): string {
 
 /**
  * Once a week reminds who runs each company's money which vehicles have costs that look like
- * ones drivers shared and nobody linked or dismissed (ADR-294). An hourly check marks each
+ * ones drivers shared and nobody linked or dismissed (ADR-297). An hourly check marks each
  * organization and week in `expense_duplicate_digests` with `on conflict do nothing`, so it goes
  * out once even with several API instances, and a server that was down on Monday still sends it.
  */
