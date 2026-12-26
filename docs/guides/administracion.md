@@ -279,6 +279,8 @@ regístralo en **Registrar un pago** con el tipo «Pago de la empresa a la plata
 
 ## Liquidaciones (`/admin/settlements`, solo administradores)
 
+Arriba, cuatro cifras de lo que pide acción: pagos a conductores por hacer, pagos de deuda por revisar, empresas que piden cobrar con sus cuentas y cuántas empresas hay.
+
 ### Política general
 
 Cada cambio de comisión o de reembolsos queda en **Liquidaciones → Historial de cambios** (también
@@ -397,6 +399,8 @@ Arriba en **Liquidaciones**:
 
 ## Reembolsos (`/admin/refunds`, solo administradores)
 
+Arriba ves cuántos hay por reembolsar y desde cuándo el más antiguo, cuántos son por cancelación y cuántos por excedente, y el monto a devolver en cada moneda.
+
 La cola muestra, de lo más antiguo a lo más nuevo, el dinero que debe volver a los pasajeros:
 
 - **cancelaciones**: el pasajero canceló un viaje pagado; se devuelve el porcentaje que marca la
@@ -426,6 +430,8 @@ todavía no se usan (servicio que la plataforma debe) y viajes que vencieron sin
 Verifica la credencial de un trabajador (código que empieza por `VTPS1.`) o la calcomanía de un vehículo (`VTPV1.`) de cualquier empresa. Enciende la **cámara** del teléfono o de la computadora y apunta al código (hace falta una conexión segura, https; el navegador pide permiso la primera vez), o pega el contenido del código, o usa un lector que escriba en el campo, y pulsa «Verificar»: ves si es válido, a quién corresponde, si tiene foto aprobada para compararla, y en un vehículo sus documentos, los viajes asignados y la última inspección. Cada lectura queda registrada (ADR-092).
 
 ## Historial de cambios (`/admin/change-history`)
+
+Se filtra con los botones de arriba (tasas, cuentas, tarifas, zonas…).
 
 Muestra los últimos 100 cambios de tasas por operador y de la plataforma, cuentas de cobro, tarifas oficiales, tasa del BCV y zonas, con el valor anterior, el nuevo, quién y cuándo. Filtra por tipo con los enlaces de arriba. Solo hay cambios desde que existe el historial (ADR-098).
 
@@ -490,6 +496,8 @@ desde cero. En las demás líneas no se suspende a nadie: sus dueños reciben un
 - Toda acción de dinero queda en `audit_events` (quién, cuándo, qué montos).
 
 ## Carga masiva de la red
+
+**Cargar** pide confirmar. También piden confirmar: guardar **Transporte fluvial** con el servicio activo, **Dejar de vender** un paquete de viajes, guardar las tasas de respaldo, los datos fiscales y «Reemplazar la escrita a mano».
 
 En **Carga masiva de red** (`/admin/network-import`, permiso de red) pegas un archivo con una fila por parada, ruta,
 tramo, tarifa u horario (el formato está en la propia página). Pulsa **Revisar** para ver qué fila falla sin guardar

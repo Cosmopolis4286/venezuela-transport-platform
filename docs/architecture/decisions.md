@@ -3989,3 +3989,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Las cifras de cada pantalla enlazan a la lista ya filtrada; las listas ordenan por lo más grave (mayor rebaja, mayor sobreprecio). El catálogo de paradas filtra y pagina en el servidor web sobre `GET /admin/stops` (el catálogo es de cientos, no de miles) con los chips de `ActiveFilters`, y `PATCH /admin/stops/:id`, que ya existía, se usa también para editar nombre, tipo, ciudad, estado, dirección y coordenadas. Acciones que cambian lo que venden los pasajeros piden confirmar.
 
 **Consecuencias.** Sin cambios de API ni migraciones. Si el catálogo creciera a miles de paradas habría que mover el filtro y la paginación a la API.
+
+## ADR-290 — Dinero y pendientes de Red: cifras que piden acción y confirmación de lo que cambia el cobro
+
+**Contexto.** Reembolsos y Liquidaciones no decían cuánto había por hacer ni desde cuándo, y varias acciones que cambian lo que se cobra o se factura (tasas de respaldo, datos fiscales, tasa escrita a mano) o lo que se vende (paquetes, transporte fluvial, carga masiva) se guardaban sin confirmar (ADR-282).
+
+**Decisión.** Cada pantalla abre con las cifras de lo que requiere acción, calculadas con los datos que ya carga (sin endpoints nuevos); los montos se suman por moneda, nunca entre monedas. Las acciones anteriores piden confirmar con el texto de lo que ocurre.
+
+**Consecuencias.** Sin cambios de API ni migraciones. Pagos y la ficha de cada empresa en Liquidaciones ya tenían cifras y confirmaciones y no cambian.

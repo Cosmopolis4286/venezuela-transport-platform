@@ -257,7 +257,17 @@ function ProductRow({ product: p }: { product: TripPackProduct }) {
           action={setTripPackProductActive}
           hidden={{ productId: p.id, active: String(!p.active) }}
         >
-          <SubmitButton size="sm" variant="outline">
+          <SubmitButton
+            size="sm"
+            variant="outline"
+            confirm={
+              p.active
+                ? 'El paquete deja de ofrecerse a los pasajeros. Los que ya lo compraron conservan sus viajes.'
+                : undefined
+            }
+            confirmTitle="¿Dejar de vender el paquete?"
+            confirmLabel="Sí, dejar de vender"
+          >
             {p.active ? 'Dejar de vender' : 'Vender'}
           </SubmitButton>
         </ActionForm>
