@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   CURRENCIES,
   EXPENSE_KINDS,
+  MAX_COVER_NOTE_LENGTH,
   MAX_EXPENSE_NOTE_LENGTH,
   type CreateVehicleExpenseRequest,
   type LinkVehicleExpenseRequest,
@@ -9,6 +10,7 @@ import {
   type ExpenseKind,
 } from '@vtp/shared-types';
 import {
+  IsBoolean,
   IsIn,
   IsOptional,
   IsString,
@@ -46,6 +48,17 @@ export class CreateVehicleExpenseDto implements CreateVehicleExpenseRequest {
   @IsOptional()
   @IsUUID()
   coversDriverExpenseId?: string | null;
+
+  @ApiPropertyOptional({ maxLength: MAX_COVER_NOTE_LENGTH, description: 'Why the amount differs' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_COVER_NOTE_LENGTH)
+  coverNote?: string;
+
+  @ApiPropertyOptional({ description: 'It repeats no driver cost: do not suggest or link it' })
+  @IsOptional()
+  @IsBoolean()
+  notDuplicate?: boolean;
 }
 
 export class LinkVehicleExpenseDto implements LinkVehicleExpenseRequest {
@@ -53,4 +66,15 @@ export class LinkVehicleExpenseDto implements LinkVehicleExpenseRequest {
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   driverExpenseId!: string | null;
+
+  @ApiPropertyOptional({ maxLength: MAX_COVER_NOTE_LENGTH })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_COVER_NOTE_LENGTH)
+  coverNote?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  notDuplicate?: boolean;
 }

@@ -244,6 +244,12 @@ const es: SharedMessages = {
       'Eres el único dueño de una empresa: pasa la titularidad a otra persona antes de borrar la cuenta.',
     SEAT_TAKEN: 'Alguien acaba de apartar uno de esos puestos. Vuelve atrás y elige otro.',
     TRIP_ALREADY_CLOSED: 'Este viaje ya tiene su cierre de caja.',
+    EXPENSE_COVER_NOTE_REQUIRED:
+      'El monto o el tipo no coinciden con el gasto del conductor: escribe por qué (propina, pago parcial, error).',
+    EXPENSE_COVER_CURRENCY:
+      'El gasto de la empresa y el del conductor deben estar en la misma moneda para enlazarlos.',
+    EXPENSE_COVER_UNAVAILABLE:
+      'Ese gasto del conductor no se puede enlazar: no es de esta unidad o ya lo cubre otro gasto.',
     FIELD_DEVICE_ALREADY_DECIDED: 'Este teléfono ya tiene ese estado.',
     TRIP_NOT_DEPARTED: 'El viaje todavía no salió: marca la salida antes de cerrarlo.',
     TOO_MANY_HOLDS: 'Tienes reservas sin pagar. Págalas o cancélalas antes de apartar más puestos.',
@@ -615,6 +621,12 @@ const en: SharedMessages = {
       'You are the only owner of a company: hand ownership to someone else before deleting the account.',
     SEAT_TAKEN: 'Someone just held one of those seats. Go back and choose another.',
     TRIP_ALREADY_CLOSED: 'This trip already has its cash closing.',
+    EXPENSE_COVER_NOTE_REQUIRED:
+      'The amount or the kind differs from the driver’s cost: write why (tip, partial payment, mistake).',
+    EXPENSE_COVER_CURRENCY:
+      'The company cost and the driver’s cost must be in the same currency to link them.',
+    EXPENSE_COVER_UNAVAILABLE:
+      'That driver cost cannot be linked: it is not from this vehicle or another cost already covers it.',
     FIELD_DEVICE_ALREADY_DECIDED: 'This phone already has that status.',
     TRIP_NOT_DEPARTED: 'The trip has not left yet: mark the departure before closing it.',
     TOO_MANY_HOLDS: 'You have unpaid bookings. Pay or cancel them before holding more seats.',
@@ -983,6 +995,12 @@ const ptBR: SharedMessages = {
       'Você é o único dono de uma empresa: passe a titularidade para outra pessoa antes de excluir a conta.',
     SEAT_TAKEN: 'Alguém acabou de reservar um desses assentos. Volte e escolha outro.',
     TRIP_ALREADY_CLOSED: 'Esta viagem já tem o fechamento de caixa.',
+    EXPENSE_COVER_NOTE_REQUIRED:
+      'O valor ou o tipo não coincide com o custo do motorista: escreva por quê (gorjeta, pagamento parcial, erro).',
+    EXPENSE_COVER_CURRENCY:
+      'O custo da empresa e o do motorista precisam estar na mesma moeda para vincular.',
+    EXPENSE_COVER_UNAVAILABLE:
+      'Esse custo do motorista não pode ser vinculado: não é deste veículo ou outro custo já o cobre.',
     FIELD_DEVICE_ALREADY_DECIDED: 'Este celular já tem esse status.',
     TRIP_NOT_DEPARTED: 'A viagem ainda não saiu: marque a saída antes de encerrá-la.',
     TOO_MANY_HOLDS:

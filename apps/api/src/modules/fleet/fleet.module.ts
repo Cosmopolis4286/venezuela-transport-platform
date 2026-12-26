@@ -8,6 +8,7 @@ import { LaunchReadinessController } from './launch-readiness.controller.js';
 import { LaunchReadinessService } from './launch-readiness.service.js';
 import { RcvGapsController } from './rcv-gaps.controller.js';
 import { RcvGapsService } from './rcv-gaps.service.js';
+import { ExpenseDuplicatesDigestService } from './expense-duplicates-digest.service.js';
 import { VehicleExpensesController } from './vehicle-expenses.controller.js';
 import { VehicleExpensesService } from './vehicle-expenses.service.js';
 import { VehiclesController } from './vehicles.controller.js';
@@ -27,9 +28,10 @@ import { VehiclesService } from './vehicles.service.js';
     FleetService,
     VehiclesService,
     VehicleExpensesService,
+    ExpenseDuplicatesDigestService,
     RcvGapsService,
     LaunchReadinessService,
   ],
-  exports: [FleetService, VehiclesService],
+  exports: [FleetService, VehiclesService, VehicleExpensesService],
 })
 export class FleetModule {}

@@ -3,6 +3,7 @@ import {
   EXPENSE_KIND_LABELS,
   EXPENSE_KINDS,
   formatPaymentAmount,
+  MAX_COVER_NOTE_LENGTH,
   MAX_EXPENSE_NOTE_LENGTH,
   todayInVenezuela,
   type SharedExpenseRef,
@@ -16,6 +17,7 @@ import { formatDate } from '@/lib/labels';
 import { Badge } from '@/components/ui/badge';
 import {
   addVehicleExpense,
+  dismissVehicleExpenseDuplicate,
   linkVehicleExpense,
   removeVehicleExpense,
   unlinkVehicleExpense,
@@ -118,8 +120,20 @@ export function VehicleExpensesCard({
                     ))}
                   </Select>
                 </Field>
+                <Field
+                  label="Si el monto o el tipo no coinciden, ¿por qué?"
+                  htmlFor="expense-cover-note"
+                >
+                  <Input
+                    id="expense-cover-note"
+                    name="coverNote"
+                    maxLength={MAX_COVER_NOTE_LENGTH}
+                    placeholder="Ej.: incluye propina, pago parcial, el conductor anotó mal"
+                  />
+                </Field>
                 <span className="text-muted-foreground">
                   Si es el mismo, solo se resta el de la empresa; el del conductor deja de contarse.
+                  Si los montos son distintos, escribe el motivo.
                 </span>
               </div>
             ) : null}
@@ -148,9 +162,15 @@ export function VehicleExpensesCard({
                 {!expense.covers && expense.possibleMatches.length ? (
                   <Badge variant="warning">Posible duplicado de un gasto del conductor</Badge>
                 ) : null}
+                {expense.covers && expense.coverAuto ? (
+                  <Badge variant="secondary">Enlazado solo: eran idénticos</Badge>
+                ) : null}
                 {expense.covers ? (
                   <span className="basis-full text-xs text-muted-foreground">
                     El mismo dinero que compartió el conductor: {sharedLabel(expense.covers)}.
+                    {expense.coverDifference
+                      ? ` Difiere ${formatPaymentAmount(expense.coverDifference, expense.currency)}${expense.coverNote ? `: ${expense.coverNote}` : ''}. Se resta el de la empresa.`
+                      : ''}
                   </span>
                 ) : null}
                 {canManage && expense.covers ? (
@@ -188,10 +208,27 @@ export function VehicleExpensesCard({
                           </option>
                         ))}
                       </Select>
+                      <Input
+                        name="coverNote"
+                        maxLength={MAX_COVER_NOTE_LENGTH}
+                        aria-label="Motivo si el monto o el tipo es distinto"
+                        placeholder="Motivo, si el monto es distinto"
+                        className="w-72 max-w-full"
+                      />
                       <SubmitButton size="sm" variant="outline">
                         Es el mismo gasto
                       </SubmitButton>
                     </div>
+                  </ActionForm>
+                ) : null}
+                {canManage && !expense.covers && expense.possibleMatches.length ? (
+                  <ActionForm
+                    action={dismissVehicleExpenseDuplicate}
+                    hidden={{ ...hidden, expenseId: expense.id }}
+                  >
+                    <SubmitButton size="sm" variant="ghost">
+                      No es duplicado
+                    </SubmitButton>
                   </ActionForm>
                 ) : null}
                 {canManage ? (

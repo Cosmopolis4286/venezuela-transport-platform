@@ -76,6 +76,7 @@ export class VehicleExpensesController {
       vehicleId,
       expenseId,
       body.driverExpenseId,
+      { coverNote: body.coverNote, notDuplicate: body.notDuplicate },
       auth,
       meta,
     );
