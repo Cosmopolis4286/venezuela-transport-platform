@@ -34,6 +34,8 @@ import {
   TRANSPORT_MODE_LABELS,
   type TripPackMetrics,
   type TripProfitability,
+  type UnitProfitability,
+  type UnitProfitabilityReport,
 } from '@vtp/shared-types';
 import {
   and,
@@ -67,11 +69,14 @@ import {
 import { cashSales } from '../cash-sales/cash-sales.schema.js';
 import { totals as cashTotals } from '../cash-sales/cash-sales.service.js';
 import { driverExpenses } from '../driver-tools/driver-tools.schema.js';
+import { vehicles } from '../fleet/fleet.schema.js';
+import { vehicleExpenses } from '../fleet/vehicle-expenses.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { addDays } from '../network/departures.js';
 import { routeFares, routes, routeStops, stops } from '../network/network.schema.js';
 import { suggestFares, type CostedTrip, type RouteForFares } from './fare-suggestions.js';
 import { summarizePunctuality } from './punctuality.js';
+import { unitResult } from './unit-profitability.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { payments } from '../payments/payments.schema.js';
 import { settlementEntries } from '../settlements/settlements.schema.js';
@@ -467,6 +472,113 @@ export class ReportsService {
       to: range.to,
       trips: rows,
       withCosts: rows.filter((r) => r.sharedCosts.length > 0).length,
+    };
+  }
+
+  /**
+   * What each vehicle earned in the range against what the company wrote for it and what drivers
+   * shared on its departures (ADR-290). Earnings are the organization's ledger lines of the
+   * departures that ran with that vehicle; a departure without an assigned vehicle is not
+   * counted. If a driver shares a cost the company also wrote, it counts twice: the guide says so.
+   */
+  async unitProfitability(
+    organizationId: string,
+    range: ReportRange,
+  ): Promise<UnitProfitabilityReport> {
+    const db = this.database.db;
+    const inRange = and(
+      eq(trips.organizationId, organizationId),
+      isNotNull(trips.vehicleId),
+      gte(trips.serviceDate, range.from),
+      lte(trips.serviceDate, range.to),
+    );
+    const earnedRows = await db
+      .select({
+        vehicleId: trips.vehicleId,
+        currency: settlementEntries.currency,
+        amount: money(sql`sum(${settlementEntries.earned})`),
+      })
+      .from(settlementEntries)
+      .innerJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
+      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .where(
+        and(
+          eq(settlementEntries.organizationId, organizationId),
+          eq(settlementEntries.payee, 'organization'),
+          inRange,
+        ),
+      )
+      .groupBy(trips.vehicleId, settlementEntries.currency);
+    const sharedRows = await db
+      .select({
+        vehicleId: trips.vehicleId,
+        currency: driverExpenses.currency,
+        amount: money(sql`sum(${driverExpenses.amount})`),
+      })
+      .from(driverExpenses)
+      .innerJoin(trips, eq(trips.id, driverExpenses.tripId))
+      .where(and(eq(driverExpenses.sharedWithOrganization, true), inRange))
+      .groupBy(trips.vehicleId, driverExpenses.currency);
+    const companyRows = await db
+      .select({
+        vehicleId: vehicleExpenses.vehicleId,
+        currency: vehicleExpenses.currency,
+        amount: money(sql`sum(${vehicleExpenses.amount})`),
+      })
+      .from(vehicleExpenses)
+      .where(
+        and(
+          eq(vehicleExpenses.organizationId, organizationId),
+          gte(vehicleExpenses.spentOn, range.from),
+          lte(vehicleExpenses.spentOn, range.to),
+        ),
+      )
+      .groupBy(vehicleExpenses.vehicleId, vehicleExpenses.currency);
+    const tripCounts = await db
+      .select({ vehicleId: trips.vehicleId, trips: count() })
+      .from(trips)
+      .where(inRange)
+      .groupBy(trips.vehicleId);
+
+    const ids = [
+      ...new Set([...earnedRows, ...sharedRows, ...companyRows].map((r) => r.vehicleId!)),
+    ];
+    if (ids.length === 0) return { from: range.from, to: range.to, units: [], withCosts: 0 };
+    const details = await db
+      .select({ id: vehicles.id, plate: vehicles.plate, label: vehicles.label })
+      .from(vehicles)
+      .where(and(eq(vehicles.organizationId, organizationId), inArray(vehicles.id, ids)));
+    const amountsOf = (
+      rows: { vehicleId: string | null; currency: string; amount: string }[],
+      id: string,
+    ) =>
+      rows
+        .filter((r) => r.vehicleId === id)
+        .map((r) => ({ currency: r.currency as Currency, amount: r.amount }));
+
+    const units: UnitProfitability[] = details.map((vehicle) => {
+      const earned = amountsOf(earnedRows, vehicle.id);
+      const companyCosts = amountsOf(companyRows, vehicle.id);
+      const sharedCosts = amountsOf(sharedRows, vehicle.id);
+      const { net, atLoss } = unitResult(earned, companyCosts, sharedCosts);
+      return {
+        vehicleId: vehicle.id,
+        plate: vehicle.plate,
+        label: vehicle.label,
+        trips: tripCounts.find((t) => t.vehicleId === vehicle.id)?.trips ?? 0,
+        earned,
+        companyCosts,
+        sharedCosts,
+        net,
+        atLoss,
+      };
+    });
+    units.sort((a, b) => Number(b.atLoss) - Number(a.atLoss) || a.plate.localeCompare(b.plate));
+    return {
+      from: range.from,
+      to: range.to,
+      units,
+      withCosts: units.filter((u) => u.companyCosts.length + u.sharedCosts.length > 0).length,
     };
   }
 

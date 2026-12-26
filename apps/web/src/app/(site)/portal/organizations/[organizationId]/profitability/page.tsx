@@ -5,6 +5,7 @@ import {
   FARE_SUGGESTION_MIN_TRIPS,
   type FareSuggestionReport,
   type ProfitabilityReport,
+  type UnitProfitabilityReport,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -49,8 +50,9 @@ async function Profitability({
   const view: TripView = query.show === 'loss' || query.show === 'costs' ? query.show : 'all';
   const { organization } = await requireOrganizationPermission(organizationId, 'finance.view');
   const base = `/organizations/${encodeURIComponent(organization.id)}`;
-  const [report, fares] = await Promise.all([
+  const [report, units, fares] = await Promise.all([
     apiFetch<ProfitabilityReport>(`${base}/reports/profitability?from=${from}&to=${to}`),
+    apiFetch<UnitProfitabilityReport>(`${base}/reports/unit-profitability?from=${from}&to=${to}`),
     apiFetch<FareSuggestionReport>(`${base}/reports/fare-suggestions`),
   ]);
   const sum = totals(report.trips);
@@ -213,6 +215,61 @@ async function Profitability({
                       <>
                         {' '}
                         · resultado <strong className="text-foreground">{amounts(trip.net)}</strong>
+                      </>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>
+              Por unidad ({units.units.length})
+              {units.units.some((u) => u.atLoss)
+                ? ` · ${units.units.filter((u) => u.atLoss).length} con pérdida`
+                : ''}
+            </CardTitle>
+            <CardDescription>
+              Lo que ganó cada vehículo contra los gastos que la empresa anotó en su ficha y los que
+              sus conductores compartieron. Solo cuenta las salidas que corrieron con esa unidad
+              asignada. Si un gasto está en los dos lados se suma dos veces: anótalo solo en uno. El
+              resultado solo sale donde hay gastos en la misma moneda que ganó.
+            </CardDescription>
+          </div>
+          {units.units.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Ninguna unidad tiene ganancias ni gastos en estas fechas. Anota los gastos en la ficha
+              de cada vehículo, en «Vehículos».
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {units.units.map((unit) => (
+                <li key={unit.vehicleId} className="flex flex-col gap-1 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/portal/organizations/${organization.id}/vehicles/${unit.vehicleId}`}
+                      className="font-medium hover:underline"
+                    >
+                      {unit.plate}
+                      {unit.label ? ` · ${unit.label}` : ''}
+                    </Link>
+                    <span className="text-sm text-muted-foreground">
+                      {unit.trips} {unit.trips === 1 ? 'salida' : 'salidas'}
+                    </span>
+                    {unit.atLoss ? <Badge variant="destructive">Con pérdida</Badge> : null}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Ganó {amounts(unit.earned)} · gastos de la empresa {amounts(unit.companyCosts)}{' '}
+                    · compartidos por conductores {amounts(unit.sharedCosts)}
+                    {unit.net.length ? (
+                      <>
+                        {' '}
+                        · resultado <strong className="text-foreground">{amounts(unit.net)}</strong>
                       </>
                     ) : null}
                   </div>

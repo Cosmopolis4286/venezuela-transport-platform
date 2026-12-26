@@ -7,6 +7,7 @@ export * from '../modules/platform-roles/platform-roles.schema.js';
 export * from '../modules/organizations/organizations.schema.js';
 export * from '../modules/onboarding/onboarding.schema.js';
 export * from '../modules/fleet/fleet.schema.js';
+export * from '../modules/fleet/vehicle-expenses.schema.js';
 export * from '../modules/network/network.schema.js';
 export * from '../modules/bookings/bookings.schema.js';
 export * from '../modules/bookings/offline-incidents.schema.js';
