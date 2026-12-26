@@ -4031,3 +4031,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Las cifras se calculan con los datos que cada pantalla ya carga, y las de entrega filtran el registro. Las acciones que dan, quitan o devuelven acceso o cambian los datos con los que alguien entra piden confirmar con el texto de lo que ocurre.
 
 **Consecuencias.** Sin cambios de API ni migraciones. La lista de Usuarios ya tenía vistas rápidas, filtros con chips y paginación, y no cambia.
+
+## ADR-294 — Comunidad del panel: lo urgente primero y confirmación al moderar
+
+**Contexto.** Moderar reseñas y reportes de vías cambia lo que ven los pasajeros (promedios, avisos de ruta), pero se hacía sin confirmar (ADR-282); la cola de vías no ponía primero lo que varias personas dicen que ya pasó y las reseñas no se podían acotar a las críticas duras ni a las ocultas.
+
+**Decisión.** Cifras con los datos que cada pantalla ya carga; vistas por query (`?show=`) para reseñas; orden de vías por urgencia (ya pasó, sin verificar, resto; más antiguo primero) y tiempo restante hasta el vencimiento de 48 horas; confirmación en ocultar, restaurar, verificar, resolver y descartar.
+
+**Consecuencias.** Sin cambios de API ni migraciones. Reseñas muestra las 50 más recientes de la vista.

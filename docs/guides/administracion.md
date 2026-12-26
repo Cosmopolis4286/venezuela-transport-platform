@@ -93,9 +93,13 @@ documento.
 
 ## Estado de las vías (`/admin/road-reports`, administradores, soporte y revisión)
 
+Arriba ves cuántos reportes están sin verificar, cuántos dicen que ya pasó, cuántos hay activos y cuántos traen foto. Salen primero los que varias personas dicen que ya pasaron, luego los sin verificar, y en cada grupo el más antiguo arriba, con cuánto falta para que venza. Verificar, «Ya se resolvió» y Descartar piden confirmar.
+
 Aquí llegan los reportes de carreteras, puentes, combustible y servicio que envían las personas, y los del río (poca agua, oleaje fuerte, troncos o escombros y embarcadero cerrado). Cada tarjeta muestra qué pasa, dónde, cuántos dicen que sigue y cuántos que ya pasó. **Verificar** lo marca como verificado y reinicia las 48 horas de vida; **Ya se resolvió** lo quita de la lista; **Descartar** pide el motivo. Los que varias personas dicen que ya pasaron salen primero. Un reporte sin verificar se ve en público como «sin verificar» y nunca suspende una ruta: para suspender una salida usa los días sin servicio. Si el reporte indica una ruta, al **verificarlo** se avisa por la app a quienes tienen una reserva confirmada en una salida de esa ruta en las próximas 48 horas; por eso conviene verificar con cuidado. Reportan el personal de VTP, miembros de empresas activas y pasajeros con una reserva confirmada de los últimos 30 días (hasta 3 reportes por 24 horas para pasajeros y 5 para personal y empresas). Cualquier persona con sesión puede confirmar. Los reportes de tarifa irregular, recorrido incompleto o seguridad solo aparecen públicamente después de verificarse. Los operadores reportan desde **Estado de las vías** en su portal y pueden elegir la ruta afectada.
 
 ## Reseñas de líneas (`/admin/line-reviews`, administradores y soporte)
+
+Arriba ves cuántas reseñas visibles hay y su promedio, cuántas son de 1 o 2 estrellas y cuántas están ocultas; las vistas **Todas**, **De 1 o 2 estrellas** y **Ocultas** filtran la lista (las 50 más recientes). Ocultar y restaurar piden confirmar.
 
 Lista las reseñas que los pasajeros escriben sobre cada línea (más nuevas primero). Oculta con un
 motivo las que tengan insultos, amenazas o datos personales; una reseña oculta no se muestra al
