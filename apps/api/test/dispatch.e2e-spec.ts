@@ -13,6 +13,7 @@ import {
   type FareSuggestionReport,
   type ProfitabilityReport,
   type UnitProfitabilityReport,
+  type SharedExpenseRef,
   type VehicleExpense,
   type DriverManifest,
   type DriverSummary,
@@ -567,6 +568,103 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       expect(
         ((await unitReport().expect(200)).body as UnitProfitabilityReport).units[0],
       ).toMatchObject({ companyCosts: [], net: [{ currency: 'USD', amount: '-12.50' }] });
+
+      // --- The same money written twice (ADR-293): the company's fuel repeats the one the driver
+      // shared; linking them counts it once.
+      const sharedFree = async () =>
+        (await http().get(`${unitCosts}/shared`).set('Authorization', owner.auth).expect(200))
+          .body as SharedExpenseRef[];
+      expect((await sharedFree()).map((r) => r.id)).toEqual([shared.id]);
+      await http().get(`${unitCosts}/shared`).set('Authorization', dispatcher.auth).expect(403);
+      const repeated = (
+        await write(owner.auth, {
+          kind: 'fuel',
+          amount: '13.00',
+          currency: 'USD',
+          spentOn: today,
+        }).expect(201)
+      ).body as VehicleExpense;
+      // A different kind or a far amount does not look like it; the list says which look alike.
+      const other = (await write(owner.auth, { ...toll, amount: '12.50' }).expect(201))
+        .body as VehicleExpense;
+      const costsList = async () =>
+        (await http().get(unitCosts).set('Authorization', owner.auth).expect(200))
+          .body as VehicleExpense[];
+      const looked = await costsList();
+      expect(looked.find((e) => e.id === repeated.id)?.possibleMatches.map((r) => r.id)).toEqual([
+        shared.id,
+      ]);
+      expect(looked.find((e) => e.id === other.id)?.possibleMatches).toEqual([]);
+      await http().delete(`${unitCosts}/${other.id}`).set('Authorization', owner.auth).expect(204);
+      const twice = (await unitReport().expect(200)).body as UnitProfitabilityReport;
+      expect(twice).toMatchObject({ possibleDuplicates: 1 });
+      expect(twice.units[0]).toMatchObject({
+        companyCosts: [{ currency: 'USD', amount: '13.00' }],
+        sharedCosts: [{ currency: 'USD', amount: '12.50' }],
+        net: [{ currency: 'USD', amount: '-25.50' }],
+        linkedExpenses: 0,
+        possibleDuplicates: 1,
+      });
+      const cover = (auth: string, expenseId: string, driverExpenseId: string | null) =>
+        http()
+          .put(`${unitCosts}/${expenseId}/covers`)
+          .set('Authorization', auth)
+          .send({ driverExpenseId });
+      await cover(dispatcher.auth, repeated.id, shared.id).expect(403);
+      await cover(owner.auth, repeated.id, randomUUID()).expect(400);
+      await cover(owner.auth, randomUUID(), shared.id).expect(404);
+      await cover(owner.auth, repeated.id, 'not-a-uuid').expect(400);
+      const linked = (await cover(owner.auth, repeated.id, shared.id).expect(200))
+        .body as VehicleExpense;
+      expect(linked.covers).toMatchObject({ id: shared.id, kind: 'fuel', amount: '12.50' });
+      // One company cost per shared cost.
+      await write(owner.auth, {
+        kind: 'fuel',
+        amount: '13.00',
+        currency: 'USD',
+        spentOn: today,
+        coversDriverExpenseId: shared.id,
+      }).expect(400);
+      expect(await sharedFree()).toEqual([]);
+      const once = (await unitReport().expect(200)).body as UnitProfitabilityReport;
+      expect(once.possibleDuplicates).toBe(0);
+      expect(once.units[0]).toMatchObject({
+        sharedCosts: [],
+        net: [{ currency: 'USD', amount: '-13.00' }],
+        linkedExpenses: 1,
+        possibleDuplicates: 0,
+      });
+      expect(
+        (
+          (await http().get(unitCosts).set('Authorization', owner.auth).expect(200))
+            .body as VehicleExpense[]
+        ).find((e) => e.id === repeated.id),
+      ).toMatchObject({ covers: { id: shared.id }, possibleMatches: [] });
+      // Removing the link counts both again; writing it already linked counts it once.
+      await cover(owner.auth, repeated.id, null).expect(200);
+      expect(
+        ((await unitReport().expect(200)).body as UnitProfitabilityReport).units[0],
+      ).toMatchObject({ net: [{ currency: 'USD', amount: '-25.50' }], possibleDuplicates: 1 });
+      await http()
+        .delete(`${unitCosts}/${repeated.id}`)
+        .set('Authorization', owner.auth)
+        .expect(204);
+      const born = (
+        await write(owner.auth, {
+          kind: 'fuel',
+          amount: '12.50',
+          currency: 'USD',
+          spentOn: today,
+          coversDriverExpenseId: shared.id,
+        }).expect(201)
+      ).body as VehicleExpense;
+      expect(born.covers?.id).toBe(shared.id);
+      expect(
+        ((await unitReport().expect(200)).body as UnitProfitabilityReport).units[0],
+      ).toMatchObject({ net: [{ currency: 'USD', amount: '-12.50' }], linkedExpenses: 1 });
+      // Deleting the company cost frees the shared one again.
+      await http().delete(`${unitCosts}/${born.id}`).set('Authorization', owner.auth).expect(204);
+      expect((await sharedFree()).map((r) => r.id)).toEqual([shared.id]);
 
       const conflictMessage = async (res: Promise<request.Response>) =>
         ((await res).body as { error: { message: string } }).error.message;

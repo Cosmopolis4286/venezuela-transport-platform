@@ -1,0 +1,3 @@
+ALTER TABLE "vehicle_expenses" ADD COLUMN "covers_driver_expense_id" uuid;--> statement-breakpoint
+ALTER TABLE "vehicle_expenses" ADD CONSTRAINT "vehicle_expenses_covers_driver_expense_id_driver_expenses_id_fk" FOREIGN KEY ("covers_driver_expense_id") REFERENCES "public"."driver_expenses"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "vehicle_expenses_covers_key" ON "vehicle_expenses" USING btree ("covers_driver_expense_id") WHERE "vehicle_expenses"."covers_driver_expense_id" is not null;

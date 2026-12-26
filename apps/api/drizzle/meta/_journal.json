@@ -1191,6 +1191,13 @@
       "when": 1798239270683,
       "tag": "0169_gastos_por_unidad",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1798300484038,
+      "tag": "0170_gastos_enlazados",
+      "breakpoints": true
     }
   ]
 }
