@@ -1,3 +1,5 @@
+import { projectOnTrack, type Track } from './track.js';
+
 export interface GpsEtaStop {
   stopId: string;
   minutesFromOrigin: number;
@@ -14,6 +16,8 @@ const MAX_DISTANCE_FROM_ROUTE_METERS = 2_000;
 const NEAR_DESTINATION_METERS = 500;
 const MAX_DELAY_MINUTES = 180;
 const MAX_EARLY_MINUTES = 30;
+/** A stop farther than this from the loaded track means the track is not this route's road. */
+const MAX_STOP_OFF_TRACK_METERS = 1_500;
 
 /**
  * Estimates a passenger's destination arrival from the latest GPS fix and the route's
@@ -25,6 +29,8 @@ export function estimateGpsEta(input: {
   destinationStopId: string;
   departedAt: Date;
   now?: Date;
+  /** The road the route follows (ADR-304): progress is measured along it instead of between stops. */
+  track?: Track | null;
 }): GpsEtaRange | null {
   const destinationIndex = input.stops.findIndex(
     ({ stopId }) => stopId === input.destinationStopId,
@@ -53,6 +59,17 @@ export function estimateGpsEta(input: {
       earliestAt: now.toISOString(),
       latestAt: new Date(now.getTime() + 5 * 60_000).toISOString(),
     };
+  }
+
+  if (input.track) {
+    const onTrack = estimateAlongTrack(
+      input.track,
+      input.position,
+      route,
+      input.departedAt,
+      input.now,
+    );
+    if (onTrack !== undefined) return onTrack;
   }
 
   let closest = {
@@ -96,6 +113,61 @@ export function estimateGpsEta(input: {
   if (!Number.isFinite(remainingMinutes) || remainingMinutes <= 0) return null;
 
   // A range is more honest than a minute-perfect promise on roads with variable traffic.
+  const uncertaintyMinutes = Math.max(5, remainingMinutes * 0.15);
+  return {
+    earliestAt: new Date(
+      now.getTime() + Math.max(0, remainingMinutes - uncertaintyMinutes) * 60_000,
+    ).toISOString(),
+    latestAt: new Date(
+      now.getTime() + (remainingMinutes + uncertaintyMinutes) * 60_000,
+    ).toISOString(),
+  };
+}
+
+/**
+ * With the road: every stop and the car are placed along the track, and the car's progress is the
+ * schedule interpolated by distance driven between the two stops it is between. Returns
+ * `undefined` when the track does not fit the stops (a stop far from it, or stops out of order),
+ * so the caller falls back to the straight lines between stops; `null` when the car is not on it.
+ */
+function estimateAlongTrack(
+  track: Track,
+  position: { x: number; y: number },
+  route: GpsEtaStop[],
+  departedAt: Date,
+  nowInput?: Date,
+): GpsEtaRange | null | undefined {
+  const placed = route.map((stop) => projectOnTrack(track, stop.location!));
+  if (placed.some((p) => p.offMeters > MAX_STOP_OFF_TRACK_METERS)) return undefined;
+  for (let i = 1; i < placed.length; i++) {
+    if (placed[i]!.alongMeters <= placed[i - 1]!.alongMeters) return undefined;
+  }
+  const car = projectOnTrack(track, position);
+  if (car.offMeters > MAX_DISTANCE_FROM_ROUTE_METERS) return null;
+  const last = placed.length - 1;
+  // Not yet at the first stop or already past the destination: no estimate.
+  if (car.alongMeters < placed[0]!.alongMeters - 500) return null;
+  if (car.alongMeters > placed[last]!.alongMeters + 500) return null;
+  const along = Math.max(
+    placed[0]!.alongMeters,
+    Math.min(placed[last]!.alongMeters, car.alongMeters),
+  );
+  let segment = 0;
+  while (segment < last - 1 && along > placed[segment + 1]!.alongMeters) segment++;
+  const from = placed[segment]!.alongMeters;
+  const to = placed[segment + 1]!.alongMeters;
+  const fraction = (along - from) / (to - from);
+  const progressMinutes =
+    route[segment]!.minutesFromOrigin +
+    (route[segment + 1]!.minutesFromOrigin - route[segment]!.minutesFromOrigin) * fraction;
+
+  const now = nowInput ?? new Date();
+  const elapsedMinutes = (now.getTime() - departedAt.getTime()) / 60_000;
+  if (!Number.isFinite(elapsedMinutes) || elapsedMinutes < 0) return null;
+  const delayMinutes = elapsedMinutes - progressMinutes;
+  if (delayMinutes > MAX_DELAY_MINUTES || delayMinutes < -MAX_EARLY_MINUTES) return null;
+  const remainingMinutes = route[last]!.minutesFromOrigin - progressMinutes + delayMinutes;
+  if (!Number.isFinite(remainingMinutes) || remainingMinutes <= 0) return null;
   const uncertaintyMinutes = Math.max(5, remainingMinutes * 0.15);
   return {
     earliestAt: new Date(

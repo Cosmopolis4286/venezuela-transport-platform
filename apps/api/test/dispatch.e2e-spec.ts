@@ -40,7 +40,7 @@ import {
   tripDeviations,
   trips as tripsTable,
 } from '../src/modules/bookings/bookings.schema.js';
-import { stops } from '../src/modules/network/network.schema.js';
+import { routeGeometries, stops } from '../src/modules/network/network.schema.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
 import { inboxNotices, notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
@@ -1321,6 +1321,28 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         .where(eq(tripDeviations.tripId, afternoonTrip!.id));
       expect(episodes).toHaveLength(1);
       expect(episodes[0]!.endedAt).not.toBeNull();
+      // With the road loaded (ADR-304) the car is measured against it: a bend that goes through the
+      // place that was 12 km off the straight line is no deviation any more.
+      await db.insert(routeGeometries).values({
+        routeId: route.id,
+        points: [
+          [8.3, -62.64],
+          [8.4, -62.5],
+          [8.5, -62.64],
+        ],
+        pointCount: 3,
+        lengthKm: '40.0',
+      });
+      await wander(-62.5).expect(204);
+      await db
+        .update(tripDeviations)
+        .set({ startedAt: sql`now() - interval '5 minutes'` })
+        .where(eq(tripDeviations.tripId, afternoonTrip!.id));
+      await wander(-62.5).expect(204);
+      expect(
+        await db.select().from(tripDeviations).where(eq(tripDeviations.tripId, afternoonTrip!.id)),
+      ).toHaveLength(1);
+      await db.delete(routeGeometries).where(eq(routeGeometries.routeId, route.id));
       // Only ticket holders: the public sees nothing.
       await http()
         .patch(routeUrl)

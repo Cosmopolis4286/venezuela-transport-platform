@@ -23,10 +23,12 @@ import {
   trips,
 } from '../bookings/bookings.schema.js';
 import { BookingsService } from '../bookings/bookings.service.js';
-import { routes, routeStops, stops } from '../network/network.schema.js';
+import { routeGeometries, routes, routeStops, stops } from '../network/network.schema.js';
+import { TtlCache } from '../../common/ttl-cache.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { estimateGpsEta } from './gps-eta.js';
 import { metersOffRoute, type PathPoint } from './off-route.js';
+import { buildTrack, type Track } from './track.js';
 
 const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
 
@@ -36,6 +38,9 @@ const notFound = (message: string) => new ApiException('NOT_FOUND', message, Htt
  */
 @Injectable()
 export class LiveMapService {
+  /** The road of a route (ADR-304); every position report and ETA asks for it, it rarely changes. */
+  private readonly tracks = new TtlCache<Track | null>(60_000, 200);
+
   constructor(
     private readonly database: DatabaseService,
     private readonly bookings: BookingsService,
@@ -80,6 +85,16 @@ export class LiveMapService {
    * route to have a location; without them nothing is measured. A failure here never stops the
    * position from being saved.
    */
+  private trackOf(routeId: string): Promise<Track | null> {
+    return this.tracks.get(routeId, async () => {
+      const [row] = await this.database.db
+        .select({ points: routeGeometries.points })
+        .from(routeGeometries)
+        .where(eq(routeGeometries.routeId, routeId));
+      return row ? buildTrack(row.points) : null;
+    });
+  }
+
   private async trackDeviation(
     tripId: string,
     routeId: string,
@@ -87,14 +102,22 @@ export class LiveMapService {
   ): Promise<void> {
     try {
       const db = this.database.db;
-      const rows = await db
-        .select({ location: stops.location })
-        .from(routeStops)
-        .innerJoin(stops, eq(stops.id, routeStops.stopId))
-        .where(eq(routeStops.routeId, routeId))
-        .orderBy(asc(routeStops.sequence));
-      const path: PathPoint[] = rows.flatMap((r) => (r.location ? [r.location] : []));
-      if (path.length !== rows.length) return;
+      // With the road loaded, the car is measured against it (a curvy road no longer looks like a
+      // deviation from the straight lines between stops); without it, against the stops.
+      const track = await this.trackOf(routeId);
+      let path: PathPoint[];
+      if (track) {
+        path = track.points;
+      } else {
+        const rows = await db
+          .select({ location: stops.location })
+          .from(routeStops)
+          .innerJoin(stops, eq(stops.id, routeStops.stopId))
+          .where(eq(routeStops.routeId, routeId))
+          .orderBy(asc(routeStops.sequence));
+        path = rows.flatMap((r) => (r.location ? [r.location] : []));
+        if (path.length !== rows.length) return;
+      }
       const meters = metersOffRoute({ x: position.longitude, y: position.latitude }, path);
       if (meters === null) return;
       if (meters > ROUTE_DEVIATION_METERS) {
@@ -311,6 +334,7 @@ export class LiveMapService {
       stops: rows,
       destinationStopId,
       departedAt,
+      track: await this.trackOf(routeId),
     });
     return estimate ? { ...estimate, updatedAt: position.updatedAt } : null;
   }
