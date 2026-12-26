@@ -1,4 +1,5 @@
 import { estimateGpsEta, type GpsEtaStop } from './gps-eta.js';
+import { buildTrack } from './track.js';
 
 const stops: GpsEtaStop[] = [
   { stopId: 'origin', minutesFromOrigin: 0, location: { x: 0, y: 0 } },
@@ -117,5 +118,75 @@ describe('estimateGpsEta', () => {
         now,
       }),
     ).toBeNull();
+  });
+});
+
+describe('estimateGpsEta along the road (ADR-304)', () => {
+  // The road bends: east to a corner 0.5° away, then north 0.5°. The stops sit on it.
+  const track = buildTrack([
+    [0, 0],
+    [0, 0.5],
+    [0.5, 0.5],
+  ])!;
+  const bent: GpsEtaStop[] = [
+    { stopId: 'origin', minutesFromOrigin: 0, location: { x: 0, y: 0 } },
+    { stopId: 'corner', minutesFromOrigin: 60, location: { x: 0.5, y: 0 } },
+    { stopId: 'destination', minutesFromOrigin: 120, location: { x: 0.5, y: 0.5 } },
+  ];
+  const now = new Date('2026-12-23T12:00:00.000Z');
+  const minutesAhead = (iso: string) => (Date.parse(iso) - now.getTime()) / 60_000;
+
+  it('measures progress by the distance driven, not the straight line between stops', () => {
+    // Halfway along the second leg, 90 min after leaving, on schedule: 30 min to go.
+    const eta = estimateGpsEta({
+      position: { x: 0.5, y: 0.25 },
+      stops: bent,
+      destinationStopId: 'destination',
+      departedAt: new Date(now.getTime() - 90 * 60_000),
+      now,
+      track,
+    })!;
+    expect(minutesAhead(eta.earliestAt)).toBeLessThan(30);
+    expect(minutesAhead(eta.latestAt)).toBeGreaterThan(30);
+    expect(minutesAhead(eta.earliestAt)).toBeGreaterThan(20);
+  });
+
+  it('counts a delay: the same place 30 minutes later is 30 minutes more to go', () => {
+    const eta = estimateGpsEta({
+      position: { x: 0.5, y: 0.25 },
+      stops: bent,
+      destinationStopId: 'destination',
+      departedAt: new Date(now.getTime() - 120 * 60_000),
+      now,
+      track,
+    })!;
+    expect(minutesAhead(eta.earliestAt)).toBeGreaterThan(40);
+  });
+
+  it('is empty when the car is far from the road, and falls back when the road is not this route', () => {
+    expect(
+      estimateGpsEta({
+        position: { x: 0.2, y: 0.3 },
+        stops: bent,
+        destinationStopId: 'destination',
+        departedAt: new Date(now.getTime() - 90 * 60_000),
+        now,
+        track,
+      }),
+    ).toBeNull();
+    // A road far from the stops is not theirs: the estimate uses the stops, as without a road.
+    const elsewhere = buildTrack([
+      [5, 5],
+      [5, 6],
+    ])!;
+    const eta = estimateGpsEta({
+      position: { x: 0.25, y: 0 },
+      stops: bent,
+      destinationStopId: 'destination',
+      departedAt: new Date(now.getTime() - 30 * 60_000),
+      now,
+      track: elsewhere,
+    });
+    expect(eta).not.toBeNull();
   });
 });
