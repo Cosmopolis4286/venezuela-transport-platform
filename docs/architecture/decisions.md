@@ -4032,6 +4032,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin cambios de API ni migraciones. La lista de Usuarios ya tenía vistas rápidas, filtros con chips y paginación, y no cambia.
 
+## ADR-294 — Mapa en vivo del pasajero: sin recentrado forzado, marcador que se desliza y botón «Centrar»
+
+**Contexto.** `LiveMap` y `DriverMap` pasaban `region` como propiedad controlada: con cada actualización (cada 10–15 s) el mapa volvía al encuadre y se perdía cualquier desplazamiento o zoom del pasajero, y el coche saltaba de un punto a otro.
+
+**Decisión.** El mapa usa `initialRegion` y se mueve con `animateToRegion` solo mientras sigue a los coches; en cuanto la persona lo arrastra o hace zoom deja de seguirlos y aparece el botón «Centrar» (es/en/pt-BR) para volver a hacerlo. Cada coche es un marcador animado (`Marker.Animated`) que se desliza hasta su nueva posición y se orienta según su último movimiento (rumbo entre dos posiciones, ignorando movimientos de menos de 8 m para que el GPS parado no gire el icono). `DriverMap` reutiliza `LiveMap`, con la recogida como pin fijo. La geometría (encuadre, rumbo) está en `lib/map-geometry.ts` con pruebas. No cambia la API.
+
+**Consecuencias.** No probado en un teléfono (Google Maps en Android y Apple Maps en iOS); conviene revisar el deslizamiento del marcador en ambos.
+
 ## ADR-293 — Gastos por unidad: enlazar el gasto de la empresa con el que compartió el conductor
 
 **Contexto.** ADR-290 sumaba los gastos de la empresa y los compartidos por los conductores; si era el mismo dinero (el conductor pagó el combustible y la empresa lo anotó después), se restaba dos veces y la unidad parecía peor de lo que era. La guía solo pedía no anotarlo.
