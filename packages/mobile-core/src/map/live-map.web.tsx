@@ -5,6 +5,7 @@ export function LiveMap(_: {
   markers: LiveMarker[];
   label: string;
   centerLabel: string;
+  line?: { latitude: number; longitude: number }[];
   height?: number;
 }) {
   return null;

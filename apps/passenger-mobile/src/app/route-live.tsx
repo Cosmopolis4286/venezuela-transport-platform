@@ -13,6 +13,7 @@ import { localTime, type RouteLive } from '@vtp/shared-types';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform } from 'react-native';
 import { useT } from '@/i18n/use-t';
+import { useRouteLine } from '@/lib/use-route-line';
 
 const POLL_MS = 10_000;
 
@@ -21,6 +22,7 @@ export default function RouteLiveScreen() {
   const { routeId } = useLocalSearchParams<{ routeId: string }>();
   const { t } = useT();
   const live = useApi<RouteLive>(`/routes/${encodeURIComponent(routeId)}/live`, { auth: false });
+  const line = useRouteLine(routeId ?? null);
   const { reload } = live;
   usePolling(reload, POLL_MS);
 
@@ -43,6 +45,7 @@ export default function RouteLiveScreen() {
             <LiveMap
               label={t.liveMap.routeTitle}
               centerLabel={t.liveMap.center}
+              line={line}
               markers={data.vehicles.map((v) => ({
                 id: v.tripId,
                 latitude: v.position.latitude,

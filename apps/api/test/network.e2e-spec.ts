@@ -9,6 +9,7 @@ import type {
   OtpChallengeResponse,
   ReceivedInvitation,
   Route,
+  RouteGeometry,
   RouteSummary,
   Stop,
 } from '@vtp/shared-types';
@@ -418,6 +419,42 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
       .send({ decision: 'approve' })
       .expect(200);
     expect(((await status('active').expect(200)).body as Route).status).toBe('active');
+
+    // The line the route follows (ADR-301): loaded from a GPX file, public once published.
+    const geometryUrl = `${routeUrl}/geometry`;
+    const track = (...points: [number, number][]) =>
+      Buffer.from(
+        `<gpx><trk><trkseg>${points.map(([lat, lng]) => `<trkpt lat="${lat}" lon="${lng}"/>`).join('')}</trkseg></trk></gpx>`,
+      );
+    const putTrack = (file: Buffer) =>
+      http().put(geometryUrl).set('Authorization', owner.auth).attach('file', file, 'ruta.gpx');
+    expect(
+      (await putTrack(Buffer.from('esto no es un trazado')).expect(409)).body.error.reason,
+    ).toBe('ROUTE_GEOMETRY_INVALID');
+    // Latitude and longitude swapped: caught before it is drawn in the ocean.
+    await putTrack(track([-66.9, 10.48], [-67.9, 10.2])).expect(409);
+    await http().put(geometryUrl).set('Authorization', owner.auth).expect(409);
+    const loaded = (
+      await putTrack(track([10.48, -66.9], [10.2, -67.9], [10.16, -68.0])).expect(200)
+    ).body as RouteGeometry;
+    expect(loaded.points).toEqual([
+      [10.48, -66.9],
+      [10.2, -67.9],
+      [10.16, -68.0],
+    ]);
+    expect(loaded.lengthKm).toBeGreaterThan(100);
+    const publicLine = (await http().get(`/api/v1/catalog/routes/${route.id}/geometry`).expect(200))
+      .body as RouteGeometry;
+    expect(publicLine.points).toHaveLength(3);
+    await http().get(geometryUrl).set('Authorization', owner.auth).expect(200);
+    await http().get(geometryUrl).expect(401);
+    await http().delete(geometryUrl).set('Authorization', owner.auth).expect(204);
+    expect(
+      (
+        (await http().get(`/api/v1/catalog/routes/${route.id}/geometry`).expect(200))
+          .body as RouteGeometry
+      ).points,
+    ).toEqual([]);
     await status('draft').expect(409);
 
     // --- Public search -----------------------------------------------------------------------

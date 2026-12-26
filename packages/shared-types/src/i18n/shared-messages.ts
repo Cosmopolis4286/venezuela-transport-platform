@@ -222,6 +222,8 @@ const es: SharedMessages = {
       'El código de acceso es solo para conductores: elige un conductor de esta empresa.',
     LIVE_MAP_OFF: 'Esta ruta no tiene mapa en tiempo real: la empresa lo activa en su portal.',
     ROUTE_PUBLISHED: 'Una ruta publicada no se elimina: desactívala.',
+    ROUTE_GEOMETRY_INVALID:
+      'El archivo no es un trazado válido: usa un GPX o GeoJSON con la línea de la ruta y puntos dentro de Venezuela.',
     ROUTE_WRONG_STATUS: 'La ruta no puede pasar a ese estado.',
     ROUTE_NEEDS_SCHEDULE: 'Agrega al menos un horario activo antes de publicar la ruta.',
     ROUTE_NEEDS_FARE: 'Fija la tarifa del origen al destino final antes de publicar la ruta.',
@@ -600,6 +602,8 @@ const en: SharedMessages = {
       'An access code is only for drivers: choose a driver of this company.',
     LIVE_MAP_OFF: 'This route has no live map: the company turns it on in its portal.',
     ROUTE_PUBLISHED: 'A published route is not deleted: deactivate it.',
+    ROUTE_GEOMETRY_INVALID:
+      'The file is not a valid track: use a GPX or GeoJSON with the route line and points inside Venezuela.',
     ROUTE_WRONG_STATUS: 'The route cannot change to that status.',
     ROUTE_NEEDS_SCHEDULE: 'Add at least one active schedule before publishing the route.',
     ROUTE_NEEDS_FARE: 'Set the fare from the origin to the final destination before publishing.',
@@ -974,6 +978,8 @@ const ptBR: SharedMessages = {
       'O código de acesso é só para motoristas: escolha um motorista desta empresa.',
     LIVE_MAP_OFF: 'Esta rota não tem mapa em tempo real: a empresa o ativa no portal.',
     ROUTE_PUBLISHED: 'Uma rota publicada não é excluída: desative-a.',
+    ROUTE_GEOMETRY_INVALID:
+      'O arquivo não é um trajeto válido: use um GPX ou GeoJSON com a linha da rota e pontos dentro da Venezuela.',
     ROUTE_WRONG_STATUS: 'A rota não pode mudar para esse estado.',
     ROUTE_NEEDS_SCHEDULE: 'Adicione pelo menos um horário ativo antes de publicar a rota.',
     ROUTE_NEEDS_FARE: 'Defina a tarifa da origem ao destino final antes de publicar a rota.',

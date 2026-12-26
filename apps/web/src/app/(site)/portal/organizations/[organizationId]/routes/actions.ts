@@ -355,3 +355,32 @@ export async function removeClosure(_: FormState, form: FormData): Promise<FormS
   refresh();
   return {};
 }
+
+/** The line the route follows, from a GPX or GeoJSON file (ADR-301). */
+export async function setRouteGeometry(_: FormState, form: FormData): Promise<FormState> {
+  const file = form.get('file');
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: 'Elige un archivo GPX o GeoJSON con la línea de la ruta.' };
+  }
+  const body = new FormData();
+  body.set('file', file, file.name);
+  try {
+    await apiRequest(`${routePath(form)}/geometry`, { method: 'PUT', body });
+  } catch (error) {
+    return failure(error, {
+      PAYLOAD_TOO_LARGE: 'El archivo es muy grande (máximo 3 MB): simplifica el trazado.',
+    });
+  }
+  refresh();
+  return { success: 'Trazado cargado: ya se dibuja en los mapas de los pasajeros.' };
+}
+
+export async function removeRouteGeometry(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`${routePath(form)}/geometry`, { method: 'DELETE' });
+  } catch (error) {
+    return failure(error, {});
+  }
+  refresh();
+  return { success: 'Trazado quitado: los mapas vuelven a mostrar la línea recta entre paradas.' };
+}
