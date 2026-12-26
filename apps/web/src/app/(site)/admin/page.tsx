@@ -1,4 +1,5 @@
 import {
+  ADMIN_QUEUE_LATE_HOURS,
   adminQueueIsLate,
   formatMoney,
   DOCUMENT_KIND_LABELS,
@@ -277,6 +278,15 @@ export default async function AdminPage({ searchParams }: PageProps<'/admin'>) {
                   label={info.label}
                   value={queue.count}
                   tone={isLate ? 'warning' : 'default'}
+                  meter={
+                    queue.count > 0 && queue.oldestAt && ADMIN_QUEUE_LATE_HOURS[queue.key] > 0
+                      ? {
+                          value: (now - Date.parse(queue.oldestAt)) / 3_600_000,
+                          max: ADMIN_QUEUE_LATE_HOURS[queue.key],
+                          label: `Espera de la más antigua frente al límite de ${ADMIN_QUEUE_LATE_HOURS[queue.key]} horas`,
+                        }
+                      : undefined
+                  }
                   note={
                     queue.count === 0 ? (
                       'Al día'

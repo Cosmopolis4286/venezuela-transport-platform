@@ -14,7 +14,7 @@ import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { HBars } from '@/components/portal/hbars';
-import { WeekBars } from '@/components/portal/week-bars';
+import { TrendChart } from '@/components/charts/trend-chart';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
@@ -123,19 +123,19 @@ async function Books({
               <CardTitle>Día por día ({row.currency})</CardTitle>
               <div className="flex flex-col gap-2">
                 <p className="text-sm text-muted-foreground">Lo que entró</p>
-                <WeekBars
+                <TrendChart
                   label={`Ingresos por día en ${row.currency}`}
                   format={money}
-                  days={days.map((d) => ({ label: d.label, value: d.income }))}
+                  points={days.map((d) => ({ label: d.label, value: d.income }))}
                 />
               </div>
               {days.some((d) => d.expenses > 0) ? (
                 <div className="flex flex-col gap-2">
                   <p className="text-sm text-muted-foreground">Gastos</p>
-                  <WeekBars
+                  <TrendChart
                     label={`Gastos por día en ${row.currency}`}
                     format={money}
-                    days={days.map((d) => ({ label: d.label, value: d.expenses }))}
+                    points={days.map((d) => ({ label: d.label, value: d.expenses }))}
                   />
                 </div>
               ) : null}

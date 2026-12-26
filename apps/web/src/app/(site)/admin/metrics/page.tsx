@@ -17,13 +17,16 @@ import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/c
 import { DateRangeGuard } from '@/components/form/date-range-guard';
 import { Input } from '@/components/ui/input';
 import { HBars } from '@/components/portal/hbars';
-import { WeekBars } from '@/components/portal/week-bars';
+import { SegmentedBar } from '@/components/charts/segmented-bar';
+import { TrendChart } from '@/components/charts/trend-chart';
 import { bucketFor, daysInRange, periodShortcuts, sumByBucket } from '@/lib/report-charts';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 /** The icon of a metric tile, by what its label talks about. */
+const METHOD_TONES = ['primary', 'teal', 'warning', 'destructive'] as const;
+
 function tileLook(label: string): { icon: LucideIcon; tint: 'blue' | 'teal' | 'green' | 'amber' } {
   const l = label.toLowerCase();
   if (/problema|reportad|sin responder/.test(l)) return { icon: TriangleAlert, tint: 'amber' };
@@ -110,6 +113,19 @@ async function Metrics({
     );
   };
   const today = todayInVenezuela();
+  // The tile's line: one figure per day of the period (days with no movement count as zero).
+  const daily = (series: { date: string; value: number }[]) => {
+    const byDate = new Map(series.map((d) => [d.date, d.value]));
+    const days = daysInRange(from, to);
+    if (days < 2 || days > 92) return undefined;
+    return Array.from(
+      { length: days },
+      (_, i) =>
+        byDate.get(
+          new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
+        ) ?? 0,
+    );
+  };
 
   return (
     <>
@@ -185,12 +201,14 @@ async function Metrics({
           value={m.newUsers}
           note={versus(m.newUsers, before?.newUsers)}
           href="/admin/accounts"
+          trend={daily(m.activityByDay.map((d) => ({ date: d.date, value: d.newUsers })))}
         />
         <PortalStat
           label="Taxis y motos pedidos"
           value={m.taxiRides.requested}
           note={versus(m.taxiRides.requested, before?.taxiRides.requested)}
           href="/admin/taxi"
+          trend={daily(m.activityByDay.map((d) => ({ date: d.date, value: d.taxiRides })))}
         />
       </PortalStats>
 
@@ -229,16 +247,18 @@ async function Metrics({
             </p>
           ) : null}
           {m.byMethod.length ? (
-            <ul className="flex flex-col gap-1 text-sm">
-              {m.byMethod.map((x) => (
-                <li key={`${x.method}-${x.currency}`} className="flex justify-between gap-2">
-                  <span>{x.method ? SALE_METHOD_LABELS[x.method] : 'Sin dato (anteriores)'}</span>
-                  <span className="text-muted-foreground">
-                    {x.count} · {formatPaymentAmount(x.gross, x.currency)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">Cómo pagaron (por número de ventas)</p>
+              <SegmentedBar
+                label="Ventas por medio de pago"
+                parts={m.byMethod.map((x, i) => ({
+                  name: x.method ? SALE_METHOD_LABELS[x.method] : 'Sin dato (anteriores)',
+                  value: x.count,
+                  text: `${x.count} · ${formatPaymentAmount(x.gross, x.currency)}`,
+                  tone: x.method ? METHOD_TONES[i % METHOD_TONES.length]! : 'muted',
+                }))}
+              />
+            </div>
           ) : null}
           {m.rideCash.totals.length ? (
             <p className="text-sm text-muted-foreground">
@@ -255,8 +275,8 @@ async function Metrics({
               <p className="text-sm text-muted-foreground">
                 Comisión de la plataforma por {bucketName} ({currency})
               </p>
-              <WeekBars
-                days={commissionBars}
+              <TrendChart
+                points={commissionBars}
                 format={(value) => formatPaymentAmount(value.toFixed(2), currency)}
                 label={`Comisión por ${bucketName}`}
               />
@@ -390,10 +410,50 @@ async function Metrics({
               `${m.taxiRides.completed} terminados · ${m.taxiRides.cancelledOrExpired} cancelados o vencidos`,
             )}
           </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">
+                Cómo terminaron los pedidos de taxi y moto
+              </p>
+              <SegmentedBar
+                label="Pedidos de taxi y moto por resultado"
+                parts={[
+                  { name: 'Terminados', value: m.taxiRides.completed, tone: 'primary' },
+                  {
+                    name: 'Cancelados o vencidos',
+                    value: m.taxiRides.cancelledOrExpired,
+                    tone: 'warning',
+                  },
+                  {
+                    name: 'En curso o sin cerrar',
+                    value: Math.max(
+                      0,
+                      m.taxiRides.requested -
+                        m.taxiRides.completed -
+                        m.taxiRides.cancelledOrExpired,
+                    ),
+                    tone: 'muted',
+                  },
+                ]}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">Organizaciones activas por tipo</p>
+              <SegmentedBar
+                label="Organizaciones activas por tipo"
+                parts={[
+                  { name: 'Autobuses', value: m.activeOrganizations.bus_company, tone: 'primary' },
+                  { name: 'Taxis', value: m.activeOrganizations.taxi_line, tone: 'teal' },
+                  { name: 'Mototaxis', value: m.activeOrganizations.moto_line, tone: 'warning' },
+                  { name: 'Terminales', value: m.activeOrganizations.terminal, tone: 'muted' },
+                ]}
+              />
+            </div>
+          </div>
           {signupBars.some((b) => b.value > 0) ? (
             <div className="flex flex-col gap-2">
               <p className="text-sm text-muted-foreground">Usuarios nuevos por {bucketName}</p>
-              <WeekBars days={signupBars} format={(v) => String(v)} label="Usuarios nuevos" />
+              <TrendChart points={signupBars} format={(v) => String(v)} label="Usuarios nuevos" />
             </div>
           ) : null}
           {rideBars.some((b) => b.value > 0) ? (
@@ -401,7 +461,11 @@ async function Metrics({
               <p className="text-sm text-muted-foreground">
                 Taxis y motos pedidos por {bucketName}
               </p>
-              <WeekBars days={rideBars} format={(v) => String(v)} label="Taxis y motos pedidos" />
+              <TrendChart
+                points={rideBars}
+                format={(v) => String(v)}
+                label="Taxis y motos pedidos"
+              />
             </div>
           ) : null}
         </CardContent>

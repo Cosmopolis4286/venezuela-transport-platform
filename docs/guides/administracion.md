@@ -428,7 +428,7 @@ devolución. El pasajero recibe un aviso por push y correo.
 
 ## Métricas (`/admin/metrics`, solo administradores)
 
-Arriba, cuatro cifras del periodo —vendido y comisión (equivalentes en US$), usuarios nuevos y taxis o motos pedidos— con la variación frente al periodo anterior de la misma duración (se indica cuál es). El atajo del periodo que estás viendo sale resaltado, y las cifras de reembolsos, problemas, usuarios y taxis llevan a su pantalla. En «Problemas reportados» las empresas con más sin responder salen primero.
+Arriba, cuatro cifras del periodo —vendido y comisión (equivalentes en US$), usuarios nuevos y taxis o motos pedidos— con la variación frente al periodo anterior de la misma duración (se indica cuál es). El atajo del periodo que estás viendo sale resaltado, y las cifras de reembolsos, problemas, usuarios y taxis llevan a su pantalla. En «Problemas reportados» las empresas con más sin responder salen primero. Las series (comisión, usuarios nuevos, taxis pedidos) son líneas con el valor más alto escrito y el detalle de cada día al pasar el cursor; cómo pagaron, cómo terminaron los taxis y las organizaciones por tipo son barras segmentadas con su leyenda. En el **Resumen**, cada cola trae un medidor de cuánto lleva esperando la más antigua frente al límite.
 
 Para un rango de días: ventas y comisión de la plataforma por moneda, reembolsos enviados y los
 que esperan en la cola, usuarios nuevos, organizaciones activas por tipo y taxis pedidos,
