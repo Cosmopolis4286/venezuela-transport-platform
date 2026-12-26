@@ -6,6 +6,7 @@ import {
   geometry,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -144,6 +145,21 @@ export const routes = pgTable(
     check('routes_live_sharing_check', sql`${t.liveSharing} in ('auto', 'driver')`),
   ],
 );
+
+/**
+ * The line a route follows on the map (ADR-301), loaded by the company from a GPX or GeoJSON file
+ * and simplified: one row per route, `[latitude, longitude]` pairs in travel order. The file itself
+ * is not kept. It is only drawn; nothing else depends on it.
+ */
+export const routeGeometries = pgTable('route_geometries', {
+  routeId: uuid()
+    .primaryKey()
+    .references(() => routes.id, { onDelete: 'cascade' }),
+  points: jsonb().$type<[number, number][]>().notNull(),
+  pointCount: integer().notNull(),
+  lengthKm: numeric({ precision: 7, scale: 1 }).notNull(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
 
 export const routeStops = pgTable(
   'route_stops',

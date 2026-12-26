@@ -17,6 +17,11 @@ import { RiverTransportService } from './river-transport.service.js';
 import { RoutesController } from './routes.controller.js';
 import { RoutesService } from './routes.service.js';
 import { SearchController } from './search.controller.js';
+import {
+  PublicRouteGeometryController,
+  RouteGeometryController,
+} from './route-geometry.controller.js';
+import { RouteGeometryService } from './route-geometry.service.js';
 import { SearchService } from './search.service.js';
 import { AdminStopsController, StopsController } from './stops.controller.js';
 import { StopsService } from './stops.service.js';
@@ -41,6 +46,8 @@ import { ZonesService } from './zones.service.js';
     AdminZonesController,
     AdminOfficialFaresController,
     RoutesController,
+    RouteGeometryController,
+    PublicRouteGeometryController,
     RiverTransportController,
     AdminRiverTransportController,
     SearchController,
@@ -52,6 +59,7 @@ import { ZonesService } from './zones.service.js';
     StopsService,
     ZonesService,
     RoutesService,
+    RouteGeometryService,
     RiverTransportService,
     SearchService,
     OfficialFaresService,

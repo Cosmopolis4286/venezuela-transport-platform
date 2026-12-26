@@ -3,6 +3,7 @@ import {
   LIVE_MAP_VISIBILITIES,
   LIVE_SHARING_LABELS,
   LIVE_SHARINGS,
+  type RouteGeometry,
   PAYEE_LABELS,
   PAYEES,
   ROUTE_SCOPE_LABELS,
@@ -56,7 +57,10 @@ import {
   setDriverDepartures,
   setLiveMap,
   setRoutePayee,
+  setRouteGeometry,
+  removeRouteGeometry,
 } from '../actions';
+import { RouteTrackPreview } from '@/components/portal/route-track-preview';
 import { LoadingBlock } from '@/components/ui/loading-block';
 import { AmenityBadges, AmenityFields } from '../../vehicles/vehicle-bits';
 
@@ -89,11 +93,12 @@ async function RouteDetail({
 }) {
   const { organizationId, routeId } = await params;
   const base = `/organizations/${encodeURIComponent(organizationId)}`;
-  const [{ organization, permissions }, route, layouts, closures] = await Promise.all([
+  const [{ organization, permissions }, route, layouts, closures, geometry] = await Promise.all([
     apiFetch<OrganizationMembershipSummary>(base),
     apiFetch<Route>(`${base}/routes/${encodeURIComponent(routeId)}`),
     apiFetch<SeatLayout[]>(`${base}/seat-layouts`),
     apiFetch<ScheduleClosure[]>(`${base}/routes/${encodeURIComponent(routeId)}/closures`),
+    apiFetch<RouteGeometry>(`${base}/routes/${encodeURIComponent(routeId)}/geometry`),
   ]);
   const canManage = permissions.includes('routes.manage');
   const hidden = { organizationId: organization.id, routeId: route.id };
@@ -303,6 +308,64 @@ async function RouteDetail({
           ) : (
             <p className="text-sm text-muted-foreground">{LIVE_MAP_LABELS[route.liveMap]}</p>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <CardTitle>Trazado en el mapa</CardTitle>
+            <CardDescription>
+              La línea que sigue la ruta por la carretera. Los pasajeros la ven en el mapa del
+              viaje; sin trazado se dibuja una línea recta entre paradas. Carga un archivo GPX o
+              GeoJSON: puedes exportarlo de OpenStreetMap (openstreetmap.org → Exportar, o con
+              herramientas como BRouter, GraphHopper o Google My Maps) o grabarlo con un GPS
+              recorriendo la ruta. Máximo 3 MB; se simplifica solo.
+            </CardDescription>
+          </div>
+          {geometry.points.length > 0 ? (
+            <>
+              <RouteTrackPreview points={geometry.points} />
+              <p className="text-sm text-muted-foreground">
+                {geometry.points.length} puntos · {geometry.lengthKm} km
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">Esta ruta aún no tiene trazado.</p>
+          )}
+          {canManage ? (
+            <>
+              <ActionForm action={setRouteGeometry} hidden={hidden}>
+                <div className="flex flex-wrap items-end gap-3">
+                  <Field
+                    label={
+                      geometry.points.length > 0 ? 'Reemplazar trazado' : 'Archivo del trazado'
+                    }
+                    htmlFor="geometry-file"
+                  >
+                    <Input
+                      id="geometry-file"
+                      name="file"
+                      type="file"
+                      accept=".gpx,.geojson,.json,application/gpx+xml,application/geo+json,application/json"
+                      required
+                    />
+                  </Field>
+                  <SubmitButton variant="outline">Cargar</SubmitButton>
+                </div>
+              </ActionForm>
+              {geometry.points.length > 0 ? (
+                <ActionForm action={removeRouteGeometry} hidden={hidden}>
+                  <SubmitButton
+                    variant="outline"
+                    confirm="Los mapas volverán a mostrar la línea recta entre paradas."
+                  >
+                    Quitar trazado
+                  </SubmitButton>
+                </ActionForm>
+              ) : null}
+            </>
+          ) : null}
         </CardContent>
       </Card>
 

@@ -3,6 +3,7 @@ import type { Booking, BookingLive } from '@vtp/shared-types';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { useT } from '@/i18n/use-t';
+import { useRouteLine } from '@/lib/use-route-line';
 
 const POLL_MS = 10_000;
 /** The map is looked up from this long before the departure until this long after the arrival. */
@@ -18,6 +19,7 @@ export function LiveCar({ booking }: { booking: Booking }) {
   const inWindow =
     now >= Date.parse(booking.trip.departsAt) - WINDOW_MS &&
     now <= Date.parse(booking.trip.arrivesAt) + WINDOW_MS;
+  const line = useRouteLine(inWindow ? booking.route.id : null);
   const live = useApi<BookingLive>(inWindow ? `/me/bookings/${booking.id}/live` : null);
   const { reload } = live;
   const shouldPoll =
@@ -62,6 +64,7 @@ export function LiveCar({ booking }: { booking: Booking }) {
             <LiveMap
               label={t.liveMap.title}
               centerLabel={t.liveMap.center}
+              line={line}
               markers={[
                 {
                   id: booking.id,

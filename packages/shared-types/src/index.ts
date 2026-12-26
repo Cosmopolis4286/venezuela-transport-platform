@@ -54,6 +54,7 @@ export * from './api/terminal-links.js';
 export * from './api/network-import.js';
 export * from './api/history.js';
 export * from './api/live-map.js';
+export * from './api/route-geometry.js';
 export * from './api/support.js';
 export * from './api/reviews.js';
 export * from './api/road-reports.js';

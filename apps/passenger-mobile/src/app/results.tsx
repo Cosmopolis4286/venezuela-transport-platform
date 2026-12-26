@@ -48,6 +48,7 @@ import {
 } from '@/lib/results-view';
 import { useSearch } from '@/lib/search-context';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
+import { useRouteLine } from '@/lib/use-route-line';
 
 export default function Results() {
   const { from, to, date, setDate, scope, setScope } = useSearch();
@@ -259,6 +260,7 @@ function FollowSearch({ fromId, toId, date }: { fromId: string; toId: string; da
 function DepartureCard({ departure }: { departure: Departure }) {
   const colors = useColors();
   const [showMap, setShowMap] = useState(false);
+  const line = useRouteLine(showMap ? departure.route.id : null);
   const { t, shared, locale } = useT();
   const rateText = useRateText();
   const { api } = useAuth();
@@ -442,6 +444,7 @@ function DepartureCard({ departure }: { departure: Departure }) {
               destination={mapPoints.destination}
               label={t.results.mapLabel(departure.from.name, departure.to.name)}
               color={colors.primary}
+              line={line}
             />
           ) : null}
         </>

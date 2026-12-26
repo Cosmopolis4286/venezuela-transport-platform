@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import MapView, { AnimatedRegion, Marker, type MapMarkerProps } from 'react-native-maps';
+import MapView, { AnimatedRegion, Marker, Polyline, type MapMarkerProps } from 'react-native-maps';
 import { useColors } from '../ui/theme';
 import { fitRegion, nextHeading } from './map-geometry';
 
@@ -75,9 +75,12 @@ export function LiveMap({
   markers,
   label,
   centerLabel,
+  line,
   height = 260,
 }: {
   markers: LiveMarker[];
+  /** The road the route follows (ADR-301), drawn under the markers; the map is framed on the markers. */
+  line?: { latitude: number; longitude: number }[];
   label: string;
   /** The accessibility label of the «Center» button (the app's language). */
   centerLabel: string;
@@ -117,6 +120,9 @@ export function LiveMap({
           if (details?.isGesture) setFollowing(false);
         }}
       >
+        {line && line.length > 1 ? (
+          <Polyline coordinates={line} strokeColor={colors.brand} strokeWidth={4} />
+        ) : null}
         {markers.map((m) => {
           if (m.pin) {
             return (

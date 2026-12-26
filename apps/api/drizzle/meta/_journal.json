@@ -1212,6 +1212,13 @@
       "when": 1798305818907,
       "tag": "0172_avisos_en_vivo_del_taxi",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1798307092169,
+      "tag": "0173_trazado_de_rutas",
+      "breakpoints": true
     }
   ]
 }
