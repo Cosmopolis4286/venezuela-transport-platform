@@ -2,6 +2,7 @@ import type { AdminReferralSettings } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
@@ -42,21 +43,25 @@ export default async function ReferralsAdminPage() {
               <input type="checkbox" name="enabled" defaultChecked={enabled} />
               Programa de invitaciones activo
             </label>
-            <SubmitButton>Guardar</SubmitButton>
+            <SubmitButton
+              confirm={
+                enabled
+                  ? 'Si desmarcas la casilla, nadie podrá ver ni usar códigos y todas las reservas pagarán el cargo por servicio. Si la dejas marcada, no cambia nada.'
+                  : undefined
+              }
+              confirmTitle="¿Guardar el programa de invitaciones?"
+              confirmLabel="Sí, guardar"
+            >
+              Guardar
+            </SubmitButton>
           </ActionForm>
         </CardContent>
       </Card>
-      <Card>
-        <CardContent className="flex flex-col gap-2 p-6 text-sm">
-          <CardTitle>Resultados</CardTitle>
-          {rows.map(([label, value]) => (
-            <div key={label} className="flex justify-between">
-              <span>{label}</span>
-              <span className="font-medium">{value}</span>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      <PortalStats>
+        {rows.map(([label, value]) => (
+          <PortalStat key={label} label={label} value={value} />
+        ))}
+      </PortalStats>
     </>
   );
 }

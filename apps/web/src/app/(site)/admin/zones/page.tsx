@@ -3,11 +3,13 @@ import {
   ZONE_STATUS_LABELS,
   ZONE_STATUSES,
   type OperatingZone,
+  type Stop,
   type ZoneStatus,
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -34,7 +36,11 @@ const SWITCH: Record<ZoneStatus, string> = {
 
 export default async function ZonesPage() {
   await requirePlatformPermission('zones.manage');
-  const zones = await apiFetch<OperatingZone[]>('/admin/zones');
+  const [zones, stops] = await Promise.all([
+    apiFetch<OperatingZone[]>('/admin/zones'),
+    apiFetch<Stop[]>('/admin/stops'),
+  ]);
+  const noZone = stops.filter((stop) => stop.active && !stop.zoneId).length;
 
   return (
     <>
@@ -51,6 +57,23 @@ export default async function ZonesPage() {
           que suben en ella, salvo que la empresa tenga la suya.
         </p>
       </div>
+
+      <PortalStats>
+        {ZONE_STATUSES.map((status) => (
+          <PortalStat
+            key={status}
+            label={ZONE_STATUS_LABELS[status]}
+            value={zones.filter((zone) => zone.status === status).length}
+          />
+        ))}
+        <PortalStat
+          label="Paradas sin zona"
+          value={noZone}
+          tone={noZone ? 'warning' : 'default'}
+          note={noZone ? 'Venden como si no hubiera zonas' : undefined}
+          href={noZone ? '/admin/stops?zone=none' : undefined}
+        />
+      </PortalStats>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
@@ -103,7 +126,19 @@ export default async function ZonesPage() {
                       action={setZoneStatus}
                       hidden={{ zoneId: zone.id, status }}
                     >
-                      <SubmitButton size="sm" variant={status === 'active' ? 'default' : 'outline'}>
+                      <SubmitButton
+                        size="sm"
+                        variant={status === 'active' ? 'default' : 'outline'}
+                        confirm={
+                          zone.status === 'active'
+                            ? status === 'paused'
+                              ? 'La zona deja de vender pasajes y taxis y se oculta a los pasajeros. Los viajes ya comprados no cambian.'
+                              : 'La zona se sigue mostrando pero deja de vender pasajes y taxis. Los viajes ya comprados no cambian.'
+                            : undefined
+                        }
+                        confirmTitle={`¿${SWITCH[status]} ${zone.name}?`}
+                        confirmLabel="Sí, continuar"
+                      >
                         {SWITCH[status]}
                       </SubmitButton>
                     </ActionForm>

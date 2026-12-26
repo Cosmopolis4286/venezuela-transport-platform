@@ -3981,3 +3981,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** k6: más potente (rampas, métricas por escenario) pero una herramienta más. Un servicio de carga en la nube: costo y datos fuera. Inventar un procedimiento nuevo de respaldos: ya existían y solo faltaba ordenarlos como ensayo.
 
 **Consecuencias.** Un solo proceso de Node genera la carga de un VPS pequeño, no la de miles de usuarios: sirve para encontrar el primer cuello de botella, no para dimensionar un lanzamiento masivo. Las pruebas del script se hicieron contra una API simulada; contra la API real con base de datos todavía no se ha corrido y las cifras reales están pendientes. Con una sola IP choca con los topes por IP: hay que subir `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` y `GUEST_MAX_PER_IP_HOUR` en la copia que se mide.
+
+## ADR-289 — Red y tarifas del panel: catálogo filtrable, edición de paradas y confirmaciones
+
+**Contexto.** El catálogo de paradas solo se buscaba por texto, sin paginar y sin poder corregir un nombre, una dirección o unas coordenadas mal escritas (solo zona y activa); las zonas, las tarifas oficiales y las bajas no mostraban dónde mirar primero, y pausar una zona (deja de vender) o apagar las invitaciones no pedían confirmar (ADR-282).
+
+**Decisión.** Las cifras de cada pantalla enlazan a la lista ya filtrada; las listas ordenan por lo más grave (mayor rebaja, mayor sobreprecio). El catálogo de paradas filtra y pagina en el servidor web sobre `GET /admin/stops` (el catálogo es de cientos, no de miles) con los chips de `ActiveFilters`, y `PATCH /admin/stops/:id`, que ya existía, se usa también para editar nombre, tipo, ciudad, estado, dirección y coordenadas. Acciones que cambian lo que venden los pasajeros piden confirmar.
+
+**Consecuencias.** Sin cambios de API ni migraciones. Si el catálogo creciera a miles de paradas habría que mover el filtro y la paginación a la API.
