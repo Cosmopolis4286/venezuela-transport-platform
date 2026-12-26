@@ -238,7 +238,7 @@ export async function addVehicleExpense(_: FormState, form: FormData): Promise<F
         spentOn: text(form, 'spentOn'),
         ...(text(form, 'note') ? { note: text(form, 'note') } : {}),
         // «none» says it repeats no cost a driver shared; a cost chosen from the list is linked, and
-        // the reason is needed when the amount or the kind differs (ADR-293, ADR-297).
+        // the reason is needed when the amount or the kind differs (ADR-293, ADR-298).
         ...(isUuid(text(form, 'covers'))
           ? {
               coversDriverExpenseId: text(form, 'covers'),
@@ -290,7 +290,7 @@ export async function linkVehicleExpense(_: FormState, form: FormData): Promise<
   return { success: 'Enlazado: ese dinero se cuenta una sola vez.' };
 }
 
-/** Says a company cost repeats none a driver shared: it is not suggested or reminded again (ADR-297). */
+/** Says a company cost repeats none a driver shared: it is not suggested or reminded again (ADR-298). */
 export async function dismissVehicleExpenseDuplicate(
   _: FormState,
   form: FormData,

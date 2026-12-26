@@ -64,7 +64,7 @@ export interface NotificationMessages {
   /** Weekly note to who runs the company: routes that lost money on shared costs (ADR-200). */
   profitabilityWeekly: (routes: string[]) => NotificationText;
   /**
-   * A driver shared a cost that matches one the company wrote for the same vehicle (ADR-297);
+   * A driver shared a cost that matches one the company wrote for the same vehicle (ADR-298);
    * `linked` says the system already linked them because they were identical.
    */
   expenseDuplicateFound: (plate: string, linked: boolean) => NotificationText;

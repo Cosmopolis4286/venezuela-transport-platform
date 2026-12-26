@@ -130,7 +130,7 @@ export class DriverToolsService implements OnApplicationBootstrap, OnApplication
         sharedWithOrganization: Boolean(input.shareWithOrganization),
       })
       .returning();
-    // Shared on creation: the company may have written the same cost already (ADR-297).
+    // Shared on creation: the company may have written the same cost already (ADR-298).
     if (row!.sharedWithOrganization) await this.vehicleExpenses.afterShared(row!.id);
     return (await this.expenseById(userId, row!.id))!;
   }

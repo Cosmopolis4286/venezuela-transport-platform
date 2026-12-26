@@ -620,7 +620,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await cover(owner.auth, repeated.id, randomUUID()).expect(400);
       await cover(owner.auth, randomUUID(), shared.id).expect(404);
       await cover(owner.auth, repeated.id, 'not-a-uuid').expect(400);
-      // The amounts differ (13.00 vs 12.50): linking needs the reason (ADR-297).
+      // The amounts differ (13.00 vs 12.50): linking needs the reason (ADR-298).
       const noNote = await cover(owner.auth, repeated.id, shared.id).expect(400);
       expect((noNote.body as { error: { reason?: string } }).error.reason).toBe(
         'EXPENSE_COVER_NOTE_REQUIRED',
@@ -687,7 +687,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
       await http().delete(`${unitCosts}/${born.id}`).set('Authorization', owner.auth).expect(204);
       expect((await sharedFree()).map((r) => r.id)).toEqual([shared.id]);
 
-      // --- Reinforcing the limits (ADR-297).
+      // --- Reinforcing the limits (ADR-298).
       const costOf = async (id: string) => (await costsList()).find((e) => e.id === id)!;
       const duplicateNotices = async () =>
         (

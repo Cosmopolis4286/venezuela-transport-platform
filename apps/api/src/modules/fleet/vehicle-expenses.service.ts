@@ -126,7 +126,7 @@ export class VehicleExpensesService {
     if (input.coversDriverExpenseId) {
       covers = await this.requireLinkable(organizationId, vehicleId, input.coversDriverExpenseId);
     } else if (input.coversDriverExpenseId === undefined && !input.notDuplicate) {
-      // Nobody said anything: a single identical shared cost is the same money (ADR-297).
+      // Nobody said anything: a single identical shared cost is the same money (ADR-298).
       const identical = await this.sharedRefs(
         organizationId,
         vehicleId,
@@ -239,7 +239,7 @@ export class VehicleExpensesService {
   }
 
   /**
-   * A driver shared a cost on a departure of one of the organization's vehicles (ADR-297): if the
+   * A driver shared a cost on a departure of one of the organization's vehicles (ADR-298): if the
    * company wrote a similar one for that vehicle, tell who runs the money; if there is exactly one
    * identical, link them first. Never fails the driver's request.
    */
@@ -346,7 +346,7 @@ export class VehicleExpensesService {
   }
 
   /**
-   * The note that explains a link whose amount or kind differs (ADR-297): required then, empty
+   * The note that explains a link whose amount or kind differs (ADR-298): required then, empty
    * allowed (and not stored) when they are the same. The currency must always be the same.
    */
   private coverNote(

@@ -20,7 +20,11 @@ test('an admin schedules a piece of news and previews it for each audience', asy
   await expect(form.getByLabel(/Fecha \(solo novedades/)).not.toHaveValue('');
   // Empty the base content first if the help center has none saved.
   const load = page.getByRole('button', { name: 'Cargar contenido base' });
-  if (await load.isVisible()) await load.click();
+  if (await load.isVisible()) {
+    await load.click();
+    // Loading the base content asks first (ADR-282).
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, cargar' }).click();
+  }
 
   await form.getByPlaceholder('Título o pregunta').first().fill(title);
   await form

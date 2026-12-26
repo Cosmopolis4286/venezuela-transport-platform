@@ -151,7 +151,13 @@ export default async function SiteAdminPage() {
               />
             </label>
             <div className="lg:col-span-3">
-              <SubmitButton>Guardar nombre</SubmitButton>
+              <SubmitButton
+                confirm="El nombre y el lema cambian en el menú, el pie, el acceso, los paneles y el título de la pestaña, para todos."
+                confirmTitle="¿Guardar el nombre de la marca?"
+                confirmLabel="Sí, guardar"
+              >
+                Guardar nombre
+              </SubmitButton>
             </div>
           </ActionForm>
           <div className="flex flex-col gap-3 border-t pt-4">
@@ -242,7 +248,13 @@ export default async function SiteAdminPage() {
           </Card>
           {sections('landing', 'Secciones de la portada', intro)}
           {sections('other', 'Textos de otras páginas', otherIntro)}
-          <SubmitButton>Guardar</SubmitButton>
+          <SubmitButton
+            confirm="El menú y los textos de la portada cambian en la web pública en unos minutos, para todos. Un texto vacío usa el de siempre."
+            confirmTitle="¿Publicar los cambios del sitio?"
+            confirmLabel="Sí, guardar"
+          >
+            Guardar
+          </SubmitButton>
         </div>
       </ActionForm>
     </>
