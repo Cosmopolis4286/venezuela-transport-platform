@@ -3,6 +3,7 @@ import {
   Body,
   Card,
   Heading,
+  LiveMap,
   Screen,
   Subheading,
   useApi,
@@ -11,7 +12,6 @@ import {
 import { localTime, type RouteLive } from '@vtp/shared-types';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform } from 'react-native';
-import { LiveMap } from '@/components/live-map';
 import { useT } from '@/i18n/use-t';
 
 const POLL_MS = 10_000;
@@ -42,6 +42,7 @@ export default function RouteLiveScreen() {
           {Platform.OS !== 'web' && data.vehicles.length > 0 ? (
             <LiveMap
               label={t.liveMap.routeTitle}
+              centerLabel={t.liveMap.center}
               markers={data.vehicles.map((v) => ({
                 id: v.tripId,
                 latitude: v.position.latitude,

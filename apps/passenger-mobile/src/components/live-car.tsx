@@ -1,8 +1,7 @@
-import { Body, Card, Subheading, useApi, usePolling } from '@vtp/mobile-core';
+import { Body, Card, LiveMap, Subheading, useApi, usePolling } from '@vtp/mobile-core';
 import type { Booking, BookingLive } from '@vtp/shared-types';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { LiveMap } from '@/components/live-map';
 import { useT } from '@/i18n/use-t';
 
 const POLL_MS = 10_000;
@@ -62,6 +61,7 @@ export function LiveCar({ booking }: { booking: Booking }) {
           ) : (
             <LiveMap
               label={t.liveMap.title}
+              centerLabel={t.liveMap.center}
               markers={[
                 {
                   id: booking.id,

@@ -253,6 +253,7 @@ export default function TaxiRideScreen() {
                     approach={data.driverApproach}
                     driverLabel={t.taxi.mapDriver}
                     pickupLabel={t.taxi.mapPickup}
+                    centerLabel={t.liveMap.center}
                   />
                   <Body>
                     {data.driverApproach.distanceKm !== null &&

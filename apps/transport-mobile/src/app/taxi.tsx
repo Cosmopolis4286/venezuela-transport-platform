@@ -7,6 +7,7 @@ import {
   Field,
   Heading,
   Hero,
+  LiveMap,
   Notice,
   Screen,
   Segmented,
@@ -37,6 +38,7 @@ import { RouteLine } from '@/components/trip-timeline';
 import { feedback } from '@/lib/feedback';
 import { parseFare, requestSummary, rideEnds, feesNotice } from '@/lib/taxi-board';
 import { useDriverLocation } from '@/lib/use-driver-location';
+import { useOwnPosition } from '@/lib/use-own-position';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 /**
@@ -112,6 +114,8 @@ export default function TaxiScreen() {
   const current = data?.current;
   // While online, the phone shares its location: nearby requests come first (ADR-041).
   const location = useDriverLocation(!!data?.online);
+  // The map of the ride: the driver (this phone) and the passenger, while the ride is going on.
+  const me = useOwnPosition(current?.status === 'accepted' || current?.status === 'in_progress');
 
   return (
     <Screen
@@ -188,16 +192,32 @@ export default function TaxiScreen() {
               {current.passenger.phone ? ` · ${localPhone(current.passenger.phone)}` : ''}
             </Body>
             {current.passengerLocation ? (
-              <Button
-                title="Ver al pasajero en el mapa"
-                variant="secondary"
-                onPress={() => {
-                  const { latitude, longitude } = current.passengerLocation!;
-                  void Linking.openURL(
-                    `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`,
-                  );
-                }}
-              />
+              <>
+                <LiveMap
+                  label="Mapa del viaje"
+                  centerLabel="Centrar el mapa"
+                  height={220}
+                  markers={[
+                    ...(me ? [{ id: 'me', ...me, title: 'Tú' }] : []),
+                    {
+                      id: 'passenger',
+                      ...current.passengerLocation,
+                      title: 'Pasajero',
+                      pin: '#16a34a',
+                    },
+                  ]}
+                />
+                <Button
+                  title="Cómo llegar"
+                  variant="secondary"
+                  onPress={() => {
+                    const { latitude, longitude } = current.passengerLocation!;
+                    void Linking.openURL(
+                      `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}&travelmode=driving`,
+                    );
+                  }}
+                />
+              </>
             ) : null}
             <Body muted>
               {current.passengers} {current.passengers === 1 ? 'pasajero' : 'pasajeros'}

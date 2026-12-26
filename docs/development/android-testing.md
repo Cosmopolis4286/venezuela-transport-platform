@@ -115,11 +115,11 @@ porque EAS no sube el `.env` (está ignorado por git):
 Crea las variables de cada entorno con `env:create` (pregunta el nombre, el valor y el entorno;
 las claves, como `sensitive`):
 
-| Variable                      | App       | Valor                                                 |
-| ----------------------------- | --------- | ----------------------------------------------------- |
-| `EXPO_PUBLIC_API_BASE_URL`    | las dos   | URL **HTTPS** de la API, terminada en `/api/v1`       |
-| `EXPO_PUBLIC_WEB_URL`         | las dos   | El sitio web público                                  |
-| `GOOGLE_MAPS_ANDROID_API_KEY` | pasajeros | Clave de Google Maps restringida al paquete de la app |
+| Variable                      | App                        | Valor                                                   |
+| ----------------------------- | -------------------------- | ------------------------------------------------------- |
+| `EXPO_PUBLIC_API_BASE_URL`    | las dos                    | URL **HTTPS** de la API, terminada en `/api/v1`         |
+| `EXPO_PUBLIC_WEB_URL`         | las dos                    | El sitio web público                                    |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | pasajeros y transportistas | Clave de Google Maps restringida al paquete de cada app |
 
 Para usar el cliente de desarrollo: `npx eas-cli@latest build -p android --profile development`,
 instala el APK y arranca Metro con `pnpm --filter @vtp/passenger-mobile exec expo start --dev-client`

@@ -1,7 +1,6 @@
-import { Body, useApi, usePolling } from '@vtp/mobile-core';
+import { Body, LiveMap, useApi, usePolling } from '@vtp/mobile-core';
 import type { TerminalAvailability } from '@vtp/shared-types';
 import { Platform } from 'react-native';
-import { LiveMap } from '@/components/live-map';
 import { useT } from '@/i18n/use-t';
 
 const POLL_MS = 20_000;
@@ -35,11 +34,13 @@ export function TerminalAvailabilityNote({
       {Platform.OS !== 'web' && data.points.length > 0 ? (
         <LiveMap
           label={t.liveMap.availableMap}
+          centerLabel={t.liveMap.center}
           markers={data.points.map((p, i) => ({
             id: `${i}`,
             latitude: p.latitude,
             longitude: p.longitude,
             title: t.liveMap.availableMap,
+            pin: '#2563eb',
           }))}
         />
       ) : null}

@@ -5,6 +5,7 @@ export function DriverMap(_: {
   approach: DriverApproach;
   driverLabel: string;
   pickupLabel: string;
+  centerLabel: string;
 }) {
   return null;
 }
