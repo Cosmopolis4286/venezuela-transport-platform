@@ -23,7 +23,7 @@ export function Meter({
       aria-valuenow={Math.min(value, max)}
     >
       <div
-        className={`h-full rounded-full ${share >= over ? 'bg-warning' : 'bg-primary/70'}`}
+        className={`h-full rounded-full ${share >= over ? 'bg-warning dark:bg-amber-500' : 'bg-primary/70'}`}
         style={{ width: `${Math.min(100, Math.max(share * 100, value > 0 ? 3 : 0))}%` }}
       />
     </div>

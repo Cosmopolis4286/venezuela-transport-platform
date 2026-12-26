@@ -10,6 +10,7 @@ con el pull request que los trajo. Lo que está hecho y lo que falta se sigue en
 
 ### Corregido
 
+- **Gráficos en modo oscuro (ADR-299)**: el verde azulado (teal) y el ámbar de las barras segmentadas y de los medidores se aclaran en modo oscuro (de 3:1 a más de 6:1 de contraste sobre la tarjeta); en modo claro quedan igual.
 - **Datos de ejemplo (`pnpm seed:demo`) al día**: arreglados los siete pasos que ya no cargaban con la API actual (la flota de Aerobuses no se devolvía, el bus de Barquisimeto usaba el mapa de puestos equivocado, un conductor asignado a dos salidas a la vez, los vehículos sin seguro RCV vigente, la reseña del viaje que aún no había llegado, la reserva en efectivo sin teléfono verificado y el campo del horario que cambió de nombre y rompía la segunda ejecución). Ahora termina sin advertencias, también al repetirlo.
 
 - **«Mi lista de espera» y «Reservas de turismo» en el menú de todos**: solo las veía quien es únicamente pasajero; las personas con una organización o que conducen (que también viajan) no tenían el acceso, aunque la página funciona igual para ellas. Ahora aparecen en «Como pasajero» para los tres tipos de persona (y «Reservas de turismo» también para el pasajero).
