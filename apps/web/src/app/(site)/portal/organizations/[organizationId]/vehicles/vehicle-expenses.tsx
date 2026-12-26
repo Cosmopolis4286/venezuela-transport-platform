@@ -45,7 +45,7 @@ export function VehicleExpensesCard({
   hidden,
 }: {
   expenses: VehicleExpense[];
-  /** Costs drivers shared on this vehicle that no company cost covers yet (ADR-291). */
+  /** Costs drivers shared on this vehicle that no company cost covers yet (ADR-292). */
   shared: SharedExpenseRef[];
   canManage: boolean;
   hidden: Record<string, string>;

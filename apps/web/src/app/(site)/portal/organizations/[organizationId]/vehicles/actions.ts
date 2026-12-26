@@ -237,7 +237,7 @@ export async function addVehicleExpense(_: FormState, form: FormData): Promise<F
         currency: text(form, 'currency'),
         spentOn: text(form, 'spentOn'),
         ...(text(form, 'note') ? { note: text(form, 'note') } : {}),
-        // «none» (or no list at all) says it repeats no cost a driver shared (ADR-291).
+        // «none» (or no list at all) says it repeats no cost a driver shared (ADR-292).
         ...(isUuid(text(form, 'covers')) ? { coversDriverExpenseId: text(form, 'covers') } : {}),
       },
     });
@@ -263,7 +263,7 @@ export async function removeVehicleExpense(_: FormState, form: FormData): Promis
   return { success: 'Gasto borrado.' };
 }
 
-/** Says a company cost is the same money as one a driver shared, so it counts once (ADR-291). */
+/** Says a company cost is the same money as one a driver shared, so it counts once (ADR-292). */
 export async function linkVehicleExpense(_: FormState, form: FormData): Promise<FormState> {
   if (!isUuid(text(form, 'covers')))
     return { error: 'Elige cuál gasto del conductor es el mismo.' };

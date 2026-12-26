@@ -19,7 +19,7 @@ const daysBetween = (a: string, b: string) =>
   Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / DAY_MS;
 
 /**
- * Whether a company cost and a cost a driver shared look like the same money (ADR-291): same
+ * Whether a company cost and a cost a driver shared look like the same money (ADR-292): same
  * kind and currency, within `EXPENSE_MATCH_DAYS` days, amounts within
  * `EXPENSE_MATCH_TOLERANCE_PERCENT` of the larger one. It only suggests: a person links them.
  */

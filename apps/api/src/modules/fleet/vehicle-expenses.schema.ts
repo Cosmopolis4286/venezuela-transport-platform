@@ -39,7 +39,7 @@ export const vehicleExpenses = pgTable(
     createdByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /**
-     * The cost a driver shared that this one is the same as (ADR-291). The shared one is not
+     * The cost a driver shared that this one is the same as (ADR-292). The shared one is not
      * subtracted again in the unit's profitability. One company cost per shared cost.
      */
     coversDriverExpenseId: uuid().references(() => driverExpenses.id, { onDelete: 'set null' }),

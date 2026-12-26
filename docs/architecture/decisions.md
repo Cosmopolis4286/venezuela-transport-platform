@@ -4016,7 +4016,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Si el conductor comparte un gasto que la empresa también anotó, se cuenta dos veces. Las salidas sin vehículo asignado no aparecen por unidad. Un gasto anotado en un día sin salidas de esa unidad resta igual (es el costo de tenerla). Sin edición de un gasto: se borra y se vuelve a anotar. Esta migración y la del SOS (ADR-287, PR #641) usaban el número 0168: esta quedó como 0169.
 
-## ADR-291 — Gastos por unidad: enlazar el gasto de la empresa con el que compartió el conductor
+## ADR-292 — Gastos por unidad: enlazar el gasto de la empresa con el que compartió el conductor
 
 **Contexto.** ADR-290 sumaba los gastos de la empresa y los compartidos por los conductores; si era el mismo dinero (el conductor pagó el combustible y la empresa lo anotó después), se restaba dos veces y la unidad parecía peor de lo que era. La guía solo pedía no anotarlo.
 

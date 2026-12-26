@@ -38,7 +38,7 @@ export class VehicleExpensesController {
     return this.expenses.list(access.organization.id, vehicleId);
   }
 
-  /** Costs drivers shared on this vehicle that no company cost covers yet (ADR-291). */
+  /** Costs drivers shared on this vehicle that no company cost covers yet (ADR-292). */
   @Get('shared')
   @RequireOrganizationAccess('finance.view')
   shared(

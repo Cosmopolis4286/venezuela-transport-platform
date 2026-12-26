@@ -36,7 +36,7 @@ export class VehicleExpensesService {
 
   /**
    * The newest `VEHICLE_EXPENSES_LIMIT` expenses of one vehicle of the organization, each with
-   * the shared cost it covers or the ones it may be the same as (ADR-291).
+   * the shared cost it covers or the ones it may be the same as (ADR-292).
    */
   async list(organizationId: string, vehicleId: string): Promise<VehicleExpense[]> {
     await this.requireVehicle(organizationId, vehicleId);
@@ -143,7 +143,7 @@ export class VehicleExpensesService {
 
   /**
    * Says that a company cost is the same money as a cost a driver shared (or, with `null`,
-   * that it is not), so the profitability counts it once (ADR-291).
+   * that it is not), so the profitability counts it once (ADR-292).
    */
   async link(
     organizationId: string,

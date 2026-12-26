@@ -569,7 +569,7 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         ((await unitReport().expect(200)).body as UnitProfitabilityReport).units[0],
       ).toMatchObject({ companyCosts: [], net: [{ currency: 'USD', amount: '-12.50' }] });
 
-      // --- The same money written twice (ADR-291): the company's fuel repeats the one the driver
+      // --- The same money written twice (ADR-292): the company's fuel repeats the one the driver
       // shared; linking them counts it once.
       const sharedFree = async () =>
         (await http().get(`${unitCosts}/shared`).set('Authorization', owner.auth).expect(200))
