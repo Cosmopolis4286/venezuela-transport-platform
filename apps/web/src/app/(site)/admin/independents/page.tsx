@@ -9,6 +9,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/layout/page-header';
+import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
@@ -32,6 +33,12 @@ export default async function IndependentsPage() {
     apiFetch<DriverSuspension[]>('/admin/driver-suspensions'),
   ]);
   const active = suspensions.filter((s) => !s.liftedAt);
+  // Open ones first (the work), then the lifted ones as history, latest 10.
+  const lifted = suspensions.filter((s) => s.liftedAt).slice(0, 10);
+  const shownSuspensions = [...active, ...lifted];
+  const sum = (pick: (line: IndependentLine) => number) =>
+    lines.reduce((total, line) => total + pick(line), 0);
+  const pendingKyc = sum((line) => line.pendingApplications);
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -48,6 +55,21 @@ export default async function IndependentsPage() {
           terminales, despacho, equipo y liquidación.
         </p>
       </div>
+
+      <PortalStats>
+        <PortalStat label="Conductores" value={sum((line) => line.drivers)} />
+        <PortalStat label="Vehículos activos" value={sum((line) => line.vehicles)} />
+        <PortalStat
+          label="Solicitudes KYC en revisión"
+          value={pendingKyc}
+          tone={pendingKyc ? 'warning' : 'default'}
+        />
+        <PortalStat
+          label="Suspendidos por calificación"
+          value={active.length}
+          tone={active.length ? 'warning' : 'default'}
+        />
+      </PortalStats>
 
       {lines.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no hay líneas de independientes.</p>
@@ -93,11 +115,11 @@ export default async function IndependentsPage() {
             y, si corresponde, levanta la suspensión escribiendo qué acordaron: lo ve el conductor,
             y su promedio vuelve a contar desde cero.
           </CardDescription>
-          {suspensions.length === 0 ? (
+          {shownSuspensions.length === 0 ? (
             <p className="text-sm text-muted-foreground">Ningún conductor ha sido suspendido.</p>
           ) : (
             <ul className="flex flex-col divide-y">
-              {suspensions.map((suspension) => (
+              {shownSuspensions.map((suspension) => (
                 <li key={suspension.id} className="flex flex-col gap-2 py-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium">{suspension.driver.name}</p>
@@ -136,7 +158,14 @@ export default async function IndependentsPage() {
                         placeholder="Qué revisaste o acordaste con el conductor (lo verá)"
                       />
                       <div>
-                        <SubmitButton size="sm">Levantar la suspensión</SubmitButton>
+                        <SubmitButton
+                          size="sm"
+                          confirm="El conductor puede volver a conectarse y recibir viajes, y su promedio de calificación empieza de cero. Lo que escribiste lo verá él."
+                          confirmTitle="¿Levantar la suspensión?"
+                          confirmLabel="Sí, levantar"
+                        >
+                          Levantar la suspensión
+                        </SubmitButton>
                       </div>
                     </ActionForm>
                   )}
@@ -183,7 +212,13 @@ export default async function IndependentsPage() {
                 <Input id="tradeName" name="tradeName" maxLength={120} defaultValue="VTP" />
               </Field>
             </div>
-            <SubmitButton>Crear línea</SubmitButton>
+            <SubmitButton
+              confirm="Se crea una organización nueva, activa y a tu nombre, con ese RIF. No se puede borrar desde aquí; revisa el tipo y el RIF."
+              confirmTitle="¿Crear la línea?"
+              confirmLabel="Sí, crear"
+            >
+              Crear línea
+            </SubmitButton>
           </ActionForm>
         </CardContent>
       </Card>

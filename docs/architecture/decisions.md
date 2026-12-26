@@ -4031,3 +4031,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Las cifras se calculan con los datos que cada pantalla ya carga, y las de entrega filtran el registro. Las acciones que dan, quitan o devuelven acceso o cambian los datos con los que alguien entra piden confirmar con el texto de lo que ocurre.
 
 **Consecuencias.** Sin cambios de API ni migraciones. La lista de Usuarios ya tenía vistas rápidas, filtros con chips y paginación, y no cambia.
+
+## ADR-293 — Transportistas del panel: cifras que piden acción y confirmación de lo que reubica o habilita
+
+**Contexto.** Levantar una suspensión, guardar la escalera de niveles (reubica a todos), las reglas de excepciones de documentos, crear una línea o generar un código de acceso se guardaban sin confirmar (ADR-282); las pantallas no decían de entrada cuántos casos requerían atención ni mezclaban bien lo abierto con la historia.
+
+**Decisión.** Cifras con los datos que cada pantalla ya carga; lo abierto primero y la historia acotada a las últimas 10; confirmación con el texto de lo que ocurre en esas cinco acciones.
+
+**Consecuencias.** Sin cambios de API ni migraciones.
