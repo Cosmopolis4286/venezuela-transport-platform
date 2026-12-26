@@ -62,6 +62,8 @@
 	respond @docs 404
 	reverse_proxy api:4000 {
 		import upstream
+		# Server-sent events (taxi streams, ADR-298) must reach the phone as they are written.
+		flush_interval -1
 		health_uri /api/v1/health/ready
 		health_interval 15s
 		health_timeout 5s

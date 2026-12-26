@@ -10,8 +10,11 @@ import {
   Post,
   Put,
   Query,
+  Sse,
+  type MessageEvent,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { Observable } from 'rxjs';
 import { HistoryPageQuery } from '../../common/pagination.dto.js';
 import type {
   LowFareRide,
@@ -62,13 +65,17 @@ import {
 } from './taxi.dto.js';
 import { DriverQualityService } from './driver-quality.service.js';
 import { LowFaresService } from './low-fares.service.js';
+import { TaxiEventsService } from './taxi-events.service.js';
 import { TaxiService } from './taxi.service.js';
 
 /** Passengers ask for a taxi at a terminal and follow it. */
 @ApiTags('taxi')
 @Controller({ version: '1' })
 export class TaxiController {
-  constructor(private readonly taxi: TaxiService) {}
+  constructor(
+    private readonly taxi: TaxiService,
+    private readonly events: TaxiEventsService,
+  ) {}
 
   /** Public: per vehicle, the lines that ride a stretch on demand and their fares. */
   @Public()
@@ -124,6 +131,23 @@ export class TaxiController {
     @Param('rideId', ParseUUIDPipe) rideId: string,
   ): Promise<TaxiRide> {
     return this.taxi.getMine(auth.user.id, rideId);
+  }
+
+  /**
+   * Server-sent events for a ride the passenger follows (ADR-298): `ready` on connecting, then
+   * `changed` whenever the ride or the driver who takes it changes, and `ping` to keep the
+   * connection alive. The app answers `changed` by asking for the ride; nothing private is sent.
+   */
+  @ApiBearerAuth()
+  @Sse('me/taxi-rides/:rideId/stream')
+  @Header('Cache-Control', 'no-cache, no-transform')
+  @Header('X-Accel-Buffering', 'no')
+  @Header('Content-Encoding', 'identity')
+  async rideStream(
+    @CurrentAuth() auth: Authenticated,
+    @Param('rideId', ParseUUIDPipe) rideId: string,
+  ): Promise<Observable<MessageEvent>> {
+    return this.events.rideStream(rideId, await this.taxi.driverOfMine(auth.user.id, rideId));
   }
 
   @ApiBearerAuth()
@@ -298,7 +322,19 @@ export class TaxiTrackingController {
 @ApiBearerAuth()
 @Controller({ path: 'me/taxi', version: '1' })
 export class TaxiDriverController {
-  constructor(private readonly taxi: TaxiService) {}
+  constructor(
+    private readonly taxi: TaxiService,
+    private readonly events: TaxiEventsService,
+  ) {}
+
+  /** Server-sent events for the driver's board (ADR-298): `changed` when the board may differ. */
+  @Sse('stream')
+  @Header('Cache-Control', 'no-cache, no-transform')
+  @Header('X-Accel-Buffering', 'no')
+  @Header('Content-Encoding', 'identity')
+  stream(@CurrentAuth() auth: Authenticated): Observable<MessageEvent> {
+    return this.events.driverStream(auth.user.id);
+  }
 
   @Get()
   board(@CurrentAuth() auth: Authenticated): Promise<DriverTaxiBoard> {

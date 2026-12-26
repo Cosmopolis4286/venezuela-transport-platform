@@ -13,6 +13,7 @@ import {
   sendSosWithRetry,
   useApi,
   useAuth,
+  useEventStream,
   usePolling,
   userMessage,
 } from '@vtp/mobile-core';
@@ -39,10 +40,11 @@ import { useDriverLocation } from '@/lib/use-driver-location';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 /**
- * New requests and the current ride's status are reloaded this often as a safety net: a push
- * notice (a new request, a cancellation) refreshes the board at once (ADR-287).
+ * New requests and the current ride's status are reloaded this often while there is no live
+ * connection; with it open (ADR-298) the server says when the board changed and this is a safety net.
  */
-const POLL_MS = 15_000;
+const POLL_MS = 5000;
+const STREAM_POLL_MS = 60_000;
 const CURRENCY_OPTIONS = [
   { value: 'USD', label: 'US$' },
   { value: 'VES', label: 'Bs.' },
@@ -66,7 +68,11 @@ export default function TaxiScreen() {
 
   // Pause polling while the driver is filling in the fare, with the app in the background or
   // with another screen on top (it kept asking every 5 seconds, using data and battery).
-  usePolling(reload, POLL_MS, !taking);
+  const streaming = useEventStream('/me/taxi/stream', (event) => {
+    const kind = (event.data as { kind?: string } | null)?.kind;
+    if (kind === 'ready' || kind === 'changed') void reload();
+  });
+  usePolling(reload, streaming ? STREAM_POLL_MS : POLL_MS, !taking);
 
   const run = async <T,>(action: () => Promise<T>, success: string): Promise<T | undefined> => {
     setBusy(true);
