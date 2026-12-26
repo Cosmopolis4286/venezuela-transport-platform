@@ -736,6 +736,11 @@ export class BookingsService {
     return this.toBookings(rows);
   }
 
+  /** The trip of one of the passenger's bookings (404 for anyone else's): what its stream follows. */
+  async tripIdOfMine(userId: string, bookingId: string): Promise<string> {
+    return (await this.requireMine(userId, bookingId)).tripId;
+  }
+
   async getMine(userId: string, bookingId: string): Promise<Booking> {
     return (await this.toBookings([await this.requireMine(userId, bookingId)]))[0]!;
   }

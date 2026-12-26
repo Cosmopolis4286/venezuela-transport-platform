@@ -16,6 +16,7 @@ import {
   OrganizationBookingsController,
   OrganizationTripsController,
 } from './bookings.controller.js';
+import { BookingEventsService } from './booking-events.service.js';
 import { BookingSharingService } from './booking-sharing.service.js';
 import { ConnectionsService } from './connections.service.js';
 import { BookingsService } from './bookings.service.js';
@@ -47,6 +48,7 @@ import { TripsService } from './trips.service.js';
     OrganizationProblemReportsController,
   ],
   providers: [
+    BookingEventsService,
     OfflineIncidentsService,
     TripsService,
     BookingsService,

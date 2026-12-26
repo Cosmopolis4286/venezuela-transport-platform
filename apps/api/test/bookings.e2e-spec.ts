@@ -52,6 +52,63 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
   const http = () => request(app.getHttpServer());
   const run = randomUUID().slice(0, 8);
 
+  /** Opens a server-sent events stream and lets the test wait for the next event kind. */
+  const openStream = async (path: string, auth: string) => {
+    const base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
+    const controller = new AbortController();
+    const response = await fetch(`${base}/api/v1${path}`, {
+      headers: { Authorization: auth, Accept: 'text/event-stream' },
+      signal: controller.signal,
+    });
+    const kinds: string[] = [];
+    let waiting = null as (() => void) | null;
+    let cursor = 0;
+    void (async () => {
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) return;
+          buffer += decoder.decode(value, { stream: true });
+          for (let end = buffer.indexOf('\n\n'); end >= 0; end = buffer.indexOf('\n\n')) {
+            const block = buffer.slice(0, end);
+            buffer = buffer.slice(end + 2);
+            const data = block.split('\n').find((line) => line.startsWith('data:'));
+            if (data) kinds.push((JSON.parse(data.slice(5)) as { kind: string }).kind);
+            waiting?.();
+          }
+        }
+      } catch {
+        // Closed by the test.
+      }
+    })();
+    return {
+      status: response.status,
+      contentType: response.headers.get('content-type'),
+      /** Waits for the next event of this kind, counting from the last one waited for. */
+      next: async (kind: string, ms = 5000) => {
+        const deadline = Date.now() + ms;
+        for (;;) {
+          const at = kinds.indexOf(kind, cursor);
+          if (at >= 0) {
+            cursor = at + 1;
+            return;
+          }
+          if (Date.now() > deadline)
+            throw new Error(`No "${kind}" event; got ${kinds.slice(cursor)}`);
+          await new Promise<void>((resolve) => {
+            waiting = resolve;
+            setTimeout(resolve, 100);
+          });
+        }
+      },
+      seen: () => [...kinds],
+      close: () => controller.abort(),
+    };
+  };
+
   beforeAll(async () => {
     process.env.AUTH_RATE_LIMIT_MAX = '1000';
     process.env.RATE_LIMIT_MAX = '10000';
@@ -68,7 +125,7 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureApp(app);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
   });
 
   afterAll(async () => {
@@ -521,6 +578,17 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         .where(eq(bookings.id, rebooked.id));
 
       // --- Cancelling.
+      // Server-sent events (ADR-303): the passenger hears about their own booking only.
+      const bookingStream = await openStream(`/me/bookings/${rebooked.id}/stream`, luis.auth);
+      expect(bookingStream.status).toBe(200);
+      expect(bookingStream.contentType).toContain('text/event-stream');
+      await bookingStream.next('ready');
+      const strangerStream = await fetch(
+        `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}/api/v1/me/bookings/${rebooked.id}/stream`,
+        { headers: { Authorization: ana.auth } },
+      );
+      expect(strangerStream.status).toBe(404);
+      await strangerStream.body?.cancel();
       await http()
         .get(`/api/v1/me/bookings/${rebooked.id}`)
         .set('Authorization', ana.auth)
@@ -532,6 +600,8 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
           .expect(200)
       ).body as Booking;
       expect(cancelled.status).toBe('cancelled');
+      await bookingStream.next('changed');
+      bookingStream.close();
       await http()
         .post(`/api/v1/me/bookings/${rebooked.id}/cancel`)
         .set('Authorization', luis.auth)

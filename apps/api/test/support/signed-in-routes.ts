@@ -26,6 +26,7 @@ export const SIGNED_IN_ROUTES: readonly string[] = [
   'GET /me/bookings signed-in',
   'GET /me/bookings/:bookingId signed-in',
   'GET /me/bookings/:bookingId/cancellation signed-in',
+  'GET /me/bookings/:bookingId/stream signed-in',
   'GET /me/cash-reservation signed-in',
   'POST /me/bookings/:bookingId/email signed-in',
   'GET /me/bookings/:bookingId/driver-photo signed-in',
