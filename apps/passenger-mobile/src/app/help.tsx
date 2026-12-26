@@ -11,6 +11,7 @@ import {
 import { helpSteps, whatsappLink, type HelpEntry, type SupportContact } from '@vtp/shared-types';
 import { useState } from 'react';
 import { Linking } from 'react-native';
+import { SavedAt } from '@/components/saved-at';
 import { useT } from '@/i18n/use-t';
 
 function Fold({ title, children }: { title: string; children: React.ReactNode }) {
@@ -30,12 +31,16 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
 /** Help center (ADR-172): questions, guides and news written by the platform, in the app's language. */
 export default function HelpScreen() {
   const { t, locale } = useT();
-  const help = useApi<HelpEntry[]>(`/help?audience=passenger&locale=${locale}`, { auth: false });
-  const support = useApi<SupportContact>('/support', { auth: false });
+  const help = useApi<HelpEntry[]>(`/help?audience=passenger&locale=${locale}`, {
+    auth: false,
+    cache: true,
+  });
+  const support = useApi<SupportContact>('/support', { auth: false, cache: true });
   const number = support.data?.whatsapp;
   const entries = help.data ?? [];
   return (
     <Screen>
+      <SavedAt savedAt={help.savedAt} />
       <Hero title={t.nav.help} subtitle={t.home.help} />
       <SupportButton />
       {number ? (

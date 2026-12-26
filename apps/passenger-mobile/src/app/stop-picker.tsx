@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { LoadError } from '@/components/load-error';
+import { SavedAt } from '@/components/saved-at';
 import { useT } from '@/i18n/use-t';
 import { useSearch } from '@/lib/search-context';
 
@@ -23,10 +24,12 @@ export default function StopPicker() {
   }, [query]);
   const stops = useApi<Stop[]>(`/stops${debounced ? `?q=${encodeURIComponent(debounced)}` : ''}`, {
     auth: false,
+    cache: true,
   });
 
   return (
     <Screen>
+      <SavedAt savedAt={stops.savedAt} />
       <Field
         label={field === 'to' ? t.home.destination : t.home.origin}
         placeholder={t.stopPicker.placeholder}
