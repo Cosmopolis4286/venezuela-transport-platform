@@ -533,7 +533,8 @@ export class RoutesService {
     const found = await this.database.db
       .select({ id: stops.id })
       .from(stops)
-      .where(and(inArray(stops.id, ids), eq(stops.active, true)));
+      // A stop still in review is only for the driver's own provisional departure (ADR-322).
+      .where(and(inArray(stops.id, ids), eq(stops.active, true), eq(stops.provisional, false)));
     if (found.length !== ids.length)
       throw invalid('Every stop must exist in the catalog and be active');
   }

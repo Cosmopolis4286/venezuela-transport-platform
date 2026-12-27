@@ -324,7 +324,9 @@ export async function BookingView({
           />
         ) : null}
       </section>
-      {booking.status === 'cancelled' && booking.payment?.confirmedAt ? (
+      {booking.status === 'cancelled' && booking.trip.cancellation ? (
+        <Alert>{fill(c.tripCancelled, { reason: booking.trip.cancellation.reason })}</Alert>
+      ) : booking.status === 'cancelled' && booking.payment?.confirmedAt ? (
         <Alert>{c.cancelledPaid}</Alert>
       ) : null}
       {(held || booking.status === 'confirmed') && !booking.trip.cancellation && !departed ? (

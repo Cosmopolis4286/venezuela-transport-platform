@@ -310,6 +310,23 @@ describe.runIf(expectDatabase)('Stop proposals (e2e)', () => {
         provisional: true,
       });
 
+      // The lists passengers pick from say it is pending; the staff catalog keeps the real name.
+      const publicList = (
+        await http()
+          .get('/api/v1/stops')
+          .query({ q: `Destino aprobado ${run}` })
+          .expect(200)
+      ).body as Stop[];
+      expect(publicList.map((x) => x.name)).toContain(`Destino aprobado ${run} (por confirmar)`);
+      const staffList = (
+        await http()
+          .get('/api/v1/admin/stops')
+          .query({ q: `Destino aprobado ${run}` })
+          .set('Authorization', admin.auth)
+          .expect(200)
+      ).body as Stop[];
+      expect(staffList.map((x) => x.name)).toContain(`Destino aprobado ${run}`);
+
       // Passengers find it by the new stop, marked as pending confirmation.
       const found = (
         await http()
