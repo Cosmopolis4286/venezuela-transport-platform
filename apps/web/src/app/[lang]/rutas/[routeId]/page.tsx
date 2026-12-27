@@ -1,4 +1,5 @@
-import { formatMoney, localeSegment, todayInVenezuela } from '@vtp/shared-types';
+import type { RouteDayStatus } from '@vtp/shared-types';
+import { formatMoney, localTime, localeSegment, todayInVenezuela } from '@vtp/shared-types';
 import { ArrowRight, Clock } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -7,7 +8,8 @@ import { ReliabilityBadge } from '@/components/site/reliability-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { getMessages } from '@/i18n/locale';
-import { getRouteDetail } from '@/lib/server/site';
+import type { Messages } from '@/i18n/messages';
+import { getRouteDetail, getRouteStatus } from '@/lib/server/site';
 
 export async function generateMetadata({
   params,
@@ -30,7 +32,7 @@ async function Route({ params }: { params: Promise<{ routeId: string }> }) {
   const { routeId } = await params;
   const { t, locale } = await getMessages();
   const d = t.catalog.detail;
-  const route = await getRouteDetail(routeId);
+  const [route, status] = await Promise.all([getRouteDetail(routeId), getRouteStatus(routeId)]);
   const segment = localeSegment(locale);
   const day = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const dayName = (n: number) => day.format(new Date(Date.UTC(2024, 0, 7 + n)));
@@ -62,6 +64,7 @@ async function Route({ params }: { params: Promise<{ routeId: string }> }) {
         </p>
         <ReliabilityBadge reliability={route.reliability} t={t.catalog.reliability} detailed />
       </header>
+      {status && !status.notice ? <Today status={status} t={d.today} /> : null}
       {route.serviceNotice ? (
         <Card className="border-warning">
           <CardContent className="flex flex-col gap-2 p-5">
@@ -128,5 +131,37 @@ async function Route({ params }: { params: Promise<{ routeId: string }> }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** «Hoy»: is the route running? (ADR-312) The line's own «sin servicio» notice has its card below. */
+function Today({
+  status,
+  t,
+}: {
+  status: RouteDayStatus;
+  t: Messages['catalog']['detail']['today'];
+}) {
+  const lines: string[] = [];
+  if (status.state === 'running') lines.push(t.running(status.carsOnTheWay));
+  if (status.nextDepartureAt) {
+    const time = localTime(status.nextDepartureAt);
+    lines.push(
+      status.delayMinutes > 0 ? t.upcomingLate(time, status.delayMinutes) : t.upcoming(time),
+    );
+  }
+  if (status.state === 'finished') lines.push(t.finished);
+  if (status.state === 'closed') lines.push(t.closed);
+  if (status.state === 'not_today') lines.push(t.notToday);
+  if (status.cancelledToday > 0) lines.push(t.cancelled(status.cancelledToday));
+  if (lines.length === 0) return null;
+  const warn = status.delayMinutes > 0 || status.cancelledToday > 0 || status.state === 'closed';
+  return (
+    <Card className={warn ? 'border-warning' : undefined}>
+      <CardContent className="flex flex-col gap-1 p-5">
+        <h2 className="font-semibold">{t.title}</h2>
+        <p className="text-sm">{lines.join(' ')}</p>
+      </CardContent>
+    </Card>
   );
 }

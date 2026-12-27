@@ -202,6 +202,21 @@ const es = {
       back: 'Volver',
       stops: 'Paradas',
       schedules: 'Horarios',
+      today: {
+        title: 'Hoy',
+        running: (n: number) =>
+          n === 1 ? 'Hay 1 carro en camino ahora.' : `Hay ${n} carros en camino ahora.`,
+        upcoming: (time: string) => `Hoy sale a las ${time}.`,
+        upcomingLate: (time: string, minutes: number) =>
+          `Hoy sale a las ${time} (con ${minutes} min de retraso).`,
+        finished: 'Hoy ya no quedan salidas.',
+        closed: 'Hoy la ruta no opera (día cerrado por la empresa).',
+        notToday: 'Esta ruta no sale hoy.',
+        cancelled: (n: number) =>
+          n === 1
+            ? 'La empresa canceló 1 salida de hoy.'
+            : `La empresa canceló ${n} salidas de hoy.`,
+      },
       fare: 'Tarifa de punta a punta',
       company: 'Empresa',
       allDays: 'Todos los días',
@@ -1269,6 +1284,21 @@ const en: Messages = {
       back: 'Back',
       stops: 'Stops',
       schedules: 'Schedules',
+      today: {
+        title: 'Today',
+        running: (n: number) =>
+          n === 1 ? '1 car is on the way now.' : `${n} cars are on the way now.`,
+        upcoming: (time: string) => `Leaves today at ${time}.`,
+        upcomingLate: (time: string, minutes: number) =>
+          `Leaves today at ${time} (${minutes} min late).`,
+        finished: 'No more departures today.',
+        closed: 'The route does not run today (a day the company closed).',
+        notToday: 'This route does not run today.',
+        cancelled: (n: number) =>
+          n === 1
+            ? 'The company cancelled 1 departure today.'
+            : `The company cancelled ${n} departures today.`,
+      },
       fare: 'End-to-end fare',
       company: 'Company',
       allDays: 'Every day',
@@ -2329,6 +2359,21 @@ const ptBR: Messages = {
       back: 'Voltar',
       stops: 'Paradas',
       schedules: 'Horários',
+      today: {
+        title: 'Hoje',
+        running: (n: number) =>
+          n === 1 ? 'Há 1 carro a caminho agora.' : `Há ${n} carros a caminho agora.`,
+        upcoming: (time: string) => `Hoje sai às ${time}.`,
+        upcomingLate: (time: string, minutes: number) =>
+          `Hoje sai às ${time} (com ${minutes} min de atraso).`,
+        finished: 'Hoje não há mais saídas.',
+        closed: 'Hoje a rota não opera (dia fechado pela empresa).',
+        notToday: 'Esta rota não sai hoje.',
+        cancelled: (n: number) =>
+          n === 1
+            ? 'A empresa cancelou 1 saída de hoje.'
+            : `A empresa cancelou ${n} saídas de hoje.`,
+      },
       fare: 'Tarifa de ponta a ponta',
       company: 'Empresa',
       allDays: 'Todos os dias',

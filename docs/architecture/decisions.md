@@ -4221,3 +4221,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 - La portada muestra bajo el buscador una franja `ZoneBand` con el acceso al pedido y a `/es/taxi`; `/es/taxi` ofrece el botón y corrige el paso «Pide desde la app» a «en la web o en la app». Textos en es, en y pt-BR (el portal, como siempre, en español).
 
 **Consecuencias.** El pedido web sigue exigiendo cuenta (el invitado de la web no llega al portal): es la diferencia que queda con la app (ADR-306). Los paquetes de viajes siguen siendo solo de la app. Sin cambios de API, de base de datos ni de tarifas.
+
+## ADR-312 — El estado de la ruta en la web pública
+
+**Contexto.** El estado «¿está funcionando hoy?» (ADR-309) solo se veía en la app de pasajeros; quien llega por buscador a la ficha de una ruta en la web no lo veía.
+
+**Decisión.** La ficha pública de la ruta (`/rutas/<id>`) muestra una tarjeta «Hoy» con la misma información (en camino, próxima salida con su retraso, sin salidas, día cerrado, salidas canceladas), leída de `GET /catalog/routes/:id/status` con una caché de segundos y sin romper la página si la API no responde. Si la línea publicó un aviso de «sin servicio» no se repite: ya tiene su tarjeta propia con «Avísame cuando vuelva». Textos en es/en/pt-BR.
+
+**Consecuencias.** Un dato derivado más por visita a la ficha (cacheado). No está en el listado de rutas (una petición por ruta); ahí sigue la insignia de «sin servicio».
