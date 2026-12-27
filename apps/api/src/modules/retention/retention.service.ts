@@ -170,7 +170,7 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
       )
       .returning({ id: bookingPassengers.id });
 
-    // Passengers written down with no booking (ADR-316) go with the booked ones.
+    // Passengers written down with no booking (ADR-317) go with the booked ones.
     await db
       .update(tripWalkIns)
       .set({ firstName: ERASED, lastName: ERASED, documentNumber: null })

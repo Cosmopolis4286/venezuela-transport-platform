@@ -4278,10 +4278,25 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El personal ve antes de abrir qué tramos no pueden recibir pedidos y por qué. Solo lee datos existentes; la lectura es una consulta por tabla y los tramos son pocos (líneas × tramos).
 
-## ADR-316 — Anotar pasajeros sin reserva en el listín del viaje
+## ADR-317 — Anotar pasajeros sin reserva en el listín del viaje
 
 **Contexto.** El manifiesto de una salida (ADR-052) solo lista a quienes reservaron por VTP; en el terminal también suben personas sin reserva que el despachador anota en papel (el «listín»). Con dos listas, ninguna está completa.
 
 **Decisión.** Migración 0178: tabla `trip_walk_ins` (viaje, nombre, apellido, documento opcional —tipo y número juntos o ninguno—, tramo opcional, quién la anotó, anulación con motivo). `POST /organizations/:id/trips/:tripId/walk-ins` y `.../:walkInId/void`, con el permiso `operations.dispatch` (despachador, administrador, dueño), auditadas; solo en viajes no cancelados ni llegados, tramo en el orden de la ruta, hasta 80 por viaje. El manifiesto añade `walkIns` y la ficha del viaje en el portal una tarjeta «Sin reserva» (formulario, lista, anular con confirmación) que sale en **Imprimir lista**. No ocupan puesto, no llevan boleto ni pago ni comisión, y no entran en reportes ni liquidaciones; si hay más anotados que puestos libres, la tarjeta lo avisa. Una línea equivocada se anula, nunca se borra. Nombre y documento se borran con la retención de los pasajeros (10 años).
 
 **Consecuencias.** El listín puede ser completo en un solo lugar sin cambiar el flujo del terminal. No valida contra el cupo (la capacidad real la conoce quien despacha) ni se muestra en la app del conductor todavía.
+
+## ADR-316 — Moto y taxi por tramo desde la web, sin cuenta
+
+**Estado:** aceptada. **Fecha:** 2026-12-27.
+
+**Contexto.** ADR-310 llevó el pedido por tramo a la web, pero dentro del portal, que exige una cuenta (un invitado es mandado a `/login`); la app ya lo permitía sin cuenta (ADR-306). Para un pasajero ocasional de la zona el registro era la barrera.
+
+**Decisión.**
+
+- `/{lang}/taxi/pedir` es pública, en es/en/pt-BR (`taxiStretch` en los diccionarios). `StretchSection` y `StretchRequestForm` se comparten con el portal: los textos, la acción y el destino del formulario GET los pone quien los usa. Para un invitado el teléfono es obligatorio y hay que aceptar los Términos y la Privacidad.
+- `requestStretchAsGuest` usa `ensureBuyerSession` (crea la sesión de invitado cuando se aceptan los Términos, igual que la compra de boletos) y `createStretchRide` (el mismo `POST /me/taxi-rides` de la cuenta; `lib/server/taxi-requests.ts`).
+- El seguimiento está en `/{lang}/taxi/viaje/[id]`: `TaxiRideView`, el mismo componente que la página del portal, en español. El proxy renueva el token como en las páginas de reserva. La API solo entrega el viaje a quien lo pidió (404 para otro navegador).
+- Quien ya tiene cuenta abierta pasa de `/taxi/pedir` al portal.
+
+**Consecuencias.** Sin cambios de API ni de base de datos. Siguen requiriendo cuenta el pedido al terminal y los paquetes de viajes. El seguimiento no está traducido y no tiene mapa del conductor (eso queda en la app). Un invitado pierde el acceso al viaje si borra las cookies.

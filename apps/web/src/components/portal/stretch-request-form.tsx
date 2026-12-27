@@ -1,17 +1,15 @@
 'use client';
 
-import {
-  formatMoney,
-  MAX_TAXI_PASSENGERS,
-  TRANSPORT_MODE_LABELS,
-  type StretchOption,
-} from '@vtp/shared-types';
+import { formatMoney, MAX_TAXI_PASSENGERS, type StretchOption } from '@vtp/shared-types';
 import { useState } from 'react';
-import { requestStretch } from '@/app/(site)/portal/(general)/taxi/actions';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
+import type { FormState } from '@/lib/form-state';
+import type { Messages } from '@/i18n/messages';
 import { cn } from '@/lib/utils';
+
+export type StretchAction = (state: FormState, form: FormData) => Promise<FormState>;
 
 /**
  * «Moto o taxi por tramo»: the vehicle (with the fares of the lines that ride the stretch), now or
@@ -24,6 +22,9 @@ export function StretchRequestForm({
   days,
   phone,
   phoneRequired,
+  t,
+  action,
+  guest,
 }: {
   fromStopId: string;
   toStopId: string;
@@ -33,17 +34,21 @@ export function StretchRequestForm({
   phone?: string;
   /** The account has no verified phone: the driver can only call the one typed here. */
   phoneRequired: boolean;
+  t: Messages['taxiStretch'];
+  action: StretchAction;
+  /** No account: asks to accept the Terms and carries the language to the action. */
+  guest?: { lang: string };
 }) {
   const [mode, setMode] = useState(options[0]!.mode);
   const [when, setWhen] = useState<'now' | 'later'>('now');
   return (
     <ActionForm
-      action={requestStretch}
-      hidden={{ fromStopId, toStopId }}
+      action={action}
+      hidden={{ fromStopId, toStopId, ...(guest ? { lang: guest.lang } : {}) }}
       className="flex flex-col gap-4"
     >
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">Vehículo</legend>
+        <legend className="text-sm font-medium">{t.vehicle}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {options.map((option) => (
             <label
@@ -61,12 +66,12 @@ export function StretchRequestForm({
                 onChange={() => setMode(option.mode)}
                 className="sr-only"
               />
-              <span className="font-medium">{TRANSPORT_MODE_LABELS[option.mode]}</span>
+              <span className="font-medium">{option.mode === 'car' ? t.car : t.motorcycle}</span>
               <span className="text-sm text-muted-foreground">
                 {option.minFare === option.maxFare
                   ? formatMoney(option.minFare, option.currency)
                   : `${formatMoney(option.minFare, option.currency)} – ${formatMoney(option.maxFare, option.currency)}`}{' '}
-                · {option.lines} {option.lines === 1 ? 'línea' : 'líneas'}
+                · {option.lines} {option.lines === 1 ? t.line : t.lines}
               </span>
             </label>
           ))}
@@ -74,12 +79,12 @@ export function StretchRequestForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">¿Cuándo?</legend>
+        <legend className="text-sm font-medium">{t.when}</legend>
         <div className="grid grid-cols-2 gap-2">
           {(
             [
-              ['now', 'Ahora'],
-              ['later', 'Para más tarde'],
+              ['now', t.now],
+              ['later', t.later],
             ] as const
           ).map(([value, label]) => (
             <label
@@ -104,7 +109,7 @@ export function StretchRequestForm({
       </fieldset>
       {when === 'later' ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Día" htmlFor="stretch-day">
+          <Field label={t.day} htmlFor="stretch-day">
             <Select id="stretch-day" name="day" defaultValue={days[0]?.value}>
               {days.map((day) => (
                 <option key={day.value} value={day.value}>
@@ -113,7 +118,7 @@ export function StretchRequestForm({
               ))}
             </Select>
           </Field>
-          <Field label="Hora (HH:MM)" htmlFor="stretch-time">
+          <Field label={t.time} htmlFor="stretch-time">
             <Input
               id="stretch-time"
               name="time"
@@ -127,36 +132,32 @@ export function StretchRequestForm({
         </div>
       ) : null}
 
-      <Field
-        label="¿Dónde te buscamos? (opcional)"
-        htmlFor="stretch-address"
-        hint="Cerca de la parada de origen. Si lo dejas vacío, te esperan en la parada."
-      >
+      <Field label={t.address} htmlFor="stretch-address" hint={t.addressHint}>
         <Input
           id="stretch-address"
           name="address"
           minLength={5}
           maxLength={200}
-          placeholder="Ej.: Calle 5, casa azul, al lado de la panadería"
+          placeholder={t.addressPlaceholder}
           autoComplete="street-address"
         />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         {mode === 'car' ? (
-          <Field label="Pasajeros" htmlFor="stretch-passengers">
+          <Field label={t.passengers} htmlFor="stretch-passengers">
             <Select id="stretch-passengers" name="passengers" defaultValue="1">
               {Array.from({ length: MAX_TAXI_PASSENGERS }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>
-                  {n} {n === 1 ? 'persona' : 'personas'}
+                  {n} {n === 1 ? t.person : t.people}
                 </option>
               ))}
             </Select>
           </Field>
         ) : null}
         <Field
-          label={phoneRequired ? 'Tu teléfono' : 'Teléfono de contacto'}
+          label={phoneRequired ? t.phoneRequired : t.phoneOptional}
           htmlFor="stretch-phone"
-          hint="El conductor lo ve cuando acepta tu viaje y te llama si no te encuentra."
+          hint={t.phoneHint}
         >
           <Input
             id="stretch-phone"
@@ -164,26 +165,40 @@ export function StretchRequestForm({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            required={phoneRequired}
+            required={phoneRequired || !!guest}
             defaultValue={phone}
             placeholder="0414-1234567"
           />
         </Field>
       </div>
-      <Field label="Algo que el conductor deba saber (opcional)" htmlFor="stretch-notes">
+      <Field label={t.notes} htmlFor="stretch-notes">
         <Textarea
           id="stretch-notes"
           name="notes"
           rows={2}
           maxLength={200}
-          placeholder="Ej.: llevo dos maletas"
+          placeholder={t.notesPlaceholder}
         />
       </Field>
-      <p className="text-sm text-muted-foreground">
-        La primera línea que tome el viaje cobra su tarifa del tramo; le pagas al conductor.
-      </p>
+      <p className="text-sm text-muted-foreground">{t.payNote}</p>
+      {guest ? (
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" name="acceptTerms" required className="mt-1 h-4 w-4" />
+          <span>
+            {t.accept}{' '}
+            <a href={`/${guest.lang}/legal/terminos`} target="_blank" className="underline">
+              {t.terms}
+            </a>{' '}
+            {t.joiner}{' '}
+            <a href={`/${guest.lang}/legal/privacidad`} target="_blank" className="underline">
+              {t.privacy}
+            </a>
+            .
+          </span>
+        </label>
+      ) : null}
       <div>
-        <SubmitButton>Pedir {mode === 'motorcycle' ? 'la moto' : 'el taxi'}</SubmitButton>
+        <SubmitButton>{mode === 'motorcycle' ? t.askMotorcycle : t.askTaxi}</SubmitButton>
       </div>
     </ActionForm>
   );

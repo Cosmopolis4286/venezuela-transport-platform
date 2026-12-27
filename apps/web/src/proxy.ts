@@ -89,8 +89,8 @@ async function renewSession(request: NextRequest): Promise<NextResponse | null> 
   return response;
 }
 
-/** `/es/reserva/<id>`: the booking and payment page of the web checkout (a guest's session too). */
-const BOOKING_PAGE = /^\/(es|en|pt-br)\/reserva\//;
+/** `/es/reserva/<id>`: the booking and payment page of the web checkout (a guest's session too), and the page where a guest follows a taxi ride. */
+const BOOKING_PAGE = /^\/(es|en|pt-br)\/(reserva|taxi\/viaje)\//;
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;

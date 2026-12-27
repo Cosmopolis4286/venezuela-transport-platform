@@ -422,7 +422,7 @@ export const problemReports = pgTable(
 export type ProblemReportRow = typeof problemReports.$inferSelect;
 
 /**
- * A passenger the dispatcher writes down at the terminal who has no booking (ADR-316): the paper
+ * A passenger the dispatcher writes down at the terminal who has no booking (ADR-317): the paper
  * "listín", kept with the trip's manifest. It holds no seat, ticket or money. A mistaken line is
  * voided, never deleted. Personal data is erased with the booking passengers' (retention).
  */

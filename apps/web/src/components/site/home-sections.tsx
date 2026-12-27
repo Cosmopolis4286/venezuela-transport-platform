@@ -443,7 +443,7 @@ export async function ZoneBand({ locale, t }: Omit<SectionProps, 'module'>) {
       </div>
       <div className="flex flex-wrap gap-2">
         <Link
-          href="/portal/taxi?tipo=tramo"
+          href={`/${localeSegment(locale)}/taxi/pedir`}
           className="inline-flex items-center rounded-md bg-white px-4 py-2 text-sm font-medium text-navy hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
         >
           {l.zoneRequest}

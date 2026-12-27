@@ -399,7 +399,7 @@ export interface TripSummary {
 }
 
 /** `GET /organizations/:id/trips/:tripId/manifest` — passenger list for boarding. */
-/** Most passengers a dispatcher can write down without a booking on one trip (ADR-316). */
+/** Most passengers a dispatcher can write down without a booking on one trip (ADR-317). */
 export const MAX_WALK_INS_PER_TRIP = 80;
 
 /** `POST /organizations/:id/trips/:tripId/walk-ins`: someone who boards without a booking. */
@@ -419,7 +419,7 @@ export interface VoidWalkInRequest {
   reason: string;
 }
 
-/** A passenger written down at the terminal with no booking (ADR-316): no seat, ticket or payment. */
+/** A passenger written down at the terminal with no booking (ADR-317): no seat, ticket or payment. */
 export interface WalkIn {
   id: string;
   firstName: string;
@@ -440,7 +440,7 @@ export interface TripManifest extends TripSummary {
    * `passengers`: nobody boards in them.
    */
   emptySeatsPaid: number;
-  /** Written down at the terminal with no booking, voided ones included (ADR-316). */
+  /** Written down at the terminal with no booking, voided ones included (ADR-317). */
   walkIns: WalkIn[];
   passengers: (PassengerInput & {
     seatNumber: string;

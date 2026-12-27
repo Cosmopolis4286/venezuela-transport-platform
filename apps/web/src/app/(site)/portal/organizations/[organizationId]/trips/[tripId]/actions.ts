@@ -8,7 +8,7 @@ import { failure, text } from '@/lib/server/form-actions';
 const base = (form: FormData) =>
   `/organizations/${encodeURIComponent(text(form, 'organizationId'))}/trips/${encodeURIComponent(text(form, 'tripId'))}/walk-ins`;
 
-/** Writes down someone who boards with no booking (ADR-316). */
+/** Writes down someone who boards with no booking (ADR-317). */
 export async function recordWalkIn(_: FormState, form: FormData): Promise<FormState> {
   const documentNumber = text(form, 'documentNumber');
   try {
