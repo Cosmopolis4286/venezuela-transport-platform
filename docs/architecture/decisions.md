@@ -4249,3 +4249,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Para `taxi_line` y `moto_line`: el resumen reemplaza el panel de ventas por `OnDemandPanel` (los mismos cuatro datos del tablero en vivo, leídos al cargar, y avisos si no hay tarifas, conductores o nadie en línea); los primeros pasos y el «de un vistazo» cuentan tarifas por tramo y conductores en lugar de rutas, horarios y mapas de puestos; las acciones frecuentes son «Atender solicitudes», «Tarifas por tramo», pagos y reportes; y «Taxis» es la primera entrada de Operación. El conteo de tarifas sale de `GET /organizations/:id/taxi/stretch-fares`.
 
 **Consecuencias.** Sin cambios de API ni de base de datos. Las rutas y salidas fijas de una línea siguen en el menú (una línea de mototaxis puede publicarlas) pero ya no son requisito de los primeros pasos. El panel no se actualiza solo: el tablero en vivo sigue siendo «Taxis».
+
+## ADR-314: «Listo para abrir» por tramo y paradas sin zona
+
+**Contexto.** Un viaje de taxi o moto por tramo exige que las dos paradas estén en la misma zona activa (ADR-028). La lista «Listo para abrir» solo miraba la primera zona activa, así que un tramo como El Triunfo – Tucupita, con Tucupita a unos 96 km del centro de la única zona de ejemplo (radio 45 km), fallaba para el pasajero con `STOPS_OUTSIDE_ZONE` sin que el personal lo viera antes.
+
+**Decisión.** `GET /admin/launch-readiness` añade `stretches`: por cada tramo con tarifa cargada (paradas y vehículo), las líneas activas con tarifa, los conductores conectados ahora y los problemas (`zone_inactive`, `stop_inactive`, `no_line`, `nobody_online`). Se añade el chequeo `stops-without-zone` (aviso, con la cantidad de paradas activas con ubicación y sin zona) con enlace a `/admin/stops?zone=none`. No hay cambios de base de datos, ni se crean zonas solas: ampliar o crear una zona es una decisión del personal.
+
+**Consecuencias.** El personal ve antes de abrir qué tramos no pueden recibir pedidos y por qué. Solo lee datos existentes; la lectura es una consulta por tabla y los tramos son pocos (líneas × tramos).
