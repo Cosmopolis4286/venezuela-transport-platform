@@ -399,12 +399,49 @@ export interface TripSummary {
 }
 
 /** `GET /organizations/:id/trips/:tripId/manifest` — passenger list for boarding. */
+/** Most passengers a dispatcher can write down without a booking on one trip (ADR-319). */
+export const MAX_WALK_INS_PER_TRIP = 80;
+
+/** `POST /organizations/:id/trips/:tripId/walk-ins`: someone who boards without a booking. */
+export interface RecordWalkInRequest {
+  firstName: string;
+  lastName: string;
+  /** Both or none: many do not carry their ID at the counter. */
+  documentType?: IdentityDocumentType;
+  documentNumber?: string;
+  /** Where they ride; omitted: the whole trip. Both stops belong to the route, in travel order. */
+  fromStopId?: string;
+  toStopId?: string;
+}
+
+/** `POST /organizations/:id/trips/:tripId/walk-ins/:walkInId/void` */
+export interface VoidWalkInRequest {
+  reason: string;
+}
+
+/** A passenger written down at the terminal with no booking (ADR-319): no seat, ticket or payment. */
+export interface WalkIn {
+  id: string;
+  firstName: string;
+  lastName: string;
+  documentType: IdentityDocumentType | null;
+  documentNumber: string | null;
+  from: StopSummary | null;
+  to: StopSummary | null;
+  recordedAt: string;
+  recordedBy: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+
 export interface TripManifest extends TripSummary {
   /**
    * Free seats paid for with a confirmed booking (ADR-220): the car is theirs. They are not in
    * `passengers`: nobody boards in them.
    */
   emptySeatsPaid: number;
+  /** Written down at the terminal with no booking, voided ones included (ADR-319). */
+  walkIns: WalkIn[];
   passengers: (PassengerInput & {
     seatNumber: string;
     bookingCode: string;

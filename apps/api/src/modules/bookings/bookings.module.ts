@@ -25,6 +25,7 @@ import { TicketsService } from './tickets.service.js';
 import { ProblemReportsService } from './problem-reports.service.js';
 import { OfflineIncidentsService } from './offline-incidents.service.js';
 import { TripsService } from './trips.service.js';
+import { WalkInsService } from './walk-ins.service.js';
 
 /** Trips (one schedule on one date), seat holds, passenger lists and ticket validation. */
 @Module({
@@ -57,6 +58,7 @@ import { TripsService } from './trips.service.js';
     SeatPicksService,
     TicketsService,
     ProblemReportsService,
+    WalkInsService,
   ],
   exports: [TripsService, BookingsService, ConnectionsService],
 })

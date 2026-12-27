@@ -4278,6 +4278,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El personal ve antes de abrir qué tramos no pueden recibir pedidos y por qué. Solo lee datos existentes; la lectura es una consulta por tabla y los tramos son pocos (líneas × tramos).
 
+## ADR-319 — Anotar pasajeros sin reserva en el listín del viaje
+
+**Contexto.** El manifiesto de una salida (ADR-052) solo lista a quienes reservaron por VTP; en el terminal también suben personas sin reserva que el despachador anota en papel (el «listín»). Con dos listas, ninguna está completa.
+
+**Decisión.** Migración 0178: tabla `trip_walk_ins` (viaje, nombre, apellido, documento opcional —tipo y número juntos o ninguno—, tramo opcional, quién la anotó, anulación con motivo). `POST /organizations/:id/trips/:tripId/walk-ins` y `.../:walkInId/void`, con el permiso `operations.dispatch` (despachador, administrador, dueño), auditadas; solo en viajes no cancelados ni llegados, tramo en el orden de la ruta, hasta 80 por viaje. El manifiesto añade `walkIns` y la ficha del viaje en el portal una tarjeta «Sin reserva» (formulario, lista, anular con confirmación) que sale en **Imprimir lista**. No ocupan puesto, no llevan boleto ni pago ni comisión, y no entran en reportes ni liquidaciones; si hay más anotados que puestos libres, la tarjeta lo avisa. Una línea equivocada se anula, nunca se borra. Nombre y documento se borran con la retención de los pasajeros (10 años).
+
+**Consecuencias.** El listín puede ser completo en un solo lugar sin cambiar el flujo del terminal. No valida contra el cupo (la capacidad real la conoce quien despacha) ni se muestra en la app del conductor todavía.
+
 ## ADR-316 — Moto y taxi por tramo desde la web, sin cuenta
 
 **Estado:** aceptada. **Fecha:** 2026-12-27.

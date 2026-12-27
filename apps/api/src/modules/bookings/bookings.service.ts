@@ -66,6 +66,7 @@ import { addDays } from '../network/departures.js';
 import { holdMinutesFor } from '../network/hold-time.js';
 import { routes, routeSchedules } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
+import { WalkInsService } from './walk-ins.service.js';
 import { ConnectionsService } from './connections.service.js';
 import { auditEvents } from '../audit/audit.schema.js';
 import { parcels } from '../parcels/parcels.schema.js';
@@ -195,6 +196,7 @@ export class BookingsService {
     private readonly packs: TripPacksService,
     private readonly referrals: ReferralsService,
     private readonly connections: ConnectionsService,
+    private readonly walkIns: WalkInsService,
   ) {}
 
   /** Holds the seats for `BOOKING_HOLD_MINUTES`; payment confirms the booking. */
@@ -1898,6 +1900,7 @@ export class BookingsService {
     ).map(([status, seats]) => ({ tripId, status: status as BookingRow['status'], seats }));
     return {
       ...summary(row, counts),
+      walkIns: await this.walkIns.ofTrip(organizationId, tripId),
       emptySeatsPaid: passengers.filter(
         ({ passenger, booking }) => passenger.kind === 'empty' && booking.status === 'confirmed',
       ).length,
