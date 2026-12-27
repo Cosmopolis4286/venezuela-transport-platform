@@ -1,5 +1,5 @@
 {
-  "id": "4902dedf-169c-4951-90bc-65db34231331",
+  "id": "c40b06ad-7969-47ae-8e93-d169a1078bc0",
   "prevId": "35f20cdd-108e-4a56-97a9-ef15ebcef08c",
   "version": "7",
   "dialect": "postgresql",
@@ -19723,6 +19723,7 @@
         "taxi_driver_released",
         "taxi_no_show",
         "taxi_expired",
+        "taxi_no_driver",
         "taxi_picked_up",
         "taxi_cancelled",
         "trip_departed",
