@@ -45,7 +45,7 @@ const financeRoles = () =>
   PLATFORM_ROLES.filter((r) => platformRoleHasPermission(r, 'finance.manage'));
 
 /**
- * Advances with a discount for independent drivers (ADR-310). The driver asks within the limit of
+ * Advances with a discount for independent drivers (ADR-311). The driver asks within the limit of
  * their level; finance approves and transfers by hand; a share of each weekly payout repays it
  * (see `advanceDeductionFor`), and the driver can also report a payment that finance confirms.
  * Nothing is reachable while the levels' financing switch is off.

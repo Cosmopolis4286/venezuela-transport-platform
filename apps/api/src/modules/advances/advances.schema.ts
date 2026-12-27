@@ -14,7 +14,7 @@ import { organizations } from '../organizations/organizations.schema.js';
 import { payouts } from '../settlements/settlements.schema.js';
 
 /**
- * An advance a driver on a financing level asked for (ADR-310), in dollars. A driver has one open
+ * An advance a driver on a financing level asked for (ADR-311), in dollars. A driver has one open
  * advance at a time (requested, approved or sent). `repaid` is the sum of its repayments.
  */
 export const driverAdvances = pgTable(

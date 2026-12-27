@@ -1,5 +1,5 @@
 /**
- * Advances with a discount for independent drivers (ADR-310). A driver on a level marked for
+ * Advances with a discount for independent drivers (ADR-311). A driver on a level marked for
  * financing asks for an advance up to the level's limit; finance approves it by hand, transfers it
  * and records the reference. It is repaid by a share of each weekly payout and, if that is not
  * enough, by a payment the driver reports and finance confirms. Everything is behind the

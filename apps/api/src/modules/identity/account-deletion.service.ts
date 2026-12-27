@@ -242,7 +242,7 @@ export class AccountDeletionService {
       await tx.delete(driverOdometers).where(eq(driverOdometers.userId, userId));
       await tx.delete(driverLevelStatus).where(eq(driverLevelStatus.userId, userId));
       await tx.delete(driverLevelChanges).where(eq(driverLevelChanges.userId, userId));
-      // Advances stay as money records (ADR-310); the free text the driver wrote goes.
+      // Advances stay as money records (ADR-311); the free text the driver wrote goes.
       await tx.update(driverAdvances).set({ note: null }).where(eq(driverAdvances.userId, userId));
       // What the person wrote about lines and passengers can name people: the stars stay, the
       // words go (ADR-073).

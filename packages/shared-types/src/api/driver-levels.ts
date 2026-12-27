@@ -45,7 +45,7 @@ export interface DriverLevelConfig extends DriverLevelRequirements {
   /** Drivers on this level can get financing. Only present while financing is switched on. */
   financing?: boolean;
   /**
-   * Most a driver on this level can ask for as an advance, in dollars (ADR-310); `"0.00"`: none.
+   * Most a driver on this level can ask for as an advance, in dollars (ADR-311); `"0.00"`: none.
    * Only present while financing is switched on.
    */
   advanceLimit?: string;
@@ -64,7 +64,7 @@ export interface DriverLevelSettings {
    * the lowest level until they renew it (ADR-308).
    */
   documentsUpToDate: boolean;
-  /** Share of each weekly payout kept to repay an advance, 1 to 100 (ADR-310). */
+  /** Share of each weekly payout kept to repay an advance, 1 to 100 (ADR-311). */
   advanceWeeklyPercent: number;
   /**
    * Financing for drivers who reach the levels marked for it (ADR-075). Off by default; while

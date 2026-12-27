@@ -16,8 +16,8 @@ import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { auditEvents } from '../src/modules/audit/audit.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
-import { routeSchedules } from '../src/modules/network/network.schema.js';
-import { trips } from '../src/modules/bookings/bookings.schema.js';
+import { routeSchedules, routes } from '../src/modules/network/network.schema.js';
+import { tripPositions, trips } from '../src/modules/bookings/bookings.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
@@ -343,7 +343,41 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       expect(tracking.status).toBe('in_transit');
       expect(tracking.from.city).toBe('El Triunfo');
       expect(JSON.stringify(tracking)).not.toMatch(/María|José|repuestos|0414|0424/);
+      expect(tracking.live).toBeNull();
+      expect(tracking.routeId).toBe(parcel.route.id);
       await http().get('/api/v1/parcels/track/NOEXISTE').expect(404);
+
+      // The car carrying it (ADR-311): only on a route that shows its cars to the public, while the
+      // trip is on the way, with the public lag.
+      const trackLive = async () =>
+        (
+          (await http().get(`/api/v1/parcels/track/${parcel.code}`).expect(200))
+            .body as ParcelTracking
+        ).live;
+      await db
+        .update(trips)
+        .set({ departedAt: new Date(Date.now() - 30 * 60_000) })
+        .where(eq(trips.id, parcel.tripId!));
+      await db.insert(tripPositions).values({
+        tripId: parcel.tripId!,
+        sharing: true,
+        latitude: 8.3,
+        longitude: -62.6,
+        locatedAt: new Date(Date.now() - 30_000),
+      });
+      expect(await trackLive()).toBeNull(); // the line shows no map
+      await db
+        .update(routes)
+        .set({ liveMap: 'ticket_holders' })
+        .where(eq(routes.id, parcel.route.id));
+      expect(await trackLive()).toBeNull(); // a sender holds no ticket
+      await db.update(routes).set({ liveMap: 'public' }).where(eq(routes.id, parcel.route.id));
+      expect((await trackLive())!.position).toMatchObject({ latitude: 8.3, longitude: -62.6 });
+      await db.update(trips).set({ arrivedAt: new Date() }).where(eq(trips.id, parcel.tripId!));
+      expect(await trackLive()).toBeNull(); // the trip is over
+      await db.update(trips).set({ arrivedAt: null }).where(eq(trips.id, parcel.tripId!));
+      await db.delete(tripPositions).where(eq(tripPositions.tripId, parcel.tripId!));
+      await db.update(routes).set({ liveMap: 'off' }).where(eq(routes.id, parcel.route.id));
 
       // A wrong PIN changes nothing; the right one delivers, once.
       const wrong = parcel.pin === '0000' ? '1111' : '0000';

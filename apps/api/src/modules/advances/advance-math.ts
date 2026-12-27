@@ -1,7 +1,7 @@
 import { fromScaled, toScaled } from '../payments/money.js';
 
 /**
- * How much of a weekly payout is kept to repay an advance (ADR-310): the share of the payout set by
+ * How much of a weekly payout is kept to repay an advance (ADR-311): the share of the payout set by
  * the administrator, never more than what is still owed, rounded down to cents. All in cents, so
  * there are no float errors.
  */

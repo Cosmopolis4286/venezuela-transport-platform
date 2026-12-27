@@ -10,6 +10,7 @@ import {
   type LiveMapVisibility,
   type LiveSharing,
   type LiveVehicle,
+  type ParcelLive,
   type RouteLive,
 } from '@vtp/shared-types';
 import { and, asc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
@@ -247,6 +248,59 @@ export class LiveMapService {
       ];
     });
     return { ...empty, vehicles };
+  }
+
+  /**
+   * The car carrying a parcel, for whoever holds its tracking code (ADR-311). Only on routes that
+   * show their cars to the public (a parcel's sender holds no ticket), with the public lag of
+   * ADR-063. Null whenever there is nothing honest to show.
+   */
+  async parcelLive(tripId: string | null, destinationStopId: string): Promise<ParcelLive | null> {
+    if (!tripId) return null;
+    const [row] = await this.database.db
+      .select({
+        liveMap: routes.liveMap,
+        liveSharing: routes.liveSharing,
+        sharing: tripPositions.sharing,
+        routeId: trips.routeId,
+        mode: routes.mode,
+        departedAt: trips.departedAt,
+        arrivedAt: trips.arrivedAt,
+        status: trips.status,
+        destinationArrivedAt: tripStopArrivals.arrivedAt,
+        latitude: tripPositions.latitude,
+        longitude: tripPositions.longitude,
+        locatedAt: tripPositions.locatedAt,
+        prevLatitude: tripPositions.prevLatitude,
+        prevLongitude: tripPositions.prevLongitude,
+        prevLocatedAt: tripPositions.prevLocatedAt,
+      })
+      .from(trips)
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .leftJoin(tripPositions, eq(tripPositions.tripId, trips.id))
+      .leftJoin(
+        tripStopArrivals,
+        and(eq(tripStopArrivals.tripId, trips.id), eq(tripStopArrivals.stopId, destinationStopId)),
+      )
+      .where(eq(trips.id, tripId));
+    if (!row || row.liveMap !== 'public' || row.status !== 'scheduled') return null;
+    if (!row.departedAt || row.arrivedAt || row.destinationArrivedAt) return null;
+    if (!(row.sharing ?? row.liveSharing === 'auto')) return null;
+    const lagged = Date.now() - PUBLIC_MAP_LAG_SECONDS * 1000;
+    const useLast = Boolean(row.locatedAt && row.locatedAt.getTime() <= lagged);
+    const at = useLast ? row.locatedAt : row.prevLocatedAt;
+    const latitude = useLast ? row.latitude : row.prevLatitude;
+    const longitude = useLast ? row.longitude : row.prevLongitude;
+    if (!at || latitude === null || longitude === null || at < freshSince()) return null;
+    const position = { latitude, longitude, updatedAt: at.toISOString() };
+    const estimate =
+      row.mode !== 'boat'
+        ? await this.estimateBookingEta(row.routeId, destinationStopId, position, row.departedAt)
+        : null;
+    return {
+      position,
+      eta: estimate ? { earliestAt: estimate.earliestAt, latestAt: estimate.latestAt } : null,
+    };
   }
 
   /** Where the car of the passenger's paid booking is (any visibility but `off`). */

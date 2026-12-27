@@ -462,7 +462,7 @@ export interface Payout {
   /** True for the weekly automatic payouts. */
   automatic: boolean;
   /**
-   * Part of `amount` the platform keeps to repay an advance (ADR-310): the balance is paid out in
+   * Part of `amount` the platform keeps to repay an advance (ADR-311): the balance is paid out in
    * full, but the transfer is `amount - advanceDeduction`.
    */
   advanceDeduction: string;

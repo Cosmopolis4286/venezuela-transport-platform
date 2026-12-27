@@ -22,7 +22,7 @@ import { driverPayoutAccounts } from '../src/modules/settlements/settlements.sch
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 const uniqueRif = () => `J-${randomInt(10_000_000, 99_999_999)}-${randomInt(0, 9)}`;
 
-/** Advances with a discount for independent drivers (ADR-310). */
+/** Advances with a discount for independent drivers (ADR-311). */
 describe.runIf(expectDatabase)('Driver advances (e2e)', () => {
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());

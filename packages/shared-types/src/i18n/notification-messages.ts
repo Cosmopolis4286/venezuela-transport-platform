@@ -76,10 +76,10 @@ export interface NotificationMessages {
    * An independent driver moved to another level (ADR-308). `held` says why they went down to the
    * lowest level (payments, documents or a suspension), `benefits` is what the new level gives.
    */
-  /** To finance: a driver asked for an advance (ADR-310). */
+  /** To finance: a driver asked for an advance (ADR-311). */
   advanceRequested: (driver: string, amount: string) => NotificationText;
   /**
-   * To the driver: what happened to their advance (ADR-310). `detail` is the rejection reason, or
+   * To the driver: what happened to their advance (ADR-311). `detail` is the rejection reason, or
    * the reference of the transfer for `sent`.
    */
   advanceUpdated: (

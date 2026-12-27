@@ -14,7 +14,7 @@ const MESSAGES = {
 
 const id = (form: FormData, key = 'advanceId') => encodeURIComponent(text(form, key));
 
-/** Approves or rejects a driver's request for an advance (ADR-310). */
+/** Approves or rejects a driver's request for an advance (ADR-311). */
 export async function reviewAdvance(_: FormState, form: FormData): Promise<FormState> {
   const approve = text(form, 'decision') === 'approve';
   try {

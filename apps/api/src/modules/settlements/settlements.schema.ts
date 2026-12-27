@@ -224,7 +224,7 @@ export const payouts = pgTable(
     method: payoutMethod().notNull(),
     reference: text().notNull(),
     note: text(),
-    /** Part of `amount` kept to repay the driver's advance: the transfer is the rest (ADR-310). */
+    /** Part of `amount` kept to repay the driver's advance: the transfer is the rest (ADR-311). */
     advanceDeduction: numeric({ precision: 12, scale: 2 }).notNull().default('0.00'),
     /** Weekly automatic payouts to drivers (ADR-045) start `pending` until transferred. */
     status: payoutStatus().notNull().default('sent'),

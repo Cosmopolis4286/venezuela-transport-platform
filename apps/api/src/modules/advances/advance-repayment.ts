@@ -32,7 +32,7 @@ export async function recordRepayment(
 }
 
 /**
- * What a weekly payout keeps for the driver's delivered advance on this line (ADR-310), or null
+ * What a weekly payout keeps for the driver's delivered advance on this line (ADR-311), or null
  * when there is none. Locks the advance, so two runs never keep the same money twice.
  */
 export async function advanceDeductionFor(

@@ -36,7 +36,7 @@ function Who({ advance }: { advance: AdminAdvance }) {
 }
 
 /**
- * Advances with a discount for independent drivers (ADR-310). Finance reviews each request,
+ * Advances with a discount for independent drivers (ADR-311). Finance reviews each request,
  * transfers the money by hand and records the reference; what is owed is repaid by a share of the
  * weekly payouts and by payments the driver reports. Hidden from the menu's reach while the
  * financing switch of the levels is off (the list is then simply empty).

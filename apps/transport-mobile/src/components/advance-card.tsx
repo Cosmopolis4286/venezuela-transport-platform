@@ -33,7 +33,7 @@ const BLOCKED: Record<AdvanceBlock, string> = {
 };
 
 /**
- * Advances for independent drivers on a financing level (ADR-310). It renders nothing for anyone
+ * Advances for independent drivers on a financing level (ADR-311). It renders nothing for anyone
  * else, nor while the administrator has financing off (the API answers 404). The advance is repaid
  * with a share of the weekly payouts; this card also lets the driver report a payment by hand.
  */

@@ -209,7 +209,7 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
           )
       ).map((row) => row.userId),
     );
-    // Share of each payout kept for an advance (ADR-310); the default when nobody set it.
+    // Share of each payout kept for an advance (ADR-311); the default when nobody set it.
     const [levelSettings] = await this.database.db.select().from(driverLevelSettings);
     const advancePercent = levelSettings?.advanceWeeklyPercent ?? DEFAULT_ADVANCE_WEEKLY_PERCENT;
     const created: (typeof payouts.$inferSelect)[] = [];
@@ -355,7 +355,7 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
         userIds: [row.driverUserId],
         app: 'transport',
         email: true,
-        // What was really transferred: the payout less what was kept for an advance (ADR-310).
+        // What was really transferred: the payout less what was kept for an advance (ADR-311).
         text: (m, locale) =>
           m.payoutSent(
             formatMoney(

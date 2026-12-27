@@ -5,7 +5,7 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { AdminAdvancesController, AdvancesController } from './advances.controller.js';
 import { AdvancesService } from './advances.service.js';
 
-/** Advances with a discount for independent drivers (ADR-310). */
+/** Advances with a discount for independent drivers (ADR-311). */
 @Module({
   imports: [IdentityModule, AuditModule, DriverLevelsModule],
   controllers: [AdvancesController, AdminAdvancesController],

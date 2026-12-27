@@ -22,6 +22,7 @@ import type { Authenticated, RequestMeta } from '../identity/sessions.service.js
 import { routes, routeStops, stops } from '../network/network.schema.js';
 import { tripStopArrivals, trips, type TripRow } from '../bookings/bookings.schema.js';
 import { TripsService } from '../bookings/trips.service.js';
+import { LiveMapService } from '../dispatch/live-map.service.js';
 import { vehicles } from '../fleet/fleet.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -52,6 +53,7 @@ export class ParcelsService {
     private readonly audit: AuditService,
     private readonly tripsService: TripsService,
     private readonly config: AppConfigService,
+    private readonly liveMap: LiveMapService,
   ) {}
 
   async create(
@@ -418,6 +420,9 @@ export class ParcelsService {
       arrivedAt: p.arrivedAt?.toISOString() ?? null,
       deliveredAt: p.deliveredAt?.toISOString() ?? null,
       cancelledAt: p.cancelledAt?.toISOString() ?? null,
+      routeId: p.routeId,
+      // The car is only shown while the parcel is on it (loaded, not yet at its destination).
+      live: p.status === 'in_transit' ? await this.liveMap.parcelLive(p.tripId, p.toStopId) : null,
     };
   }
 
