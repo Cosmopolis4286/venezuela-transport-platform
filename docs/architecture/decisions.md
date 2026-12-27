@@ -4150,6 +4150,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Solo en la app; probado con pruebas de la función de agrupación, no en un teléfono. Un grupo muestra la cantidad pero no los asientos libres de cada carro: hay que acercarse o tocar para verlos.
 
+## ADR-307 — Mapa en la web del seguimiento del taxi
+
+**Contexto.** Las páginas públicas de seguimiento (`/taxi/<token>`) y de viaje compartido (`/taxi/shared/<token>`) solo tenían un enlace «Ver dónde está el conductor» que abría Google Maps; la persona que sigue el taxi desde el navegador no veía el mapa en la página.
+
+**Decisión.** `DriverMap` incrusta el mapa de OpenStreetMap (`openstreetmap.org/export/embed.html`) en un `iframe` con un marcador sobre la última ubicación del conductor y unos 600 m alrededor; la página ya se refresca sola cada 15 s y el mapa con ella. El enlace a Google Maps se mantiene debajo. Se descartó Leaflet: añadiría una dependencia y su CSS, y obligaría a cargar teselas desde nuestro código con las condiciones de uso de OSM; el `iframe` no necesita script propio ni cambia el CSP, va con `sandbox`, `referrerPolicy="no-referrer"` y carga diferida.
+
+**Consecuencias.** Mientras la ubicación existe, el navegador de quien tiene el enlace consulta openstreetmap.org (la ubicación del conductor ya era visible para esa persona; el sitio de OSM recibe ese punto). El marcador salta cada 15 s en vez de deslizarse. Si OSM deja de permitir la inserción o el tráfico crece mucho, hay que pasar a teselas propias o de pago. No probado en un navegador real (los e2e no tienen red hacia OSM).
+
 ## ADR-306 — Moto y taxi sin crear cuenta, con teléfono de contacto y paradas con buscador
 
 **Estado:** aceptada. **Fecha:** 2026-12-26.

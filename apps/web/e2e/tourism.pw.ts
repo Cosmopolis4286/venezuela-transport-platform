@@ -172,6 +172,8 @@ test('a company reviews its payment methods and saves a collection account (ADR-
   await expect(dialog).toHaveCount(0);
   await rowAgain.getByRole('button', { name: 'Eliminar la cuenta' }).click();
   await expect(dialog).toBeVisible();
+  // Esc only counts once the dialog has taken the focus (it starts on «Cancelar»).
+  await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(rowAgain.getByText(/Editar la cuenta/)).toBeVisible();
