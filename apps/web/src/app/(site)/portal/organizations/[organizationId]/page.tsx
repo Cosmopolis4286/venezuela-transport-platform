@@ -166,7 +166,7 @@ function QuickActions({
 }) {
   const all: (OrgQuickAction & { permission: string })[] = onDemand
     ? [
-        // A taxi or moto line works from its request board, not from scheduled departures (ADR-312).
+        // A taxi or moto line works from its request board, not from scheduled departures (ADR-313).
         {
           permission: 'operations.dispatch',
           key: 'dispatch',

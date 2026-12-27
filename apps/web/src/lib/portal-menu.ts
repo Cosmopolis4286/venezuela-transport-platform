@@ -127,7 +127,7 @@ export function organizationNavGroups(
     {
       label: 'Operación',
       items: [
-        // A taxi or moto line works from its request board: it goes first (ADR-312).
+        // A taxi or moto line works from its request board: it goes first (ADR-313).
         ...(taxiLine ? [{ href: `${base}/taxi`, label: 'Taxis', icon: 'taxi' }] : []),
         ...entry('Viajes', 'trips', [
           routes &&

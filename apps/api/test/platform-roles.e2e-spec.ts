@@ -61,6 +61,7 @@ describe.runIf(expectDatabase)('Platform roles (e2e)', () => {
     ['GET', '/admin/taxi-rides', 200, 200, 403, 200, 403],
     ['GET', '/admin/payments/review', 200, 403, 200, 403, 403],
     ['GET', '/admin/settlements', 200, 403, 200, 403, 403],
+    ['GET', '/admin/advances', 200, 403, 200, 403, 403],
     ['GET', '/admin/refunds', 200, 403, 200, 403, 403],
     ['GET', '/admin/fiscal/settings', 200, 403, 200, 403, 403],
     ['GET', '/admin/exchange-rates', 200, 403, 200, 403, 403],

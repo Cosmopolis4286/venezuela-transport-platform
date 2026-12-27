@@ -295,8 +295,14 @@ export default async function AdminSettlementsPage() {
                   <li key={payout.id} className="flex flex-col gap-2 py-3">
                     <p className="text-sm">
                       <span className="font-medium tabular-nums">
-                        {formatPaymentAmount(payout.amount, payout.currency)}
+                        {formatPaymentAmount(
+                          (Number(payout.amount) - Number(payout.advanceDeduction)).toFixed(2),
+                          payout.currency,
+                        )}
                       </span>{' '}
+                      {Number(payout.advanceDeduction) > 0
+                        ? `(${formatPaymentAmount(payout.amount, payout.currency)} menos ${formatPaymentAmount(payout.advanceDeduction, payout.currency)} para su adelanto) `
+                        : ''}
                       a {payout.driver?.name ?? '—'} ({payout.line}) ·{' '}
                       {payout.account
                         ? `${PAYOUT_METHOD_LABELS[payout.account.method]} ${payout.account.bank} ${payout.account.account} · ${payout.account.holderId} ${payout.account.holderName}`

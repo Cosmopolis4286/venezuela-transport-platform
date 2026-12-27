@@ -6,7 +6,7 @@ import { apiFetch } from '@/lib/server/api';
 import { currentTime } from '@/lib/clock';
 
 /**
- * The home of a taxi or moto line (ADR-312): what is happening now (open requests, rides, drivers
+ * The home of a taxi or moto line (ADR-313): what is happening now (open requests, rides, drivers
  * online) instead of the bus panel's sales and departures, with the reasons nobody is getting
  * requests spelled out. The live board itself is on «Taxis».
  */

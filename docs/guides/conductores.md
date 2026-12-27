@@ -258,7 +258,14 @@ certificado médico está vencido, vuelves al primer nivel hasta ponerte al día
 desde **Mis deudas**, o renueva el documento. La tarjeta te dice por qué estás retenido. Cada nivel
 puede darte un **descuento en la comisión** de tus viajes, que se aplica solo, y la tarjeta te muestra
 cuándo llegarías al siguiente nivel a tu ritmo y tus últimos cambios. Cuando tu nivel cambia, te
-llega un aviso con el motivo. Si la plataforma ofrece
+llega un aviso con el motivo.
+
+**Adelanto.** Si tu nivel da financiamiento y el administrador lo encendió, en la pantalla de inicio
+aparece **Adelanto**: pides hasta el límite de tu nivel (necesitas tener tu cuenta de cobro en **Mis
+cobros** y no estar retenido). Finanzas lo revisa y, si lo aprueba, te lo transfiere. Lo devuelves
+solo: se retiene una parte de cada pago semanal hasta cubrirlo. Si prefieres pagarlo antes, en la
+misma tarjeta pagas por USDT, escribes el número de operación y finanzas lo confirma. Solo puedes
+tener un adelanto a la vez. Si la plataforma ofrece
 financiamiento, te lo indica el nivel; si no, no aparece nada.
 
 **Horas de silencio.** En **Cuenta → Avisos** (al final) activa _Horas de silencio_ para que los avisos de trabajo lleguen sin sonido a esas horas, por ejemplo de noche. Las carreras nuevas también llegan sin sonido: déjalas apagadas solo si no quieres trabajar a esa hora. Los avisos de seguridad siempre suenan.

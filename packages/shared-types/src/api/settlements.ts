@@ -461,6 +461,11 @@ export interface Payout {
   status: 'pending' | 'sent';
   /** True for the weekly automatic payouts. */
   automatic: boolean;
+  /**
+   * Part of `amount` the platform keeps to repay an advance (ADR-311): the balance is paid out in
+   * full, but the transfer is `amount - advanceDeduction`.
+   */
+  advanceDeduction: string;
   createdAt: string;
   /** Voided payouts do not count against the balance. */
   voidedAt: string | null;

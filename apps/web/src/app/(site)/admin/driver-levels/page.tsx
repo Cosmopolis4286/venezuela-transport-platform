@@ -1,6 +1,8 @@
 import {
   DRIVER_LEVEL_BENEFITS_MAX,
   DRIVER_LEVEL_NAME_MAX,
+  MAX_ADVANCE_LIMIT,
+  MAX_ADVANCE_WEEKLY_PERCENT,
   MAX_LEVEL_COMMISSION_DISCOUNT,
   MAX_DRIVER_LEVELS,
   MAX_PAYMENT_GRACE_DAYS,
@@ -117,6 +119,20 @@ export default async function DriverLevelsPage() {
                 <input type="checkbox" name="financingEnabled" defaultChecked={financing} />
                 Activar financiamiento para conductores
               </label>
+              {financing && (
+                <label className="flex items-center gap-2">
+                  Adelantos: se retiene
+                  <Input
+                    name="advanceWeeklyPercent"
+                    type="number"
+                    min={1}
+                    max={MAX_ADVANCE_WEEKLY_PERCENT}
+                    defaultValue={settings.advanceWeeklyPercent}
+                    className="w-20"
+                  />
+                  % de cada pago semanal hasta devolver el adelanto
+                </label>
+              )}
               {!financing && (
                 <CardDescription>
                   Desactivado: no se muestra nada de financiamiento a conductores ni aquí.
@@ -200,6 +216,20 @@ export default async function DriverLevelsPage() {
                         defaultValue={level?.benefits ?? ''}
                       />
                     </label>
+                    {financing && (
+                      <label className="flex flex-col gap-1">
+                        Límite de adelanto (USD)
+                        <Input
+                          name={`advanceLimit:${i}`}
+                          type="number"
+                          step="1"
+                          min={0}
+                          max={MAX_ADVANCE_LIMIT}
+                          defaultValue={level?.advanceLimit ?? '0.00'}
+                          className="w-28"
+                        />
+                      </label>
+                    )}
                     {financing && (
                       <label className="flex items-center gap-2 pb-2">
                         <input

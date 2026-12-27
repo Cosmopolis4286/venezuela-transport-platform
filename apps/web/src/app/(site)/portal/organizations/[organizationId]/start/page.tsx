@@ -72,7 +72,7 @@ function operationSteps(
     ];
   }
   if (type === 'taxi_line' || type === 'moto_line') {
-    // They ride on demand: fares by stretch and drivers, not routes and schedules (ADR-312).
+    // They ride on demand: fares by stretch and drivers, not routes and schedules (ADR-313).
     return [
       {
         title: 'Registra tus vehículos',

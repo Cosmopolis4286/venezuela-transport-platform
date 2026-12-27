@@ -24,7 +24,7 @@ interface Props {
   runsRoutes: boolean;
   /**
    * A taxi or moto line rides on demand: it needs fares by stretch and drivers, not routes and
-   * schedules (ADR-312). `fares` is how many stretches it charges.
+   * schedules (ADR-313). `fares` is how many stretches it charges.
    */
   onDemand?: { fares: number };
 }

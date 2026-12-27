@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   DRIVER_LEVEL_BENEFITS_MAX,
+  MAX_ADVANCE_WEEKLY_PERCENT,
   MAX_PAYMENT_GRACE_DAYS,
   DRIVER_LEVEL_NAME_MAX,
   MAX_DRIVER_LEVELS,
@@ -78,6 +79,11 @@ class DriverLevelDto {
   @IsOptional()
   @IsBoolean()
   financing?: boolean;
+
+  @ApiPropertyOptional({ description: 'Advance limit in dollars; only while financing is on' })
+  @IsOptional()
+  @Matches(/^\d{1,5}(\.\d{1,2})?$/)
+  advanceLimit?: string;
 }
 
 class DriverLevelSettingsDto {
@@ -94,6 +100,12 @@ class DriverLevelSettingsDto {
   @ApiProperty()
   @IsBoolean()
   documentsUpToDate!: boolean;
+
+  @ApiProperty({ minimum: 1, maximum: MAX_ADVANCE_WEEKLY_PERCENT })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ADVANCE_WEEKLY_PERCENT)
+  advanceWeeklyPercent!: number;
 
   @ApiProperty()
   @IsBoolean()
