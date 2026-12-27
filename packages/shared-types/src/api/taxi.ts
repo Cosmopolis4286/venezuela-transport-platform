@@ -476,6 +476,50 @@ export interface StretchOption {
   currency: Currency;
   minFare: string;
   maxFare: string;
+  /**
+   * When drivers announced they will go from the first stop to the second one (soonest first, at
+   * most `ANNOUNCEMENTS_SHOWN`); no names. Only with a direction asked for (ADR-323).
+   */
+  announced?: string[];
+}
+
+/** A driver's "hoy voy a Tucupita" (ADR-323): stays up this many active at a time. */
+export const ANNOUNCEMENT_MAX_ACTIVE = 3;
+/** ...for a departure at most this many hours ahead. */
+export const ANNOUNCEMENT_MAX_HOURS = 12;
+/** ...and it stays visible this long after the announced time, unless the driver cancels. */
+export const ANNOUNCEMENT_GRACE_MINUTES = 30;
+/** Passengers see at most this many announced departures per stretch. */
+export const ANNOUNCEMENTS_SHOWN = 3;
+
+/** A stretch a driver may announce: both stops in one selling zone, with a fare of their line. */
+export interface AnnounceOption {
+  from: StopSummary;
+  to: StopSummary;
+  mode: OnDemandMode;
+}
+
+export interface DriverAnnouncement {
+  id: string;
+  from: StopSummary;
+  to: StopSummary;
+  mode: OnDemandMode;
+  departsAt: string;
+  createdAt: string;
+}
+
+/** `GET /me/taxi/announcements`. */
+export interface DriverAnnouncements {
+  announcements: DriverAnnouncement[];
+  options: AnnounceOption[];
+}
+
+/** `POST /me/taxi/announcements`. */
+export interface CreateAnnouncementRequest {
+  fromStopId: string;
+  toStopId: string;
+  mode: OnDemandMode;
+  departsAt: string;
 }
 
 /**

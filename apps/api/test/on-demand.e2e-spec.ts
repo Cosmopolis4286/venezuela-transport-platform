@@ -6,6 +6,7 @@ import type {
   DriverTaxiBoard,
   FleetVehicle,
   OnDemandFare,
+  DriverAnnouncements,
   OperatorTaxiRide,
   RcvGap,
   OtpChallengeResponse,
@@ -722,6 +723,77 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           .update(taxiRides)
           .set({ acceptedAt: new Date(Date.now() - minutes * 60_000) })
           .where(eq(taxiRides.id, rideId));
+
+      // --- "Hoy voy a...": a driver announces the stretch; passengers see the time and those
+      // already waiting are told (ADR-323).
+      const announce = (auth: string, body: object) =>
+        http().post('/api/v1/me/taxi/announcements').set('Authorization', auth).send(body);
+      const departsAt = new Date(Date.now() + 60 * 60_000).toISOString();
+      const mine = (
+        await http()
+          .get('/api/v1/me/taxi/announcements')
+          .set('Authorization', first.owner.auth)
+          .expect(200)
+      ).body as DriverAnnouncements;
+      expect(mine.options.map((o) => `${o.from.id}>${o.to.id}`).sort()).toEqual(
+        [`${a.id}>${b.id}`, `${b.id}>${a.id}`].sort(),
+      );
+      // A device is what makes the notice leave a trace the test can see.
+      await http()
+        .post('/api/v1/me/push-devices')
+        .set('Authorization', rider.auth)
+        .send({
+          token: `ExponentPushToken[rider${randomUUID().slice(0, 8)}]`,
+          app: 'passenger',
+          platform: 'android',
+          locale: 'es',
+        })
+        .expect(204);
+      const waiting = await ask();
+      const stretch = { fromStopId: a.id, toStopId: b.id, mode: 'motorcycle', departsAt };
+      // Somebody whose line has no fare there cannot announce it.
+      expect(reason(await announce(rider.auth, stretch).expect(409))).toBe(
+        'TAXI_STRETCH_NOT_SERVED',
+      );
+      await announce(first.owner.auth, stretch).expect(201);
+      const seen = async (from: string, to: string) =>
+        (
+          (await http().get('/api/v1/taxi/stretch-options').query({ from, to }).expect(200))
+            .body as StretchOption[]
+        ).find((o) => o.mode === 'motorcycle')?.announced;
+      expect(await seen(a.id, b.id)).toEqual([departsAt]);
+      expect(await seen(b.id, a.id)).toBeUndefined();
+      await app.get(NotificationsService).settled();
+      expect(
+        (
+          await db
+            .select({ kind: notifications.kind })
+            .from(notifications)
+            .where(
+              and(eq(notifications.userId, rider.user.id), eq(notifications.reference, waiting.id)),
+            )
+        ).map((n) => n.kind),
+      ).toContain('taxi_driver_announced');
+      // Three at a time; cancelling one makes room.
+      await announce(first.owner.auth, stretch).expect(201);
+      await announce(first.owner.auth, stretch).expect(201);
+      expect(reason(await announce(first.owner.auth, stretch).expect(409))).toBe(
+        'ANNOUNCEMENT_LIMIT',
+      );
+      const all = (
+        await http()
+          .get('/api/v1/me/taxi/announcements')
+          .set('Authorization', first.owner.auth)
+          .expect(200)
+      ).body as DriverAnnouncements;
+      for (const item of all.announcements) {
+        await http()
+          .post(`/api/v1/me/taxi/announcements/${item.id}/cancel`)
+          .set('Authorization', first.owner.auth)
+          .expect(200);
+      }
+      expect(await seen(a.id, b.id)).toBeUndefined();
+      await cancel(waiting.id);
 
       // --- Within 3 minutes of being taken: free. The passenger sees until when, and the fee.
       const quick = await ask();

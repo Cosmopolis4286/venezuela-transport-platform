@@ -5,6 +5,7 @@ const PASSENGER_RIDE_NOTICES: ReadonlySet<NotificationKind> = new Set([
   'taxi_accepted',
   'taxi_expired',
   'taxi_no_driver',
+  'taxi_driver_announced',
   'taxi_picked_up',
   'taxi_completed',
   'taxi_no_show',

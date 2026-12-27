@@ -33,6 +33,7 @@ import {
 } from '@vtp/shared-types';
 import { useState } from 'react';
 import { Alert, Linking, RefreshControl } from 'react-native';
+import { AnnounceCard } from '@/components/announce-card';
 import { RatePassengerCard } from '@/components/rate-passenger-card';
 import { RouteLine } from '@/components/trip-timeline';
 import { feedback } from '@/lib/feedback';
@@ -179,6 +180,7 @@ export default function TaxiScreen() {
           />
         </Card>
       ) : null}
+      {data && !data.suspension && data.lines.length ? <AnnounceCard /> : null}
       {current ? (
         <>
           <Heading>Tu viaje</Heading>

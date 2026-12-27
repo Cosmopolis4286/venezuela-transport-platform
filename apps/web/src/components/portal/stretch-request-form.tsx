@@ -1,6 +1,11 @@
 'use client';
 
-import { formatMoney, MAX_TAXI_PASSENGERS, type StretchOption } from '@vtp/shared-types';
+import {
+  formatMoney,
+  MAX_TAXI_PASSENGERS,
+  networkClock,
+  type StretchOption,
+} from '@vtp/shared-types';
 import { useState } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Input, Select, Textarea } from '@/components/ui/input';
@@ -73,6 +78,14 @@ export function StretchRequestForm({
                   : `${formatMoney(option.minFare, option.currency)} – ${formatMoney(option.maxFare, option.currency)}`}{' '}
                 · {option.lines} {option.lines === 1 ? t.line : t.lines}
               </span>
+              {option.announced?.length ? (
+                <span className="text-sm text-primary">
+                  {t.announced.replace(
+                    '{times}',
+                    option.announced.map((at) => networkClock(at)).join(', '),
+                  )}
+                </span>
+              ) : null}
             </label>
           ))}
         </div>

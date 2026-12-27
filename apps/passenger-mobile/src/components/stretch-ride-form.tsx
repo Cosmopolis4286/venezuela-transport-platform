@@ -11,6 +11,7 @@ import {
 } from '@vtp/mobile-core';
 import {
   formatMoney,
+  networkClock,
   NETWORK_UTC_OFFSET,
   type OnDemandMode,
   type Stop,
@@ -187,6 +188,11 @@ export function StretchRideForm() {
           value={chosen.mode}
           onChange={setMode}
         />
+      ) : null}
+      {chosen?.announced?.length ? (
+        <Banner tone="info">
+          {t.ride.announced(chosen.announced.map((at) => networkClock(at)).join(', '))}
+        </Banner>
       ) : null}
       <Segmented
         label={t.ride.when}

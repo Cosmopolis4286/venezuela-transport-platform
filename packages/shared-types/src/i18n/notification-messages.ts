@@ -107,6 +107,8 @@ export interface NotificationMessages {
   taxiExpired: () => NotificationText;
   /** Still nobody after a few minutes: other departures of the stretch exist (ADR-320). */
   taxiNoDriver: () => NotificationText;
+  /** A driver announced a departure on the stretch of an open request (ADR-323). */
+  taxiDriverAnnounced: (time: string) => NotificationText;
   /** E-mail with a paid booking's summary and the link to see its tickets (ADR-168). */
   bookingTicketEmail: (route: string, when: string, code: string, link: string) => NotificationText;
   /** The driver picked the passenger up: the ride started (ADR-164). */
@@ -369,6 +371,10 @@ const es: NotificationMessages = {
   taxiExpired: () => ({
     title: 'Nadie tomó tu solicitud',
     body: 'Ningún conductor la tomó a tiempo. Mira las próximas salidas de bus o por puesto del mismo tramo, o pide otro taxi o moto cuando quieras.',
+  }),
+  taxiDriverAnnounced: (time) => ({
+    title: 'Un conductor saldrá en tu tramo',
+    body: `Un conductor anunció que sale a las ${time}. Tu solicitud sigue abierta: puede aceptarla.`,
   }),
   taxiNoDriver: () => ({
     title: 'Todavía nadie toma tu solicitud',
@@ -837,6 +843,10 @@ const en: NotificationMessages = {
     title: 'Nobody took your request',
     body: 'No driver took it in time. See the next bus or shared-car departures on the same stretch, or ask for another taxi or motorcycle whenever you like.',
   }),
+  taxiDriverAnnounced: (time) => ({
+    title: 'A driver will go on your stretch',
+    body: `A driver announced they leave at ${time}. Your request is still open: they may take it.`,
+  }),
   taxiNoDriver: () => ({
     title: 'Nobody has taken your request yet',
     body: 'It stays open a few more minutes. Meanwhile, see the next bus or shared-car departures on the same stretch.',
@@ -1301,6 +1311,10 @@ const ptBR: NotificationMessages = {
   taxiExpired: () => ({
     title: 'Ninguém aceitou seu pedido',
     body: 'Nenhum motorista aceitou a tempo. Veja as próximas saídas de ônibus ou carro compartilhado do mesmo trecho, ou peça outro táxi ou moto quando quiser.',
+  }),
+  taxiDriverAnnounced: (time) => ({
+    title: 'Um motorista vai fazer o seu trecho',
+    body: `Um motorista avisou que sai às ${time}. O seu pedido continua aberto: ele pode aceitá-lo.`,
   }),
   taxiNoDriver: () => ({
     title: 'Ninguém aceitou seu pedido ainda',

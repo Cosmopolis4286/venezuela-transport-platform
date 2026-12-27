@@ -729,6 +729,8 @@ const es = {
     to: 'Hasta',
     vehicle: 'Vehículo',
     price: (min: string, max: string) => (min === max ? min : `${min} – ${max}`),
+    announced: (times: string) =>
+      `Un conductor anunció que sale a las ${times}. Pide tu viaje: puede tomarlo.`,
     noVehicle: 'Ninguna línea hace este tramo bajo demanda todavía.',
     when: '¿Cuándo?',
     now: 'Ahora',
@@ -1575,6 +1577,8 @@ const en: Messages = {
     to: 'To',
     vehicle: 'Vehicle',
     price: (min, max) => (min === max ? min : `${min} – ${max}`),
+    announced: (times: string) =>
+      `A driver announced they leave at ${times}. Request your ride: they may take it.`,
     noVehicle: 'No line rides this stretch on demand yet.',
     when: 'When?',
     now: 'Now',
@@ -2425,6 +2429,8 @@ const ptBR: Messages = {
     to: 'Até',
     vehicle: 'Veículo',
     price: (min, max) => (min === max ? min : `${min} – ${max}`),
+    announced: (times: string) =>
+      `Um motorista avisou que sai às ${times}. Peça a sua corrida: ele pode aceitá-la.`,
     noVehicle: 'Nenhuma linha faz este trecho sob demanda ainda.',
     when: 'Quando?',
     now: 'Agora',
