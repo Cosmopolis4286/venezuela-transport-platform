@@ -12,7 +12,7 @@ import { serviceNoticeOf } from './routes.service.js';
 /** Many people look at the same route: a short cache keeps it to one set of queries per half minute. */
 const CACHE_MS = 30_000;
 
-/** «¿Está funcionando esta ruta hoy?» (ADR-308). */
+/** «¿Está funcionando esta ruta hoy?» (ADR-309). */
 @Injectable()
 export class RouteStatusService {
   private readonly cache = new TtlCache<RouteDayStatus>(CACHE_MS, 500);

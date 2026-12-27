@@ -5,7 +5,7 @@ import { useT } from '@/i18n/use-t';
 const POLL_MS = 60_000;
 
 /**
- * Is this route running today? (ADR-308) One line built from the line's notice, closed dates,
+ * Is this route running today? (ADR-309) One line built from the line's notice, closed dates,
  * cancelled and late departures, and the cars on the way. Public: no account needed.
  */
 export function RouteStatus({ routeId }: { routeId: string }) {

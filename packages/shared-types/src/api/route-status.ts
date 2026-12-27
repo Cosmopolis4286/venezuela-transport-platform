@@ -1,5 +1,5 @@
 /**
- * «¿Está funcionando esta ruta hoy?» (ADR-308): one answer built from what the network already
+ * «¿Está funcionando esta ruta hoy?» (ADR-309): one answer built from what the network already
  * knows: the line's «sin servicio» notice, closed dates, cancelled and delayed departures, the
  * schedule and the cars on the way. Public, for a published route.
  */

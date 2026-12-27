@@ -452,7 +452,7 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
     await http().get(geometryUrl).expect(401);
     await http().delete(geometryUrl).set('Authorization', owner.auth).expect(204);
 
-    // Is it running today? (ADR-308): public, for a published route.
+    // Is it running today? (ADR-309): public, for a published route.
     const dayStatus = (await http().get(`/api/v1/catalog/routes/${route.id}/status`).expect(200))
       .body as RouteDayStatus;
     expect(dayStatus.routeId).toBe(route.id);

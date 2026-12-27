@@ -90,7 +90,7 @@ export class PublicRouteGeometryController {
   }
 }
 
-/** Public: is this route running today? (ADR-308) */
+/** Public: is this route running today? (ADR-309) */
 @ApiTags('network')
 @Controller({ path: 'catalog/routes/:routeId/status', version: '1' })
 export class PublicRouteStatusController {

@@ -3,6 +3,7 @@
 import {
   DEFAULT_PAYMENT_GRACE_DAYS,
   MAX_DRIVER_LEVELS,
+  MAX_LEVEL_COMMISSION_DISCOUNT,
   type ReplaceDriverLevelsRequest,
 } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
@@ -13,8 +14,7 @@ import { failure, text } from '@/lib/server/form-actions';
 const MESSAGES = {
   VALIDATION_FAILED:
     'Revisa los datos: nombres y números válidos, y los días de prórroga entre 0 y 30.',
-  DRIVER_LEVELS_INVALID:
-    'La escalera no es válida: cada nivel debe pedir igual o más que el anterior y los nombres no se pueden repetir.',
+  DRIVER_LEVELS_INVALID: `La escalera no es válida: cada nivel debe pedir igual o más que el anterior, no puede dar un descuento menor, el primero no da descuento (máximo ${MAX_LEVEL_COMMISSION_DISCOUNT} puntos) y los nombres no se pueden repetir.`,
 };
 
 /** Settings and ladder of the independent drivers' levels (ADR-075). A row without name is dropped. */
@@ -35,6 +35,7 @@ export async function saveDriverLevels(_: FormState, form: FormData): Promise<Fo
       minRating: rating ? Number(rating) : null,
       minRatedTrips: Number(text(form, `minRatedTrips:${i}`) || 0),
       benefits: benefits || null,
+      commissionDiscount: Number(text(form, `commissionDiscount:${i}`) || 0).toFixed(2),
       financing: financingEnabled && form.get(`financing:${i}`) === 'on',
     });
   }
@@ -42,6 +43,7 @@ export async function saveDriverLevels(_: FormState, form: FormData): Promise<Fo
     settings: {
       punctualPayments: form.get('punctualPayments') === 'on',
       paymentGraceDays: Number(text(form, 'paymentGraceDays') || DEFAULT_PAYMENT_GRACE_DAYS),
+      documentsUpToDate: form.get('documentsUpToDate') === 'on',
       financingEnabled,
     },
     levels,
