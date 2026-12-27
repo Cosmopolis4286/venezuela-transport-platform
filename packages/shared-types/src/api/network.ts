@@ -83,7 +83,7 @@ export interface Stop {
   active: boolean;
   /** Operating zone (city or region) the stop belongs to; null = not assigned yet. */
   zoneId: string | null;
-  /** Created for a locality a driver proposed that VTP has not decided yet (ADR-321): shown as «por confirmar». */
+  /** Created for a locality a driver proposed that VTP has not decided yet (ADR-322): shown as «por confirmar». */
   provisional?: boolean;
 }
 

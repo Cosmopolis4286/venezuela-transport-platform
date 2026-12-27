@@ -301,6 +301,8 @@ efectivo al conductor de tu **próximo** viaje de taxi o moto, además de su tar
 recuerda antes de pedir. Si el conductor no llega 20 minutos después de tomar el viaje (o de la
 hora que pediste), puedes cancelar sin costo.
 
+**Si nadie lo toma.** A los 5 minutos de pedir un taxi o moto por tramo sin que ningún conductor lo tome, te avisamos y, si ese tramo tiene salidas programadas (bus o por puesto) hoy o mañana, te mostramos las próximas con su hora, línea y precio: en la app (**Otras formas de hacer este tramo → Ver y reservar salidas**), en la página de seguimiento de la web (con un enlace **Reservar** por salida) y por WhatsApp. Tu solicitud sigue abierta hasta que se cumplan los 20 minutos; si vence, te mostramos lo mismo. No se reserva nada por ti.
+
 Si el **conductor** devuelve tu viaje, te avisamos: sigue abierto para otro conductor y no pagas nada.
 Si el conductor te esperó 10 minutos y no llegaste, se cancela y debes la misma tasa de cancelación.
 

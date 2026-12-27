@@ -1,5 +1,5 @@
 {
-  "id": "fca2ec05-3047-4a07-8712-ad09f6372518",
+  "id": "35f20cdd-108e-4a56-97a9-ef15ebcef08c",
   "prevId": "005ea443-9974-42e5-9f27-0315bad4567c",
   "version": "7",
   "dialect": "postgresql",
@@ -4916,13 +4916,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "provisional": {
-          "name": "provisional",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9567,6 +9560,12 @@
         },
         "expired_notice_at": {
           "name": "expired_notice_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "no_driver_notice_at": {
+          "name": "no_driver_notice_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -19717,6 +19716,7 @@
         "taxi_driver_released",
         "taxi_no_show",
         "taxi_expired",
+        "taxi_no_driver",
         "taxi_picked_up",
         "taxi_cancelled",
         "trip_departed",

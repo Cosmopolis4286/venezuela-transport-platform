@@ -203,7 +203,7 @@ export class DriverController {
     return this.dispatch.publishDeparture(auth, body, meta);
   }
 
-  /** A departure to a locality still in review, marked «por confirmar» (ADR-321). */
+  /** A departure to a locality still in review, marked «por confirmar» (ADR-322). */
   @Post('provisional-departures')
   publishProvisional(
     @CurrentAuth() auth: Authenticated,

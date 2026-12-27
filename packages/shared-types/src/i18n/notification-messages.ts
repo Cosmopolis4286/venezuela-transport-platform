@@ -105,6 +105,8 @@ export interface NotificationMessages {
   taxiNoShow: (fee: string | null) => NotificationText;
   /** Nobody took the request before it ran out (ADR-164). */
   taxiExpired: () => NotificationText;
+  /** Still nobody after a few minutes: other departures of the stretch exist (ADR-320). */
+  taxiNoDriver: () => NotificationText;
   /** E-mail with a paid booking's summary and the link to see its tickets (ADR-168). */
   bookingTicketEmail: (route: string, when: string, code: string, link: string) => NotificationText;
   /** The driver picked the passenger up: the ride started (ADR-164). */
@@ -366,7 +368,11 @@ const es: NotificationMessages = {
   }),
   taxiExpired: () => ({
     title: 'Nadie tomó tu solicitud',
-    body: 'Ningún conductor la tomó a tiempo. Puedes pedir otro taxi o moto cuando quieras.',
+    body: 'Ningún conductor la tomó a tiempo. Mira las próximas salidas de bus o por puesto del mismo tramo, o pide otro taxi o moto cuando quieras.',
+  }),
+  taxiNoDriver: () => ({
+    title: 'Todavía nadie toma tu solicitud',
+    body: 'Sigue abierta unos minutos más. Mientras, mira las próximas salidas de bus o por puesto del mismo tramo.',
   }),
   taxiPickedUp: () => ({
     title: 'Tu viaje empezó',
@@ -829,7 +835,11 @@ const en: NotificationMessages = {
   }),
   taxiExpired: () => ({
     title: 'Nobody took your request',
-    body: 'No driver took it in time. You can ask for another taxi or motorcycle whenever you like.',
+    body: 'No driver took it in time. See the next bus or shared-car departures on the same stretch, or ask for another taxi or motorcycle whenever you like.',
+  }),
+  taxiNoDriver: () => ({
+    title: 'Nobody has taken your request yet',
+    body: 'It stays open a few more minutes. Meanwhile, see the next bus or shared-car departures on the same stretch.',
   }),
   taxiPickedUp: () => ({
     title: 'Your ride started',
@@ -1290,7 +1300,11 @@ const ptBR: NotificationMessages = {
   }),
   taxiExpired: () => ({
     title: 'Ninguém aceitou seu pedido',
-    body: 'Nenhum motorista aceitou a tempo. Você pode pedir outro táxi ou moto quando quiser.',
+    body: 'Nenhum motorista aceitou a tempo. Veja as próximas saídas de ônibus ou carro compartilhado do mesmo trecho, ou peça outro táxi ou moto quando quiser.',
+  }),
+  taxiNoDriver: () => ({
+    title: 'Ninguém aceitou seu pedido ainda',
+    body: 'Ele continua aberto por mais alguns minutos. Enquanto isso, veja as próximas saídas de ônibus ou carro compartilhado do mesmo trecho.',
   }),
   taxiPickedUp: () => ({
     title: 'Sua viagem começou',

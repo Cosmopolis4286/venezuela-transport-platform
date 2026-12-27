@@ -49,7 +49,7 @@ export class StopProposalsService {
   ) {}
 
   /**
-   * Departures to a locality in review hang from a provisional stop (ADR-321). Network cannot
+   * Departures to a locality in review hang from a provisional stop (ADR-322). Network cannot
    * import dispatch (dispatch imports network), so the service is looked up when needed.
    */
   private async settle(

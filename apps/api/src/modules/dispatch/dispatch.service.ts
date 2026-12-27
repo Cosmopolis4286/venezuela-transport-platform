@@ -996,7 +996,7 @@ export class DispatchService {
   }
 
   /**
-   * A departure to a locality the driver proposed and VTP has not decided yet (ADR-321). The
+   * A departure to a locality the driver proposed and VTP has not decided yet (ADR-322). The
    * proposal gets a provisional stop (active, marked «por confirmar») and a one-off route from the
    * chosen origin to it, sold at the price the driver sets, so passengers can find and book it
    * now. VTP's decision then settles it: approval turns the stop into the real one, a merge or a
@@ -1177,7 +1177,7 @@ export class DispatchService {
   }
 
   /**
-   * VTP decided the locality behind a provisional stop (ADR-321). Approved: the stop is already
+   * VTP decided the locality behind a provisional stop (ADR-322). Approved: the stop is already
    * the real one (the proposals service renamed and zoned it), nothing to do. Merged: no new sales
    * to the duplicate; trips already published keep running, their passengers hold valid tickets.
    * Rejected: the upcoming departures there are cancelled, which releases held seats, refunds the

@@ -89,7 +89,7 @@ export interface RejectStopProposalInput {
 }
 
 /**
- * `POST /api/v1/me/driving/provisional-departures` (ADR-321): the driver publishes a departure
+ * `POST /api/v1/me/driving/provisional-departures` (ADR-322): the driver publishes a departure
  * today or in the next days to a locality they proposed and VTP has not decided yet. The
  * destination shows as «por confirmar» until VTP decides.
  */

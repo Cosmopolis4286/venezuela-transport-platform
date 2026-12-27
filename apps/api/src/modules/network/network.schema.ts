@@ -104,7 +104,7 @@ export const stops = pgTable(
     active: boolean().notNull().default(true),
     /** Null = not assigned to a zone yet (sells as if its zone were active). */
     zoneId: uuid().references(() => operatingZones.id, { onDelete: 'set null' }),
-    /** Made for a locality a driver proposed and VTP has not decided yet (ADR-321). */
+    /** Made for a locality a driver proposed and VTP has not decided yet (ADR-322). */
     provisional: boolean().notNull().default(false),
     ...timestamps,
   },

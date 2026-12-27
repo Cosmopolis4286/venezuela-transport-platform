@@ -231,7 +231,7 @@ export function toSummary(row: StopRow): StopSummary {
   return {
     id: row.id,
     kind: row.kind,
-    // Passengers see it everywhere a stop name shows (search, tickets, driver apps) (ADR-321).
+    // Passengers see it everywhere a stop name shows (search, tickets, driver apps) (ADR-322).
     name: row.provisional ? `${row.name} (por confirmar)` : row.name,
     city: row.city,
     state: row.state,

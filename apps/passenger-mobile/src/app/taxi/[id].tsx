@@ -39,6 +39,7 @@ import { useFeeTotal } from '@/components/pending-fees';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { LineReviewCard } from '@/components/line-review-card';
+import { RideAlternatives } from '@/components/ride-alternatives';
 import { driverLine, isOpenRide, ridePlace } from '@/lib/taxi';
 import { safeRouteId } from '@/lib/route-id';
 import { formatClock, useSecondsLeft } from '@/lib/use-countdown';
@@ -310,6 +311,9 @@ export default function TaxiRideScreen() {
             </Body>
           </Card>
 
+          {data.status === 'expired' || data.status === 'requested' ? (
+            <RideAlternatives ride={data} />
+          ) : null}
           {feesDue ? <Banner tone="warning">{t.ride.feesDue(feesDue)}</Banner> : null}
           {data.status === 'accepted' && lateFee && data.freeCancellationUntil ? (
             freeSecondsLeft > 0 ? (

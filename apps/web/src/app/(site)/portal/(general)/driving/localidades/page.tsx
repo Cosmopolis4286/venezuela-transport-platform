@@ -99,7 +99,7 @@ async function Localities() {
   );
 }
 
-/** «Publicar una salida hacia aquí» (ADR-321): sold now, the destination «por confirmar». */
+/** «Publicar una salida hacia aquí» (ADR-322): sold now, the destination «por confirmar». */
 function PublishForm({
   proposal,
   origins,
