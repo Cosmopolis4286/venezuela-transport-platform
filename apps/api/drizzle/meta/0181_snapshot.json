@@ -1,5 +1,5 @@
 {
-  "id": "d0ba772a-eedf-47c5-b014-49298f78e19e",
+  "id": "35f20cdd-108e-4a56-97a9-ef15ebcef08c",
   "prevId": "005ea443-9974-42e5-9f27-0315bad4567c",
   "version": "7",
   "dialect": "postgresql",
@@ -19732,6 +19732,7 @@
         "driver_level_changed",
         "advance_requested",
         "advance_update",
+        "stop_proposal_decided",
         "connection_at_risk",
         "problem_report_answered",
         "departure_released",
