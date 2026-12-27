@@ -33,6 +33,7 @@ import { problemReports, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import { addDays } from '../network/departures.js';
 import { applications, documentRenewals, driverPhotos } from '../onboarding/onboarding.schema.js';
+import { stopProposals } from '../network/network.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { payments } from '../payments/payments.schema.js';
 import { roadReports } from '../road-reports/road-reports.schema.js';
@@ -115,6 +116,13 @@ const QUEUES: Record<AdminQueueKey, QueueSource> = {
     table: roadReports,
     since: roadReports.createdAt,
     where: () => and(eq(roadReports.status, 'pending'), gt(roadReports.expiresAt, new Date())),
+  },
+  // Localities drivers proposed, waiting for VTP to approve, join or reject them (ADR-320).
+  stop_proposals: {
+    permission: 'network.manage',
+    table: stopProposals,
+    since: stopProposals.createdAt,
+    where: () => eq(stopProposals.status, 'pending'),
   },
 };
 
