@@ -81,6 +81,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
       ['/admin/payments', 'Pagos', 'finance.manage'],
       ['/admin/refunds', 'Reembolsos', 'finance.manage'],
       ['/admin/settlements', 'Liquidaciones', 'finance.manage'],
+      ['/admin/advances', 'Adelantos', 'finance.manage'],
       ['/admin/fiscal', 'Facturación', 'finance.manage'],
       ['/admin/exchange-rates', 'Tasas de cambio', 'finance.manage'],
       ['/admin/change-history', 'Historial de cambios', 'finance.manage'],

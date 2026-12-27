@@ -32,6 +32,7 @@ import {
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl } from 'react-native';
+import { AdvanceCard } from '@/components/advance-card';
 import { DriverLevelCard } from '@/components/driver-level-card';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
 import { DriverSummaryCard } from '@/components/driver-summary-card';
@@ -276,6 +277,7 @@ export default function Home() {
       ) : null}
 
       <DriverLevelCard />
+      <AdvanceCard />
 
       <Subheading>Conduce con VTP</Subheading>
       {application.data ? (

@@ -6,10 +6,13 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import {
+  DEFAULT_ADVANCE_WEEKLY_PERCENT,
   DEFAULT_PAYMENT_GRACE_DAYS,
   DRIVER_LEVEL_HISTORY_LIMIT,
   todayInVenezuela,
   DRIVER_RATING_WINDOW,
+  MAX_ADVANCE_LIMIT,
+  MAX_ADVANCE_WEEKLY_PERCENT,
   MAX_PAYMENT_GRACE_DAYS,
   type AdminDriverLevelRow,
   type DriverLevelConfig,
@@ -56,6 +59,7 @@ const DEFAULT_SETTINGS: DriverLevelSettings = {
   punctualPayments: true,
   paymentGraceDays: DEFAULT_PAYMENT_GRACE_DAYS,
   documentsUpToDate: true,
+  advanceWeeklyPercent: DEFAULT_ADVANCE_WEEKLY_PERCENT,
   financingEnabled: false,
 };
 
@@ -69,7 +73,7 @@ const toConfig = (row: DriverLevelRow, financingEnabled = false): DriverLevelCon
   minRatedTrips: row.minRatedTrips,
   benefits: row.benefits,
   commissionDiscount: row.commissionDiscount,
-  ...(financingEnabled ? { financing: row.financing } : {}),
+  ...(financingEnabled ? { financing: row.financing, advanceLimit: row.advanceLimit } : {}),
 });
 
 /**
@@ -118,6 +122,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
           punctualPayments: row.punctualPayments,
           paymentGraceDays: row.paymentGraceDays,
           documentsUpToDate: row.documentsUpToDate,
+          advanceWeeklyPercent: row.advanceWeeklyPercent,
           financingEnabled: row.financingEnabled,
         }
       : DEFAULT_SETTINGS;
@@ -141,6 +146,13 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
       ladderProblem(input.levels) ??
       (settings.paymentGraceDays < 0 || settings.paymentGraceDays > MAX_PAYMENT_GRACE_DAYS
         ? 'The grace days are out of range'
+        : null) ??
+      (settings.advanceWeeklyPercent < 1 ||
+      settings.advanceWeeklyPercent > MAX_ADVANCE_WEEKLY_PERCENT
+        ? 'The advance share is out of range'
+        : null) ??
+      (input.levels.some((l) => Number(l.advanceLimit ?? 0) > MAX_ADVANCE_LIMIT)
+        ? 'The advance limit is out of range'
         : null);
     if (problem) {
       throw new ApiException(
@@ -174,7 +186,13 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
           commissionDiscount: Number(level.commissionDiscount).toFixed(2),
         };
         // Financing marks are only editable while financing is on; off, they stay as they are.
-        const financing = settings.financingEnabled ? { financing: level.financing === true } : {};
+        const financing = settings.financingEnabled
+          ? {
+              financing: level.financing === true,
+              advanceLimit:
+                level.financing === true ? Number(level.advanceLimit ?? 0).toFixed(2) : '0.00',
+            }
+          : {};
         if (level.id && existing.has(level.id)) {
           await tx
             .update(driverLevels)
@@ -520,7 +538,9 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
             benefits: current.benefits,
             since: status!.since.toISOString(),
             commissionDiscount: current.commissionDiscount,
-            ...(financing ? { financing: current.financing } : {}),
+            ...(financing
+              ? { financing: current.financing, advanceLimit: current.advanceLimit }
+              : {}),
           }
         : null,
       next: next
@@ -529,7 +549,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
             benefits: next.benefits,
             progress: progressFor(toConfig(next), metrics),
             commissionDiscount: next.commissionDiscount,
-            ...(financing ? { financing: next.financing } : {}),
+            ...(financing ? { financing: next.financing, advanceLimit: next.advanceLimit } : {}),
           }
         : null,
       held: heldReason(metrics),

@@ -31,6 +31,7 @@ import { SiteModule } from './modules/site/site.module.js';
 import { TourismModule } from './modules/tourism/tourism.module.js';
 import { TripPacksModule } from './modules/trip-packs/trip-packs.module.js';
 import { RetentionModule } from './modules/retention/retention.module.js';
+import { AdvancesModule } from './modules/advances/advances.module.js';
 import { GoalsModule } from './modules/goals/goals.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { SettlementsModule } from './modules/settlements/settlements.module.js';
@@ -123,6 +124,7 @@ import { StorageModule } from './storage/storage.module.js';
     DriverToolsModule,
     ReportsModule,
     GoalsModule,
+    AdvancesModule,
     DispatchModule,
     AccountsModule,
     PlatformRolesModule,
