@@ -16,6 +16,8 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { vi } from 'vitest';
 import { DatabaseService } from '../src/database/database.service.js';
+import { commissionForDriver } from '../src/modules/settlements/ledger.js';
+import { platformSettings } from '../src/modules/settlements/settlements.schema.js';
 import { driverLevelStatus } from '../src/modules/driver-levels/driver-levels.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { vehicles } from '../src/modules/fleet/fleet.schema.js';
@@ -85,6 +87,7 @@ describe.runIf(expectDatabase)('Driver levels (e2e)', () => {
     minRating: null,
     minRatedTrips: 0,
     benefits: null,
+    commissionDiscount: '0.00',
     ...over,
   });
   const ladder = (financing = false): ReplaceDriverLevelsRequest['levels'] => [
@@ -191,6 +194,7 @@ describe.runIf(expectDatabase)('Driver levels (e2e)', () => {
       const settings = (over: Partial<ReplaceDriverLevelsRequest['settings']> = {}) => ({
         punctualPayments: true,
         paymentGraceDays: 2,
+        documentsUpToDate: true,
         financingEnabled: false,
         ...over,
       });
@@ -339,6 +343,84 @@ describe.runIf(expectDatabase)('Driver levels (e2e)', () => {
         }).expect(200)
       ).body as DriverLevelsConfig;
       expect(back.levels.map((l) => l.financing)).toEqual([false, false, false]);
+
+      // --- ADR-308: discounts per level, history, projection and the commission on a ride.
+      await save({
+        settings: settings(),
+        levels: [
+          level('Nuevo', { commissionDiscount: '2.00' }),
+          level('Plata', { minTrips: 10, minMonths: 1, minRating: 4.5, minRatedTrips: 5 }),
+        ],
+      }).expect(400); // the first level cannot give a discount
+      await save({
+        settings: settings(),
+        levels: [
+          level('Nuevo'),
+          level('Plata', {
+            minTrips: 10,
+            minMonths: 1,
+            minRating: 4.5,
+            minRatedTrips: 5,
+            commissionDiscount: '3.00',
+          }),
+          level('Oro', {
+            minTrips: 50,
+            minMonths: 3,
+            minRating: 4.8,
+            minRatedTrips: 20,
+            commissionDiscount: '2.00',
+          }),
+        ],
+      }).expect(400); // a higher level cannot give less
+      const discounted = (
+        await save({
+          settings: settings(),
+          levels: [
+            level('Nuevo'),
+            level('Plata', {
+              minTrips: 10,
+              minMonths: 1,
+              minRating: 4.5,
+              minRatedTrips: 5,
+              commissionDiscount: '2.50',
+            }),
+            level('Oro', {
+              minTrips: 50,
+              minMonths: 3,
+              minRating: 4.8,
+              minRatedTrips: 20,
+              commissionDiscount: '4.00',
+            }),
+          ],
+        }).expect(200)
+      ).body as DriverLevelsConfig;
+      expect(discounted.levels.map((l) => l.commissionDiscount)).toEqual(['0.00', '2.50', '4.00']);
+      const plata = await mine();
+      expect(plata.level).toMatchObject({ name: 'Plata', commissionDiscount: '2.50' });
+      expect(plata.next).toMatchObject({ name: 'Oro', commissionDiscount: '4.00' });
+      expect(plata.held).toBeNull();
+      // Ratings are met (5.0): the missing trips give an estimated day.
+      expect(plata.projection?.estimatedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(plata.history[0]).toMatchObject({ to: 'Plata' });
+      // The independent commission is 10 %: this driver pays 7.5 %, a driver with no level pays 10 %.
+      const [settingsBefore] = await db.select().from(platformSettings);
+      await db.update(platformSettings).set({ independentCommissionRate: '10.00' });
+      try {
+        expect(await commissionForDriver(db, driver.user.id)).toBe('7.50');
+        expect(await commissionForDriver(db, outsider.user.id)).toBe('10.00');
+        expect(await commissionForDriver(db, null)).toBe('10.00');
+      } finally {
+        await db
+          .update(platformSettings)
+          .set({ independentCommissionRate: settingsBefore!.independentCommissionRate });
+      }
+      const listed = (
+        await http()
+          .get('/api/v1/admin/driver-levels/drivers')
+          .set('Authorization', admin.auth)
+          .expect(200)
+      ).body as AdminDriverLevelRow[];
+      expect(listed.find((r) => r.userId === driver.user.id)?.held).toBeNull();
     },
   );
 });

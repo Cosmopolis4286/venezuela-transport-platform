@@ -1,6 +1,7 @@
 import {
   DRIVER_LEVEL_BENEFITS_MAX,
   DRIVER_LEVEL_NAME_MAX,
+  MAX_LEVEL_COMMISSION_DISCOUNT,
   MAX_DRIVER_LEVELS,
   MAX_PAYMENT_GRACE_DAYS,
   type AdminDriverLevelRow,
@@ -19,6 +20,12 @@ import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
 import { saveDriverLevels } from './actions';
 
+const HELD_LABELS = {
+  suspended: 'Pausado por calificaciones',
+  late: 'Pagos atrasados',
+  documents: 'Documentos vencidos',
+} as const;
+
 export const metadata: Metadata = { title: 'Niveles de conductores' };
 
 /**
@@ -32,7 +39,8 @@ export default async function DriverLevelsPage() {
     apiFetch<AdminDriverLevelRow[]>('/admin/driver-levels/drivers'),
   ]);
   const financing = settings.financingEnabled;
-  const late = drivers.filter((driver) => driver.metrics.lateOnPayments).length;
+  const late = drivers.filter((driver) => driver.held === 'late').length;
+  const withDocuments = drivers.filter((driver) => driver.held === 'documents').length;
   const rows = Math.min(MAX_DRIVER_LEVELS, levels.length + 2);
   return (
     <>
@@ -44,12 +52,20 @@ export default async function DriverLevelsPage() {
         <p className="text-sm text-muted-foreground">
           Solo para conductores independientes de la línea de la plataforma. Cada conductor queda en
           el nivel más alto cuyos requisitos cumple (viajes, meses y calificación). Si debe a la
-          plataforma más allá de la prórroga, baja al primer nivel hasta que pague. Ordena los
-          niveles de menor a mayor; deja el nombre vacío para quitar uno.
+          plataforma más allá de la prórroga, o tiene la licencia o el certificado médico vencidos,
+          baja al primer nivel hasta que se ponga al día. Cada nivel puede dar un descuento en la
+          comisión que se aplica solo a sus viajes. Ordena los niveles de menor a mayor; deja el
+          nombre vacío para quitar uno.
         </p>
       </div>
       <PortalStats>
         <PortalStat label="Conductores" value={drivers.length} />
+        <PortalStat
+          label="Con documentos vencidos"
+          value={withDocuments}
+          tone={withDocuments ? 'warning' : 'default'}
+          note={withDocuments ? 'Bajan al primer nivel hasta que renueven' : undefined}
+        />
         <PortalStat
           label="Con pagos atrasados"
           value={late}
@@ -88,6 +104,14 @@ export default async function DriverLevelsPage() {
                   className="w-20"
                 />
                 días antes de contar el atraso
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="documentsUpToDate"
+                  defaultChecked={settings.documentsUpToDate}
+                />
+                Exigir licencia y certificado médico vigentes
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" name="financingEnabled" defaultChecked={financing} />
@@ -156,6 +180,18 @@ export default async function DriverLevelsPage() {
                         className="w-24"
                       />
                     </label>
+                    <label className="flex flex-col gap-1">
+                      Descuento (puntos)
+                      <Input
+                        name={`commissionDiscount:${i}`}
+                        type="number"
+                        step="0.25"
+                        min={0}
+                        max={MAX_LEVEL_COMMISSION_DISCOUNT}
+                        defaultValue={level?.commissionDiscount ?? '0.00'}
+                        className="w-28"
+                      />
+                    </label>
                     <label className="flex min-w-48 flex-1 flex-col gap-1">
                       Para qué sirve
                       <Input
@@ -217,6 +253,12 @@ export default async function DriverLevelsPage() {
                       {d.metrics.lateOnPayments ? 'Atrasado' : 'Al día'}
                     </Badge>
                   ),
+                },
+                {
+                  key: 'held',
+                  header: 'Retenido',
+                  cell: (d) =>
+                    d.held ? <Badge variant="warning">{HELD_LABELS[d.held]}</Badge> : '—',
                 },
                 ...(financing
                   ? [

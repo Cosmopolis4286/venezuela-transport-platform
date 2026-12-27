@@ -253,8 +253,12 @@ comentarios de tus pasajeros están en tu pantalla de Taxis y motos.
 
 Si trabajas como independiente, en la pantalla de inicio ves **Mi nivel**: en qué nivel estás, qué
 beneficio da y qué te falta para el siguiente (viajes, meses y calificación). El nivel sube solo.
-Si debes dinero a la plataforma por más de los días de prórroga (2 por defecto), vuelves al primer
-nivel hasta ponerte al día: paga o reporta tu pago desde **Mis deudas**. Si la plataforma ofrece
+Si debes dinero a la plataforma por más de los días de prórroga (2 por defecto), o tu licencia o tu
+certificado médico está vencido, vuelves al primer nivel hasta ponerte al día: paga o reporta tu pago
+desde **Mis deudas**, o renueva el documento. La tarjeta te dice por qué estás retenido. Cada nivel
+puede darte un **descuento en la comisión** de tus viajes, que se aplica solo, y la tarjeta te muestra
+cuándo llegarías al siguiente nivel a tu ritmo y tus últimos cambios. Cuando tu nivel cambia, te
+llega un aviso con el motivo. Si la plataforma ofrece
 financiamiento, te lo indica el nivel; si no, no aparece nada.
 
 **Horas de silencio.** En **Cuenta → Avisos** (al final) activa _Horas de silencio_ para que los avisos de trabajo lleguen sin sonido a esas horas, por ejemplo de noche. Las carreras nuevas también llegan sin sonido: déjalas apagadas solo si no quieres trabajar a esa hora. Los avisos de seguridad siempre suenan.
