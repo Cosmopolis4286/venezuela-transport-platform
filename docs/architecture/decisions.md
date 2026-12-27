@@ -4316,3 +4316,18 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** (1) `PUT /organizations/:id/taxi/stretch-fares` compara cada tarifa en US$ con la tarifa oficial del mismo tramo y vehículo (ADR-060). Si se aparta más de `FARE_CONFIRM_MARGIN_PERCENT` (50 %) responde 409 `FARE_FAR_FROM_OFFICIAL`; con `confirmFarFromOfficial: true` guarda y deja el número en la auditoría. Sin tarifa oficial, o en bolívares, no se compara (la oficial sigue sin bloquear: ADR-060). (2) Cada zona tiene `motorcycles_allowed` (por defecto sí) y `motorcycle_max_km` (vacío: sin límite; 1–200, distancia en línea recta entre las dos paradas). Fuera de lo que permite la zona, guardar una tarifa de moto o pedirla responde 409 `MOTORCYCLE_NOT_ALLOWED_HERE` / `MOTORCYCLE_STRETCH_TOO_LONG`, y `stretch-options` no ofrece moto. «Listo para abrir» marca los tramos de moto que la zona ya no permite. Los carros no tienen límite.
 
 **Consecuencias.** Migración 0178 sin cambiar el comportamiento actual (motos permitidas, sin límite): el límite lo pone el personal por zona. La distancia es en línea recta, no por carretera. Tarifas de moto ya guardadas que pasen un límite posterior siguen en la base pero no se ofrecen. Los viajes ya pedidos no se tocan.
+
+## ADR-320 — Localidades propuestas por los conductores
+
+**Estado:** aceptada (primera entrega). **Fecha:** 2026-12-27.
+
+**Contexto.** Un taxista interurbano independiente que sale un día a una localidad que no está en el catálogo no tenía cómo decirlo: las paradas solo las crea el personal de VTP (`POST /admin/stops`) y los textos libres no sirven para una red con zonas, tarifas y búsqueda por cercanía. Hace falta una coordenada, no un texto, y que VTP la evalúe antes de que exista.
+
+**Decisión.**
+
+- Tabla `stop_proposals` (migración 0178): punto PostGIS, nombre, ciudad, estado, referencia y nota, estado (`pending`, `approved`, `merged`, `rejected`), quién la revisó y la parada resultante. No es una parada: no se busca ni se vende nada hacia ella.
+- `POST/GET /me/stop-proposals`: solo quien conduce para una organización (`trips.drive`); el punto debe estar dentro de Venezuela; hasta 5 en revisión por persona (`TOO_MANY_STOP_PROPOSALS`); si ya hay una parada con ese nombre en esa ciudad, 409 (`STOP_NAME_TAKEN`).
+- `GET /admin/stop-proposals` (`network.view`) con quién la propuso y las paradas a menos de 15 km; `approve` (crea la parada con `StopsService.create`: la zona que contiene el punto, o la elegida, o ninguna), `merge` (apunta a una parada existente) y `reject` (con motivo) exigen `network.manage` y cierran la propuesta una sola vez (`STOP_PROPOSAL_DECIDED`). Cada decisión se audita y avisa al conductor (`stop_proposal_decided`).
+- Web: `LocationMap` (Leaflet con teselas de OpenStreetMap; se marca con clic, arrastrando el pin o con la ubicación del dispositivo; las paradas existentes salen como puntos), `/portal/driving/localidades` y `/admin/stop-proposals`.
+
+**Consecuencias.** Entregado: proponer, revisar y avisar. Pendiente, en entregas siguientes: (1) publicar una salida a una localidad en revisión con la localidad como «por confirmar» y corregirla (y avisar a los pasajeros) si VTP la une o rechaza; (2) el mismo mapa en la app de conductores; (3) una cola de «propuestas por revisar» en el resumen del admin. El navegador de quien usa el mapa consulta `tile.openstreetmap.org`. Se agrega la dependencia `leaflet`.
