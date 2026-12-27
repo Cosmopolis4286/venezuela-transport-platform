@@ -84,3 +84,20 @@ export function aboveOfficial(fareUsd: string | null, official: string): boolean
 export function stretchKey(a: string, b: string): [string, string] {
   return a < b ? [a, b] : [b, a];
 }
+
+/** A line's stretch fare this far (in percent) from the official one must be confirmed to save. */
+export const FARE_CONFIRM_MARGIN_PERCENT = 50;
+
+/**
+ * Whether a fare in US$ is more than `FARE_CONFIRM_MARGIN_PERCENT` above or below the official
+ * one (a typing slip such as 0.20 for 20, or a fare far from what the municipality sets).
+ * `false` without a fare to compare.
+ */
+export function farFromOfficial(fareUsd: string | null, officialUsd: string): boolean {
+  if (fareUsd === null) return false;
+  const fare = cents(fareUsd);
+  const official = cents(officialUsd);
+  if (official <= 0n) return false;
+  const gap = fare > official ? fare - official : official - fare;
+  return gap * 100n > official * BigInt(FARE_CONFIRM_MARGIN_PERCENT);
+}

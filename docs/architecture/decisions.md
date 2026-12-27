@@ -4278,6 +4278,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El personal ve antes de abrir qué tramos no pueden recibir pedidos y por qué. Solo lee datos existentes; la lectura es una consulta por tabla y los tramos son pocos (líneas × tramos).
 
+## ADR-319 — Anotar pasajeros sin reserva en el listín del viaje
+
+**Contexto.** El manifiesto de una salida (ADR-052) solo lista a quienes reservaron por VTP; en el terminal también suben personas sin reserva que el despachador anota en papel (el «listín»). Con dos listas, ninguna está completa.
+
+**Decisión.** Migración 0178: tabla `trip_walk_ins` (viaje, nombre, apellido, documento opcional —tipo y número juntos o ninguno—, tramo opcional, quién la anotó, anulación con motivo). `POST /organizations/:id/trips/:tripId/walk-ins` y `.../:walkInId/void`, con el permiso `operations.dispatch` (despachador, administrador, dueño), auditadas; solo en viajes no cancelados ni llegados, tramo en el orden de la ruta, hasta 80 por viaje. El manifiesto añade `walkIns` y la ficha del viaje en el portal una tarjeta «Sin reserva» (formulario, lista, anular con confirmación) que sale en **Imprimir lista**. No ocupan puesto, no llevan boleto ni pago ni comisión, y no entran en reportes ni liquidaciones; si hay más anotados que puestos libres, la tarjeta lo avisa. Una línea equivocada se anula, nunca se borra. Nombre y documento se borran con la retención de los pasajeros (10 años).
+
+**Consecuencias.** El listín puede ser completo en un solo lugar sin cambiar el flujo del terminal. No valida contra el cupo (la capacidad real la conoce quien despacha) ni se muestra en la app del conductor todavía.
+
 ## ADR-316 — Moto y taxi por tramo desde la web, sin cuenta
 
 **Estado:** aceptada. **Fecha:** 2026-12-27.
@@ -4300,3 +4308,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** `GET /organizations/:id/reports/day-close?date=` (permiso `finance.view`; hoy por defecto) junta, por vehículo y para los viajes del día no cancelados: boletos de la app (líneas del libro de la empresa, sin comisión), efectivo, encomiendas cobradas, gastos de la empresa de ese día y gastos compartidos por el conductor (sin los ya cubiertos por uno de la empresa), con el neto por moneda sin convertir. El efectivo de un viaje cerrado cuenta como lo declaró el conductor; el de uno sin cerrar, como lo espera el sistema (pago a bordo cobrado más ventas en efectivo de ese viaje), y la pantalla muestra la diferencia con lo esperado. Las encomiendas por cobrar se muestran aparte y no suman. Los viajes sin vehículo tienen su línea, y las ventas en efectivo sin viaje (que no están en ningún cierre, ADR-190) se avisan arriba. La cuenta pura está en `reports/day-close.ts`. En el portal, `Reportes → Cierre del día por carro` (`/day-close?date=`): una tarjeta por carro con sus viajes, el estado de cada caja, el estado de cuenta e **Imprimir**.
 
 **Consecuencias.** Sin tablas ni migración; solo lee. No incluye adelantos a conductores (son del conductor, no del vehículo) ni reparte lo que le toca al dueño y al conductor: esa regla todavía no existe y queda para decidirla con las líneas. Un gasto de la empresa se atribuye al día en que se gastó, no al del viaje.
+
+## ADR-317: Tarifas por tramo lejos de la oficial se confirman; las motos dependen de la zona
+
+**Contexto.** Una línea fijaba su tarifa por tramo sin ninguna comparación: un cero de más o de menos (0.20 en vez de 20) se guardaba sin aviso. Y las motos podían ofrecer cualquier tramo de una zona, también uno de decenas de km por carretera (el corredor El Triunfo – Tucupita ronda 59 km en línea recta). El usuario pidió que funcione «como Uber»: la moto existe solo en las zonas de servicio que la permiten, y el conductor ve origen, destino y precio antes de aceptar (ya ocurre).
+
+**Decisión.** (1) `PUT /organizations/:id/taxi/stretch-fares` compara cada tarifa en US$ con la tarifa oficial del mismo tramo y vehículo (ADR-060). Si se aparta más de `FARE_CONFIRM_MARGIN_PERCENT` (50 %) responde 409 `FARE_FAR_FROM_OFFICIAL`; con `confirmFarFromOfficial: true` guarda y deja el número en la auditoría. Sin tarifa oficial, o en bolívares, no se compara (la oficial sigue sin bloquear: ADR-060). (2) Cada zona tiene `motorcycles_allowed` (por defecto sí) y `motorcycle_max_km` (vacío: sin límite; 1–200, distancia en línea recta entre las dos paradas). Fuera de lo que permite la zona, guardar una tarifa de moto o pedirla responde 409 `MOTORCYCLE_NOT_ALLOWED_HERE` / `MOTORCYCLE_STRETCH_TOO_LONG`, y `stretch-options` no ofrece moto. «Listo para abrir» marca los tramos de moto que la zona ya no permite. Los carros no tienen límite.
+
+**Consecuencias.** Migración 0178 sin cambiar el comportamiento actual (motos permitidas, sin límite): el límite lo pone el personal por zona. La distancia es en línea recta, no por carretera. Tarifas de moto ya guardadas que pasen un límite posterior siguen en la base pero no se ofrecen. Los viajes ya pedidos no se tocan.

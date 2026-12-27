@@ -213,7 +213,13 @@ export class LaunchReadinessService {
         .from(stops)
         .where(inArray(stops.id, stopIds)),
       db
-        .select({ id: operatingZones.id, name: operatingZones.name, status: operatingZones.status })
+        .select({
+          id: operatingZones.id,
+          name: operatingZones.name,
+          status: operatingZones.status,
+          motorcyclesAllowed: operatingZones.motorcyclesAllowed,
+          motorcycleMaxKm: operatingZones.motorcycleMaxKm,
+        })
         .from(operatingZones),
       db
         .select({ id: organizations.id })
@@ -255,6 +261,20 @@ export class LaunchReadinessService {
       const problems: LaunchStretchProblem[] = [];
       if (zoneRow?.status !== 'active') problems.push('zone_inactive');
       if (!from.active || !to.active) problems.push('stop_inactive');
+      // A motorcycle fare the zone no longer lets it ride (switched off, or the stretch is longer
+      // than the zone's limit): passengers do not see it.
+      if (first.mode === 'motorcycle' && zoneRow) {
+        let tooLong = false;
+        if (zoneRow.motorcycleMaxKm !== null) {
+          const result = await db.execute(sql`
+            select ST_Distance(x.location::geography, y.location::geography) / 1000 as km
+            from stops x, stops y where x.id = ${first.a} and y.id = ${first.b}
+              and x.location is not null and y.location is not null`);
+          const km = Number((result.rows[0] as { km?: string | number } | undefined)?.km);
+          tooLong = Number.isFinite(km) && km > zoneRow.motorcycleMaxKm;
+        }
+        if (!zoneRow.motorcyclesAllowed || tooLong) problems.push('motorcycle_limit');
+      }
       if (lineIds.size === 0 || drivers.size === 0) problems.push('no_line');
       else if (driversOnline === 0) problems.push('nobody_online');
       rows.push({

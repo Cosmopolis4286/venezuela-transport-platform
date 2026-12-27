@@ -280,6 +280,14 @@ Cada ciudad o región donde opera la plataforma. Arriba ves cuántas zonas hay e
 **Pausar** oculta la zona y detiene las ventas nuevas (por ejemplo, ante un paro); las reservas
 pagadas siguen valiendo. Las paradas sin zona venden como siempre.
 
+**Motos por zona.** Cada zona tiene **Permitir mototaxis por tramo** y **Tramo máximo para moto
+(km)**. Si apagas las motos, la zona no ofrece mototaxis por tramo; si pones un límite (por ejemplo
+30), una moto no puede ofrecer ni tomar un tramo cuyas dos paradas estén a más de esa distancia en
+línea recta, y el pasajero no ve la opción de moto en ese tramo. Los carros no tienen límite. Una
+zona nueva permite motos sin límite; para un corredor largo como El Triunfo – Tucupita, ponle el
+límite o apaga las motos. Las tarifas de moto ya cargadas que pasen el límite siguen guardadas, pero
+no se ofrecen (la lista «Listo para abrir» lo marca).
+
 ## Pagos (`/admin/payments`, solo administradores)
 
 Si aparece un aviso rojo arriba, hay un hueco de cobro: la plataforma no tiene ninguna cuenta activa, o una empresa que cobra con sus propias cuentas no tiene ninguna activa. Mientras dure, sus pasajeros no pueden reservar en la web (ven «esta línea todavía no recibe pagos en línea»). Activa una cuenta o pídele a la empresa que lo haga (ADR-229).

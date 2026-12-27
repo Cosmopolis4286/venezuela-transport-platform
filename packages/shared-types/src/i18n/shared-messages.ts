@@ -358,6 +358,11 @@ const es: SharedMessages = {
       'Ya tienes un apartado de puestos vacíos sin pagar. Págalo o cancélalo antes de apartar otro.',
     FARES_CHANGED:
       'Otra persona cambió las tarifas mientras las editabas. Recarga la página para ver los cambios y vuelve a hacer los tuyos.',
+    FARE_FAR_FROM_OFFICIAL:
+      'Alguna tarifa se aparta más de 50 % de la tarifa oficial de su tramo. Revisa los montos (¿falta o sobra un cero?); si son correctos, marca la casilla para confirmarlos.',
+    MOTORCYCLE_NOT_ALLOWED_HERE: 'En esta zona no hay mototaxis por tramo.',
+    MOTORCYCLE_STRETCH_TOO_LONG:
+      'Este tramo es demasiado largo para una moto en esta zona. Elige un carro.',
     RATE_CHANGE_TOO_BIG:
       'La tasa cambia demasiado de una vez (más de 50 %). Revisa que esté bien escrita; si el cambio es real, hazlo en dos pasos.',
     PAYOUT_CANNOT_APPROVE_OWN:
@@ -742,6 +747,11 @@ const en: SharedMessages = {
       'You already have an unpaid empty-seats hold. Pay or cancel it before holding another.',
     FARES_CHANGED:
       'Someone else changed the fares while you were editing. Reload the page to see the changes and redo yours.',
+    FARE_FAR_FROM_OFFICIAL:
+      'A fare is more than 50 % away from the official fare of its stretch. Check the amounts (an extra or missing zero?); if they are right, tick the box to confirm them.',
+    MOTORCYCLE_NOT_ALLOWED_HERE: 'There are no motorcycle taxis by stretch in this zone.',
+    MOTORCYCLE_STRETCH_TOO_LONG:
+      'This stretch is too long for a motorcycle in this zone. Choose a car.',
     RATE_CHANGE_TOO_BIG:
       'The rate changes too much at once (over 50 %). Check it is typed correctly; if the change is real, do it in two steps.',
     PAYOUT_CANNOT_APPROVE_OWN:
@@ -1127,6 +1137,11 @@ const ptBR: SharedMessages = {
       'Você já tem uma reserva de lugares vazios sem pagar. Pague ou cancele antes de reservar outra.',
     FARES_CHANGED:
       'Outra pessoa alterou as tarifas enquanto você editava. Recarregue a página para ver as mudanças e refaça as suas.',
+    FARE_FAR_FROM_OFFICIAL:
+      'Alguma tarifa está mais de 50 % distante da tarifa oficial do trecho. Verifique os valores (falta ou sobra um zero?); se estiverem certos, marque a caixa para confirmar.',
+    MOTORCYCLE_NOT_ALLOWED_HERE: 'Nesta zona não há mototáxis por trecho.',
+    MOTORCYCLE_STRETCH_TOO_LONG:
+      'Este trecho é longo demais para uma moto nesta zona. Escolha um carro.',
     RATE_CHANGE_TOO_BIG:
       'A taxa muda demais de uma vez (mais de 50 %). Verifique se está digitada corretamente; se a mudança é real, faça em duas etapas.',
     PAYOUT_CANNOT_APPROVE_OWN:

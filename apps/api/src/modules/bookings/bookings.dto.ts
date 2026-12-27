@@ -25,6 +25,8 @@ import {
   type ProblemKind,
   type ProblemStatus,
   type ResolveProblemReportRequest,
+  type RecordWalkInRequest,
+  type VoidWalkInRequest,
 } from '@vtp/shared-types';
 import { Type } from 'class-transformer';
 import {
@@ -65,6 +67,46 @@ export class TripQueryDto {
   @ApiProperty()
   @IsUUID()
   to!: string;
+}
+
+export class RecordWalkInDto implements RecordWalkInRequest {
+  @ApiProperty({ example: 'María' })
+  @IsString()
+  @Length(1, 80)
+  firstName!: string;
+
+  @ApiProperty({ example: 'Pérez' })
+  @IsString()
+  @Length(1, 80)
+  lastName!: string;
+
+  @ApiPropertyOptional({ enum: IDENTITY_DOCUMENT_TYPES })
+  @IsOptional()
+  @IsIn(IDENTITY_DOCUMENT_TYPES)
+  documentType?: IdentityDocumentType;
+
+  @ApiPropertyOptional({ example: '12345678' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9.\- ]{4,20}$/, { message: 'documentNumber is not valid' })
+  documentNumber?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  fromStopId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  toStopId?: string;
+}
+
+export class VoidWalkInDto implements VoidWalkInRequest {
+  @ApiProperty({ example: 'La anoté dos veces' })
+  @IsString()
+  @Length(3, 200)
+  reason!: string;
 }
 
 export class PassengerDto implements PassengerInput {

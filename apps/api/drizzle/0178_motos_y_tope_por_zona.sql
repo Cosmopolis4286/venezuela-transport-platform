@@ -1,0 +1,3 @@
+ALTER TABLE "operating_zones" ADD COLUMN "motorcycles_allowed" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "operating_zones" ADD COLUMN "motorcycle_max_km" integer;--> statement-breakpoint
+ALTER TABLE "operating_zones" ADD CONSTRAINT "operating_zones_motorcycle_km" CHECK ("operating_zones"."motorcycle_max_km" is null or "operating_zones"."motorcycle_max_km" between 1 and 200);
