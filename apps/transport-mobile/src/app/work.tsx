@@ -46,6 +46,12 @@ export default function Work() {
             subtitle="Avisa a tus pasajeros que sales"
             onPress={() => router.push('/depart-now')}
           />
+          <OptionCard
+            icon="map"
+            title="Mi localidad no está"
+            subtitle="Márcala en el mapa y VTP la revisa"
+            onPress={() => router.push('/locality')}
+          />
           {openDepartures.data?.length ? (
             <OptionCard
               icon="calendar"

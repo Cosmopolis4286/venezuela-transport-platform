@@ -114,6 +114,8 @@ Si conduces por tu cuenta con VTP, en **Trabajo** aparece **Salidas libres** cua
 
 ### Mi localidad no está
 
+También está en la app de conductores, en **Mi turno → Mi localidad no está**, con el mismo mapa (toca el lugar, arrastra el pin o usa **Usar mi ubicación**).
+
 Si sales a un lugar que no aparece al buscar, en el portal (**Conducir → Mi localidad no está**) márcalo en el mapa: toca el sitio, arrastra el pin o usa **Usar mi ubicación**. Los puntos verdes son los lugares que VTP ya tiene (si hay uno cerca, te lo decimos para que no lo repitas). Escribe el nombre, la ciudad y el estado, y **Enviar a revisión**. Puedes tener hasta 5 en revisión. VTP la **aprueba** (queda como parada, en la zona que le toca), te dice que **ya existía** con otro nombre o la **rechaza** con un motivo, y te llega el aviso. Si sales pronto, en la misma pantalla puedes **publicar ya una salida hacia esa localidad** mientras VTP la revisa: eliges de dónde sales, el día (hoy o mañana), la hora, los puestos y el precio por puesto en dólares. Los pasajeros la ven con el destino «(por confirmar)». Si VTP aprueba la localidad, todo sigue igual; si la une a otra ya existente, los pasajes vendidos se respetan; si la rechaza, la salida se cancela y a los pasajeros se les devuelve el dinero. Esto es para conductores de una línea de taxis.
 
 ### Voy saliendo
