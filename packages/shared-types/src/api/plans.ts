@@ -1,0 +1,85 @@
+import type { Currency, Departure, StopSummary } from './network.js';
+import type { OnDemandMode } from './taxi.js';
+
+// --- Trip planner (ADR-324) --------------------------------------------------------------------
+
+/** Minutes to spare at the terminal between the ride arriving and the bus leaving. */
+export const PLAN_BUFFER_MINUTES = 30;
+/** A ride that must leave sooner than this from now is not offered: there is no time to get one. */
+export const PLAN_MIN_LEAD_MINUTES = 5;
+/** Leaving with less than this from now is shown as "tight". */
+export const PLAN_TIGHT_LEAD_MINUTES = 30;
+/** At most this many plans come back. */
+export const PLAN_MAX_PLANS = 12;
+/** Terminals tried for the first leg, nearest first: each one costs two searches. */
+export const PLAN_MAX_TERMINALS = 5;
+/** Rides are estimated: straight line times this detour, at an average speed per vehicle. */
+export const PLAN_RIDE_DETOUR = 1.4;
+export const PLAN_RIDE_KMH: Record<OnDemandMode, number> = { car: 35, motorcycle: 40 };
+/** When a stop has no coordinates the ride is assumed to take this long. */
+export const PLAN_DEFAULT_RIDE_MINUTES = 20;
+
+/** Which rides to the terminal the passenger accepts; `none`: buses only. */
+export const PLAN_RIDE_FILTERS = ['all', 'car', 'motorcycle', 'none'] as const;
+export type PlanRideFilter = (typeof PLAN_RIDE_FILTERS)[number];
+
+/** A taxi or motorcycle taxi from the origin to a terminal: on demand, so time and price are estimates. */
+export interface PlanRideLeg {
+  kind: 'ride';
+  mode: OnDemandMode;
+  from: StopSummary;
+  to: StopSummary;
+  /** The zone both stops belong to, for asking for the ride (ADR-028). */
+  zoneId: string | null;
+  /** Estimated minutes on the road. */
+  minutes: number;
+  /** Lines that ride this stretch and the range of their fares. */
+  lines: number;
+  currency: Currency;
+  minFare: string;
+  maxFare: string;
+  /** Latest time to ask for the ride so as to reach the terminal with the buffer to spare. */
+  leaveBy: string;
+  /** Estimated arrival at the terminal. */
+  arrivesAt: string;
+}
+
+/** An ordinary departure, booked on its own. */
+export interface PlanBusLeg {
+  kind: 'bus';
+  departure: Departure;
+}
+
+export type PlanLeg = PlanRideLeg | PlanBusLeg;
+
+export const PLAN_BADGES = ['fastest', 'cheapest', 'fewest_changes'] as const;
+export type PlanBadge = (typeof PLAN_BADGES)[number];
+
+/** What the whole plan costs; a range when a ride on demand is part of it. */
+export interface PlanPrice {
+  currency: Currency;
+  min: string;
+  max: string;
+}
+
+/**
+ * `GET /search/plans`: ways to make the trip, ordered by arrival. Each leg is booked, paid and
+ * ticketed on its own; a plan is only a suggestion (ADR-324).
+ */
+export interface TripPlan {
+  /** Stable for the same legs. */
+  id: string;
+  legs: PlanLeg[];
+  /** When the passenger must set out: the ride's `leaveBy`, or the first bus. */
+  departsAt: string;
+  arrivesAt: string;
+  /** From `departsAt` to `arrivesAt`, waiting included. */
+  totalMinutes: number;
+  /** Null when the legs are priced in different currencies, or a bus leg has no fare. */
+  price: PlanPrice | null;
+  /** Times the passenger changes vehicle. */
+  changes: number;
+  /** The plan starts with a ride that must be asked for soon (`PLAN_TIGHT_LEAD_MINUTES`). */
+  tight: boolean;
+  badges: PlanBadge[];
+}

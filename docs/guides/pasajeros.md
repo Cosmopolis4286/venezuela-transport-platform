@@ -48,6 +48,14 @@ En el inicio, **¿Qué necesitas?** separa tres cosas: **Viaje largo** (entre ci
 
 También puedes buscar en la web: `/es/buscar` (o `/en`, `/pt-br`).
 
+Para comparar todas las formas de hacer el viaje, toca **Ver todas las formas de hacer este viaje**
+(arriba de los resultados). Verás opciones solo en bus, con cambios, o con un **taxi o una moto hasta el
+terminal** y luego el bus. Cada una dice la duración total, el precio (un rango si incluye taxi o moto),
+a qué hora debes salir a más tardar y cuántos cambios tiene; la más rápida, la más barata y la de menos
+cambios vienen marcadas, y puedes ordenarlas o aceptar solo taxi, solo moto o solo buses. El tiempo y el
+precio del taxi o la moto son aproximados: la tarifa la confirma el conductor. Cada tramo se reserva y se
+paga por separado.
+
 Si no hay una salida directa, o para comparar, debajo de la lista aparece **Con conexión**: dos
 (o, si hay pocas opciones, tres) tramos con cambios de vehículo en paradas intermedias, la espera de cada cambio y el total. **Cada tramo es
 una compra aparte** y la conexión **no está garantizada**: si el primer tramo se retrasa, el

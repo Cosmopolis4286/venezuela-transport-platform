@@ -145,6 +145,7 @@ export default function Results() {
             title={`${from.city} → ${to.city}`}
             subtitle={`${longDate(date, locale)} · ${t.results.venezuelanTime}`}
           />
+          <Button variant="secondary" title={t.plan.open} onPress={() => router.push('/plan')} />
           {departures.error ? (
             <LoadError loading={departures.loading} onRetry={departures.reload}>
               {departures.error.code === 'VALIDATION_FAILED'

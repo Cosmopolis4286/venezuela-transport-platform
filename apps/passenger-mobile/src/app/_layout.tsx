@@ -103,6 +103,7 @@ function RootNavigator() {
           {/* Searching is public: no account needed to look up departures. */}
           <Stack.Screen name="index" options={{ title: t.nav.home }} />
           <Stack.Screen name="results" options={{ title: t.nav.results }} />
+          <Stack.Screen name="plan" options={{ title: t.nav.plan }} />
           <Stack.Screen name="trip" options={{ title: t.nav.trip }} />
           <Stack.Screen name="saved-tickets" options={{ title: t.nav.savedTickets }} />
           <Stack.Screen name="route-live" options={{ title: t.liveMap.routeTitle }} />
