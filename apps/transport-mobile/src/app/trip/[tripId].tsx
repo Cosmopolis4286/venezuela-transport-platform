@@ -131,7 +131,7 @@ export default function TripScreen() {
     }
   };
 
-  // A departure the driver published: cancelling it also tells the passengers who booked (ADR-322).
+  // A departure the driver published: cancelling it also tells the passengers who booked (ADR-323).
   const cancelOwn = () =>
     Alert.alert(
       'Cancelar esta salida',
@@ -163,7 +163,7 @@ export default function TripScreen() {
       ],
     );
 
-  // The public booking link, to send by WhatsApp or anywhere (ADR-322).
+  // The public booking link, to send by WhatsApp or anywhere (ADR-323).
   const shareLink = () =>
     void Share.share({ message: shareMessage(trip!, webUrl(bookingPath(trip!), 'es')) });
 

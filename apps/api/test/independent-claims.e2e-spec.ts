@@ -299,7 +299,7 @@ describe.runIf(expectDatabase)('Independent drivers take departures (e2e)', () =
     expect(mine(await open(loser)).some((d) => d.serviceDate === target.serviceDate)).toBe(true);
     await claim(loser).expect(201);
 
-    // --- Scheduled departures (ADR-322): an independent publishes a later day with their own car.
+    // --- Scheduled departures (ADR-323): an independent publishes a later day with their own car.
     await db.update(routes).set({ driverDepartures: true }).where(eq(routes.id, route.id));
     const inDays = (n: number) =>
       new Date(Date.now() - 4 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);

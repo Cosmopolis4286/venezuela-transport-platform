@@ -47,6 +47,7 @@ import {
   MovePassengersDto,
   ClaimDepartureDto,
   PublishDepartureDto,
+  PublishProvisionalDepartureDto,
   SetDepartureDelayDto,
   SetServiceNoticeDto,
   MarkTripDto,
@@ -202,7 +203,7 @@ export class DriverController {
     return this.dispatch.publishDeparture(auth, body, meta);
   }
 
-  /** The driver cancels a departure they published, before it leaves (ADR-322). */
+  /** The driver cancels a departure they published, before it leaves (ADR-323). */
   @Delete('departures/:tripId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async cancelPublished(
@@ -211,6 +212,16 @@ export class DriverController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<void> {
     await this.dispatch.cancelOwnDeparture(auth, tripId, meta);
+  }
+
+  /** A departure to a locality still in review, marked «por confirmar» (ADR-322). */
+  @Post('provisional-departures')
+  publishProvisional(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: PublishProvisionalDepartureDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<DriverTrip> {
+    return this.dispatch.publishProvisionalDeparture(auth, body, meta);
   }
 
   /** Free departures of the platform's line that the driver may take (ADR-205). */

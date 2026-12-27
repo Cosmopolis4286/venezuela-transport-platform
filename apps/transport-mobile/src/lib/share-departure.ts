@@ -24,7 +24,7 @@ export function bookingPath(trip: ShareableDeparture): string {
 }
 
 /**
- * The message a driver sends by WhatsApp (ADR-322): where, when, the free seats and the booking
+ * The message a driver sends by WhatsApp (ADR-323): where, when, the free seats and the booking
  * link. It carries no personal data; the page checks the seats again when it opens.
  */
 export function shareMessage(trip: ShareableDeparture, link: string): string {

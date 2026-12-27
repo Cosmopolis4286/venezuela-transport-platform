@@ -34,7 +34,7 @@ export default function DepartNowScreen() {
   const [now] = useState(() => Date.now());
   const times = quickTimes(now);
   const [time, setTime] = useState<string | null>(null);
-  // Independent drivers may also schedule a later day (ADR-322): the day, and any time that day.
+  // Independent drivers may also schedule a later day (ADR-323): the day, and any time that day.
   const days = scheduleDays(now, DRIVER_SCHEDULED_AHEAD_DAYS);
   const [day, setDay] = useState(days[0]!.value);
   const [clock, setClock] = useState('');

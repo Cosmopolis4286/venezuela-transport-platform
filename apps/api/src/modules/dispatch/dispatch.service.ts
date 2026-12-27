@@ -25,6 +25,8 @@ import {
   type LiveMapVisibility,
   type LiveSharing,
   type PublishDepartureRequest,
+  type PublishProvisionalDepartureRequest,
+  PROVISIONAL_MAX_PRICE_USD,
   type SetDepartureDelayRequest,
   type SetDepartureDelayResult,
   type SetServiceNoticeRequest,
@@ -66,7 +68,14 @@ import {
 } from '../network/departures.js';
 import { closedDatesBySchedule } from '../network/closures.js';
 import { fillToDepartOf } from '../network/search.service.js';
-import { routes, routeSchedules, routeStops, stops } from '../network/network.schema.js';
+import {
+  routeFares,
+  routes,
+  routeSchedules,
+  routeStops,
+  stopProposals,
+  stops,
+} from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
 import { LiveMapService, sharingNow } from './live-map.service.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -994,7 +1003,235 @@ export class DispatchService {
   }
 
   /**
-   * An independent driver schedules a departure on a later day (ADR-322): the same one-day
+   * A departure to a locality the driver proposed and VTP has not decided yet (ADR-322). The
+   * proposal gets a provisional stop (active, marked «por confirmar») and a one-off route from the
+   * chosen origin to it, sold at the price the driver sets, so passengers can find and book it
+   * now. VTP's decision then settles it: approval turns the stop into the real one, a merge or a
+   * rejection stops new sales there (a rejection also cancels the departures, see `settle`).
+   */
+  async publishProvisionalDeparture(
+    actor: Authenticated,
+    input: PublishProvisionalDepartureRequest,
+    meta: RequestMeta,
+    now = new Date(),
+  ): Promise<DriverTrip> {
+    const invalid = (message: string) =>
+      new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
+    if (
+      !Number.isInteger(input.seats) ||
+      input.seats < 1 ||
+      input.seats > DRIVER_DEPARTURE_MAX_SEATS
+    ) {
+      throw invalid(`Offer between 1 and ${DRIVER_DEPARTURE_MAX_SEATS} seats`);
+    }
+    const price = Number(input.price);
+    if (
+      !/^\d+(\.\d{1,2})?$/.test(input.price) ||
+      !(price > 0) ||
+      price > PROVISIONAL_MAX_PRICE_USD
+    ) {
+      throw invalid(`Set a price per seat between 0.01 and ${PROVISIONAL_MAX_PRICE_USD} USD`);
+    }
+    const today = todayInVenezuela(now);
+    const last = new Date(
+      new Date(`${today}T12:00:00Z`).getTime() + (DRIVER_CLAIM_AHEAD_DAYS - 1) * 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || input.date < today || input.date > last) {
+      throw invalid('Choose today or one of the next days');
+    }
+    const departsAt = new Date(`${input.date}T${input.departureTime}:00${NETWORK_UTC_OFFSET}`);
+    if (Number.isNaN(+departsAt) || +departsAt < +now - 5 * 60_000) {
+      throw invalid('Choose a time that has not passed');
+    }
+    const [proposal] = await this.database.db
+      .select()
+      .from(stopProposals)
+      .where(
+        and(eq(stopProposals.id, input.proposalId), eq(stopProposals.proposedBy, actor.user.id)),
+      );
+    if (!proposal) throw new ApiException('NOT_FOUND', 'Proposal not found', HttpStatus.NOT_FOUND);
+    if (proposal.status !== 'pending') {
+      throw ApiException.conflict('VTP already answered that locality', 'STOP_PROPOSAL_DECIDED');
+    }
+    const [origin] = await this.database.db
+      .select()
+      .from(stops)
+      .where(and(eq(stops.id, input.originStopId), eq(stops.active, true)));
+    if (!origin?.location) throw invalid('Choose the stop the car leaves from');
+    // The driver's line: an active taxi line they drive for, the platform's own first.
+    const [line] = await this.database.db
+      .select({ id: organizations.id })
+      .from(organizations)
+      .innerJoin(
+        memberships,
+        and(
+          eq(memberships.organizationId, organizations.id),
+          eq(memberships.userId, actor.user.id),
+          inArray(memberships.role, rolesWith('trips.drive')),
+        ),
+      )
+      .where(and(eq(organizations.status, 'active'), eq(organizations.type, 'taxi_line')))
+      .orderBy(desc(organizations.operatedByPlatform))
+      .limit(1);
+    if (!line) {
+      throw ApiException.conflict(
+        'Only drivers of a taxi line publish interurban departures',
+        'ORGANIZATION_TYPE_NOT_ALLOWED',
+      );
+    }
+    const [vehicle] = await this.database.db
+      .select({ id: vehicles.id })
+      .from(vehicles)
+      .where(
+        and(
+          eq(vehicles.organizationId, line.id),
+          eq(vehicles.ownerUserId, actor.user.id),
+          eq(vehicles.active, true),
+          eq(vehicles.availability, 'available'),
+        ),
+      )
+      .limit(1);
+    const km = distanceKm(origin.location, proposal.location);
+    // About 45 km/h on average, at least a quarter of an hour.
+    const minutes = Math.max(15, Math.round((km / 45) * 60));
+    const tripId = await this.database.db.transaction(async (tx) => {
+      // One provisional stop per proposal: a second departure reuses it.
+      let stopId = proposal.stopId;
+      if (!stopId) {
+        const [stop] = await tx
+          .insert(stops)
+          .values({
+            kind: 'stop',
+            name: proposal.name,
+            city: proposal.city,
+            state: proposal.state,
+            address: proposal.address,
+            location: proposal.location,
+            provisional: true,
+          })
+          .returning({ id: stops.id });
+        stopId = stop!.id;
+        await tx.update(stopProposals).set({ stopId }).where(eq(stopProposals.id, proposal.id));
+      }
+      const [route] = await tx
+        .insert(routes)
+        .values({
+          organizationId: line.id,
+          name: `${origin.name} → ${proposal.name} (por confirmar)`,
+          mode: 'car',
+          status: 'active',
+          scope: 'interurban',
+          distanceKm: String(Math.max(0.1, Math.round(km * 10) / 10)),
+          createdBy: actor.user.id,
+        })
+        .returning({ id: routes.id });
+      await tx.insert(routeStops).values([
+        { routeId: route!.id, stopId: origin.id, sequence: 0, minutesFromOrigin: 0 },
+        { routeId: route!.id, stopId, sequence: 1, minutesFromOrigin: minutes },
+      ]);
+      await tx.insert(routeFares).values({
+        routeId: route!.id,
+        fromStopId: origin.id,
+        toStopId: stopId,
+        amount: price.toFixed(2),
+        currency: 'USD',
+      });
+      const [schedule] = await tx
+        .insert(routeSchedules)
+        .values({
+          routeId: route!.id,
+          departureTime: input.departureTime,
+          daysOfWeek: [new Date(`${input.date}T12:00:00Z`).getUTCDay()],
+          validFrom: input.date,
+          validUntil: input.date,
+          serviceClass: 'standard',
+          seats: input.seats,
+          publishedByUserId: actor.user.id,
+        })
+        .returning();
+      const [trip] = await tx
+        .insert(trips)
+        .values({
+          scheduleId: schedule!.id,
+          routeId: route!.id,
+          organizationId: line.id,
+          serviceDate: input.date,
+          departsAt,
+          capacity: input.seats,
+          driverUserId: actor.user.id,
+          vehicleId: vehicle?.id ?? null,
+          confirmedAt: now,
+          confirmedByUserId: actor.user.id,
+        })
+        .returning({ id: trips.id });
+      return trip!.id;
+    });
+    await this.audit.record({
+      action: 'trip.published_provisional',
+      actorUserId: actor.user.id,
+      targetType: 'trip',
+      targetId: tripId,
+      ip: meta.ip,
+      metadata: { organizationId: line.id, proposalId: proposal.id, seats: input.seats },
+    });
+    const [trip] = await this.toDriverTrips(
+      await this.drivenTrips(actor.user.id, null, tripId),
+      null,
+    );
+    return trip!;
+  }
+
+  /**
+   * VTP decided the locality behind a provisional stop (ADR-322). Approved: the stop is already
+   * the real one (the proposals service renamed and zoned it), nothing to do. Merged: no new sales
+   * to the duplicate; trips already published keep running, their passengers hold valid tickets.
+   * Rejected: the upcoming departures there are cancelled, which releases held seats, refunds the
+   * paid ones and tells the passengers.
+   */
+  async settleProvisional(
+    stopId: string,
+    outcome: 'approved' | 'merged' | 'rejected',
+    reason: string,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<void> {
+    if (outcome === 'approved') return;
+    await this.database.db.update(stops).set({ active: false }).where(eq(stops.id, stopId));
+    if (outcome === 'merged') return;
+    const upcoming = await this.database.db
+      .select({
+        organizationId: trips.organizationId,
+        scheduleId: trips.scheduleId,
+        serviceDate: trips.serviceDate,
+      })
+      .from(trips)
+      .innerJoin(routeStops, eq(routeStops.routeId, trips.routeId))
+      .where(
+        and(
+          eq(routeStops.stopId, stopId),
+          eq(trips.status, 'scheduled'),
+          isNull(trips.departedAt),
+          gt(trips.departsAt, new Date()),
+        ),
+      );
+    for (const trip of upcoming) {
+      try {
+        await this.bookings.cancelDeparture(
+          trip.organizationId,
+          { scheduleId: trip.scheduleId, serviceDate: trip.serviceDate, reason },
+          actor,
+          meta,
+        );
+      } catch {
+        // Already cancelled or left meanwhile: nothing more to undo.
+      }
+    }
+  }
+
+  /**
+   * An independent driver schedules a departure on a later day (ADR-323): the same one-day
    * schedule as "Voy saliendo", but assigned through the dispatcher's checks (RCV valid that day,
    * seat map, overlaps), with the driver's own vehicle and the route's fares. Only on the line
    * the platform runs, and at most `DRIVER_SCHEDULED_MAX_OPEN` at once.
@@ -1106,7 +1343,7 @@ export class DispatchService {
     return trip!;
   }
 
-  /** The driver cancels a departure they published, before it leaves (ADR-322). */
+  /** The driver cancels a departure they published, before it leaves (ADR-323). */
   async cancelOwnDeparture(actor: Authenticated, tripId: string, meta: RequestMeta): Promise<void> {
     const [row] = await this.database.db
       .select({ trip: trips, publishedBy: routeSchedules.publishedByUserId })
@@ -1749,4 +1986,13 @@ function assertDate(date: string, pastDays: number) {
 /** Local ISO timestamp `minutes` after another one. */
 function later(localIso: string, minutes: number): string {
   return toNetworkIso(new Date(Date.parse(localIso) + minutes * MINUTE_MS));
+}
+
+/** Great-circle distance in kilometers between two stored points. */
+function distanceKm(a: { x: number; y: number }, b: { x: number; y: number }): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.y - a.y) / 2) ** 2 +
+    Math.cos(rad(a.y)) * Math.cos(rad(b.y)) * Math.sin(rad(b.x - a.x) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
 }

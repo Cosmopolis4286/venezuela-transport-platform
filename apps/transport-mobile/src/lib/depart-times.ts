@@ -18,7 +18,7 @@ export function quickTimes(now: number): { value: string; label: string }[] {
   });
 }
 
-/** The days a driver may schedule a departure: today and the next `ahead` days (ADR-322). */
+/** The days a driver may schedule a departure: today and the next `ahead` days (ADR-323). */
 export function scheduleDays(now: number, ahead: number): { value: string; label: string }[] {
   const names = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   return Array.from({ length: ahead + 1 }, (_, i) => {

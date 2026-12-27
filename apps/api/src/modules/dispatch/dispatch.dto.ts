@@ -10,6 +10,7 @@ import {
   type MarkTripRequest,
   type MovePassengersRequest,
   type PublishDepartureRequest,
+  type PublishProvisionalDepartureRequest,
   type SetDepartureDelayRequest,
   type SetServiceNoticeRequest,
 } from '@vtp/shared-types';
@@ -132,7 +133,7 @@ export class PublishDepartureDto implements PublishDepartureRequest {
 
   @ApiPropertyOptional({
     example: '2026-12-31',
-    description: 'A later day (ADR-322); default today',
+    description: 'A later day (ADR-323); default today',
   })
   @IsOptional()
   @IsCalendarDate({ message: 'serviceDate must look like 2026-12-31' })
@@ -198,4 +199,32 @@ export class ClaimDepartureDto implements ClaimDepartureRequest {
   @ApiProperty({ example: '2026-12-24' })
   @IsCalendarDate({ message: 'serviceDate must be YYYY-MM-DD' })
   serviceDate!: string;
+}
+
+export class PublishProvisionalDepartureDto implements PublishProvisionalDepartureRequest {
+  @ApiProperty()
+  @IsUUID()
+  proposalId!: string;
+
+  @ApiProperty()
+  @IsUUID()
+  originStopId!: string;
+
+  @ApiProperty({ example: '2026-12-28' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  date!: string;
+
+  @ApiProperty({ example: '05:30' })
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'departureTime must be HH:MM' })
+  departureTime!: string;
+
+  @ApiProperty({ example: 4 })
+  @IsInt()
+  @Min(1)
+  @Max(DRIVER_DEPARTURE_MAX_SEATS)
+  seats!: number;
+
+  @ApiProperty({ example: '8.00', description: 'USD per seat' })
+  @Matches(/^\d+(\.\d{1,2})?$/, { message: 'price must be an amount with up to 2 decimals' })
+  price!: string;
 }
