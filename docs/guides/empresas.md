@@ -201,6 +201,10 @@ diferencias: cada salida es **una moto con un pasajero** (no hay mapas de puesto
 puestos que elegir) y no hay taxis de terminal. En **Vehículos** registras las placas de las motos
 y sus documentos; en el despacho asignas moto y conductor a cada salida.
 
+### El resumen de una línea de taxis o mototaxis
+
+Como estas líneas trabajan con pedidos y no con salidas, su **Resumen** muestra lo que pasa ahora: **solicitudes abiertas** (con los minutos que espera la más antigua), **en curso**, viajes de las últimas 24 horas y **conductores en línea**. Si algo impide recibir solicitudes lo dice arriba (no cobras ningún tramo, no tienes conductores, ninguno está en línea) con un acceso a **Taxis**. Los **primeros pasos** son: documentos, una unidad, **tarifas por tramo** y un conductor; las rutas y horarios fijos siguen disponibles en el menú si los usas, pero ya no se piden para empezar.
+
 ### Ficha, archivo e importación de vehículos
 
 - **Ficha**: además de la placa y el nombre interno, en **Gestionar** puedes anotar marca, modelo, color

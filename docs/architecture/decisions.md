@@ -4221,3 +4221,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 - La portada muestra bajo el buscador una franja `ZoneBand` con el acceso al pedido y a `/es/taxi`; `/es/taxi` ofrece el botón y corrige el paso «Pide desde la app» a «en la web o en la app». Textos en es, en y pt-BR (el portal, como siempre, en español).
 
 **Consecuencias.** El pedido web sigue exigiendo cuenta (el invitado de la web no llega al portal): es la diferencia que queda con la app (ADR-306). Los paquetes de viajes siguen siendo solo de la app. Sin cambios de API, de base de datos ni de tarifas.
+
+## ADR-312 — El resumen de las líneas de taxi y mototaxi, centrado en los pedidos
+
+**Estado:** aceptada. **Fecha:** 2026-12-27.
+
+**Contexto.** Las líneas de taxis y mototaxis comparten el portal de los operadores de rutas (`runsRoutes`), así que su resumen era el del bus: ventas de boletos, próximas salidas, «Crear ruta», y unos primeros pasos que pedían una ruta, un horario y publicarla. Lo que de verdad hace falta para recibir pedidos (tarifas por tramo y conductores en línea) estaba escondido en «Taxis», y el fallo más común (nadie recibe solicitudes) no se avisaba.
+
+**Decisión.** Para `taxi_line` y `moto_line`: el resumen reemplaza el panel de ventas por `OnDemandPanel` (los mismos cuatro datos del tablero en vivo, leídos al cargar, y avisos si no hay tarifas, conductores o nadie en línea); los primeros pasos y el «de un vistazo» cuentan tarifas por tramo y conductores en lugar de rutas, horarios y mapas de puestos; las acciones frecuentes son «Atender solicitudes», «Tarifas por tramo», pagos y reportes; y «Taxis» es la primera entrada de Operación. El conteo de tarifas sale de `GET /organizations/:id/taxi/stretch-fares`.
+
+**Consecuencias.** Sin cambios de API ni de base de datos. Las rutas y salidas fijas de una línea siguen en el menú (una línea de mototaxis puede publicarlas) pero ya no son requisito de los primeros pasos. El panel no se actualiza solo: el tablero en vivo sigue siendo «Taxis».

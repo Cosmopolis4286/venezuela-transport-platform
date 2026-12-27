@@ -123,3 +123,14 @@ describe('organizationNavGroups', () => {
     }
   });
 });
+
+describe('organizationNavGroups for on-demand lines', () => {
+  it('a taxi or moto line starts «Operación» with its request board', () => {
+    for (const type of ['taxi_line', 'moto_line'] as const) {
+      const first = organizationNavGroups(membership('owner', type))[1]!.items[0]!;
+      expect(first.href).toBe('/portal/organizations/org/taxi');
+    }
+    const bus = organizationNavGroups(membership('owner', 'bus_company'))[1]!.items[0]!;
+    expect(bus.href).not.toMatch(/\/taxi$/);
+  });
+});

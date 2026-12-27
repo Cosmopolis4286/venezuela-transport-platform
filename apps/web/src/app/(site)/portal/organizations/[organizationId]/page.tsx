@@ -11,6 +11,7 @@ import { Suspense } from 'react';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { OrgDashboard, dashboardDate } from '@/components/portal/org-dashboard';
 import { OrgHeader, OrgQuickActions, type OrgQuickAction } from '@/components/portal/org-header';
+import { OnDemandPanel } from '@/components/portal/on-demand-panel';
 import { OrgAtAGlance, OrgAttention, OrgSetup } from '@/components/portal/org-overview';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { LoadingBlock } from '@/components/ui/loading-block';
@@ -44,12 +45,18 @@ async function Organization({
   const { organization, role, permissions } = membership;
   const canViewMembers = permissions.includes('members.view');
   const operates = runsRoutes(organization.type);
-  const [overview, teamCount] = await Promise.all([
+  const onDemandLine = organization.type === 'taxi_line' || organization.type === 'moto_line';
+  const [overview, teamCount, fares] = await Promise.all([
     organizationOverview(organization.id),
     canViewMembers && !operates
       ? apiFetch<OrganizationMember[]>(`/organizations/${organizationId}/members`).then(
           (members) => members.length,
         )
+      : null,
+    onDemandLine
+      ? apiFetch<unknown[]>(`/organizations/${organizationId}/taxi/stretch-fares`)
+          .then((list) => list.length)
+          .catch(() => null)
       : null,
   ]);
   const base = `/portal/organizations/${organization.id}`;
@@ -58,6 +65,7 @@ async function Organization({
     permissions,
     hasSeatMaps: organization.type !== 'moto_line',
     runsRoutes: operates,
+    onDemand: onDemandLine ? { fares: fares ?? 0 } : undefined,
   };
 
   const name = organization.tradeName ?? organization.legalName;
@@ -104,10 +112,16 @@ async function Organization({
       {overview ? <OrgSetup overview={overview} {...panel} /> : null}
       {overview ? <OrgAttention overview={overview} {...panel} /> : null}
 
-      {operates ? <QuickActions base={base} permissions={permissions} /> : null}
+      {operates ? (
+        <QuickActions base={base} permissions={permissions} onDemand={onDemandLine} />
+      ) : null}
 
-      {operates &&
-      (permissions.includes('bookings.view') || permissions.includes('reports.view')) ? (
+      {onDemandLine && permissions.includes('operations.dispatch') ? (
+        <Suspense fallback={<LoadingBlock />}>
+          <OnDemandPanel organizationId={organization.id} fares={fares} />
+        </Suspense>
+      ) : operates &&
+        (permissions.includes('bookings.view') || permissions.includes('reports.view')) ? (
         <Suspense fallback={<LoadingBlock />}>
           <OrgDashboard membership={membership} />
         </Suspense>
@@ -141,30 +155,61 @@ async function Organization({
 }
 
 /** The things an operator does every day, one tap away, only those the role may open. */
-function QuickActions({ base, permissions }: { base: string; permissions: readonly string[] }) {
-  const all: (OrgQuickAction & { permission: string })[] = [
-    {
-      permission: 'operations.dispatch',
-      key: 'dispatch',
-      label: 'Despachar viajes',
-      href: `${base}/dispatch`,
-    },
-    {
-      permission: 'bookings.view',
-      key: 'trips',
-      label: 'Viajes y reservas',
-      href: `${base}/trips`,
-    },
-    { permission: 'routes.manage', key: 'routes', label: 'Crear ruta', href: `${base}/routes/new` },
-    {
-      permission: 'bookings.view',
-      key: 'problems',
-      label: 'Incidencias',
-      href: `${base}/problems`,
-    },
-    { permission: 'finance.view', key: 'payments', label: 'Pagos', href: `${base}/payments` },
-    { permission: 'reports.view', key: 'reports', label: 'Reportes', href: `${base}/reports` },
-  ];
+function QuickActions({
+  base,
+  permissions,
+  onDemand,
+}: {
+  base: string;
+  permissions: readonly string[];
+  onDemand: boolean;
+}) {
+  const all: (OrgQuickAction & { permission: string })[] = onDemand
+    ? [
+        // A taxi or moto line works from its request board, not from scheduled departures (ADR-312).
+        {
+          permission: 'operations.dispatch',
+          key: 'dispatch',
+          label: 'Atender solicitudes',
+          href: `${base}/taxi`,
+        },
+        {
+          permission: 'routes.manage',
+          key: 'routes',
+          label: 'Tarifas por tramo',
+          href: `${base}/taxi`,
+        },
+        { permission: 'finance.view', key: 'payments', label: 'Pagos', href: `${base}/payments` },
+        { permission: 'reports.view', key: 'reports', label: 'Reportes', href: `${base}/reports` },
+      ]
+    : [
+        {
+          permission: 'operations.dispatch',
+          key: 'dispatch',
+          label: 'Despachar viajes',
+          href: `${base}/dispatch`,
+        },
+        {
+          permission: 'bookings.view',
+          key: 'trips',
+          label: 'Viajes y reservas',
+          href: `${base}/trips`,
+        },
+        {
+          permission: 'routes.manage',
+          key: 'routes',
+          label: 'Crear ruta',
+          href: `${base}/routes/new`,
+        },
+        {
+          permission: 'bookings.view',
+          key: 'problems',
+          label: 'Incidencias',
+          href: `${base}/problems`,
+        },
+        { permission: 'finance.view', key: 'payments', label: 'Pagos', href: `${base}/payments` },
+        { permission: 'reports.view', key: 'reports', label: 'Reportes', href: `${base}/reports` },
+      ];
   return (
     <OrgQuickActions actions={all.filter((action) => permissions.includes(action.permission))} />
   );

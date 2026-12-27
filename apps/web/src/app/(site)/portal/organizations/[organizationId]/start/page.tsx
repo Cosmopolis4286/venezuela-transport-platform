@@ -40,11 +40,14 @@ interface Step {
   progress?: string;
 }
 
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 /** What comes next for each kind of organization, after the documents and the team. */
 function operationSteps(
   type: OrganizationType,
   base: string,
   overview: OrganizationOverview | null,
+  fares: number | null,
 ): Step[] {
   if (type === 'tourism_operator') {
     return [
@@ -68,6 +71,38 @@ function operationSteps(
       },
     ];
   }
+  if (type === 'taxi_line' || type === 'moto_line') {
+    // They ride on demand: fares by stretch and drivers, not routes and schedules (ADR-312).
+    return [
+      {
+        title: 'Registra tus vehículos',
+        text: 'Placa y capacidad de cada unidad.',
+        href: `${base}/vehicles`,
+        action: 'Ir a flota',
+        done: (overview?.vehicles.active ?? 0) > 0,
+        progress: overview ? count(overview.vehicles.active, 'unidad', 'unidades') : undefined,
+      },
+      {
+        title: 'Pon tus tarifas por tramo',
+        text:
+          type === 'taxi_line'
+            ? 'Entre dos paradas de la zona, y a qué terminales sirves. Sin tarifa en un tramo no te llegan sus solicitudes.'
+            : 'Entre dos paradas de la zona. Sin tarifa en un tramo no te llegan sus solicitudes.',
+        href: `${base}/taxi`,
+        action: 'Ir a taxis',
+        done: (fares ?? 0) > 0,
+        progress: fares === null ? undefined : count(fares, 'tramo', 'tramos'),
+      },
+      {
+        title: 'Suma a tus conductores',
+        text: 'Cada conductor se conecta en la app de transporte y ve las solicitudes de tus tramos.',
+        href: `${base}/team`,
+        action: 'Ir al equipo',
+        done: (overview?.drivers ?? 0) > 0,
+        progress: overview ? count(overview.drivers, 'conductor', 'conductores') : undefined,
+      },
+    ];
+  }
   const steps: Step[] = [
     {
       title: 'Registra tus vehículos',
@@ -88,15 +123,6 @@ function operationSteps(
         : undefined,
     },
   ];
-  if (type !== 'bus_company') {
-    steps.push({
-      title: 'Configura tus tarifas y terminales',
-      text: 'Elige a qué terminales sirves y cuánto cobras por tramo.',
-      href: `${base}/taxi`,
-      action: 'Ir a taxis',
-      done: false,
-    });
-  }
   return steps;
 }
 
@@ -113,6 +139,12 @@ async function Start({ params }: { params: Promise<{ organizationId: string }> }
       ).catch((error: unknown) => (error instanceof ApiError ? null : Promise.reject(error)))
     : null;
   const overview = await organizationOverview(organization.id);
+  const onDemand = organization.type === 'taxi_line' || organization.type === 'moto_line';
+  const fares = onDemand
+    ? await apiFetch<unknown[]>(`/organizations/${organization.id}/taxi/stretch-fares`)
+        .then((list) => list.length)
+        .catch(() => null)
+    : null;
   const uploaded = documents ? documents.required.length - documents.missing.length : 0;
 
   const steps: Step[] = [
@@ -136,7 +168,7 @@ async function Start({ params }: { params: Promise<{ organizationId: string }> }
         ? `${overview.members} en el equipo, ${overview.pendingInvitations} invitaciones pendientes`
         : undefined,
     },
-    ...operationSteps(organization.type, base, overview),
+    ...operationSteps(organization.type, base, overview, fares),
     {
       title: 'Pon tu nombre y tu logo',
       text: 'Cómo te ven los pasajeros en la búsqueda y en sus boletos.',

@@ -172,7 +172,7 @@ export function OrgQuickActions({ actions }: { actions: OrgQuickAction[] }) {
         const main = index === 0;
         return (
           <Link
-            key={action.href}
+            key={action.label}
             href={action.href}
             className={cn(
               'group flex items-center gap-3 rounded-xl border p-3 text-sm font-medium shadow-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',

@@ -22,10 +22,15 @@ interface Props {
   hasSeatMaps: boolean;
   /** Runs routes (bus company, taxi or moto line) as opposed to a terminal. */
   runsRoutes: boolean;
+  /**
+   * A taxi or moto line rides on demand: it needs fares by stretch and drivers, not routes and
+   * schedules (ADR-312). `fares` is how many stretches it charges.
+   */
+  onDemand?: { fares: number };
 }
 
 /** What still needs doing before the organization can sell: the same list as «Primeros pasos». */
-function setupSteps({ overview, base, permissions, runsRoutes }: Props) {
+function setupSteps({ overview, base, permissions, runsRoutes, onDemand }: Props) {
   const can = (p: string) => permissions.includes(p);
   const steps: { label: string; done: boolean; href: string }[] = [];
   if (can('organization.manage')) {
@@ -42,7 +47,17 @@ function setupSteps({ overview, base, permissions, runsRoutes }: Props) {
       href: `${base}/vehicles`,
     });
   }
-  if (runsRoutes && can('routes.manage')) {
+  if (onDemand && can('routes.manage')) {
+    steps.push({
+      label: 'Tarifas por tramo',
+      done: onDemand.fares > 0,
+      href: `${base}/taxi`,
+    });
+  }
+  if (onDemand && can('members.manage')) {
+    steps.push({ label: 'Un conductor', done: overview.drivers > 0, href: `${base}/team` });
+  }
+  if (runsRoutes && !onDemand && can('routes.manage')) {
     steps.push({ label: 'Una ruta', done: overview.routes.total > 0, href: `${base}/routes/new` });
     steps.push({
       label: 'Un horario',
@@ -166,11 +181,31 @@ export function OrgAttention({ overview, base, permissions }: Props) {
 }
 
 /** The organization's resources in one row: how many there are and where to manage them. */
-export function OrgAtAGlance({ overview, base, permissions, hasSeatMaps, runsRoutes }: Props) {
+export function OrgAtAGlance({
+  overview,
+  base,
+  permissions,
+  hasSeatMaps,
+  runsRoutes,
+  onDemand,
+}: Props) {
   const can = (p: string) => permissions.includes(p);
   const tiles: { icon: LucideIcon; label: string; value: string; note: string; href: string }[] =
     [];
-  if (runsRoutes && (can('routes.manage') || can('bookings.view') || can('operations.dispatch'))) {
+  if (onDemand && (can('routes.manage') || can('operations.dispatch'))) {
+    tiles.push({
+      icon: Coins,
+      label: 'Tarifas por tramo',
+      value: String(onDemand.fares),
+      note: onDemand.fares ? 'tramos que cobras' : 'sin tarifas, nadie te pide viajes',
+      href: `${base}/taxi`,
+    });
+  }
+  if (
+    runsRoutes &&
+    !onDemand &&
+    (can('routes.manage') || can('bookings.view') || can('operations.dispatch'))
+  ) {
     tiles.push({
       icon: Route,
       label: 'Rutas',
@@ -191,7 +226,7 @@ export function OrgAtAGlance({ overview, base, permissions, hasSeatMaps, runsRou
       href: `${base}/vehicles`,
     });
   }
-  if (runsRoutes && hasSeatMaps && can('fleet.manage')) {
+  if (runsRoutes && !onDemand && hasSeatMaps && can('fleet.manage')) {
     tiles.push({
       icon: Rows3,
       label: 'Mapas de puestos',
@@ -209,7 +244,7 @@ export function OrgAtAGlance({ overview, base, permissions, hasSeatMaps, runsRou
       href: `${base}/team`,
     });
   }
-  if (runsRoutes && (can('finance.view') || can('routes.manage'))) {
+  if (runsRoutes && !onDemand && (can('finance.view') || can('routes.manage'))) {
     tiles.push({
       icon: Coins,
       label: 'Tasas de cambio',
