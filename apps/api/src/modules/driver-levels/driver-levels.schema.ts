@@ -26,6 +26,8 @@ export const driverLevels = pgTable(
     benefits: text(),
     /** Points off the independent drivers' commission on this level (ADR-308). */
     commissionDiscount: numeric({ precision: 4, scale: 2 }).notNull().default('0.00'),
+    /** Most a driver on this level can ask for as an advance, dollars (ADR-311). */
+    advanceLimit: numeric({ precision: 12, scale: 2 }).notNull().default('0.00'),
     /** Drivers on this level can get financing (shown only while financing is switched on). */
     financing: boolean().notNull().default(false),
     ...timestamps,
@@ -40,6 +42,8 @@ export const driverLevelSettings = pgTable('driver_level_settings', {
   paymentGraceDays: smallint().notNull().default(2),
   /** An expired licence or medical certificate keeps the driver on the lowest level (ADR-308). */
   documentsUpToDate: boolean().notNull().default(true),
+  /** Share of each weekly payout kept to repay an advance (ADR-311). */
+  advanceWeeklyPercent: smallint().notNull().default(50),
   financingEnabled: boolean().notNull().default(false),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

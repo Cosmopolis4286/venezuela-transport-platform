@@ -195,6 +195,7 @@ describe.runIf(expectDatabase)('Driver levels (e2e)', () => {
         punctualPayments: true,
         paymentGraceDays: 2,
         documentsUpToDate: true,
+        advanceWeeklyPercent: 50,
         financingEnabled: false,
         ...over,
       });

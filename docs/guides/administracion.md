@@ -15,7 +15,7 @@ El menú tiene **Resumen** y varios grupos; al entrar a un grupo se abre su list
 
 - **Operación**: Buscar reserva, Incidencias de pasajeros, Emergencias, Taxis por WhatsApp, Escáner, Incidencias offline.
 - **Red y tarifas**: Terminales y paradas, Zonas, Carga masiva, Transporte fluvial, Tarifas oficiales, Tarifas bajas, Paquetes de viajes, Invitaciones.
-- **Dinero**: Pagos, Reembolsos, Liquidaciones, Facturación, Historial de cambios.
+- **Dinero**: Pagos, Reembolsos, Liquidaciones, Adelantos, Facturación, Historial de cambios.
 - **Cuentas y accesos**: Usuarios, Entrega de avisos, Roles y permisos.
 - **Transportistas**: Independientes, Niveles de conductores, Conductores sin correo, Excepciones de documentos, Pólizas RCV.
 - **Comunidad**: Reseñas, Estado de las vías.
@@ -125,6 +125,20 @@ con comisión de 10 % y descuento de 2, paga 8 %); el primer nivel no da descuen
 no puede dar menos que el anterior. **Financiamiento**: interruptor apagado por defecto; encendido aparece la marca
 «Financiamiento» por nivel y una columna en la lista; apagado, desaparece todo de aquí y de la app
 del conductor. Abajo ves a cada independiente con su nivel, cifras, si está atrasado y por qué está retenido (pagos, documentos o pausa por calificaciones). Cada cambio de nivel avisa al conductor.
+
+## Adelantos a conductores (`/admin/advances`, finanzas)
+
+Solo existe si en **Niveles de conductores** encendiste el financiamiento. Cada nivel marcado con
+«Financiamiento» tiene un **límite de adelanto** en dólares (0: ninguno) y ahí mismo defines qué
+**porcentaje de cada pago semanal** se retiene para devolverlo (50 % por defecto). El conductor de
+ese nivel (sin retención por pagos, documentos ni pausa y con su cuenta de cobro registrada) pide un
+adelanto hasta ese límite desde su app; solo puede tener uno abierto. Aquí lo ves en cuatro pasos:
+**Por revisar** (aprobar o rechazar con motivo), **Por transferir** (transfieres por fuera, anotas la
+referencia y marcas «entregado»: desde ahí lo debe), **Por cobrar** (cuánto devolvió y cuánto falta) y
+**Últimos cerrados**. Se devuelve solo, con la parte retenida de cada pago semanal (en **Liquidaciones**
+el pago pendiente muestra cuánto transferir ya descontado), y si no alcanza, el conductor reporta un
+pago y tú lo confirmas o rechazas aquí. Cada paso avisa al conductor y queda en la auditoría. Los
+textos legales del financiamiento los debe revisar un abogado antes de encenderlo.
 
 ## Cuentas: bloquear y desbloquear (`/admin/accounts`, administradores y soporte)
 
