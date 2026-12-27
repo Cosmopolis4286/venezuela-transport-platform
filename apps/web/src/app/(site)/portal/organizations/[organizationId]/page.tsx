@@ -118,7 +118,11 @@ async function Organization({
 
       {onDemandLine && permissions.includes('operations.dispatch') ? (
         <Suspense fallback={<LoadingBlock />}>
-          <OnDemandPanel organizationId={organization.id} fares={fares} />
+          <OnDemandPanel
+            organizationId={organization.id}
+            fares={fares}
+            drivers={overview?.drivers ?? null}
+          />
         </Suspense>
       ) : operates &&
         (permissions.includes('bookings.view') || permissions.includes('reports.view')) ? (
