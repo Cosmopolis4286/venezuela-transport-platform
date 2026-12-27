@@ -925,6 +925,7 @@ const es = {
     deck: 'Piso {n}',
     seatLabel: 'Asiento {n}',
     front: 'Frente del bus',
+    frontCar: 'Frente del carro',
     openTicket:
       'Boleto abierto: sirve en cualquier unidad de la ruta ese día. Sale una unidad cada {minutes} minutos.',
     howMany: '¿Cuántos pasajeros?',
@@ -2101,6 +2102,7 @@ const en: Messages = {
     deck: 'Deck {n}',
     seatLabel: 'Seat {n}',
     front: 'Front of the bus',
+    frontCar: 'Front of the car',
     openTicket:
       'Open ticket: valid on any unit of the route that day. A unit leaves every {minutes} minutes.',
     howMany: 'How many passengers?',
@@ -3275,6 +3277,7 @@ const ptBR: Messages = {
     deck: 'Andar {n}',
     seatLabel: 'Assento {n}',
     front: 'Frente do ônibus',
+    frontCar: 'Frente do carro',
     openTicket:
       'Bilhete aberto: vale em qualquer unidade da rota naquele dia. Sai uma unidade a cada {minutes} minutos.',
     howMany: 'Quantos passageiros?',
