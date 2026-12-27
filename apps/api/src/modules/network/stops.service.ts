@@ -72,6 +72,7 @@ export class StopsService {
       .limit(30);
     return rows.map(({ stop, meters }) => ({
       ...toStop(stop),
+      ...passengerName(stop),
       distanceKm: Math.round(Number(meters) / 100) / 10,
     }));
   }
@@ -99,7 +100,11 @@ export class StopsService {
       .where(and(...conditions))
       .orderBy(asc(stops.state), asc(stops.city), asc(stops.name))
       .limit(200);
-    return rows.map(toStop);
+    // Passengers pick from this list: a stop still in review says so (staff edit the real name).
+    return rows.map((row) => ({
+      ...toStop(row),
+      ...(filter.includeInactive ? {} : passengerName(row)),
+    }));
   }
 
   async summaries(ids: string[]): Promise<Map<string, StopSummary>> {
@@ -253,4 +258,9 @@ export function toStop(row: StopRow): Stop {
     active: row.active,
     zoneId: row.zoneId,
   };
+}
+
+/** The name passengers see: «por confirmar» while VTP reviews the locality (ADR-322). */
+function passengerName(row: StopRow): { name: string } {
+  return { name: row.provisional ? `${row.name} (por confirmar)` : row.name };
 }
