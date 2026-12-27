@@ -277,6 +277,8 @@ Tus paquetes**): varios viajes de un tramo, en bus, taxi o moto, por un precio f
 
 **No necesitas cuenta**: si no has iniciado sesión, **Pedir taxi o moto** te ofrece **Continuar sin crear cuenta** (o iniciar sesión si ya tienes una). Escribe un **teléfono** para que el conductor pueda llamarte si no te encuentra; es obligatorio si tu cuenta no tiene un teléfono verificado, y solo lo ve el conductor que toma tu viaje.
 
+**En la web** (sin app): donde hay una zona activa, la portada tiene la franja **En tu zona: bus, taxi y moto** y en tu panel, **Pedir taxi o moto → Moto o taxi por tramo**: eliges las dos paradas, **Ver vehículos y tarifas**, el vehículo, cuándo, tu teléfono y **Pedir**. Esa parte de la web requiere iniciar sesión (todavía no tiene «continuar sin cuenta» como la app) y los paquetes de viajes siguen en la app.
+
 En **Suburbano**, **Pedir taxi o moto**: elige desde qué parada y hasta cuál (la lista muestra unas pocas y un buscador por nombre; el origen puede llenarse con **Usar mi ubicación**, que busca la parada más cercana en tu teléfono sin enviar tu posición), el vehículo (ves
 el precio antes de pedir), **ahora** o **para más tarde** (día y hora), y, si quieres, dónde te buscan cerca de
 la parada de origen (si lo dejas vacío, te esperan en la parada). La app recuerda tu último tramo y vehículo: la

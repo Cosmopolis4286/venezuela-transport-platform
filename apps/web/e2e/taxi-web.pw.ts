@@ -43,3 +43,34 @@ test('a passenger asks for a taxi from the web, follows it and cancels it', asyn
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, continuar' }).click();
   await expect(page.getByText('Este viaje se canceló.')).toBeVisible();
 });
+
+test('where a zone is active, the web offers a taxi or motorcycle by stretch', async ({ page }) => {
+  const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
+  // Public: the home and the taxi page point to the stretch request (ADR-308).
+  await page.goto('/es');
+  await expect(page.getByRole('link', { name: 'Pedir moto o taxi' })).toBeVisible();
+  await page.goto('/es/taxi');
+  await expect(page.getByRole('link', { name: 'Pedir moto o taxi por tramo' })).toBeVisible();
+
+  await page.goto('/register');
+  await page.getByLabel('Nombre').fill('Rosa');
+  await page.getByLabel('Apellido').fill('Prueba');
+  await page.getByLabel('Correo').fill(`pw-${randomUUID().slice(0, 8)}@example.test`);
+  await page.getByLabel('Contraseña').fill('una frase larga de prueba');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page).toHaveURL(/\/portal$/);
+
+  await page.goto('/es/taxi');
+  await page.getByRole('link', { name: 'Pedir moto o taxi por tramo' }).click();
+  await expect(page).toHaveURL(/\/portal\/taxi\?tipo=tramo/);
+  await page.getByLabel('Desde').selectOption({ label: `${s.stretchStops[0]} · Casacoima` });
+  await page.getByLabel('Hasta').selectOption({ label: `${s.stretchStops[1]} · Casacoima` });
+  await page.getByRole('button', { name: 'Ver vehículos y tarifas' }).click();
+  // Either the lines that ride the stretch (with the request form) or, if none does yet, the notice.
+  await expect(
+    page
+      .getByText('Ninguna línea hace este tramo bajo demanda todavía.')
+      .or(page.getByText('Vehículo', { exact: true })),
+  ).toBeVisible();
+});

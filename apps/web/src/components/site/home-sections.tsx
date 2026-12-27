@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import type { Messages } from '@/i18n/messages';
 import { fill } from '@/lib/checkout';
+import { getActiveZones } from '@/lib/server/network';
 import { getCatalogHome, getTourism } from '@/lib/server/site';
 import { cityPhoto } from '@/lib/city-photos';
 import { siteLines, sitePairs, siteText } from '@/lib/site-content';
@@ -420,6 +421,40 @@ export async function HeroHighlights({ locale, t }: Omit<SectionProps, 'module'>
           <li key={label}>{label}</li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * Where a zone is active, a line under the search that says buses, taxis and motorcycles of the
+ * zone are sold here, with the way to ask for a motorcycle or taxi on the web (ADR-308).
+ */
+export async function ZoneBand({ locale, t }: Omit<SectionProps, 'module'>) {
+  const zones = await getActiveZones();
+  const zone = zones[0];
+  if (!zone) return null;
+  const l = t.landing;
+  const name = zones.length > 1 ? zones.map((z) => z.name).join(' · ') : zone.name;
+  return (
+    <div className="mx-auto mt-6 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-xl border border-white/20 bg-white/10 p-4 text-white">
+      <div className="min-w-0">
+        <p className="font-semibold">{fill(l.zoneTitle, { zone: name })}</p>
+        <p className="text-sm text-white/70">{l.zoneText}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href="/portal/taxi?tipo=tramo"
+          className="inline-flex items-center rounded-md bg-white px-4 py-2 text-sm font-medium text-navy hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+        >
+          {l.zoneRequest}
+        </Link>
+        <Link
+          href={`/${localeSegment(locale)}/taxi`}
+          className="inline-flex items-center rounded-md border border-white/40 px-4 py-2 text-sm text-white hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+        >
+          {l.zoneLearn}
+        </Link>
+      </div>
     </div>
   );
 }

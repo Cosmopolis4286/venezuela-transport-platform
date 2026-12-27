@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { CarTaxiFront } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getMessages } from '@/i18n/locale';
+import { getActiveZones } from '@/lib/server/network';
 import { getSite, getTaxiTerminals } from '@/lib/server/site';
 import { sitePairs, siteText } from '@/lib/site-content';
 
@@ -28,7 +29,11 @@ export default function TaxiPage() {
 async function Taxi() {
   const { t, locale } = await getMessages();
   const c = t.catalog.taxi;
-  const [site, terminals] = await Promise.all([getSite(), getTaxiTerminals()]);
+  const [site, terminals, zones] = await Promise.all([
+    getSite(),
+    getTaxiTerminals(),
+    getActiveZones(),
+  ]);
   const page = site.modules.find((module) => module.key === 'taxi');
   return (
     <section className="flex flex-col gap-8">
@@ -44,6 +49,13 @@ async function Taxi() {
             <CarTaxiFront aria-hidden /> {c.requestNow}
           </Link>
         </Button>
+        {zones.length > 0 ? (
+          <Button asChild size="lg">
+            <Link href="/portal/taxi?tipo=tramo">
+              <CarTaxiFront aria-hidden /> {c.requestStretch}
+            </Link>
+          </Button>
+        ) : null}
         <Button asChild size="lg" variant="outline">
           <Link href={`/${localeSegment(locale)}/app`}>{siteText(page, locale, 'cta', c.cta)}</Link>
         </Button>
