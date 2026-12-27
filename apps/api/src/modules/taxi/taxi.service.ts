@@ -434,7 +434,7 @@ export class TaxiService {
       });
     }
     // Requests for now that nobody has taken after a few minutes: tell the passenger once, so
-    // they can look at other departures instead of waiting out the whole time (ADR-320).
+    // they can look at other departures instead of waiting out the whole time (ADR-321).
     const waiting = await this.database.db
       .update(taxiRides)
       .set({ noDriverNoticeAt: now })
@@ -3020,7 +3020,7 @@ export class TaxiService {
 
   /**
    * For stretch rides with no driver (expired, or still open after the early notice): the next
-   * scheduled departures of the same two stops, today or tomorrow (ADR-320). Never fails the
+   * scheduled departures of the same two stops, today or tomorrow (ADR-321). Never fails the
    * ride's own view: without a search answer the ride simply shows no alternatives.
    */
   private async alternativesFor(rows: TaxiRideRow[]): Promise<Map<string, RideAlternatives>> {

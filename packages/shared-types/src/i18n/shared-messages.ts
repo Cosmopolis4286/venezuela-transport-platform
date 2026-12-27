@@ -211,6 +211,9 @@ const es: SharedMessages = {
       'Antes de pedirlo, registra y activa al menos una cuenta de cobro de tu empresa.',
     COLLECTION_REQUEST_DECIDED: 'Esta solicitud ya fue respondida o cancelada.',
     STOP_NAME_TAKEN: 'Ya existe una parada con ese nombre en esa ciudad.',
+    TOO_MANY_STOP_PROPOSALS:
+      'Ya tienes varias localidades en revisión. Espera la respuesta de VTP antes de proponer otra.',
+    STOP_PROPOSAL_DECIDED: 'Esta localidad ya fue respondida.',
     ZONE_NAME_TAKEN: 'Ya existe una zona con ese nombre o identificador.',
     ZONE_NOT_ACTIVE: 'Todavía no operamos en esa zona, o el servicio está pausado.',
     SERVICE_SUSPENDED:
@@ -602,6 +605,9 @@ const en: SharedMessages = {
       'Before asking, add and activate at least one collection account for your company.',
     COLLECTION_REQUEST_DECIDED: 'This request was already answered or cancelled.',
     STOP_NAME_TAKEN: 'A stop with that name already exists in that city.',
+    TOO_MANY_STOP_PROPOSALS:
+      'You already have several localities under review. Wait for VTP’s answer before proposing another.',
+    STOP_PROPOSAL_DECIDED: 'This locality was already answered.',
     ZONE_NAME_TAKEN: 'A zone with that name or identifier already exists.',
     ZONE_NOT_ACTIVE: 'We do not operate in that area yet, or service is paused.',
     SERVICE_SUSPENDED:
@@ -989,6 +995,9 @@ const ptBR: SharedMessages = {
       'Antes de pedir, cadastre e ative pelo menos uma conta de cobrança da sua empresa.',
     COLLECTION_REQUEST_DECIDED: 'Esta solicitação já foi respondida ou cancelada.',
     STOP_NAME_TAKEN: 'Já existe uma parada com esse nome nessa cidade.',
+    TOO_MANY_STOP_PROPOSALS:
+      'Você já tem várias localidades em revisão. Espere a resposta do VTP antes de propor outra.',
+    STOP_PROPOSAL_DECIDED: 'Esta localidade já foi respondida.',
     ZONE_NAME_TAKEN: 'Já existe uma zona com esse nome ou identificador.',
     ZONE_NOT_ACTIVE: 'Ainda não operamos nessa região, ou o serviço está pausado.',
     SERVICE_SUSPENDED:

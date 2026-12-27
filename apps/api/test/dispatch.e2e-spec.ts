@@ -12,6 +12,7 @@ import {
   type ExpenseTrip,
   type FareSuggestionReport,
   type ProfitabilityReport,
+  type DayClose,
   type UnitProfitabilityReport,
   type SharedExpenseRef,
   type VehicleExpense,
@@ -554,6 +555,22 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         net: [{ currency: 'USD', amount: '-32.50' }],
       });
       await unitReport(dispatcher.auth).expect(403);
+      // The day's close, vehicle by vehicle (ADR-318): the trip with its shared cost, and the
+      // company's cost on the day it was written.
+      const dayClose = (day: string, auth = owner.auth) =>
+        http().get(`${org}/reports/day-close`).query({ date: day }).set('Authorization', auth);
+      const tripDay = (await dayClose(date).expect(200)).body as DayClose;
+      const busDay = tripDay.units.find((u) => u.vehicleId === bus.id)!;
+      expect(busDay.trips).toHaveLength(1);
+      expect(busDay).toMatchObject({
+        closedTrips: 0,
+        sharedCosts: [{ currency: 'USD', amount: '12.50' }],
+      });
+      const costDay = (await dayClose(today).expect(200)).body as DayClose;
+      expect(costDay.units.find((u) => u.vehicleId === bus.id)?.companyCosts).toEqual([
+        { currency: 'USD', amount: '20.00' },
+      ]);
+      await dayClose(date, dispatcher.auth).expect(403);
       await http()
         .delete(`${unitCosts}/${written.id}`)
         .set('Authorization', dispatcher.auth)

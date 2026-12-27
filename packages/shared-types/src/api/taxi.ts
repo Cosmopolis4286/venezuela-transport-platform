@@ -105,10 +105,10 @@ export interface RequestTaxiRequest {
 }
 
 /** A ride as its passenger sees it. */
-/** A stretch request nobody has taken after this many minutes tells the passenger (ADR-320). */
+/** A stretch request nobody has taken after this many minutes tells the passenger (ADR-321). */
 export const TAXI_NO_DRIVER_NOTICE_MINUTES = 5;
 
-/** A scheduled departure of the same stretch the passenger can book instead (ADR-320). */
+/** A scheduled departure of the same stretch the passenger can book instead (ADR-321). */
 export interface RideAlternative {
   scheduleId: string;
   /** Date the service leaves its origin (what the booking page asks for). */
@@ -593,7 +593,7 @@ export interface PublicTaxiRide {
   /** While the ride is open, the driver's last location, if their app shares it (ADR-041). */
   driverLocation: { latitude: number; longitude: number; updatedAt: string } | null;
   rating: number | null;
-  /** Stretch rides with no driver yet: other ways to make the trip (ADR-320). */
+  /** Stretch rides with no driver yet: other ways to make the trip (ADR-321). */
   alternatives?: RideAlternatives | null;
 }
 

@@ -4301,6 +4301,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin cambios de API ni de base de datos. Siguen requiriendo cuenta el pedido al terminal y los paquetes de viajes. El seguimiento no está traducido y no tiene mapa del conductor (eso queda en la app). Un invitado pierde el acceso al viaje si borra las cookies.
 
+## ADR-318 — Cierre del día por carro
+
+**Contexto.** El dueño de una línea tenía los datos del día repartidos: cierres de caja por viaje (ADR-186), rentabilidad por rango (ADR-199, ADR-290), gastos de la unidad y encomiendas. Para saber cuánto dejó un carro un día tenía que sumar a mano.
+
+**Decisión.** `GET /organizations/:id/reports/day-close?date=` (permiso `finance.view`; hoy por defecto) junta, por vehículo y para los viajes del día no cancelados: boletos de la app (líneas del libro de la empresa, sin comisión), efectivo, encomiendas cobradas, gastos de la empresa de ese día y gastos compartidos por el conductor (sin los ya cubiertos por uno de la empresa), con el neto por moneda sin convertir. El efectivo de un viaje cerrado cuenta como lo declaró el conductor; el de uno sin cerrar, como lo espera el sistema (pago a bordo cobrado más ventas en efectivo de ese viaje), y la pantalla muestra la diferencia con lo esperado. Las encomiendas por cobrar se muestran aparte y no suman. Los viajes sin vehículo tienen su línea, y las ventas en efectivo sin viaje (que no están en ningún cierre, ADR-190) se avisan arriba. La cuenta pura está en `reports/day-close.ts`. En el portal, `Reportes → Cierre del día por carro` (`/day-close?date=`): una tarjeta por carro con sus viajes, el estado de cada caja, el estado de cuenta e **Imprimir**.
+
+**Consecuencias.** Sin tablas ni migración; solo lee. No incluye adelantos a conductores (son del conductor, no del vehículo) ni reparte lo que le toca al dueño y al conductor: esa regla todavía no existe y queda para decidirla con las líneas. Un gasto de la empresa se atribuye al día en que se gastó, no al del viaje.
+
 ## ADR-317: Tarifas por tramo lejos de la oficial se confirman; las motos dependen de la zona
 
 **Contexto.** Una línea fijaba su tarifa por tramo sin ninguna comparación: un cero de más o de menos (0.20 en vez de 20) se guardaba sin aviso. Y las motos podían ofrecer cualquier tramo de una zona, también uno de decenas de km por carretera (el corredor El Triunfo – Tucupita ronda 59 km en línea recta). El usuario pidió que funcione «como Uber»: la moto existe solo en las zonas de servicio que la permiten, y el conductor ve origen, destino y precio antes de aceptar (ya ocurre).
@@ -4309,10 +4317,25 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Migración 0178 sin cambiar el comportamiento actual (motos permitidas, sin límite): el límite lo pone el personal por zona. La distancia es en línea recta, no por carretera. Tarifas de moto ya guardadas que pasen un límite posterior siguen en la base pero no se ofrecen. Los viajes ya pedidos no se tocan.
 
-## ADR-320: Solicitud de taxi sin conductor: alternativas y aviso a los 5 minutos
+## ADR-320 — Localidades propuestas por los conductores
+
+**Estado:** aceptada (primera entrega). **Fecha:** 2026-12-27.
+
+**Contexto.** Un taxista interurbano independiente que sale un día a una localidad que no está en el catálogo no tenía cómo decirlo: las paradas solo las crea el personal de VTP (`POST /admin/stops`) y los textos libres no sirven para una red con zonas, tarifas y búsqueda por cercanía. Hace falta una coordenada, no un texto, y que VTP la evalúe antes de que exista.
+
+**Decisión.**
+
+- Tabla `stop_proposals` (migración 0178): punto PostGIS, nombre, ciudad, estado, referencia y nota, estado (`pending`, `approved`, `merged`, `rejected`), quién la revisó y la parada resultante. No es una parada: no se busca ni se vende nada hacia ella.
+- `POST/GET /me/stop-proposals`: solo quien conduce para una organización (`trips.drive`); el punto debe estar dentro de Venezuela; hasta 5 en revisión por persona (`TOO_MANY_STOP_PROPOSALS`); si ya hay una parada con ese nombre en esa ciudad, 409 (`STOP_NAME_TAKEN`).
+- `GET /admin/stop-proposals` (`network.view`) con quién la propuso y las paradas a menos de 15 km; `approve` (crea la parada con `StopsService.create`: la zona que contiene el punto, o la elegida, o ninguna), `merge` (apunta a una parada existente) y `reject` (con motivo) exigen `network.manage` y cierran la propuesta una sola vez (`STOP_PROPOSAL_DECIDED`). Cada decisión se audita y avisa al conductor (`stop_proposal_decided`).
+- Web: `LocationMap` (Leaflet con teselas de OpenStreetMap; se marca con clic, arrastrando el pin o con la ubicación del dispositivo; las paradas existentes salen como puntos), `/portal/driving/localidades` y `/admin/stop-proposals`.
+
+**Consecuencias.** Entregado: proponer, revisar y avisar. Pendiente, en entregas siguientes: (1) publicar una salida a una localidad en revisión con la localidad como «por confirmar» y corregirla (y avisar a los pasajeros) si VTP la une o rechaza; (2) el mismo mapa en la app de conductores; (3) una cola de «propuestas por revisar» en el resumen del admin. El navegador de quien usa el mapa consulta `tile.openstreetmap.org`. Se agrega la dependencia `leaflet`.
+
+## ADR-321: Solicitud de taxi sin conductor: alternativas y aviso a los 5 minutos
 
 **Contexto.** Si nadie tomaba una solicitud por tramo, el pasajero esperaba los 20 minutos completos y recibía solo «Nadie aceptó tu taxi a tiempo», sin otra salida. En un corredor largo como El Triunfo – Tucupita, con pocos conductores conectados, eso es lo normal al principio. El usuario pidió ofrecer las salidas programadas del mismo tramo y avisar pronto, en la app, la web y WhatsApp.
 
 **Decisión.** (1) `TaxiRide` y `PublicTaxiRide` traen `alternatives` (solo solicitudes por tramo vencidas, o abiertas desde hace `TAXI_NO_DRIVER_NOTICE_MINUTES` = 5): hasta 3 salidas programadas de las mismas dos paradas, hoy o mañana, que aún no salieron, sin aviso de servicio, con unidad disponible y puestos libres. Se calculan con la búsqueda de salidas existente, con caché de 60 s por tramo, y un fallo no rompe la vista del viaje. (2) `sweepExpired` marca `taxi_rides.no_driver_notice_at` y envía una sola vez el aviso `taxi_no_driver` a las solicitudes para ya que a los 5 minutos siguen abiertas; el aviso de vencimiento menciona las salidas. (3) La app muestra la tarjeta «Otras formas de hacer este tramo» con un botón que abre la búsqueda con el tramo; la página de seguimiento web lista las salidas con enlace a `/reservar`; el bot de WhatsApp las incluye en el mensaje de vencida y en un aviso a los 5 minutos (una vez por viaje), sin datos bancarios.
 
-**Consecuencias.** Migración 0180 (valor del enum de avisos y una columna). No cambia cuándo vence ni cómo se asigna una solicitud, ni reserva nada solo. Sin salidas programadas en el tramo no aparece nada. Las solicitudes de terminal y las programadas para más tarde quedan igual. Texto de los avisos pendiente de revisión.
+**Consecuencias.** Migración 0181 (valor del enum de avisos y una columna). No cambia cuándo vence ni cómo se asigna una solicitud, ni reserva nada solo. Sin salidas programadas en el tramo no aparece nada. Las solicitudes de terminal y las programadas para más tarde quedan igual. Texto de los avisos pendiente de revisión.

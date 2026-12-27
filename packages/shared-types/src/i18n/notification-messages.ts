@@ -87,6 +87,12 @@ export interface NotificationMessages {
     amount: string,
     detail: string | null,
   ) => NotificationText;
+  /** To the driver: what VTP decided about the locality they proposed (ADR-320). */
+  stopProposalDecided: (
+    step: 'approved' | 'merged' | 'rejected',
+    name: string,
+    detail: string | null,
+  ) => NotificationText;
   driverLevelChanged: (
     level: string,
     up: boolean,
@@ -403,6 +409,14 @@ const es: NotificationMessages = {
       repaid: `Terminaste de devolver tu adelanto de ${amount}. ¡Gracias!`,
       payment_confirmed: `Confirmamos tu pago de ${amount} del adelanto.`,
       payment_rejected: `No pudimos confirmar tu pago de ${amount} del adelanto.${detail ? ` Motivo: ${detail}` : ''}`,
+    }[step],
+  }),
+  stopProposalDecided: (step, name, detail) => ({
+    title: 'Respondimos tu localidad',
+    body: {
+      approved: `Aprobamos «${name}»: ya está en VTP y puedes usarla.`,
+      merged: `«${name}» ya existía${detail ? ` como ${detail}` : ''}: úsala desde la lista.`,
+      rejected: `No pudimos agregar «${name}».${detail ? ` Motivo: ${detail}` : ''}`,
     }[step],
   }),
   driverLevelChanged: (level, up, held, benefits) => ({
@@ -864,6 +878,14 @@ const en: NotificationMessages = {
       payment_rejected: `We could not confirm your payment of ${amount} toward the advance.${detail ? ` Reason: ${detail}` : ''}`,
     }[step],
   }),
+  stopProposalDecided: (step, name, detail) => ({
+    title: 'We answered your locality',
+    body: {
+      approved: `We approved “${name}”: it is in VTP now and you can use it.`,
+      merged: `“${name}” already existed${detail ? ` as ${detail}` : ''}: pick it from the list.`,
+      rejected: `We could not add “${name}”.${detail ? ` Reason: ${detail}` : ''}`,
+    }[step],
+  }),
   driverLevelChanged: (level, up, held, benefits) => ({
     title: up ? `You moved up to level ${level}` : `You are now on level ${level}`,
     body: [
@@ -1319,6 +1341,14 @@ const ptBR: NotificationMessages = {
       repaid: `Você terminou de devolver seu adiantamento de ${amount}. Obrigado!`,
       payment_confirmed: `Confirmamos seu pagamento de ${amount} do adiantamento.`,
       payment_rejected: `Não conseguimos confirmar seu pagamento de ${amount} do adiantamento.${detail ? ` Motivo: ${detail}` : ''}`,
+    }[step],
+  }),
+  stopProposalDecided: (step, name, detail) => ({
+    title: 'Respondemos sua localidade',
+    body: {
+      approved: `Aprovamos “${name}”: já está no VTP e você pode usá-la.`,
+      merged: `“${name}” já existia${detail ? ` como ${detail}` : ''}: escolha na lista.`,
+      rejected: `Não conseguimos adicionar “${name}”.${detail ? ` Motivo: ${detail}` : ''}`,
     }[step],
   }),
   driverLevelChanged: (level, up, held, benefits) => ({

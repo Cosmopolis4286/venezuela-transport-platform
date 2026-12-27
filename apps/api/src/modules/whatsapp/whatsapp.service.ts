@@ -242,7 +242,7 @@ export class WhatsappService implements OnApplicationBootstrap, OnApplicationShu
   }
 }
 
-/** The scheduled departures of the same stretch, as lines of a WhatsApp message (ADR-320). */
+/** The scheduled departures of the same stretch, as lines of a WhatsApp message (ADR-321). */
 function alternativesText(alternatives: RideAlternatives | null | undefined, link: string): string {
   if (!alternatives?.departures.length) return '';
   const day = alternatives.date === todayInVenezuela() ? '' : ' (mañana)';

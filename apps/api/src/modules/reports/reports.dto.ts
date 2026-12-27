@@ -14,3 +14,10 @@ export class ReportRangeQueryDto implements ReportRangeQuery {
   @IsCalendarDate({ message: 'to must look like 2026-10-31' })
   to?: string;
 }
+
+export class DayCloseQueryDto {
+  @ApiPropertyOptional({ example: '2026-10-01', description: 'Venezuelan day; today by default' })
+  @IsOptional()
+  @IsCalendarDate({ message: 'date must look like 2026-10-01' })
+  date?: string;
+}

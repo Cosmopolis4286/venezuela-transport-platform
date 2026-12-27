@@ -1265,8 +1265,15 @@
     {
       "idx": 180,
       "version": "7",
-      "when": 1798388708130,
-      "tag": "0180_sin_conductor_avisos",
+      "when": 1798389035302,
+      "tag": "0180_localidades_propuestas",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1798390153979,
+      "tag": "0181_sin_conductor_avisos",
       "breakpoints": true
     }
   ]

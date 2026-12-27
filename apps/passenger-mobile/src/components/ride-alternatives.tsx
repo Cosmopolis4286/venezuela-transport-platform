@@ -7,7 +7,7 @@ import { useSearch } from '@/lib/search-context';
 /**
  * A stretch request nobody took (or has not been taken for a few minutes): the next scheduled
  * departures of the same two stops, and a button that opens the usual departure search with
- * them already chosen (ADR-320).
+ * them already chosen (ADR-321).
  */
 export function RideAlternatives({ ride }: { ride: TaxiRide }) {
   const { t, locale } = useT();

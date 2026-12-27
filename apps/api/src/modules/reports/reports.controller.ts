@@ -7,6 +7,7 @@ import type {
   OrganizationReliability,
   PlatformMetrics,
   ProfitabilityReport,
+  DayClose,
   PunctualityReport,
   SalesReport,
   UnitProfitabilityReport,
@@ -23,7 +24,8 @@ import {
   type OrganizationAccess,
 } from '../organizations/organization-access.js';
 import { AdminOverviewService } from './admin-overview.service.js';
-import { ReportRangeQueryDto } from './reports.dto.js';
+import { todayInVenezuela } from '@vtp/shared-types';
+import { DayCloseQueryDto, ReportRangeQueryDto } from './reports.dto.js';
 import { reportRange, ReportsService } from './reports.service.js';
 
 /** An operator's sales (money: `finance.view`) and occupancy (`bookings.view`). */
@@ -66,6 +68,16 @@ export class OrganizationReportsController {
     @Query() query: ReportRangeQueryDto,
   ): Promise<ProfitabilityReport> {
     return this.reports.profitability(access.organization.id, reportRange(query.from, query.to));
+  }
+
+  /** One day, vehicle by vehicle: sales, cash, parcels and costs together (ADR-318). */
+  @Get('day-close')
+  @RequireOrganizationAccess('finance.view')
+  dayClose(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Query() query: DayCloseQueryDto,
+  ): Promise<DayClose> {
+    return this.reports.dayClose(access.organization.id, query.date ?? todayInVenezuela());
   }
 
   /** Earnings against company and shared costs, vehicle by vehicle (ADR-290). */
