@@ -87,3 +87,24 @@ export interface MergeStopProposalInput {
 export interface RejectStopProposalInput {
   reason: string;
 }
+
+/**
+ * `POST /api/v1/me/driving/provisional-departures` (ADR-322): the driver publishes a departure
+ * today or in the next days to a locality they proposed and VTP has not decided yet. The
+ * destination shows as «por confirmar» until VTP decides.
+ */
+export interface PublishProvisionalDepartureRequest {
+  proposalId: string;
+  /** An existing stop the car leaves from. */
+  originStopId: string;
+  /** `YYYY-MM-DD`: today or up to `DRIVER_CLAIM_AHEAD_DAYS - 1` days ahead. */
+  date: string;
+  /** `HH:MM` at the origin. */
+  departureTime: string;
+  seats: number;
+  /** Price per seat in USD that the driver sets. */
+  price: string;
+}
+
+/** The most a seat may cost on a provisional departure (a guard against a typo). */
+export const PROVISIONAL_MAX_PRICE_USD = 200;

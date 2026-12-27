@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import {
   MAX_PENDING_STOP_PROPOSALS,
   insideVenezuela,
@@ -20,6 +21,8 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { memberships } from '../organizations/organizations.schema.js';
 import { stopProposals, stops, type StopProposalRow } from './network.schema.js';
 import { StopsService, toSummary } from './stops.service.js';
+import { ZonesService } from './zones.service.js';
+import { DispatchService } from '../dispatch/dispatch.service.js';
 
 const DRIVING_ROLES = rolesWith('trips.drive');
 /** Stops listed as «already near» in the review: within this distance of the proposed point. */
@@ -41,7 +44,25 @@ export class StopProposalsService {
     private readonly stopsService: StopsService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly zones: ZonesService,
+    private readonly modules: ModuleRef,
   ) {}
+
+  /**
+   * Departures to a locality in review hang from a provisional stop (ADR-322). Network cannot
+   * import dispatch (dispatch imports network), so the service is looked up when needed.
+   */
+  private async settle(
+    row: StopProposalRow,
+    outcome: 'approved' | 'merged' | 'rejected',
+    reason: string,
+    actor: Authenticated,
+    meta: RequestMeta,
+  ): Promise<void> {
+    if (!row.stopId) return;
+    const dispatch = this.modules.get(DispatchService, { strict: false });
+    await dispatch.settleProvisional(row.stopId, outcome, reason, actor, meta);
+  }
 
   /** Whoever drives for an organization (the independents' line included) may propose. */
   private async assertDriver(userId: string): Promise<void> {
@@ -165,20 +186,38 @@ export class StopProposalsService {
     meta: RequestMeta,
   ): Promise<StopProposal> {
     const row = await this.pending(id);
-    const stop: Stop = await this.stopsService.create(
-      {
-        kind: 'stop',
-        name: input.name?.trim() || row.name,
-        city: input.city?.trim() || row.city,
-        state: input.state?.trim() || row.state,
-        address: row.address,
-        latitude: row.location.y,
-        longitude: row.location.x,
-        ...(input.zoneId !== undefined ? { zoneId: input.zoneId } : {}),
-      },
-      actor,
-      meta,
-    );
+    const name = input.name?.trim() || row.name;
+    const city = input.city?.trim() || row.city;
+    const state = input.state?.trim() || row.state;
+    let stop: Stop;
+    if (row.stopId) {
+      // Departures were already published to this provisional stop: it becomes the real one,
+      // with the same id, so they keep pointing at it.
+      const zoneId =
+        input.zoneId !== undefined
+          ? input.zoneId
+          : await this.zones.zoneAt(row.location.y, row.location.x);
+      stop = await this.stopsService.update(row.stopId, { name, city, state, zoneId }, actor, meta);
+      await this.database.db
+        .update(stops)
+        .set({ provisional: false })
+        .where(eq(stops.id, row.stopId));
+    } else {
+      stop = await this.stopsService.create(
+        {
+          kind: 'stop',
+          name,
+          city,
+          state,
+          address: row.address,
+          latitude: row.location.y,
+          longitude: row.location.x,
+          ...(input.zoneId !== undefined ? { zoneId: input.zoneId } : {}),
+        },
+        actor,
+        meta,
+      );
+    }
     const done = await this.decide(row, 'approved', actor, { stopId: stop.id, reviewNote: null });
     await this.record('stop_proposal.approved', actor, id, meta, { stopId: stop.id });
     this.tell(row, 'approved', stop.name, null);
@@ -194,7 +233,9 @@ export class StopProposalsService {
     const row = await this.pending(id);
     const [stop] = await this.database.db.select().from(stops).where(eq(stops.id, stopId));
     if (!stop) throw invalid('stopId is not a stop');
+    if (stop.provisional) throw invalid('Choose a stop that is already confirmed');
     const done = await this.decide(row, 'merged', actor, { stopId, reviewNote: null });
+    await this.settle(row, 'merged', '', actor, meta);
     await this.record('stop_proposal.merged', actor, id, meta, { stopId });
     this.tell(row, 'merged', row.name, `${stop.name} (${stop.city})`);
     return done;
@@ -211,6 +252,13 @@ export class StopProposalsService {
       stopId: null,
       reviewNote: reason.trim(),
     });
+    await this.settle(
+      row,
+      'rejected',
+      `La localidad ${row.name} no fue aprobada: ${reason.trim()}`,
+      actor,
+      meta,
+    );
     await this.record('stop_proposal.rejected', actor, id, meta);
     this.tell(row, 'rejected', row.name, reason.trim());
     return done;
@@ -248,16 +296,20 @@ export class StopProposalsService {
 
   private async nearbyStops(latitude: number, longitude: number) {
     const found = await this.stopsService.nearby({ latitude, longitude, radiusKm: NEARBY_KM });
-    return found.slice(0, NEARBY_LIMIT).map((s) => ({
-      id: s.id,
-      kind: s.kind,
-      name: s.name,
-      city: s.city,
-      state: s.state,
-      latitude: s.latitude,
-      longitude: s.longitude,
-      distanceKm: s.distanceKm,
-    }));
+    // Provisional stops are other proposals in review, not places to join a proposal to.
+    return found
+      .filter((s) => !s.provisional)
+      .slice(0, NEARBY_LIMIT)
+      .map((s) => ({
+        id: s.id,
+        kind: s.kind,
+        name: s.name,
+        city: s.city,
+        state: s.state,
+        latitude: s.latitude,
+        longitude: s.longitude,
+        distanceKm: s.distanceKm,
+      }));
   }
 
   private async withStops(rows: StopProposalRow[]): Promise<StopProposal[]> {
