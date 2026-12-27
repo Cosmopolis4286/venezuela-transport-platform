@@ -102,20 +102,27 @@ describe.runIf(expectDatabase)('Trip planner (e2e)', () => {
     const barrio = await stop('stop', 'Barrio Planificador', 8.0, -62.6);
     const terminal = await stop('terminal', 'Terminal Planificador', 8.05, -62.6);
     const maturin = await stop('terminal', 'Maturín Planificador', 9.75, -63.18);
-    const zone = (
-      await http()
-        .post('/api/v1/admin/zones')
-        .set('Authorization', admin.auth)
-        .send({ name: `Plan ${run}`, slug: `plan-${run}`, status: 'active' })
-        .expect(201)
-    ).body as OperatingZone;
-    for (const s of [barrio, terminal]) {
-      await http()
-        .patch(`/api/v1/admin/stops/${s.id}`)
-        .set('Authorization', admin.auth)
-        .send({ zoneId: zone.id })
-        .expect(200);
-    }
+    // A barrio of Maturín, 5.6 km from its terminal: the last ride of the trip.
+    const centro = await stop('stop', 'Centro Planificador', 9.7, -63.18);
+    const zoneWith = async (name: string, stops: Stop[]) => {
+      const zone = (
+        await http()
+          .post('/api/v1/admin/zones')
+          .set('Authorization', admin.auth)
+          .send({ name: `${name} ${run}`, slug: `${name.toLowerCase()}-${run}`, status: 'active' })
+          .expect(201)
+      ).body as OperatingZone;
+      for (const s of stops) {
+        await http()
+          .patch(`/api/v1/admin/stops/${s.id}`)
+          .set('Authorization', admin.auth)
+          .send({ zoneId: zone.id })
+          .expect(200);
+      }
+      return zone;
+    };
+    const zone = await zoneWith('Plan', [barrio, terminal]);
+    await zoneWith('Maturin', [centro, maturin]);
 
     const line = async (type: 'taxi_line' | 'moto_line' | 'bus_company') => {
       const owner = await signIn();
@@ -141,15 +148,22 @@ describe.runIf(expectDatabase)('Trip planner (e2e)', () => {
     await http()
       .put(`${taxis.url}/taxi/terminals`)
       .set('Authorization', taxis.owner.auth)
-      .send({ stopIds: [terminal.id] })
+      .send({ stopIds: [terminal.id, maturin.id] })
       .expect(200);
     const fare = (mode: string, amount: string) => ({
       fares: [{ stopIds: [barrio.id, terminal.id], mode, amount, currency: 'USD' }],
     });
+    // The taxi line also rides the Maturín stretch.
+    const taxiFares = {
+      fares: [
+        ...fare('car', '4.00').fares,
+        { stopIds: [centro.id, maturin.id], mode: 'car', amount: '3.00', currency: 'USD' },
+      ],
+    };
     await http()
       .put(`${taxis.url}/taxi/stretch-fares`)
       .set('Authorization', taxis.owner.auth)
-      .send(fare('car', '4.00'))
+      .send(taxiFares)
       .expect(200);
     const motos = await line('moto_line');
     await http()
@@ -245,6 +259,31 @@ describe.runIf(expectDatabase)('Trip planner (e2e)', () => {
     expect((await plans({ ...search, rides: 'car' })).map((p) => p.id)).toEqual([taxi.id]);
     expect((await plans({ ...search, rides: 'motorcycle' })).map((p) => p.id)).toEqual([moto.id]);
     expect(await plans({ ...search, rides: 'none' })).toEqual([]);
+
+    // A ride on both ends: the bus between two terminals, a car from the Maturín terminal to the centro.
+    const both = await plans({ from: barrio.id, to: centro.id, date: tomorrow });
+    expect(both).toHaveLength(2);
+    for (const plan of both) {
+      expect(plan.legs.map((l) => l.kind)).toEqual(['ride', 'bus', 'ride']);
+      expect(plan).toMatchObject({ changes: 2, arrivesAt: `${tomorrow}T12:25:00-04:00` });
+      expect(plan.legs[2]).toMatchObject({
+        mode: 'car',
+        from: { id: maturin.id },
+        to: { id: centro.id },
+        leaveBy: `${tomorrow}T12:00:00-04:00`,
+        minutes: 15,
+      });
+    }
+    // The last ride alone: from the first terminal, where the bus leaves.
+    const lastOnly = await plans({ from: terminal.id, to: centro.id, date: tomorrow });
+    expect(lastOnly).toHaveLength(1);
+    expect(lastOnly[0]).toMatchObject({
+      changes: 1,
+      departsAt: `${tomorrow}T08:00:00-04:00`,
+      totalMinutes: 265,
+      price: { currency: 'USD', min: '11.00', max: '11.00' },
+    });
+    expect(lastOnly[0]!.legs.map((l) => l.kind)).toEqual(['bus', 'ride']);
 
     // From the terminal itself: the bus alone, and nothing to compare it with.
     const direct = await plans({ from: terminal.id, to: maturin.id, date: tomorrow });

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
   PLAN_MAX_TERMINALS,
-  type Departure,
   type PlanRideFilter,
   type StopSummary,
   type TransportMode,
@@ -11,7 +10,7 @@ import { ApiException } from '../../common/errors/api.exception.js';
 import { distanceMeters } from '../network/journeys.js';
 import { SearchService } from '../network/search.service.js';
 import { StopsService } from '../network/stops.service.js';
-import { busPlan, rankPlans, ridePlan, sellable } from './plans.js';
+import { busPlan, rankPlans, ridesPlan, sellable, type RideChoice } from './plans.js';
 import { TaxiService } from './taxi.service.js';
 
 /** Direct departures and journeys shown, and buses tried after each terminal. */
@@ -57,7 +56,11 @@ export class PlannerService {
     return rankPlans(plans);
   }
 
-  /** A ride to each of the nearest terminals that has a line riding the stretch, then a bus. */
+  /**
+   * A ride to the nearest terminals that have a line riding the stretch, a bus between terminals,
+   * and a ride from the terminal the bus reaches: every combination of the two ends that has a
+   * bus (the plain bus search covers neither end on wheels).
+   */
   private async withRide(
     from: string,
     to: string,
@@ -66,39 +69,75 @@ export class PlannerService {
     rides: PlanRideFilter,
     now: Date,
   ): Promise<TripPlan[]> {
-    const origin = (await this.stops.summaries([from])).get(from);
-    if (!origin) return [];
-    const near = (stop: StopSummary) =>
-      typeof origin.latitude === 'number' &&
-      typeof origin.longitude === 'number' &&
-      typeof stop.latitude === 'number' &&
-      typeof stop.longitude === 'number'
-        ? distanceMeters(
-            { x: origin.longitude, y: origin.latitude },
-            { x: stop.longitude, y: stop.latitude },
-          )
-        : Infinity;
-    const terminals = (await this.taxi.terminals())
-      .filter((t) => t.id !== from && t.id !== to)
-      .sort((a, b) => near(a) - near(b))
-      .slice(0, PLAN_MAX_TERMINALS);
+    const places = await this.stops.summaries([from, to]);
+    const origin = places.get(from);
+    const destination = places.get(to);
+    if (!origin || !destination) return [];
+    const terminals = await this.taxi.terminals();
+    const starts = [
+      { stop: origin, first: undefined as RideChoice | undefined },
+      ...(await this.choices(origin, terminals, to, rides, 'first')).map((first) => ({
+        stop: first.terminal,
+        first,
+      })),
+    ];
+    const ends = [
+      { stop: destination, last: undefined as RideChoice | undefined },
+      ...(await this.choices(destination, terminals, from, rides, 'last')).map((last) => ({
+        stop: last.terminal,
+        last,
+      })),
+    ];
     const plans: TripPlan[] = [];
-    for (const terminal of terminals) {
-      const options = (await this.taxi.stretchOptions(from, terminal.id)).filter(
-        (o) => rides === 'all' || o.mode === rides,
-      );
-      if (!options.length) continue;
-      const zoneId = await this.taxi.zoneOf(from, terminal.id);
-      const buses: Departure[] = (await this.search.departures(terminal.id, to, date, mode))
-        .filter(sellable)
-        .slice(0, MAX_BUSES_PER_TERMINAL);
-      for (const bus of buses) {
-        for (const option of options) {
-          const plan = ridePlan(origin, terminal, option, bus, now, zoneId);
+    for (const start of starts) {
+      for (const end of ends) {
+        // Neither end on wheels is the plain search; the same stop at both ends is no trip.
+        if (!start.first && !end.last) continue;
+        if (start.stop.id === end.stop.id) continue;
+        const buses = (await this.search.departures(start.stop.id, end.stop.id, date, mode))
+          .filter(sellable)
+          .slice(0, MAX_BUSES_PER_TERMINAL);
+        for (const bus of buses) {
+          const plan = ridesPlan(bus, now, { first: start.first, last: end.last });
           if (plan) plans.push(plan);
         }
       }
     }
     return plans;
+  }
+
+  /** The nearest terminals to `place` (not `other`) with a ride the passenger accepts, per vehicle. */
+  private async choices(
+    place: StopSummary,
+    terminals: StopSummary[],
+    other: string,
+    rides: PlanRideFilter,
+    end: 'first' | 'last',
+  ): Promise<RideChoice[]> {
+    const near = (stop: StopSummary) =>
+      typeof place.latitude === 'number' &&
+      typeof place.longitude === 'number' &&
+      typeof stop.latitude === 'number' &&
+      typeof stop.longitude === 'number'
+        ? distanceMeters(
+            { x: place.longitude, y: place.latitude },
+            { x: stop.longitude, y: stop.latitude },
+          )
+        : Infinity;
+    const chosen: RideChoice[] = [];
+    for (const terminal of terminals
+      .filter((t) => t.id !== place.id && t.id !== other)
+      .sort((a, b) => near(a) - near(b))
+      .slice(0, PLAN_MAX_TERMINALS)) {
+      // The ride is asked between the terminal and the place, in the direction it is made.
+      const [a, b] = end === 'first' ? [place, terminal] : [terminal, place];
+      const options = (await this.taxi.stretchOptions(a.id, b.id)).filter(
+        (o) => rides === 'all' || o.mode === rides,
+      );
+      if (!options.length) continue;
+      const zoneId = await this.taxi.zoneOf(a.id, b.id);
+      for (const option of options) chosen.push({ stop: place, terminal, option, zoneId });
+    }
+    return chosen;
   }
 }

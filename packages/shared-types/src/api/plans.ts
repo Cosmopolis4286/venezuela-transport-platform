@@ -7,12 +7,14 @@ import type { OnDemandMode } from './taxi.js';
 export const PLAN_BUFFER_MINUTES = 30;
 /** A ride that must leave sooner than this from now is not offered: there is no time to get one. */
 export const PLAN_MIN_LEAD_MINUTES = 5;
+/** A taxi or moto asked for at a terminal takes about this long to come. */
+export const PLAN_PICKUP_MINUTES = 10;
 /** Leaving with less than this from now is shown as "tight". */
 export const PLAN_TIGHT_LEAD_MINUTES = 30;
 /** At most this many plans come back. */
 export const PLAN_MAX_PLANS = 12;
-/** Terminals tried for the first leg, nearest first: each one costs two searches. */
-export const PLAN_MAX_TERMINALS = 5;
+/** Terminals tried at each end of the trip, nearest first: each one costs a search. */
+export const PLAN_MAX_TERMINALS = 3;
 /** Rides are estimated: straight line times this detour, at an average speed per vehicle. */
 export const PLAN_RIDE_DETOUR = 1.4;
 export const PLAN_RIDE_KMH: Record<OnDemandMode, number> = { car: 35, motorcycle: 40 };
@@ -23,7 +25,10 @@ export const PLAN_DEFAULT_RIDE_MINUTES = 20;
 export const PLAN_RIDE_FILTERS = ['all', 'car', 'motorcycle', 'none'] as const;
 export type PlanRideFilter = (typeof PLAN_RIDE_FILTERS)[number];
 
-/** A taxi or motorcycle taxi from the origin to a terminal: on demand, so time and price are estimates. */
+/**
+ * A taxi or motorcycle taxi between the origin and a terminal, or between a terminal and the
+ * destination: on demand, so time and price are estimates (ADR-324, ADR-326).
+ */
 export interface PlanRideLeg {
   kind: 'ride';
   mode: OnDemandMode;
@@ -38,9 +43,12 @@ export interface PlanRideLeg {
   currency: Currency;
   minFare: string;
   maxFare: string;
-  /** Latest time to ask for the ride so as to reach the terminal with the buffer to spare. */
+  /**
+   * When to ask for the ride: the latest time to reach the terminal with the buffer to spare, or
+   * (a ride after the bus) the bus's arrival.
+   */
   leaveBy: string;
-  /** Estimated arrival at the terminal. */
+  /** Estimated arrival at the terminal, or at the destination for a ride after the bus. */
   arrivesAt: string;
 }
 
