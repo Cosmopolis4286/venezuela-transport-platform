@@ -19,6 +19,7 @@ import {
   type CatalogRoute,
   type CatalogTerminal,
   type RoadReport,
+  type RouteDayStatus,
   type SiteBrand,
   type SiteConfig,
 } from '@vtp/shared-types';
@@ -137,6 +138,25 @@ async function detail<T>(path: string): Promise<T> {
 
 export const getRouteDetail = (id: string) =>
   detail<CatalogRouteDetail>(`/catalog/routes/${encodeURIComponent(id)}`);
+async function cachedRouteStatus(id: string): Promise<RouteDayStatus | null> {
+  'use cache';
+  cacheLife('seconds');
+  try {
+    return await apiRequest<RouteDayStatus>(`/catalog/routes/${encodeURIComponent(id)}/status`, {
+      auth: false,
+      forwardClient: false,
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Is the route running today? (ADR-312) Never breaks the page: without an answer, none is shown. */
+export async function getRouteStatus(id: string): Promise<RouteDayStatus | null> {
+  await connection();
+  return cachedRouteStatus(id);
+}
+
 export const getCompanyDetail = (id: string) =>
   detail<CatalogCompanyDetail>(`/catalog/companies/${encodeURIComponent(id)}`);
 export const getTerminalDetail = (stopId: string) =>
