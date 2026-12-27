@@ -42,6 +42,7 @@ import {
   type OnDemandMode,
   type ReplaceOnDemandFaresRequest,
   type StretchOption,
+  farFromOfficial,
   type AcceptTaxiRideRequest,
   type Currency,
   type DriverTaxiBoard,
@@ -106,7 +107,7 @@ import { rideAmenities } from './ride-amenities.js';
 import { normalizePhone } from '../identity/contact.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
-import { stops } from '../network/network.schema.js';
+import { officialFares, operatingZones, stops } from '../network/network.schema.js';
 import { StopsService } from '../network/stops.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -628,11 +629,15 @@ export class TaxiService {
       .where(and(eq(onDemandFares.stopAId, a), eq(onDemandFares.stopBId, b)))
       .groupBy(onDemandFares.mode, onDemandFares.currency);
     // Both stops in one zone that sells (ADR-028).
-    if (!(await this.zoneOf(a, b)) || !(await this.stops.areServed([a, b]))) return [];
+    const zoneId = await this.zoneOf(a, b);
+    if (!zoneId || !(await this.stops.areServed([a, b]))) return [];
+    // Motorcycles only where the zone allows them and for stretches short enough for one.
+    const noMotorcycle = (await this.motorcycleLimit(a, b, zoneId)) !== null;
     return rows
       .filter((r): r is typeof r & { mode: OnDemandMode } =>
         (ON_DEMAND_MODES as readonly string[]).includes(r.mode),
       )
+      .filter((r) => !(noMotorcycle && r.mode === 'motorcycle'))
       .sort((x, y) => x.mode.localeCompare(y.mode));
   }
 
@@ -661,6 +666,10 @@ export class TaxiService {
     const zoneId = await this.zoneOf(fromStopId, toStopId);
     if (!zoneId) throw conflict('Both stops must belong to one zone', 'STOPS_OUTSIDE_ZONE');
     await this.stops.assertServed([fromStopId, toStopId]);
+    if (mode === 'motorcycle') {
+      const limit = await this.motorcycleLimit(fromStopId, toStopId, zoneId);
+      if (limit) throw conflict('Motorcycles cannot ride this stretch', limit);
+    }
     const stopsOf = await this.stops.summaries([fromStopId, toStopId]);
     if (!(await this.stretchOptions(fromStopId, toStopId)).some((o) => o.mode === mode)) {
       throw conflict(
@@ -793,6 +802,56 @@ export class TaxiService {
     }
   }
 
+  /**
+   * Why a motorcycle cannot ride the stretch in its zone, or null when it can: the zone has no
+   * motorcycles, or the stops are farther apart (in a straight line) than its limit.
+   */
+  private async motorcycleLimit(
+    a: string,
+    b: string,
+    zoneId: string,
+  ): Promise<'MOTORCYCLE_NOT_ALLOWED_HERE' | 'MOTORCYCLE_STRETCH_TOO_LONG' | null> {
+    const [zone] = await this.database.db
+      .select({
+        allowed: operatingZones.motorcyclesAllowed,
+        maxKm: operatingZones.motorcycleMaxKm,
+      })
+      .from(operatingZones)
+      .where(eq(operatingZones.id, zoneId));
+    if (!zone) return null;
+    if (!zone.allowed) return 'MOTORCYCLE_NOT_ALLOWED_HERE';
+    if (zone.maxKm === null) return null;
+    const result = await this.database.db.execute(sql`
+      select ST_Distance(x.location::geography, y.location::geography) / 1000 as km
+      from stops x, stops y where x.id = ${a} and y.id = ${b}
+        and x.location is not null and y.location is not null`);
+    const km = Number((result.rows[0] as { km?: string | number } | undefined)?.km);
+    return Number.isFinite(km) && km > zone.maxKm ? 'MOTORCYCLE_STRETCH_TOO_LONG' : null;
+  }
+
+  /** How many of these fares (US$) are far from the official fare of their stretch and vehicle. */
+  private async farFromOfficialCount(
+    fares: { stopAId: string; stopBId: string; mode: string; amount: string; currency: string }[],
+  ): Promise<number> {
+    const usd = fares.filter((f) => f.currency === 'USD');
+    if (!usd.length) return 0;
+    const official = await this.database.db
+      .select({
+        a: officialFares.stopAId,
+        b: officialFares.stopBId,
+        mode: officialFares.mode,
+        amount: officialFares.amount,
+      })
+      .from(officialFares)
+      .where(inArray(officialFares.stopAId, [...new Set(usd.map((f) => f.stopAId))]));
+    return usd.filter((f) => {
+      const match = official.find(
+        (o) => o.a === f.stopAId && o.b === f.stopBId && o.mode === f.mode,
+      );
+      return match ? farFromOfficial(f.amount, match.amount) : false;
+    }).length;
+  }
+
   /** The zone both stops belong to, or null (stops without a zone, or in different zones). */
   private async zoneOf(a: string, b: string): Promise<string | null> {
     const rows = await this.database.db
@@ -850,6 +909,10 @@ export class TaxiService {
       seen.add(key);
       const zoneId = await this.zoneOf(a, b);
       if (!zoneId) throw conflict('Both stops must belong to one zone', 'STOPS_OUTSIDE_ZONE');
+      if (fare.mode === 'motorcycle') {
+        const limit = await this.motorcycleLimit(a, b, zoneId);
+        if (limit) throw conflict('Motorcycles cannot ride this stretch', limit);
+      }
       values.push({
         organizationId: line.id,
         zoneId,
@@ -859,6 +922,11 @@ export class TaxiService {
         amount: Number(fare.amount).toFixed(2),
         currency: fare.currency,
       });
+    }
+    // A fare far from the official one of its stretch (a typing slip) has to be confirmed.
+    const farOff = await this.farFromOfficialCount(values);
+    if (farOff > 0 && !input.confirmFarFromOfficial) {
+      throw conflict('A fare is far from the official one', 'FARE_FAR_FROM_OFFICIAL');
     }
     await this.database.db.transaction(async (tx) => {
       // One save at a time per line: the version is read and the rows replaced under this lock.
@@ -893,7 +961,7 @@ export class TaxiService {
       targetType: 'organization',
       targetId: line.id,
       ip: meta.ip,
-      metadata: { count: values.length },
+      metadata: { count: values.length, farFromOfficial: farOff },
     });
     return this.faresOf(access);
   }

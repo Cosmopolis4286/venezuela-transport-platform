@@ -214,7 +214,8 @@ export interface LaunchCheck {
 }
 
 /** Why a stretch cannot take requests (`ok` when none applies). */
-export type LaunchStretchProblem = 'zone_inactive' | 'stop_inactive' | 'no_line' | 'nobody_online';
+export type LaunchStretchProblem =
+  'zone_inactive' | 'stop_inactive' | 'no_line' | 'nobody_online' | 'motorcycle_limit';
 
 /** One stretch (two stops and a vehicle) with a fare, and whether a passenger could use it now. */
 export interface LaunchStretch {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboveOfficial, fareInUsd, stretchKey } from './official-fares.js';
+import { aboveOfficial, fareInUsd, farFromOfficial, stretchKey } from './official-fares.js';
 
 describe('official fares', () => {
   it('turns a fare into US$', () => {
@@ -18,6 +18,16 @@ describe('official fares', () => {
     expect(aboveOfficial('2.31', '2.30')).toBe(false);
     expect(aboveOfficial('2.32', '2.30')).toBe(true);
     expect(aboveOfficial(null, '2.30')).toBe(false);
+  });
+
+  it('asks to confirm fares more than 50 % away from the official one', () => {
+    expect(farFromOfficial('2.30', '2.30')).toBe(false);
+    expect(farFromOfficial('3.45', '2.30')).toBe(false); // exactly +50 %
+    expect(farFromOfficial('3.46', '2.30')).toBe(true);
+    expect(farFromOfficial('1.15', '2.30')).toBe(false); // exactly -50 %
+    expect(farFromOfficial('1.14', '2.30')).toBe(true);
+    expect(farFromOfficial('0.23', '2.30')).toBe(true); // typing slip
+    expect(farFromOfficial(null, '2.30')).toBe(false);
   });
 
   it('shares one key between both directions of a stretch', () => {

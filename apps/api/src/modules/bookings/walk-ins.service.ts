@@ -15,7 +15,7 @@ const invalid = (message: string) =>
 const notFound = (message: string) => new ApiException('NOT_FOUND', message, HttpStatus.NOT_FOUND);
 
 /**
- * Passengers written down at the terminal with no booking (ADR-317): the paper "listín" kept with
+ * Passengers written down at the terminal with no booking (ADR-319): the paper "listín" kept with
  * the trip's manifest. No seat, ticket, payment or service fee: it is only the list.
  */
 @Injectable()

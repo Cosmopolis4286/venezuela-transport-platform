@@ -318,7 +318,7 @@ export class OrganizationTripsController {
     return this.bookings.manifest(access.organization.id, tripId);
   }
 
-  /** The dispatcher writes down someone who boards with no booking (ADR-317). */
+  /** The dispatcher writes down someone who boards with no booking (ADR-319). */
   @Post(':tripId/walk-ins')
   @RequireOrganizationAccess('operations.dispatch')
   recordWalkIn(

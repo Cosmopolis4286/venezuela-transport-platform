@@ -8,7 +8,7 @@ import type {
 } from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
-import { apiRequest } from '@/lib/server/api';
+import { ApiError, apiRequest } from '@/lib/server/api';
 import { failure, text } from '@/lib/server/form-actions';
 
 // The API checks `routes.manage` for the terminals and `operations.dispatch` for rides.
@@ -136,9 +136,20 @@ export async function saveStretchFares(_: FormState, form: FormData): Promise<Fo
   try {
     await apiRequest(`${taxiPath(form)}/stretch-fares`, {
       method: 'PUT',
-      body: { fares, expectedVersion: text(form, 'version') || undefined },
+      body: {
+        fares,
+        expectedVersion: text(form, 'version') || undefined,
+        confirmFarFromOfficial: form.get('confirmFarFromOfficial') === 'on',
+      },
     });
   } catch (error) {
+    if (error instanceof ApiError && error.reason === 'FARE_FAR_FROM_OFFICIAL') {
+      return {
+        error:
+          'Alguna tarifa se aparta más de 50 % de la tarifa oficial de su tramo. Revisa los montos (¿falta o sobra un cero?). Si son correctos, marca «Confirmo estas tarifas» y guarda otra vez.',
+        fieldErrors: { confirmFarFromOfficial: 'Marca la casilla para confirmar.' },
+      };
+    }
     const state = failure(error, {
       VALIDATION_FAILED:
         'Revisa las tarifas: dos paradas distintas, montos mayores que cero con hasta dos decimales, y un solo monto por tramo.',

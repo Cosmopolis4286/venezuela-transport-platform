@@ -371,7 +371,7 @@ async function Manifest({
   );
 }
 
-/** «Sin reserva» (ADR-317): the paper listín for whoever boards without a booking. */
+/** «Sin reserva» (ADR-319): the paper listín for whoever boards without a booking. */
 function WalkIns({
   manifest,
   organizationId,

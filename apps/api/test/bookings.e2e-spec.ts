@@ -870,7 +870,7 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         from: expect.objectContaining({ id: caracas.id }),
       });
 
-      // A passenger with no booking is written down at the terminal (ADR-317): no seat, no money.
+      // A passenger with no booking is written down at the terminal (ADR-319): no seat, no money.
       const walkIn = `${org}/trips/${trips[0]!.id}/walk-ins`;
       expect(manifest.walkIns).toEqual([]);
       await http()
