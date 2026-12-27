@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
-import { LAUNCH_GROUPS, LAUNCH_TEXTS, summarize } from './launch-checks';
+import { LAUNCH_GROUPS, LAUNCH_TEXTS, STRETCH_PROBLEM_TEXTS, summarize } from './launch-checks';
 
 export const metadata: Metadata = { title: 'Listo para abrir' };
 
@@ -89,6 +89,47 @@ export default async function LaunchReadinessPage() {
           </Card>
         );
       })}
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <CardTitle>Tramos de taxi y moto</CardTitle>
+          <CardDescription>
+            Cada tramo con tarifa cargada y si un pasajero podría pedirlo ahora.
+          </CardDescription>
+          {readiness.stretches.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Ninguna línea ha cargado tarifas por tramo todavía.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {readiness.stretches.map((stretch) => (
+                <li
+                  key={`${stretch.fromName}-${stretch.toName}-${stretch.mode}`}
+                  className="flex flex-col gap-1"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={stretch.problems.length === 0 ? 'success' : 'warning'}>
+                      {stretch.problems.length === 0 ? 'Listo' : 'Revisar'}
+                    </Badge>
+                    <span className="text-sm font-medium">
+                      {stretch.fromName} ({stretch.fromCity}) → {stretch.toName} ({stretch.toCity})
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {stretch.mode === 'car' ? 'Carro' : 'Moto'} · {stretch.lines}{' '}
+                      {stretch.lines === 1 ? 'línea' : 'líneas'} · {stretch.driversOnline} en línea
+                      {stretch.zoneName ? ` · ${stretch.zoneName}` : ''}
+                    </span>
+                  </div>
+                  {stretch.problems.map((problem) => (
+                    <CardDescription key={problem}>
+                      {STRETCH_PROBLEM_TEXTS[problem] ?? problem}
+                    </CardDescription>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
     </>
   );
 }

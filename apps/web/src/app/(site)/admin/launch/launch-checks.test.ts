@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { LAUNCH_TEXTS, summarize } from './launch-checks';
+import { LAUNCH_TEXTS, STRETCH_PROBLEM_TEXTS, summarize } from './launch-checks';
 
 describe('launch checks', () => {
+  it('has Spanish text for every reason a stretch cannot take requests', () => {
+    for (const problem of ['zone_inactive', 'stop_inactive', 'no_line', 'nobody_online']) {
+      expect(STRETCH_PROBLEM_TEXTS[problem], problem).toBeTruthy();
+    }
+  });
+
   it('has Spanish text for every check the API reports', () => {
     const ids = [
       'mail',
@@ -16,6 +22,7 @@ describe('launch checks', () => {
       'zone-center',
       'stops',
       'fares',
+      'stops-without-zone',
       'official-fares',
       'lines',
       'drivers',

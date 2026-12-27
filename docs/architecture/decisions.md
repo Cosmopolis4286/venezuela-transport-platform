@@ -4270,6 +4270,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin cambios de API ni de base de datos. Una línea que ya tiene rutas ve el menú como antes.
 
+## ADR-315: «Listo para abrir» por tramo y paradas sin zona
+
+**Contexto.** Un viaje de taxi o moto por tramo exige que las dos paradas estén en la misma zona activa (ADR-028). La lista «Listo para abrir» solo miraba la primera zona activa, así que un tramo como El Triunfo – Tucupita, con Tucupita a unos 96 km del centro de la única zona de ejemplo (radio 45 km), fallaba para el pasajero con `STOPS_OUTSIDE_ZONE` sin que el personal lo viera antes.
+
+**Decisión.** `GET /admin/launch-readiness` añade `stretches`: por cada tramo con tarifa cargada (paradas y vehículo), las líneas activas con tarifa, los conductores conectados ahora y los problemas (`zone_inactive`, `stop_inactive`, `no_line`, `nobody_online`). Se añade el chequeo `stops-without-zone` (aviso, con la cantidad de paradas activas con ubicación y sin zona) con enlace a `/admin/stops?zone=none`. No hay cambios de base de datos, ni se crean zonas solas: ampliar o crear una zona es una decisión del personal.
+
+**Consecuencias.** El personal ve antes de abrir qué tramos no pueden recibir pedidos y por qué. Solo lee datos existentes; la lectura es una consulta por tabla y los tramos son pocos (líneas × tramos).
+
 ## ADR-316 — Moto y taxi por tramo desde la web, sin cuenta
 
 **Estado:** aceptada. **Fecha:** 2026-12-27.

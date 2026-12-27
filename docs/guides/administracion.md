@@ -175,6 +175,14 @@ RCV, y dinero (cuentas de cobro, datos fiscales, tasa BCV, comisión de independ
 bloquea la apertura; **Revisar** funciona pero deja un riesgo. Cada pendiente trae un enlace a la
 página que lo arregla. No sustituye la prueba en teléfonos reales ni la revisión del abogado.
 
+Al final aparece **Tramos de taxi y moto**: cada tramo con tarifa cargada (por ejemplo El Triunfo →
+Tucupita) y si un pasajero podría pedirlo ahora. Avisa si la zona no está activa, si una parada está
+desactivada, si ninguna línea con conductores tiene tarifa, o si hay línea pero nadie conectado.
+Además, **Paradas sin zona** cuenta las paradas activas que no están en ninguna zona: un viaje por
+tramo exige que las dos paradas estén en la misma zona activa, así que un tramo como El Triunfo –
+Tucupita no se puede pedir hasta que una zona (con su centro y radio) cubra las dos. Si solo son
+paradas de autobús, puedes ignorar el aviso.
+
 ## Pólizas RCV (`/admin/rcv`, todo el personal)
 
 Arriba ves cuántos vehículos están sin póliza vigente, cuántos sin registrar y cuántos vencidos, y cuántas líneas afectan. Las líneas con más vehículos detenidos salen primero y su teléfono es un enlace para llamar.
