@@ -73,3 +73,4 @@ export {
 export { usePolling } from './polling/use-polling';
 export { shouldPoll } from './polling/polling';
 export { LiveMap, type LiveMarker } from './map/live-map';
+export { LocationPicker, type PickedPoint } from './map/location-picker';
