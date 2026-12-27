@@ -65,13 +65,13 @@ test('registering an organization: the type is chosen on cards that say what it 
   await page.getByLabel('Ciudad').fill('Tucupita');
   await page.getByRole('button', { name: 'Registrar' }).click();
 
-  // What comes next: documents (with their count), team, the taxi setup and the brand.
+  // What comes next: documents (with their count), team, the fares by stretch, the drivers and the brand.
   await expect(page).toHaveURL(/\/portal\/organizations\/[0-9a-f-]{36}\/start$/);
   await expect(
     page.getByRole('heading', { name: /^Primeros pasos de Taxis Prueba/ }),
   ).toBeVisible();
   await expect(page.getByText('0 de 3 subidos')).toBeVisible();
-  await expect(page.getByText('5. Configura tus tarifas y terminales')).toBeVisible();
+  await expect(page.getByText('4. Pon tus tarifas por tramo')).toBeVisible();
   await page.getByRole('link', { name: /Subir documentos/ }).click();
   await expect(page.getByText('Documentos de la empresa o línea', { exact: true })).toBeVisible();
 });
