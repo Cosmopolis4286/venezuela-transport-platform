@@ -213,12 +213,32 @@ export interface LaunchCheck {
   count: number | null;
 }
 
+/** Why a stretch cannot take requests (`ok` when none applies). */
+export type LaunchStretchProblem = 'zone_inactive' | 'stop_inactive' | 'no_line' | 'nobody_online';
+
+/** One stretch (two stops and a vehicle) with a fare, and whether a passenger could use it now. */
+export interface LaunchStretch {
+  fromName: string;
+  fromCity: string;
+  toName: string;
+  toCity: string;
+  mode: 'car' | 'motorcycle';
+  zoneName: string | null;
+  /** Active lines with a fare for it. */
+  lines: number;
+  /** Drivers of those lines connected right now. */
+  driversOnline: number;
+  problems: LaunchStretchProblem[];
+}
+
 /**
  * Whether the platform is ready to open the suburban cars and motorcycles service: server settings
  * and the data staff load before the pilot. `GET /api/v1/admin/launch-readiness`.
  */
 export interface LaunchReadiness {
   checks: LaunchCheck[];
+  /** Each stretch some line has a fare for, with what stops it from taking requests today. */
+  stretches: LaunchStretch[];
   /** Zone the network and fare checks look at (the first active one), if any. */
   zone: { id: string; name: string } | null;
 }

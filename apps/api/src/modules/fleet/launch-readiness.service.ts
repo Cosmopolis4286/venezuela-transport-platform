@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { type LaunchCheck, type LaunchCheckStatus, type LaunchReadiness } from '@vtp/shared-types';
+import {
+  DRIVER_ONLINE_TIMEOUT_MINUTES,
+  rolesWith,
+  type LaunchCheck,
+  type LaunchCheckStatus,
+  type LaunchReadiness,
+  type LaunchStretch,
+  type LaunchStretchProblem,
+} from '@vtp/shared-types';
 import {
   and,
   count,
@@ -19,7 +27,7 @@ import { operatingZones, officialFares, stops } from '../network/network.schema.
 import { memberships, organizations } from '../organizations/organizations.schema.js';
 import { paymentAccounts } from '../payments/payments.schema.js';
 import { platformSettings } from '../settlements/settlements.schema.js';
-import { onDemandFares } from '../taxi/taxi.schema.js';
+import { driverPresence, onDemandFares } from '../taxi/taxi.schema.js';
 import { RcvGapsService } from './rcv-gaps.service.js';
 
 const LINE_TYPES = ['taxi_line', 'moto_line'] as const;
@@ -105,6 +113,11 @@ export class LaunchReadinessService {
       .where(sql`true`)
       .limit(1);
 
+    const [loose] = await db
+      .select({ total: count() })
+      .from(stops)
+      .where(and(isNull(stops.zoneId), eq(stops.active, true), isNotNull(stops.location)));
+
     const n = (rows: { total: number } | { total: number }[] | undefined) =>
       Number((Array.isArray(rows) ? rows[0] : rows)?.total ?? 0);
     const checks: LaunchCheck[] = [
@@ -127,6 +140,14 @@ export class LaunchReadinessService {
         group: 'network',
         status: flag(n(zoneFares) > 0),
         count: n(zoneFares),
+      },
+      // Stops outside every zone cannot be used for taxi or moto by stretch (a ride needs both
+      // stops in one active zone); the usual cause of «why can't I ask El Triunfo – Tucupita».
+      {
+        id: 'stops-without-zone',
+        group: 'network',
+        status: flag(n(loose) === 0, 'warn'),
+        count: n(loose),
       },
       {
         id: 'official-fares',
@@ -162,7 +183,98 @@ export class LaunchReadinessService {
         count: null,
       },
     ];
-    return { checks, zone: zone ? { id: zone.id, name: zone.name } : null };
+    return {
+      checks,
+      stretches: await this.stretches(),
+      zone: zone ? { id: zone.id, name: zone.name } : null,
+    };
+  }
+
+  /**
+   * Every stretch a line has a fare for, and why it could not take a request right now: the zone
+   * is paused, a stop is switched off, no active line rides it, or nobody is connected.
+   */
+  private async stretches(): Promise<LaunchStretch[]> {
+    const { db } = this.database;
+    const fares = await db
+      .select({
+        a: onDemandFares.stopAId,
+        b: onDemandFares.stopBId,
+        mode: onDemandFares.mode,
+        organizationId: onDemandFares.organizationId,
+        zoneId: onDemandFares.zoneId,
+      })
+      .from(onDemandFares);
+    if (!fares.length) return [];
+    const stopIds = [...new Set(fares.flatMap((f) => [f.a, f.b]))];
+    const [stopRows, zoneRows, orgRows, driverRows, onlineRows] = await Promise.all([
+      db
+        .select({ id: stops.id, name: stops.name, city: stops.city, active: stops.active })
+        .from(stops)
+        .where(inArray(stops.id, stopIds)),
+      db
+        .select({ id: operatingZones.id, name: operatingZones.name, status: operatingZones.status })
+        .from(operatingZones),
+      db
+        .select({ id: organizations.id })
+        .from(organizations)
+        .where(and(eq(organizations.status, 'active'), inArray(organizations.type, LINE_TYPES))),
+      db
+        .select({ userId: memberships.userId, organizationId: memberships.organizationId })
+        .from(memberships)
+        .where(inArray(memberships.role, rolesWith('trips.drive'))),
+      db
+        .select({ userId: driverPresence.userId })
+        .from(driverPresence)
+        .where(
+          sql`${driverPresence.onlineSince} is not null and ${driverPresence.lastSeenAt} > now() - make_interval(mins => ${DRIVER_ONLINE_TIMEOUT_MINUTES})`,
+        ),
+    ]);
+    const stop = new Map(stopRows.map((r) => [r.id, r]));
+    const zone = new Map(zoneRows.map((r) => [r.id, r]));
+    const active = new Set(orgRows.map((r) => r.id));
+    const online = new Set(onlineRows.map((r) => r.userId));
+    const groups = new Map<string, typeof fares>();
+    for (const fare of fares) {
+      const key = `${fare.a}:${fare.b}:${fare.mode}`;
+      groups.set(key, [...(groups.get(key) ?? []), fare]);
+    }
+    const rows: LaunchStretch[] = [];
+    for (const group of groups.values()) {
+      const first = group[0]!;
+      if (first.mode !== 'car' && first.mode !== 'motorcycle') continue;
+      const from = stop.get(first.a);
+      const to = stop.get(first.b);
+      if (!from || !to) continue;
+      const lineIds = new Set(group.map((f) => f.organizationId).filter((id) => active.has(id)));
+      const drivers = new Set(
+        driverRows.filter((d) => lineIds.has(d.organizationId)).map((d) => d.userId),
+      );
+      const zoneRow = zone.get(first.zoneId);
+      const driversOnline = [...drivers].filter((id) => online.has(id)).length;
+      const problems: LaunchStretchProblem[] = [];
+      if (zoneRow?.status !== 'active') problems.push('zone_inactive');
+      if (!from.active || !to.active) problems.push('stop_inactive');
+      if (lineIds.size === 0 || drivers.size === 0) problems.push('no_line');
+      else if (driversOnline === 0) problems.push('nobody_online');
+      rows.push({
+        fromName: from.name,
+        fromCity: from.city,
+        toName: to.name,
+        toCity: to.city,
+        mode: first.mode,
+        zoneName: zoneRow?.name ?? null,
+        lines: lineIds.size,
+        driversOnline,
+        problems,
+      });
+    }
+    return rows.sort(
+      (x, y) =>
+        y.problems.length - x.problems.length ||
+        x.fromCity.localeCompare(y.fromCity, 'es') ||
+        x.toCity.localeCompare(y.toCity, 'es'),
+    );
   }
 
   private serverChecks(): LaunchCheck[] {

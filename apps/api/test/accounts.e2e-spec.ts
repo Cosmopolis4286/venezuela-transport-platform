@@ -429,6 +429,7 @@ describe.runIf(expectDatabase)('Blocked accounts (e2e)', () => {
     expect(readiness.checks.map((c: { id: string }) => c.id)).toEqual(
       expect.arrayContaining(['mail', 'push', 'stops', 'fares', 'rcv', 'payment-accounts']),
     );
+    expect(Array.isArray(readiness.stretches)).toBe(true);
     expect(JSON.stringify(readiness)).not.toMatch(/password|secret|smtp/i);
     // Fares are money: finance and admins only.
     await get('/api/v1/admin/taxi/low-fares', support.auth).expect(403);

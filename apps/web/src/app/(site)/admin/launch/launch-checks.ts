@@ -69,6 +69,11 @@ export const LAUNCH_TEXTS: Record<string, LaunchCheckText> = {
     fix: 'Cada línea fija su tarifa por tramo en el portal (Tarifas por tramo).',
     href: '/admin/organizations',
   },
+  'stops-without-zone': {
+    title: 'Paradas sin zona',
+    fix: 'Estas paradas activas no están en ninguna zona, así que no se pueden usar para taxi o moto por tramo (pedir El Triunfo – Tucupita falla con «las dos paradas deben estar en una zona»). Amplía el radio de la zona o crea una que las cubra y asígnalas. Si solo son paradas de autobús, ignóralo.',
+    href: '/admin/stops?zone=none',
+  },
   'official-fares': {
     title: 'Tarifa oficial',
     fix: 'Carga la tarifa oficial por tramo para compararla con lo que se cobra.',
@@ -118,3 +123,11 @@ export function summarize(checks: LaunchCheck[]) {
   const fail = checks.filter((check) => check.status === 'fail').length;
   return { total, ok, fail, warn: total - ok - fail };
 }
+
+/** What keeps a stretch from taking requests, in Spanish. */
+export const STRETCH_PROBLEM_TEXTS: Record<string, string> = {
+  zone_inactive: 'La zona no está activa: nadie puede pedirlo.',
+  stop_inactive: 'Una de las paradas está desactivada.',
+  no_line: 'Ninguna línea activa con conductores tiene tarifa para este tramo.',
+  nobody_online: 'Hay línea y tarifa, pero ahora no hay conductores conectados.',
+};
