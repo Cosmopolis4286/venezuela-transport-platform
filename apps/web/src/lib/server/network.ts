@@ -5,6 +5,7 @@ import {
   type Journey,
   type Locale,
   type NextDeparture,
+  type OperatingZone,
   type Stop,
   type SupportContact,
 } from '@vtp/shared-types';
@@ -26,6 +27,23 @@ async function cachedStops(): Promise<Stop[]> {
 export async function getStops(): Promise<Stop[]> {
   await connection();
   return cachedStops();
+}
+
+/**
+ * The zones that sell today (taxi and motorcycle by stretch, local buses); empty if the API is
+ * down. Not cached: a zone switched on or off shows at once, and the call is small and public.
+ */
+export async function getActiveZones(): Promise<OperatingZone[]> {
+  await connection();
+  try {
+    const zones = await apiRequest<OperatingZone[]>('/zones', {
+      auth: false,
+      forwardClient: false,
+    });
+    return zones.filter((zone) => zone.status === 'active');
+  } catch {
+    return [];
+  }
 }
 
 async function cachedSupport(): Promise<SupportContact> {

@@ -270,10 +270,11 @@ const es = {
         'Pide un taxi o una moto desde la terminal o por tramo, con el precio claro antes de salir.',
       steps: [
         ['Elige dónde estás', 'Tu terminal o el tramo que necesitas.'],
-        ['Pide desde la app', 'Tu pedido llega a los conductores disponibles.'],
+        ['Pide en la web o en la app', 'Tu pedido llega a los conductores disponibles.'],
         ['Sigue tu viaje', 'El primer conductor que acepta te avisa y puedes ver su avance.'],
       ],
       requestNow: 'Pedir un taxi ahora',
+      requestStretch: 'Pedir moto o taxi por tramo',
       requestHere: 'Pedir desde aquí',
       guarantees: [
         ['Pagas al conductor', 'Al terminar el viaje, con la tarifa que te dice al aceptar.'],
@@ -346,6 +347,10 @@ const es = {
     statCompanies: '{n} empresas',
     statDestinations: '{n} destinos',
     statTerminals: '{n} terminales',
+    zoneTitle: 'En {zone}: bus, taxi y moto',
+    zoneText: 'Viajes cortos entre las paradas de tu zona, con el precio claro antes de salir.',
+    zoneRequest: 'Pedir moto o taxi',
+    zoneLearn: 'Cómo funciona',
     fromPrice: 'desde {price}',
     featuredSearch: 'Buscar salidas',
     weeklyDepartures: '{n} salidas por semana',
@@ -1322,13 +1327,14 @@ const en: Messages = {
         'Request a taxi or a motorcycle from the terminal or by stretch, with a clear price before you go.',
       steps: [
         ['Choose where you are', 'Your terminal or the stretch you need.'],
-        ['Request from the app', 'Your request reaches the available drivers.'],
+        ['Request on the web or in the app', 'Your request reaches the available drivers.'],
         [
           'Follow your ride',
           'The first driver to accept tells you, and you can see their progress.',
         ],
       ],
       requestNow: 'Request a taxi now',
+      requestStretch: 'Request a motorcycle or taxi by stretch',
       requestHere: 'Request from here',
       guarantees: [
         [
@@ -1406,6 +1412,10 @@ const en: Messages = {
     statCompanies: '{n} companies',
     statDestinations: '{n} destinations',
     statTerminals: '{n} terminals',
+    zoneTitle: 'In {zone}: bus, taxi and motorcycle',
+    zoneText: 'Short trips between the stops of your area, with the price clear before you go.',
+    zoneRequest: 'Get a motorcycle or taxi',
+    zoneLearn: 'How it works',
     fromPrice: 'from {price}',
     featuredSearch: 'Find departures',
     weeklyDepartures: '{n} departures a week',
@@ -2381,13 +2391,14 @@ const ptBR: Messages = {
       intro: 'Peça um táxi ou uma moto no terminal ou por trecho, com o preço claro antes de sair.',
       steps: [
         ['Escolha onde você está', 'Seu terminal ou o trecho de que precisa.'],
-        ['Peça pelo app', 'Seu pedido chega aos motoristas disponíveis.'],
+        ['Peça na web ou no app', 'Seu pedido chega aos motoristas disponíveis.'],
         [
           'Acompanhe a corrida',
           'O primeiro motorista que aceita avisa você e dá para ver o andamento.',
         ],
       ],
       requestNow: 'Pedir um táxi agora',
+      requestStretch: 'Pedir moto ou táxi por trecho',
       requestHere: 'Pedir daqui',
       guarantees: [
         ['Você paga ao motorista', 'No fim da corrida, com a tarifa que ele informa ao aceitar.'],
@@ -2456,6 +2467,10 @@ const ptBR: Messages = {
     statCompanies: '{n} empresas',
     statDestinations: '{n} destinos',
     statTerminals: '{n} terminais',
+    zoneTitle: 'Em {zone}: ônibus, táxi e moto',
+    zoneText: 'Viagens curtas entre as paradas da sua região, com o preço claro antes de sair.',
+    zoneRequest: 'Pedir moto ou táxi',
+    zoneLearn: 'Como funciona',
     fromPrice: 'a partir de {price}',
     featuredSearch: 'Buscar saídas',
     weeklyDepartures: '{n} saídas por semana',

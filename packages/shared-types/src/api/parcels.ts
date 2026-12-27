@@ -113,7 +113,7 @@ export interface ParcelDeliverRequest {
 }
 
 /** `GET /parcels/track/:code`: public, no names, phones or contents. */
-/** Where the car carrying a parcel is (ADR-310): only on routes whose line shows its cars to the public. */
+/** Where the car carrying a parcel is (ADR-311): only on routes whose line shows its cars to the public. */
 export interface ParcelLive {
   /** The public position, with the short lag of ADR-063. */
   position: { latitude: number; longitude: number; updatedAt: string };

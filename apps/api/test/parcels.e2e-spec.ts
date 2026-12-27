@@ -347,7 +347,7 @@ describe.runIf(expectDatabase)('Parcels (e2e)', () => {
       expect(tracking.routeId).toBe(parcel.route.id);
       await http().get('/api/v1/parcels/track/NOEXISTE').expect(404);
 
-      // The car carrying it (ADR-310): only on a route that shows its cars to the public, while the
+      // The car carrying it (ADR-311): only on a route that shows its cars to the public, while the
       // trip is on the way, with the public lag.
       const trackLive = async () =>
         (
