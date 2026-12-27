@@ -6,8 +6,10 @@ import {
   type Locale,
   type NextDeparture,
   type OperatingZone,
+  type PlanRideFilter,
   type Stop,
   type SupportContact,
+  type TripPlan,
 } from '@vtp/shared-types';
 import { cacheLife } from 'next/cache';
 import { connection } from 'next/server';
@@ -113,6 +115,24 @@ export async function searchNextDeparture(
 }
 
 /** Trips with one change (ADR-141). Best effort: a failure just hides the section. */
+/** Ways to make the trip, with a taxi or moto to a terminal included (ADR-324); none when it fails. */
+export async function searchPlans(
+  from: string,
+  to: string,
+  date: string,
+  rides: PlanRideFilter,
+): Promise<TripPlan[]> {
+  const query = new URLSearchParams({ from, to, date, rides });
+  try {
+    return await apiRequest<TripPlan[]>(`/search/plans?${query}`, {
+      auth: false,
+      forwardClient: false,
+    });
+  } catch {
+    return [];
+  }
+}
+
 export async function searchJourneys(from: string, to: string, date: string): Promise<Journey[]> {
   const query = new URLSearchParams({ from, to, date });
   try {
