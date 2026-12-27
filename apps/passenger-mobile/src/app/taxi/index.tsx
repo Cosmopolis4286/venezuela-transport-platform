@@ -85,7 +85,7 @@ function RequestTaxi() {
   const rides = useApi<TaxiRide[]>('/me/taxi-rides');
   useRefreshOnFocus(rides.reload, 0);
   const history = useOlder<TaxiRide>('/me/taxi-rides', rides.data, 20, (r) => r.requestedAt);
-  // A terminal can come preselected: the passenger's bus arrives there (ADR-313).
+  // A terminal can come preselected: the passenger's bus arrives there (ADR-314).
   const [terminalId, setTerminalId] = useState<string | null>(params.terminal ?? null);
   const [direction, setDirection] = useState<TaxiDirection>('from_terminal');
   const [address, setAddress] = useState('');
