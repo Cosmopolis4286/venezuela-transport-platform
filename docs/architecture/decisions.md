@@ -4331,3 +4331,18 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 - Web: `LocationMap` (Leaflet con teselas de OpenStreetMap; se marca con clic, arrastrando el pin o con la ubicación del dispositivo; las paradas existentes salen como puntos), `/portal/driving/localidades` y `/admin/stop-proposals`.
 
 **Consecuencias.** Entregado: proponer, revisar y avisar. Pendiente, en entregas siguientes: (1) publicar una salida a una localidad en revisión con la localidad como «por confirmar» y corregirla (y avisar a los pasajeros) si VTP la une o rechaza; (2) el mismo mapa en la app de conductores; (3) una cola de «propuestas por revisar» en el resumen del admin. El navegador de quien usa el mapa consulta `tile.openstreetmap.org`. Se agrega la dependencia `leaflet`.
+
+## ADR-321 — Salida hacia una localidad en revisión
+
+**Estado:** aceptada. **Fecha:** 2026-12-27. Completa el ADR-320.
+
+**Contexto.** Esperar a que VTP responda antes de poder salir no sirve al taxista que sale mañana a un lugar que no está cargado: la salida tiene que venderse ya.
+
+**Decisión.**
+
+- `stops.provisional` (migración 0181): la parada que se crea para una propuesta. Está activa y sin zona (vende como una parada sin zona asignada), y sus resúmenes llevan el nombre con «(por confirmar)» y `provisional: true`, así que el aviso aparece en búsqueda, pasajes y apps sin tocar cada pantalla. El catálogo y su formulario de edición conservan el nombre real. Se guarda en `stop_proposals.stop_id` mientras la propuesta está en revisión.
+- `POST /me/driving/provisional-departures` (`DispatchService.publishProvisionalDeparture`): para una propuesta propia en revisión, un origen existente, día (hoy o los siguientes según `DRIVER_CLAIM_AHEAD_DAYS`), hora, de 1 a 6 puestos y precio por puesto en USD (hasta 200). Crea la parada provisional (una por propuesta, reutilizada), una ruta de dos paradas de la línea de taxis del conductor (la de la plataforma primero) con la tarifa y el tiempo estimado a 45 km/h, el horario de un día y el viaje asignado al conductor y a su vehículo.
+- La decisión de VTP la resuelve (`DispatchService.settleProvisional`, que `StopProposalsService` busca con `ModuleRef` porque dispatch importa network): **aprobar** actualiza esa misma parada (nombre, ciudad, estado y zona por el punto o la elegida) y le quita `provisional`, con el mismo id, así que reservas y rutas siguen apuntando bien; **unir** la desactiva (nada nuevo se vende) y deja correr los viajes ya publicados, porque repuntar reservas a otra parada no es seguro; **rechazar** la desactiva y cancela las salidas próximas con `BookingsService.cancelDeparture` (libera lo retenido, devuelve lo pagado y avisa a los pasajeros).
+- Las paradas provisionales no se ofrecen como destino para unir otra propuesta.
+
+**Consecuencias.** La ruta provisional queda en la línea del conductor con el nombre «… (por confirmar)». El precio lo pone el conductor, sin las tarifas oficiales ni los topes que sí valen para las rutas de las empresas. Solo líneas de taxis (los mototaxis solo hacen rutas suburbanas). Sigue pendiente el mismo flujo en la app de conductores y el contador en el resumen del admin.

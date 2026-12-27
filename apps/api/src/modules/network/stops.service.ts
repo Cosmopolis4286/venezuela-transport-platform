@@ -231,17 +231,21 @@ export function toSummary(row: StopRow): StopSummary {
   return {
     id: row.id,
     kind: row.kind,
-    name: row.name,
+    // Passengers see it everywhere a stop name shows (search, tickets, driver apps) (ADR-321).
+    name: row.provisional ? `${row.name} (por confirmar)` : row.name,
     city: row.city,
     state: row.state,
     latitude: row.location?.y ?? null,
     longitude: row.location?.x ?? null,
+    ...(row.provisional ? { provisional: true } : {}),
   };
 }
 
 export function toStop(row: StopRow): Stop {
   return {
     ...toSummary(row),
+    // The catalog (and its edit form) keeps the real name; only summaries carry the notice.
+    name: row.name,
     address: row.address,
     latitude: row.location?.y ?? null,
     longitude: row.location?.x ?? null,

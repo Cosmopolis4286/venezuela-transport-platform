@@ -39,3 +39,33 @@ export async function proposeLocality(_: FormState, form: FormData): Promise<For
   refresh();
   return { success: 'La enviamos a revisión. Te avisamos cuando VTP responda.' };
 }
+
+/** Publishes a departure to a locality still in review; the destination shows as «por confirmar». */
+export async function publishToProposal(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest('/me/driving/provisional-departures', {
+      method: 'POST',
+      body: {
+        proposalId: text(form, 'proposalId'),
+        originStopId: text(form, 'originStopId'),
+        date: text(form, 'date'),
+        departureTime: text(form, 'departureTime'),
+        seats: Number(text(form, 'seats')),
+        price: text(form, 'price').replace(',', '.'),
+      },
+    });
+  } catch (error) {
+    return failure(error, {
+      VALIDATION_FAILED:
+        'Revisa los datos: el origen, un día de hoy a mañana, una hora que no haya pasado, de 1 a 6 puestos y el precio por puesto en dólares.',
+      CONFLICT:
+        'Esa localidad ya fue respondida, o solo los conductores de una línea de taxis publican salidas interurbanas.',
+      NOT_FOUND: 'No encontramos esa localidad.',
+    });
+  }
+  refresh();
+  return {
+    success:
+      'Salida publicada. Los pasajeros la ven con la localidad «por confirmar» hasta que VTP responda.',
+  };
+}

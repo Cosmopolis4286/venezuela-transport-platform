@@ -47,6 +47,7 @@ import {
   MovePassengersDto,
   ClaimDepartureDto,
   PublishDepartureDto,
+  PublishProvisionalDepartureDto,
   SetDepartureDelayDto,
   SetServiceNoticeDto,
   MarkTripDto,
@@ -200,6 +201,16 @@ export class DriverController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<DriverTrip> {
     return this.dispatch.publishDeparture(auth, body, meta);
+  }
+
+  /** A departure to a locality still in review, marked «por confirmar» (ADR-321). */
+  @Post('provisional-departures')
+  publishProvisional(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: PublishProvisionalDepartureDto,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<DriverTrip> {
+    return this.dispatch.publishProvisionalDeparture(auth, body, meta);
   }
 
   /** Free departures of the platform's line that the driver may take (ADR-205). */
