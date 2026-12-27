@@ -20,6 +20,7 @@ import {
   HeroHighlights,
   PopularSection,
   TaxiBand,
+  ZoneBand,
   TourismSection,
 } from '@/components/site/home-sections';
 import { SearchForm } from '@/components/search/search-form';
@@ -91,6 +92,9 @@ async function Landing() {
           </div>
           <Suspense fallback={<div className="mx-auto mt-6 h-16 max-w-5xl" />}>
             <HeroHighlights locale={locale} t={t} />
+          </Suspense>
+          <Suspense fallback={null}>
+            <ZoneBand locale={locale} t={t} />
           </Suspense>
           {showTrust && trustModule ? (
             <ul className="mx-auto mt-6 flex max-w-3xl flex-wrap items-center justify-center gap-6">

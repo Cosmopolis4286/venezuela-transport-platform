@@ -4199,3 +4199,17 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Descuento en porcentaje relativo (más difícil de explicar a un conductor que «2 puntos menos»). Aplicar el descuento a lo ya liquidado (cambiaría libros cerrados). Estimar la calificación futura (no se puede predecir).
 
 **Consecuencias.** El descuento sale de la comisión de la plataforma: el primer mes con descuentos conviene revisar el reporte de comisiones. La consulta de documentos vencidos recorre las solicitudes aprobadas en cada pasada horaria (no se midió con una base grande). La proyección es una estimación y se dice así. Los adelantos con descuento (financiamiento) vienen en el siguiente PR y se apoyan en estos niveles.
+
+## ADR-310 — Moto y taxi por tramo desde la web, y la zona activa en la página pública
+
+**Estado:** aceptada. **Fecha:** 2026-12-27.
+
+**Contexto.** La revisión de la web pública del suburbano encontró tres cosas: `/es/taxi` prometía pedir «por tramo» pero el pedido web era solo desde un terminal (el tramo, la moto y el pago con paquete eran de la app); el título de la portada habla de viajes largos y no decía que existe el servicio de la zona; y el pedido web no pedía teléfono, igual que la app antes de ADR-306.
+
+**Decisión.**
+
+- `/portal/taxi?tipo=tramo` agrega el pedido por tramo en la web (`StretchRequestForm`, acción `requestStretch`), con el mismo `POST /me/taxi-rides` (`kind: 'stretch'`) que la app. Es un flujo en dos pasos sin JavaScript obligatorio: un formulario GET con las dos paradas de la zona (los vehículos y tarifas salen de `GET /taxi/stretch-options`, público) y luego el formulario del pedido (vehículo, ahora o más tarde, teléfono, recogida opcional). El teléfono es obligatorio si la cuenta no tiene uno verificado (como en la app).
+- Las pestañas «Taxi en el terminal» / «Moto o taxi por tramo» solo aparecen si hay una zona activa (`getActiveZones`, sin caché: encender o apagar una zona se ve al instante).
+- La portada muestra bajo el buscador una franja `ZoneBand` con el acceso al pedido y a `/es/taxi`; `/es/taxi` ofrece el botón y corrige el paso «Pide desde la app» a «en la web o en la app». Textos en es, en y pt-BR (el portal, como siempre, en español).
+
+**Consecuencias.** El pedido web sigue exigiendo cuenta (el invitado de la web no llega al portal): es la diferencia que queda con la app (ADR-306). Los paquetes de viajes siguen siendo solo de la app. Sin cambios de API, de base de datos ni de tarifas.

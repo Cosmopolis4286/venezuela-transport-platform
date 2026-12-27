@@ -1,6 +1,7 @@
 import {
   TAXI_DIRECTION_LABELS,
   TAXI_RIDE_STATUS_LABELS,
+  TRANSPORT_MODE_LABELS,
   formatMoney,
   localTime,
   longDate,
@@ -96,8 +97,8 @@ async function Ride({
       </div>
       {justAsked && ride.status === 'requested' ? (
         <Alert>
-          Enviamos tu pedido a las líneas del terminal. Deja esta página abierta: se actualiza sola
-          y te avisamos cuando un conductor lo acepte.
+          Enviamos tu pedido a las líneas {to ? 'que hacen el tramo' : 'del terminal'}. Deja esta
+          página abierta: se actualiza sola y te avisamos cuando un conductor lo acepte.
         </Alert>
       ) : null}
       {next ? (
@@ -119,6 +120,7 @@ async function Ride({
           </CardDescription>
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
             {when ? <Item label="Para">{when}</Item> : null}
+            {to ? <Item label="Vehículo">{TRANSPORT_MODE_LABELS[ride.mode]}</Item> : null}
             <Item label="Pasajeros">{String(ride.passengers)}</Item>
             {ride.fare ? (
               <Item label="Tarifa">{formatMoney(ride.fare.amount, ride.fare.currency)}</Item>
