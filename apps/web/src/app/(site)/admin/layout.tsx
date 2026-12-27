@@ -65,6 +65,7 @@ const GROUPS: { label: string; icon: string; sections: Section[] }[] = [
     icon: 'network',
     sections: [
       ['/admin/stops', 'Terminales y paradas', 'network.manage', 'Red'],
+      ['/admin/stop-proposals', 'Localidades propuestas', 'network.manage', 'Red'],
       ['/admin/zones', 'Zonas', 'zones.manage', 'Red'],
       ['/admin/network-import', 'Carga masiva', 'network.manage', 'Red'],
       ['/admin/river-transport', 'Transporte fluvial', 'network.manage', 'Red'],

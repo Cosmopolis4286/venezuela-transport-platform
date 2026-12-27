@@ -73,7 +73,8 @@ export function portalNavGroups(kind: PortalKind): NavGroup[] {
         {
           label: 'Conducir',
           items: [
-            { href: '/portal/driving', label: 'Mis salidas', icon: 'trips' },
+            { href: '/portal/driving', label: 'Mis salidas', icon: 'trips', exact: true },
+            { href: '/portal/driving/localidades', label: 'Mi localidad no está', icon: 'network' },
             { href: '/portal/profit', label: 'Mi ganancia', icon: 'money' },
           ],
         },

@@ -69,7 +69,11 @@ describe('portalNavGroups', () => {
   });
   it('a driver finds the driving pages under their own heading', () => {
     const driving = portalNavGroups('driver').find((g) => g.label === 'Conducir');
-    expect(driving?.items.map((i) => i.label)).toEqual(['Mis salidas', 'Mi ganancia']);
+    expect(driving?.items.map((i) => i.label)).toEqual([
+      'Mis salidas',
+      'Mi localidad no está',
+      'Mi ganancia',
+    ]);
   });
 });
 
