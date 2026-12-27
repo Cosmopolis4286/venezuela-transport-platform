@@ -4239,3 +4239,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Registrarlo en el libro de liquidaciones como deuda negativa (se mezclaría con comisiones, el límite de deuda y la puntualidad del nivel). Reusar `driver_debt_reports` (acopla el pago de un adelanto al flujo de comisiones y a su índice de un reporte por línea). Crédito automático sin aprobación (riesgo de dinero sin control).
 
 **Consecuencias.** Es dinero real: antes de encender el financiamiento hay que revisar con un abogado los textos (contrato, intereses o recargos: hoy **no se cobra interés ni recargo**, el «descuento» es el de comisión del nivel y el adelanto no lo incluye). Si se anula un pago semanal que retuvo una parte, la devolución ya registrada no se revierte sola. Solo dólares. El pago manual lleva número de operación pero **no foto del comprobante** todavía. No se midió con muchos conductores ni con una base grande.
+
+## ADR-313 — El último tramo después del bus: taxi o moto al llegar
+
+**Contexto.** La búsqueda de viajes con cambios (ADR-141) solo combina salidas con horario; el taxi y la moto son bajo demanda (sin horario ni cupo, tarifa del tramo de cada línea), así que no caben en ese motor. Aun así, quien llega en bus a un terminal casi siempre necesita seguir en taxi o moto.
+
+**Decisión.** Sin cambios en la API ni migración: en la reserva confirmada de la app de pasajeros, si el destino del viaje es un terminal que atiende alguna línea de taxi o moto (`GET /taxi/terminals`, ya público y en caché), aparece la tarjeta «Al llegar a …» con cuántos hay cerca (la nota de disponibilidad de ADR-063, solo si alguna línea la muestra) y el botón «Pedir taxi o moto al llegar». El botón abre la pantalla del taxi con ese terminal ya elegido (`/taxi?terminal=<id>`), con el flujo de siempre: la primera línea que acepta dice la tarifa y se paga al conductor. En un destino sin terminal de taxi no aparece nada.
+
+**Consecuencias.** No es un planificador: no calcula tiempos de combinación ni ordena opciones; deja la decisión al pasajero en el momento útil. Si las líneas no cargan su disponibilidad, la tarjeta sigue ofreciendo pedir. El primer tramo (del barrio al terminal) y un planificador completo quedan para cuando se vea si se usa esto.

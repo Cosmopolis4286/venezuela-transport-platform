@@ -781,6 +781,11 @@ const es = {
     average: (value: string, count: number) => `★ ${value} (${count})`,
     driverAverage: (value: string) => `Conductor ★ ${value}`,
   },
+  onward: {
+    title: (place: string) => `Al llegar a ${place}`,
+    body: 'En este terminal hay taxis y mototaxis. Pídelo desde ya y el primero que pueda te avisa la tarifa; pagas al conductor.',
+    ask: 'Pedir taxi o moto al llegar',
+  },
   taxi: {
     needAddress:
       'Escribe dónde te buscamos (calle, sector y un punto de referencia) para poder pedir.',
@@ -1613,6 +1618,11 @@ const en: Messages = {
     thanks: (n) => `You reviewed the line with ${n} out of 5. Thank you!`,
     average: (value, count) => `★ ${value} (${count})`,
     driverAverage: (value) => `Driver ★ ${value}`,
+  },
+  onward: {
+    title: (place) => `When you arrive in ${place}`,
+    body: 'This terminal has taxis and motorcycle taxis. Ask now and the first one that can tells you the fare; you pay the driver.',
+    ask: 'Ask for a taxi or motorcycle on arrival',
   },
   taxi: {
     needAddress: 'Write where we pick you up (street, area and a landmark) to be able to request.',
@@ -2451,6 +2461,11 @@ const ptBR: Messages = {
     thanks: (n) => `Você avaliou a linha com ${n} de 5. Obrigado!`,
     average: (value, count) => `★ ${value} (${count})`,
     driverAverage: (value) => `Motorista ★ ${value}`,
+  },
+  onward: {
+    title: (place) => `Ao chegar em ${place}`,
+    body: 'Este terminal tem táxis e mototáxis. Peça já e o primeiro que puder informa a tarifa; você paga ao motorista.',
+    ask: 'Pedir táxi ou moto ao chegar',
   },
   taxi: {
     needAddress:

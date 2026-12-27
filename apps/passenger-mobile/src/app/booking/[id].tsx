@@ -36,6 +36,7 @@ import { ConnectionWarning } from '@/components/connection-warning';
 import { DriverCard } from '@/components/driver-card';
 import { BookingTimeline } from '@/components/booking-timeline';
 import { LiveCar } from '@/components/live-car';
+import { OnwardRide } from '@/components/onward-ride';
 import { PaymentReceipt } from '@/components/payment-receipt';
 import { InvoicePanel } from '@/components/invoice-panel';
 import { PriceBreakdown } from '@/components/price-breakdown';
@@ -273,6 +274,7 @@ export default function BookingScreen() {
       {status === 'confirmed' && !operatorCancelled ? (
         <LiveCar booking={data} liveTick={liveTick} streaming={streaming} />
       ) : null}
+      {status === 'confirmed' && !operatorCancelled ? <OnwardRide stop={data.to} /> : null}
       {status === 'confirmed' && !operatorCancelled ? <ShareTickets booking={data} /> : null}
       <ProblemReport booking={data} />
       <LineReviewCard
