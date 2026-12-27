@@ -112,6 +112,9 @@ export function organizationNavGroups(
   const can = (permission: string) => (permissions as string[]).includes(permission);
   const routes = runsRoutes(organization.type);
   const taxiLine = organization.type === 'taxi_line' || organization.type === 'moto_line';
+  // A taxi or moto line rides on demand: scheduled departures, dispatch and parcels only show
+  // once it has a route of its own (ADR-314); «Rutas y horarios» stays so it can create one.
+  const scheduled = routes && (!taxiLine || (overview?.routes.total ?? 0) > 0);
   const tourism = organization.type === 'tourism_operator';
 
   /** A parent with its pages; one page alone is a link, none is nothing. */
@@ -130,24 +133,25 @@ export function organizationNavGroups(
         // A taxi or moto line works from its request board: it goes first (ADR-313).
         ...(taxiLine ? [{ href: `${base}/taxi`, label: 'Taxis', icon: 'taxi' }] : []),
         ...entry('Viajes', 'trips', [
-          routes &&
+          scheduled &&
             can('bookings.view') && {
               href: `${base}/trips`,
               label: 'Salidas y pasajeros',
             },
-          routes && can('bookings.view') && { href: `${base}/problems`, label: 'Incidencias' },
-          routes && can('reports.view') && { href: `${base}/closures`, label: 'Cierres de caja' },
-          routes &&
+          scheduled && can('bookings.view') && { href: `${base}/problems`, label: 'Incidencias' },
+          scheduled &&
+            can('reports.view') && { href: `${base}/closures`, label: 'Cierres de caja' },
+          scheduled &&
             can('tickets.validate') && { href: `${base}/validar`, label: 'Validar boletos' },
-          routes && can('members.manage') && { href: `${base}/devices`, label: 'Teléfonos' },
+          scheduled && can('members.manage') && { href: `${base}/devices`, label: 'Teléfonos' },
         ]),
-        ...(routes && can('operations.dispatch')
+        ...(scheduled && can('operations.dispatch')
           ? [{ href: `${base}/dispatch`, label: 'Despacho', icon: 'dispatch' }]
           : []),
         ...(tourism && can('organization.manage')
           ? [{ href: `${base}/tourism`, label: 'Mis ofertas', icon: 'trips' }]
           : []),
-        ...(routes && can('parcels.handle')
+        ...(scheduled && can('parcels.handle')
           ? [{ href: `${base}/parcels`, label: 'Encomiendas', icon: 'parcels' }]
           : []),
       ],
@@ -161,7 +165,7 @@ export function organizationNavGroups(
               href: `${base}/routes`,
               label: 'Rutas y horarios',
             },
-          routes &&
+          scheduled &&
             organization.type !== 'moto_line' &&
             can('fleet.manage') && { href: `${base}/seat-layouts`, label: 'Mapas de puestos' },
         ]),

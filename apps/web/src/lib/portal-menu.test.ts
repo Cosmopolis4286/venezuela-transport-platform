@@ -5,6 +5,7 @@ import {
   roleUsesPortal,
   type Organization,
   type OrganizationMembershipSummary,
+  type OrganizationOverview,
   type OrganizationRole,
 } from '@vtp/shared-types';
 import { describe, expect, it } from 'vitest';
@@ -132,5 +133,22 @@ describe('organizationNavGroups for on-demand lines', () => {
     }
     const bus = organizationNavGroups(membership('owner', 'bus_company'))[1]!.items[0]!;
     expect(bus.href).not.toMatch(/\/taxi$/);
+  });
+  it('hides scheduled departures, dispatch and parcels until the line has a route', () => {
+    const hrefs = (routes: number) =>
+      organizationNavGroups(membership('owner', 'moto_line'), {
+        routes: { total: routes, active: routes, schedules: routes },
+        vehicles: { active: 1, stopped: 0 },
+      } as OrganizationOverview).flatMap((g) =>
+        g.items.flatMap((i) => [
+          i.href,
+          ...('children' in i ? i.children!.map((c) => c.href) : []),
+        ]),
+      );
+    const without = hrefs(0);
+    expect(without).not.toContain('/portal/organizations/org/dispatch');
+    expect(without).not.toContain('/portal/organizations/org/parcels');
+    expect(without).toContain('/portal/organizations/org/routes');
+    expect(hrefs(1)).toContain('/portal/organizations/org/dispatch');
   });
 });

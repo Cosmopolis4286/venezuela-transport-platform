@@ -5,7 +5,7 @@ import { TerminalAvailabilityNote } from '@/components/terminal-availability';
 import { useT } from '@/i18n/use-t';
 
 /**
- * The last leg after the bus (ADR-314): when the trip ends at a terminal that taxi or motorcycle
+ * The last leg after the bus (ADR-315): when the trip ends at a terminal that taxi or motorcycle
  * lines serve, offers to ask for one right there, with how many are near. Nothing elsewhere.
  */
 export function OnwardRide({ stop }: { stop: StopSummary }) {
