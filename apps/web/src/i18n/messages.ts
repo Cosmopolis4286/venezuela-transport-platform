@@ -483,6 +483,11 @@ const es = {
       cancelled: 'Cancelada',
     },
     pinNote: 'Para recibirla, el destinatario dice su PIN de 4 dígitos al transportista.',
+    liveTitle: 'Dónde viene el carro',
+    liveEta: (earliest: string, latest: string) =>
+      `Llegada estimada entre ${earliest} y ${latest} (GPS).`,
+    liveMap: 'Mapa con la ubicación aproximada del carro que la lleva',
+    liveNote: 'La ubicación se muestra con unos segundos de retraso y se actualiza sola.',
   },
   footer: {
     about:
@@ -1538,6 +1543,11 @@ const en: Messages = {
       cancelled: 'Cancelled',
     },
     pinNote: 'To collect it, the receiver tells the carrier their 4-digit PIN.',
+    liveTitle: 'Where the car is',
+    liveEta: (earliest: string, latest: string) =>
+      `Estimated arrival between ${earliest} and ${latest} (GPS).`,
+    liveMap: 'Map with the approximate location of the car carrying it',
+    liveNote: 'The location shows a few seconds late and updates by itself.',
   },
   footer: {
     about: 'Platform to search and book bus, shared-car, taxi and motorcycle trips in Venezuela.',
@@ -2588,6 +2598,11 @@ const ptBR: Messages = {
       cancelled: 'Cancelada',
     },
     pinNote: 'Para retirá-la, o destinatário diz seu PIN de 4 dígitos ao transportador.',
+    liveTitle: 'Onde está o carro',
+    liveEta: (earliest: string, latest: string) =>
+      `Chegada estimada entre ${earliest} e ${latest} (GPS).`,
+    liveMap: 'Mapa com a localização aproximada do carro que a leva',
+    liveNote: 'A localização aparece com alguns segundos de atraso e se atualiza sozinha.',
   },
   footer: {
     about:
