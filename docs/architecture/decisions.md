@@ -4301,6 +4301,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin cambios de API ni de base de datos. Siguen requiriendo cuenta el pedido al terminal y los paquetes de viajes. El seguimiento no está traducido y no tiene mapa del conductor (eso queda en la app). Un invitado pierde el acceso al viaje si borra las cookies.
 
+## ADR-318 — Cierre del día por carro
+
+**Contexto.** El dueño de una línea tenía los datos del día repartidos: cierres de caja por viaje (ADR-186), rentabilidad por rango (ADR-199, ADR-290), gastos de la unidad y encomiendas. Para saber cuánto dejó un carro un día tenía que sumar a mano.
+
+**Decisión.** `GET /organizations/:id/reports/day-close?date=` (permiso `finance.view`; hoy por defecto) junta, por vehículo y para los viajes del día no cancelados: boletos de la app (líneas del libro de la empresa, sin comisión), efectivo, encomiendas cobradas, gastos de la empresa de ese día y gastos compartidos por el conductor (sin los ya cubiertos por uno de la empresa), con el neto por moneda sin convertir. El efectivo de un viaje cerrado cuenta como lo declaró el conductor; el de uno sin cerrar, como lo espera el sistema (pago a bordo cobrado más ventas en efectivo de ese viaje), y la pantalla muestra la diferencia con lo esperado. Las encomiendas por cobrar se muestran aparte y no suman. Los viajes sin vehículo tienen su línea, y las ventas en efectivo sin viaje (que no están en ningún cierre, ADR-190) se avisan arriba. La cuenta pura está en `reports/day-close.ts`. En el portal, `Reportes → Cierre del día por carro` (`/day-close?date=`): una tarjeta por carro con sus viajes, el estado de cada caja, el estado de cuenta e **Imprimir**.
+
+**Consecuencias.** Sin tablas ni migración; solo lee. No incluye adelantos a conductores (son del conductor, no del vehículo) ni reparte lo que le toca al dueño y al conductor: esa regla todavía no existe y queda para decidirla con las líneas. Un gasto de la empresa se atribuye al día en que se gastó, no al del viaje.
+
 ## ADR-317: Tarifas por tramo lejos de la oficial se confirman; las motos dependen de la zona
 
 **Contexto.** Una línea fijaba su tarifa por tramo sin ninguna comparación: un cero de más o de menos (0.20 en vez de 20) se guardaba sin aviso. Y las motos podían ofrecer cualquier tramo de una zona, también uno de decenas de km por carretera (el corredor El Triunfo – Tucupita ronda 59 km en línea recta). El usuario pidió que funcione «como Uber»: la moto existe solo en las zonas de servicio que la permiten, y el conductor ve origen, destino y precio antes de aceptar (ya ocurre).
