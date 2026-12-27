@@ -8,9 +8,12 @@ import {
 } from '@nestjs/common';
 import {
   formatMoney,
+  networkClock,
+  todayInVenezuela,
   TRANSPORT_MODE_LABELS,
   vehicleName,
   type AssistedTaxiRide,
+  type RideAlternatives,
 } from '@vtp/shared-types';
 import { eq, sql } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
@@ -224,12 +227,30 @@ export class WhatsappService implements OnApplicationBootstrap, OnApplicationShu
           : ratingQuestion('Llegaste 🙌 ¿Cómo te fue? Toca las estrellas (o escribe de 1 a 5).');
       case 'expired':
         return {
-          text: `Lo siento 😔 ningún conductor tomó tu ${kind} a tiempo. Escribe *2* para pedirlo de nuevo o *menú* para ver las opciones.`,
+          text: `Lo siento 😔 ningún conductor tomó tu ${kind} a tiempo.${alternativesText(ride.alternatives, link)}\n\nEscribe *2* para pedirlo de nuevo o *menú* para ver las opciones.`,
         };
+      case 'requested':
+        // Only once the request has waited a few minutes and the stretch has other departures.
+        return ride.alternatives
+          ? {
+              text: `Todavía ningún conductor toma tu ${kind} 😔 sigue abierto unos minutos más.${alternativesText(ride.alternatives, link)}`,
+            }
+          : null;
       default:
         return null;
     }
   }
+}
+
+/** The scheduled departures of the same stretch, as lines of a WhatsApp message (ADR-321). */
+function alternativesText(alternatives: RideAlternatives | null | undefined, link: string): string {
+  if (!alternatives?.departures.length) return '';
+  const day = alternatives.date === todayInVenezuela() ? '' : ' (mañana)';
+  const lines = alternatives.departures.map((d) => {
+    const price = d.fare ? ` · ${formatMoney(d.fare.amount, d.fare.currency)}` : '';
+    return `• ${networkClock(d.departsAt)} ${d.operatorName}${price}`;
+  });
+  return `\n\nMientras, hay estas salidas del mismo tramo${day}:\n${lines.join('\n')}\nMíralas y reserva tu puesto aquí: ${link}`;
 }
 
 function safeEqual(a: string, b: string): boolean {

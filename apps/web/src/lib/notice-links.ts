@@ -4,6 +4,7 @@ import type { InboxNotice, NotificationKind } from '@vtp/shared-types';
 const PASSENGER_RIDE_NOTICES: ReadonlySet<NotificationKind> = new Set([
   'taxi_accepted',
   'taxi_expired',
+  'taxi_no_driver',
   'taxi_picked_up',
   'taxi_completed',
   'taxi_no_show',

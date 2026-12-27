@@ -3,10 +3,12 @@ import {
   formatMoney,
   localeSegment,
   networkClock,
+  todayInVenezuela,
   sharedMessages,
   type PublicTaxiRide,
 } from '@vtp/shared-types';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { AutoRefresh } from '@/components/portal/auto-refresh';
@@ -112,6 +114,45 @@ async function TrackedRide({ params }: { params: Promise<{ lang: string; token: 
       ) : null}
       {open ? (
         <p className="text-sm text-muted-foreground">{t.track.emergency(EMERGENCY_PHONE)}</p>
+      ) : null}
+
+      {ride.alternatives && (ride.status === 'expired' || ride.status === 'requested') ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-6">
+            <CardTitle>{t.track.altTitle}</CardTitle>
+            <p className="text-sm text-muted-foreground">{t.track.altIntro}</p>
+            <ul className="flex flex-col gap-3">
+              {ride.alternatives.departures.map((d) => {
+                const a = ride.alternatives!;
+                const query = new URLSearchParams({
+                  scheduleId: d.scheduleId,
+                  date: d.serviceDate,
+                  from: a.fromStopId,
+                  to: a.toStopId,
+                });
+                return (
+                  <li
+                    key={`${d.scheduleId}-${d.departsAt}`}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <span className="text-base">
+                      {a.date === todayInVenezuela() ? t.track.altToday : t.track.altTomorrow}{' '}
+                      {networkClock(d.departsAt)} · {d.operatorName}
+                      {d.fare ? ` · ${formatMoney(d.fare.amount, d.fare.currency, locale)}` : ''}
+                      {` · ${t.track.altSeats(d.seatsAvailable)}`}
+                    </span>
+                    <Link
+                      href={`/${hidden.lang}/reservar?${query.toString()}`}
+                      className="text-sm font-medium underline"
+                    >
+                      {t.track.altBook}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
       ) : null}
 
       <Card>

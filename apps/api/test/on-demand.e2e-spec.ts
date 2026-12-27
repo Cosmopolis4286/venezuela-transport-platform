@@ -23,6 +23,7 @@ import { users } from '../src/modules/identity/identity.schema.js';
 import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
 import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
+import { TaxiService } from '../src/modules/taxi/taxi.service.js';
 import { organizations } from '../src/modules/organizations/organizations.schema.js';
 import {
   rideCancellationFees,
@@ -1028,6 +1029,27 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
             and(eq(notifications.userId, rider.user.id), eq(notifications.reference, quick.id)),
           ),
       ).toEqual(expect.arrayContaining([{ kind: 'taxi_driver_released' }]));
+
+      // --- Still nobody after a few minutes: the passenger is told once (ADR-321).
+      const waiting = await ask();
+      await db
+        .update(taxiRides)
+        .set({ createdAt: new Date(Date.now() - 6 * 60_000) })
+        .where(eq(taxiRides.id, waiting.id));
+      await app.get(TaxiService).sweepExpired();
+      await app.get(TaxiService).sweepExpired();
+      await app.get(NotificationsService).settled();
+      expect(
+        (
+          await db
+            .select({ kind: notifications.kind })
+            .from(notifications)
+            .where(
+              and(eq(notifications.userId, rider.user.id), eq(notifications.reference, waiting.id)),
+            )
+        ).filter((n) => n.kind === 'taxi_no_driver'),
+      ).toHaveLength(1);
+      await withdraw(waiting.id);
 
       // --- Late releases are strikes; on the platform's own line they also cost 25 % of the fare.
       const late = await ask();
