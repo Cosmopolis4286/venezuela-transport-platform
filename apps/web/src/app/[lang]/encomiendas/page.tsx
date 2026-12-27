@@ -1,7 +1,9 @@
-import { normalizeParcelCode, type ParcelTracking } from '@vtp/shared-types';
+import { localTime, normalizeParcelCode, type ParcelTracking } from '@vtp/shared-types';
 import { Package } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { AutoRefresh } from '@/components/portal/auto-refresh';
+import { embeddedMapUrl } from '@/components/taxi/driver-map';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -86,6 +88,7 @@ async function Tracking({
         <Button type="submit">{c.search}</Button>
       </form>
       {code && !parcel ? <p className="text-destructive">{c.notFound}</p> : null}
+      {parcel?.status === 'in_transit' ? <AutoRefresh seconds={30} /> : null}
       {parcel ? (
         <Card>
           <CardContent className="flex flex-col gap-3 p-6">
@@ -111,6 +114,31 @@ async function Tracking({
                 </li>
               ) : null}
             </ol>
+            {parcel.live ? (
+              <div className="flex flex-col gap-2">
+                <h2 className="font-semibold">{c.liveTitle}</h2>
+                {parcel.live.eta ? (
+                  <p className="text-sm">
+                    {c.liveEta(
+                      localTime(parcel.live.eta.earliestAt),
+                      localTime(parcel.live.eta.latestAt),
+                    )}
+                  </p>
+                ) : null}
+                <iframe
+                  title={c.liveMap}
+                  src={embeddedMapUrl(
+                    parcel.live.position.latitude,
+                    parcel.live.position.longitude,
+                  )}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  sandbox="allow-scripts allow-same-origin"
+                  className="h-64 w-full rounded-md border"
+                />
+                <p className="text-xs text-muted-foreground">{c.liveNote}</p>
+              </div>
+            ) : null}
             {parcel.status === 'in_transit' || parcel.status === 'arrived' ? (
               <p className="text-sm text-muted-foreground">{c.pinNote}</p>
             ) : null}

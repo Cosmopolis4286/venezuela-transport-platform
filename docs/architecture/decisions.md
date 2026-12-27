@@ -4200,6 +4200,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El descuento sale de la comisión de la plataforma: el primer mes con descuentos conviene revisar el reporte de comisiones. La consulta de documentos vencidos recorre las solicitudes aprobadas en cada pasada horaria (no se midió con una base grande). La proyección es una estimación y se dice así. Los adelantos con descuento (financiamiento) vienen en el siguiente PR y se apoyan en estos niveles.
 
+## ADR-311 — Seguimiento en vivo de las encomiendas
+
+**Contexto.** La página pública `/encomiendas?codigo=…` (ADR-126) solo mostraba el estado por pasos: quien espera una encomienda no sabía dónde viene el carro ni cuándo llega, aunque la línea ya comparte la posición de sus carros (ADR-062).
+
+**Decisión.** `GET /parcels/track/:code` añade `routeId` y `live`: mientras la encomienda está «en tránsito», `LiveMapService.parcelLive` devuelve la posición del carro del viaje que la lleva y la ETA a su parada de destino (el mismo cálculo que la reserva, con el trazado de la ruta si existe, ADR-309/304). Solo se muestra si la línea dejó el mapa en **público** (quien envía no tiene boleto, así que «solo con boleto» no cuenta), con el retraso público de ADR-063, mientras el viaje salió y no ha llegado a su destino, el conductor comparte y la posición es reciente; si no, `live` es nulo. La web lo dibuja con el mapa incrustado de OpenStreetMap (como el seguimiento del taxi, ADR-307) y la ETA, y la página se refresca sola cada 30 s mientras la encomienda va en camino. El código de seguimiento sigue siendo el único secreto y la respuesta no lleva nombres, teléfonos ni contenido.
+
+**Consecuencias.** Sin tablas ni migración. La app de pasajeros no tiene pantalla de encomiendas (solo la web), así que allí no hay cambios; el SSE no se usa (una página pública que se actualiza cada 30 s no lo necesita). Una encomienda sin viaje asignado, o en una ruta sin mapa público, se ve como antes.
+
 ## ADR-310 — Moto y taxi por tramo desde la web, y la zona activa en la página pública
 
 **Estado:** aceptada. **Fecha:** 2026-12-27.

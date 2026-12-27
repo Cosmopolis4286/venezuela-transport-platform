@@ -113,6 +113,14 @@ export interface ParcelDeliverRequest {
 }
 
 /** `GET /parcels/track/:code`: public, no names, phones or contents. */
+/** Where the car carrying a parcel is (ADR-311): only on routes whose line shows its cars to the public. */
+export interface ParcelLive {
+  /** The public position, with the short lag of ADR-063. */
+  position: { latitude: number; longitude: number; updatedAt: string };
+  /** Approximate arrival at the parcel's destination, from the GPS progress; null when not reliable. */
+  eta: { earliestAt: string; latestAt: string } | null;
+}
+
 export interface ParcelTracking {
   code: string;
   status: ParcelStatus;
@@ -125,6 +133,9 @@ export interface ParcelTracking {
   arrivedAt: string | null;
   deliveredAt: string | null;
   cancelledAt: string | null;
+  /** The route it travels (to draw its road); the car's position while it is on the way. */
+  routeId: string;
+  live: ParcelLive | null;
 }
 
 /** Characters of a tracking code: no 0/O/1/I/L, easy to read over the phone. */
