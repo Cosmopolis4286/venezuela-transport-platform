@@ -4239,3 +4239,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Alternativas descartadas.** Registrarlo en el libro de liquidaciones como deuda negativa (se mezclaría con comisiones, el límite de deuda y la puntualidad del nivel). Reusar `driver_debt_reports` (acopla el pago de un adelanto al flujo de comisiones y a su índice de un reporte por línea). Crédito automático sin aprobación (riesgo de dinero sin control).
 
 **Consecuencias.** Es dinero real: antes de encender el financiamiento hay que revisar con un abogado los textos (contrato, intereses o recargos: hoy **no se cobra interés ni recargo**, el «descuento» es el de comisión del nivel y el adelanto no lo incluye). Si se anula un pago semanal que retuvo una parte, la devolución ya registrada no se revierte sola. Solo dólares. El pago manual lleva número de operación pero **no foto del comprobante** todavía. No se midió con muchos conductores ni con una base grande.
+
+## ADR-313 — El resumen de las líneas de taxi y mototaxi, centrado en los pedidos
+
+**Estado:** aceptada. **Fecha:** 2026-12-27.
+
+**Contexto.** Las líneas de taxis y mototaxis comparten el portal de los operadores de rutas (`runsRoutes`), así que su resumen era el del bus: ventas de boletos, próximas salidas, «Crear ruta», y unos primeros pasos que pedían una ruta, un horario y publicarla. Lo que de verdad hace falta para recibir pedidos (tarifas por tramo y conductores en línea) estaba escondido en «Taxis», y el fallo más común (nadie recibe solicitudes) no se avisaba.
+
+**Decisión.** Para `taxi_line` y `moto_line`: el resumen reemplaza el panel de ventas por `OnDemandPanel` (los mismos cuatro datos del tablero en vivo, leídos al cargar, y avisos si no hay tarifas, conductores o nadie en línea); los primeros pasos y el «de un vistazo» cuentan tarifas por tramo y conductores en lugar de rutas, horarios y mapas de puestos; las acciones frecuentes son «Atender solicitudes», «Tarifas por tramo», pagos y reportes; y «Taxis» es la primera entrada de Operación. El conteo de tarifas sale de `GET /organizations/:id/taxi/stretch-fares`.
+
+**Consecuencias.** Sin cambios de API ni de base de datos. Las rutas y salidas fijas de una línea siguen en el menú (una línea de mototaxis puede publicarlas) pero ya no son requisito de los primeros pasos. El panel no se actualiza solo: el tablero en vivo sigue siendo «Taxis».
