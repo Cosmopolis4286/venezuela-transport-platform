@@ -26,6 +26,7 @@ import {
   ROUTE_STATUSES,
   SERVICE_CLASSES,
   STOP_KINDS,
+  STOP_PROPOSAL_STATUSES,
   ZONE_STATUSES,
   type VehicleAmenity,
 } from '@vtp/shared-types';
@@ -317,3 +318,38 @@ export const officialFares = pgTable(
 );
 
 export type OfficialFareRow = typeof officialFares.$inferSelect;
+
+/**
+ * A locality an independent driver proposed because it is not in the catalog (ADR-316): the point
+ * they marked on a map, reviewed by VTP. Approving creates the `stops` row (`stop_id`); merging
+ * points at one that already existed.
+ */
+export const stopProposals = pgTable(
+  'stop_proposals',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    proposedBy: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    city: text().notNull(),
+    state: text().notNull(),
+    address: text(),
+    /** WGS 84 point (x = longitude, y = latitude). */
+    location: geometry({ type: 'point', mode: 'xy', srid: 4326 }).notNull(),
+    note: text(),
+    status: text({ enum: STOP_PROPOSAL_STATUSES }).notNull().default('pending'),
+    reviewNote: text(),
+    stopId: uuid().references(() => stops.id, { onDelete: 'set null' }),
+    reviewedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index('stop_proposals_status_idx').on(t.status, t.createdAt),
+    index('stop_proposals_user_idx').on(t.proposedBy, t.status),
+    index('stop_proposals_location_idx').using('gist', t.location),
+  ],
+);
+
+export type StopProposalRow = typeof stopProposals.$inferSelect;

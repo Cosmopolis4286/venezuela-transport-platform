@@ -25,6 +25,11 @@ import {
 import { RouteGeometryService } from './route-geometry.service.js';
 import { RouteStatusService } from './route-status.service.js';
 import { SearchService } from './search.service.js';
+import {
+  AdminStopProposalsController,
+  StopProposalsController,
+} from './stop-proposals.controller.js';
+import { StopProposalsService } from './stop-proposals.service.js';
 import { AdminStopsController, StopsController } from './stops.controller.js';
 import { StopsService } from './stops.service.js';
 import {
@@ -44,6 +49,8 @@ import { ZonesService } from './zones.service.js';
   controllers: [
     StopsController,
     AdminStopsController,
+    StopProposalsController,
+    AdminStopProposalsController,
     ZonesController,
     AdminZonesController,
     AdminOfficialFaresController,
@@ -60,6 +67,7 @@ import { ZonesService } from './zones.service.js';
   ],
   providers: [
     StopsService,
+    StopProposalsService,
     ZonesService,
     RoutesService,
     RouteGeometryService,

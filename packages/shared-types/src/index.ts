@@ -64,6 +64,7 @@ export * from './api/vehicle-expenses.js';
 export * from './api/goals.js';
 export * from './api/accounts.js';
 export * from './api/advances.js';
+export * from './api/stop-proposals.js';
 export * from './api/driver-levels.js';
 export * from './api/help.js';
 export * from './api/support-tickets.js';
