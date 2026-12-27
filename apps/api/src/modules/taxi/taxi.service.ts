@@ -659,7 +659,10 @@ export class TaxiService {
     const options = await this.stretchFares(fromStopId, toStopId);
     if (!options.length) return options;
     const announced = await this.announcedDepartures(fromStopId, toStopId);
-    return options.map((o) => ({ ...o, announced: announced.get(o.mode) ?? [] }));
+    // Only when somebody announced: stretches nobody announced keep their usual shape.
+    return options.map((o) =>
+      announced.has(o.mode) ? { ...o, announced: announced.get(o.mode)! } : o,
+    );
   }
 
   /** Departures drivers announced from the first stop to the second, per vehicle, soonest first. */

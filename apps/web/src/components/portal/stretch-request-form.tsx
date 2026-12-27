@@ -80,7 +80,10 @@ export function StretchRequestForm({
               </span>
               {option.announced?.length ? (
                 <span className="text-sm text-primary">
-                  {t.announced(option.announced.map((at) => networkClock(at)).join(', '))}
+                  {t.announced.replace(
+                    '{times}',
+                    option.announced.map((at) => networkClock(at)).join(', '),
+                  )}
                 </span>
               ) : null}
             </label>

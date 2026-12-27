@@ -738,6 +738,17 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
       expect(mine.options.map((o) => `${o.from.id}>${o.to.id}`).sort()).toEqual(
         [`${a.id}>${b.id}`, `${b.id}>${a.id}`].sort(),
       );
+      // A device is what makes the notice leave a trace the test can see.
+      await http()
+        .post('/api/v1/me/push-devices')
+        .set('Authorization', rider.auth)
+        .send({
+          token: `ExponentPushToken[rider${randomUUID().slice(0, 8)}]`,
+          app: 'passenger',
+          platform: 'android',
+          locale: 'es',
+        })
+        .expect(204);
       const waiting = await ask();
       const stretch = { fromStopId: a.id, toStopId: b.id, mode: 'motorcycle', departsAt };
       // Somebody whose line has no fare there cannot announce it.
@@ -751,7 +762,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
             .body as StretchOption[]
         ).find((o) => o.mode === 'motorcycle')?.announced;
       expect(await seen(a.id, b.id)).toEqual([departsAt]);
-      expect(await seen(b.id, a.id)).toEqual([]);
+      expect(await seen(b.id, a.id)).toBeUndefined();
       await app.get(NotificationsService).settled();
       expect(
         (
@@ -781,7 +792,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           .set('Authorization', first.owner.auth)
           .expect(200);
       }
-      expect(await seen(a.id, b.id)).toEqual([]);
+      expect(await seen(a.id, b.id)).toBeUndefined();
       await cancel(waiting.id);
 
       // --- Within 3 minutes of being taken: free. The passenger sees until when, and the fee.
