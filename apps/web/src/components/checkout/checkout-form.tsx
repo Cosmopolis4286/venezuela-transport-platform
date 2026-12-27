@@ -13,7 +13,7 @@ import {
   type Locale,
   type VesRate,
 } from '@vtp/shared-types';
-import { BadgeCheck, Bus, Clock, Users, UserRound, X } from 'lucide-react';
+import { BadgeCheck, Bus, Car, Clock, Users, UserRound, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Money, RateNote } from '@/components/checkout/money';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
@@ -62,6 +62,8 @@ const BLANK: Person = { firstName: '', lastName: '', documentType: 'V', document
 export interface CheckoutTrip {
   scheduleId: string;
   serviceDate: string;
+  /** A taxi line's car shows «Frente del carro» on the seat map, not the bus. */
+  vehicle: 'bus' | 'car';
   fromStopId: string;
   toStopId: string;
   /** Null on an open ticket (frequency service): no seats, only a number of passengers. */
@@ -371,6 +373,7 @@ export function CheckoutForm({
               taken={[...trip.taken, ...trip.picked.filter((s) => !seats.includes(s)), ...lost]}
               selected={seats}
               onToggle={toggle}
+              vehicle={trip.vehicle}
               t={t}
             />
             <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm">
@@ -795,12 +798,14 @@ function SeatMap({
   taken,
   selected,
   onToggle,
+  vehicle,
   t,
 }: {
   grid: SeatGrid;
   taken: string[];
   selected: string[];
   onToggle: (seat: string) => void;
+  vehicle: 'bus' | 'car';
   t: Messages['checkout'];
 }) {
   const takenSet = new Set(taken);
@@ -818,8 +823,12 @@ function SeatMap({
               <p className="text-sm font-medium">{fill(t.deck, { n: deck + 1 })}</p>
             ) : null}
             <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-muted-foreground">
-              <Bus className="h-4 w-4" aria-hidden />
-              {t.front}
+              {vehicle === 'car' ? (
+                <Car className="h-4 w-4" aria-hidden />
+              ) : (
+                <Bus className="h-4 w-4" aria-hidden />
+              )}
+              {vehicle === 'car' ? t.frontCar : t.front}
             </p>
             <div className="flex flex-col gap-2 rounded-[1.75rem] border-2 bg-gradient-to-b from-muted/60 to-muted/20 p-4 shadow-inner">
               {Array.from({ length: grid.rows }, (_, row) => (

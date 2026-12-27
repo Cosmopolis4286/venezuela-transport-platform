@@ -17,12 +17,13 @@ import { MESSAGES } from '@/i18n/messages';
 import { ApiError, apiRequest } from './api';
 
 /**
- * Active stops for the search form. Public data, cached for a few minutes across requests.
+ * Active stops for the search form. Public data, cached for 30 seconds across requests.
  * Callers must be request-time (after `connection()`), so builds never call the API.
  */
 async function cachedStops(): Promise<Stop[]> {
   'use cache';
-  cacheLife('minutes');
+  // Short: a locality VTP approves or a stop in review changes name and must show soon (ADR-322).
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   return apiRequest<Stop[]>('/stops', { auth: false, forwardClient: false });
 }
 
