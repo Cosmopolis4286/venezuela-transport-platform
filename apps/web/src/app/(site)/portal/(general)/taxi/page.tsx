@@ -1,10 +1,7 @@
 import {
   TAXI_RIDE_STATUS_LABELS,
   TAXI_DIRECTION_LABELS,
-  todayInVenezuela,
   type OperatingZone,
-  type Stop,
-  type StretchOption,
   type TaxiRide,
   type TaxiTerminal,
   type UserProfile,
@@ -14,15 +11,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
-import { StretchRequestForm } from '@/components/portal/stretch-request-form';
+import { StretchSection } from '@/components/portal/stretch-section';
 import { TaxiRequestForm } from '@/components/portal/taxi-request-form';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
-import { Select } from '@/components/ui/input';
-import { Field } from '@/components/ui/label';
 import { LoadingBlock } from '@/components/ui/loading-block';
-import { currentTime } from '@/lib/clock';
+import { MESSAGES } from '@/i18n/messages';
+import { requestStretch } from './actions';
 import { formatDateTime } from '@/lib/labels';
 import { apiFetch, apiRequest } from '@/lib/server/api';
 
@@ -115,7 +111,17 @@ async function Taxi({
           </CardContent>
         </Card>
       ) : stretch ? (
-        <StretchSection query={query} zones={active} me={me} />
+        <StretchSection
+          query={query}
+          zones={active}
+          t={MESSAGES.es.taxiStretch}
+          locale="es"
+          path="/portal/taxi"
+          hidden={{ tipo: 'tramo' }}
+          action={requestStretch}
+          phone={me.phone ?? undefined}
+          phoneRequired={!me.phoneVerified}
+        />
       ) : terminals.length === 0 ? (
         <Alert>Por ahora no hay terminales con líneas de taxi activas.</Alert>
       ) : (
@@ -170,113 +176,6 @@ async function Taxi({
         </section>
       ) : null}
     </div>
-  );
-}
-
-/** Step 1 (GET form): the two stops; step 2: the vehicles that ride it, and the request. */
-async function StretchSection({
-  query,
-  zones,
-  me,
-}: {
-  query: Record<string, string | string[] | undefined>;
-  zones: OperatingZone[];
-  me: UserProfile;
-}) {
-  const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
-  const zone = zones.find((z) => z.id === one(query.zona)) ?? zones[0]!;
-  const stops = (
-    await apiRequest<Stop[]>(`/stops?zoneId=${zone.id}`, { auth: false }).catch(() => [] as Stop[])
-  ).sort((a, b) => a.city.localeCompare(b.city, 'es') || a.name.localeCompare(b.name, 'es'));
-  const from = stops.find((s) => s.id === one(query.desde))?.id ?? '';
-  const to = stops.find((s) => s.id === one(query.hasta) && s.id !== from)?.id ?? '';
-  const options =
-    from && to
-      ? await apiRequest<StretchOption[]>(`/taxi/stretch-options?from=${from}&to=${to}`, {
-          auth: false,
-        }).catch(() => [] as StretchOption[])
-      : null;
-  const now = currentTime();
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const value = todayInVenezuela(new Date(now + i * 86_400_000));
-    return {
-      value,
-      label: new Intl.DateTimeFormat('es-VE', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        timeZone: 'UTC',
-      }).format(new Date(`${value}T12:00:00Z`)),
-    };
-  });
-  return (
-    <Card>
-      <CardContent className="flex flex-col gap-5 p-6">
-        <form method="get" action="/portal/taxi" className="flex flex-col gap-4">
-          <input type="hidden" name="tipo" value="tramo" />
-          {zones.length > 1 ? (
-            <Field label="Zona" htmlFor="stretch-zone">
-              <Select id="stretch-zone" name="zona" defaultValue={zone.id}>
-                {zones.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {z.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          ) : (
-            <p className="text-sm text-muted-foreground">{zone.name}</p>
-          )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Desde" htmlFor="stretch-from">
-              <Select id="stretch-from" name="desde" required defaultValue={from}>
-                <option value="">Elige la parada</option>
-                {stops.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} · {s.city}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Hasta" htmlFor="stretch-to">
-              <Select id="stretch-to" name="hasta" required defaultValue={to}>
-                <option value="">Elige la parada</option>
-                {stops.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} · {s.city}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-          <div>
-            <button
-              type="submit"
-              className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
-            >
-              Ver vehículos y tarifas
-            </button>
-          </div>
-        </form>
-        {options === null ? (
-          from && !to ? (
-            <Alert>Elige una parada de destino distinta a la de origen.</Alert>
-          ) : null
-        ) : options.length === 0 ? (
-          <Alert>Ninguna línea hace este tramo bajo demanda todavía.</Alert>
-        ) : (
-          <StretchRequestForm
-            key={`${from}-${to}`}
-            fromStopId={from}
-            toStopId={to}
-            options={options}
-            days={days}
-            phone={me.phone ?? undefined}
-            phoneRequired={!me.phoneVerified}
-          />
-        )}
-      </CardContent>
-    </Card>
   );
 }
 
