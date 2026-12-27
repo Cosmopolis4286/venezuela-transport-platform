@@ -5,13 +5,16 @@ import type {
   AdminStopProposal,
   AuthResponse,
   PlatformRole,
+  Departure,
+  DriverTrip,
   Stop,
   StopProposal,
 } from '@vtp/shared-types';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { organizations } from '../src/modules/organizations/organizations.schema.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 const uniqueRif = () => `J-${randomInt(10_000_000, 99_999_999)}-${randomInt(0, 9)}`;
@@ -232,4 +235,113 @@ describe.runIf(expectDatabase)('Stop proposals (e2e)', () => {
       .expect(409);
     expect(res.body.error.reason).toBe('TOO_MANY_STOP_PROPOSALS');
   });
+  it(
+    'a departure to a locality in review is sold now; approving keeps it, rejecting cancels it',
+    { timeout: 60_000 },
+    async () => {
+      const admin = await person('admin');
+      const driver = await person();
+      const line = (
+        await http()
+          .post('/api/v1/organizations')
+          .set('Authorization', driver.auth)
+          .send({ type: 'taxi_line', legalName: `Taxis salida ${run}`, rif: uniqueRif() })
+          .expect(201)
+      ).body as { organization: { id: string } };
+      await app
+        .get(DatabaseService)
+        .db.update(organizations)
+        .set({ status: 'active' })
+        .where(eq(organizations.id, line.organization.id));
+      const origin = (
+        await http()
+          .post('/api/v1/admin/stops')
+          .set('Authorization', admin.auth)
+          .send({
+            kind: 'terminal',
+            name: `Origen ${run}`,
+            city: `Origen ${run}`,
+            state: 'Bolívar',
+            latitude: 8.35,
+            longitude: -62.65,
+            // Another test file may have paused the zone around these coordinates.
+            zoneId: null,
+          })
+          .expect(201)
+      ).body as Stop;
+      const today = new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
+      const publish = (proposalId: string, extra: Record<string, unknown> = {}) =>
+        http()
+          .post('/api/v1/me/driving/provisional-departures')
+          .set('Authorization', driver.auth)
+          .send({
+            proposalId,
+            originStopId: origin.id,
+            date: today,
+            departureTime: '23:30',
+            seats: 3,
+            price: '6.50',
+            ...extra,
+          });
+
+      const propose = async (name: string) =>
+        (
+          await http()
+            .post('/api/v1/me/stop-proposals')
+            .set('Authorization', driver.auth)
+            .send(point(name, { latitude: 8.0185, longitude: -61.8908 }))
+            .expect(201)
+        ).body as StopProposal;
+      const first = await propose('Destino aprobado');
+      await publish(first.id, { price: '0' }).expect(400);
+      const trip = (await publish(first.id).expect(201)).body as DriverTrip;
+      expect(trip.to).toMatchObject({
+        name: `Destino aprobado ${run} (por confirmar)`,
+        provisional: true,
+      });
+
+      // Passengers find it by the new stop, marked as pending confirmation.
+      const found = (
+        await http()
+          .get('/api/v1/search/departures')
+          .query({ from: origin.id, to: trip.to.id, date: today })
+          .expect(200)
+      ).body as Departure[];
+      expect(found).toHaveLength(1);
+      expect(found[0]!.to.provisional).toBe(true);
+
+      // Approved: the same stop becomes the real one (same id, no longer provisional).
+      const approved = (
+        await http()
+          .post(`/api/v1/admin/stop-proposals/${first.id}/approve`)
+          .set('Authorization', admin.auth)
+          .send({ name: `Destino final ${run}`, zoneId: null })
+          .expect(201)
+      ).body as StopProposal;
+      expect(approved.stop?.id).toBe(trip.to.id);
+      const after = (
+        await http()
+          .get('/api/v1/search/departures')
+          .query({ from: origin.id, to: trip.to.id, date: today })
+          .expect(200)
+      ).body as Departure[];
+      expect(after[0]!.to).toMatchObject({ name: `Destino final ${run}` });
+      expect(after[0]!.to.provisional).toBeUndefined();
+
+      // Rejected: no more sales there and the departure is cancelled.
+      const second = await propose('Destino rechazado');
+      const trip2 = (await publish(second.id).expect(201)).body as DriverTrip;
+      await http()
+        .post(`/api/v1/admin/stop-proposals/${second.id}/reject`)
+        .set('Authorization', admin.auth)
+        .send({ reason: 'No hay servicio' })
+        .expect(201);
+      const status = await app
+        .get(DatabaseService)
+        .db.execute(sql`select status from trips where id = ${trip2.id}`);
+      expect((status.rows[0] as { status: string }).status).toBe('cancelled');
+      // And a decided proposal cannot get new departures.
+      await publish(second.id).expect(409);
+    },
+  );
 });

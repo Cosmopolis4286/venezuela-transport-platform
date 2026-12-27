@@ -478,12 +478,12 @@ export interface StretchOption {
   maxFare: string;
   /**
    * When drivers announced they will go from the first stop to the second one (soonest first, at
-   * most `ANNOUNCEMENTS_SHOWN`); no names. Only with a direction asked for (ADR-322).
+   * most `ANNOUNCEMENTS_SHOWN`); no names. Only with a direction asked for (ADR-323).
    */
   announced?: string[];
 }
 
-/** A driver's "hoy voy a Tucupita" (ADR-322): stays up this many active at a time. */
+/** A driver's "hoy voy a Tucupita" (ADR-323): stays up this many active at a time. */
 export const ANNOUNCEMENT_MAX_ACTIVE = 3;
 /** ...for a departure at most this many hours ahead. */
 export const ANNOUNCEMENT_MAX_HOURS = 12;

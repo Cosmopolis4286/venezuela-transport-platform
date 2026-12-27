@@ -83,6 +83,8 @@ export interface Stop {
   active: boolean;
   /** Operating zone (city or region) the stop belongs to; null = not assigned yet. */
   zoneId: string | null;
+  /** Created for a locality a driver proposed that VTP has not decided yet (ADR-322): shown as «por confirmar». */
+  provisional?: boolean;
 }
 
 /** `POST /api/v1/admin/stops` and `PATCH /api/v1/admin/stops/:stopId` (all optional on PATCH). */
@@ -104,7 +106,7 @@ export interface StopInput {
 /** Compact stop shown inside routes and departures. */
 export type StopSummary = Pick<Stop, 'id' | 'kind' | 'name' | 'city' | 'state'> &
   /** Where the stop is, for the route map in search results; absent or null when not set. */
-  Partial<Pick<Stop, 'latitude' | 'longitude'>>;
+  Partial<Pick<Stop, 'latitude' | 'longitude' | 'provisional'>>;
 
 // --- Routes ------------------------------------------------------------------------------------
 

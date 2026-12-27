@@ -1,5 +1,5 @@
 {
-  "id": "eec7a248-f24b-4da5-8735-f1e2eff56677",
+  "id": "c40b06ad-7969-47ae-8e93-d169a1078bc0",
   "prevId": "35f20cdd-108e-4a56-97a9-ef15ebcef08c",
   "version": "7",
   "dialect": "postgresql",
@@ -4916,6 +4916,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "provisional": {
+          "name": "provisional",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -8509,164 +8516,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.driver_announcements": {
-      "name": "driver_announcements",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "driver_user_id": {
-          "name": "driver_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "from_stop_id": {
-          "name": "from_stop_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "to_stop_id": {
-          "name": "to_stop_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mode": {
-          "name": "mode",
-          "type": "transport_mode",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "departs_at": {
-          "name": "departs_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cancelled_at": {
-          "name": "cancelled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "driver_announcements_driver_idx": {
-          "name": "driver_announcements_driver_idx",
-          "columns": [
-            {
-              "expression": "driver_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "departs_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "driver_announcements_stretch_idx": {
-          "name": "driver_announcements_stretch_idx",
-          "columns": [
-            {
-              "expression": "from_stop_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "to_stop_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "departs_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "driver_announcements_driver_user_id_users_id_fk": {
-          "name": "driver_announcements_driver_user_id_users_id_fk",
-          "tableFrom": "driver_announcements",
-          "tableTo": "users",
-          "columnsFrom": [
-            "driver_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "driver_announcements_from_stop_id_stops_id_fk": {
-          "name": "driver_announcements_from_stop_id_stops_id_fk",
-          "tableFrom": "driver_announcements",
-          "tableTo": "stops",
-          "columnsFrom": [
-            "from_stop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "driver_announcements_to_stop_id_stops_id_fk": {
-          "name": "driver_announcements_to_stop_id_stops_id_fk",
-          "tableFrom": "driver_announcements",
-          "tableTo": "stops",
-          "columnsFrom": [
-            "to_stop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "driver_announcements_stops_check": {
-          "name": "driver_announcements_stops_check",
-          "value": "\"driver_announcements\".\"from_stop_id\" <> \"driver_announcements\".\"to_stop_id\""
-        }
-      },
       "isRLSEnabled": false
     },
     "public.driver_presence": {
@@ -19875,7 +19724,6 @@
         "taxi_no_show",
         "taxi_expired",
         "taxi_no_driver",
-        "taxi_driver_announced",
         "taxi_picked_up",
         "taxi_cancelled",
         "trip_departed",

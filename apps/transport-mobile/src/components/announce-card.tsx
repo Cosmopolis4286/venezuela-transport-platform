@@ -31,7 +31,7 @@ const optionName = (o: Pick<AnnounceOption, 'from' | 'to' | 'mode'>) =>
   `${o.from.name} → ${o.to.name} (${MODE_NAME[o.mode as keyof typeof MODE_NAME] ?? o.mode})`;
 
 /**
- * "Hoy voy a Tucupita" (ADR-322): the driver says which stretch they will ride and when. The
+ * "Hoy voy a Tucupita" (ADR-323): the driver says which stretch they will ride and when. The
  * passengers asking for it see the time and those already waiting are told. It promises nothing.
  */
 export function AnnounceCard() {

@@ -107,7 +107,7 @@ export interface NotificationMessages {
   taxiExpired: () => NotificationText;
   /** Still nobody after a few minutes: other departures of the stretch exist (ADR-320). */
   taxiNoDriver: () => NotificationText;
-  /** A driver announced a departure on the stretch of an open request (ADR-322). */
+  /** A driver announced a departure on the stretch of an open request (ADR-323). */
   taxiDriverAnnounced: (time: string) => NotificationText;
   /** E-mail with a paid booking's summary and the link to see its tickets (ADR-168). */
   bookingTicketEmail: (route: string, when: string, code: string, link: string) => NotificationText;

@@ -420,7 +420,7 @@ export class WhatsappBot {
       );
       const fare = await this.toStops(draft.mode!, draft.fromStopId!);
       const price = fare.find((o) => o.stop.id === draft.toStopId);
-      // A driver who announced this stretch for later today (ADR-322).
+      // A driver who announced this stretch for later today (ADR-323).
       const announced = (await this.taxi.stretchOptions(draft.fromStopId!, draft.toStopId!)).find(
         (o) => o.mode === draft.mode,
       )?.announced;

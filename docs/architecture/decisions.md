@@ -4340,10 +4340,25 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Migración 0181 (valor del enum de avisos y una columna). No cambia cuándo vence ni cómo se asigna una solicitud, ni reserva nada solo. Sin salidas programadas en el tramo no aparece nada. Las solicitudes de terminal y las programadas para más tarde quedan igual. Texto de los avisos pendiente de revisión.
 
-## ADR-322: «Hoy voy a…»: el conductor anuncia el tramo que hará
+## ADR-322 — Salida hacia una localidad en revisión
+
+**Estado:** aceptada. **Fecha:** 2026-12-27. Completa el ADR-320.
+
+**Contexto.** Esperar a que VTP responda antes de poder salir no sirve al taxista que sale mañana a un lugar que no está cargado: la salida tiene que venderse ya.
+
+**Decisión.**
+
+- `stops.provisional` (migración 0182): la parada que se crea para una propuesta. Está activa y sin zona (vende como una parada sin zona asignada), y sus resúmenes llevan el nombre con «(por confirmar)» y `provisional: true`, así que el aviso aparece en búsqueda, pasajes y apps sin tocar cada pantalla. El catálogo y su formulario de edición conservan el nombre real. Se guarda en `stop_proposals.stop_id` mientras la propuesta está en revisión.
+- `POST /me/driving/provisional-departures` (`DispatchService.publishProvisionalDeparture`): para una propuesta propia en revisión, un origen existente, día (hoy o los siguientes según `DRIVER_CLAIM_AHEAD_DAYS`), hora, de 1 a 6 puestos y precio por puesto en USD (hasta 200). Crea la parada provisional (una por propuesta, reutilizada), una ruta de dos paradas de la línea de taxis del conductor (la de la plataforma primero) con la tarifa y el tiempo estimado a 45 km/h, el horario de un día y el viaje asignado al conductor y a su vehículo.
+- La decisión de VTP la resuelve (`DispatchService.settleProvisional`, que `StopProposalsService` busca con `ModuleRef` porque dispatch importa network): **aprobar** actualiza esa misma parada (nombre, ciudad, estado y zona por el punto o la elegida) y le quita `provisional`, con el mismo id, así que reservas y rutas siguen apuntando bien; **unir** la desactiva (nada nuevo se vende) y deja correr los viajes ya publicados, porque repuntar reservas a otra parada no es seguro; **rechazar** la desactiva y cancela las salidas próximas con `BookingsService.cancelDeparture` (libera lo retenido, devuelve lo pagado y avisa a los pasajeros).
+- Las paradas provisionales no se ofrecen como destino para unir otra propuesta.
+
+**Consecuencias.** La ruta provisional queda en la línea del conductor con el nombre «… (por confirmar)». El precio lo pone el conductor, sin las tarifas oficiales ni los topes que sí valen para las rutas de las empresas. Solo líneas de taxis (los mototaxis solo hacen rutas suburbanas). Sigue pendiente el mismo flujo en la app de conductores y el contador en el resumen del admin.
+
+## ADR-323: «Hoy voy a…»: el conductor anuncia el tramo que hará
 
 **Contexto.** En un corredor largo (El Triunfo – Tucupita) un conductor independiente sabe que hará el viaje esta tarde, pero el pasajero solo veía «ninguna línea lo hace» o una solicitud que vence sin respuesta. El usuario pidió que el conductor pueda anunciar tramo y hora, y que lo vean los pasajeros al pedir y quienes ya esperan.
 
 **Decisión.** (1) Tabla `driver_announcements` (conductor, parada de origen y de destino, vehículo, hora de salida, cancelado). Hasta 3 activos por conductor y a lo sumo 12 horas hacia adelante; se ocultan 30 minutos después de la hora. (2) Solo se anuncian tramos que ya se pueden pedir: una línea del conductor tiene tarifa para el tramo, las dos paradas están en una zona activa que vende, y la moto solo donde la zona lo permite; se reutiliza la misma regla que `stretchOptions` (no se abre una vía para saltarse zonas ni tarifas). (3) El anuncio no pone precio ni reserva el viaje: es información. `GET /taxi/stretch-options` devuelve `announced` (horas, sin nombres) del sentido consultado; la app del pasajero, la web y el bot de WhatsApp lo muestran al pedir. (4) Al anunciar, quienes ya tienen una solicitud abierta del mismo tramo y vehículo reciben el aviso `taxi_driver_announced`. (5) El conductor lo gestiona en «Solicitudes de taxi» → «Hoy voy a…» (30 min, 1 h, 2 h o 3 h para salir; se evita elegir fecha y hora a mano). (6) Al borrar la cuenta se borran sus anuncios.
 
-**Consecuencias.** Migración 0182 (tabla, valor del enum de avisos). Un anuncio puede no cumplirse: no hay sanción ni calificación por eso y el pasajero lo ve como una pista, no una promesa; se puede revisar más adelante si los conductores anuncian y no salen. No se pregunta por el conductor concreto ni se le ofrece la solicitud primero. Texto de los avisos y de la pantalla pendiente de revisión con conductores reales.
+**Consecuencias.** Migración 0183 (tabla, valor del enum de avisos). Un anuncio puede no cumplirse: no hay sanción ni calificación por eso y el pasajero lo ve como una pista, no una promesa; se puede revisar más adelante si los conductores anuncian y no salen. No se pregunta por el conductor concreto ni se le ofrece la solicitud primero. Texto de los avisos y de la pantalla pendiente de revisión con conductores reales.

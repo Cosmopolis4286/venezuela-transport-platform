@@ -695,7 +695,7 @@ export class TaxiService {
     return byMode;
   }
 
-  /** "Hoy voy a Tucupita" (ADR-322): what the driver announced and the stretches they may announce. */
+  /** "Hoy voy a Tucupita" (ADR-323): what the driver announced and the stretches they may announce. */
   async announcements(userId: string): Promise<DriverAnnouncements> {
     const lines = await this.driverLines(userId);
     const fares = lines.length
@@ -770,7 +770,7 @@ export class TaxiService {
   /**
    * The driver says they will go from one stop to another at a set time. Only on a stretch one of
    * their lines has a fare for; three at a time; at most half a day ahead. Passengers with an
-   * open request on the same stretch are told (ADR-322).
+   * open request on the same stretch are told (ADR-323).
    */
   async announce(auth: Actor, input: CreateAnnouncementRequest): Promise<DriverAnnouncements> {
     const userId = auth.user.id;

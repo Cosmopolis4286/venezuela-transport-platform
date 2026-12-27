@@ -360,7 +360,7 @@ export class TaxiDriverController {
     return this.taxi.setAvailability(auth, body.online, meta);
   }
 
-  /** "Hoy voy a Tucupita" (ADR-322): what the driver announced and what they may announce. */
+  /** "Hoy voy a Tucupita" (ADR-323): what the driver announced and what they may announce. */
   @Get('announcements')
   announcements(@CurrentAuth() auth: Authenticated): Promise<DriverAnnouncements> {
     return this.taxi.announcements(auth.user.id);

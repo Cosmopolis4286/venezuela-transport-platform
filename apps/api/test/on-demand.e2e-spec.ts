@@ -725,7 +725,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           .where(eq(taxiRides.id, rideId));
 
       // --- "Hoy voy a...": a driver announces the stretch; passengers see the time and those
-      // already waiting are told (ADR-322).
+      // already waiting are told (ADR-323).
       const announce = (auth: string, body: object) =>
         http().post('/api/v1/me/taxi/announcements').set('Authorization', auth).send(body);
       const departsAt = new Date(Date.now() + 60 * 60_000).toISOString();

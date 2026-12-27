@@ -371,7 +371,7 @@ export const driverQualityActions = pgTable(
 export type DriverQualityActionRow = typeof driverQualityActions.$inferSelect;
 
 /**
- * "Hoy voy a Tucupita" (ADR-322): a driver says they will go from one stop to another at a time.
+ * "Hoy voy a Tucupita" (ADR-323): a driver says they will go from one stop to another at a time.
  * Passengers asking for the stretch see it; it carries no price (the line's fare applies) and
  * promises nothing. Visible until a little after the time, or until the driver cancels.
  */
