@@ -4249,3 +4249,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** Para `taxi_line` y `moto_line`: el resumen reemplaza el panel de ventas por `OnDemandPanel` (los mismos cuatro datos del tablero en vivo, leídos al cargar, y avisos si no hay tarifas, conductores o nadie en línea); los primeros pasos y el «de un vistazo» cuentan tarifas por tramo y conductores en lugar de rutas, horarios y mapas de puestos; las acciones frecuentes son «Atender solicitudes», «Tarifas por tramo», pagos y reportes; y «Taxis» es la primera entrada de Operación. El conteo de tarifas sale de `GET /organizations/:id/taxi/stretch-fares`.
 
 **Consecuencias.** Sin cambios de API ni de base de datos. Las rutas y salidas fijas de una línea siguen en el menú (una línea de mototaxis puede publicarlas) pero ya no son requisito de los primeros pasos. El panel no se actualiza solo: el tablero en vivo sigue siendo «Taxis».
+
+## ADR-314 — Resumen de taxi y mototaxi que se actualiza solo, y menú sin lo del bus
+
+**Estado:** aceptada. **Fecha:** 2026-12-27.
+
+**Contexto.** ADR-313 dejó tres límites: el panel «ahora mismo» no se actualizaba, el menú de estas líneas seguía con las entradas del bus (una línea de mototaxis puede publicar rutas, así que no se podían quitar sin más) y los avisos de «sin tarifas»/«sin conductores» no tenían prueba.
+
+**Decisión.** `OnDemandPanel` incluye `AutoRefresh` (15 s, solo con la pestaña visible). En `organizationNavGroups`, `scheduled` = la organización corre rutas y, si es de taxi o moto, tiene al menos una ruta (`overview.routes.total`): solo entonces aparecen Viajes, Despacho, Encomiendas y Mapas de puestos; «Rutas y horarios» y Flota siguen siempre para poder crear la primera ruta. La lógica de los avisos pasa a `onDemandAlerts` (función pura, con pruebas).
+
+**Consecuencias.** Sin cambios de API ni de base de datos. Una línea que ya tiene rutas ve el menú como antes.
