@@ -1,9 +1,14 @@
 import type { TaxiDispatchBoard } from '@vtp/shared-types';
 import { CarTaxiFront, ClipboardList, Navigation, TriangleAlert, Users } from 'lucide-react';
 import Link from 'next/link';
+import { AutoRefresh } from '@/components/portal/auto-refresh';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { apiFetch } from '@/lib/server/api';
 import { currentTime } from '@/lib/clock';
+import { onDemandAlerts } from '@/lib/on-demand-alerts';
+
+/** The figures are read again this often while the tab is visible. */
+const REFRESH_SECONDS = 15;
 
 /**
  * The home of a taxi or moto line (ADR-313): what is happening now (open requests, rides, drivers
@@ -27,17 +32,10 @@ export async function OnDemandPanel({
     (max, r) => Math.max(max, Math.floor((now - Date.parse(r.requestedAt)) / 60_000)),
     0,
   );
-  const alerts: string[] = [];
-  if (fares === 0) {
-    alerts.push('No cobras ningún tramo todavía: sin tarifa, no te llega ninguna solicitud.');
-  }
-  if (board.drivers.length === 0) {
-    alerts.push('No tienes conductores: invítalos desde «Equipo» para que tomen solicitudes.');
-  } else if (online === 0) {
-    alerts.push('Ningún conductor está en línea: nadie verá las solicitudes.');
-  }
+  const alerts = onDemandAlerts({ fares, drivers: board.drivers.length, online });
   return (
     <section aria-label="Ahora mismo" className="flex flex-col gap-3">
+      <AutoRefresh seconds={REFRESH_SECONDS} />
       <PortalStats>
         <PortalStat
           icon={ClipboardList}
