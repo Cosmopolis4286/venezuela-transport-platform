@@ -246,6 +246,12 @@ const es: SharedMessages = {
       'Eres el único dueño de una empresa: pasa la titularidad a otra persona antes de borrar la cuenta.',
     SEAT_TAKEN: 'Alguien acaba de apartar uno de esos puestos. Vuelve atrás y elige otro.',
     TRIP_ALREADY_CLOSED: 'Este viaje ya tiene su cierre de caja.',
+    ADVANCE_NOT_AVAILABLE: 'Por ahora tu nivel no permite pedir un adelanto.',
+    ADVANCE_OVER_LIMIT: 'El monto supera el límite de adelanto de tu nivel.',
+    ADVANCE_ALREADY_OPEN:
+      'Ya tienes un adelanto en curso. Termina de devolverlo antes de pedir otro.',
+    ADVANCE_WRONG_STATE: 'Este adelanto ya cambió de estado. Recarga la pantalla.',
+    ADVANCE_PAYMENT_EXCEEDS: 'El pago es mayor que lo que falta por devolver.',
     EXPENSE_COVER_NOTE_REQUIRED:
       'El monto o el tipo no coinciden con el gasto del conductor: escribe por qué (propina, pago parcial, error).',
     EXPENSE_COVER_CURRENCY:
@@ -625,6 +631,12 @@ const en: SharedMessages = {
       'You are the only owner of a company: hand ownership to someone else before deleting the account.',
     SEAT_TAKEN: 'Someone just held one of those seats. Go back and choose another.',
     TRIP_ALREADY_CLOSED: 'This trip already has its cash closing.',
+    ADVANCE_NOT_AVAILABLE: 'Your level does not allow asking for an advance right now.',
+    ADVANCE_OVER_LIMIT: 'The amount is above your level’s advance limit.',
+    ADVANCE_ALREADY_OPEN:
+      'You already have an advance in progress. Finish repaying it before asking for another.',
+    ADVANCE_WRONG_STATE: 'This advance already changed state. Reload the screen.',
+    ADVANCE_PAYMENT_EXCEEDS: 'The payment is larger than what is left to repay.',
     EXPENSE_COVER_NOTE_REQUIRED:
       'The amount or the kind differs from the driver’s cost: write why (tip, partial payment, mistake).',
     EXPENSE_COVER_CURRENCY:
@@ -1001,6 +1013,12 @@ const ptBR: SharedMessages = {
       'Você é o único dono de uma empresa: passe a titularidade para outra pessoa antes de excluir a conta.',
     SEAT_TAKEN: 'Alguém acabou de reservar um desses assentos. Volte e escolha outro.',
     TRIP_ALREADY_CLOSED: 'Esta viagem já tem o fechamento de caixa.',
+    ADVANCE_NOT_AVAILABLE: 'No momento, seu nível não permite pedir um adiantamento.',
+    ADVANCE_OVER_LIMIT: 'O valor ultrapassa o limite de adiantamento do seu nível.',
+    ADVANCE_ALREADY_OPEN:
+      'Você já tem um adiantamento em andamento. Termine de devolver antes de pedir outro.',
+    ADVANCE_WRONG_STATE: 'Este adiantamento já mudou de estado. Recarregue a tela.',
+    ADVANCE_PAYMENT_EXCEEDS: 'O pagamento é maior do que falta devolver.',
     EXPENSE_COVER_NOTE_REQUIRED:
       'O valor ou o tipo não coincide com o custo do motorista: escreva por quê (gorjeta, pagamento parcial, erro).',
     EXPENSE_COVER_CURRENCY:

@@ -1,6 +1,7 @@
 'use server';
 
 import {
+  DEFAULT_ADVANCE_WEEKLY_PERCENT,
   DEFAULT_PAYMENT_GRACE_DAYS,
   MAX_DRIVER_LEVELS,
   MAX_LEVEL_COMMISSION_DISCOUNT,
@@ -13,7 +14,7 @@ import { failure, text } from '@/lib/server/form-actions';
 
 const MESSAGES = {
   VALIDATION_FAILED:
-    'Revisa los datos: nombres y números válidos, y los días de prórroga entre 0 y 30.',
+    'Revisa los datos: nombres y números válidos, los días de prórroga entre 0 y 30, el límite de adelanto hasta 10.000 y la parte del pago semanal entre 1 y 100.',
   DRIVER_LEVELS_INVALID: `La escalera no es válida: cada nivel debe pedir igual o más que el anterior, no puede dar un descuento menor, el primero no da descuento (máximo ${MAX_LEVEL_COMMISSION_DISCOUNT} puntos) y los nombres no se pueden repetir.`,
 };
 
@@ -36,6 +37,7 @@ export async function saveDriverLevels(_: FormState, form: FormData): Promise<Fo
       minRatedTrips: Number(text(form, `minRatedTrips:${i}`) || 0),
       benefits: benefits || null,
       commissionDiscount: Number(text(form, `commissionDiscount:${i}`) || 0).toFixed(2),
+      advanceLimit: Number(text(form, `advanceLimit:${i}`) || 0).toFixed(2),
       financing: financingEnabled && form.get(`financing:${i}`) === 'on',
     });
   }
@@ -44,6 +46,9 @@ export async function saveDriverLevels(_: FormState, form: FormData): Promise<Fo
       punctualPayments: form.get('punctualPayments') === 'on',
       paymentGraceDays: Number(text(form, 'paymentGraceDays') || DEFAULT_PAYMENT_GRACE_DAYS),
       documentsUpToDate: form.get('documentsUpToDate') === 'on',
+      advanceWeeklyPercent: Number(
+        text(form, 'advanceWeeklyPercent') || DEFAULT_ADVANCE_WEEKLY_PERCENT,
+      ),
       financingEnabled,
     },
     levels,

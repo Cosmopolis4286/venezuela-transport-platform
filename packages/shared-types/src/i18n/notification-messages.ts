@@ -76,6 +76,17 @@ export interface NotificationMessages {
    * An independent driver moved to another level (ADR-308). `held` says why they went down to the
    * lowest level (payments, documents or a suspension), `benefits` is what the new level gives.
    */
+  /** To finance: a driver asked for an advance (ADR-310). */
+  advanceRequested: (driver: string, amount: string) => NotificationText;
+  /**
+   * To the driver: what happened to their advance (ADR-310). `detail` is the rejection reason, or
+   * the reference of the transfer for `sent`.
+   */
+  advanceUpdated: (
+    step: 'approved' | 'rejected' | 'sent' | 'repaid' | 'payment_confirmed' | 'payment_rejected',
+    amount: string,
+    detail: string | null,
+  ) => NotificationText;
   driverLevelChanged: (
     level: string,
     up: boolean,
@@ -372,6 +383,21 @@ const es: NotificationMessages = {
     body: linked
       ? `Un conductor compartió un gasto idéntico a uno que anotaste para ${plate}. Los enlazamos para contarlo una sola vez; revísalo en la ficha del vehículo.`
       : `Un conductor compartió un gasto parecido a uno que anotaste para ${plate}. Si es el mismo dinero, enlázalo en la ficha del vehículo para no contarlo dos veces.`,
+  }),
+  advanceRequested: (driver, amount) => ({
+    title: 'Adelanto por revisar',
+    body: `${driver} pidió un adelanto de ${amount}. Revísalo en Adelantos.`,
+  }),
+  advanceUpdated: (step, amount, detail) => ({
+    title: 'Tu adelanto',
+    body: {
+      approved: `Aprobamos tu adelanto de ${amount}. En breve te lo transferimos.`,
+      rejected: `No aprobamos tu adelanto de ${amount}.${detail ? ` Motivo: ${detail}` : ''}`,
+      sent: `Te transferimos ${amount} de adelanto. Referencia: ${detail ?? '—'}. Lo devuelves con una parte de tus pagos semanales.`,
+      repaid: `Terminaste de devolver tu adelanto de ${amount}. ¡Gracias!`,
+      payment_confirmed: `Confirmamos tu pago de ${amount} del adelanto.`,
+      payment_rejected: `No pudimos confirmar tu pago de ${amount} del adelanto.${detail ? ` Motivo: ${detail}` : ''}`,
+    }[step],
   }),
   driverLevelChanged: (level, up, held, benefits) => ({
     title: up ? `Subiste al nivel ${level}` : `Ahora estás en el nivel ${level}`,
@@ -813,6 +839,21 @@ const en: NotificationMessages = {
       ? `A driver shared a cost identical to one you wrote for ${plate}. We linked them so it counts once; check it on the vehicle page.`
       : `A driver shared a cost similar to one you wrote for ${plate}. If it is the same money, link it on the vehicle page so it is not counted twice.`,
   }),
+  advanceRequested: (driver, amount) => ({
+    title: 'Advance to review',
+    body: `${driver} asked for an advance of ${amount}. Review it in Advances.`,
+  }),
+  advanceUpdated: (step, amount, detail) => ({
+    title: 'Your advance',
+    body: {
+      approved: `We approved your advance of ${amount}. We will transfer it shortly.`,
+      rejected: `We did not approve your advance of ${amount}.${detail ? ` Reason: ${detail}` : ''}`,
+      sent: `We transferred ${amount} as an advance. Reference: ${detail ?? '—'}. You repay it with a share of your weekly payouts.`,
+      repaid: `You finished repaying your advance of ${amount}. Thank you!`,
+      payment_confirmed: `We confirmed your payment of ${amount} toward the advance.`,
+      payment_rejected: `We could not confirm your payment of ${amount} toward the advance.${detail ? ` Reason: ${detail}` : ''}`,
+    }[step],
+  }),
   driverLevelChanged: (level, up, held, benefits) => ({
     title: up ? `You moved up to level ${level}` : `You are now on level ${level}`,
     body: [
@@ -1250,6 +1291,21 @@ const ptBR: NotificationMessages = {
     body: linked
       ? `Um motorista compartilhou um custo idêntico a um que você registrou para ${plate}. Vinculamos os dois para contar uma só vez; confira na ficha do veículo.`
       : `Um motorista compartilhou um custo parecido com um que você registrou para ${plate}. Se for o mesmo dinheiro, vincule na ficha do veículo para não contar duas vezes.`,
+  }),
+  advanceRequested: (driver, amount) => ({
+    title: 'Adiantamento para revisar',
+    body: `${driver} pediu um adiantamento de ${amount}. Revise em Adiantamentos.`,
+  }),
+  advanceUpdated: (step, amount, detail) => ({
+    title: 'Seu adiantamento',
+    body: {
+      approved: `Aprovamos seu adiantamento de ${amount}. Vamos transferir em breve.`,
+      rejected: `Não aprovamos seu adiantamento de ${amount}.${detail ? ` Motivo: ${detail}` : ''}`,
+      sent: `Transferimos ${amount} de adiantamento. Referência: ${detail ?? '—'}. Você devolve com uma parte dos seus pagamentos semanais.`,
+      repaid: `Você terminou de devolver seu adiantamento de ${amount}. Obrigado!`,
+      payment_confirmed: `Confirmamos seu pagamento de ${amount} do adiantamento.`,
+      payment_rejected: `Não conseguimos confirmar seu pagamento de ${amount} do adiantamento.${detail ? ` Motivo: ${detail}` : ''}`,
+    }[step],
   }),
   driverLevelChanged: (level, up, held, benefits) => ({
     title: up ? `Você subiu para o nível ${level}` : `Agora você está no nível ${level}`,

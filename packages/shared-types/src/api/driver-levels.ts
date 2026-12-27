@@ -44,6 +44,11 @@ export interface DriverLevelConfig extends DriverLevelRequirements {
   commissionDiscount: string;
   /** Drivers on this level can get financing. Only present while financing is switched on. */
   financing?: boolean;
+  /**
+   * Most a driver on this level can ask for as an advance, in dollars (ADR-310); `"0.00"`: none.
+   * Only present while financing is switched on.
+   */
+  advanceLimit?: string;
 }
 
 /** The rules around the ladder, set by the administrator. */
@@ -59,6 +64,8 @@ export interface DriverLevelSettings {
    * the lowest level until they renew it (ADR-308).
    */
   documentsUpToDate: boolean;
+  /** Share of each weekly payout kept to repay an advance, 1 to 100 (ADR-310). */
+  advanceWeeklyPercent: number;
   /**
    * Financing for drivers who reach the levels marked for it (ADR-075). Off by default; while
    * off, nothing about financing is shown or returned anywhere.
@@ -130,6 +137,7 @@ export interface MyDriverLevel {
     commissionDiscount: string;
     /** Only present while financing is switched on. */
     financing?: boolean;
+    advanceLimit?: string;
   } | null;
   next: {
     name: string;
@@ -138,6 +146,7 @@ export interface MyDriverLevel {
     commissionDiscount: string;
     /** Only present while financing is switched on. */
     financing?: boolean;
+    advanceLimit?: string;
   } | null;
   /** Why the driver is held on the lowest level, if so (ADR-308). */
   held: DriverLevelHold | null;

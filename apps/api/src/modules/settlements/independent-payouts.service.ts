@@ -8,6 +8,7 @@ import {
 import { reportJobFailure } from '../../common/alerts/error-alerts.js';
 import {
   COMMISSION_PATTERN,
+  DEFAULT_ADVANCE_WEEKLY_PERCENT,
   DRIVER_DEBT_LIMIT,
   DRIVER_PAYOUT_MINIMUM,
   INDEPENDENT_COMMISSION_NOTICE_DAYS,
@@ -29,8 +30,10 @@ import { AuditService } from '../audit/audit.service.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import { toScaled } from '../payments/money.js';
+import { fromScaled, toScaled } from '../payments/money.js';
 import { memberships, organizations } from '../organizations/organizations.schema.js';
+import { advanceDeductionFor, recordRepayment } from '../advances/advance-repayment.js';
+import { driverLevelSettings } from '../driver-levels/driver-levels.schema.js';
 import { independentCommission, independentCommissionAt } from './ledger.js';
 import { recordSettingChanges } from './settings-history.js';
 import { driverPayoutAccounts, payouts, platformSettings } from './settlements.schema.js';
@@ -206,6 +209,9 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
           )
       ).map((row) => row.userId),
     );
+    // Share of each payout kept for an advance (ADR-310); the default when nobody set it.
+    const [levelSettings] = await this.database.db.select().from(driverLevelSettings);
+    const advancePercent = levelSettings?.advanceWeeklyPercent ?? DEFAULT_ADVANCE_WEEKLY_PERCENT;
     const created: (typeof payouts.$inferSelect)[] = [];
     for (const line of lines) {
       await this.database.db.transaction(async (tx) => {
@@ -219,6 +225,12 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
         for (const b of balances) {
           if (!b.driver || !b.payoutAccount || onHold.has(b.driver.id)) continue;
           if (toScaled(b.balance, 2) < toScaled(DRIVER_PAYOUT_MINIMUM[b.currency], 2)) continue;
+          // A delivered advance is repaid first: the balance is paid out in full, but the
+          // transfer is smaller by what the platform keeps (dollars only).
+          const kept =
+            b.currency === 'USD'
+              ? await advanceDeductionFor(tx, b.driver.id, line.id, b.balance, advancePercent)
+              : null;
           const [row] = await tx
             .insert(payouts)
             .values({
@@ -227,6 +239,7 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
               direction: 'to_operator',
               currency: b.currency,
               amount: b.balance,
+              advanceDeduction: kept?.deduction ?? '0.00',
               method: b.payoutAccount.method,
               reference: '',
               note: `Pago semanal automático ${week}`,
@@ -235,7 +248,15 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
             })
             .onConflictDoNothing()
             .returning();
-          if (row) created.push(row);
+          if (row) {
+            created.push(row);
+            if (kept) {
+              await recordRepayment(tx, kept.advanceId, kept.deduction, {
+                kind: 'payout',
+                payoutId: row.id,
+              });
+            }
+          }
         }
       });
     }
@@ -334,7 +355,16 @@ export class IndependentPayoutsService implements OnApplicationBootstrap, OnAppl
         userIds: [row.driverUserId],
         app: 'transport',
         email: true,
-        text: (m, locale) => m.payoutSent(formatMoney(row.amount, row.currency, locale), reference),
+        // What was really transferred: the payout less what was kept for an advance (ADR-310).
+        text: (m, locale) =>
+          m.payoutSent(
+            formatMoney(
+              fromScaled(toScaled(row.amount, 2) - toScaled(row.advanceDeduction, 2), 2),
+              row.currency,
+              locale,
+            ),
+            reference,
+          ),
       });
     }
     return row;

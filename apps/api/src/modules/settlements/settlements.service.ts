@@ -1274,6 +1274,7 @@ export function toPayout(row: PayoutRow, driverName?: string | null): Payout {
     note: row.note,
     status: row.status,
     automatic: row.runWeek !== null,
+    advanceDeduction: row.advanceDeduction,
     createdAt: row.createdAt.toISOString(),
     voidedAt: row.voidedAt?.toISOString() ?? null,
     voidReason: row.voidReason,
