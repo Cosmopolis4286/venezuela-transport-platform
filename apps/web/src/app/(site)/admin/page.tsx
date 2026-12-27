@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   FileCheck,
   LifeBuoy,
+  MapPin,
   MessageSquareWarning,
   Route,
   ShieldAlert,
@@ -164,6 +165,7 @@ const QUEUE_ICONS: Record<AdminQueue['key'], LucideIcon> = {
   problem_reports: MessageSquareWarning,
   support: LifeBuoy,
   road_reports: Route,
+  stop_proposals: MapPin,
 };
 
 /** The most the home lists inline per queue: the oldest first; deciding brings the next ones up. */
