@@ -1,5 +1,5 @@
 {
-  "id": "e26e1835-81fc-45d8-8334-bd419e47451e",
+  "id": "742f249f-60de-41e2-902f-39d9203f6a4b",
   "prevId": "1d2d4dc2-a35e-4f73-b3d7-fcb3587e5121",
   "version": "7",
   "dialect": "postgresql",
@@ -6300,6 +6300,188 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.trip_walk_ins": {
+      "name": "trip_walk_ins",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trip_id": {
+          "name": "trip_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_name": {
+          "name": "first_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_name": {
+          "name": "last_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "document_type": {
+          "name": "document_type",
+          "type": "identity_document_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "document_number": {
+          "name": "document_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "from_stop_id": {
+          "name": "from_stop_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_stop_id": {
+          "name": "to_stop_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recorded_by_user_id": {
+          "name": "recorded_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "voided_at": {
+          "name": "voided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "void_reason": {
+          "name": "void_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "trip_walk_ins_trip_idx": {
+          "name": "trip_walk_ins_trip_idx",
+          "columns": [
+            {
+              "expression": "trip_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "trip_walk_ins_organization_id_organizations_id_fk": {
+          "name": "trip_walk_ins_organization_id_organizations_id_fk",
+          "tableFrom": "trip_walk_ins",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "trip_walk_ins_trip_id_trips_id_fk": {
+          "name": "trip_walk_ins_trip_id_trips_id_fk",
+          "tableFrom": "trip_walk_ins",
+          "tableTo": "trips",
+          "columnsFrom": [
+            "trip_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "trip_walk_ins_from_stop_id_stops_id_fk": {
+          "name": "trip_walk_ins_from_stop_id_stops_id_fk",
+          "tableFrom": "trip_walk_ins",
+          "tableTo": "stops",
+          "columnsFrom": [
+            "from_stop_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "trip_walk_ins_to_stop_id_stops_id_fk": {
+          "name": "trip_walk_ins_to_stop_id_stops_id_fk",
+          "tableFrom": "trip_walk_ins",
+          "tableTo": "stops",
+          "columnsFrom": [
+            "to_stop_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "trip_walk_ins_recorded_by_user_id_users_id_fk": {
+          "name": "trip_walk_ins_recorded_by_user_id_users_id_fk",
+          "tableFrom": "trip_walk_ins",
+          "tableTo": "users",
+          "columnsFrom": [
+            "recorded_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.trips": {
       "name": "trips",
       "schema": "",
@@ -9173,12 +9355,6 @@
         },
         "expired_notice_at": {
           "name": "expired_notice_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "no_driver_notice_at": {
-          "name": "no_driver_notice_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -19329,7 +19505,6 @@
         "taxi_driver_released",
         "taxi_no_show",
         "taxi_expired",
-        "taxi_no_driver",
         "taxi_picked_up",
         "taxi_cancelled",
         "trip_departed",

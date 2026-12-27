@@ -99,7 +99,7 @@ export interface NotificationMessages {
   taxiNoShow: (fee: string | null) => NotificationText;
   /** Nobody took the request before it ran out (ADR-164). */
   taxiExpired: () => NotificationText;
-  /** Still nobody after a few minutes: other departures of the stretch exist (ADR-318). */
+  /** Still nobody after a few minutes: other departures of the stretch exist (ADR-320). */
   taxiNoDriver: () => NotificationText;
   /** E-mail with a paid booking's summary and the link to see its tickets (ADR-168). */
   bookingTicketEmail: (route: string, when: string, code: string, link: string) => NotificationText;

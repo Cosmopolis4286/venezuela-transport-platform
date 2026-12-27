@@ -1030,7 +1030,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           ),
       ).toEqual(expect.arrayContaining([{ kind: 'taxi_driver_released' }]));
 
-      // --- Still nobody after a few minutes: the passenger is told once (ADR-318).
+      // --- Still nobody after a few minutes: the passenger is told once (ADR-320).
       const waiting = await ask();
       await db
         .update(taxiRides)

@@ -4278,6 +4278,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El personal ve antes de abrir qué tramos no pueden recibir pedidos y por qué. Solo lee datos existentes; la lectura es una consulta por tabla y los tramos son pocos (líneas × tramos).
 
+## ADR-319 — Anotar pasajeros sin reserva en el listín del viaje
+
+**Contexto.** El manifiesto de una salida (ADR-052) solo lista a quienes reservaron por VTP; en el terminal también suben personas sin reserva que el despachador anota en papel (el «listín»). Con dos listas, ninguna está completa.
+
+**Decisión.** Migración 0178: tabla `trip_walk_ins` (viaje, nombre, apellido, documento opcional —tipo y número juntos o ninguno—, tramo opcional, quién la anotó, anulación con motivo). `POST /organizations/:id/trips/:tripId/walk-ins` y `.../:walkInId/void`, con el permiso `operations.dispatch` (despachador, administrador, dueño), auditadas; solo en viajes no cancelados ni llegados, tramo en el orden de la ruta, hasta 80 por viaje. El manifiesto añade `walkIns` y la ficha del viaje en el portal una tarjeta «Sin reserva» (formulario, lista, anular con confirmación) que sale en **Imprimir lista**. No ocupan puesto, no llevan boleto ni pago ni comisión, y no entran en reportes ni liquidaciones; si hay más anotados que puestos libres, la tarjeta lo avisa. Una línea equivocada se anula, nunca se borra. Nombre y documento se borran con la retención de los pasajeros (10 años).
+
+**Consecuencias.** El listín puede ser completo en un solo lugar sin cambiar el flujo del terminal. No valida contra el cupo (la capacidad real la conoce quien despacha) ni se muestra en la app del conductor todavía.
+
 ## ADR-316 — Moto y taxi por tramo desde la web, sin cuenta
 
 **Estado:** aceptada. **Fecha:** 2026-12-27.
@@ -4300,3 +4308,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** (1) `PUT /organizations/:id/taxi/stretch-fares` compara cada tarifa en US$ con la tarifa oficial del mismo tramo y vehículo (ADR-060). Si se aparta más de `FARE_CONFIRM_MARGIN_PERCENT` (50 %) responde 409 `FARE_FAR_FROM_OFFICIAL`; con `confirmFarFromOfficial: true` guarda y deja el número en la auditoría. Sin tarifa oficial, o en bolívares, no se compara (la oficial sigue sin bloquear: ADR-060). (2) Cada zona tiene `motorcycles_allowed` (por defecto sí) y `motorcycle_max_km` (vacío: sin límite; 1–200, distancia en línea recta entre las dos paradas). Fuera de lo que permite la zona, guardar una tarifa de moto o pedirla responde 409 `MOTORCYCLE_NOT_ALLOWED_HERE` / `MOTORCYCLE_STRETCH_TOO_LONG`, y `stretch-options` no ofrece moto. «Listo para abrir» marca los tramos de moto que la zona ya no permite. Los carros no tienen límite.
 
 **Consecuencias.** Migración 0178 sin cambiar el comportamiento actual (motos permitidas, sin límite): el límite lo pone el personal por zona. La distancia es en línea recta, no por carretera. Tarifas de moto ya guardadas que pasen un límite posterior siguen en la base pero no se ofrecen. Los viajes ya pedidos no se tocan.
+
+## ADR-320: Solicitud de taxi sin conductor: alternativas y aviso a los 5 minutos
+
+**Contexto.** Si nadie tomaba una solicitud por tramo, el pasajero esperaba los 20 minutos completos y recibía solo «Nadie aceptó tu taxi a tiempo», sin otra salida. En un corredor largo como El Triunfo – Tucupita, con pocos conductores conectados, eso es lo normal al principio. El usuario pidió ofrecer las salidas programadas del mismo tramo y avisar pronto, en la app, la web y WhatsApp.
+
+**Decisión.** (1) `TaxiRide` y `PublicTaxiRide` traen `alternatives` (solo solicitudes por tramo vencidas, o abiertas desde hace `TAXI_NO_DRIVER_NOTICE_MINUTES` = 5): hasta 3 salidas programadas de las mismas dos paradas, hoy o mañana, que aún no salieron, sin aviso de servicio, con unidad disponible y puestos libres. Se calculan con la búsqueda de salidas existente, con caché de 60 s por tramo, y un fallo no rompe la vista del viaje. (2) `sweepExpired` marca `taxi_rides.no_driver_notice_at` y envía una sola vez el aviso `taxi_no_driver` a las solicitudes para ya que a los 5 minutos siguen abiertas; el aviso de vencimiento menciona las salidas. (3) La app muestra la tarjeta «Otras formas de hacer este tramo» con un botón que abre la búsqueda con el tramo; la página de seguimiento web lista las salidas con enlace a `/reservar`; el bot de WhatsApp las incluye en el mensaje de vencida y en un aviso a los 5 minutos (una vez por viaje), sin datos bancarios.
+
+**Consecuencias.** Migración 0180 (valor del enum de avisos y una columna). No cambia cuándo vence ni cómo se asigna una solicitud, ni reserva nada solo. Sin salidas programadas en el tramo no aparece nada. Las solicitudes de terminal y las programadas para más tarde quedan igual. Texto de los avisos pendiente de revisión.

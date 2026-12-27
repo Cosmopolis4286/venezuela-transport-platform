@@ -1,10 +1,5 @@
 import { Body, Button, Card, Subheading } from '@vtp/mobile-core';
-import {
-  formatMoney,
-  networkClock,
-  todayInVenezuela,
-  type TaxiRide,
-} from '@vtp/shared-types';
+import { formatMoney, networkClock, todayInVenezuela, type TaxiRide } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useT } from '@/i18n/use-t';
 import { useSearch } from '@/lib/search-context';
@@ -12,7 +7,7 @@ import { useSearch } from '@/lib/search-context';
 /**
  * A stretch request nobody took (or has not been taken for a few minutes): the next scheduled
  * departures of the same two stops, and a button that opens the usual departure search with
- * them already chosen (ADR-318).
+ * them already chosen (ADR-320).
  */
 export function RideAlternatives({ ride }: { ride: TaxiRide }) {
   const { t, locale } = useT();
