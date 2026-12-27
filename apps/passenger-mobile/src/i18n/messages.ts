@@ -787,6 +787,14 @@ const es = {
     ask: 'Pedir taxi o moto al llegar',
   },
   taxi: {
+    altTitle: 'Otras formas de hacer este tramo',
+    altIntro:
+      'Estas salidas programadas van del mismo origen al mismo destino. Reserva un puesto, o espera un poco más si tu solicitud sigue abierta.',
+    altToday: 'Hoy',
+    altTomorrow: 'Mañana',
+    altLine: (day: string, time: string, operator: string, price: string | null) =>
+      `${day} ${time} · ${operator}${price ? ` · ${price}` : ''}`,
+    altAction: 'Ver y reservar salidas',
     needAddress:
       'Escribe dónde te buscamos (calle, sector y un punto de referencia) para poder pedir.',
     needTerminal: 'Elige el terminal para poder pedir.',
@@ -1625,6 +1633,14 @@ const en: Messages = {
     ask: 'Ask for a taxi or motorcycle on arrival',
   },
   taxi: {
+    altTitle: 'Other ways to make this trip',
+    altIntro:
+      'These scheduled departures go from the same origin to the same destination. Book a seat, or wait a little longer if your request is still open.',
+    altToday: 'Today',
+    altTomorrow: 'Tomorrow',
+    altLine: (day: string, time: string, operator: string, price: string | null) =>
+      `${day} ${time} · ${operator}${price ? ` · ${price}` : ''}`,
+    altAction: 'See and book departures',
     needAddress: 'Write where we pick you up (street, area and a landmark) to be able to request.',
     needTerminal: 'Choose the terminal to be able to request.',
     heading: 'Taxi to or from the terminal',
@@ -2468,6 +2484,14 @@ const ptBR: Messages = {
     ask: 'Pedir táxi ou moto ao chegar',
   },
   taxi: {
+    altTitle: 'Outras formas de fazer este trecho',
+    altIntro:
+      'Estas saídas programadas vão da mesma origem ao mesmo destino. Reserve um lugar, ou espere mais um pouco se o seu pedido ainda estiver aberto.',
+    altToday: 'Hoje',
+    altTomorrow: 'Amanhã',
+    altLine: (day: string, time: string, operator: string, price: string | null) =>
+      `${day} ${time} · ${operator}${price ? ` · ${price}` : ''}`,
+    altAction: 'Ver e reservar saídas',
     needAddress:
       'Escreva onde buscamos você (rua, setor e um ponto de referência) para poder pedir.',
     needTerminal: 'Escolha o terminal para poder pedir.',

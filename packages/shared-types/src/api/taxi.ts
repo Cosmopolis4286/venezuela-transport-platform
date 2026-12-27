@@ -105,6 +105,35 @@ export interface RequestTaxiRequest {
 }
 
 /** A ride as its passenger sees it. */
+/** A stretch request nobody has taken after this many minutes tells the passenger (ADR-318). */
+export const TAXI_NO_DRIVER_NOTICE_MINUTES = 5;
+
+/** A scheduled departure of the same stretch the passenger can book instead (ADR-318). */
+export interface RideAlternative {
+  scheduleId: string;
+  /** Date the service leaves its origin (what the booking page asks for). */
+  serviceDate: string;
+  mode: TransportMode;
+  operatorName: string;
+  /** ISO-8601 with the Venezuelan offset. */
+  departsAt: string;
+  fare: { amount: string; currency: Currency } | null;
+  seatsAvailable: number;
+}
+
+/**
+ * What to offer a passenger whose stretch request found no driver (expired, or still open after
+ * `TAXI_NO_DRIVER_NOTICE_MINUTES`): the next scheduled departures of the same two stops. The
+ * client links to the departure search with these stops and date.
+ */
+export interface RideAlternatives {
+  fromStopId: string;
+  toStopId: string;
+  /** Local date (`YYYY-MM-DD`) of the first departure shown. */
+  date: string;
+  departures: RideAlternative[];
+}
+
 export interface TaxiRide {
   id: string;
   kind: TaxiRideKind;
@@ -166,6 +195,8 @@ export interface TaxiRide {
   rating: number | null;
   /** The ride has run long and the passenger has not said they are fine yet (ADR-230). */
   checkinDue: boolean;
+  /** Stretch rides with no driver yet: other ways to make the trip; null when not applicable. */
+  alternatives?: RideAlternatives | null;
   /** Reviewing the line (ADR-073). */
   lineReview: LineReviewStatus;
   /** While accepted or on board: where the driver is (if their app shares it) and when they arrive. */
@@ -562,6 +593,8 @@ export interface PublicTaxiRide {
   /** While the ride is open, the driver's last location, if their app shares it (ADR-041). */
   driverLocation: { latitude: number; longitude: number; updatedAt: string } | null;
   rating: number | null;
+  /** Stretch rides with no driver yet: other ways to make the trip (ADR-318). */
+  alternatives?: RideAlternatives | null;
 }
 
 /** Venezuela's emergency number (VEN 911): the SOS button calls it (ADR-043). */

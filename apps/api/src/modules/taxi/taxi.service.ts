@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import type { HistoryPageQuery } from '../../common/pagination.dto.js';
+import { TtlCache } from '../../common/ttl-cache.js';
 import {
   AVAILABILITY_RADIUS_KM,
   publicAvailability,
@@ -17,6 +18,8 @@ import {
   type DriverLocationRequest,
   formatMoney,
   todayInVenezuela,
+  TAXI_NO_DRIVER_NOTICE_MINUTES,
+  type RideAlternatives,
   MAX_SCHEDULE_AHEAD_DAYS,
   packCovers,
   RIDE_ABANDONED_HOURS,
@@ -108,6 +111,8 @@ import { normalizePhone } from '../identity/contact.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import { officialFares, operatingZones, stops } from '../network/network.schema.js';
+import { addDays } from '../network/departures.js';
+import { SearchService } from '../network/search.service.js';
 import { StopsService } from '../network/stops.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
@@ -126,6 +131,7 @@ import {
   recordRideFee,
 } from '../settlements/ledger.js';
 import { organizationPolicies } from '../settlements/settlements.schema.js';
+import { pickAlternatives } from './ride-alternatives.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { TripPacksService } from '../trip-packs/trip-packs.service.js';
 import {
@@ -362,6 +368,7 @@ export class TaxiService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly stops: StopsService,
+    private readonly search: SearchService,
     private readonly vehicles: VehiclesService,
     private readonly notifications: NotificationsService,
     private readonly packs: TripPacksService,
@@ -372,6 +379,8 @@ export class TaxiService {
   ) {}
 
   private readonly logger = new Logger(TaxiService.name);
+  /** The next scheduled departures of a stretch, shared by every passenger waiting on it. */
+  private readonly alternativesCache = new TtlCache<RideAlternatives | null>(60_000);
   private widenTimer?: NodeJS.Timeout;
 
   onApplicationBootstrap(): void {
@@ -422,6 +431,31 @@ export class TaxiService {
         app: 'passenger',
         reference: { key: 'rideId', id: ride.id },
         text: (m) => m.taxiExpired(),
+      });
+    }
+    // Requests for now that nobody has taken after a few minutes: tell the passenger once, so
+    // they can look at other departures instead of waiting out the whole time (ADR-318).
+    const waiting = await this.database.db
+      .update(taxiRides)
+      .set({ noDriverNoticeAt: now })
+      .where(
+        and(
+          eq(taxiRides.status, 'requested'),
+          eq(taxiRides.kind, 'stretch'),
+          isNull(taxiRides.scheduledFor),
+          isNull(taxiRides.noDriverNoticeAt),
+          lte(taxiRides.createdAt, new Date(+now - TAXI_NO_DRIVER_NOTICE_MINUTES * MINUTE_MS)),
+          gt(taxiRides.expiresAt, now),
+        ),
+      )
+      .returning({ id: taxiRides.id, passengerUserId: taxiRides.passengerUserId });
+    for (const ride of waiting) {
+      this.notifications.send({
+        kind: 'taxi_no_driver',
+        userIds: [ride.passengerUserId],
+        app: 'passenger',
+        reference: { key: 'rideId', id: ride.id },
+        text: (m) => m.taxiNoDriver(),
       });
     }
     return told.length;
@@ -1341,7 +1375,9 @@ export class TaxiService {
   /** What the link shows: the driver's first name and the vehicle, never phones or surnames. */
   private async toPublic(ride: TaxiRideRow): Promise<PublicTaxiRide> {
     const { user, line, vehicle, amenities, stop } = await this.related([ride]);
-    const approach = (await this.toRides([ride]))[0]?.driverApproach ?? null;
+    const full = (await this.toRides([ride]))[0];
+    const approach = full?.driverApproach ?? null;
+    const alternatives = full?.alternatives ?? null;
     const driver = ride.driverUserId ? user.get(ride.driverUserId) : undefined;
     const company = ride.organizationId ? line.get(ride.organizationId) : undefined;
     const unit = ride.vehicleId ? vehicle.get(ride.vehicleId) : undefined;
@@ -1370,6 +1406,7 @@ export class TaxiService {
       acceptedAt: ride.acceptedAt?.toISOString() ?? null,
       pickedUpAt: ride.pickedUpAt?.toISOString() ?? null,
       completedAt: ride.completedAt?.toISOString() ?? null,
+      alternatives,
       canCancel: ride.status === 'requested' || ride.status === 'accepted',
       canRate: ride.status === 'completed' && ride.ratedAt === null,
       rating: ride.rating,
@@ -2892,6 +2929,7 @@ export class TaxiService {
           ).map((p) => [p.id, p.code])
         : [],
     );
+    const alternatives = await this.alternativesFor(rows);
     // While the driver comes and while on board: where they are and when they arrive (ADR-041).
     const moving = rows.filter(
       (r) => r.driverUserId && (r.status === 'accepted' || r.status === 'in_progress'),
@@ -2975,8 +3013,46 @@ export class TaxiService {
           ride.checkinAnsweredAt === null,
         lineReview: stars.reviewed.get(ride.id)!,
         driverApproach: approachOf(ride),
+        alternatives: alternatives.get(ride.id) ?? null,
       };
     });
+  }
+
+  /**
+   * For stretch rides with no driver (expired, or still open after the early notice): the next
+   * scheduled departures of the same two stops, today or tomorrow (ADR-318). Never fails the
+   * ride's own view: without a search answer the ride simply shows no alternatives.
+   */
+  private async alternativesFor(rows: TaxiRideRow[]): Promise<Map<string, RideAlternatives>> {
+    const now = new Date();
+    const stale = new Date(+now - TAXI_NO_DRIVER_NOTICE_MINUTES * MINUTE_MS);
+    const wanted = rows.filter(
+      (r) =>
+        r.kind === 'stretch' &&
+        r.fromStopId &&
+        r.toStopId &&
+        (r.status === 'expired' ||
+          (r.status === 'requested' && !r.scheduledFor && r.createdAt <= stale)),
+    );
+    const found = new Map<string, RideAlternatives>();
+    for (const ride of wanted) {
+      const from = ride.fromStopId!;
+      const to = ride.toStopId!;
+      try {
+        const options = await this.alternativesCache.get(`${from}:${to}`, async () => {
+          const today = todayInVenezuela();
+          for (const date of [today, addDays(today, 1)]) {
+            const departures = pickAlternatives(await this.search.departures(from, to, date), now);
+            if (departures.length) return { fromStopId: from, toStopId: to, date, departures };
+          }
+          return null;
+        });
+        if (options) found.set(ride.id, options);
+      } catch (error) {
+        this.logger.warn(`Alternatives for a ride failed: ${(error as Error).message}`);
+      }
+    }
+    return found;
   }
 
   /** The line's view of rides it took: the passenger's name and contact phone. */
