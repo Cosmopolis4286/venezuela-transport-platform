@@ -6,6 +6,8 @@ Por dónde empezar según lo que necesites.
 
 - [Guía del pasajero](guides/pasajeros.md): comprar, pagar, cancelar, pedir un taxi.
 - [Guía para empresas](guides/empresas.md): portal, rutas, despacho, taxis, liquidaciones.
+- [Incorporar una empresa](guides/incorporar-una-empresa.md): hoja para el dueño y lista de «qué traer».
+- [Acuerdo de piloto](guides/acuerdo-de-piloto.md): borrador para una empresa nueva (revisión legal pendiente).
 - [Guía para conductores e inspectores](guides/conductores.md): app de transportistas.
 - [Guion del piloto suburbano](guides/piloto-suburbano.md): la prueba con gente real antes de abrir.
 - [Levantamiento de datos en Casacoima](guides/levantamiento-casacoima.md): qué anotar en campo antes del piloto.
