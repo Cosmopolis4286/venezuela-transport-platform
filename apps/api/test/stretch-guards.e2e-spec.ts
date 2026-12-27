@@ -3,32 +3,15 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type {
   AuthResponse,
-  DriverTaxiBoard,
-  FleetVehicle,
-  OnDemandFare,
-  OperatorTaxiRide,
-  RcvGap,
   OtpChallengeResponse,
-  PendingRideFee,
   OperatingZone,
   Stop,
   StretchOption,
-  TaxiRide,
 } from '@vtp/shared-types';
-import { onDemandFaresVersion } from '@vtp/shared-types';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
-import { settlementEntries } from '../src/modules/settlements/settlements.schema.js';
-import { notifications } from '../src/modules/notifications/notifications.schema.js';
-import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
-import { organizations } from '../src/modules/organizations/organizations.schema.js';
-import {
-  rideCancellationFees,
-  taxiDriverReleases,
-  taxiRides,
-} from '../src/modules/taxi/taxi.schema.js';
 import type { OtpMessage, OtpSender } from '../src/modules/identity/otp/otp-sender.js';
 
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
