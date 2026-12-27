@@ -1,7 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   DRIVER_LEVEL_BENEFITS_MAX,
-  MAX_LEVEL_COMMISSION_DISCOUNT,
   MAX_PAYMENT_GRACE_DAYS,
   DRIVER_LEVEL_NAME_MAX,
   MAX_DRIVER_LEVELS,

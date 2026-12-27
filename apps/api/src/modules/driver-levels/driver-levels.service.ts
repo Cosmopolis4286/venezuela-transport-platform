@@ -9,7 +9,6 @@ import {
   DEFAULT_PAYMENT_GRACE_DAYS,
   DRIVER_LEVEL_HISTORY_LIMIT,
   todayInVenezuela,
-  type DriverLevelHold,
   DRIVER_RATING_WINDOW,
   MAX_PAYMENT_GRACE_DAYS,
   type AdminDriverLevelRow,
