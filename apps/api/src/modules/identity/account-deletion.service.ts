@@ -28,7 +28,7 @@ import { accessCodes, memberships } from '../organizations/organizations.schema.
 import { roadReports } from '../road-reports/road-reports.schema.js';
 import { payments } from '../payments/payments.schema.js';
 import { lineReviews } from '../reviews/reviews.schema.js';
-import { driverPresence, taxiRides } from '../taxi/taxi.schema.js';
+import { driverAnnouncements, driverPresence, taxiRides } from '../taxi/taxi.schema.js';
 import { feeCredits, referralCodes } from '../referrals/referrals.schema.js';
 import { searchAlerts } from '../waitlist/search-alerts.schema.js';
 import { tourismBookings, tourismDepartures, tourismReviews } from '../tourism/tourism.schema.js';
@@ -259,6 +259,7 @@ export class AccountDeletionService {
         .set({ passengerRatingComment: null })
         .where(eq(taxiRides.driverUserId, userId));
       await tx.delete(driverPresence).where(eq(driverPresence.userId, userId));
+      await tx.delete(driverAnnouncements).where(eq(driverAnnouncements.driverUserId, userId));
       // Fiscal documents (`invoices`) keep the buyer's name and ID: the tax code requires keeping
       // issued invoices, and a paid booking's draft is issued all the same (ADR-031).
       await tx

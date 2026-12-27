@@ -88,6 +88,17 @@ camino. Un pedido llega primero a quienes están a menos de 5 km; si nadie lo to
 lo ven todos. Sin permiso de ubicación sigues trabajando, pero solo ves los pedidos cuando se abren
 a todos. Al desconectarte, tu ubicación se borra.
 
+### «Hoy voy a…»: avisa a qué tramo vas
+
+En **Solicitudes de taxi** (o de moto), bajo el botón de conectarte, aparece **Hoy voy a…** con los
+tramos que tu línea hace bajo demanda (en los dos sentidos). Elige a dónde vas, toca cuánto falta
+para salir (**30 min, 1 h, 2 h o 3 h**) y **Anunciar**. Los pasajeros que piden ese tramo ven que un
+conductor sale a esa hora (sin tu nombre), y quienes ya esperan una respuesta reciben un aviso.
+No te obliga a nada ni cambia el precio: la tarifa de tu línea sigue igual y la solicitud la sigue
+tomando quien la acepte primero. Puedes tener 3 anuncios a la vez; con **Quitar anuncio** lo
+cancelas. El anuncio se quita solo 30 minutos después de la hora. Solo aparecen los tramos que
+hoy se pueden pedir (las dos paradas en una zona activa, y la moto solo donde la zona la permite).
+
 ## 3. Mis viajes (conductores de autobús)
 
 En el inicio están las salidas que te asignó un despachador (también te llega un aviso al

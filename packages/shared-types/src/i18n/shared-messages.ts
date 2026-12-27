@@ -364,6 +364,7 @@ const es: SharedMessages = {
     FARE_FAR_FROM_OFFICIAL:
       'Alguna tarifa se aparta más de 50 % de la tarifa oficial de su tramo. Revisa los montos (¿falta o sobra un cero?); si son correctos, marca la casilla para confirmarlos.',
     MOTORCYCLE_NOT_ALLOWED_HERE: 'En esta zona no hay mototaxis por tramo.',
+    ANNOUNCEMENT_LIMIT: 'Ya tienes 3 anuncios activos. Cancela uno para anunciar otro.',
     MOTORCYCLE_STRETCH_TOO_LONG:
       'Este tramo es demasiado largo para una moto en esta zona. Elige un carro.',
     RATE_CHANGE_TOO_BIG:
@@ -756,6 +757,7 @@ const en: SharedMessages = {
     FARE_FAR_FROM_OFFICIAL:
       'A fare is more than 50 % away from the official fare of its stretch. Check the amounts (an extra or missing zero?); if they are right, tick the box to confirm them.',
     MOTORCYCLE_NOT_ALLOWED_HERE: 'There are no motorcycle taxis by stretch in this zone.',
+    ANNOUNCEMENT_LIMIT: 'You already have 3 active announcements. Cancel one to announce another.',
     MOTORCYCLE_STRETCH_TOO_LONG:
       'This stretch is too long for a motorcycle in this zone. Choose a car.',
     RATE_CHANGE_TOO_BIG:
@@ -1149,6 +1151,7 @@ const ptBR: SharedMessages = {
     FARE_FAR_FROM_OFFICIAL:
       'Alguma tarifa está mais de 50 % distante da tarifa oficial do trecho. Verifique os valores (falta ou sobra um zero?); se estiverem certos, marque a caixa para confirmar.',
     MOTORCYCLE_NOT_ALLOWED_HERE: 'Nesta zona não há mototáxis por trecho.',
+    ANNOUNCEMENT_LIMIT: 'Você já tem 3 anúncios ativos. Cancele um para anunciar outro.',
     MOTORCYCLE_STRETCH_TOO_LONG:
       'Este trecho é longo demais para uma moto nesta zona. Escolha um carro.',
     RATE_CHANGE_TOO_BIG:
