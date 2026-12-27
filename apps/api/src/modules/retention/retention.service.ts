@@ -12,6 +12,7 @@ import { FILE_STORAGE, type FileStorage } from '../../storage/file-storage.js';
 import { auditEvents } from '../audit/audit.schema.js';
 import {
   bookingPassengers,
+  tripWalkIns,
   bookings,
   problemReports,
   tripPositions,
@@ -168,6 +169,17 @@ export class RetentionService implements OnApplicationBootstrap, OnApplicationSh
         ),
       )
       .returning({ id: bookingPassengers.id });
+
+    // Passengers written down with no booking (ADR-316) go with the booked ones.
+    await db
+      .update(tripWalkIns)
+      .set({ firstName: ERASED, lastName: ERASED, documentNumber: null })
+      .where(
+        and(
+          lt(tripWalkIns.createdAt, yearsAgo(RETENTION.passengersYears)),
+          ne(tripWalkIns.firstName, ERASED),
+        ),
+      );
 
     const rides = await db
       .update(taxiRides)

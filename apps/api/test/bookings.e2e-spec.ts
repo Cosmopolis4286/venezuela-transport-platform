@@ -16,6 +16,7 @@ import {
   type Stop,
   type TripAvailability,
   type TripManifest,
+  type WalkIn,
   type TripSummary,
 } from '@vtp/shared-types';
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -868,6 +869,46 @@ describe.runIf(expectDatabase)('Bookings (e2e)', () => {
         bookingStatus: 'held',
         from: expect.objectContaining({ id: caracas.id }),
       });
+
+      // A passenger with no booking is written down at the terminal (ADR-316): no seat, no money.
+      const walkIn = `${org}/trips/${trips[0]!.id}/walk-ins`;
+      expect(manifest.walkIns).toEqual([]);
+      await http()
+        .post(walkIn)
+        .set('Authorization', owner.auth)
+        .send({ firstName: 'Luis', lastName: `Sin reserva ${run}`, documentType: 'V' })
+        .expect(400); // a document comes whole or not at all
+      const written = (
+        await http()
+          .post(walkIn)
+          .set('Authorization', owner.auth)
+          .send({
+            firstName: 'Luis',
+            lastName: `Sin reserva ${run}`,
+            documentType: 'V',
+            documentNumber: '12.345.678',
+          })
+          .expect(201)
+      ).body as WalkIn;
+      expect(written).toMatchObject({ documentNumber: '12345678', voidedAt: null, from: null });
+      const wasWritten = (
+        await http()
+          .get(`${org}/trips/${trips[0]!.id}/manifest`)
+          .set('Authorization', owner.auth)
+          .expect(200)
+      ).body as TripManifest;
+      expect(wasWritten.walkIns.map((w) => w.id)).toEqual([written.id]);
+      expect(wasWritten.passengers).toHaveLength(4); // seats untouched
+      await http()
+        .post(`${walkIn}/${written.id}/void`)
+        .set('Authorization', owner.auth)
+        .send({ reason: 'La anoté dos veces' })
+        .expect(200);
+      await http()
+        .post(`${walkIn}/${written.id}/void`)
+        .set('Authorization', owner.auth)
+        .send({ reason: 'Otra vez' })
+        .expect(404);
 
       // Drivers do not see passenger data; other organizations get 404.
       const driver = await signIn();

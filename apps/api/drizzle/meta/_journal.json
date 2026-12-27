@@ -1247,6 +1247,13 @@
       "when": 1798344476648,
       "tag": "0177_adelantos_de_conductores",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1798386744632,
+      "tag": "0178_anotar_sin_reserva",
+      "breakpoints": true
     }
   ]
 }

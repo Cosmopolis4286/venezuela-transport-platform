@@ -32,6 +32,7 @@ import type {
   TripAvailability,
   SeatPickResult,
   TripManifest,
+  WalkIn,
   TripSummary,
   BookWeekResult,
   MyProblemReport,
@@ -63,10 +64,13 @@ import {
   ValidateTicketDto,
   EmailTicketsDto,
   LookupBookingDto,
+  RecordWalkInDto,
+  VoidWalkInDto,
 } from './bookings.dto.js';
 import { ConnectionsService } from './connections.service.js';
 import { BookingSharingService } from './booking-sharing.service.js';
 import { BookingsService } from './bookings.service.js';
+import { WalkInsService } from './walk-ins.service.js';
 import { ProblemReportsService } from './problem-reports.service.js';
 import { SeatPicksService } from './seat-picks.service.js';
 import { TicketsService } from './tickets.service.js';
@@ -291,7 +295,10 @@ export class AdminBookingsController {
 @ApiBearerAuth()
 @Controller({ path: 'organizations/:organizationId/trips', version: '1' })
 export class OrganizationTripsController {
-  constructor(private readonly bookings: BookingsService) {}
+  constructor(
+    private readonly bookings: BookingsService,
+    private readonly walkIns: WalkInsService,
+  ) {}
 
   @Get()
   @RequireOrganizationAccess('bookings.view')
@@ -309,6 +316,33 @@ export class OrganizationTripsController {
     @Param('tripId', ParseUUIDPipe) tripId: string,
   ): Promise<TripManifest> {
     return this.bookings.manifest(access.organization.id, tripId);
+  }
+
+  /** The dispatcher writes down someone who boards with no booking (ADR-316). */
+  @Post(':tripId/walk-ins')
+  @RequireOrganizationAccess('operations.dispatch')
+  recordWalkIn(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Body() body: RecordWalkInDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<WalkIn> {
+    return this.walkIns.record(access.organization.id, tripId, body, auth, meta);
+  }
+
+  @Post(':tripId/walk-ins/:walkInId/void')
+  @HttpCode(200)
+  @RequireOrganizationAccess('operations.dispatch')
+  voidWalkIn(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Param('walkInId', ParseUUIDPipe) walkInId: string,
+    @Body() body: VoidWalkInDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<WalkIn> {
+    return this.walkIns.void(access.organization.id, tripId, walkInId, body.reason, auth, meta);
   }
 }
 

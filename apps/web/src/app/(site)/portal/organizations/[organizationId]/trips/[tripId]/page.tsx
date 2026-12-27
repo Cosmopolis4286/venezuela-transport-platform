@@ -16,9 +16,10 @@ import { PrintButton } from '@/components/portal/print-button';
 import { AssignmentLine, TripStateBadge } from '@/components/portal/trip-bits';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardDescription, CardTitle, CardContent } from '@/components/ui/card';
 import { DataTable } from '@/components/ui/data-table';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { LoadingBlock } from '@/components/ui/loading-block';
 import { statusVariant } from '@/lib/labels';
 import { apiFetch } from '@/lib/server/api';
@@ -32,6 +33,7 @@ import {
   tripState,
   type BoardingFilter,
 } from '@/lib/trips';
+import { recordWalkIn, voidWalkIn } from './actions';
 
 export default function ManifestPage({
   params,
@@ -359,6 +361,134 @@ async function Manifest({
           )}
         </CardContent>
       </Card>
+      <WalkIns
+        manifest={manifest}
+        organizationId={organizationId}
+        tripId={tripId}
+        canWrite={permissions.includes('operations.dispatch') && state === 'upcoming'}
+      />
     </>
+  );
+}
+
+/** «Sin reserva» (ADR-316): the paper listín for whoever boards without a booking. */
+function WalkIns({
+  manifest,
+  organizationId,
+  tripId,
+  canWrite,
+}: {
+  manifest: TripManifest;
+  organizationId: string;
+  tripId: string;
+  canWrite: boolean;
+}) {
+  const active = manifest.walkIns.filter((w) => !w.voidedAt);
+  if (!canWrite && manifest.walkIns.length === 0) return null;
+  const free = seatsFree(manifest) - active.length;
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Sin reserva ({active.length})</CardTitle>
+          <CardDescription>
+            Pasajeros que se anotan en el terminal sin haber reservado. Solo son parte de la lista:
+            no ocupan puesto, no llevan boleto ni se cobran por la plataforma.
+          </CardDescription>
+        </div>
+        {free < 0 ? (
+          <p
+            role="status"
+            className="rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-sm"
+          >
+            <strong>Hay más gente anotada que puestos libres</strong> ({-free} de más).
+          </p>
+        ) : null}
+        {manifest.walkIns.length > 0 ? (
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {manifest.walkIns.map((w) => (
+              <li
+                key={w.id}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm"
+              >
+                <span className={w.voidedAt ? 'line-through text-muted-foreground' : 'font-medium'}>
+                  {w.firstName} {w.lastName}
+                </span>
+                {w.documentType && w.documentNumber ? (
+                  <span className="text-muted-foreground">
+                    {w.documentType}-{w.documentNumber}
+                  </span>
+                ) : null}
+                <span className="text-xs text-muted-foreground">
+                  {networkClock(w.recordedAt)} · {w.recordedBy}
+                </span>
+                {w.voidedAt ? (
+                  <Badge variant="outline">Anulada: {w.voidReason}</Badge>
+                ) : canWrite ? (
+                  <ActionForm
+                    action={voidWalkIn}
+                    hidden={{ organizationId, tripId, walkInId: w.id }}
+                    className="ml-auto flex items-center gap-2 print:hidden"
+                  >
+                    <Input
+                      name="reason"
+                      required
+                      minLength={3}
+                      maxLength={200}
+                      placeholder="Motivo"
+                      aria-label="Motivo"
+                      className="h-8 w-40"
+                    />
+                    <SubmitButton
+                      variant="outline"
+                      size="sm"
+                      confirm="Se anula esta anotación con el motivo que escribiste. Queda registrada y no se borra."
+                    >
+                      Anular
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {canWrite ? (
+          <ActionForm
+            action={recordWalkIn}
+            hidden={{ organizationId, tripId }}
+            resetOnSuccess
+            className="print:hidden"
+          >
+            <div className="grid gap-3 sm:grid-cols-4">
+              <label className="flex flex-col gap-1 text-sm">
+                Nombre
+                <Input name="firstName" required maxLength={80} autoComplete="off" />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Apellido
+                <Input name="lastName" required maxLength={80} autoComplete="off" />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Documento (opcional)
+                <span className="flex gap-2">
+                  <Select name="documentType" aria-label="Tipo de documento" className="w-20">
+                    <option value="V">V</option>
+                    <option value="E">E</option>
+                    <option value="P">P</option>
+                  </Select>
+                  <Input
+                    name="documentNumber"
+                    maxLength={20}
+                    inputMode="numeric"
+                    autoComplete="off"
+                  />
+                </span>
+              </label>
+            </div>
+            <SubmitButton>Anotar pasajero</SubmitButton>
+          </ActionForm>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }

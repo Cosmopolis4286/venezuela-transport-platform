@@ -420,3 +420,34 @@ export const problemReports = pgTable(
 );
 
 export type ProblemReportRow = typeof problemReports.$inferSelect;
+
+/**
+ * A passenger the dispatcher writes down at the terminal who has no booking (ADR-316): the paper
+ * "listín", kept with the trip's manifest. It holds no seat, ticket or money. A mistaken line is
+ * voided, never deleted. Personal data is erased with the booking passengers' (retention).
+ */
+export const tripWalkIns = pgTable(
+  'trip_walk_ins',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'restrict' }),
+    tripId: uuid()
+      .notNull()
+      .references(() => trips.id, { onDelete: 'restrict' }),
+    firstName: text().notNull(),
+    lastName: text().notNull(),
+    documentType: identityDocumentType(),
+    documentNumber: text(),
+    fromStopId: uuid().references(() => stops.id, { onDelete: 'restrict' }),
+    toStopId: uuid().references(() => stops.id, { onDelete: 'restrict' }),
+    recordedByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    voidedAt: timestamp({ withTimezone: true }),
+    voidReason: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('trip_walk_ins_trip_idx').on(t.tripId, t.createdAt)],
+);
+
+export type TripWalkInRow = typeof tripWalkIns.$inferSelect;
