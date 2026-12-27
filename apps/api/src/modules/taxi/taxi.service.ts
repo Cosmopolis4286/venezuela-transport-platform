@@ -45,6 +45,15 @@ import {
   type OnDemandMode,
   type ReplaceOnDemandFaresRequest,
   type StretchOption,
+  ANNOUNCEMENT_GRACE_MINUTES,
+  ANNOUNCEMENT_MAX_ACTIVE,
+  ANNOUNCEMENT_MAX_HOURS,
+  ANNOUNCEMENTS_SHOWN,
+  type AnnounceOption,
+  type CreateAnnouncementRequest,
+  type DriverAnnouncement,
+  type DriverAnnouncements,
+  networkClock,
   farFromOfficial,
   type AcceptTaxiRideRequest,
   type Currency,
@@ -135,6 +144,7 @@ import { pickAlternatives } from './ride-alternatives.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
 import { TripPacksService } from '../trip-packs/trip-packs.service.js';
 import {
+  driverAnnouncements,
   driverPresence,
   onDemandFares,
   rideCancellationFees,
@@ -646,6 +656,196 @@ export class TaxiService {
    * sees the price before asking.
    */
   async stretchOptions(fromStopId: string, toStopId: string): Promise<StretchOption[]> {
+    const options = await this.stretchFares(fromStopId, toStopId);
+    if (!options.length) return options;
+    const announced = await this.announcedDepartures(fromStopId, toStopId);
+    return options.map((o) => ({ ...o, announced: announced.get(o.mode) ?? [] }));
+  }
+
+  /** Departures drivers announced from the first stop to the second, per vehicle, soonest first. */
+  private async announcedDepartures(
+    fromStopId: string,
+    toStopId: string,
+  ): Promise<Map<string, string[]>> {
+    const rows = await this.database.db
+      .select({ mode: driverAnnouncements.mode, departsAt: driverAnnouncements.departsAt })
+      .from(driverAnnouncements)
+      .where(
+        and(
+          eq(driverAnnouncements.fromStopId, fromStopId),
+          eq(driverAnnouncements.toStopId, toStopId),
+          isNull(driverAnnouncements.cancelledAt),
+          gt(
+            driverAnnouncements.departsAt,
+            new Date(Date.now() - ANNOUNCEMENT_GRACE_MINUTES * MINUTE_MS),
+          ),
+        ),
+      )
+      .orderBy(asc(driverAnnouncements.departsAt))
+      .limit(50);
+    const byMode = new Map<string, string[]>();
+    for (const r of rows) {
+      const list = byMode.get(r.mode) ?? [];
+      if (list.length < ANNOUNCEMENTS_SHOWN) list.push(r.departsAt.toISOString());
+      byMode.set(r.mode, list);
+    }
+    return byMode;
+  }
+
+  /** "Hoy voy a Tucupita" (ADR-322): what the driver announced and the stretches they may announce. */
+  async announcements(userId: string): Promise<DriverAnnouncements> {
+    const lines = await this.driverLines(userId);
+    const fares = lines.length
+      ? await this.database.db
+          .selectDistinct({
+            a: onDemandFares.stopAId,
+            b: onDemandFares.stopBId,
+            mode: onDemandFares.mode,
+          })
+          .from(onDemandFares)
+          .where(
+            inArray(
+              onDemandFares.organizationId,
+              lines.map((l) => l.id),
+            ),
+          )
+      : [];
+    const active = await this.database.db
+      .select()
+      .from(driverAnnouncements)
+      .where(
+        and(
+          eq(driverAnnouncements.driverUserId, userId),
+          isNull(driverAnnouncements.cancelledAt),
+          gt(
+            driverAnnouncements.departsAt,
+            new Date(Date.now() - ANNOUNCEMENT_GRACE_MINUTES * MINUTE_MS),
+          ),
+        ),
+      )
+      .orderBy(asc(driverAnnouncements.departsAt));
+    const stopIds = [
+      ...new Set([
+        ...fares.flatMap((f) => [f.a, f.b]),
+        ...active.flatMap((r) => [r.fromStopId, r.toStopId]),
+      ]),
+    ];
+    const stopsOf = stopIds.length
+      ? await this.stops.summaries(stopIds)
+      : new Map<string, StopSummary>();
+    const options: AnnounceOption[] = [];
+    for (const f of fares) {
+      const mode = f.mode as OnDemandMode;
+      // Only stretches that sell today: one zone, served stops, the vehicle allowed (ADR-028).
+      if (!(await this.stretchFares(f.a, f.b)).some((o) => o.mode === mode)) continue;
+      const a = stopsOf.get(f.a);
+      const b = stopsOf.get(f.b);
+      if (!a || !b) continue;
+      options.push({ from: a, to: b, mode }, { from: b, to: a, mode });
+    }
+    return {
+      announcements: active.flatMap((r): DriverAnnouncement[] => {
+        const from = stopsOf.get(r.fromStopId);
+        const to = stopsOf.get(r.toStopId);
+        return from && to
+          ? [
+              {
+                id: r.id,
+                from,
+                to,
+                mode: r.mode as OnDemandMode,
+                departsAt: r.departsAt.toISOString(),
+                createdAt: r.createdAt.toISOString(),
+              },
+            ]
+          : [];
+      }),
+      options,
+    };
+  }
+
+  /**
+   * The driver says they will go from one stop to another at a set time. Only on a stretch one of
+   * their lines has a fare for; three at a time; at most half a day ahead. Passengers with an
+   * open request on the same stretch are told (ADR-322).
+   */
+  async announce(auth: Actor, input: CreateAnnouncementRequest): Promise<DriverAnnouncements> {
+    const userId = auth.user.id;
+    const at = new Date(input.departsAt);
+    const now = Date.now();
+    if (
+      Number.isNaN(at.getTime()) ||
+      at.getTime() < now - MINUTE_MS ||
+      at.getTime() > now + ANNOUNCEMENT_MAX_HOURS * 60 * MINUTE_MS
+    ) {
+      throw invalid(`Announce a time between now and ${ANNOUNCEMENT_MAX_HOURS} hours ahead`);
+    }
+    if (input.fromStopId === input.toStopId) throw invalid('Choose two different stops');
+    await this.requireDrivingDocuments(userId);
+    const current = await this.announcements(userId);
+    const offered = current.options.some(
+      (o) => o.from.id === input.fromStopId && o.to.id === input.toStopId && o.mode === input.mode,
+    );
+    if (!offered) {
+      throw conflict('None of your lines rides this stretch on demand', 'TAXI_STRETCH_NOT_SERVED');
+    }
+    if (current.announcements.length >= ANNOUNCEMENT_MAX_ACTIVE) {
+      throw conflict('Too many active announcements', 'ANNOUNCEMENT_LIMIT');
+    }
+    await this.database.db.insert(driverAnnouncements).values({
+      driverUserId: userId,
+      fromStopId: input.fromStopId,
+      toStopId: input.toStopId,
+      mode: input.mode,
+      departsAt: at,
+    });
+    // Whoever already asked for this stretch hears that a driver goes that way.
+    const waiting = await this.database.db
+      .select({ id: taxiRides.id, userId: taxiRides.passengerUserId })
+      .from(taxiRides)
+      .where(
+        and(
+          eq(taxiRides.kind, 'stretch'),
+          eq(taxiRides.status, 'requested'),
+          eq(taxiRides.fromStopId, input.fromStopId),
+          eq(taxiRides.toStopId, input.toStopId),
+          eq(taxiRides.mode, input.mode),
+          ne(taxiRides.passengerUserId, userId),
+          gt(taxiRides.expiresAt, new Date()),
+        ),
+      );
+    const time = networkClock(at);
+    for (const ride of waiting) {
+      this.notifications.later(async () => ({
+        kind: 'taxi_driver_announced',
+        userIds: [ride.userId],
+        app: 'passenger',
+        reference: { key: 'rideId', id: ride.id },
+        text: (m) => m.taxiDriverAnnounced(time),
+      }));
+    }
+    return this.announcements(userId);
+  }
+
+  /** The driver takes an announcement back. */
+  async cancelAnnouncement(userId: string, announcementId: string): Promise<DriverAnnouncements> {
+    const [row] = await this.database.db
+      .update(driverAnnouncements)
+      .set({ cancelledAt: new Date() })
+      .where(
+        and(
+          eq(driverAnnouncements.id, announcementId),
+          eq(driverAnnouncements.driverUserId, userId),
+          isNull(driverAnnouncements.cancelledAt),
+        ),
+      )
+      .returning({ id: driverAnnouncements.id });
+    if (!row) throw notFound();
+    return this.announcements(userId);
+  }
+
+  /** The lines and fares of a stretch (the public options without the announced times). */
+  private async stretchFares(fromStopId: string, toStopId: string): Promise<StretchOption[]> {
     const [a, b] = ordered(fromStopId, toStopId);
     const rows = await this.database.db
       .select({
@@ -705,7 +905,7 @@ export class TaxiService {
       if (limit) throw conflict('Motorcycles cannot ride this stretch', limit);
     }
     const stopsOf = await this.stops.summaries([fromStopId, toStopId]);
-    if (!(await this.stretchOptions(fromStopId, toStopId)).some((o) => o.mode === mode)) {
+    if (!(await this.stretchFares(fromStopId, toStopId)).some((o) => o.mode === mode)) {
       throw conflict(
         'No line rides this stretch on demand with that vehicle',
         'TAXI_STRETCH_NOT_SERVED',

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   formatMoney,
   MAX_TAXI_PASSENGERS,
+  networkClock,
   TRANSPORT_MODE_LABELS,
   type Currency,
   type OnDemandMode,
@@ -419,13 +420,20 @@ export class WhatsappBot {
       );
       const fare = await this.toStops(draft.mode!, draft.fromStopId!);
       const price = fare.find((o) => o.stop.id === draft.toStopId);
+      // A driver who announced this stretch for later today (ADR-322).
+      const announced = (await this.taxi.stretchOptions(draft.fromStopId!, draft.toStopId!)).find(
+        (o) => o.mode === draft.mode,
+      )?.announced;
+      const announcedText = announced?.length
+        ? ` Un conductor anunció que sale a las ${announced.map((at) => networkClock(at)).join(', ')}.`
+        : '';
       return {
         state: 'menu',
         draft: {},
         userId,
         replies: [
           {
-            text: `¡Listo, ya lo pedí! ✅ Los conductores de la zona ya lo están viendo${price ? ` (precio ${fareText(price.stretch)})` : ''}. Te escribo aquí apenas uno lo tome.\n\nSigue tu ${modeName(draft.mode!)} o cancélalo aquí:\n${this.link(`/es${ride.trackingPath}`)}`,
+            text: `¡Listo, ya lo pedí! ✅ Los conductores de la zona ya lo están viendo${price ? ` (precio ${fareText(price.stretch)})` : ''}.${announcedText} Te escribo aquí apenas uno lo tome.\n\nSigue tu ${modeName(draft.mode!)} o cancélalo aquí:\n${this.link(`/es${ride.trackingPath}`)}`,
           },
         ],
       };

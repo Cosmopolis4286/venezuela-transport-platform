@@ -306,6 +306,8 @@ const es = {
     },
   },
   taxiStretch: {
+    announced: (times: string) =>
+      `Un conductor anunció que sale a las ${times}. Pide tu viaje: puede tomarlo.`,
     title: 'Pedir moto o taxi por tramo',
     intro:
       'Un taxi o una moto entre dos paradas de tu zona, ahora o para más tarde. No necesitas cuenta.',
@@ -1439,6 +1441,8 @@ const en: Messages = {
     },
   },
   taxiStretch: {
+    announced: (times: string) =>
+      `A driver announced they leave at ${times}. Request your ride: they may take it.`,
     title: 'Request a motorcycle or taxi by stretch',
     intro:
       'A taxi or a motorcycle between two stops of your zone, now or later. No account needed.',
@@ -2571,6 +2575,8 @@ const ptBR: Messages = {
     },
   },
   taxiStretch: {
+    announced: (times: string) =>
+      `Um motorista avisou que sai às ${times}. Peça a sua corrida: ele pode aceitá-la.`,
     title: 'Pedir moto ou táxi por trecho',
     intro:
       'Um táxi ou uma moto entre duas paradas da sua zona, agora ou mais tarde. Não precisa de conta.',

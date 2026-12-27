@@ -5,6 +5,7 @@ import {
   type AssistedTaxiRequest,
   type DriverAvailabilityRequest,
   type DriverLocationRequest,
+  type CreateAnnouncementRequest,
   type RateTaxiRideRequest,
   type LiftDriverSuspensionRequest,
   type ResolveSafetyIncidentRequest,
@@ -344,4 +345,22 @@ export class LowFareSettingsDto implements LowFareSettings {
   @Min(LOW_FARE_LIMITS.windowDays.min)
   @Max(LOW_FARE_LIMITS.windowDays.max)
   windowDays!: number;
+}
+
+export class CreateAnnouncementDto implements CreateAnnouncementRequest {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  fromStopId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  toStopId!: string;
+
+  @ApiProperty({ enum: ON_DEMAND_MODES })
+  @IsIn(ON_DEMAND_MODES)
+  mode!: OnDemandMode;
+
+  @ApiProperty({ example: '2026-12-27T14:00:00-04:00', description: 'When the driver sets off' })
+  @IsISO8601()
+  departsAt!: string;
 }

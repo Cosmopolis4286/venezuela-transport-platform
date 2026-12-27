@@ -369,3 +369,33 @@ export const driverQualityActions = pgTable(
 );
 
 export type DriverQualityActionRow = typeof driverQualityActions.$inferSelect;
+
+/**
+ * "Hoy voy a Tucupita" (ADR-322): a driver says they will go from one stop to another at a time.
+ * Passengers asking for the stretch see it; it carries no price (the line's fare applies) and
+ * promises nothing. Visible until a little after the time, or until the driver cancels.
+ */
+export const driverAnnouncements = pgTable(
+  'driver_announcements',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    driverUserId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    fromStopId: uuid()
+      .notNull()
+      .references(() => stops.id, { onDelete: 'restrict' }),
+    toStopId: uuid()
+      .notNull()
+      .references(() => stops.id, { onDelete: 'restrict' }),
+    mode: transportMode().notNull(),
+    departsAt: timestamp({ withTimezone: true }).notNull(),
+    cancelledAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('driver_announcements_driver_idx').on(t.driverUserId, t.departsAt),
+    index('driver_announcements_stretch_idx').on(t.fromStopId, t.toStopId, t.departsAt),
+    check('driver_announcements_stops_check', sql`${t.fromStopId} <> ${t.toStopId}`),
+  ],
+);

@@ -25,6 +25,7 @@ import type {
   PublicTaxiRide,
   OnDemandFare,
   StretchOption,
+  DriverAnnouncements,
   DriverTaxiBoard,
   OperatorTaxiRide,
   DriverSuspension,
@@ -47,6 +48,7 @@ import {
 } from '../organizations/organization-access.js';
 import {
   AcceptTaxiRideDto,
+  CreateAnnouncementDto,
   AssistedTaxiDto,
   DriverAvailabilityDto,
   DriverLocationDto,
@@ -356,6 +358,29 @@ export class TaxiDriverController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<DriverTaxiBoard> {
     return this.taxi.setAvailability(auth, body.online, meta);
+  }
+
+  /** "Hoy voy a Tucupita" (ADR-322): what the driver announced and what they may announce. */
+  @Get('announcements')
+  announcements(@CurrentAuth() auth: Authenticated): Promise<DriverAnnouncements> {
+    return this.taxi.announcements(auth.user.id);
+  }
+
+  @Post('announcements')
+  announce(
+    @CurrentAuth() auth: Authenticated,
+    @Body() body: CreateAnnouncementDto,
+  ): Promise<DriverAnnouncements> {
+    return this.taxi.announce(auth, body);
+  }
+
+  @Post('announcements/:announcementId/cancel')
+  @HttpCode(HttpStatus.OK)
+  cancelAnnouncement(
+    @CurrentAuth() auth: Authenticated,
+    @Param('announcementId', ParseUUIDPipe) announcementId: string,
+  ): Promise<DriverAnnouncements> {
+    return this.taxi.cancelAnnouncement(auth.user.id, announcementId);
   }
 
   @Post('rides/:rideId/accept')
