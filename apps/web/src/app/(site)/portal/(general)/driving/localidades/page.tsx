@@ -12,7 +12,7 @@ import { requireDriver } from '@/lib/server/portal-access';
 export const metadata = { title: 'Mi localidad no está' };
 
 /**
- * `/portal/driving/localidades` (ADR-316): a driver going to a place that is not in VTP marks it on
+ * `/portal/driving/localidades` (ADR-319): a driver going to a place that is not in VTP marks it on
  * a map and sends it to review; VTP approves it (it becomes a stop in a zone), joins it to one that
  * exists or rejects it, and the driver is told.
  */

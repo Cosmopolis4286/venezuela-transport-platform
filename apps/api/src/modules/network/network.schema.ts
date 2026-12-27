@@ -61,6 +61,9 @@ export const operatingZones = pgTable(
     radiusKm: integer(),
     /** Minutes a held seat waits for payment in this zone (ADR-094); null uses the platform default. */
     holdMinutes: integer(),
+    /** Whether motorcycle taxis ride on demand here, and the longest stretch they may (km). */
+    motorcyclesAllowed: boolean().notNull().default(true),
+    motorcycleMaxKm: integer(),
     ...timestamps,
   },
   (t) => [
@@ -69,6 +72,10 @@ export const operatingZones = pgTable(
     check(
       'operating_zones_commission_range',
       sql`${t.commissionRate} is null or (${t.commissionRate} >= 0 and ${t.commissionRate} <= 100)`,
+    ),
+    check(
+      'operating_zones_motorcycle_km',
+      sql`${t.motorcycleMaxKm} is null or ${t.motorcycleMaxKm} between 1 and 200`,
     ),
     check(
       'operating_zones_hold_minutes',
@@ -320,7 +327,7 @@ export const officialFares = pgTable(
 export type OfficialFareRow = typeof officialFares.$inferSelect;
 
 /**
- * A locality an independent driver proposed because it is not in the catalog (ADR-316): the point
+ * A locality an independent driver proposed because it is not in the catalog (ADR-319): the point
  * they marked on a map, reviewed by VTP. Approving creates the `stops` row (`stop_id`); merging
  * points at one that already existed.
  */

@@ -124,6 +124,12 @@ export function FareRows({ fares, stops }: { fares: OnDemandFare[]; stops: ZoneS
           Confirmo quitar las tarifas ({fares.length - rows.length} de {fares.length})
         </label>
       ) : null}
+      {/* Fares far from the official one of their stretch must be confirmed (a typing slip). */}
+      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <input type="checkbox" name="confirmFarFromOfficial" />
+        Confirmo estas tarifas aunque se aparten más de 50 % de la oficial (solo si la página lo
+        pide)
+      </label>
     </div>
   );
 }

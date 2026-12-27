@@ -3,6 +3,7 @@ import {
   CURRENCIES,
   MAX_HEADWAY_MINUTES,
   MAX_HOLD_MINUTES,
+  MAX_MOTORCYCLE_KM,
   MIN_HOLD_MINUTES,
   MIN_HEADWAY_MINUTES,
   ROUTE_STATUSES,
@@ -429,6 +430,18 @@ export class OperatingZoneDto implements OperatingZoneInput {
   @Min(MIN_HOLD_MINUTES)
   @Max(MAX_HOLD_MINUTES)
   holdMinutes?: number | null;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  motorcyclesAllowed?: boolean;
+
+  @ApiPropertyOptional({ example: 30, nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_MOTORCYCLE_KM)
+  motorcycleMaxKm?: number | null;
 
   @ApiPropertyOptional({ example: 8.29, nullable: true })
   @IsOptional()

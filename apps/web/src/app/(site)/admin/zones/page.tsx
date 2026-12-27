@@ -223,6 +223,33 @@ function ZoneFields({ zone }: { zone?: OperatingZone }) {
           defaultValue={zone?.holdMinutes ?? ''}
         />
       </Field>
+      <Field
+        label="Motos"
+        htmlFor={id('motorcyclesAllowed')}
+        hint="Si la apagas, esta zona no ofrece mototaxis por tramo."
+      >
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            id={id('motorcyclesAllowed')}
+            type="checkbox"
+            name="motorcyclesAllowed"
+            defaultChecked={zone?.motorcyclesAllowed ?? true}
+          />
+          Permitir mototaxis por tramo
+        </label>
+      </Field>
+      <Field
+        label="Tramo máximo para moto (km)"
+        htmlFor={id('motorcycleMaxKm')}
+        hint="1–200, en línea recta entre las dos paradas. Vacío: sin límite. Los carros no tienen límite."
+      >
+        <Input
+          id={id('motorcycleMaxKm')}
+          name="motorcycleMaxKm"
+          inputMode="numeric"
+          defaultValue={zone?.motorcycleMaxKm ?? ''}
+        />
+      </Field>
       <div className="grid grid-cols-3 gap-2 sm:col-span-2">
         <Field label="Latitud del centro" htmlFor={id('latitude')}>
           <Input

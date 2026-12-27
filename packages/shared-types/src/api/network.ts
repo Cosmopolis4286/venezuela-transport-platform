@@ -592,6 +592,16 @@ export interface OperatingZone {
    * platform default (ADR-094).
    */
   holdMinutes: number | null;
+  /**
+   * Whether motorcycle taxis ride on demand in this zone (like a city that opens or not the moto
+   * product). New zones allow them.
+   */
+  motorcyclesAllowed: boolean;
+  /**
+   * Longest stretch (km in a straight line between its two stops) a motorcycle may ride in this
+   * zone; null: no limit.
+   */
+  motorcycleMaxKm: number | null;
   /** Centre and radius of the area; new stops inside it are assigned to the zone. */
   latitude: number | null;
   longitude: number | null;
@@ -602,6 +612,7 @@ export interface OperatingZone {
 
 export const MIN_HOLD_MINUTES = 5;
 export const MAX_HOLD_MINUTES = 60;
+export const MAX_MOTORCYCLE_KM = 200;
 
 /** `POST /api/v1/admin/zones` and `PATCH /api/v1/admin/zones/:zoneId` (all optional on PATCH). */
 export interface OperatingZoneInput {
@@ -611,6 +622,8 @@ export interface OperatingZoneInput {
   defaultCurrency?: Currency;
   commissionRate?: string | null;
   holdMinutes?: number | null;
+  motorcyclesAllowed?: boolean;
+  motorcycleMaxKm?: number | null;
   latitude?: number | null;
   longitude?: number | null;
   radiusKm?: number | null;

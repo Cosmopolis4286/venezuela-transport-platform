@@ -26,7 +26,7 @@ const km = (a: MapPoint, b: MapPoint) => {
 };
 
 /**
- * «Mi localidad no está» (ADR-316): the driver marks the place on a map (coordinates, not text),
+ * «Mi localidad no está» (ADR-319): the driver marks the place on a map (coordinates, not text),
  * names it, and VTP reviews it. The stops the catalog already has are on the map and the ones
  * close to the point are listed, so a duplicate is noticed before it is sent.
  */

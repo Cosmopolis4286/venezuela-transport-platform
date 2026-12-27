@@ -1,5 +1,5 @@
 {
-  "id": "1a1add03-4a76-41e6-a830-e703cd339d6e",
+  "id": "1d2d4dc2-a35e-4f73-b3d7-fcb3587e5121",
   "prevId": "2662ecdb-339d-41e6-bf1b-4cebe3ded39c",
   "version": "7",
   "dialect": "postgresql",
@@ -3761,6 +3761,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "motorcycles_allowed": {
+          "name": "motorcycles_allowed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "motorcycle_max_km": {
+          "name": "motorcycle_max_km",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3816,6 +3829,10 @@
         "operating_zones_commission_range": {
           "name": "operating_zones_commission_range",
           "value": "\"operating_zones\".\"commission_rate\" is null or (\"operating_zones\".\"commission_rate\" >= 0 and \"operating_zones\".\"commission_rate\" <= 100)"
+        },
+        "operating_zones_motorcycle_km": {
+          "name": "operating_zones_motorcycle_km",
+          "value": "\"operating_zones\".\"motorcycle_max_km\" is null or \"operating_zones\".\"motorcycle_max_km\" between 1 and 200"
         },
         "operating_zones_hold_minutes": {
           "name": "operating_zones_hold_minutes",
@@ -4625,211 +4642,6 @@
           "value": "\"routes\".\"live_sharing\" in ('auto', 'driver')"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.stop_proposals": {
-      "name": "stop_proposals",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "proposed_by": {
-          "name": "proposed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "city": {
-          "name": "city",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "location": {
-          "name": "location",
-          "type": "geometry(point)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "review_note": {
-          "name": "review_note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stop_id": {
-          "name": "stop_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reviewed_by": {
-          "name": "reviewed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reviewed_at": {
-          "name": "reviewed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "stop_proposals_status_idx": {
-          "name": "stop_proposals_status_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "stop_proposals_user_idx": {
-          "name": "stop_proposals_user_idx",
-          "columns": [
-            {
-              "expression": "proposed_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "stop_proposals_location_idx": {
-          "name": "stop_proposals_location_idx",
-          "columns": [
-            {
-              "expression": "location",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gist",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "stop_proposals_proposed_by_users_id_fk": {
-          "name": "stop_proposals_proposed_by_users_id_fk",
-          "tableFrom": "stop_proposals",
-          "tableTo": "users",
-          "columnsFrom": [
-            "proposed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "stop_proposals_stop_id_stops_id_fk": {
-          "name": "stop_proposals_stop_id_stops_id_fk",
-          "tableFrom": "stop_proposals",
-          "tableTo": "stops",
-          "columnsFrom": [
-            "stop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "stop_proposals_reviewed_by_users_id_fk": {
-          "name": "stop_proposals_reviewed_by_users_id_fk",
-          "tableFrom": "stop_proposals",
-          "tableTo": "users",
-          "columnsFrom": [
-            "reviewed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.stops": {
@@ -19526,7 +19338,6 @@
         "driver_level_changed",
         "advance_requested",
         "advance_update",
-        "stop_proposal_decided",
         "connection_at_risk",
         "problem_report_answered",
         "departure_released",

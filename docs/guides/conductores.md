@@ -112,6 +112,10 @@ Si un pasajero paga los puestos que faltan para salir ya o viajar solo, en tu vi
 
 Si conduces por tu cuenta con VTP, en **Trabajo** aparece **Salidas libres** cuando hay salidas programadas sin conductor (hoy y los dos días siguientes). Cada tarjeta dice el trayecto, la hora y los puestos; toca **Tomar esta salida** y sale con tu vehículo. Necesitas un vehículo tuyo, activo y del mismo tipo que la ruta, con el seguro (RCV) vigente ese día. Si otro conductor la tomó antes, te lo dice. Puedes devolverla desde el viaje mientras no haya salido. Si ya tenía pasajeros con reserva, el despacho recibe un aviso para asignar a otro conductor; devuélvela con tiempo.
 
+### Mi localidad no está
+
+Si sales a un lugar que no aparece al buscar, en el portal (**Conducir → Mi localidad no está**) márcalo en el mapa: toca el sitio, arrastra el pin o usa **Usar mi ubicación**. Los puntos verdes son los lugares que VTP ya tiene (si hay uno cerca, te lo decimos para que no lo repitas). Escribe el nombre, la ciudad y el estado, y **Enviar a revisión**. Puedes tener hasta 5 en revisión. VTP la **aprueba** (queda como parada, en la zona que le toca), te dice que **ya existía** con otro nombre o la **rechaza** con un motivo, y te llega el aviso. Mientras está en revisión no se pueden vender viajes hacia ese lugar.
+
 ### Voy saliendo
 
 Si tu empresa lo permite en una ruta, toca **Voy saliendo** en **Trabajo**: elige la ruta (tu sector),

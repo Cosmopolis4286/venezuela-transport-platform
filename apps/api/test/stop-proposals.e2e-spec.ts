@@ -16,7 +16,7 @@ import { users } from '../src/modules/identity/identity.schema.js';
 const expectDatabase = process.env.E2E_EXPECT_DATABASE === 'true';
 const uniqueRif = () => `J-${randomInt(10_000_000, 99_999_999)}-${randomInt(0, 9)}`;
 
-/** A driver proposes a locality that is not in the catalog; VTP approves, merges or rejects it (ADR-316). */
+/** A driver proposes a locality that is not in the catalog; VTP approves, merges or rejects it (ADR-319). */
 describe.runIf(expectDatabase)('Stop proposals (e2e)', () => {
   let app: NestExpressApplication;
   const http = () => request(app.getHttpServer());

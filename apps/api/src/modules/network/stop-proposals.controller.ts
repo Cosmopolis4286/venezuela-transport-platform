@@ -17,7 +17,7 @@ import {
 } from './stop-proposals.dto.js';
 import { StopProposalsService } from './stop-proposals.service.js';
 
-/** A driver proposes a locality that is not in the catalog (ADR-316). */
+/** A driver proposes a locality that is not in the catalog (ADR-319). */
 @ApiTags('network')
 @ApiBearerAuth()
 @Controller({ path: 'me/stop-proposals', version: '1' })
