@@ -4182,6 +4182,14 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Las métricas del catálogo son las que ya calcula la plataforma; agregar otra es una línea en `metricValue` y en `GOAL_METRICS` (más una migración del enum). Calidad y operación (ocupación, SOS, reclamos) no están en el catálogo todavía. La lectura de la lista calcula las métricas del mes y del trimestre en cada visita; no se midió con una base grande.
 
+## ADR-309 — Estado de la ruta: «¿está funcionando hoy?»
+
+**Contexto.** La pregunta más frecuente de quien viaja entre Casacoima, San Félix y Tucupita es si la ruta está saliendo hoy. La respuesta existía repartida: el aviso de «sin servicio» (ADR-058), los días cerrados (ADR-085), las salidas canceladas y retrasadas (ADR-142), los horarios y los carros en camino.
+
+**Decisión.** `GET /catalog/routes/:routeId/status` (público, rutas activas de empresas aprobadas, caché de 30 s) junta todo en un solo estado con una función pura (`routeStatusToday`): `no_service` (la línea avisó), `running` (hay carros en camino, también los de una salida de la noche anterior), `upcoming` (queda una salida hoy, con su hora y el retraso anunciado), `finished`, `closed` (día cerrado) y `not_today` (los horarios no corren hoy), más la cantidad de salidas de hoy, las canceladas y los carros en camino. Los horarios con frecuencia ofrecen la próxima unidad del día. La app de pasajeros lo muestra como una línea (`RouteStatus`) en «Carros en camino» y al abrir el mapa del trayecto en los resultados, y se actualiza cada minuto. Es un dato derivado: no hay tablas ni migración ni nada que mantener a mano.
+
+**Consecuencias.** Solo cuenta lo que la empresa ya registra: una ruta sin salidas confirmadas por la empresa se ve como «sale a las…» por su horario. No se muestra en cada tarjeta de resultados (serían N peticiones); aparece al abrir el mapa del trayecto o la pantalla de carros. Falta llevarlo a la web pública y a la ficha de la ruta.
+
 ## ADR-308 — Niveles de conductores: descuento de comisión, documentos al día, aviso, historial y proyección
 
 **Contexto.** Los niveles (ADR-075) solo ordenaban a los conductores y mostraban un texto de beneficios: nada cambiaba para el conductor al subir, nadie le avisaba cuando su nivel cambiaba y no sabía por qué bajaba ni cuándo llegaría al siguiente. Tampoco se miraban sus documentos.
