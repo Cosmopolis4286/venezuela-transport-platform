@@ -7,6 +7,9 @@ import {
 } from '@nestjs/common';
 import {
   DEFAULT_PAYMENT_GRACE_DAYS,
+  DRIVER_LEVEL_HISTORY_LIMIT,
+  todayInVenezuela,
+  type DriverLevelHold,
   DRIVER_RATING_WINDOW,
   MAX_PAYMENT_GRACE_DAYS,
   type AdminDriverLevelRow,
@@ -17,11 +20,13 @@ import {
   type MyDriverLevel,
   type ReplaceDriverLevelsRequest,
 } from '@vtp/shared-types';
-import { and, eq, inArray, isNotNull, isNull, lte, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, lte, notInArray, sql } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { cannotDriveSql } from '../onboarding/document-exceptions.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
@@ -36,7 +41,14 @@ import {
   driverLevelStatus,
   type DriverLevelRow,
 } from './driver-levels.schema.js';
-import { isLate, ladderProblem, levelIndexFor, progressFor } from './levels.js';
+import {
+  heldReason,
+  isLate,
+  ladderProblem,
+  levelIndexFor,
+  progressFor,
+  projectNext,
+} from './levels.js';
 
 const SWEEP_EVERY_MS = 60 * 60_000;
 const MONTH_MS = 30.4375 * 86_400_000;
@@ -44,6 +56,7 @@ const MONTH_MS = 30.4375 * 86_400_000;
 const DEFAULT_SETTINGS: DriverLevelSettings = {
   punctualPayments: true,
   paymentGraceDays: DEFAULT_PAYMENT_GRACE_DAYS,
+  documentsUpToDate: true,
   financingEnabled: false,
 };
 
@@ -56,6 +69,7 @@ const toConfig = (row: DriverLevelRow, financingEnabled = false): DriverLevelCon
   minRating: row.minRating === null ? null : Number(row.minRating),
   minRatedTrips: row.minRatedTrips,
   benefits: row.benefits,
+  commissionDiscount: row.commissionDiscount,
   ...(financingEnabled ? { financing: row.financing } : {}),
 });
 
@@ -74,6 +88,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
     private readonly config: AppConfigService,
     private readonly audit: AuditService,
     private readonly debts: DebtPaymentsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -103,6 +118,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
       ? {
           punctualPayments: row.punctualPayments,
           paymentGraceDays: row.paymentGraceDays,
+          documentsUpToDate: row.documentsUpToDate,
           financingEnabled: row.financingEnabled,
         }
       : DEFAULT_SETTINGS;
@@ -156,6 +172,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
           minRating: level.minRating === null ? null : level.minRating.toFixed(2),
           minRatedTrips: level.minRatedTrips,
           benefits: level.benefits?.trim() || null,
+          commissionDiscount: Number(level.commissionDiscount).toFixed(2),
         };
         // Financing marks are only editable while financing is on; off, they stay as they are.
         const financing = settings.financingEnabled ? { financing: level.financing === true } : {};
@@ -201,6 +218,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
   private async metrics(
     userIds: string[],
     late: Map<string, boolean>,
+    checkDocuments: boolean,
     now = new Date(),
   ): Promise<Map<string, DriverMetrics>> {
     const db = this.database.db;
@@ -210,7 +228,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
       inArray(taxiRides.driverUserId, userIds),
       eq(organizations.operatedByPlatform, true),
     );
-    const [rides, departures, joined, ranked, suspensions] = await Promise.all([
+    const [rides, departures, joined, ranked, suspensions, expired] = await Promise.all([
       db
         .select({ userId: taxiRides.driverUserId, n: sql<number>`count(*)::int` })
         .from(taxiRides)
@@ -252,6 +270,11 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
             isNull(driverQualityActions.liftedAt),
           ),
         ),
+      checkDocuments
+        ? db
+            .execute<{ user_id: string }>(cannotDriveSql(todayInVenezuela(now)))
+            .then((r) => r.rows.map((row) => row.user_id))
+        : Promise.resolve([] as string[]),
     ]);
     const count = (rows: { userId: string | null; n: number }[]) =>
       new Map(rows.map((r) => [r.userId, r.n]));
@@ -259,6 +282,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
     const tripCount = count(departures);
     const since = new Map(joined.map((r) => [r.userId, new Date(r.since)]));
     const suspended = new Set(suspensions.map((s) => s.userId));
+    const overdue = new Set(expired);
     for (const userId of userIds) {
       const start = since.get(userId);
       result.set(userId, {
@@ -267,6 +291,8 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
         rating: ranked.get(userId) ?? { average: null, count: 0 },
         suspended: suspended.has(userId),
         lateOnPayments: late.get(userId) ?? false,
+        documentsOverdue: overdue.has(userId),
+        joinedAt: start ? start.toISOString() : null,
       });
     }
     return result;
@@ -382,8 +408,11 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
     const metrics = await this.metrics(
       userIds,
       new Map([...lateness].map(([id, l]) => [id, l.late])),
+      settings.documentsUpToDate,
     );
     const names = new Map(ladder.map((l) => [l.id, l.name]));
+    const rank = new Map(ladder.map((l, i) => [l.id, i]));
+    const moved: { userId: string; levelId: string | null; from: string | null }[] = [];
     for (const userId of userIds) {
       const m = metrics.get(userId)!;
       const index = levelIndexFor(
@@ -406,9 +435,12 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
           .onConflictDoNothing()
           .returning({ userId: driverLevelStatus.userId });
         if (first) {
-          await tx
-            .insert(driverLevelChanges)
-            .values({ userId, fromName: null, toName: levelId ? names.get(levelId)! : null });
+          await tx.insert(driverLevelChanges).values({
+            userId,
+            fromName: null,
+            toName: levelId ? names.get(levelId)! : null,
+            held: heldReason(m),
+          });
           return;
         }
         const [before] = await tx
@@ -426,8 +458,23 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
             userId,
             fromName: before.levelId ? (names.get(before.levelId) ?? null) : null,
             toName: levelId ? names.get(levelId)! : null,
+            held: heldReason(m),
           });
+          moved.push({ userId, levelId, from: before.levelId });
         }
+      });
+    }
+    // Told after the change is saved, never inside its transaction (ADR-026).
+    for (const change of moved) {
+      const to = ladder.find((l) => l.id === change.levelId);
+      if (!to) continue;
+      const up = (rank.get(change.levelId!) ?? 0) > (rank.get(change.from ?? '') ?? -1);
+      const held = heldReason(metrics.get(change.userId)!);
+      this.notifications.send({
+        kind: 'driver_level_changed',
+        userIds: [change.userId],
+        app: 'transport',
+        text: (m) => m.driverLevelChanged(to.name, up, up ? null : held, to.benefits),
       });
     }
     return metrics;
@@ -456,6 +503,12 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
       .select()
       .from(driverLevelStatus)
       .where(eq(driverLevelStatus.userId, userId));
+    const history = await this.database.db
+      .select()
+      .from(driverLevelChanges)
+      .where(eq(driverLevelChanges.userId, userId))
+      .orderBy(desc(driverLevelChanges.createdAt))
+      .limit(DRIVER_LEVEL_HISTORY_LIMIT);
     const index = ladder.findIndex((l) => l.id === status?.levelId);
     const current = index >= 0 ? ladder[index]! : null;
     const next = index >= 0 ? ladder[index + 1] : undefined;
@@ -467,6 +520,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
             position: index,
             benefits: current.benefits,
             since: status!.since.toISOString(),
+            commissionDiscount: current.commissionDiscount,
             ...(financing ? { financing: current.financing } : {}),
           }
         : null,
@@ -475,9 +529,17 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
             name: next.name,
             benefits: next.benefits,
             progress: progressFor(toConfig(next), metrics),
+            commissionDiscount: next.commissionDiscount,
             ...(financing ? { financing: next.financing } : {}),
           }
         : null,
+      held: heldReason(metrics),
+      projection: next ? projectNext(toConfig(next), metrics, todayInVenezuela()) : null,
+      history: history.map((h) => ({
+        from: h.fromName,
+        to: h.toName,
+        at: h.createdAt.toISOString(),
+      })),
       ladder: ladder.map((l) => l.name),
       metrics,
     };
@@ -508,6 +570,7 @@ export class DriverLevelsService implements OnApplicationBootstrap, OnApplicatio
           level: s?.levelId ? (ladder.find((l) => l.id === s.levelId)?.name ?? null) : null,
           since: s?.since.toISOString() ?? null,
           metrics: metrics.get(u.id)!,
+          held: heldReason(metrics.get(u.id)!),
           rank: s?.levelId ? (rank.get(s.levelId) ?? -1) : -1,
           ...(financing
             ? { financingEligible: ladder.find((l) => l.id === s?.levelId)?.financing ?? false }

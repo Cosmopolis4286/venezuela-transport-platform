@@ -112,15 +112,19 @@ queda. Cada ocultamiento queda en la auditoría.
 
 ## Niveles de conductores (`/admin/driver-levels`, permiso de independientes)
 
-Arriba ves cuántos conductores hay, cuántos tienen pagos atrasados y cuántos hay en cada nivel. **Guardar niveles** pide confirmar porque reubica a los conductores de inmediato.
+Arriba ves cuántos conductores hay, cuántos tienen pagos atrasados o documentos vencidos y cuántos hay en cada nivel. **Guardar niveles** pide confirmar porque reubica a los conductores de inmediato.
 
 Define la escalera de niveles de los conductores independientes: nombre, viajes, meses, calificación
 mínima (y cuántas calificaciones hacen falta) y «para qué sirve». Ordena de menor a mayor; deja el
 nombre vacío para quitar un nivel (los conductores se reubican). **Pagos al día**: quien debe a la
 plataforma más allá de la prórroga (2 días por defecto) baja al primer nivel hasta pagar; un pago ya
-reportado cuenta. **Financiamiento**: interruptor apagado por defecto; encendido aparece la marca
+reportado cuenta. **Documentos vigentes** (ADR-308): quien tiene la licencia o el certificado médico
+vencido, sin una excepción vigente, también baja al primer nivel hasta renovarlo. **Descuento (puntos)**
+por nivel: se resta de la comisión de los independientes en los viajes de ese conductor (por ejemplo,
+con comisión de 10 % y descuento de 2, paga 8 %); el primer nivel no da descuento y un nivel más alto
+no puede dar menos que el anterior. **Financiamiento**: interruptor apagado por defecto; encendido aparece la marca
 «Financiamiento» por nivel y una columna en la lista; apagado, desaparece todo de aquí y de la app
-del conductor. Abajo ves a cada independiente con su nivel, cifras y si está atrasado.
+del conductor. Abajo ves a cada independiente con su nivel, cifras, si está atrasado y por qué está retenido (pagos, documentos o pausa por calificaciones). Cada cambio de nivel avisa al conductor.
 
 ## Cuentas: bloquear y desbloquear (`/admin/accounts`, administradores y soporte)
 

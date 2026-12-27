@@ -24,6 +24,8 @@ export const driverLevels = pgTable(
     minRating: numeric({ precision: 3, scale: 2 }),
     minRatedTrips: integer().notNull().default(0),
     benefits: text(),
+    /** Points off the independent drivers' commission on this level (ADR-308). */
+    commissionDiscount: numeric({ precision: 4, scale: 2 }).notNull().default('0.00'),
     /** Drivers on this level can get financing (shown only while financing is switched on). */
     financing: boolean().notNull().default(false),
     ...timestamps,
@@ -36,6 +38,8 @@ export const driverLevelSettings = pgTable('driver_level_settings', {
   id: integer().primaryKey().default(1),
   punctualPayments: boolean().notNull().default(true),
   paymentGraceDays: smallint().notNull().default(2),
+  /** An expired licence or medical certificate keeps the driver on the lowest level (ADR-308). */
+  documentsUpToDate: boolean().notNull().default(true),
   financingEnabled: boolean().notNull().default(false),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
@@ -67,6 +71,8 @@ export const driverLevelChanges = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     fromName: text(),
     toName: text(),
+    /** Why the driver is on the lowest level when it is not by numbers: suspended, late, documents. */
+    held: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('driver_level_changes_user_idx').on(t.userId, t.createdAt)],

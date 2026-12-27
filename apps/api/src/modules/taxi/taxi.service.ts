@@ -116,7 +116,7 @@ import {
   type OrganizationRow,
 } from '../organizations/organizations.schema.js';
 import {
-  independentCommissionAt,
+  commissionForDriver,
   percentOf,
   policyFor,
   recordDriverPenalty,
@@ -266,7 +266,9 @@ async function settleCompletedRide(
     .select({ operatedByPlatform: organizations.operatedByPlatform })
     .from(organizations)
     .where(eq(organizations.id, ride.organizationId!));
-  const commission = line?.operatedByPlatform ? await independentCommissionAt(tx, now) : '0.00';
+  const commission = line?.operatedByPlatform
+    ? await commissionForDriver(tx, ride.driverUserId, now)
+    : '0.00';
   if (!ride.tripPackId && line?.operatedByPlatform) {
     // Paid in cash to the driver: the commission is what they owe.
     await recordRideCommission(
