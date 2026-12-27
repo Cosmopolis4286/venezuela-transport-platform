@@ -17,7 +17,10 @@ import {
   formatMoney,
   localTime,
   longDate,
+  PLAN_SORTS,
+  sortPlans,
   type PlanBadge,
+  type PlanSort,
   type PlanRideFilter,
   type PlanRideLeg,
   type TripPlan,
@@ -27,7 +30,6 @@ import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
-import { PLAN_SORTS, sortPlans, type PlanSort } from '@/lib/plan-view';
 import { useSearch } from '@/lib/search-context';
 
 /** The ways to make the trip: buses alone, or a taxi or moto to the terminal and then the bus (ADR-324). */

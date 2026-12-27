@@ -1,5 +1,6 @@
-import type { TripPlan } from '@vtp/shared-types';
-import { sortPlans } from './plan-view';
+import { describe, expect, it } from 'vitest';
+import type { TripPlan } from './plans.js';
+import { sortPlans } from './plans.js';
 
 const plan = (id: string, totalMinutes: number, min: string | null, changes: number): TripPlan =>
   ({

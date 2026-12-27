@@ -181,6 +181,13 @@ export async function SearchResults({
                 >
                   {t.results.returnTrip}
                 </Link>
+                {' · '}
+                <Link
+                  href={`/${localeSegment(locale)}/buscar/plan?${new URLSearchParams({ from, to, date })}`}
+                  className="font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  {t.plan.open}
+                </Link>
               </p>
             </div>
             <div className="grid gap-6 lg:grid-cols-[16rem_1fr] lg:items-start">
@@ -316,7 +323,7 @@ export async function SearchResults({
   );
 }
 
-function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
+export function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm text-muted-foreground">{label}</h3>
@@ -326,7 +333,7 @@ function FilterGroup({ label, children }: { label: string; children: React.React
 }
 
 /** Links, not buttons: each filter is a shareable URL and works without JavaScript. */
-function Chip({
+export function Chip({
   href,
   active,
   children,
