@@ -317,6 +317,8 @@ sin escribir fechas (mismo largo que el que estás viendo, sin pasar de hoy). En
 por la empresa muestra si subió (▲) o bajó (▼) frente al periodo anterior del mismo largo; si no hay
 ventas antes para comparar, no aparece.
 
+**Cierre del día por carro** (menú Reportes, con permiso de finanzas): elige un día y ves, por vehículo, sus viajes con el estado de la caja de cada uno y un estado de cuenta: boletos de la app (sin la comisión), efectivo (lo declarado por el conductor en los viajes cerrados; lo que espera el sistema en los demás), encomiendas cobradas, gastos de la empresa y gastos compartidos por el conductor, y el neto del día. Las monedas no se convierten y las encomiendas por cobrar se muestran aparte. Avisa de las ventas en efectivo que no están en ningún viaje y de los cierres con diferencias. Tiene botón **Imprimir**. Todavía no reparte lo que toca al dueño y al conductor.
+
 **Rentabilidad por salida** (menú Finanzas, dueño y contador): por salida, lo que ganó la empresa
 contra los costos que el conductor decidió compartir, con las pérdidas primero. Un conductor que no
 comparte sus gastos deja esa salida sin costos: no significa que no los tuviera. No incluye el
