@@ -264,6 +264,8 @@ describe.runIf(expectDatabase)('Stop proposals (e2e)', () => {
             state: 'Bolívar',
             latitude: 8.35,
             longitude: -62.65,
+            // Another test file may have paused the zone around these coordinates.
+            zoneId: null,
           })
           .expect(201)
       ).body as Stop;
@@ -313,7 +315,7 @@ describe.runIf(expectDatabase)('Stop proposals (e2e)', () => {
         await http()
           .post(`/api/v1/admin/stop-proposals/${first.id}/approve`)
           .set('Authorization', admin.auth)
-          .send({ name: `Destino final ${run}` })
+          .send({ name: `Destino final ${run}`, zoneId: null })
           .expect(201)
       ).body as StopProposal;
       expect(approved.stop?.id).toBe(trip.to.id);
