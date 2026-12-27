@@ -9,6 +9,8 @@ import {
 } from '@vtp/shared-types';
 import { and, count, eq } from 'drizzle-orm';
 import type { Database, Transaction } from '../../database/database.service.js';
+import { driverLevels, driverLevelStatus } from '../driver-levels/driver-levels.schema.js';
+import { discountedRate } from '../driver-levels/levels.js';
 import { bookingPassengers, bookings, trips } from '../bookings/bookings.schema.js';
 import { operatingZones, routes, stops } from '../network/network.schema.js';
 import { fromScaled, toScaled } from '../payments/money.js';
@@ -501,6 +503,25 @@ export async function recordDriverPenalty(
         settlementEntries.organizationId,
       ],
     });
+}
+
+/**
+ * The commission this independent driver pays (ADR-308): the platform's rate minus the discount of
+ * the level they stand on. Without a level, or when the discount is zero, the rate as it is.
+ */
+export async function commissionForDriver(
+  db: Database | Transaction,
+  userId: string | null,
+  at = new Date(),
+): Promise<string> {
+  const rate = await independentCommissionAt(db, at);
+  if (!userId || Number(rate) <= 0) return rate;
+  const [row] = await db
+    .select({ discount: driverLevels.commissionDiscount })
+    .from(driverLevelStatus)
+    .innerJoin(driverLevels, eq(driverLevels.id, driverLevelStatus.levelId))
+    .where(eq(driverLevelStatus.userId, userId));
+  return row ? discountedRate(rate, row.discount) : rate;
 }
 
 /** The commission in force and an announced change still to come (ADR-045). */

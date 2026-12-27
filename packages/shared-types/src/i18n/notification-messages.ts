@@ -72,6 +72,16 @@ export interface NotificationMessages {
   expenseDuplicatesWeekly: (plates: string[]) => NotificationText;
   /** Monday note to platform staff: figure goals that are behind and milestones past their date. */
   goalsWeekly: (behind: string[], overdue: string[]) => NotificationText;
+  /**
+   * An independent driver moved to another level (ADR-308). `held` says why they went down to the
+   * lowest level (payments, documents or a suspension), `benefits` is what the new level gives.
+   */
+  driverLevelChanged: (
+    level: string,
+    up: boolean,
+    held: 'suspended' | 'late' | 'documents' | null,
+    benefits: string | null,
+  ) => NotificationText;
   /** The driver gave the ride back: it is open again for another one. */
   taxiDriverReleased: () => NotificationText;
   /** The driver waited and the passenger did not show up; `fee` is owed on the next ride, if any. */
@@ -362,6 +372,26 @@ const es: NotificationMessages = {
     body: linked
       ? `Un conductor compartió un gasto idéntico a uno que anotaste para ${plate}. Los enlazamos para contarlo una sola vez; revísalo en la ficha del vehículo.`
       : `Un conductor compartió un gasto parecido a uno que anotaste para ${plate}. Si es el mismo dinero, enlázalo en la ficha del vehículo para no contarlo dos veces.`,
+  }),
+  driverLevelChanged: (level, up, held, benefits) => ({
+    title: up ? `Subiste al nivel ${level}` : `Ahora estás en el nivel ${level}`,
+    body: [
+      up ? '¡Felicidades! Lo lograste con tus viajes y tus calificaciones.' : '',
+      !up && held === 'late'
+        ? 'Tienes un pago atrasado a la plataforma: ponte al día para recuperar tu nivel.'
+        : '',
+      !up && held === 'documents'
+        ? 'Tienes un documento vencido (licencia o certificado médico): renuévalo para recuperar tu nivel.'
+        : '',
+      !up && held === 'suspended'
+        ? 'Tu cuenta está suspendida por calificaciones: tu nivel vuelve cuando se levante.'
+        : '',
+      !up && !held ? 'Tus números ya no alcanzan el nivel anterior.' : '',
+      benefits ? `En este nivel: ${benefits}` : '',
+      'Mira lo que falta para el siguiente en la app.',
+    ]
+      .filter(Boolean)
+      .join(' '),
   }),
   goalsWeekly: (behind, overdue) => ({
     title: 'Metas de la plataforma por revisar',
@@ -783,6 +813,26 @@ const en: NotificationMessages = {
       ? `A driver shared a cost identical to one you wrote for ${plate}. We linked them so it counts once; check it on the vehicle page.`
       : `A driver shared a cost similar to one you wrote for ${plate}. If it is the same money, link it on the vehicle page so it is not counted twice.`,
   }),
+  driverLevelChanged: (level, up, held, benefits) => ({
+    title: up ? `You moved up to level ${level}` : `You are now on level ${level}`,
+    body: [
+      up ? 'Congratulations! You earned it with your trips and ratings.' : '',
+      !up && held === 'late'
+        ? 'You have a late payment to the platform: catch up to get your level back.'
+        : '',
+      !up && held === 'documents'
+        ? 'A document has expired (licence or medical certificate): renew it to get your level back.'
+        : '',
+      !up && held === 'suspended'
+        ? 'Your account is suspended for ratings: your level comes back when it is lifted.'
+        : '',
+      !up && !held ? 'Your numbers no longer reach the previous level.' : '',
+      benefits ? `On this level: ${benefits}` : '',
+      'See what the next one asks in the app.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  }),
   goalsWeekly: (behind, overdue) => ({
     title: 'Platform goals to review',
     body: [
@@ -1200,6 +1250,26 @@ const ptBR: NotificationMessages = {
     body: linked
       ? `Um motorista compartilhou um custo idêntico a um que você registrou para ${plate}. Vinculamos os dois para contar uma só vez; confira na ficha do veículo.`
       : `Um motorista compartilhou um custo parecido com um que você registrou para ${plate}. Se for o mesmo dinheiro, vincule na ficha do veículo para não contar duas vezes.`,
+  }),
+  driverLevelChanged: (level, up, held, benefits) => ({
+    title: up ? `Você subiu para o nível ${level}` : `Agora você está no nível ${level}`,
+    body: [
+      up ? 'Parabéns! Você conquistou com suas viagens e avaliações.' : '',
+      !up && held === 'late'
+        ? 'Você tem um pagamento atrasado à plataforma: regularize para recuperar seu nível.'
+        : '',
+      !up && held === 'documents'
+        ? 'Um documento venceu (CNH ou atestado médico): renove para recuperar seu nível.'
+        : '',
+      !up && held === 'suspended'
+        ? 'Sua conta está suspensa por avaliações: seu nível volta quando for liberada.'
+        : '',
+      !up && !held ? 'Seus números não alcançam mais o nível anterior.' : '',
+      benefits ? `Neste nível: ${benefits}` : '',
+      'Veja no app o que falta para o próximo.',
+    ]
+      .filter(Boolean)
+      .join(' '),
   }),
   goalsWeekly: (behind, overdue) => ({
     title: 'Metas da plataforma para revisar',

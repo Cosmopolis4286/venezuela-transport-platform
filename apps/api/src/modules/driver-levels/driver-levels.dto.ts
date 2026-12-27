@@ -13,6 +13,8 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  IsNumberString,
+  Matches,
   IsNumber,
   IsOptional,
   IsString,
@@ -67,6 +69,11 @@ class DriverLevelDto {
   @Length(0, DRIVER_LEVEL_BENEFITS_MAX)
   benefits!: string | null;
 
+  @ApiProperty({ description: 'Points off the commission, e.g. "2.00"', example: '0.00' })
+  @IsNumberString({ no_symbols: false })
+  @Matches(/^\d{1,2}(\.\d{1,2})?$/)
+  commissionDiscount!: string;
+
   @ApiPropertyOptional({ description: 'Only used while financing is switched on' })
   @IsOptional()
   @IsBoolean()
@@ -83,6 +90,10 @@ class DriverLevelSettingsDto {
   @Min(0)
   @Max(MAX_PAYMENT_GRACE_DAYS)
   paymentGraceDays!: number;
+
+  @ApiProperty()
+  @IsBoolean()
+  documentsUpToDate!: boolean;
 
   @ApiProperty()
   @IsBoolean()

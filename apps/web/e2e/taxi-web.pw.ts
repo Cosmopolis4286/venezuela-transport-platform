@@ -46,7 +46,7 @@ test('a passenger asks for a taxi from the web, follows it and cancels it', asyn
 
 test('where a zone is active, the web offers a taxi or motorcycle by stretch', async ({ page }) => {
   const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
-  // Public: the home and the taxi page point to the stretch request (ADR-308).
+  // Public: the home and the taxi page point to the stretch request (ADR-310).
   await page.goto('/es');
   await expect(page.getByRole('link', { name: 'Pedir moto o taxi' })).toBeVisible();
   await page.goto('/es/taxi');

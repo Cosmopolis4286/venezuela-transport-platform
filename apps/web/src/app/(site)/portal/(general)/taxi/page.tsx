@@ -40,7 +40,7 @@ export default function PortalTaxiPage({ searchParams }: PageProps<'/portal/taxi
 
 /**
  * Ask for a taxi to or from a terminal without the app (ADR-241), or, where a zone is active, a
- * taxi or motorcycle between two of its stops (`?tipo=tramo`, ADR-308): the same request the app
+ * taxi or motorcycle between two of its stops (`?tipo=tramo`, ADR-310): the same request the app
  * makes, then follow it on the ride page. Trip packs stay in the app.
  */
 async function Taxi({

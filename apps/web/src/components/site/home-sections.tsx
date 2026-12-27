@@ -427,7 +427,7 @@ export async function HeroHighlights({ locale, t }: Omit<SectionProps, 'module'>
 
 /**
  * Where a zone is active, a line under the search that says buses, taxis and motorcycles of the
- * zone are sold here, with the way to ask for a motorcycle or taxi on the web (ADR-308).
+ * zone are sold here, with the way to ask for a motorcycle or taxi on the web (ADR-310).
  */
 export async function ZoneBand({ locale, t }: Omit<SectionProps, 'module'>) {
   const zones = await getActiveZones();

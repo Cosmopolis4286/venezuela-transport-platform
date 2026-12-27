@@ -15,7 +15,7 @@ const PROGRESS_LABELS: Record<DriverLevelProgress['key'], string> = {
 export function DriverLevelCard() {
   const { data } = useApi<MyDriverLevel>('/me/driver-level');
   if (!data || !data.ladder.length) return null;
-  const { level, next, metrics } = data;
+  const { level, next, held, projection, history } = data;
 
   return (
     <Card>
@@ -28,17 +28,13 @@ export function DriverLevelCard() {
       </Row>
       {level?.benefits ? <Body muted>{level.benefits}</Body> : null}
       {level?.financing ? <Body>Con tu nivel puedes solicitar financiamiento.</Body> : null}
-      {metrics.lateOnPayments ? (
-        <Banner tone="warning">
-          Tienes pagos atrasados a la plataforma. Ponte al día para subir de nivel.
-        </Banner>
+      {level && Number(level.commissionDiscount) > 0 ? (
+        <Body>
+          Pagas {Number(level.commissionDiscount).toLocaleString('es-VE')} puntos menos de comisión
+          en tus viajes.
+        </Body>
       ) : null}
-      {metrics.suspended ? (
-        <Banner tone="warning">
-          Tu cuenta está en pausa por calificaciones bajas: mejora tu servicio para recuperar tu
-          nivel.
-        </Banner>
-      ) : null}
+      {held ? <Banner tone="warning">{HELD_TEXT[held]}</Banner> : null}
       {next ? (
         <>
           <Body muted>Para llegar a {next.name}:</Body>
@@ -48,11 +44,53 @@ export function DriverLevelCard() {
               {p.required.toLocaleString('es-VE')}
             </Body>
           ))}
+          {Number(next.commissionDiscount) > 0 ? (
+            <Body muted>
+              {next.name}: {Number(next.commissionDiscount).toLocaleString('es-VE')} puntos menos de
+              comisión.
+            </Body>
+          ) : null}
           {next.financing ? <Body muted>{next.name} da acceso a financiamiento.</Body> : null}
+          {projection ? <Body muted>{projectionText(projection)}</Body> : null}
         </>
       ) : level ? (
         <Body muted>Estás en el nivel más alto.</Body>
       ) : null}
+      {history.length > 1 ? (
+        <>
+          <Body muted>Tus últimos cambios:</Body>
+          {history.slice(0, 4).map((h) => (
+            <Body key={h.at}>
+              {new Date(h.at).toLocaleDateString('es-VE', { day: 'numeric', month: 'short' })}:{' '}
+              {h.from ? `${h.from} → ` : ''}
+              {h.to ?? 'sin nivel'}
+            </Body>
+          ))}
+        </>
+      ) : null}
     </Card>
   );
+}
+
+const HELD_TEXT: Record<NonNullable<MyDriverLevel['held']>, string> = {
+  late: 'Tienes pagos atrasados a la plataforma. Ponte al día para recuperar tu nivel.',
+  documents:
+    'Tu licencia o tu certificado médico está vencido. Renuévalo en Documentos para recuperar tu nivel.',
+  suspended:
+    'Tu cuenta está en pausa por calificaciones bajas: mejora tu servicio para recuperar tu nivel.',
+};
+
+function projectionText(p: NonNullable<MyDriverLevel['projection']>): string {
+  if (p.estimatedOn) {
+    const day = new Date(`${p.estimatedOn}T12:00:00`).toLocaleDateString('es-VE', {
+      day: 'numeric',
+      month: 'long',
+    });
+    return p.needsRatings
+      ? `Con tu ritmo, llegarías a los viajes y meses hacia el ${day}; la calificación depende de tus pasajeros.`
+      : `Con tu ritmo, llegarías hacia el ${day}.`;
+  }
+  return p.needsRatings
+    ? 'La calificación depende de tus pasajeros: mejora tu servicio para subir.'
+    : 'Haz tus primeros viajes y te decimos cuándo llegarías.';
 }

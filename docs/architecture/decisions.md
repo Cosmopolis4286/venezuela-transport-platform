@@ -4182,7 +4182,25 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Las métricas del catálogo son las que ya calcula la plataforma; agregar otra es una línea en `metricValue` y en `GOAL_METRICS` (más una migración del enum). Calidad y operación (ocupación, SOS, reclamos) no están en el catálogo todavía. La lectura de la lista calcula las métricas del mes y del trimestre en cada visita; no se midió con una base grande.
 
-## ADR-308 — Moto y taxi por tramo desde la web, y la zona activa en la página pública
+## ADR-309 — Estado de la ruta: «¿está funcionando hoy?»
+
+**Contexto.** La pregunta más frecuente de quien viaja entre Casacoima, San Félix y Tucupita es si la ruta está saliendo hoy. La respuesta existía repartida: el aviso de «sin servicio» (ADR-058), los días cerrados (ADR-085), las salidas canceladas y retrasadas (ADR-142), los horarios y los carros en camino.
+
+**Decisión.** `GET /catalog/routes/:routeId/status` (público, rutas activas de empresas aprobadas, caché de 30 s) junta todo en un solo estado con una función pura (`routeStatusToday`): `no_service` (la línea avisó), `running` (hay carros en camino, también los de una salida de la noche anterior), `upcoming` (queda una salida hoy, con su hora y el retraso anunciado), `finished`, `closed` (día cerrado) y `not_today` (los horarios no corren hoy), más la cantidad de salidas de hoy, las canceladas y los carros en camino. Los horarios con frecuencia ofrecen la próxima unidad del día. La app de pasajeros lo muestra como una línea (`RouteStatus`) en «Carros en camino» y al abrir el mapa del trayecto en los resultados, y se actualiza cada minuto. Es un dato derivado: no hay tablas ni migración ni nada que mantener a mano.
+
+**Consecuencias.** Solo cuenta lo que la empresa ya registra: una ruta sin salidas confirmadas por la empresa se ve como «sale a las…» por su horario. No se muestra en cada tarjeta de resultados (serían N peticiones); aparece al abrir el mapa del trayecto o la pantalla de carros. Falta llevarlo a la web pública y a la ficha de la ruta.
+
+## ADR-308 — Niveles de conductores: descuento de comisión, documentos al día, aviso, historial y proyección
+
+**Contexto.** Los niveles (ADR-075) solo ordenaban a los conductores y mostraban un texto de beneficios: nada cambiaba para el conductor al subir, nadie le avisaba cuando su nivel cambiaba y no sabía por qué bajaba ni cuándo llegaría al siguiente. Tampoco se miraban sus documentos.
+
+**Decisión.** (1) Cada nivel tiene un **descuento de comisión en puntos** (`driver_levels.commission_discount`, 0 a 20): `commissionForDriver` (ledger) resta el descuento del nivel actual del conductor a la comisión de los independientes vigente (ADR-045) al liquidar su carrera, nunca por debajo de 0 y sin tocar las demás; el primer nivel no da descuento y un nivel superior no puede dar menos que el anterior (`ladderProblem`). Lo cobrado ya registrado no cambia. (2) Nueva exigencia opcional **documentos al día** (`driver_level_settings.documents_up_to_date`, encendida por defecto): quien no puede conducir por la licencia o el certificado médico (`cannotDriveSql`, ADR-042/072) queda en el primer nivel, igual que por pagos atrasados o suspensión; `heldReason` da la causa (suspensión, pagos, documentos). (3) Cada cambio de nivel se guarda con su causa (`driver_level_changes.held`) y **avisa al conductor** (bandeja y push, es/en/pt-BR, categoría calidad) después de guardar, nunca dentro de la transacción (ADR-026). (4) `GET /me/driver-level` devuelve además `held`, `projection` (`projectNext`: los meses se cuentan desde que entró, los viajes al ritmo medio por día; las calificaciones no se predicen) y `history` (últimos 10 cambios). (5) Admin: el campo de descuento, el interruptor de documentos, la causa de retención por conductor y un contador de documentos vencidos; la tarjeta del conductor muestra todo.
+
+**Alternativas descartadas.** Descuento en porcentaje relativo (más difícil de explicar a un conductor que «2 puntos menos»). Aplicar el descuento a lo ya liquidado (cambiaría libros cerrados). Estimar la calificación futura (no se puede predecir).
+
+**Consecuencias.** El descuento sale de la comisión de la plataforma: el primer mes con descuentos conviene revisar el reporte de comisiones. La consulta de documentos vencidos recorre las solicitudes aprobadas en cada pasada horaria (no se midió con una base grande). La proyección es una estimación y se dice así. Los adelantos con descuento (financiamiento) vienen en el siguiente PR y se apoyan en estos niveles.
+
+## ADR-310 — Moto y taxi por tramo desde la web, y la zona activa en la página pública
 
 **Estado:** aceptada. **Fecha:** 2026-12-27.
 

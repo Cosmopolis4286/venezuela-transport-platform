@@ -22,6 +22,19 @@ const es = {
     show: 'Mostrar mi boleto',
     failed: 'No se pudo comprobar que eres tú. Inténtalo de nuevo.',
   },
+  routeStatus: {
+    noService: (reason: string) => `Sin servicio: ${reason}`,
+    running: (n: number) =>
+      n === 1 ? 'Hay 1 carro en camino ahora.' : `Hay ${n} carros en camino ahora.`,
+    upcoming: (time: string) => `Hoy sale a las ${time}.`,
+    upcomingLate: (time: string, minutes: number) =>
+      `Hoy sale a las ${time} (con ${minutes} min de retraso).`,
+    finished: 'Hoy ya no quedan salidas. Mira las de mañana al buscar.',
+    closed: 'Hoy la ruta no opera (día cerrado por la empresa).',
+    notToday: 'Esta ruta no sale hoy.',
+    cancelled: (n: number) =>
+      n === 1 ? 'La empresa canceló 1 salida de hoy.' : `La empresa canceló ${n} salidas de hoy.`,
+  },
   liveMap: {
     center: 'Centrar el mapa',
     title: 'Dónde viene tu carro',
@@ -862,6 +875,21 @@ const en: Messages = {
     show: 'Show my ticket',
     failed: 'We could not check that it is you. Try again.',
   },
+  routeStatus: {
+    noService: (reason: string) => `Not running: ${reason}`,
+    running: (n: number) =>
+      n === 1 ? '1 car is on the way now.' : `${n} cars are on the way now.`,
+    upcoming: (time: string) => `Leaves today at ${time}.`,
+    upcomingLate: (time: string, minutes: number) =>
+      `Leaves today at ${time} (${minutes} min late).`,
+    finished: 'No more departures today. See tomorrow’s when you search.',
+    closed: 'The route does not run today (a day the company closed).',
+    notToday: 'This route does not run today.',
+    cancelled: (n: number) =>
+      n === 1
+        ? 'The company cancelled 1 departure today.'
+        : `The company cancelled ${n} departures today.`,
+  },
   liveMap: {
     center: 'Center the map',
     title: 'Where your car is',
@@ -1675,6 +1703,19 @@ const ptBR: Messages = {
     hidden: 'Seu bilhete está protegido.',
     show: 'Mostrar meu bilhete',
     failed: 'Não foi possível confirmar que é você. Tente de novo.',
+  },
+  routeStatus: {
+    noService: (reason: string) => `Sem serviço: ${reason}`,
+    running: (n: number) =>
+      n === 1 ? 'Há 1 carro a caminho agora.' : `Há ${n} carros a caminho agora.`,
+    upcoming: (time: string) => `Hoje sai às ${time}.`,
+    upcomingLate: (time: string, minutes: number) =>
+      `Hoje sai às ${time} (com ${minutes} min de atraso).`,
+    finished: 'Hoje não há mais saídas. Veja as de amanhã ao buscar.',
+    closed: 'Hoje a rota não opera (dia fechado pela empresa).',
+    notToday: 'Esta rota não sai hoje.',
+    cancelled: (n: number) =>
+      n === 1 ? 'A empresa cancelou 1 saída de hoje.' : `A empresa cancelou ${n} saídas de hoje.`,
   },
   liveMap: {
     center: 'Centralizar o mapa',
