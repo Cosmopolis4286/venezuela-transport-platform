@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type {
+  AdminOverview,
   AdminStopProposal,
   AuthResponse,
   PlatformRole,
@@ -118,6 +119,15 @@ describe.runIf(expectDatabase)('Stop proposals (e2e)', () => {
       ).body as AdminStopProposal[];
       const listed = queue.find((p) => p.id === first.id);
       expect(listed?.proposedBy.id).toBe(driver.user.id);
+      // The staff home counts what waits for review; only roles that can decide see it (ADR-323).
+      const home = (
+        await http().get('/api/v1/admin/overview').set('Authorization', admin.auth).expect(200)
+      ).body as AdminOverview;
+      expect(home.queues.find((q) => q.key === 'stop_proposals')?.count).toBeGreaterThanOrEqual(1);
+      const supportHome = (
+        await http().get('/api/v1/admin/overview').set('Authorization', support.auth).expect(200)
+      ).body as AdminOverview;
+      expect(supportHome.queues.map((q) => q.key)).not.toContain('stop_proposals');
       await http()
         .post(`/api/v1/admin/stop-proposals/${first.id}/reject`)
         .set('Authorization', support.auth)

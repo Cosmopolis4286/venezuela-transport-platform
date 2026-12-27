@@ -22,7 +22,7 @@ El menú tiene **Resumen** y varios grupos; al entrar a un grupo se abre su list
 - **Sitio web**: Página de inicio y menú, Turismo, Destinos, Centro de ayuda.
 - **Métricas**: Métricas, Metas.
 
-Trucos del menú: escribe en **Buscar en el menú** (o pulsa `/`) para llegar a una pantalla sin abrir los grupos; no hace falta poner tildes. Un número naranja junto a **Resumen**, **Reembolsos**, **Emergencias**, **Incidencias de pasajeros**, **Solicitudes de soporte** o **Estado de las vías** dice cuántas cosas esperan una decisión. El botón **Contraer el menú** (abajo) lo deja solo con íconos; al tocar un ícono se abre la lista de ese grupo, y el navegador recuerda tu elección.
+Trucos del menú: escribe en **Buscar en el menú** (o pulsa `/`) para llegar a una pantalla sin abrir los grupos; no hace falta poner tildes. Un número naranja junto a **Resumen**, **Reembolsos**, **Emergencias**, **Incidencias de pasajeros**, **Solicitudes de soporte** o **Estado de las vías** o **Localidades propuestas** dice cuántas cosas esperan una decisión. El botón **Contraer el menú** (abajo) lo deja solo con íconos; al tocar un ícono se abre la lista de ese grupo, y el navegador recuerda tu elección.
 
 Cada rol ve en el menú solo sus secciones (un grupo sin pantallas para su rol no aparece); si abre otra por su dirección, vuelve al inicio con un
 aviso (la API lo rechaza igual). Los roles se otorgan desde el servidor, nunca desde la web:

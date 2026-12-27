@@ -55,6 +55,12 @@ export const ADMIN_QUEUE_INFO: Record<
     href: '/admin/road-reports',
     sidebar: '/admin/road-reports',
   },
+  stop_proposals: {
+    label: 'Localidades propuestas',
+    hint: 'Lugares nuevos por revisar',
+    href: '/admin/stop-proposals',
+    sidebar: '/admin/stop-proposals',
+  },
 };
 
 const HOUR = 3_600_000;

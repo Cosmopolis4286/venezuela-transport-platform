@@ -17,6 +17,7 @@ export const ADMIN_QUEUE_KEYS = [
   'problem_reports',
   'support',
   'road_reports',
+  'stop_proposals',
 ] as const;
 export type AdminQueueKey = (typeof ADMIN_QUEUE_KEYS)[number];
 
@@ -66,6 +67,7 @@ export const ADMIN_QUEUE_LATE_HOURS: Record<AdminQueueKey, number> = {
   problem_reports: 48,
   support: 24,
   road_reports: 12,
+  stop_proposals: 48,
 };
 
 /** Whether the oldest waiting item of a queue is past its limit. */
