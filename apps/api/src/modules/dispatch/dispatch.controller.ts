@@ -202,6 +202,17 @@ export class DriverController {
     return this.dispatch.publishDeparture(auth, body, meta);
   }
 
+  /** The driver cancels a departure they published, before it leaves (ADR-322). */
+  @Delete('departures/:tripId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async cancelPublished(
+    @CurrentAuth() auth: Authenticated,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.dispatch.cancelOwnDeparture(auth, tripId, meta);
+  }
+
   /** Free departures of the platform's line that the driver may take (ADR-205). */
   @Get('open')
   open(@CurrentAuth() auth: Authenticated): Promise<OpenDeparture[]> {

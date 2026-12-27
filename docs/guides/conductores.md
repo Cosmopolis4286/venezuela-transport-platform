@@ -108,6 +108,10 @@ su tablero, y desde la salida los pasajeros ya no pueden cancelar.
 
 Si un pasajero paga los puestos que faltan para salir ya o viajar solo, en tu viaje (y en el portal de la empresa) aparece un aviso azul: «Un pasajero pagó los N puestos vacíos». El carro es suyo y puede salir ya, sin esperar a que se llene. Esos puestos no llevan boleto ni aparecen en tu lista de recogida: solo recoge a las personas de la lista.
 
+### Programar una salida y compartirla (conductores independientes)
+
+En **Voy saliendo**, si conduces por tu cuenta con VTP, puedes elegir **otro día** (hasta 14 días adelante) y la hora, además de los puestos que ofreces (1 a 6). Usa tu vehículo propio, con el seguro vigente ese día, y se cobra la tarifa de la ruta: el precio lo fija la plataforma, no tú. Puedes tener hasta 5 salidas programadas a la vez. En la pantalla de la salida, **Compartir por WhatsApp** manda un mensaje con el trayecto, el día, la hora, los puestos libres y un enlace con el que cualquiera reserva y paga desde el navegador, sin app. **Cancelar esta salida** avisa a quienes ya reservaron y les devuelve su dinero.
+
 ### Salidas libres (conductores independientes)
 
 Si conduces por tu cuenta con VTP, en **Trabajo** aparece **Salidas libres** cuando hay salidas programadas sin conductor (hoy y los dos días siguientes). Cada tarjeta dice el trayecto, la hora y los puestos; toca **Tomar esta salida** y sale con tu vehículo. Necesitas un vehículo tuyo, activo y del mismo tipo que la ruta, con el seguro (RCV) vigente ese día. Si otro conductor la tomó antes, te lo dice. Puedes devolverla desde el viaje mientras no haya salido. Si ya tenía pasajeros con reserva, el despacho recibe un aviso para asignar a otro conductor; devuélvela con tiempo.

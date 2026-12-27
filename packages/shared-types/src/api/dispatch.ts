@@ -182,6 +182,8 @@ export interface DriverTrip extends Omit<TripSummary, 'vehicle' | 'driver'> {
   live: DriverLive;
   /** "Sale cuando se llena" (ADR-132): paid passengers vs the minimum; null for fixed times. */
   fillToDepart: Departure['fillToDepart'];
+  /** The driver published it themselves ("Voy saliendo" or scheduled): they may cancel it (ADR-322). */
+  ownDeparture: boolean;
 }
 
 /** `GET /me/driving/:tripId/passengers` — who boards and alights where, for the driver. */
@@ -232,6 +234,8 @@ export interface DriverRouteOption {
   id: string;
   name: string;
   organization: { id: string; name: string };
+  /** An independent driver's line: departures may also be scheduled on a later day (ADR-322). */
+  scheduling: boolean;
   from: StopSummary;
   to: StopSummary;
 }
@@ -242,10 +246,20 @@ export interface DriverRouteOption {
  */
 export interface PublishDepartureRequest {
   routeId: string;
-  /** Today, `HH:MM` at the route's origin; from now to 6 hours ahead. */
+  /** `HH:MM` at the route's origin; today from now to 6 hours ahead, any time on a later day. */
   departureTime: string;
   seats: number;
+  /**
+   * A later day, up to `DRIVER_SCHEDULED_AHEAD_DAYS` ahead (ADR-322): only independent drivers on
+   * the platform's line, with their own vehicle. Omitted (or today): "Voy saliendo".
+   */
+  serviceDate?: string;
 }
+
+/** How many days ahead an independent driver may schedule a departure (ADR-322). */
+export const DRIVER_SCHEDULED_AHEAD_DAYS = 14;
+/** Departures an independent driver may have scheduled and not yet left at once (ADR-322). */
+export const DRIVER_SCHEDULED_MAX_OPEN = 5;
 
 /** How many days ahead (today included) an independent driver may take a free departure. */
 export const DRIVER_CLAIM_AHEAD_DAYS = 2;

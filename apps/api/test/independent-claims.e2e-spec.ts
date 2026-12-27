@@ -22,6 +22,7 @@ import {
 import { inboxNotices } from '../src/modules/notifications/notifications.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
 import { vehicleDocuments, vehicles } from '../src/modules/fleet/fleet.schema.js';
+import { routeSchedules as schedulesTable, routes } from '../src/modules/network/network.schema.js';
 import { users } from '../src/modules/identity/identity.schema.js';
 import { memberships } from '../src/modules/organizations/organizations.schema.js';
 
@@ -297,5 +298,50 @@ describe.runIf(expectDatabase)('Independent drivers take departures (e2e)', () =
     expect(freed).toMatchObject({ driverUserId: null, confirmedAt: null });
     expect(mine(await open(loser)).some((d) => d.serviceDate === target.serviceDate)).toBe(true);
     await claim(loser).expect(201);
+
+    // --- Scheduled departures (ADR-322): an independent publishes a later day with their own car.
+    await db.update(routes).set({ driverDepartures: true }).where(eq(routes.id, route.id));
+    const inDays = (n: number) =>
+      new Date(Date.now() - 4 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
+    const schedule = (who: { auth: string }, serviceDate: string, departureTime = '07:00') =>
+      http()
+        .post('/api/v1/me/driving/departures')
+        .set('Authorization', who.auth)
+        .send({ routeId: route.id, departureTime, seats: 3, serviceDate });
+    const own = (await schedule(winner, inDays(5)).expect(201)).body as DriverTrip;
+    expect(own).toMatchObject({ serviceDate: inDays(5), ownDeparture: true });
+    // Passengers can book it at once, and it is theirs in the driver's list.
+    const [ownRow] = await db.select().from(tripsTable).where(eq(tripsTable.id, own.id));
+    expect(ownRow!.confirmedAt).not.toBeNull();
+    // Beyond the window, without a car of their own, or on top of their own departure: refused.
+    await schedule(winner, inDays(40)).expect(400);
+    expect(reason(await schedule(bare, inDays(6)).expect(409))).toBe('NO_VEHICLE_FOR_ROUTE');
+    await schedule(winner, inDays(5)).expect(409);
+    // A refusal leaves no half-made schedule behind.
+    const published = async () =>
+      (
+        await db
+          .select({ id: schedulesTable.id })
+          .from(schedulesTable)
+          .where(eq(schedulesTable.publishedByUserId, winner.user.id))
+      ).length;
+    expect(await published()).toBe(1);
+    // At most five open at once.
+    for (const n of [6, 7, 8, 9]) await schedule(winner, inDays(n)).expect(201);
+    expect(reason(await schedule(winner, inDays(10)).expect(409))).toBe(
+      'SCHEDULED_DEPARTURE_LIMIT',
+    );
+    // Only its publisher cancels it, before it leaves; passengers are told through the usual flow.
+    await http()
+      .delete(`/api/v1/me/driving/departures/${own.id}`)
+      .set('Authorization', loser.auth)
+      .expect(404);
+    await http()
+      .delete(`/api/v1/me/driving/departures/${own.id}`)
+      .set('Authorization', winner.auth)
+      .expect(204);
+    const [cancelled] = await db.select().from(tripsTable).where(eq(tripsTable.id, own.id));
+    expect(cancelled!.status).toBe('cancelled');
+    await schedule(winner, inDays(10)).expect(201);
   });
 });

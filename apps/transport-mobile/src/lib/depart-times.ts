@@ -17,3 +17,22 @@ export function quickTimes(now: number): { value: string; label: string }[] {
     return [{ value, label: minutes === 0 ? `Ya (${value})` : `En ${minutes} min (${value})` }];
   });
 }
+
+/** The days a driver may schedule a departure: today and the next `ahead` days (ADR-322). */
+export function scheduleDays(now: number, ahead: number): { value: string; label: string }[] {
+  const names = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  return Array.from({ length: ahead + 1 }, (_, i) => {
+    const at = new Date(now - 4 * 3_600_000 + i * 86_400_000);
+    const value = at.toISOString().slice(0, 10);
+    const label =
+      i === 0
+        ? 'Hoy'
+        : i === 1
+          ? 'Mañana'
+          : `${names[at.getUTCDay()]} ${Number(value.slice(8, 10))}`;
+    return { value, label };
+  });
+}
+
+/** `HH:MM` that exists (24 h clock). */
+export const isClockTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);

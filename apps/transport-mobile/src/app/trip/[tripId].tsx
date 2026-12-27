@@ -22,16 +22,18 @@ import {
   useAuth,
   useCurrentUser,
   userMessage,
+  webUrl,
 } from '@vtp/mobile-core';
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { RefreshControl } from 'react-native';
+import { Alert, RefreshControl, Share } from 'react-native';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
 import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
 import { noSignal, withTimeout } from '@/lib/no-signal';
 import { tripWithPending } from '@/lib/outbox';
 import { enqueue, useOutbox } from '@/lib/outbox-store';
 import { pickupList, waitLeft } from '@/lib/pickup';
+import { bookingPath, shareMessage } from '@/lib/share-departure';
 import { PickupStopCard, PinCheck } from '@/lib/trip-cards';
 import { TripClosingCard } from '@/lib/trip-closing-card';
 import { useTripPosition } from '@/lib/use-trip-position';
@@ -129,6 +131,42 @@ export default function TripScreen() {
     }
   };
 
+  // A departure the driver published: cancelling it also tells the passengers who booked (ADR-322).
+  const cancelOwn = () =>
+    Alert.alert(
+      'Cancelar esta salida',
+      'Se avisa a los pasajeros que ya reservaron y se les devuelve su dinero. No se puede deshacer.',
+      [
+        { text: 'Volver', style: 'cancel' },
+        {
+          text: 'Cancelar la salida',
+          style: 'destructive',
+          onPress: () => {
+            setBusy(true);
+            setError(null);
+            withTimeout(
+              api.request(`/me/driving/departures/${encodeURIComponent(tripId)}`, {
+                method: 'DELETE',
+              }),
+            )
+              .then(() => router.replace('/'))
+              .catch((e: unknown) => {
+                setError(
+                  noSignal(e)
+                    ? 'Sin señal: no se pudo cancelar. Inténtalo de nuevo.'
+                    : userMessage(e),
+                );
+                setBusy(false);
+              });
+          },
+        },
+      ],
+    );
+
+  // The public booking link, to send by WhatsApp or anywhere (ADR-322).
+  const shareLink = () =>
+    void Share.share({ message: shareMessage(trip!, webUrl(bookingPath(trip!), 'es')) });
+
   const mark = async (step: 'depart' | 'arrive') => {
     setBusy(true);
     setError(null);
@@ -224,7 +262,17 @@ export default function TripScreen() {
                 <Button title="Marcar salida" loading={busy} onPress={() => void mark('depart')} />
               </>
             )}
-            {trip.organization.operatedByPlatform && !trip.departedAt ? (
+            {!trip.departedAt ? (
+              <Button variant="secondary" title="Compartir por WhatsApp" onPress={shareLink} />
+            ) : null}
+            {trip.ownDeparture && !trip.departedAt ? (
+              <Button
+                variant="secondary"
+                title="Cancelar esta salida"
+                loading={busy}
+                onPress={cancelOwn}
+              />
+            ) : trip.organization.operatedByPlatform && !trip.departedAt ? (
               <Button
                 variant="secondary"
                 title="Devolver esta salida"
