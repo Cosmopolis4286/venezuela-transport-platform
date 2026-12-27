@@ -129,5 +129,7 @@ export const STRETCH_PROBLEM_TEXTS: Record<string, string> = {
   zone_inactive: 'La zona no está activa: nadie puede pedirlo.',
   stop_inactive: 'Una de las paradas está desactivada.',
   no_line: 'Ninguna línea activa con conductores tiene tarifa para este tramo.',
+  motorcycle_limit:
+    'La zona no permite motos en este tramo (apagadas o tramo más largo que su límite): el pasajero no lo ve.',
   nobody_online: 'Hay línea y tarifa, pero ahora no hay conductores conectados.',
 };

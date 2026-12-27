@@ -212,6 +212,14 @@ export class ReplaceOnDemandFaresDto implements ReplaceOnDemandFaresRequest {
   @IsString()
   @MaxLength(40)
   expectedVersion?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Confirms fares more than 50 % away from the official one; otherwise a 409 FARE_FAR_FROM_OFFICIAL.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  confirmFarFromOfficial?: boolean;
 }
 
 export class StretchOptionsQueryDto {

@@ -399,6 +399,12 @@ export interface ReplaceOnDemandFaresRequest {
    * the API answers 409 `FARES_CHANGED` instead of overwriting their work. Omitted: no check.
    */
   expectedVersion?: string;
+  /**
+   * The person confirms fares that are more than 50 % away from the official fare of their
+   * stretch (`FARE_CONFIRM_MARGIN_PERCENT`). Without it the API answers 409
+   * `FARE_FAR_FROM_OFFICIAL`.
+   */
+  confirmFarFromOfficial?: boolean;
 }
 
 /**
