@@ -18,10 +18,13 @@ const REFRESH_SECONDS = 15;
 export async function OnDemandPanel({
   organizationId,
   fares,
+  drivers,
 }: {
   organizationId: string;
   /** Stretches the line charges; null when the member cannot see them. */
   fares: number | null;
+  /** Members with the driver role; null when the overview could not be read. */
+  drivers: number | null;
 }) {
   const base = `/portal/organizations/${organizationId}`;
   const board = await apiFetch<TaxiDispatchBoard>(`/organizations/${organizationId}/taxi`);
@@ -32,7 +35,7 @@ export async function OnDemandPanel({
     (max, r) => Math.max(max, Math.floor((now - Date.parse(r.requestedAt)) / 60_000)),
     0,
   );
-  const alerts = onDemandAlerts({ fares, drivers: board.drivers.length, online });
+  const alerts = onDemandAlerts({ fares, drivers: drivers ?? board.drivers.length, online });
   return (
     <section aria-label="Ahora mismo" className="flex flex-col gap-3">
       <AutoRefresh seconds={REFRESH_SECONDS} />

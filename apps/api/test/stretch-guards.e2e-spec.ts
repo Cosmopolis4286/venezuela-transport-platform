@@ -28,7 +28,7 @@ class CapturingOtpSender implements OtpSender {
   }
 }
 
-/** A fare far from the official one is confirmed; zones decide on motorcycles (ADR-316). */
+/** A fare far from the official one is confirmed; zones decide on motorcycles (ADR-317). */
 describe.runIf(expectDatabase)('Stretch fare and motorcycle guards (e2e)', () => {
   let app: NestExpressApplication;
   const otp = new CapturingOtpSender();

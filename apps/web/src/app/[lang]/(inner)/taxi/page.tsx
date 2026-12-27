@@ -51,7 +51,7 @@ async function Taxi() {
         </Button>
         {zones.length > 0 ? (
           <Button asChild size="lg">
-            <Link href="/portal/taxi?tipo=tramo">
+            <Link href={`/${localeSegment(locale)}/taxi/pedir`}>
               <CarTaxiFront aria-hidden /> {c.requestStretch}
             </Link>
           </Button>
