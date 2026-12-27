@@ -72,7 +72,7 @@ function RequestTaxi() {
   const { t, shared } = useT();
   // To or from a terminal, or (where a zone sells) on demand between two stops of a zone.
   const zones = useSellingZones();
-  const params = useLocalSearchParams<{ kind?: string }>();
+  const params = useLocalSearchParams<{ kind?: string; terminal?: string }>();
   const [kind, setKind] = useState<'terminal' | 'stretch'>(
     params.kind === 'stretch' ? 'stretch' : 'terminal',
   );
@@ -85,7 +85,8 @@ function RequestTaxi() {
   const rides = useApi<TaxiRide[]>('/me/taxi-rides');
   useRefreshOnFocus(rides.reload, 0);
   const history = useOlder<TaxiRide>('/me/taxi-rides', rides.data, 20, (r) => r.requestedAt);
-  const [terminalId, setTerminalId] = useState<string | null>(null);
+  // A terminal can come preselected: the passenger's bus arrives there (ADR-315).
+  const [terminalId, setTerminalId] = useState<string | null>(params.terminal ?? null);
   const [direction, setDirection] = useState<TaxiDirection>('from_terminal');
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');

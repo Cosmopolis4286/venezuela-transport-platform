@@ -273,6 +273,10 @@ Tus paquetes**): varios viajes de un tramo, en bus, taxi o moto, por un precio f
   vuelta, si quieres) y quién viaja. Te apartamos de lunes a viernes de la semana siguiente, en el
   mismo puesto, con el paquete (5 o 10 viajes). Si algún día no se pudo, te decimos cuál.
 
+### Taxi o moto al llegar en bus
+
+En tu reserva confirmada, si el viaje termina en un terminal donde hay líneas de taxi o moto, aparece **Al llegar a …** con cuántos hay cerca (si la línea lo muestra) y **Pedir taxi o moto al llegar**: abre la pantalla del taxi con ese terminal ya elegido. Pagas al conductor, igual que siempre.
+
 ### Taxi o moto por tramo
 
 **No necesitas cuenta**: si no has iniciado sesión, **Pedir taxi o moto** te ofrece **Continuar sin crear cuenta** (o iniciar sesión si ya tienes una). Escribe un **teléfono** para que el conductor pueda llamarte si no te encuentra; es obligatorio si tu cuenta no tiene un teléfono verificado, y solo lo ve el conductor que toma tu viaje.
