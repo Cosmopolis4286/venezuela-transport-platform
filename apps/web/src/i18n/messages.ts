@@ -983,8 +983,8 @@ const es = {
     cancelledPaid:
       'Cancelaste esta reserva. Si te corresponde un reembolso, la plataforma te lo devuelve según la política de cancelación.',
     cancelFailed: 'No pudimos cancelar la reserva. Inténtalo de nuevo.',
-    tripCancelled: (reason: string) =>
-      `La empresa canceló esta salida: ${reason}. Si ya pagaste, te devolvemos el monto completo.`,
+    tripCancelled:
+      'La empresa canceló esta salida: {reason}. Si ya pagaste, te devolvemos el monto completo.',
     searchAgain: 'Buscar viajes',
     sessionExpired: 'Tu sesión venció. Inténtalo de nuevo.',
     stepSeats: 'Asientos',
@@ -2121,8 +2121,8 @@ const en: Messages = {
     cancelledPaid:
       'You cancelled this booking. If a refund applies, the platform sends it back according to the cancellation policy.',
     cancelFailed: 'We could not cancel the booking. Please try again.',
-    tripCancelled: (reason: string) =>
-      `The operator cancelled this departure: ${reason}. If you already paid, we refund the full amount.`,
+    tripCancelled:
+      'The operator cancelled this departure: {reason}. If you already paid, we refund the full amount.',
     searchAgain: 'Search trips',
     sessionExpired: 'Your session expired. Please try again.',
     stepSeats: 'Seats',
@@ -3259,8 +3259,8 @@ const ptBR: Messages = {
     cancelledPaid:
       'Você cancelou esta reserva. Se couber reembolso, a plataforma devolve conforme a política de cancelamento.',
     cancelFailed: 'Não conseguimos cancelar a reserva. Tente novamente.',
-    tripCancelled: (reason: string) =>
-      `A empresa cancelou esta saída: ${reason}. Se você já pagou, devolvemos o valor total.`,
+    tripCancelled:
+      'A empresa cancelou esta saída: {reason}. Se você já pagou, devolvemos o valor total.',
     searchAgain: 'Buscar viagens',
     sessionExpired: 'Sua sessão venceu. Tente novamente.',
     stepSeats: 'Assentos',
