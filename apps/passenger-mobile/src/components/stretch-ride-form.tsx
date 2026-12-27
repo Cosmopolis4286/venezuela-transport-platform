@@ -29,6 +29,7 @@ import { ShareLocation, type Coordinates } from '@/components/share-location';
 import { useT } from '@/i18n/use-t';
 import { StopSelect } from '@/components/stop-select';
 import { upcomingDays } from '@/lib/dates';
+import type { LastStretch } from '@/lib/last-stretch';
 import { readLastStretch, saveLastStretch } from '@/lib/last-stretch-store';
 import { contactPhoneOk, mustAskPhone } from '@/lib/ride-contact';
 import { useSellingZones } from '@/lib/zones';
@@ -40,13 +41,14 @@ const SEATS = (['1', '2', '3', '4'] as const).map((value) => ({ value, label: va
  * The passenger sees each vehicle's fares before asking; no map: the pickup address is written
  * near the origin stop.
  */
-export function StretchRideForm() {
+/** `initial`: a stretch to start with (from the trip planner); otherwise the last one asked for. */
+export function StretchRideForm({ initial }: { initial?: LastStretch | null }) {
   const { api, state } = useAuth();
   const { t, shared, locale } = useT();
   const areas = useSellingZones();
   // Several zones: choose one first, so the stops stay a short list.
   // The last stretch asked for starts filled in, so repeating it is one tap.
-  const [last] = useState(readLastStretch);
+  const [last] = useState(() => initial ?? readLastStretch());
   const [areaId, setAreaId] = useState<string>(last?.areaId ?? '');
   const area = areas.find((a) => a.id === areaId) ?? (areas.length === 1 ? areas[0] : undefined);
   const zoneStops = useApi<Stop[]>(area ? `/stops?zoneId=${area.id}` : null, { auth: false });

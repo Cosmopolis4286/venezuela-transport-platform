@@ -24,6 +24,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { ShareLocation, type Coordinates } from '@/components/share-location';
 import { StretchRideForm } from '@/components/stretch-ride-form';
+import { parseLastStretch } from '@/lib/last-stretch';
 import { contactPhoneOk, mustAskPhone } from '@/lib/ride-contact';
 import { StartWithoutAccount } from '@/components/start-without-account';
 import { PendingFeesBanner } from '@/components/pending-fees';
@@ -72,7 +73,26 @@ function RequestTaxi() {
   const { t, shared } = useT();
   // To or from a terminal, or (where a zone sells) on demand between two stops of a zone.
   const zones = useSellingZones();
-  const params = useLocalSearchParams<{ kind?: string; terminal?: string }>();
+  const params = useLocalSearchParams<{
+    kind?: string;
+    terminal?: string;
+    from?: string;
+    to?: string;
+    mode?: string;
+    zone?: string;
+  }>();
+  // From the trip planner: the stretch to the terminal arrives filled in (ADR-324).
+  const planned = parseLastStretch(
+    params.from && params.to && params.zone && params.mode
+      ? JSON.stringify({
+          areaId: params.zone,
+          from: params.from,
+          to: params.to,
+          mode: params.mode,
+          seats: '1',
+        })
+      : null,
+  );
   const [kind, setKind] = useState<'terminal' | 'stretch'>(
     params.kind === 'stretch' ? 'stretch' : 'terminal',
   );
@@ -153,7 +173,7 @@ function RequestTaxi() {
           />
         </Card>
       ) : stretch ? (
-        <StretchRideForm />
+        <StretchRideForm initial={planned} />
       ) : (
         <>
           <Subheading>{t.taxi.terminal}</Subheading>

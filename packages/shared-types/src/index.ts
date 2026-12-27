@@ -22,6 +22,7 @@ export * from './api/ticket-verdict.js';
 export * from './api/admin-overview.js';
 export * from './api/dispatch.js';
 export * from './api/taxi.js';
+export * from './api/plans.js';
 export * from './api/settlements.js';
 export * from './i18n/locales.js';
 export * from './i18n/shared-messages.js';

@@ -19,6 +19,8 @@ import {
   TaxiTrackingController,
 } from './taxi.controller.js';
 import { DriverQualityService } from './driver-quality.service.js';
+import { PlannerController } from './planner.controller.js';
+import { PlannerService } from './planner.service.js';
 import { LowFaresService } from './low-fares.service.js';
 import { TaxiEventsService } from './taxi-events.service.js';
 import { TaxiService } from './taxi.service.js';
@@ -45,8 +47,15 @@ import { TaxiService } from './taxi.service.js';
     AdminSafetyController,
     AdminDriverQualityController,
     AdminLowFaresController,
+    PlannerController,
   ],
-  providers: [TaxiService, TaxiEventsService, DriverQualityService, LowFaresService],
+  providers: [
+    TaxiService,
+    TaxiEventsService,
+    DriverQualityService,
+    LowFaresService,
+    PlannerService,
+  ],
   exports: [TaxiService],
 })
 export class TaxiModule {}

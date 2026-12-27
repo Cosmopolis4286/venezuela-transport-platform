@@ -1090,7 +1090,7 @@ export class TaxiService {
   }
 
   /** The zone both stops belong to, or null (stops without a zone, or in different zones). */
-  private async zoneOf(a: string, b: string): Promise<string | null> {
+  async zoneOf(a: string, b: string): Promise<string | null> {
     const rows = await this.database.db
       .select({ zoneId: stops.zoneId })
       .from(stops)
