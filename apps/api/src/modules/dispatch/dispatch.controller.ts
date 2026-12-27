@@ -203,6 +203,17 @@ export class DriverController {
     return this.dispatch.publishDeparture(auth, body, meta);
   }
 
+  /** The driver cancels a departure they published, before it leaves (ADR-323). */
+  @Delete('departures/:tripId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async cancelPublished(
+    @CurrentAuth() auth: Authenticated,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    await this.dispatch.cancelOwnDeparture(auth, tripId, meta);
+  }
+
   /** A departure to a locality still in review, marked «por confirmar» (ADR-322). */
   @Post('provisional-departures')
   publishProvisional(

@@ -130,6 +130,14 @@ export class PublishDepartureDto implements PublishDepartureRequest {
   @Min(1)
   @Max(DRIVER_DEPARTURE_MAX_SEATS)
   seats!: number;
+
+  @ApiPropertyOptional({
+    example: '2026-12-31',
+    description: 'A later day (ADR-323); default today',
+  })
+  @IsOptional()
+  @IsCalendarDate({ message: 'serviceDate must look like 2026-12-31' })
+  serviceDate?: string;
 }
 
 export class SetDepartureDelayDto implements SetDepartureDelayRequest {

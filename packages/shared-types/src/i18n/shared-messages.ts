@@ -325,6 +325,10 @@ const es: SharedMessages = {
     VEHICLE_NOT_YOURS: 'En la línea de independientes solo puedes usar tu propio vehículo.',
     DEPARTURE_ALREADY_TAKEN: 'Otro conductor ya tomó esta salida.',
     DEPARTURE_NOT_OPEN: 'Esta salida ya no se puede tomar.',
+    SCHEDULED_DEPARTURE_LIMIT:
+      'Ya tienes el máximo de salidas programadas. Cancela una o espera a que salga.',
+    SCHEDULED_DEPARTURE_NOT_ALLOWED:
+      'Solo los conductores independientes pueden programar salidas.',
     NO_VEHICLE_FOR_ROUTE:
       'Necesitas un vehículo tuyo, activo y de este tipo para tomar esta salida.',
     INDEPENDENT_LINE_EXISTS: 'Ya existe la línea de independientes para ese tipo de vehículo.',
@@ -720,6 +724,9 @@ const en: SharedMessages = {
     VEHICLE_NOT_YOURS: 'On the independent drivers line you can only use your own vehicle.',
     DEPARTURE_ALREADY_TAKEN: 'Another driver already took this departure.',
     DEPARTURE_NOT_OPEN: 'This departure can no longer be taken.',
+    SCHEDULED_DEPARTURE_LIMIT:
+      'You already have the maximum of scheduled departures. Cancel one or wait for it to leave.',
+    SCHEDULED_DEPARTURE_NOT_ALLOWED: 'Only independent drivers can schedule departures.',
     NO_VEHICLE_FOR_ROUTE: 'You need your own active vehicle of this kind to take this departure.',
     INDEPENDENT_LINE_EXISTS:
       'There is already an independent drivers line for that kind of vehicle.',
@@ -1113,6 +1120,9 @@ const ptBR: SharedMessages = {
     VEHICLE_NOT_YOURS: 'Na linha de independentes você só pode usar o seu próprio veículo.',
     DEPARTURE_ALREADY_TAKEN: 'Outro motorista já pegou esta saída.',
     DEPARTURE_NOT_OPEN: 'Esta saída não pode mais ser pega.',
+    SCHEDULED_DEPARTURE_LIMIT:
+      'Você já tem o máximo de saídas programadas. Cancele uma ou espere que saia.',
+    SCHEDULED_DEPARTURE_NOT_ALLOWED: 'Só motoristas independentes podem programar saídas.',
     NO_VEHICLE_FOR_ROUTE:
       'Você precisa de um veículo seu, ativo e deste tipo para pegar esta saída.',
     INDEPENDENT_LINE_EXISTS: 'Já existe a linha de independentes para esse tipo de veículo.',

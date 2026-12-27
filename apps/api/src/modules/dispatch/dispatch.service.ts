@@ -13,6 +13,8 @@ import {
   type ClaimDepartureRequest,
   type OpenDeparture,
   DRIVER_CLAIM_AHEAD_DAYS,
+  DRIVER_SCHEDULED_AHEAD_DAYS,
+  DRIVER_SCHEDULED_MAX_OPEN,
   type DispatchBoard,
   type DispatchDeparture,
   type DispatchHistoryAction,
@@ -851,6 +853,7 @@ export class DispatchService {
           id: organizations.id,
           legalName: organizations.legalName,
           tradeName: organizations.tradeName,
+          operatedByPlatform: organizations.operatedByPlatform,
         },
       })
       .from(routes)
@@ -893,6 +896,7 @@ export class DispatchService {
           id: row.organization.id,
           name: row.organization.tradeName ?? row.organization.legalName,
         },
+        scheduling: row.organization.operatedByPlatform,
         from: summaries.get(stopIds[0]!)!,
         to: summaries.get(stopIds[stopIds.length - 1]!)!,
       };
@@ -927,6 +931,9 @@ export class DispatchService {
       );
     }
     const today = todayInVenezuela(now);
+    if (input.serviceDate && input.serviceDate !== today) {
+      return this.scheduleDeparture(actor, route, input as ScheduledInput, meta, now);
+    }
     const departsAt = new Date(`${today}T${input.departureTime}:00${NETWORK_UTC_OFFSET}`);
     const late = +departsAt < +now - 5 * 60_000;
     const far = +departsAt > +now + DRIVER_DEPARTURE_AHEAD_HOURS * 3_600_000;
@@ -1221,6 +1228,140 @@ export class DispatchService {
         // Already cancelled or left meanwhile: nothing more to undo.
       }
     }
+  }
+
+  /**
+   * An independent driver schedules a departure on a later day (ADR-323): the same one-day
+   * schedule as "Voy saliendo", but assigned through the dispatcher's checks (RCV valid that day,
+   * seat map, overlaps), with the driver's own vehicle and the route's fares. Only on the line
+   * the platform runs, and at most `DRIVER_SCHEDULED_MAX_OPEN` at once.
+   */
+  private async scheduleDeparture(
+    actor: Authenticated,
+    route: DriverRouteOption,
+    input: ScheduledInput,
+    meta: RequestMeta,
+    now: Date,
+  ): Promise<DriverTrip> {
+    const today = todayInVenezuela(now);
+    if (
+      input.serviceDate < today ||
+      input.serviceDate > addDays(today, DRIVER_SCHEDULED_AHEAD_DAYS)
+    ) {
+      throw invalid(`Choose a day from tomorrow to ${DRIVER_SCHEDULED_AHEAD_DAYS} days ahead`);
+    }
+    const line = (await this.independentLines(actor.user.id)).find(
+      (l) => l.organization.id === route.organization.id,
+    );
+    if (!line) {
+      throw conflict(
+        'Only independent drivers can schedule departures',
+        'SCHEDULED_DEPARTURE_NOT_ALLOWED',
+      );
+    }
+    const [routeRow] = await this.database.db
+      .select({ mode: routes.mode })
+      .from(routes)
+      .where(eq(routes.id, route.id));
+    const vehicle = await this.ownVehicle(route.organization.id, actor.user.id, routeRow!.mode);
+    if (!vehicle) throw conflict('You need your own vehicle of this kind', 'NO_VEHICLE_FOR_ROUTE');
+    const [open] = await this.database.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(trips)
+      .innerJoin(routeSchedules, eq(routeSchedules.id, trips.scheduleId))
+      .where(
+        and(
+          eq(trips.driverUserId, actor.user.id),
+          eq(trips.status, 'scheduled'),
+          isNull(trips.departedAt),
+          eq(routeSchedules.publishedByUserId, actor.user.id),
+          gt(trips.serviceDate, today),
+        ),
+      );
+    if ((open?.n ?? 0) >= DRIVER_SCHEDULED_MAX_OPEN) {
+      throw conflict(
+        `You can have at most ${DRIVER_SCHEDULED_MAX_OPEN} scheduled departures`,
+        'SCHEDULED_DEPARTURE_LIMIT',
+      );
+    }
+    const [schedule] = await this.database.db
+      .insert(routeSchedules)
+      .values({
+        routeId: route.id,
+        departureTime: input.departureTime,
+        daysOfWeek: [new Date(`${input.serviceDate}T12:00:00Z`).getUTCDay()],
+        validFrom: input.serviceDate,
+        validUntil: input.serviceDate,
+        serviceClass: 'standard',
+        seats: input.seats,
+        publishedByUserId: actor.user.id,
+      })
+      .returning();
+    let tripId: string;
+    try {
+      const departure = await this.assign(
+        line,
+        {
+          scheduleId: schedule!.id,
+          serviceDate: input.serviceDate,
+          vehicleId: vehicle.id,
+          driverUserId: actor.user.id,
+        },
+        actor,
+        meta,
+        { onlyIfFree: true },
+      );
+      tripId = departure.tripId!;
+    } catch (error) {
+      // Nothing was sold: no half-made schedule is left behind.
+      await this.database.db.delete(trips).where(eq(trips.scheduleId, schedule!.id));
+      await this.database.db.delete(routeSchedules).where(eq(routeSchedules.id, schedule!.id));
+      throw error;
+    }
+    // Scheduling is the driver's own confirmation: passengers may book it right away.
+    await this.database.db
+      .update(trips)
+      .set({ confirmedAt: now, confirmedByUserId: actor.user.id })
+      .where(eq(trips.id, tripId));
+    await this.audit.record({
+      action: 'trip.published_by_driver',
+      actorUserId: actor.user.id,
+      targetType: 'trip',
+      targetId: tripId,
+      ip: meta.ip,
+      metadata: {
+        organizationId: route.organization.id,
+        routeId: route.id,
+        seats: input.seats,
+        scheduledFor: input.serviceDate,
+      },
+    });
+    const [trip] = await this.toDriverTrips(
+      await this.drivenTrips(actor.user.id, null, tripId),
+      null,
+    );
+    return trip!;
+  }
+
+  /** The driver cancels a departure they published, before it leaves (ADR-323). */
+  async cancelOwnDeparture(actor: Authenticated, tripId: string, meta: RequestMeta): Promise<void> {
+    const [row] = await this.database.db
+      .select({ trip: trips, publishedBy: routeSchedules.publishedByUserId })
+      .from(trips)
+      .innerJoin(routeSchedules, eq(routeSchedules.id, trips.scheduleId))
+      .where(and(eq(trips.id, tripId), eq(trips.driverUserId, actor.user.id)));
+    if (!row || row.publishedBy !== actor.user.id) throw tripNotFound();
+    if (row.trip.departedAt) throw conflict('This trip already left', 'DEPARTURE_NOT_OPEN');
+    await this.bookings.cancelDeparture(
+      row.trip.organizationId,
+      {
+        scheduleId: row.trip.scheduleId,
+        serviceDate: row.trip.serviceDate,
+        reason: 'El conductor canceló esta salida',
+      },
+      actor,
+      meta,
+    );
   }
 
   /** Lines the platform runs where the user drives (independent drivers, ADR-039). */
@@ -1785,10 +1926,14 @@ export class DispatchService {
     const minimums = new Map(
       (
         await this.database.db
-          .select({ id: routeSchedules.id, min: routeSchedules.minPassengers })
+          .select({
+            id: routeSchedules.id,
+            min: routeSchedules.minPassengers,
+            publishedBy: routeSchedules.publishedByUserId,
+          })
           .from(routeSchedules)
           .where(inArray(routeSchedules.id, [...new Set(rows.map((r) => r.trip.scheduleId))]))
-      ).map((s) => [s.id, s.min]),
+      ).map((s) => [s.id, s]),
     );
     return rows.flatMap((row) => {
       const end = ends.get(row.route.id);
@@ -1809,7 +1954,13 @@ export class DispatchService {
           from: stops.get(end.firstStopId)!,
           to: stops.get(end.lastStopId)!,
           vehicle: row.vehicle,
-          fillToDepart: fillToDepartOf(minimums.get(row.trip.scheduleId) ?? null, trip.soldSeats),
+          fillToDepart: fillToDepartOf(
+            minimums.get(row.trip.scheduleId)?.min ?? null,
+            trip.soldSeats,
+          ),
+          ownDeparture:
+            row.trip.driverUserId !== null &&
+            minimums.get(row.trip.scheduleId)?.publishedBy === row.trip.driverUserId,
           live: {
             map: row.live.map as LiveMapVisibility,
             sharing:
@@ -1821,6 +1972,8 @@ export class DispatchService {
     });
   }
 }
+
+type ScheduledInput = PublishDepartureRequest & { serviceDate: string };
 
 function assertDate(date: string, pastDays: number) {
   if (!isCalendarDate(date)) throw invalid('date is not a valid date');
