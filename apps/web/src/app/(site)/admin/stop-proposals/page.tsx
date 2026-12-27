@@ -31,7 +31,7 @@ const FILTERS: { status: StopProposalStatus; label: string }[] = [
 ];
 
 /**
- * Localities that drivers proposed because they were not in the catalog (ADR-319). Each one shows
+ * Localities that drivers proposed because they were not in the catalog (ADR-320). Each one shows
  * the point on a map with the stops that already exist around it, so the reviewer approves it
  * (it becomes a stop, in a zone), joins it to one that exists or rejects it with a reason.
  */

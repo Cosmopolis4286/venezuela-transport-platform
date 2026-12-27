@@ -34,6 +34,7 @@ export * from './api/fiscal.js';
 export * from './api/cash-sales.js';
 export * from './api/field-devices.js';
 export * from './api/trip-closures.js';
+export * from './api/day-close.js';
 export * from './api/parcels.js';
 export * from './api/reliability.js';
 export * from './api/search-alerts.js';

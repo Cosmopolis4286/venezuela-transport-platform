@@ -1258,8 +1258,15 @@
     {
       "idx": 179,
       "version": "7",
-      "when": 1798388559727,
-      "tag": "0179_localidades_propuestas",
+      "when": 1798388390999,
+      "tag": "0179_anotar_sin_reserva",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1798389035302,
+      "tag": "0180_localidades_propuestas",
       "breakpoints": true
     }
   ]

@@ -5,7 +5,7 @@ import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
 import { failure, text } from '@/lib/server/form-actions';
 
-/** A driver proposes a locality that is not in the catalog (ADR-319). */
+/** A driver proposes a locality that is not in the catalog (ADR-320). */
 export async function proposeLocality(_: FormState, form: FormData): Promise<FormState> {
   const latitude = Number(text(form, 'latitude'));
   const longitude = Number(text(form, 'longitude'));

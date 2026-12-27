@@ -31,7 +31,7 @@ const invalid = (message: string) =>
 const notFound = () => new ApiException('NOT_FOUND', 'Proposal not found', HttpStatus.NOT_FOUND);
 
 /**
- * Localities that are not in the catalog (ADR-319). A driver marks the point on a map; VTP
+ * Localities that are not in the catalog (ADR-320). A driver marks the point on a map; VTP
  * approves it (a stop, in a zone), joins it to a stop that already exists, or rejects it.
  */
 @Injectable()

@@ -1,5 +1,5 @@
 /**
- * A locality that is not in the catalog (ADR-319): an independent driver who is leaving for it
+ * A locality that is not in the catalog (ADR-320): an independent driver who is leaving for it
  * marks it on a map (coordinates, not text) and VTP reviews it: approve (it becomes a stop, in a
  * zone), merge into a stop that already exists, or reject. Until then it is only a proposal.
  */

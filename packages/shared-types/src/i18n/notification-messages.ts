@@ -87,7 +87,7 @@ export interface NotificationMessages {
     amount: string,
     detail: string | null,
   ) => NotificationText;
-  /** To the driver: what VTP decided about the locality they proposed (ADR-319). */
+  /** To the driver: what VTP decided about the locality they proposed (ADR-320). */
   stopProposalDecided: (
     step: 'approved' | 'merged' | 'rejected',
     name: string,

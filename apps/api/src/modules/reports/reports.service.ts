@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { OrganizationReliability } from '@vtp/shared-types';
+import type { DayClose, OrganizationReliability } from '@vtp/shared-types';
 import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import {
   addAmounts,
@@ -79,7 +79,10 @@ import { addDays } from '../network/departures.js';
 import { routeFares, routes, routeStops, stops } from '../network/network.schema.js';
 import { suggestFares, type CostedTrip, type RouteForFares } from './fare-suggestions.js';
 import { summarizePunctuality } from './punctuality.js';
-import { unitResult } from './unit-profitability.js';
+import { buildUnit, type TripFigures } from './day-close.js';
+import { mergeAmounts, unitResult, type Amounts } from './unit-profitability.js';
+import { parcels } from '../parcels/parcels.schema.js';
+import { tripClosures } from '../trip-closures/trip-closures.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
 import { payments } from '../payments/payments.schema.js';
 import { settlementEntries } from '../settlements/settlements.schema.js';
@@ -475,6 +478,242 @@ export class ReportsService {
       to: range.to,
       trips: rows,
       withCosts: rows.filter((r) => r.sharedCosts.length > 0).length,
+    };
+  }
+
+  /**
+   * One day, vehicle by vehicle (ADR-318): app sales, cash, parcels collected, and the costs the
+   * company wrote or the drivers shared, for the day's departures that were not cancelled. A
+   * departure with no vehicle assigned gets its own line.
+   */
+  async dayClose(organizationId: string, date: string): Promise<DayClose> {
+    const db = this.database.db;
+    const dayTrips = await db
+      .select({
+        id: trips.id,
+        vehicleId: trips.vehicleId,
+        departsAt: trips.departsAt,
+        arrivedAt: trips.arrivedAt,
+        route: routes.name,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(trips)
+      .innerJoin(routes, eq(routes.id, trips.routeId))
+      .leftJoin(users, eq(users.id, trips.driverUserId))
+      .where(
+        and(
+          eq(trips.organizationId, organizationId),
+          eq(trips.serviceDate, date),
+          eq(trips.status, 'scheduled'),
+        ),
+      );
+    const tripIds = dayTrips.map((t) => t.id);
+    const byTrip = <T extends { tripId: string | null; currency: string; amount: string }>(
+      rows: T[],
+      id: string,
+    ): Amounts =>
+      rows
+        .filter((r) => r.tripId === id)
+        .map((r) => ({ currency: r.currency as Currency, amount: r.amount }));
+    const none = <T>() => Promise.resolve<T[]>([]);
+    const [earned, collected, recorded, parcelRows, closures] = tripIds.length
+      ? await Promise.all([
+          db
+            .select({
+              tripId: bookings.tripId,
+              currency: settlementEntries.currency,
+              amount: money(sql`sum(${settlementEntries.earned})`),
+            })
+            .from(settlementEntries)
+            .innerJoin(bookings, eq(bookings.id, settlementEntries.bookingId))
+            .where(
+              and(
+                eq(settlementEntries.organizationId, organizationId),
+                eq(settlementEntries.payee, 'organization'),
+                inArray(bookings.tripId, tripIds),
+              ),
+            )
+            .groupBy(bookings.tripId, settlementEntries.currency),
+          db
+            .select({
+              tripId: bookings.tripId,
+              currency: bookings.currency,
+              amount: money(sql`sum(${bookings.totalAmount})`),
+            })
+            .from(bookings)
+            .where(
+              and(
+                inArray(bookings.tripId, tripIds),
+                eq(bookings.payOnBoarding, true),
+                isNotNull(bookings.cashCollectedAt),
+                eq(bookings.status, 'confirmed'),
+              ),
+            )
+            .groupBy(bookings.tripId, bookings.currency),
+          db
+            .select({
+              tripId: cashSales.tripId,
+              currency: cashSales.currency,
+              amount: money(sql`sum(${cashSales.amount})`),
+            })
+            .from(cashSales)
+            .where(
+              and(
+                eq(cashSales.organizationId, organizationId),
+                isNull(cashSales.voidedAt),
+                inArray(cashSales.tripId, tripIds),
+              ),
+            )
+            .groupBy(cashSales.tripId, cashSales.currency),
+          db
+            .select({
+              tripId: parcels.tripId,
+              currency: parcels.currency,
+              collected: isNotNull(parcels.collectedAt),
+              amount: money(sql`sum(${parcels.amount})`),
+            })
+            .from(parcels)
+            .where(
+              and(
+                eq(parcels.organizationId, organizationId),
+                inArray(parcels.tripId, tripIds),
+                ne(parcels.status, 'cancelled'),
+              ),
+            )
+            .groupBy(parcels.tripId, parcels.currency, isNotNull(parcels.collectedAt)),
+          db.select().from(tripClosures).where(inArray(tripClosures.tripId, tripIds)),
+        ])
+      : [
+          await none<never>(),
+          await none<never>(),
+          await none<never>(),
+          await none<never>(),
+          await none<never>(),
+        ];
+    const vehicleIds = [
+      ...new Set(dayTrips.map((t) => t.vehicleId).filter((id): id is string => !!id)),
+    ];
+    const [companyRows, sharedRows, plates, loose] = await Promise.all([
+      db
+        .select({
+          vehicleId: vehicleExpenses.vehicleId,
+          currency: vehicleExpenses.currency,
+          amount: money(sql`sum(${vehicleExpenses.amount})`),
+        })
+        .from(vehicleExpenses)
+        .where(
+          and(
+            eq(vehicleExpenses.organizationId, organizationId),
+            eq(vehicleExpenses.spentOn, date),
+          ),
+        )
+        .groupBy(vehicleExpenses.vehicleId, vehicleExpenses.currency),
+      tripIds.length
+        ? db
+            .select({
+              vehicleId: trips.vehicleId,
+              currency: driverExpenses.currency,
+              amount: money(sql`sum(${driverExpenses.amount})`),
+            })
+            .from(driverExpenses)
+            .innerJoin(trips, eq(trips.id, driverExpenses.tripId))
+            .where(
+              and(
+                eq(driverExpenses.sharedWithOrganization, true),
+                inArray(trips.id, tripIds),
+                notExists(
+                  db
+                    .select({ one: sql`1` })
+                    .from(vehicleExpenses)
+                    .where(eq(vehicleExpenses.coversDriverExpenseId, driverExpenses.id)),
+                ),
+              ),
+            )
+            .groupBy(trips.vehicleId, driverExpenses.currency)
+        : Promise.resolve([]),
+      db
+        .select({ id: vehicles.id, plate: vehicles.plate, label: vehicles.label })
+        .from(vehicles)
+        .where(eq(vehicles.organizationId, organizationId)),
+      db
+        .select({
+          currency: cashSales.currency,
+          amount: money(sql`sum(${cashSales.amount})`),
+        })
+        .from(cashSales)
+        .where(
+          and(
+            eq(cashSales.organizationId, organizationId),
+            eq(cashSales.serviceDate, date),
+            isNull(cashSales.voidedAt),
+            isNull(cashSales.tripId),
+          ),
+        )
+        .groupBy(cashSales.currency),
+    ]);
+
+    const figures = (trip: (typeof dayTrips)[number]): TripFigures => {
+      const closure = closures.find((c) => c.tripId === trip.id);
+      const parcelsOf = (collected: boolean) => parcelRows.filter((r) => r.collected === collected);
+      return {
+        trip: {
+          tripId: trip.id,
+          departsAt: toNetworkIso(trip.departsAt),
+          route: trip.route,
+          driver:
+            trip.firstName || trip.lastName ? `${trip.firstName} ${trip.lastName}`.trim() : null,
+          arrived: Boolean(trip.arrivedAt),
+          closure: closure
+            ? {
+                status: closure.status,
+                declared: closure.declaredCash,
+                discrepancies: closure.discrepancies.length,
+              }
+            : null,
+        },
+        appSales: byTrip(earned, trip.id),
+        cashExpected: mergeAmounts(byTrip(collected, trip.id), byTrip(recorded, trip.id)),
+        parcelsCollected: byTrip(parcelsOf(true), trip.id),
+        parcelsPending: byTrip(parcelsOf(false), trip.id),
+      };
+    };
+    const forVehicle = (
+      id: string | null,
+      rows: { vehicleId: string | null; currency: string; amount: string }[],
+    ) =>
+      rows
+        .filter((r) => r.vehicleId === id)
+        .map((r) => ({ currency: r.currency as Currency, amount: r.amount }));
+    const unitIds = [...new Set([...vehicleIds, ...companyRows.map((r) => r.vehicleId)])];
+    const units = unitIds.map((id) => {
+      const plate = plates.find((p) => p.id === id);
+      return buildUnit(
+        { vehicleId: id, plate: plate?.plate ?? null, label: plate?.label ?? null },
+        dayTrips.filter((t) => t.vehicleId === id).map(figures),
+        forVehicle(id, companyRows),
+        forVehicle(id, sharedRows),
+      );
+    });
+    const unassigned = dayTrips.filter((t) => !t.vehicleId);
+    if (unassigned.length > 0) {
+      units.push(
+        buildUnit(
+          { vehicleId: null, plate: null, label: null },
+          unassigned.map(figures),
+          [],
+          forVehicle(null, sharedRows),
+        ),
+      );
+    }
+    // Units with something to review first, then by plate.
+    units.sort(
+      (a, b) => b.toReview - a.toReview || (a.plate ?? '\uffff').localeCompare(b.plate ?? '\uffff'),
+    );
+    return {
+      date,
+      units,
+      unassignedCash: loose.map((r) => ({ currency: r.currency as Currency, amount: r.amount })),
     };
   }
 

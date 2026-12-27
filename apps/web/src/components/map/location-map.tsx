@@ -19,7 +19,7 @@ const VENEZUELA_CENTER: [number, number] = [7.1, -66.2];
 const SELECTED_ZOOM = 14;
 
 /**
- * An OpenStreetMap map with a point to mark (ADR-319): click on it, drag the pin or use the
+ * An OpenStreetMap map with a point to mark (ADR-320): click on it, drag the pin or use the
  * device's location, and the coordinates come back through `onChange`. The stops the catalog
  * already has show as dots, so a locality that exists is not proposed again. Without `onChange`
  * it only shows the point (the review).

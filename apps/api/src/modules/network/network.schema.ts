@@ -327,7 +327,7 @@ export const officialFares = pgTable(
 export type OfficialFareRow = typeof officialFares.$inferSelect;
 
 /**
- * A locality an independent driver proposed because it is not in the catalog (ADR-319): the point
+ * A locality an independent driver proposed because it is not in the catalog (ADR-320): the point
  * they marked on a map, reviewed by VTP. Approving creates the `stops` row (`stop_id`); merging
  * points at one that already existed.
  */

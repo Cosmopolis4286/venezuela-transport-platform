@@ -195,6 +195,8 @@ export function organizationNavGroups(
             label: 'Tasas de cambio',
           },
         routes &&
+          can('finance.view') && { href: `${base}/day-close`, label: 'Cierre del día por carro' },
+        routes &&
           can('finance.view') && {
             href: `${base}/profitability`,
             label: 'Rentabilidad por salida',
