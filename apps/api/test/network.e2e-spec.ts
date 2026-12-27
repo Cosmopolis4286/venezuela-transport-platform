@@ -1,3 +1,4 @@
+import { ROUTE_STATES } from '@vtp/shared-types';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -9,6 +10,7 @@ import type {
   OtpChallengeResponse,
   ReceivedInvitation,
   Route,
+  RouteDayStatus,
   RouteGeometry,
   RouteSummary,
   Stop,
@@ -449,6 +451,14 @@ describe.runIf(expectDatabase)('Transport network (e2e)', () => {
     await http().get(geometryUrl).set('Authorization', owner.auth).expect(200);
     await http().get(geometryUrl).expect(401);
     await http().delete(geometryUrl).set('Authorization', owner.auth).expect(204);
+
+    // Is it running today? (ADR-308): public, for a published route.
+    const dayStatus = (await http().get(`/api/v1/catalog/routes/${route.id}/status`).expect(200))
+      .body as RouteDayStatus;
+    expect(dayStatus.routeId).toBe(route.id);
+    expect(ROUTE_STATES).toContain(dayStatus.state);
+    expect(dayStatus.notice).toBeNull();
+    await http().get(`/api/v1/catalog/routes/${randomUUID()}/status`).expect(404);
     expect(
       (
         (await http().get(`/api/v1/catalog/routes/${route.id}/geometry`).expect(200))

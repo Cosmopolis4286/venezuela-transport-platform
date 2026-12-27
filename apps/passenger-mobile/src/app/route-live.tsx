@@ -13,6 +13,7 @@ import { localTime, type RouteLive } from '@vtp/shared-types';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform } from 'react-native';
 import { useT } from '@/i18n/use-t';
+import { RouteStatus } from '@/components/route-status';
 import { useRouteLine } from '@/lib/use-route-line';
 
 const POLL_MS = 10_000;
@@ -34,6 +35,7 @@ export default function RouteLiveScreen() {
         <>
           <Heading>{data.routeName}</Heading>
           <Subheading>{t.liveMap.routeTitle}</Subheading>
+          <RouteStatus routeId={data.routeId} />
           {data.visibility === 'off' ? <Body muted>{t.liveMap.off}</Body> : null}
           {data.visibility === 'ticket_holders' ? (
             <Body muted>{t.liveMap.onlyTicketHolders}</Body>

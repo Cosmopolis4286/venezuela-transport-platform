@@ -13,7 +13,11 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
-import { ROUTE_GEOMETRY_MAX_BYTES, type RouteGeometry } from '@vtp/shared-types';
+import {
+  ROUTE_GEOMETRY_MAX_BYTES,
+  type RouteGeometry,
+  type RouteDayStatus,
+} from '@vtp/shared-types';
 import { CurrentAuth, Public, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
@@ -22,6 +26,7 @@ import {
   type OrganizationAccess,
 } from '../organizations/organization-access.js';
 import { RouteGeometryService } from './route-geometry.service.js';
+import { RouteStatusService } from './route-status.service.js';
 
 /** The line a route follows on the map, loaded by the company from a GPX or GeoJSON file. */
 @ApiTags('network')
@@ -82,5 +87,19 @@ export class PublicRouteGeometryController {
   @Header('Cache-Control', 'public, max-age=300')
   get(@Param('routeId', ParseUUIDPipe) routeId: string): Promise<RouteGeometry> {
     return this.geometry.publicOf(routeId);
+  }
+}
+
+/** Public: is this route running today? (ADR-308) */
+@ApiTags('network')
+@Controller({ path: 'catalog/routes/:routeId/status', version: '1' })
+export class PublicRouteStatusController {
+  constructor(private readonly status: RouteStatusService) {}
+
+  @Public()
+  @Get()
+  @Header('Cache-Control', 'public, max-age=30')
+  get(@Param('routeId', ParseUUIDPipe) routeId: string): Promise<RouteDayStatus> {
+    return this.status.of(routeId);
   }
 }

@@ -48,6 +48,7 @@ import {
 } from '@/lib/results-view';
 import { useSearch } from '@/lib/search-context';
 import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
+import { RouteStatus } from '@/components/route-status';
 import { useRouteLine } from '@/lib/use-route-line';
 
 export default function Results() {
@@ -438,6 +439,7 @@ function DepartureCard({ departure }: { departure: Departure }) {
             title={showMap ? t.results.hideMap : t.results.showMap}
             onPress={() => setShowMap((value) => !value)}
           />
+          {showMap ? <RouteStatus routeId={departure.route.id} /> : null}
           {showMap ? (
             <TripMap
               origin={mapPoints.origin}
