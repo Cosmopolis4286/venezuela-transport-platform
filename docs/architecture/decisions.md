@@ -4269,3 +4269,18 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** `OnDemandPanel` incluye `AutoRefresh` (15 s, solo con la pestaña visible). En `organizationNavGroups`, `scheduled` = la organización corre rutas y, si es de taxi o moto, tiene al menos una ruta (`overview.routes.total`): solo entonces aparecen Viajes, Despacho, Encomiendas y Mapas de puestos; «Rutas y horarios» y Flota siguen siempre para poder crear la primera ruta. La lógica de los avisos pasa a `onDemandAlerts` (función pura, con pruebas).
 
 **Consecuencias.** Sin cambios de API ni de base de datos. Una línea que ya tiene rutas ve el menú como antes.
+
+## ADR-316 — Moto y taxi por tramo desde la web, sin cuenta
+
+**Estado:** aceptada. **Fecha:** 2026-12-27.
+
+**Contexto.** ADR-310 llevó el pedido por tramo a la web, pero dentro del portal, que exige una cuenta (un invitado es mandado a `/login`); la app ya lo permitía sin cuenta (ADR-306). Para un pasajero ocasional de la zona el registro era la barrera.
+
+**Decisión.**
+
+- `/{lang}/taxi/pedir` es pública, en es/en/pt-BR (`taxiStretch` en los diccionarios). `StretchSection` y `StretchRequestForm` se comparten con el portal: los textos, la acción y el destino del formulario GET los pone quien los usa. Para un invitado el teléfono es obligatorio y hay que aceptar los Términos y la Privacidad.
+- `requestStretchAsGuest` usa `ensureBuyerSession` (crea la sesión de invitado cuando se aceptan los Términos, igual que la compra de boletos) y `createStretchRide` (el mismo `POST /me/taxi-rides` de la cuenta; `lib/server/taxi-requests.ts`).
+- El seguimiento está en `/{lang}/taxi/viaje/[id]`: `TaxiRideView`, el mismo componente que la página del portal, en español. El proxy renueva el token como en las páginas de reserva. La API solo entrega el viaje a quien lo pidió (404 para otro navegador).
+- Quien ya tiene cuenta abierta pasa de `/taxi/pedir` al portal.
+
+**Consecuencias.** Sin cambios de API ni de base de datos. Siguen requiriendo cuenta el pedido al terminal y los paquetes de viajes. El seguimiento no está traducido y no tiene mapa del conductor (eso queda en la app). Un invitado pierde el acceso al viaje si borra las cookies.

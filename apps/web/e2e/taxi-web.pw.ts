@@ -74,3 +74,30 @@ test('where a zone is active, the web offers a taxi or motorcycle by stretch', a
       .or(page.getByText('Vehículo', { exact: true })),
   ).toBeVisible();
 });
+
+test('a visitor with no account sees the stretch request, with the Terms to accept', async ({
+  page,
+}) => {
+  const s = JSON.parse(readFileSync(SEED_FILE, 'utf8')) as Seed;
+  await page.goto('/es/taxi');
+  await page.getByRole('link', { name: 'Pedir moto o taxi por tramo' }).click();
+  await expect(page).toHaveURL(/\/es\/taxi\/pedir$/);
+  await expect(page.getByText('No necesitas cuenta.')).toBeVisible();
+  await page.getByLabel('Desde').selectOption({ label: `${s.stretchStops[0]} · Casacoima` });
+  await page.getByLabel('Hasta').selectOption({ label: `${s.stretchStops[1]} · Casacoima` });
+  await page.getByRole('button', { name: 'Ver vehículos y tarifas' }).click();
+  // The lines' fares are set by another test, so either answer is right; with vehicles, the
+  // form asks for the phone and the Terms before sending (the ride itself is in the API e2e).
+  const none = page.getByText('Ninguna línea hace este tramo bajo demanda todavía.');
+  const terms = page.getByRole('checkbox', { name: /Acepto los/ });
+  await expect(none.or(terms)).toBeVisible();
+  if (await terms.isVisible()) {
+    await expect(page.getByLabel('Tu teléfono')).toHaveAttribute('required', '');
+    await expect(terms).toHaveAttribute('required', '');
+  }
+  // The same page in English.
+  await page.goto('/en/taxi/pedir');
+  await expect(
+    page.getByRole('heading', { name: 'Request a motorcycle or taxi by stretch' }),
+  ).toBeVisible();
+});
