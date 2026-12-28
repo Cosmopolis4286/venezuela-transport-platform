@@ -4724,3 +4724,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Solo la app de pasajeros. (1) `SeatMap`: leyenda (Libre, Elegido, Ocupado) bajo el vehículo, puestos de 44 pt con 12 de radio y número en negrita. (2) Elegir asientos: «¿Cuántos viajan?» y «Sentarnos juntos» van dentro de una tarjeta. (3) Detalle de la reserva: la fecha y la hora del viaje pasan a subtítulo del resumen. Sin cambios en el pago ni en los permisos.
 
 **Consecuencias.** Sin probar en teléfono. El pago (`PaymentPanel`), el recibo y el cierre de la reserva se rehacen en otro paso.
+
+## ADR-363 — App de transportistas en 3 idiomas, cuarta tanda: la pantalla del viaje
+
+**Contexto.** Siguen las tandas de ADR-348, 349 y 362.
+
+**Decisión.** Se traduce la pantalla del viaje del conductor: estado, marcar salida y llegada, cancelar o devolver una salida, mapa en vivo, encomiendas, validar con PIN y la lista de recogida parada por parada. También el aviso «Sin señal: ves lo guardado» (`SavedAt`, que usan varias pantallas) y el mensaje que el conductor envía por WhatsApp (`shareMessage`, que recibe el idioma). Los tamaños y estados de las encomiendas viven en el diccionario de la app. El enlace de reserva que va en ese mensaje abre la web pública en el mismo idioma.
+
+**Consecuencias.** Quedan en español la tarjeta de cierre del viaje, el resultado de validar un boleto (`ResultCard`), la línea de tiempo y el aviso de menores (`minorBoardingNotice`, de `shared-types`). Traducciones en/pt-BR sin revisar por un hablante.
