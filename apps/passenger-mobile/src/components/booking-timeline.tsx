@@ -1,5 +1,5 @@
 import { Badge, Body, Card, Subheading } from '@vtp/mobile-core';
-import { longDate, localTime, type Booking, type Locale } from '@vtp/shared-types';
+import { longDate, localTime, toNetworkIso, type Booking, type Locale } from '@vtp/shared-types';
 import { View } from 'react-native';
 
 const copy: Record<
@@ -108,7 +108,11 @@ export function BookingTimeline({ booking, locale }: { booking: Booking; locale:
     departedAt?: string | null;
     destinationArrivedAt?: string | null;
   };
-  const format = (iso: string) => `${longDate(iso, locale)} · ${localTime(iso)}`;
+  // The API sends event instants in UTC (`…Z`): show them in Venezuelan time like the departure.
+  const format = (instant: string) => {
+    const iso = toNetworkIso(instant);
+    return `${longDate(iso, locale)} · ${localTime(iso)}`;
+  };
 
   return (
     <Card>

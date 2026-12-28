@@ -66,6 +66,8 @@ export function PaymentPanel<T>({
   const [choosing, setChoosing] = useState(false);
   const [operation, setOperation] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  // After «I have paid, check» with nothing received yet, the screen says so instead of staying mute.
+  const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const showOptions = (!pending && !reported) || choosing;
   const options = useApi<PaymentOption[]>(showOptions ? `${subject.path}/payment-options` : null);
@@ -136,6 +138,7 @@ export function PaymentPanel<T>({
         <PaymentInstructions payment={pending} fareCurrency={subject.currency} />
       ) : null}
       {error && !reported ? <Banner tone="error">{error}</Banner> : null}
+      {checked && pending && !error ? <Banner tone="info">{t.payment.notYet}</Banner> : null}
       {reported ? null : pending && !choosing ? (
         <>
           {pending.manual ? (
@@ -160,7 +163,12 @@ export function PaymentPanel<T>({
               title={t.payment.check}
               variant="secondary"
               loading={busy === 'check'}
-              onPress={() => void run('check', reload)}
+              onPress={() =>
+                void run('check', async () => {
+                  await reload();
+                  setChecked(true);
+                })
+              }
             />
           )}
           {pending.simulated ? (
@@ -292,18 +300,21 @@ function PaymentInstructions({
       ))}
       {payment.status === 'pending' ? (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ color: colors.muted, fontSize: 15 }}>
-              {t.payment.instructionLabels.reference}
-            </Text>
-            <Text selectable style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>
-              {payment.reference}
-            </Text>
-            <CopyButton
-              value={payment.reference}
-              label={t.payment.copyLabel(t.payment.instructionLabels.reference)}
-            />
-          </View>
+          {/* Some providers already list the reference among their instructions. */}
+          {payment.instructions.some((line) => line.key === 'reference') ? null : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ color: colors.muted, fontSize: 15 }}>
+                {t.payment.instructionLabels.reference}
+              </Text>
+              <Text selectable style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>
+                {payment.reference}
+              </Text>
+              <CopyButton
+                value={payment.reference}
+                label={t.payment.copyLabel(t.payment.instructionLabels.reference)}
+              />
+            </View>
+          )}
           <Body muted>
             {payment.manual
               ? t.payment.exactManual(payment.reference)

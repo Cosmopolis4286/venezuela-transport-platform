@@ -519,6 +519,8 @@ const es = {
     mismatch:
       'Recibimos un pago que no coincide con el monto o la moneda indicados. Te lo devolveremos; puedes pagar de nuevo.',
     check: 'Ya pagué, comprobar',
+    notYet:
+      'Todavía no vemos tu pago. Puede tardar unos minutos; esta pantalla se actualiza sola cuando llegue.',
     simulate: 'Simular pago (solo pruebas)',
     otherMethod: 'Pagar con otro método',
     howToPay: '¿Cómo quieres pagar?',
@@ -1409,6 +1411,8 @@ const en: Messages = {
     mismatch:
       'We received a payment that does not match the amount or currency. We will refund it; you can pay again.',
     check: 'I have paid, check',
+    notYet:
+      'We do not see your payment yet. It can take a few minutes; this screen updates by itself when it arrives.',
     simulate: 'Simulate payment (testing only)',
     otherMethod: 'Pay another way',
     howToPay: 'How do you want to pay?',
@@ -2293,6 +2297,8 @@ const ptBR: Messages = {
     mismatch:
       'Recebemos um pagamento que não corresponde ao valor ou à moeda indicados. Vamos devolvê-lo; você pode pagar de novo.',
     check: 'Já paguei, verificar',
+    notYet:
+      'Ainda não vemos o seu pagamento. Pode levar alguns minutos; esta tela atualiza sozinha quando chegar.',
     simulate: 'Simular pagamento (só testes)',
     otherMethod: 'Pagar de outra forma',
     howToPay: 'Como você quer pagar?',
