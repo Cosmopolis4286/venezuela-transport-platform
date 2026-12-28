@@ -11,9 +11,9 @@ import {
   type SeatLayout,
   type VehicleAvailabilityEntry,
   type SharedExpenseRef,
-  type DayClose,
   type SplitRule,
   type VehicleAdvance,
+  type VehicleBalance,
   type VehicleExpense,
 } from '@vtp/shared-types';
 import Link from 'next/link';
@@ -96,11 +96,14 @@ async function Vehicle({
         `${base}/vehicles/${encodeURIComponent(vehicleId)}/driver-advances`,
       )
     : [];
-  // The account as of today comes from today's close, which carries earlier days (ADR-330/331).
-  const closing = splitRule
-    ? await apiFetch<DayClose>(`${base}/reports/day-close?date=${todayInVenezuela()}`)
+  // The account as of today, carried days included, for this vehicle alone (ADR-333).
+  const balance = splitRule
+    ? (
+        await apiFetch<VehicleBalance>(
+          `${base}/reports/vehicle-balance/${encodeURIComponent(vehicleId)}`,
+        )
+      ).split
     : null;
-  const balance = closing?.units.find((u) => u.vehicleId === vehicleId)?.split ?? null;
   const motorcycles = organization.type === 'moto_line';
   const needsPolicy = organization.type === 'taxi_line' || motorcycles;
   const policy = vehicle.documents.find((d) => d.kind === 'insurance');

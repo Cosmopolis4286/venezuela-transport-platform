@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { DayClose, OrganizationReliability } from '@vtp/shared-types';
+import type { DayClose, OrganizationReliability, VehicleBalance } from '@vtp/shared-types';
 import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import {
   addAmounts,
@@ -492,14 +492,24 @@ export class ReportsService {
    * company wrote or the drivers shared, for the day's departures that were not cancelled. A
    * departure with no vehicle assigned gets its own line.
    */
-  async dayClose(organizationId: string, date: string): Promise<DayClose> {
-    const close = await this.closeOfDay(organizationId, date);
+  async dayClose(
+    organizationId: string,
+    date: string,
+    /** Only this vehicle (ADR-333): the account of one vehicle without the whole company's. */
+    onlyVehicleId?: string,
+  ): Promise<DayClose> {
+    const close = await this.closeOfDay(organizationId, date, onlyVehicleId);
     const db = this.database.db;
     // A vehicle with a rule shows up even on a day it did nothing when it carries a balance.
     const rules = await db
       .select({ vehicleId: vehicleSplitRules.vehicleId })
       .from(vehicleSplitRules)
-      .where(eq(vehicleSplitRules.organizationId, organizationId));
+      .where(
+        and(
+          eq(vehicleSplitRules.organizationId, organizationId),
+          onlyVehicleId ? eq(vehicleSplitRules.vehicleId, onlyVehicleId) : undefined,
+        ),
+      );
     if (rules.length === 0) return close;
     const ruled = rules.map((r) => r.vehicleId);
     // The account carries from the day after the latest settlement, looking back at most
@@ -528,7 +538,7 @@ export class ReportsService {
     for (let day = earliest; day < date; day = addDaysIso(day, 1)) {
       const needed = ruled.filter((id) => day > (latest.get(id)?.throughDay ?? ''));
       if (needed.length === 0) continue;
-      const past = await this.closeOfDay(organizationId, day);
+      const past = await this.closeOfDay(organizationId, day, onlyVehicleId);
       for (const unit of past.units) {
         if (!unit.vehicleId || !unit.split || !needed.includes(unit.vehicleId)) continue;
         carried.set(unit.vehicleId, [
@@ -551,9 +561,13 @@ export class ReportsService {
         : unit,
     );
     const shown = new Set(units.map((u) => u.vehicleId));
-    const missing = [...carried.keys()].filter(
-      (id) => !shown.has(id) && carriedOf(id).some((a) => Number(a.amount) !== 0),
-    );
+    const missing = onlyVehicleId
+      ? shown.has(onlyVehicleId)
+        ? []
+        : [onlyVehicleId]
+      : [...carried.keys()].filter(
+          (id) => !shown.has(id) && carriedOf(id).some((a) => Number(a.amount) !== 0),
+        );
     if (missing.length) {
       const [rows, ruleRows] = await Promise.all([
         db
@@ -584,7 +598,23 @@ export class ReportsService {
     return { ...close, units };
   }
 
-  private async closeOfDay(organizationId: string, date: string): Promise<DayClose> {
+  /** The account of one vehicle as of today (ADR-333); 404 for a vehicle of another company. */
+  async vehicleBalance(organizationId: string, vehicleId: string): Promise<VehicleBalance> {
+    const [vehicle] = await this.database.db
+      .select({ id: vehicles.id })
+      .from(vehicles)
+      .where(and(eq(vehicles.id, vehicleId), eq(vehicles.organizationId, organizationId)));
+    if (!vehicle) throw new ApiException('NOT_FOUND', 'Vehicle not found', HttpStatus.NOT_FOUND);
+    const date = todayInVenezuela();
+    const close = await this.dayClose(organizationId, date, vehicleId);
+    return { date, split: close.units.find((u) => u.vehicleId === vehicleId)?.split ?? null };
+  }
+
+  private async closeOfDay(
+    organizationId: string,
+    date: string,
+    onlyVehicleId?: string,
+  ): Promise<DayClose> {
     const db = this.database.db;
     const dayTrips = await db
       .select({
@@ -604,6 +634,7 @@ export class ReportsService {
           eq(trips.organizationId, organizationId),
           eq(trips.serviceDate, date),
           eq(trips.status, 'scheduled'),
+          onlyVehicleId ? eq(trips.vehicleId, onlyVehicleId) : undefined,
         ),
       );
     const tripIds = dayTrips.map((t) => t.id);
@@ -704,6 +735,7 @@ export class ReportsService {
           and(
             eq(vehicleExpenses.organizationId, organizationId),
             eq(vehicleExpenses.spentOn, date),
+            onlyVehicleId ? eq(vehicleExpenses.vehicleId, onlyVehicleId) : undefined,
           ),
         )
         .groupBy(vehicleExpenses.vehicleId, vehicleExpenses.currency),
@@ -734,21 +766,23 @@ export class ReportsService {
         .select({ id: vehicles.id, plate: vehicles.plate, label: vehicles.label })
         .from(vehicles)
         .where(eq(vehicles.organizationId, organizationId)),
-      db
-        .select({
-          currency: cashSales.currency,
-          amount: money(sql`sum(${cashSales.amount})`),
-        })
-        .from(cashSales)
-        .where(
-          and(
-            eq(cashSales.organizationId, organizationId),
-            eq(cashSales.serviceDate, date),
-            isNull(cashSales.voidedAt),
-            isNull(cashSales.tripId),
-          ),
-        )
-        .groupBy(cashSales.currency),
+      onlyVehicleId
+        ? Promise.resolve([])
+        : db
+            .select({
+              currency: cashSales.currency,
+              amount: money(sql`sum(${cashSales.amount})`),
+            })
+            .from(cashSales)
+            .where(
+              and(
+                eq(cashSales.organizationId, organizationId),
+                eq(cashSales.serviceDate, date),
+                isNull(cashSales.voidedAt),
+                isNull(cashSales.tripId),
+              ),
+            )
+            .groupBy(cashSales.currency),
     ]);
 
     const figures = (trip: (typeof dayTrips)[number]): TripFigures => {
@@ -802,6 +836,7 @@ export class ReportsService {
         and(
           eq(vehicleDriverAdvances.organizationId, organizationId),
           eq(vehicleDriverAdvances.givenOn, date),
+          onlyVehicleId ? eq(vehicleDriverAdvances.vehicleId, onlyVehicleId) : undefined,
         ),
       )
       .groupBy(vehicleDriverAdvances.vehicleId, vehicleDriverAdvances.currency);

@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
   AdminOverview,
@@ -8,6 +8,7 @@ import type {
   PlatformMetrics,
   ProfitabilityReport,
   DayClose,
+  VehicleBalance,
   PunctualityReport,
   SalesReport,
   UnitProfitabilityReport,
@@ -78,6 +79,19 @@ export class OrganizationReportsController {
     @Query() query: DayCloseQueryDto,
   ): Promise<DayClose> {
     return this.reports.dayClose(access.organization.id, query.date ?? todayInVenezuela());
+  }
+
+  /**
+   * Where one vehicle's driver account stands today, carried days included, without closing the
+   * whole company's day (ADR-333). `split` is null when the vehicle has no sharing rule.
+   */
+  @Get('vehicle-balance/:vehicleId')
+  @RequireOrganizationAccess('finance.view')
+  vehicleBalance(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+  ): Promise<VehicleBalance> {
+    return this.reports.vehicleBalance(access.organization.id, vehicleId);
   }
 
   /** Earnings against company and shared costs, vehicle by vehicle (ADR-290). */
