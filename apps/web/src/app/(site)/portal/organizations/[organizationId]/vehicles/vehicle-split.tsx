@@ -2,9 +2,11 @@ import {
   CURRENCIES,
   SPLIT_MODES,
   formatPaymentAmount,
+  type DayCloseSplit,
   type SplitMode,
   type SplitRule,
 } from '@vtp/shared-types';
+import Link from 'next/link';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
@@ -29,10 +31,15 @@ export function describeRule(rule: SplitRule): string {
  */
 export function VehicleSplitCard({
   rule,
+  balance,
+  closeHref,
   canManage,
   hidden,
 }: {
   rule: SplitRule | null;
+  /** Where the driver's account stands today, carried days included (ADR-331). */
+  balance: DayCloseSplit | null;
+  closeHref: string;
   canManage: boolean;
   hidden: Record<string, string>;
 }) {
@@ -50,6 +57,28 @@ export function VehicleSplitCard({
         <p className="text-sm">
           {rule ? describeRule(rule) : 'Sin regla: el cierre del día no reparte el neto.'}
         </p>
+        {balance ? (
+          <div className="flex flex-col gap-1 rounded-md border px-3 py-2 text-sm">
+            <span className="font-medium">Saldo del conductor hoy</span>
+            <span className="tabular-nums">
+              {balance.accumulated.length
+                ? balance.accumulated
+                    .map((r) => formatPaymentAmount(r.amount, r.currency))
+                    .join(' · ')
+                : 'Al día'}
+              {balance.accumulated.some((r) => Number(r.amount) < 0) ? ' (debe la diferencia)' : ''}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {balance.settledThrough
+                ? `Cuentas saldadas hasta el ${balance.settledThrough}. `
+                : 'Suma los últimos 31 días sin saldar. '}
+              <Link href={closeHref} className="text-primary hover:underline">
+                Ver el cierre del día
+              </Link>{' '}
+              para saldar cuentas.
+            </span>
+          </div>
+        ) : null}
         {canManage ? (
           <ActionForm action={saveSplitRule} hidden={hidden}>
             <div className="grid gap-3 sm:grid-cols-2">
