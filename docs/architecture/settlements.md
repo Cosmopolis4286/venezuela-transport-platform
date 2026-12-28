@@ -47,7 +47,7 @@ plataforma en **Liquidaciones**. Empieza con:
 - **cargo por servicio del 15 %** sobre la tarifa, pagado por el pasajero además de ella
   (porcentaje de 0 a 100 con hasta dos decimales; antes de ADR-029 era una comisión del 8 % dentro
   de la tarifa);
-- **tramos de reembolso**: 100 % si el pasajero cancela con al menos 48 h de anticipación, 50 %
+- **tramos de reembolso**: 100 % si el pasajero cancela con al menos 24 h de anticipación, 75 % con 6 h, 50 %
   con al menos 2 h, nada después;
 - **tramos de reembolso suburbanos** (rutas suburbanas de todas las empresas, ADR-035): 100 % con
   24 h o más, 75 % con 2 h o más, 50 % con 30 minutos o más, nada en los últimos 30 minutos;
@@ -155,11 +155,13 @@ endpoint que libera un apartado. En una sola transacción, con la reserva bloque
    del pago que corresponde a las tarifas, en su moneda) y entra en la cola de **Reembolsos**;
 4. el libro de la empresa recibe una fila `cancellation` negativa.
 
-**Los tramos se aplican a las tarifas; el cargo por servicio no se reembolsa** (ADR-029): el
-reembolso sale entero de lo que ganó la empresa y la plataforma conserva su cargo. Ejemplo con una
-tarifa de US$ 100 y 15 %: el pasajero paga US$ 115; con 50 % de reembolso recibe US$ 50, la
-empresa se queda US$ 50 y la plataforma US$ 15; con 100 %, recibe US$ 100, la empresa nada y la
-plataforma US$ 15. Las reservas anteriores al cargo siguen la regla anterior (el reembolso sale
+**Los tramos se aplican a las tarifas y, en la misma proporción, al cargo por servicio** (ADR-327;
+antes el cargo no se devolvía, ADR-029): la parte de la tarifa sale de lo que ganó la empresa y la
+parte del cargo la asume la plataforma. Ejemplo con una tarifa de US$ 100 y 15 %: el pasajero paga
+US$ 115; con 50 % de reembolso recibe US$ 57,50, la empresa se queda US$ 50 y la plataforma
+US$ 7,50; con 100 %, recibe US$ 115, la empresa nada y la plataforma nada. El asiento del libro
+(`cancellation`) resta la tarifa de `earned`, el cargo de `commission` y ambos de `gross`; la
+factura del cargo se reduce, se anula o recibe una nota de crédito (ver [fiscal.md](fiscal.md)). Las reservas anteriores al cargo siguen la regla anterior (el reembolso sale
 de lo ganado y, si no alcanza, de la comisión).
 
 No se puede cancelar (`409 BOOKING_NOT_CANCELLABLE`) cuando ya salió el autobús o un pasajero de la

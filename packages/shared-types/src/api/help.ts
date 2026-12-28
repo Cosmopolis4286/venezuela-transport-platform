@@ -345,15 +345,15 @@ export const HELP_DEFAULTS: HelpEntryDraft[] = [
     content: {
       es: {
         title: '¿Puedo cancelar y recuperar mi dinero?',
-        body: 'Sí. La política de cada salida (cuánto se devuelve según la anticipación) se muestra antes de pagar y en tu reserva. El cargo por servicio no se devuelve.',
+        body: 'Sí. La política de cada salida (cuánto se devuelve según la anticipación) se muestra antes de pagar y en tu reserva. El cargo por servicio se devuelve en la misma proporción que el pasaje.',
       },
       en: {
         title: 'Can I cancel and get my money back?',
-        body: 'Yes. Each departure’s policy (how much is refunded depending on how early you cancel) is shown before you pay and in your booking. The service fee is not refunded.',
+        body: 'Yes. Each departure’s policy (how much is refunded depending on how early you cancel) is shown before you pay and in your booking. The service fee is refunded in the same proportion as the fare.',
       },
       'pt-BR': {
         title: 'Posso cancelar e receber meu dinheiro?',
-        body: 'Sim. A política de cada saída (quanto é devolvido conforme a antecedência) aparece antes de pagar e na sua reserva. A taxa de serviço não é devolvida.',
+        body: 'Sim. A política de cada saída (quanto é devolvido conforme a antecedência) aparece antes de pagar e na sua reserva. A taxa de serviço é devolvida na mesma proporção que a passagem.',
       },
     },
   },

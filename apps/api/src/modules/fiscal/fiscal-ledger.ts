@@ -4,6 +4,7 @@ import { ApiException } from '../../common/errors/api.exception.js';
 import type { Transaction } from '../../database/database.service.js';
 import { bookingPassengers, bookings, trips } from '../bookings/bookings.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
+import { fromScaled, toScaled } from '../payments/money.js';
 import { invoices } from './fiscal.schema.js';
 
 /**
@@ -102,6 +103,66 @@ export async function applyBilling(tx: Transaction, bookingId: string): Promise<
       .set({ ...buyer, updatedAt: new Date() })
       .where(eq(invoices.id, invoice.id));
   }
+}
+
+/**
+ * The passenger cancelled a paid booking and part of the service fee goes back with the fares
+ * (ADR-327): the platform bears it. A draft invoice shrinks (or is voided when all of it goes
+ * back); an issued one gets a credit note for that part. The operator is not charged.
+ */
+export async function refundFeeInvoice(
+  tx: Transaction,
+  bookingId: string,
+  feeRefund: string,
+): Promise<void> {
+  const refund = toScaled(feeRefund, 2);
+  if (refund <= 0n) return;
+  const [invoice] = await tx
+    .select()
+    .from(invoices)
+    .where(and(eq(invoices.bookingId, bookingId), eq(invoices.reason, 'service_fee')))
+    .for('update');
+  if (!invoice || invoice.status === 'voided') return;
+  const whole = refund >= toScaled(invoice.amount, 2);
+  if (invoice.status === 'draft') {
+    if (whole) {
+      await tx
+        .update(invoices)
+        .set({
+          status: 'voided',
+          voidedAt: new Date(),
+          voidReason: 'El pasajero canceló con reembolso completo antes de emitir la factura',
+        })
+        .where(eq(invoices.id, invoice.id));
+    } else {
+      await tx
+        .update(invoices)
+        .set({
+          amount: fromScaled(toScaled(invoice.amount, 2) - refund, 2),
+          updatedAt: new Date(),
+        })
+        .where(eq(invoices.id, invoice.id));
+    }
+    return;
+  }
+  await tx
+    .insert(invoices)
+    .values({
+      kind: 'credit_note',
+      reason: 'fee_refund',
+      bookingId,
+      relatedInvoiceId: invoice.id,
+      buyerName: invoice.buyerName,
+      buyerIdType: invoice.buyerIdType,
+      buyerIdNumber: invoice.buyerIdNumber,
+      buyerAddress: invoice.buyerAddress,
+      description: whole
+        ? 'Devolución de la tarifa por servicio: el pasajero canceló con reembolso completo'
+        : 'Devolución parcial de la tarifa por servicio: el pasajero canceló la reserva',
+      amount: fromScaled(whole ? toScaled(invoice.amount, 2) : refund, 2),
+      currency: invoice.currency,
+    })
+    .onConflictDoNothing({ target: [invoices.bookingId, invoices.reason] });
 }
 
 /** `J-12345678-9` → `J`, `12345678-9`. */

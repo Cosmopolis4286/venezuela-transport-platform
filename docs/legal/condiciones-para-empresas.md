@@ -132,7 +132,8 @@ general. En las rutas suburbanas aplica la escala general de {{nombre_comercial}
 Empresas. La política se muestra al pasajero antes de pagar.
 
 5.2. Cuando un pasajero cancela, el reembolso (sobre la tarifa) se descuenta de lo ganado por la
-Empresa; el cargo por servicio no se reembolsa y lo conserva {{nombre_comercial}}.
+Empresa. El cargo por servicio se devuelve al pasajero en la misma proporción y lo asume
+{{nombre_comercial}}: no se descuenta de lo ganado por la Empresa.
 
 5.3. Si la **Empresa cancela una salida**, todos sus pasajeros reciben el **reembolso completo**
 (tarifa y cargo por servicio); {{nombre_comercial}} conserva su cargo por servicio, que asume la

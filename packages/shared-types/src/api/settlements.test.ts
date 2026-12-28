@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COMMISSION_PATTERN,
   DEFAULT_REFUND_TIERS,
+  earlyRideFeePercent,
   DEFAULT_SUBURBAN_REFUND_TIERS,
   formatHoursBefore,
   refundPercentFor,
@@ -9,12 +10,19 @@ import {
 } from './settlements.js';
 
 describe('refundPercentFor', () => {
-  it('applies the default tiers: 100 % from 48 h, 50 % from 2 h, nothing after', () => {
+  it('applies the default tiers: 100 % from 24 h, 75 % from 6 h, 50 % from 2 h, nothing after', () => {
     expect(refundPercentFor(DEFAULT_REFUND_TIERS, 72)).toBe(100);
-    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 48)).toBe(100);
-    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 47.9)).toBe(50);
+    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 24)).toBe(100);
+    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 23.9)).toBe(75);
+    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 6)).toBe(75);
+    expect(refundPercentFor(DEFAULT_REFUND_TIERS, 5.9)).toBe(50);
     expect(refundPercentFor(DEFAULT_REFUND_TIERS, 2)).toBe(50);
     expect(refundPercentFor(DEFAULT_REFUND_TIERS, 1.5)).toBe(0);
+  });
+
+  it('charges half the late ride fee while the driver has just set out', () => {
+    expect(earlyRideFeePercent(50)).toBe(25);
+    expect(earlyRideFeePercent(0)).toBe(0);
   });
 
   it('refunds nothing once the bus left, even with a 0 h tier', () => {

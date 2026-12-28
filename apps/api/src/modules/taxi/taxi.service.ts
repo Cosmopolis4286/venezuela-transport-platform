@@ -27,7 +27,9 @@ import {
   RIDE_CHECKIN_GRACE_MINUTES,
   DRIVER_RELEASE_FEE_PERCENT,
   DRIVER_RELEASE_STRIKES,
+  RIDE_EARLY_FEE_MINUTES,
   RIDE_PICKUP_GRACE_MINUTES,
+  earlyRideFeePercent,
   TAXI_NO_SHOW_WAIT_MINUTES,
   TRIP_PACK_RETURN_MINUTES,
   rolesWith,
@@ -3183,7 +3185,7 @@ export class TaxiService {
             ? { amount: ride.fareAmount, currency: ride.fareCurrency }
             : null,
         freeCancellationUntil: late ? new Date(late.from).toISOString() : null,
-        lateCancellationFee: late?.fee ?? null,
+        lateCancellationFee: late ? feeAt(late, Date.now()) : null,
         lateCancellationEndsAt: late ? new Date(late.until).toISOString() : null,
         feesDue: feesDue(ride),
         organization: ride.organizationId
@@ -3379,7 +3381,13 @@ const byName = (a: StopSummary, b: StopSummary) => a.name.localeCompare(b.name, 
 function lateWindowOf(
   ride: TaxiRideRow,
   policy: RideCancellationPolicy,
-): { from: number; until: number; fee: { amount: string; currency: Currency } } | null {
+): {
+  from: number;
+  until: number;
+  fee: { amount: string; currency: Currency };
+  /** The smaller fee of the first `RIDE_EARLY_FEE_MINUTES` after `from` (ADR-327). */
+  earlyFee: { amount: string; currency: Currency };
+} | null {
   if (ride.kind !== 'stretch' || ride.status !== 'accepted' || !ride.acceptedAt) return null;
   const amount = percentOf(ride.fareAmount!, policy.feePercent);
   if (toCents(amount) === 0) return null;
@@ -3391,7 +3399,23 @@ function lateWindowOf(
   );
   // The driver should have picked the passenger up by then: later, cancelling is free again.
   const until = Math.max(taken, asked) + RIDE_PICKUP_GRACE_MINUTES * MINUTE_MS;
-  return from < until ? { from, until, fee: { amount, currency: ride.fareCurrency! } } : null;
+  const currency = ride.fareCurrency!;
+  return from < until
+    ? {
+        from,
+        until,
+        fee: { amount, currency },
+        earlyFee: {
+          amount: percentOf(ride.fareAmount!, earlyRideFeePercent(policy.feePercent)),
+          currency,
+        },
+      }
+    : null;
+}
+
+/** The fee owed if the ride is cancelled at `now`: the early one just after `from`, then the whole. */
+function feeAt(late: NonNullable<ReturnType<typeof lateWindowOf>>, now: number) {
+  return now < late.from + RIDE_EARLY_FEE_MINUTES * MINUTE_MS ? late.earlyFee : late.fee;
 }
 
 /** The fee a passenger owes when the driver waited and they did not show up (stretch rides). */
@@ -3418,7 +3442,9 @@ function releaseIsLate(ride: TaxiRideRow, policy: RideCancellationPolicy, now: n
 /** The fee owed for cancelling `ride` at `now`, or null when it is free. */
 function lateFeeOf(ride: TaxiRideRow, policy: RideCancellationPolicy, now: number) {
   const late = lateWindowOf(ride, policy);
-  return late && now >= late.from && now < late.until ? late.fee : null;
+  if (!late || now < late.from || now >= late.until) return null;
+  const fee = feeAt(late, now);
+  return toCents(fee.amount) === 0 ? null : fee;
 }
 
 const toCents = (amount: string) => Math.round(Number(amount) * 100);
