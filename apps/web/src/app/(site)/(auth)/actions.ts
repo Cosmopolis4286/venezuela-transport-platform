@@ -188,7 +188,7 @@ export type PasskeyStart =
   | { ok: true; challengeId: string; options: PasskeyOptionsResponse['options'] }
   | { ok: false; error: string };
 
-/** Passkey sign-in, step 1: the options the browser needs (ADR-356). */
+/** Passkey sign-in, step 1: the options the browser needs (ADR-357). */
 export async function passkeySignInOptions(): Promise<PasskeyStart> {
   try {
     const { challengeId, options } = await apiRequest<PasskeyOptionsResponse>(

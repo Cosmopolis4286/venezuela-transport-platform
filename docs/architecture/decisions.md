@@ -4653,7 +4653,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un invitado no hace la consulta. Si la consulta falla, la tarjeta simplemente no aparece. Si algún día un empleado tuviera tarifa o comisión propia, el cobro tendría que distinguir a quien compra de quien opera.
 
-## ADR-356 — Llaves de acceso (passkeys / WebAuthn)
+## ADR-356 — Kit de diseño nuevo de las apps móviles: acción principal única, listas agrupadas y encabezado claro
+
+**Contexto.** La auditoría de las dos apps mostró una jerarquía plana: pilas de botones y enlaces subrayados, tarjetas con borde duro, una barra navy en cada pantalla y botones de 46 pt. Para quien tiene poca experiencia digital (y para el conductor, que usa la app en movimiento y con sol) no se distinguía lo principal de lo secundario.
+
+**Decisión.** Solo `packages/mobile-core/src/ui`, sin pantallas nuevas: las dos apps lo reciben a la vez. (1) Paleta: fondo `#f5f7fa`, teal `#0f766e` solo para la acción principal (blanco sobre él cumple AA), navy `#0f1b33` para el hero y el chip elegido, verde, ámbar y rojo reservados a estados. (2) `Button` con cinco variantes (`primary`, `secondary` tonal, `outline`, `danger`, `link`), `icon` opcional y `size="large"` de 64 pt para lo que el conductor toca en marcha; 52 pt de alto por defecto. (3) `Card` y `OptionCard` de 20 px de radio, borde fino y sombra suave. (4) `ListGroup`, `ListItem` y `SectionLabel` para ajustes y atajos (reemplazan las pilas de botones; filas de 56 pt con ícono, valor, interruptor o flecha). (5) Barra inferior con la pestaña activa en «píldora» tonal. (6) Encabezado de pila con el fondo de la página y título en negrita en lugar de la barra navy; la barra de estado sigue al tema. (7) `Heading` de 28 pt.
+
+**Consecuencias.** Es un cambio visual de todas las pantallas a la vez, sin probar aún en teléfono: hace falta reconstruir las apps (EAS) o recargar Expo Go. Las pantallas que usaban `Button variant="secondary"` como botón con borde ahora lo ven tonal (el borde es `outline`); se revisan una por una en los PR de Inicio, Mis viajes, Avisos y Cuenta (pasajeros) y de Hoy, Trabajo y Más (transportistas). Los íconos son Ionicons, que ya venía con Expo.
+
+## ADR-357 — Llaves de acceso (passkeys / WebAuthn)
 
 **Contexto.** Entrar con SMS cuesta dinero y es el canal más fácil de atacar (SIM duplicada), y las contraseñas se filtran o se repiten. Los teléfonos y computadores ya guardan llaves que se desbloquean con huella, cara o PIN.
 

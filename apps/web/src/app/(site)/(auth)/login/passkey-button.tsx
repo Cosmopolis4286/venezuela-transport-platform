@@ -9,7 +9,7 @@ import { passkeySignIn, passkeySignInOptions } from '../actions';
 
 const noop = () => () => {};
 
-/** «Entrar con huella o llave de acceso» (ADR-356); hidden where the browser has no passkeys. */
+/** «Entrar con huella o llave de acceso» (ADR-357); hidden where the browser has no passkeys. */
 export function PasskeyButton({ next }: { next: string }) {
   // Decided on the client only, so the server and the first render agree (nothing shown).
   const supported = useSyncExternalStore(noop, browserSupportsWebAuthn, () => false);

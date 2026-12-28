@@ -279,7 +279,7 @@ export type PasskeyRegistration =
   | { ok: true; challengeId: string; options: PasskeyOptionsResponse['options'] }
   | { ok: false; error: string };
 
-/** Adding a passkey, step 1: the options the browser needs to create it (ADR-356). */
+/** Adding a passkey, step 1: the options the browser needs to create it (ADR-357). */
 export async function passkeyRegistrationOptions(): Promise<PasskeyRegistration> {
   try {
     const { challengeId, options } = await apiRequest<PasskeyOptionsResponse>(

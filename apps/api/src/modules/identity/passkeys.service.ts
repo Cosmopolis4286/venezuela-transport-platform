@@ -33,7 +33,7 @@ const fromBase64Url = (value: string) => new Uint8Array(Buffer.from(value, 'base
 const toBase64Url = (value: Uint8Array) => Buffer.from(value).toString('base64url');
 
 /**
- * Passkeys (WebAuthn) as a way to sign in without a password or a code (ADR-356). Only public
+ * Passkeys (WebAuthn) as a way to sign in without a password or a code (ADR-357). Only public
  * keys are stored; each challenge is single-use and expires in 5 minutes. A passkey asks the
  * device for the person's fingerprint, face or PIN (`userVerification: required`), which is why a
  * passkey sign-in also counts as the second factor.

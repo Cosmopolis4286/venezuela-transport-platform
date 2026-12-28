@@ -15,7 +15,7 @@ const noop = () => () => {};
 const date = (iso: string) =>
   new Date(iso).toLocaleDateString('es-VE', { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** Passkeys of the account: enter with a fingerprint, face or PIN, no password (ADR-356). */
+/** Passkeys of the account: enter with a fingerprint, face or PIN, no password (ADR-357). */
 export function PasskeysCard({ data }: { data: PasskeysResponse }) {
   const supported = useSyncExternalStore(noop, browserSupportsWebAuthn, () => true);
   const router = useRouter();

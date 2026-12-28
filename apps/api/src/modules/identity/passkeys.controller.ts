@@ -22,7 +22,7 @@ import { PasskeyLoginDto, PasskeyRegisterDto } from './dto/auth.dto.js';
 import { PasskeysService } from './passkeys.service.js';
 import type { Authenticated, RequestMeta } from './sessions.service.js';
 
-/** Passkeys: the signed-in person's own (`/me/passkeys`) and signing in with one (ADR-356). */
+/** Passkeys: the signed-in person's own (`/me/passkeys`) and signing in with one (ADR-357). */
 @ApiTags('passkeys')
 @Controller({ version: '1' })
 export class PasskeysController {

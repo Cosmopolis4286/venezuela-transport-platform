@@ -365,7 +365,7 @@ export class AuthService {
     };
   }
 
-  /** Signs in with a passkey: it proves who the person is and that they were there, so the second factor is not asked (ADR-356). */
+  /** Signs in with a passkey: it proves who the person is and that they were there, so the second factor is not asked (ADR-357). */
   async signInWithPasskey(
     user: User,
     client: AuthClient,
