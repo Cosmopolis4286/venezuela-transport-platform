@@ -357,3 +357,38 @@ export async function clearSplitRule(_: FormState, form: FormData): Promise<Form
   refresh();
   return { success: 'Regla quitada.' };
 }
+
+const advancesPath = (form: FormData) =>
+  `${vehiclesPath(form)}/${encodeURIComponent(text(form, 'vehicleId'))}/driver-advances`;
+
+/** A "vale": money handed to the vehicle's driver ahead of their share (ADR-328). */
+export async function addDriverAdvance(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(advancesPath(form), {
+      method: 'POST',
+      body: {
+        amount: text(form, 'amount').replace(',', '.'),
+        currency: text(form, 'currency'),
+        givenOn: text(form, 'givenOn'),
+        driverName: text(form, 'driverName') || undefined,
+        note: text(form, 'note') || undefined,
+      },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Vale anotado.' };
+}
+
+export async function removeDriverAdvance(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await apiRequest(`${advancesPath(form)}/${encodeURIComponent(text(form, 'advanceId'))}`, {
+      method: 'DELETE',
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Vale quitado.' };
+}

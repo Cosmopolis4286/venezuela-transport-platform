@@ -160,3 +160,28 @@ describe('splitNet', () => {
     ).toBeNull();
   });
 });
+
+describe('advances in the day close', () => {
+  const withTrip = [{ ...none, trip: trip(), appSales: net('100.00') }];
+
+  it('shows the advances apart and leaves the net as it was', () => {
+    const unit = buildUnit(who, withTrip, [], [], null, [...net('10.00'), ...net('5.00')]);
+    expect(unit.advances).toEqual(net('15.00'));
+    expect(unit.net).toEqual(net('100.00'));
+    expect(unit.split).toBeNull();
+  });
+
+  it('takes them off the driver share, and the driver owes what is left over', () => {
+    expect(buildUnit(who, withTrip, [], [], percent('60'), net('15.00')).split).toMatchObject({
+      driver: net('40.00'),
+      driverBalance: net('25.00'),
+    });
+    expect(buildUnit(who, withTrip, [], [], percent('60'), net('55.00')).split).toMatchObject({
+      driverBalance: net('-15.00'),
+    });
+    // An advance in a currency the driver has no share in is a debt in that currency.
+    expect(
+      buildUnit(who, withTrip, [], [], percent('60'), net('1000.00', 'VES')).split?.driverBalance,
+    ).toEqual([...net('40.00'), ...net('-1000.00', 'VES')]);
+  });
+});

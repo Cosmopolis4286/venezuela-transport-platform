@@ -29,6 +29,7 @@ export function buildUnit(
   companyCosts: Amounts,
   sharedCosts: Amounts,
   rule: SplitRule | null = null,
+  advances: Amounts = [],
 ): DayCloseUnit {
   const cashCounted = mergeAmounts(
     ...trips.map((t) => (t.trip.closure ? t.trip.closure.declared : t.cashExpected)),
@@ -56,7 +57,8 @@ export function buildUnit(
     costs,
     net,
     toReview: trips.filter((t) => t.trip.closure?.status === 'review').length,
-    split: rule && who.vehicleId ? splitNet(net, rule, trips.length > 0) : null,
+    advances: mergeAmounts(advances),
+    split: rule && who.vehicleId ? splitNet(net, rule, trips.length > 0, advances) : null,
   };
 }
 
@@ -75,7 +77,12 @@ const fromCents = (cents: bigint) => {
  *   rest of the net, and all of any other currency.
  * Nothing is converted between currencies.
  */
-export function splitNet(net: Amounts, rule: SplitRule, ran: boolean): DayCloseSplit {
+export function splitNet(
+  net: Amounts,
+  rule: SplitRule,
+  ran: boolean,
+  advances: Amounts = [],
+): DayCloseSplit {
   const owner = new Map<Currency, bigint>();
   const driver = new Map<Currency, bigint>();
   for (const { currency, amount } of net) {
@@ -99,5 +106,10 @@ export function splitNet(net: Amounts, rule: SplitRule, ran: boolean): DayCloseS
       .filter(([, cents]) => cents !== 0n)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([currency, cents]) => ({ currency, amount: fromCents(cents) }));
-  return { rule, owner: list(owner), driver: list(driver) };
+  // The advances already paid come off the driver's share.
+  const balance = new Map(driver);
+  for (const { currency, amount } of advances) {
+    balance.set(currency, (balance.get(currency) ?? 0n) - toCents(amount));
+  }
+  return { rule, owner: list(owner), driver: list(driver), driverBalance: list(balance) };
 }

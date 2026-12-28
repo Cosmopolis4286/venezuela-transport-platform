@@ -11,6 +11,8 @@ import { RcvGapsService } from './rcv-gaps.service.js';
 import { ExpenseDuplicatesDigestService } from './expense-duplicates-digest.service.js';
 import { VehicleExpensesController } from './vehicle-expenses.controller.js';
 import { VehicleExpensesService } from './vehicle-expenses.service.js';
+import { VehicleAdvancesController } from './vehicle-advances.controller.js';
+import { VehicleAdvancesService } from './vehicle-advances.service.js';
 import { VehicleSplitController } from './vehicle-split.controller.js';
 import { VehicleSplitService } from './vehicle-split.service.js';
 import { VehiclesController } from './vehicles.controller.js';
@@ -24,6 +26,7 @@ import { VehiclesService } from './vehicles.service.js';
     VehiclesController,
     VehicleExpensesController,
     VehicleSplitController,
+    VehicleAdvancesController,
     RcvGapsController,
     LaunchReadinessController,
   ],
@@ -32,6 +35,7 @@ import { VehiclesService } from './vehicles.service.js';
     VehiclesService,
     VehicleExpensesService,
     VehicleSplitService,
+    VehicleAdvancesService,
     ExpenseDuplicatesDigestService,
     RcvGapsService,
     LaunchReadinessService,
