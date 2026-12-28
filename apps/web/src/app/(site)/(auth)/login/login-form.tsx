@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/c
 import { nextContext } from '@/lib/login-hints';
 import { cn } from '@/lib/utils';
 import { CodeForm } from './code-form';
+import { PasskeyButton } from './passkey-button';
 import { PasswordForm } from './password-form';
 import { useRemembered } from './use-remembered';
 
@@ -71,6 +72,9 @@ export function LoginForm() {
           ) : (
             <PasswordForm next={next} onUseCode={() => setMode('code')} />
           )}
+        </div>
+        <div className="flex items-center gap-3 text-xs text-muted-foreground empty:hidden">
+          <PasskeyButton next={next} />
         </div>
         <p className="text-center text-sm text-muted-foreground">
           ¿No tienes cuenta?{' '}

@@ -34,6 +34,8 @@
     "@nestjs/platform-express": "12.3.3",
     "@nestjs/swagger": "12.0.4",
     "@nestjs/throttler": "6.7.1",
+    "@redis/client": "5.11.0",
+    "@simplewebauthn/server": "14.2.1",
     "@vtp/shared-types": "workspace:*",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
@@ -48,8 +50,7 @@
     "pino-http": "11.0.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
-    "zod": "catalog:",
-    "@redis/client": "5.11.0"
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@nestjs/cli": "12.0.11",

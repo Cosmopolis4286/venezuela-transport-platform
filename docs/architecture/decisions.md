@@ -4661,7 +4661,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Es un cambio visual de todas las pantallas a la vez, sin probar aún en teléfono: hace falta reconstruir las apps (EAS) o recargar Expo Go. Las pantallas que usaban `Button variant="secondary"` como botón con borde ahora lo ven tonal (el borde es `outline`); se revisan una por una en los PR de Inicio, Mis viajes, Avisos y Cuenta (pasajeros) y de Hoy, Trabajo y Más (transportistas). Los íconos son Ionicons, que ya venía con Expo.
 
-## ADR-357 — Pantallas de la app de pasajeros con el kit nuevo: búsqueda primero, boletos y avisos por día
+## ADR-357 — Llaves de acceso (passkeys / WebAuthn)
+
+**Contexto.** Entrar con SMS cuesta dinero y es el canal más fácil de atacar (SIM duplicada), y las contraseñas se filtran o se repiten. Los teléfonos y computadores ya guardan llaves que se desbloquean con huella, cara o PIN.
+
+**Decisión.** Migración 0197: `passkeys` (credencial, llave pública, contador, transportes, nombre, último uso) y `passkey_challenges` (desafío de un solo uso, 5 min, que se barre al crear otros). Se usa `@simplewebauthn/server` (API) y `@simplewebauthn/browser` (web). Rutas: `GET /me/passkeys`, `POST /me/passkeys/options` y `POST /me/passkeys` (agregar, máximo 10), `DELETE /me/passkeys/:id`, y públicas `POST /auth/passkey/options` y `/auth/passkey/verify`. Las llaves son **descubribles** (`residentKey: required`) y siempre piden verificar a la persona (`userVerification: required`), así que se entra sin escribir correo ni clave. **Un inicio de sesión con llave cuenta como segundo factor** (la sesión nace con `mfa_verified_at`): es resistente al phishing y ya exige algo que se tiene y algo que se es. Se verifica el origen, el dominio (`WEBAUTHN_RP_ID`/`WEBAUTHN_ORIGINS`; en desarrollo `localhost`; en producción vacío = apagado), el desafío (un solo uso) y que el contador no retroceda. En la web: botón «Entrar con huella o llave de acceso» (solo si el navegador lo admite) y tarjeta «Llaves de acceso» en Mi cuenta → Seguridad. Al borrar la cuenta se borran sus llaves.
+
+**Consecuencias.** (1) Cambiar `WEBAUTHN_RP_ID` invalida todas las llaves ya registradas. (2) Las apps móviles aún no usan llaves (requieren asociar el dominio a la app: `assetlinks.json` / `apple-app-site-association`). (3) No se piden certificados de atestación (`none`): no se distingue qué fabricante es la llave. (4) Perder el dispositivo no bloquea la cuenta: siguen el código por correo o teléfono y la contraseña.
+
+## ADR-358 — Pantallas de la app de pasajeros con el kit nuevo: búsqueda primero, boletos y avisos por día
 
 **Contexto.** Con el kit de la ADR-356 hecho, el inicio de pasajeros seguía enterrando la búsqueda bajo diez elementos secundarios (términos, tarjeta de cuenta, tres enlaces subrayados), «Mis reservas» repetía la pestaña «Mis viajes» y el último enlace quedaba tapado por la barra inferior.
 

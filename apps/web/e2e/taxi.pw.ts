@@ -17,7 +17,7 @@ test('staff ask for a taxi for a WhatsApp customer, who follows and cancels it b
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(s.reviewerEmail);
   await page.getByLabel('Contraseña').fill(s.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: 'Taxis y mototaxis por WhatsApp' })).toBeVisible();
   await page.getByLabel('Nombre del cliente').fill(customer);
