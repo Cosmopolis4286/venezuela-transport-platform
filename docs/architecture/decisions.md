@@ -4629,7 +4629,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** (1) Las apps móviles todavía no piden el código: una cuenta con segundo factor recibe 403 `MFA_REQUIRED` en la app hasta que se agregue esa pantalla, así que por ahora solo se ofrece en la web. (2) No es obligatorio para el personal de la plataforma; hacerlo exigible (y un aviso en administración) queda para después. (3) No se impide reutilizar un código de la app dentro de su ventana de 30 s. (4) Perder el teléfono sin códigos de recuperación exige que alguien de la plataforma desactive el segundo factor en la base de datos; no hay pantalla para eso.
 
-## ADR-353 — Una cuenta es de la persona: el conductor entra también a la app de pasajeros
+## ADR-353 — Un solo campo «correo o teléfono» para pedir el código
+
+**Contexto.** Para entrar con un código había que elegir primero el canal (SMS, WhatsApp, correo) en una lista y después escribir el dato, aunque el dato ya dice cuál es.
+
+**Decisión.** Solo web. La pestaña «Con código» tiene un único campo «Correo o teléfono»: un «@» es un correo (el canal pasa a correo sin preguntar) y cualquier otra cosa es un teléfono, y solo entonces aparece un selector corto SMS | WhatsApp (el último elegido se recuerda en el dispositivo). El selector de tres canales desaparece. No se consulta al API si la cuenta tiene contraseña para decidir la pestaña inicial: eso revelaría qué correos existen; la pestaña abierta sigue siendo la última que la persona eligió en ese dispositivo.
+
+**Consecuencias.** Un teléfono escrito con un «@» por error se trata como correo y el API lo rechaza con su mensaje de validación. Se mantienen las dos pestañas (los e2e de Playwright y los hábitos de quien entra con contraseña dependen de ellas).
+
+## ADR-355 — Una cuenta es de la persona: el conductor entra también a la app de pasajeros
 
 **Contexto.** Se preguntó si un conductor (o el dueño de una empresa) debe poder iniciar sesión en la app de pasajeros. Una persona tiene una sola cuenta; su papel sale de sus membresías en las empresas (`/me/organizations`), y solo la app de transportistas las usa.
 

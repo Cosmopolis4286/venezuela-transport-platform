@@ -37,7 +37,7 @@ export default function Account() {
   const { t } = useT();
   const [leaving, setLeaving] = useState(false);
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ');
-  // An account is a person's, not a role's (ADR-353): the same one may also work with a company.
+  // An account is a person's, not a role's (ADR-355): the same one may also work with a company.
   const work = useApi<OrganizationMembershipSummary[]>(user.guest ? null : '/me/organizations');
   const companies = (work.data ?? []).map(
     (m) => m.organization.tradeName ?? m.organization.legalName,
