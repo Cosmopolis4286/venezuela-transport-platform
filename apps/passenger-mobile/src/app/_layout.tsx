@@ -165,7 +165,7 @@ export default function RootLayout() {
             </BookingDraftProvider>
           </SearchProvider>
         </AppLockGate>
-        <StatusBar style="light" />
+        <StatusBar style="auto" />
       </AuthProvider>
     </I18nProvider>
   );
