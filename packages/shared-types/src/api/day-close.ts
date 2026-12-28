@@ -152,3 +152,25 @@ export interface VehicleBalance {
   /** Null when the vehicle has no sharing rule. */
   split: DayCloseSplit | null;
 }
+
+/**
+ * What a driver sees of the account of a vehicle they drove lately (ADR-340): where it stands
+ * after the sharing rule and the advances, not the company's figures.
+ */
+export interface DriverVehicleAccount {
+  vehicleId: string;
+  plate: string;
+  label: string | null;
+  /** The company that runs the vehicle. */
+  organizationName: string;
+  /** Negative: the driver owes the difference. Empty: square. */
+  accumulated: CashAmount[];
+  /** What comes from earlier days not yet settled. */
+  carried: CashAmount[];
+  settledThrough: string | null;
+  rule: SplitRule;
+}
+
+/** `GET /me/vehicle-accounts`: vehicles with a sharing rule that the driver drove in the last month. */
+export const DRIVER_ACCOUNT_DAYS = 31;
+export const DRIVER_ACCOUNTS_LIMIT = 5;

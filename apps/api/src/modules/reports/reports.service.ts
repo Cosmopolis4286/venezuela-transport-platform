@@ -1,10 +1,17 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { DayClose, OrganizationReliability, VehicleBalance } from '@vtp/shared-types';
+import type {
+  DayClose,
+  DriverVehicleAccount,
+  OrganizationReliability,
+  VehicleBalance,
+} from '@vtp/shared-types';
 import { NO_HISTORY, reliabilityStats } from '../site/reliability.js';
 import {
   addAmounts,
   addDaysIso,
   CARRY_DAYS_LIMIT,
+  DRIVER_ACCOUNT_DAYS,
+  DRIVER_ACCOUNTS_LIMIT,
   CURRENCIES,
   EXPENSE_MATCH_DAYS,
   MAX_REPORT_DAYS,
@@ -596,6 +603,60 @@ export class ReportsService {
       }
     }
     return { ...close, units };
+  }
+
+  /**
+   * The accounts of the vehicles with a sharing rule that this user drove in the last month
+   * (ADR-340), newest trip first. Only what the driver needs: where the account stands.
+   */
+  async driverAccounts(userId: string): Promise<DriverVehicleAccount[]> {
+    const db = this.database.db;
+    const since = addDaysIso(todayInVenezuela(), -DRIVER_ACCOUNT_DAYS);
+    const rows = await db
+      .select({
+        organizationId: trips.organizationId,
+        organizationName: sql<string>`coalesce(${organizations.tradeName}, ${organizations.legalName})`,
+        vehicleId: vehicles.id,
+        plate: vehicles.plate,
+        label: vehicles.label,
+      })
+      .from(trips)
+      .innerJoin(vehicles, eq(vehicles.id, trips.vehicleId))
+      .innerJoin(vehicleSplitRules, eq(vehicleSplitRules.vehicleId, vehicles.id))
+      .innerJoin(organizations, eq(organizations.id, trips.organizationId))
+      .where(
+        and(
+          eq(trips.driverUserId, userId),
+          ne(trips.status, 'cancelled'),
+          gte(trips.serviceDate, since),
+        ),
+      )
+      .groupBy(
+        trips.organizationId,
+        organizations.tradeName,
+        organizations.legalName,
+        vehicles.id,
+        vehicles.plate,
+        vehicles.label,
+      )
+      .orderBy(desc(sql`max(${trips.departsAt})`))
+      .limit(DRIVER_ACCOUNTS_LIMIT);
+    const accounts: DriverVehicleAccount[] = [];
+    for (const row of rows) {
+      const { split } = await this.vehicleBalance(row.organizationId, row.vehicleId);
+      if (!split) continue;
+      accounts.push({
+        vehicleId: row.vehicleId,
+        plate: row.plate,
+        label: row.label,
+        organizationName: row.organizationName,
+        accumulated: split.accumulated,
+        carried: split.carried,
+        settledThrough: split.settledThrough,
+        rule: split.rule,
+      });
+    }
+    return accounts;
   }
 
   /** The account of one vehicle as of today (ADR-333); 404 for a vehicle of another company. */

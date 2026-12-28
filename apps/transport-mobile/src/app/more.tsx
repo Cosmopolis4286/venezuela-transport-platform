@@ -37,6 +37,12 @@ export default function More() {
         onPress={() => router.push('/profit')}
       />
       <OptionCard
+        icon="wallet"
+        title="Mi cuenta con la empresa"
+        subtitle="Lo que debes tras el reparto y los vales"
+        onPress={() => router.push('/account')}
+      />
+      <OptionCard
         icon="car"
         title="Mi carro"
         subtitle="Mantenimiento y gastos"

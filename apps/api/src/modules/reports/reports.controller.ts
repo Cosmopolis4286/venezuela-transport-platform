@@ -8,6 +8,7 @@ import type {
   PlatformMetrics,
   ProfitabilityReport,
   DayClose,
+  DriverVehicleAccount,
   VehicleBalance,
   PunctualityReport,
   SalesReport,
@@ -154,5 +155,18 @@ export class AdminOverviewController {
   @Get()
   get(@CurrentAuth() auth: Authenticated): Promise<AdminOverview> {
     return this.overview.overview(auth.user.platformRole!);
+  }
+}
+
+/** The driver's own view of the accounts of the vehicles they drive (ADR-340). */
+@ApiTags('reports')
+@ApiBearerAuth()
+@Controller({ path: 'me/vehicle-accounts', version: '1' })
+export class DriverAccountsController {
+  constructor(private readonly reports: ReportsService) {}
+
+  @Get()
+  accounts(@CurrentAuth() auth: Authenticated): Promise<DriverVehicleAccount[]> {
+    return this.reports.driverAccounts(auth.user.id);
   }
 }
