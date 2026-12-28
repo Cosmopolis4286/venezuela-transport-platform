@@ -1293,8 +1293,15 @@
     {
       "idx": 184,
       "version": "7",
-      "when": 1798425618172,
-      "tag": "0184_politica_cancelacion_equilibrada",
+      "when": 1798424800297,
+      "tag": "0184_regla_de_reparto",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1798426046297,
+      "tag": "0185_politica_cancelacion_equilibrada",
       "breakpoints": true
     }
   ]

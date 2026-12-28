@@ -234,7 +234,7 @@ export async function recordCancellation(
    * platform keeps its commission even on a full refund.
    */
   operatorCancelled = false,
-  /** The share of the service fee that goes back with the fares (ADR-327): the platform's. */
+  /** The share of the service fee that goes back with the fares (ADR-328): the platform's. */
   feeRefund = '0.00',
 ): Promise<void> {
   const [earning] = await tx

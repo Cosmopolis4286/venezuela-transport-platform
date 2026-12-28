@@ -155,7 +155,7 @@ endpoint que libera un apartado. En una sola transacción, con la reserva bloque
    del pago que corresponde a las tarifas, en su moneda) y entra en la cola de **Reembolsos**;
 4. el libro de la empresa recibe una fila `cancellation` negativa.
 
-**Los tramos se aplican a las tarifas y, en la misma proporción, al cargo por servicio** (ADR-327;
+**Los tramos se aplican a las tarifas y, en la misma proporción, al cargo por servicio** (ADR-328;
 antes el cargo no se devolvía, ADR-029): la parte de la tarifa sale de lo que ganó la empresa y la
 parte del cargo la asume la plataforma. Ejemplo con una tarifa de US$ 100 y 15 %: el pasajero paga
 US$ 115; con 50 % de reembolso recibe US$ 57,50, la empresa se queda US$ 50 y la plataforma

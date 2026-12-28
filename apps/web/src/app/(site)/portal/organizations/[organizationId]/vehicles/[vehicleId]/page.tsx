@@ -11,6 +11,7 @@ import {
   type SeatLayout,
   type VehicleAvailabilityEntry,
   type SharedExpenseRef,
+  type SplitRule,
   type VehicleExpense,
 } from '@vtp/shared-types';
 import Link from 'next/link';
@@ -42,6 +43,7 @@ import {
   vehicleSpec,
 } from '../vehicle-bits';
 import { VehicleExpensesCard } from '../vehicle-expenses';
+import { VehicleSplitCard } from '../vehicle-split';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function VehiclePage({
@@ -81,6 +83,11 @@ async function Vehicle({
         apiFetch<SharedExpenseRef[]>(`${costsPath}/shared`),
       ])
     : [[] as VehicleExpense[], [] as SharedExpenseRef[]];
+  const splitRule = canSeeCosts
+    ? await apiFetch<SplitRule | null | undefined>(
+        `${base}/vehicles/${encodeURIComponent(vehicleId)}/split-rule`,
+      )
+    : null;
   const motorcycles = organization.type === 'moto_line';
   const needsPolicy = organization.type === 'taxi_line' || motorcycles;
   const policy = vehicle.documents.find((d) => d.kind === 'insurance');
@@ -398,6 +405,13 @@ async function Vehicle({
         <VehicleExpensesCard
           expenses={expenses}
           shared={sharedExpenses}
+          canManage={permissions.includes('finance.manage')}
+          hidden={hidden}
+        />
+      ) : null}
+      {canSeeCosts ? (
+        <VehicleSplitCard
+          rule={splitRule ?? null}
           canManage={permissions.includes('finance.manage')}
           hidden={hidden}
         />

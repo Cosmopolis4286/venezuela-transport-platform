@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildUnit, type TripFigures } from './day-close.js';
+import type { SplitRule } from '@vtp/shared-types';
+import { buildUnit, splitNet, type TripFigures } from './day-close.js';
 
 const trip = (over: Partial<TripFigures['trip']> = {}): TripFigures['trip'] => ({
   tripId: 't',
@@ -80,5 +81,82 @@ describe('buildUnit', () => {
       { currency: 'USD', amount: '10.00' },
       { currency: 'VES', amount: '-500.00' },
     ]);
+  });
+});
+
+const percent = (ownerPercent: string): SplitRule => ({
+  mode: 'percent',
+  ownerPercent,
+  quotaAmount: null,
+  quotaCurrency: null,
+});
+const quota = (quotaAmount: string, quotaCurrency: 'USD' | 'VES' = 'USD'): SplitRule => ({
+  mode: 'quota',
+  ownerPercent: null,
+  quotaAmount,
+  quotaCurrency,
+});
+const net = (amount: string, currency: 'USD' | 'VES' = 'USD') => [{ currency, amount }];
+
+describe('splitNet', () => {
+  it('gives the owner a share of a positive net and the driver the rest, to the cent', () => {
+    expect(splitNet(net('100.00'), percent('60'), true)).toMatchObject({
+      owner: net('60.00'),
+      driver: net('40.00'),
+    });
+    // 33.33% of 10.00 is 3.333: the driver's side is rounded and the owner takes the difference.
+    expect(splitNet(net('10.00'), percent('33.33'), true)).toMatchObject({
+      owner: net('3.33'),
+      driver: net('6.67'),
+    });
+    expect(splitNet(net('80.00'), percent('0'), true).owner).toEqual([]);
+    expect(splitNet(net('80.00'), percent('100'), true).driver).toEqual([]);
+  });
+
+  it('leaves a loss with the owner and splits each currency on its own', () => {
+    expect(splitNet(net('-12.50'), percent('60'), true)).toMatchObject({
+      owner: net('-12.50'),
+      driver: [],
+    });
+    const both = splitNet([...net('50.00'), ...net('1000.00', 'VES')], percent('50'), true);
+    expect(both.owner).toEqual([...net('25.00'), ...net('500.00', 'VES')]);
+    expect(both.driver).toEqual([...net('25.00'), ...net('500.00', 'VES')]);
+  });
+
+  it('pays the owner the quota on a day the vehicle ran, even when the net falls short', () => {
+    expect(splitNet(net('40.00'), quota('15'), true)).toMatchObject({
+      owner: net('15.00'),
+      driver: net('25.00'),
+    });
+    expect(splitNet(net('10.00'), quota('15'), true)).toMatchObject({
+      owner: net('15.00'),
+      driver: net('-5.00'),
+    });
+    // No net in the quota currency at all: the driver owes it.
+    expect(splitNet([], quota('15'), true)).toMatchObject({
+      owner: net('15.00'),
+      driver: net('-15.00'),
+    });
+  });
+
+  it('keeps other currencies for the driver and owes no quota on a day without trips', () => {
+    expect(splitNet(net('2000.00', 'VES'), quota('15'), true)).toMatchObject({
+      owner: net('15.00'),
+      driver: [...net('-15.00'), ...net('2000.00', 'VES')],
+    });
+    expect(splitNet(net('-20.00'), quota('15'), false)).toMatchObject({
+      owner: [],
+      driver: net('-20.00'),
+    });
+  });
+
+  it('is part of the unit only when it has a rule and a vehicle', () => {
+    const withTrip = [{ ...none, trip: trip(), appSales: net('100.00') }];
+    expect(buildUnit(who, withTrip, [], [], percent('60')).split?.owner).toEqual(net('60.00'));
+    expect(buildUnit(who, withTrip, [], []).split).toBeNull();
+    expect(
+      buildUnit({ vehicleId: null, plate: null, label: null }, withTrip, [], [], percent('60'))
+        .split,
+    ).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 {
-  "id": "b23765eb-d0c7-407b-b696-3ff071ac90c7",
+  "id": "09db1811-bbb7-4b5b-ba86-1d536edb8da4",
   "prevId": "2cafb0d8-b714-43f5-82ff-5aafc5b7e42e",
   "version": "7",
   "dialect": "postgresql",
@@ -3402,6 +3402,115 @@
         "vehicle_expenses_amount_check": {
           "name": "vehicle_expenses_amount_check",
           "value": "\"vehicle_expenses\".\"amount\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.vehicle_split_rules": {
+      "name": "vehicle_split_rules",
+      "schema": "",
+      "columns": {
+        "vehicle_id": {
+          "name": "vehicle_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mode": {
+          "name": "mode",
+          "type": "split_mode",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_percent": {
+          "name": "owner_percent",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quota_amount": {
+          "name": "quota_amount",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quota_currency": {
+          "name": "quota_currency",
+          "type": "currency",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by_user_id": {
+          "name": "updated_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vehicle_split_rules_vehicle_id_vehicles_id_fk": {
+          "name": "vehicle_split_rules_vehicle_id_vehicles_id_fk",
+          "tableFrom": "vehicle_split_rules",
+          "tableTo": "vehicles",
+          "columnsFrom": [
+            "vehicle_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vehicle_split_rules_organization_id_organizations_id_fk": {
+          "name": "vehicle_split_rules_organization_id_organizations_id_fk",
+          "tableFrom": "vehicle_split_rules",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vehicle_split_rules_updated_by_user_id_users_id_fk": {
+          "name": "vehicle_split_rules_updated_by_user_id_users_id_fk",
+          "tableFrom": "vehicle_split_rules",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "vehicle_split_rules_shape": {
+          "name": "vehicle_split_rules_shape",
+          "value": "(\"vehicle_split_rules\".\"mode\" = 'percent' AND \"vehicle_split_rules\".\"owner_percent\" BETWEEN 0 AND 100 AND \"vehicle_split_rules\".\"quota_amount\" IS NULL AND \"vehicle_split_rules\".\"quota_currency\" IS NULL)\n        OR (\"vehicle_split_rules\".\"mode\" = 'quota' AND \"vehicle_split_rules\".\"quota_amount\" > 0 AND \"vehicle_split_rules\".\"quota_currency\" IS NOT NULL AND \"vehicle_split_rules\".\"owner_percent\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -11163,7 +11272,7 @@
           "type": "smallint",
           "primaryKey": false,
           "notNull": true,
-          "default": 5
+          "default": 3
         },
         "ride_cancel_fee_percent": {
           "name": "ride_cancel_fee_percent",
@@ -19522,6 +19631,14 @@
         "transport_permit",
         "boat_registration",
         "boat_navigability"
+      ]
+    },
+    "public.split_mode": {
+      "name": "split_mode",
+      "schema": "public",
+      "values": [
+        "percent",
+        "quota"
       ]
     },
     "public.goal_kind": {

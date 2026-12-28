@@ -804,7 +804,7 @@ describe.runIf(expectDatabase)('On-demand stretch rides (e2e)', () => {
           .set('Authorization', rider.auth)
           .expect(200)
       ).body as TaxiRide;
-      // The first fee is the early one: half of the 50 % (ADR-327).
+      // The first fee is the early one: half of the 50 % (ADR-328).
       expect(shown.lateCancellationFee).toEqual({ amount: '0.50', currency: 'USD' });
       expect(Date.parse(shown.freeCancellationUntil!) - Date.parse(shown.acceptedAt!)).toBe(
         5 * 60_000,

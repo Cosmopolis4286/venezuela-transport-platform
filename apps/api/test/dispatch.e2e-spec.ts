@@ -571,6 +571,56 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         { currency: 'USD', amount: '20.00' },
       ]);
       await dayClose(date, dispatcher.auth).expect(403);
+
+      // --- The owner/driver rule (ADR-327): money, so only finance sets it; it shares the net.
+      const splitUrl = `${org}/vehicles/${bus.id}/split-rule`;
+      const noRule = await http().get(splitUrl).set('Authorization', owner.auth).expect(200);
+      expect(noRule.body).toEqual({});
+      await http()
+        .put(splitUrl)
+        .set('Authorization', dispatcher.auth)
+        .send({ mode: 'percent', ownerPercent: '60' })
+        .expect(403);
+      for (const bad of [
+        { mode: 'percent', ownerPercent: '101' },
+        { mode: 'percent' },
+        { mode: 'quota', quotaAmount: '0', quotaCurrency: 'USD' },
+        { mode: 'quota', quotaAmount: '15.00' },
+        { mode: 'other' },
+      ]) {
+        await http().put(splitUrl).set('Authorization', owner.auth).send(bad).expect(400);
+      }
+      await http()
+        .put(splitUrl)
+        .set('Authorization', owner.auth)
+        .send({ mode: 'percent', ownerPercent: '60' })
+        .expect(200);
+      // The day closed at -12.50: a loss stays with the owner.
+      const percentDay = (await dayClose(date).expect(200)).body as DayClose;
+      expect(percentDay.units.find((u) => u.vehicleId === bus.id)?.split).toMatchObject({
+        rule: { mode: 'percent', ownerPercent: '60.00', quotaAmount: null },
+        owner: [{ currency: 'USD', amount: '-12.50' }],
+        driver: [],
+      });
+      // A daily quota replaces it: the owner gets it on a day the vehicle ran.
+      await http()
+        .put(splitUrl)
+        .set('Authorization', owner.auth)
+        .send({ mode: 'quota', quotaAmount: '15', quotaCurrency: 'USD' })
+        .expect(200);
+      const quota = (await dayClose(date).expect(200)).body as DayClose;
+      expect(quota.units.find((u) => u.vehicleId === bus.id)?.split).toMatchObject({
+        rule: { mode: 'quota', ownerPercent: null, quotaAmount: '15.00', quotaCurrency: 'USD' },
+        owner: [{ currency: 'USD', amount: '15.00' }],
+        driver: [{ currency: 'USD', amount: '-27.50' }],
+      });
+      await http().delete(splitUrl).set('Authorization', dispatcher.auth).expect(403);
+      await http().delete(splitUrl).set('Authorization', owner.auth).expect(204);
+      expect(
+        ((await dayClose(date).expect(200)).body as DayClose).units.find(
+          (u) => u.vehicleId === bus.id,
+        )?.split,
+      ).toBeNull();
       await http()
         .delete(`${unitCosts}/${written.id}`)
         .set('Authorization', dispatcher.auth)

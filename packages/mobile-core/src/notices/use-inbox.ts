@@ -8,6 +8,13 @@ import { onPushArrived } from '../push/push-signal';
 const POLL_MS = 60_000;
 
 /**
+ * Every screen that calls `useInbox` (the bell in the bottom bar, the notice center) keeps its own
+ * copy. When one marks notices as read the others reload now, so the bell does not keep the old
+ * count until the next minute.
+ */
+const changeListeners = new Set<() => void>();
+
+/**
  * The person's notices for this app (the in-app inbox, like the web bell): refreshed every minute
  * and when the app comes back to the front, with the unread count also on the app's icon.
  */
@@ -39,7 +46,10 @@ export function useInbox(app: PushApp) {
     });
     // A notice that just arrived is on the server already: the bell updates without waiting.
     const stopPush = onPushArrived(() => void reload());
+    const onChange = () => void reload();
+    changeListeners.add(onChange);
     return () => {
+      changeListeners.delete(onChange);
       clearTimeout(first);
       clearInterval(timer);
       subscription.remove();
@@ -72,6 +82,7 @@ export function useInbox(app: PushApp) {
         // The next refresh brings the server's truth.
       }
       await reload();
+      for (const listener of [...changeListeners]) listener();
     },
     [api, reload],
   );

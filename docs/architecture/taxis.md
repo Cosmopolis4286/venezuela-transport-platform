@@ -123,7 +123,7 @@ días adelante):
   porcentaje los fija un administrador en Liquidaciones → Política general
   (`platform_settings.ride_free_cancel_minutes`, `ride_cancel_fee_percent`).
 - Después, el pasajero debe una **tasa de la línea**: la mitad del porcentaje (25 %) durante los
-  primeros `RIDE_EARLY_FEE_MINUTES` (10) minutos y el porcentaje completo (50 %) después (ADR-327)
+  primeros `RIDE_EARLY_FEE_MINUTES` (10) minutos y el porcentaje completo (50 %) después (ADR-328)
   (`ride_cancellation_fees`), pague en efectivo o con paquete (el viaje del paquete vuelve igual).
   La app le muestra hasta qué hora cancela gratis y cuánto costaría después
   (`freeCancellationUntil`, `lateCancellationFee`).

@@ -3385,7 +3385,7 @@ function lateWindowOf(
   from: number;
   until: number;
   fee: { amount: string; currency: Currency };
-  /** The smaller fee of the first `RIDE_EARLY_FEE_MINUTES` after `from` (ADR-327). */
+  /** The smaller fee of the first `RIDE_EARLY_FEE_MINUTES` after `from` (ADR-328). */
   earlyFee: { amount: string; currency: Currency };
 } | null {
   if (ride.kind !== 'stretch' || ride.status !== 'accepted' || !ride.acceptedAt) return null;
