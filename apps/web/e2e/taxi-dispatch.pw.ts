@@ -12,7 +12,7 @@ test('the taxi line board refreshes by itself, can be paused and is served as JS
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(s.taxiOwnerEmail);
   await page.getByLabel('Contraseña').fill(s.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Taxis' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /^Solicitudes \(\d+\)$/ })).toBeVisible();

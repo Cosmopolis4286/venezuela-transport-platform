@@ -16,6 +16,8 @@ import {
   type RegisterRequest,
   type UpdateProfileRequest,
   type ClaimGuestRequest,
+  type PasskeyLoginRequest,
+  type PasskeyRegisterRequest,
   type MfaCodeRequest,
   type GuestRequest,
   type UpgradeGuestRequest,
@@ -25,6 +27,7 @@ import {
   IsBoolean,
   IsEmail,
   IsIn,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -248,4 +251,34 @@ export class MfaCodeDto implements MfaCodeRequest {
   @IsString()
   @Length(6, 23)
   code!: string;
+}
+
+export class PasskeyRegisterDto implements PasskeyRegisterRequest {
+  @ApiProperty()
+  @IsUUID()
+  challengeId!: string;
+
+  @ApiProperty({ description: 'The browser answer (WebAuthn JSON)' })
+  @IsObject()
+  response!: Record<string, unknown>;
+
+  @ApiPropertyOptional({ maxLength: 60 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  name?: string;
+}
+
+export class PasskeyLoginDto implements PasskeyLoginRequest {
+  @ApiProperty()
+  @IsUUID()
+  challengeId!: string;
+
+  @ApiProperty({ description: 'The browser answer (WebAuthn JSON)' })
+  @IsObject()
+  response!: Record<string, unknown>;
+
+  @ApiProperty({ enum: AUTH_CLIENTS })
+  @IsIn(AUTH_CLIENTS)
+  client!: AuthClient;
 }

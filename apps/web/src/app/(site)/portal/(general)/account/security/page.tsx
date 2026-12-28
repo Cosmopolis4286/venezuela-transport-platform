@@ -1,4 +1,4 @@
-import type { AccountSessionsResponse, MfaStatus } from '@vtp/shared-types';
+import type { AccountSessionsResponse, MfaStatus, PasskeysResponse } from '@vtp/shared-types';
 import { Monitor, ShieldCheck, Smartphone } from 'lucide-react';
 import { Suspense } from 'react';
 import { CrumbLabel } from '@/components/layout/crumb';
@@ -12,6 +12,7 @@ import { apiFetch } from '@/lib/server/api';
 import { getCurrentUser } from '@/lib/server/session';
 import { closeOtherSessions, closeSession } from '../actions';
 import { MfaCard } from './mfa-card';
+import { PasskeysCard } from './passkeys-card';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 export default function SecurityPage() {
@@ -24,10 +25,11 @@ export default function SecurityPage() {
 }
 
 async function Security() {
-  const [{ hasPassword, sessions }, user, mfa] = await Promise.all([
+  const [{ hasPassword, sessions }, user, mfa, passkeys] = await Promise.all([
     apiFetch<AccountSessionsResponse>('/me/sessions'),
     getCurrentUser(),
     apiFetch<MfaStatus>('/me/mfa'),
+    apiFetch<PasskeysResponse>('/me/passkeys'),
   ]);
   const checks: HeroCheck[] = [
     {
@@ -76,6 +78,7 @@ async function Security() {
         }
         checks={checks}
       />
+      <PasskeysCard data={passkeys} />
       <MfaCard status={mfa} />
       <Card id="contrasena" className="scroll-mt-20">
         <CardContent className="flex flex-col gap-4 p-6">

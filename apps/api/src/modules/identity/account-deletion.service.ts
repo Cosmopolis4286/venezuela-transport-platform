@@ -39,7 +39,14 @@ import { feeCredits, referralCodes } from '../referrals/referrals.schema.js';
 import { searchAlerts } from '../waitlist/search-alerts.schema.js';
 import { tourismBookings, tourismDepartures, tourismReviews } from '../tourism/tourism.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
-import { otpChallenges, sessions, users } from './identity.schema.js';
+import {
+  mfaRecoveryCodes,
+  otpChallenges,
+  passkeyChallenges,
+  passkeys,
+  sessions,
+  users,
+} from './identity.schema.js';
 import type { Authenticated, RequestMeta } from './sessions.service.js';
 
 const conflict = ApiException.conflict;
@@ -226,6 +233,9 @@ export class AccountDeletionService {
         .update(sessions)
         .set({ revokedAt: new Date(), revokedReason: 'account_deleted' })
         .where(eq(sessions.userId, userId));
+      await tx.delete(passkeys).where(eq(passkeys.userId, userId));
+      await tx.delete(passkeyChallenges).where(eq(passkeyChallenges.userId, userId));
+      await tx.delete(mfaRecoveryCodes).where(eq(mfaRecoveryCodes.userId, userId));
       await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
       await tx.delete(notificationMutes).where(eq(notificationMutes.userId, userId));
       await tx.delete(notificationQuietHours).where(eq(notificationQuietHours.userId, userId));

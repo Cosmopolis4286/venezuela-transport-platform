@@ -11,7 +11,7 @@ test('an admin schedules a piece of news and previews it for each audience', asy
   await page.getByRole('tab', { name: 'Con contraseña' }).click();
   await page.getByLabel('Correo').fill(s.adminEmail);
   await page.getByLabel('Contraseña').fill(s.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: 'Nueva novedad' })).toBeVisible();
   const form = page.locator('form').filter({ hasText: 'Crear entrada' });
