@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 24, padding: 20, gap: 6 },
   heroTitle: { fontSize: 24, fontWeight: '700' },
   heroSubtitle: { fontSize: 15, color: '#99f6e4', lineHeight: 21 },
-  screen: { padding: spacing.lg, gap: spacing.lg, flexGrow: 1 },
+  screen: { padding: spacing.lg, paddingBottom: spacing.xl * 2, gap: spacing.lg, flexGrow: 1 },
   listGap: { gap: spacing.lg },
   heading: { fontSize: 28, fontWeight: '800', letterSpacing: -0.4 },
   subheading: { fontSize: 17, fontWeight: '600' },

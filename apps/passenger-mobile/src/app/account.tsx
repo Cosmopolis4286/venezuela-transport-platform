@@ -7,8 +7,9 @@ import {
   DeleteAccount,
   Field,
   Heading,
-  Hero,
   LanguagePicker,
+  ListGroup,
+  ListItem,
   Notice,
   Row,
   Screen,
@@ -19,6 +20,7 @@ import {
   TermsPrompt,
   useApi,
   useAuth,
+  useColors,
   useCurrentUser,
   userMessage,
   VerifyPhone,
@@ -26,10 +28,38 @@ import {
 import type { OrganizationMembershipSummary } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Text, View } from 'react-native';
 import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
 import { TicketLockToggle } from '@/components/ticket-lock-toggle';
 import { ProfilePhotoCard } from '@/components/profile-photo-card';
 import { useT } from '@/i18n/use-t';
+
+/** The person's initials in a teal circle: the photo card below is the real picture. */
+function Initials({ name }: { name: string }) {
+  const colors = useColors();
+  const letters = name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('');
+  return (
+    <View
+      style={{
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.primary,
+      }}
+    >
+      <Text style={{ color: colors.primaryText, fontSize: 24, fontWeight: '800' }}>
+        {letters || '?'}
+      </Text>
+    </View>
+  );
+}
 
 export default function Account() {
   const user = useCurrentUser();
@@ -47,31 +77,41 @@ export default function Account() {
 
   return (
     <Screen>
-      <Hero title={t.account.hello(name ? user.firstName : null)} />
+      <Row>
+        <Initials name={name || (user.email ?? '')} />
+        <View style={{ flex: 1 }}>
+          <Heading>{name || t.account.hello(null)}</Heading>
+          <Body muted>{t.account.yourAccount}</Body>
+        </View>
+      </Row>
       <TermsPrompt />
       <ProfilePhotoCard />
-      <Card>
-        <Subheading>{t.account.yourAccount}</Subheading>
-        {name ? <Body>{name}</Body> : null}
+      <ListGroup>
         {user.email ? (
-          <Row>
-            <Body>{user.email}</Body>
-            <Badge
-              label={user.emailVerified ? t.account.verified : t.account.unverified}
-              tone={user.emailVerified ? 'success' : 'warning'}
-            />
-          </Row>
+          <ListItem
+            icon="mail-outline"
+            title={user.email}
+            right={
+              <Badge
+                label={user.emailVerified ? t.account.verified : t.account.unverified}
+                tone={user.emailVerified ? 'success' : 'warning'}
+              />
+            }
+          />
         ) : null}
         {user.phone ? (
-          <Row>
-            <Body>{user.phone}</Body>
-            <Badge
-              label={user.phoneVerified ? t.account.verified : t.account.unverified}
-              tone={user.phoneVerified ? 'success' : 'warning'}
-            />
-          </Row>
+          <ListItem
+            icon="call-outline"
+            title={user.phone}
+            right={
+              <Badge
+                label={user.phoneVerified ? t.account.verified : t.account.unverified}
+                tone={user.phoneVerified ? 'success' : 'warning'}
+              />
+            }
+          />
         ) : null}
-      </Card>
+      </ListGroup>
       {companies.length ? (
         <Card>
           <Subheading>{t.account.alsoWorks(companies)}</Subheading>
@@ -81,9 +121,9 @@ export default function Account() {
       <VerifyPhone />
       <AppLockToggle setting={APP_LOCK_SETTING} appName="VTP" />
       <TicketLockToggle />
-      <Button title={t.account.myTrips} onPress={() => router.push('/bookings')} />
       <Button
-        variant="secondary"
+        variant="outline"
+        icon="log-out-outline"
         title={t.account.signOut}
         loading={leaving}
         onPress={() => {

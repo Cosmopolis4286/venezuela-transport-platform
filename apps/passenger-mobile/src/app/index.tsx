@@ -3,11 +3,13 @@ import {
   Body,
   Button,
   Card,
-  Hero,
+  Heading,
   LanguagePicker,
-  NoticesOption,
+  ListGroup,
+  ListItem,
   OptionCard,
   Screen,
+  SectionLabel,
   Segmented,
   Subheading,
   TermsPrompt,
@@ -37,10 +39,13 @@ import { useSearch } from '@/lib/search-context';
 function StopButton({
   label,
   stop,
+  marker,
   onPress,
 }: {
   label: string;
   stop: StopSummary | null;
+  /** The dot of the origin or the square of the destination, as in the maps of other apps. */
+  marker: 'origin' | 'destination';
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -50,77 +55,114 @@ function StopButton({
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${stop ? `${stop.city}, ${stop.name}` : t.home.notChosen}`}
       onPress={onPress}
-      style={[styles.stop, { borderColor: colors.border, backgroundColor: colors.card }]}
+      style={[styles.stop, { backgroundColor: colors.surface }]}
     >
-      <Text style={[styles.stopLabel, { color: colors.muted }]}>{label}</Text>
-      <Text style={[styles.stopValue, { color: stop ? colors.text : colors.muted }]}>
-        {stop ? stop.city : t.home.pickStop}
-      </Text>
-      {stop ? <Text style={{ color: colors.muted }}>{stop.name}</Text> : null}
+      <View
+        style={
+          marker === 'origin'
+            ? [styles.dot, { borderColor: colors.primary }]
+            : [styles.square, { backgroundColor: colors.brand }]
+        }
+      />
+      <View style={styles.stopText}>
+        <Text style={[styles.stopLabel, { color: colors.muted }]}>{label}</Text>
+        <Text style={[styles.stopValue, { color: stop ? colors.text : colors.muted }]}>
+          {stop ? stop.city : t.home.pickStop}
+        </Text>
+        {stop ? <Text style={{ color: colors.muted }}>{stop.name}</Text> : null}
+      </View>
     </Pressable>
   );
 }
 
 type Need = 'long' | 'zone' | 'taxi';
 
-/** The signed-in passenger's own header: who is signed in and the ride in progress, if any. */
-function AccountHeader() {
+/** The signed-in passenger's ride in progress, said first because it is the news. */
+function OpenRide() {
   const { state } = useAuth();
   const { t, shared } = useT();
   const rides = useApi<TaxiRide[]>(state.status === 'signedIn' ? '/me/taxi-rides' : null);
-  const referrals = useApi<ReferralSummary>(state.status === 'signedIn' ? '/me/referrals' : null);
-  const waitlist = useApi<WaitlistEntry[]>(state.status === 'signedIn' ? '/me/waitlist' : null);
-  const resumed = useApi<WaitlistResumedEntry[]>(
-    state.status === 'signedIn' ? '/me/waitlist/resumed' : null,
-  );
-  if (state.status !== 'signedIn') return null;
   const open = rides.data?.find(isOpenRide);
-  const name = state.user.firstName ?? state.user.email ?? '';
+  if (!open) return null;
   return (
     <Card>
-      <Subheading>{t.home.hello(name)}</Subheading>
-      {open ? (
-        <>
-          <Body>{t.home.openRide(shared.taxiRideStatus[open.status])}</Body>
-          <Button
-            title={t.home.viewRide}
-            onPress={() => router.push({ pathname: '/taxi/[id]', params: { id: open.id } })}
-          />
-        </>
-      ) : null}
+      <Body>{t.home.openRide(shared.taxiRideStatus[open.status])}</Body>
       <Button
-        variant="secondary"
-        title={t.home.myBookings}
-        onPress={() => router.push('/bookings')}
+        title={t.home.viewRide}
+        icon="car"
+        onPress={() => router.push({ pathname: '/taxi/[id]', params: { id: open.id } })}
       />
-      {resumed.data && resumed.data.length > 0 ? (
-        // A route they waited for runs again: said first, because it is the news.
-        <Button
-          variant="secondary"
-          title={t.waitlist.backButton(resumed.data.length)}
-          onPress={() => router.push('/waitlist')}
-        />
-      ) : waitlist.data && waitlist.data.length > 0 ? (
-        <Button
-          variant="link"
-          title={t.waitlist.button(waitlist.data.length)}
-          onPress={() => router.push('/waitlist')}
-        />
-      ) : null}
-      {referrals.data?.enabled ? (
-        <Button
-          variant="link"
-          title={t.referrals.button}
-          onPress={() => router.push('/referrals')}
-        />
-      ) : null}
     </Card>
+  );
+}
+
+/** The shortcuts under the search: a grouped list instead of a pile of underlined links. */
+function Shortcuts() {
+  const { state } = useAuth();
+  const saved = useSavedTickets();
+  const { t } = useT();
+  const signedIn = state.status === 'signedIn';
+  const referrals = useApi<ReferralSummary>(signedIn ? '/me/referrals' : null);
+  const waitlist = useApi<WaitlistEntry[]>(signedIn ? '/me/waitlist' : null);
+  const resumed = useApi<WaitlistResumedEntry[]>(signedIn ? '/me/waitlist/resumed' : null);
+  const waiting = waitlist.data?.length ?? 0;
+  const back = resumed.data?.length ?? 0;
+  return (
+    <>
+      <SectionLabel>{t.home.shortcuts}</SectionLabel>
+      <ListGroup>
+        {/* Signed out (e.g. the session expired without signal): the paid tickets are still here. */}
+        {!signedIn && saved.bookings.length ? (
+          <ListItem
+            icon="ticket-outline"
+            title={t.saved.button(saved.bookings.length)}
+            onPress={() => router.push('/saved-tickets')}
+          />
+        ) : null}
+        {back > 0 ? (
+          // A route they waited for runs again: said first, because it is the news.
+          <ListItem
+            icon="notifications-outline"
+            tone="warning"
+            title={t.waitlist.backButton(back)}
+            onPress={() => router.push('/waitlist')}
+          />
+        ) : waiting > 0 ? (
+          <ListItem
+            icon="time-outline"
+            title={t.waitlist.button(waiting)}
+            onPress={() => router.push('/waitlist')}
+          />
+        ) : null}
+        <ListItem
+          icon="search-outline"
+          title={t.home.lookupBooking}
+          onPress={() => router.push('/lookup-booking')}
+        />
+        <ListItem
+          icon="trail-sign-outline"
+          title={t.roads.button}
+          onPress={() => router.push('/roads')}
+        />
+        {referrals.data?.enabled ? (
+          <ListItem
+            icon="gift-outline"
+            title={t.referrals.button}
+            onPress={() => router.push('/referrals')}
+          />
+        ) : null}
+        <ListItem
+          icon="help-circle-outline"
+          title={t.home.help}
+          onPress={() => router.push('/help')}
+        />
+      </ListGroup>
+    </>
   );
 }
 
 export default function SearchScreen() {
   const { state } = useAuth();
-  const saved = useSavedTickets();
   const zones = useSellingZones();
   const { from, to, date, setDate, swap, setStop, scope, setScope } = useSearch();
   const usual = useRecentRoutes();
@@ -138,49 +180,41 @@ export default function SearchScreen() {
     ...(zones.length ? [{ value: 'zone' as const, label: t.home.needZone }] : []),
     { value: 'taxi', label: t.home.needTaxi },
   ];
+  const name = state.status === 'signedIn' ? (state.user.firstName ?? state.user.email ?? '') : '';
 
   return (
     <Screen>
-      <Hero title={t.home.heading} subtitle={t.home.intro} />
+      <View style={styles.titles}>
+        <Heading>{state.status === 'signedIn' ? t.home.hello(name) : t.home.heading}</Heading>
+        <Body muted>{state.status === 'signedIn' ? t.home.heading : t.home.intro}</Body>
+      </View>
       {state.status === 'signedOut' && state.notice ? (
         <Banner tone="info">{state.notice}</Banner>
       ) : null}
-      <TermsPrompt />
-      <AccountHeader />
-      <Button variant="link" title={t.roads.button} onPress={() => router.push('/roads')} />
-      <Button
-        variant="link"
-        title={t.home.lookupBooking}
-        onPress={() => router.push('/lookup-booking')}
-      />
-      <Button variant="link" title={t.home.help} onPress={() => router.push('/help')} />
-      {/* Signed out (e.g. the session expired without signal): the paid tickets are still here. */}
-      {state.status !== 'signedIn' && saved.bookings.length ? (
-        <Button
-          title={t.saved.button(saved.bookings.length)}
-          onPress={() => router.push('/saved-tickets')}
-        />
-      ) : null}
-      <Segmented label={t.home.need} options={needs} value={need} onChange={choose} />
-      {need === 'taxi' ? (
-        <Card>
-          <Body muted>{t.home.taxiHint}</Body>
-          <Button
-            title={t.home.askTaxi}
-            onPress={() =>
-              router.push(
-                zones.length ? { pathname: '/taxi', params: { kind: 'stretch' } } : '/taxi',
-              )
-            }
-          />
-        </Card>
-      ) : (
-        <>
-          <Body muted>{need === 'zone' ? t.home.zoneHint : t.home.longHint}</Body>
-          <Card>
+      <OpenRide />
+      {/* The search comes first: it is what almost everyone opens the app for. */}
+      <Card>
+        <Segmented label={t.home.need} options={needs} value={need} onChange={choose} />
+        {need === 'taxi' ? (
+          <>
+            <Body muted>{t.home.taxiHint}</Body>
+            <Button
+              title={t.home.askTaxi}
+              icon="car"
+              onPress={() =>
+                router.push(
+                  zones.length ? { pathname: '/taxi', params: { kind: 'stretch' } } : '/taxi',
+                )
+              }
+            />
+          </>
+        ) : (
+          <>
+            <Body muted>{need === 'zone' ? t.home.zoneHint : t.home.longHint}</Body>
             <StopButton
               label={t.home.origin}
               stop={from}
+              marker="origin"
               onPress={() => router.push({ pathname: '/stop-picker', params: { field: 'from' } })}
             />
             <NearMeButton />
@@ -190,6 +224,7 @@ export default function SearchScreen() {
             <StopButton
               label={t.home.destination}
               stop={to}
+              marker="destination"
               onPress={() => router.push({ pathname: '/stop-picker', params: { field: 'to' } })}
             />
             <Segmented
@@ -201,37 +236,40 @@ export default function SearchScreen() {
             {from && to && from.id === to.id ? <Body muted>{t.home.sameStop}</Body> : null}
             <Button
               title={t.home.search}
+              icon="search"
               disabled={!ready}
               onPress={() => {
                 if (from && to) saveRecentRoute({ from, to });
                 router.push('/results');
               }}
             />
-          </Card>
+          </>
+        )}
+      </Card>
+      <TermsPrompt />
 
-          {/* "Mi ruta de siempre": one tap to search the same trip again, for today. */}
-          {usual.length ? (
-            <Card>
-              <Subheading>{t.home.usualTitle}</Subheading>
-              <Body muted>{t.home.usualHint}</Body>
-              {usual.map((r) => (
-                <Button
-                  key={`${r.from.id}-${r.to.id}`}
-                  variant="secondary"
-                  title={`${r.from.city} → ${r.to.city}`}
-                  onPress={() => {
-                    setStop('from', r.from);
-                    setStop('to', r.to);
-                    setDate(days[0]!.value);
-                    saveRecentRoute(r);
-                    router.push('/results');
-                  }}
-                />
-              ))}
-            </Card>
-          ) : null}
+      {/* "Mi ruta de siempre": one tap to search the same trip again, for today. */}
+      {need !== 'taxi' && usual.length ? (
+        <>
+          <SectionLabel>{t.home.usualTitle}</SectionLabel>
+          <ListGroup>
+            {usual.map((r) => (
+              <ListItem
+                key={`${r.from.id}-${r.to.id}`}
+                icon="repeat-outline"
+                title={`${r.from.city} → ${r.to.city}`}
+                onPress={() => {
+                  setStop('from', r.from);
+                  setStop('to', r.to);
+                  setDate(days[0]!.value);
+                  saveRecentRoute(r);
+                  router.push('/results');
+                }}
+              />
+            ))}
+          </ListGroup>
         </>
-      )}
+      ) : null}
 
       {/* Trip packs, where a zone sells them (ADR-035). */}
       {zones.length ? (
@@ -243,18 +281,10 @@ export default function SearchScreen() {
         />
       ) : null}
 
-      {state.status === 'signedIn' ? (
-        <NoticesOption app="passenger" onPress={() => router.push('/notices')} />
-      ) : null}
+      <Shortcuts />
 
-      {state.status === 'signedIn' ? (
-        <Button
-          variant="secondary"
-          title={t.home.myAccount}
-          onPress={() => router.push('/account')}
-        />
-      ) : (
-        <>
+      {state.status !== 'signedIn' ? (
+        <Card>
           <Subheading>{t.home.accountTitle}</Subheading>
           <Body muted>{t.home.signInPrompt}</Body>
           <Button
@@ -262,16 +292,20 @@ export default function SearchScreen() {
             title={t.home.signIn}
             onPress={() => router.push('/sign-in')}
           />
-        </>
-      )}
+        </Card>
+      ) : null}
       <LanguagePicker />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  stop: { borderWidth: 1, borderRadius: 10, padding: 12, gap: 2 },
-  stopLabel: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
-  stopValue: { fontSize: 18, fontWeight: '600' },
-  swap: { alignItems: 'center', marginVertical: -6 },
+  titles: { gap: 2, marginTop: 4 },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 14 },
+  stopText: { flex: 1, gap: 2 },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 4 },
+  square: { width: 12, height: 12, borderRadius: 3 },
+  stopLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
+  stopValue: { fontSize: 18, fontWeight: '700' },
+  swap: { alignItems: 'center', marginVertical: -8 },
 });

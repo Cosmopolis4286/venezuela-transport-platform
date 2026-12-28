@@ -4653,6 +4653,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Un invitado no hace la consulta. Si la consulta falla, la tarjeta simplemente no aparece. Si algún día un empleado tuviera tarifa o comisión propia, el cobro tendría que distinguir a quien compra de quien opera.
 
+## ADR-357 — Barras de desplazamiento con identidad y que siguen el tema
+
+**Contexto.** Las barras de desplazamiento eran las del navegador: gruesas, grises y claras aun con el tema oscuro (ADR-345), porque la página no declaraba su `color-scheme`.
+
+**Decisión.** `globals.css` declara `color-scheme: light` / `dark` según el tema (los controles nativos también lo siguen) y da a todas las barras un diseño propio: delgadas, sin pista, con el verde azulado de la marca (más claro en oscuro). Se usan las propiedades estándar (`scrollbar-width`, `scrollbar-color`) y, para navegadores sin ellas, los pseudoelementos de WebKit con el mismo aspecto.
+
+**Consecuencias.** Se aplica a toda la web (también al sitio público, que no tiene tema oscuro). El color del pulgar sale de `--scroll-thumb`; para cambiarlo, se cambia ahí. Al pasar el cursor solo cambia de color en el fallback de WebKit. Revisado por código, no en un navegador.
+
 ## ADR-356 — Kit de diseño nuevo de las apps móviles: acción principal única, listas agrupadas y encabezado claro
 
 **Contexto.** La auditoría de las dos apps mostró una jerarquía plana: pilas de botones y enlaces subrayados, tarjetas con borde duro, una barra navy en cada pantalla y botones de 46 pt. Para quien tiene poca experiencia digital (y para el conductor, que usa la app en movimiento y con sol) no se distinguía lo principal de lo secundario.
@@ -4669,7 +4677,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** (1) Cambiar `WEBAUTHN_RP_ID` invalida todas las llaves ya registradas. (2) Las apps móviles aún no usan llaves (requieren asociar el dominio a la app: `assetlinks.json` / `apple-app-site-association`). (3) No se piden certificados de atestación (`none`): no se distingue qué fabricante es la llave. (4) Perder el dispositivo no bloquea la cuenta: siguen el código por correo o teléfono y la contraseña.
 
-## ADR-358 — Pantallas de entrada con más presencia
+## ADR-358 — Pantallas de la app de pasajeros con el kit nuevo: búsqueda primero, boletos y avisos por día
+
+**Contexto.** Con el kit de la ADR-356 hecho, el inicio de pasajeros seguía enterrando la búsqueda bajo diez elementos secundarios (términos, tarjeta de cuenta, tres enlaces subrayados), «Mis reservas» repetía la pestaña «Mis viajes» y el último enlace quedaba tapado por la barra inferior.
+
+**Decisión.** Solo la app de pasajeros y `NoticeCenter` (compartido). (1) **Inicio:** título grande con el saludo, el viaje en curso (si lo hay) y la tarjeta de búsqueda primero, con origen (punto) y destino (cuadrado) en campos tonales y botón con lupa; los términos pasan debajo de la búsqueda; las rutas de siempre y los enlaces (consultar reserva, vías, ayuda, lista de espera, invitar) son listas agrupadas con ícono (`Atajos`); desaparecen los botones «Mis reservas», «Mi cuenta» y «Avisos» del inicio, que ya son pestañas. (2) **Mis viajes:** pestañas Próximos/Pasados y cada reserva como boleto (estado, fecha, ruta grande, línea punteada, puestos y código). (3) **Avisos:** agrupados por día («Hoy», «Ayer» con `Intl.RelativeTimeFormat`, sin textos nuevos), ícono tonal y punto de no leído. (4) **Cuenta:** iniciales, correo y teléfono como filas con su estado de verificación, «Mis viajes» fuera (es pestaña) y «Cerrar sesión» como botón con borde. (5) `Screen` deja más espacio abajo para que el último elemento no quede bajo la barra.
+
+**Consecuencias.** Nadie pierde una función: todo sigue a un toque, pero lo que ya está en la barra no se repite. «Próximos» y «Pasados» se separan en el teléfono con los datos que ya llegan (cancelada, vencida, finalizada o salida de hace más de 6 horas es pasada). Sin probar en teléfono: hace falta reconstruir la app o recargar Expo Go. Falta aplicar el mismo trato a la app de transportistas.
+
+## ADR-359 — Pantallas de entrada con más presencia
 
 **Contexto.** Tras ordenar el flujo de entrada (ADR-351..357) la pantalla seguía plana: panel azul liso, formulario sobre fondo blanco y un pie igual al de los paneles.
 

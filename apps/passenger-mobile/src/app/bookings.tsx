@@ -4,9 +4,12 @@ import {
   Body,
   Button,
   Card,
+  Heading,
+  ListGroup,
+  ListItem,
   Row,
-  Hero,
   Screen,
+  Segmented,
   useApi,
   useColors,
   useCurrentUser,
@@ -15,8 +18,8 @@ import {
 } from '@vtp/mobile-core';
 import { localTime, longDate, todayInVenezuela, type Booking } from '@vtp/shared-types';
 import { router } from 'expo-router';
-import { Fragment, useEffect } from 'react';
-import { Pressable, RefreshControl, Text } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { LoadError } from '@/components/load-error';
 import { useT } from '@/i18n/use-t';
 import { BOOKING_TONE } from '@/lib/booking-labels';
@@ -58,6 +61,16 @@ export default function MyBookings() {
   };
   // Trip packs live next to the trips, not in a tab of their own; only where a zone sells.
   const zones = useSellingZones();
+  // Upcoming first: what the passenger opens this screen for is the next trip.
+  const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
+  const now = currentTime();
+  const isPast = (b: Booking) =>
+    Boolean(b.trip.cancellation) ||
+    Boolean(b.trip.destinationArrivedAt) ||
+    b.status === 'cancelled' ||
+    b.status === 'expired' ||
+    Date.parse(b.trip.departsAt) < now - 6 * 3_600_000;
+  const shown = history.items.filter((b) => (tab === 'past') === isPast(b));
   return (
     <Screen
       refreshControl={
@@ -70,13 +83,23 @@ export default function MyBookings() {
         />
       }
     >
-      <Hero title={t.nav.bookings} />
+      <Heading>{t.nav.bookings}</Heading>
+      <Segmented
+        options={[
+          { value: 'upcoming', label: t.bookings.upcoming },
+          { value: 'past', label: t.bookings.past },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
       {zones.length ? (
-        <Button
-          variant="secondary"
-          title={t.packs.mine}
-          onPress={() => router.push('/trip-packs')}
-        />
+        <ListGroup>
+          <ListItem
+            icon="ticket-outline"
+            title={t.packs.mine}
+            onPress={() => router.push('/trip-packs')}
+          />
+        </ListGroup>
       ) : null}
       {bookings.error ? (
         <LoadError loading={bookings.loading} onRetry={bookings.reload}>
@@ -101,7 +124,15 @@ export default function MyBookings() {
           onAction={() => router.push('/')}
         />
       ) : null}
-      {history.items.map((booking) => {
+      {bookings.data && bookings.data.length > 0 && shown.length === 0 ? (
+        <EmptyState
+          icon="ticket-outline"
+          title={tab === 'past' ? t.bookings.nonePast : t.bookings.noneUpcoming}
+          actionTitle={tab === 'upcoming' ? t.bookings.searchTrip : undefined}
+          onAction={tab === 'upcoming' ? () => router.push('/') : undefined}
+        />
+      ) : null}
+      {shown.map((booking) => {
         const tripState = booking.trip.cancellation
           ? { label: t.bookings.tripCancelled, tone: 'danger' as const }
           : booking.trip.destinationArrivedAt
@@ -116,23 +147,35 @@ export default function MyBookings() {
                     tone: BOOKING_TONE[booking.status],
                   };
         return (
-          <Fragment key={booking.id}>
+          <View key={booking.id} style={styles.gap}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.bookings.a11y(booking.code)}
               onPress={() => router.push({ pathname: '/booking/[id]', params: { id: booking.id } })}
             >
+              {/* A ticket: state and date on top, the route big, a tear line, then seats and code. */}
               <Card>
                 <Row>
-                  <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>
-                    {booking.from.city} → {booking.to.city}
-                  </Text>
                   <Badge label={tripState.label} tone={tripState.tone} />
+                  <Text style={{ color: colors.muted, fontSize: 13 }}>
+                    {longDate(booking.trip.departsAt, locale)}
+                  </Text>
                 </Row>
-                <Body muted>
-                  {longDate(booking.trip.departsAt, locale)} · {localTime(booking.trip.departsAt)} ·{' '}
-                  {t.seats(booking.passengers.length)} · {booking.code}
-                </Body>
+                <Text style={[styles.route, { color: colors.text }]}>
+                  {booking.from.city} → {booking.to.city}
+                </Text>
+                <Text style={{ color: colors.muted }}>
+                  {booking.from.name} · {localTime(booking.trip.departsAt)}
+                </Text>
+                <View style={[styles.tear, { borderColor: colors.border }]} />
+                <Row>
+                  <Text style={{ color: colors.muted, fontSize: 13 }}>
+                    {t.bookings.seatsLabel}: {booking.passengers.length}
+                  </Text>
+                  <Text style={{ color: colors.text, fontWeight: '700', letterSpacing: 1 }}>
+                    {booking.code}
+                  </Text>
+                </Row>
               </Card>
             </Pressable>
             {booking.status === 'held' ? <HoldLeft expiresAt={booking.expiresAt} /> : null}
@@ -143,7 +186,7 @@ export default function MyBookings() {
                 onPress={() => repeat(booking)}
               />
             ) : null}
-          </Fragment>
+          </View>
         );
       })}
       {history.error ? <Banner tone="error">{history.error}</Banner> : null}
@@ -158,3 +201,9 @@ export default function MyBookings() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  gap: { gap: 4 },
+  route: { fontSize: 20, fontWeight: '800', letterSpacing: -0.2 },
+  tear: { borderTopWidth: 1, borderStyle: 'dashed', marginVertical: 4 },
+});

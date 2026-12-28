@@ -2,9 +2,10 @@ import { noticeTitle, type InboxNotice, type PushApp } from '@vtp/shared-types';
 import { useCallback, useState } from 'react';
 import { RefreshControl, Pressable, Text, View } from 'react-native';
 import { useI18n } from '../i18n/i18n-context';
-import { Button, ListScreen, OptionCard } from '../ui/components';
+import { Ionicons } from '@expo/vector-icons';
+import { Button, Heading, ListScreen, OptionCard, SectionLabel } from '../ui/components';
 import { EmptyState } from '../ui/empty-state';
-import { radius, spacing, useColors, useShadow } from '../ui/theme';
+import { cardRadius, spacing, useColors, useShadow } from '../ui/theme';
 import { useInbox } from './use-inbox';
 
 /** What the notice is about, in the shape a tapped push carries it (`{ bookingId: '…' }`). */
@@ -15,6 +16,42 @@ export function noticeData(notice: InboxNotice): Record<string, unknown> {
 /**
  * The notices of this app (ADR-026 inbox), newest first: unread ones marked, each opens what it
  * is about through `onOpen`, with «mark all as read» and pull to refresh.
+ */
+type Row = { kind: 'day'; key: string; label: string } | { kind: 'notice'; notice: InboxNotice };
+
+/** «Today», «yesterday» or the date, in the language of the app (Intl does the words). */
+function dayLabel(iso: string, locale: string): string {
+  const day = new Date(iso);
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((start(new Date()) - start(day)) / 86_400_000);
+  if (diff === 0 || diff === 1) {
+    const word = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-diff, 'day');
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(
+    day,
+  );
+}
+
+/** The notices in a flat list with a header row before each new day. */
+function withDays(items: readonly InboxNotice[], locale: string): Row[] {
+  const rows: Row[] = [];
+  let last = '';
+  for (const notice of items) {
+    const label = dayLabel(notice.createdAt, locale);
+    if (label !== last) {
+      rows.push({ kind: 'day', key: `${label}-${notice.id}`, label });
+      last = label;
+    }
+    rows.push({ kind: 'notice', notice });
+  }
+  return rows;
+}
+
+/**
+ * The notices of this app (ADR-026 inbox), newest first and grouped by day: unread ones marked
+ * with a dot, each opens what it is about through `onOpen`, with «mark all as read» and pull to
+ * refresh.
  */
 export function NoticeCenter({
   app,
@@ -35,69 +72,93 @@ export function NoticeCenter({
     setRefreshing(false);
   }, [reload]);
   const items = inbox?.items ?? [];
+  const rows = withDays(items, locale);
   return (
     <ListScreen
-      data={items}
-      keyExtractor={(notice) => notice.id}
+      data={rows}
+      keyExtractor={(row) => (row.kind === 'day' ? row.key : row.notice.id)}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
       header={
-        unread > 0 ? (
-          <Button variant="secondary" title={t.markAll} onPress={() => void markRead()} />
-        ) : inbox && items.length === 0 ? (
-          <EmptyState icon="notifications-outline" title={t.centerEmpty} hint={t.centerEmptyHint} />
-        ) : undefined
+        <>
+          <Heading>{core.notices.center}</Heading>
+          {unread > 0 ? (
+            <Button variant="secondary" title={t.markAll} onPress={() => void markRead()} />
+          ) : inbox && items.length === 0 ? (
+            <EmptyState
+              icon="notifications-outline"
+              title={t.centerEmpty}
+              hint={t.centerEmptyHint}
+            />
+          ) : null}
+        </>
       }
-      renderItem={(notice) => (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            if (!notice.read) void markRead(notice.ids);
-            onOpen(noticeData(notice));
-          }}
-          style={[
-            shadow,
-            {
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.md,
-              padding: spacing.lg,
-              borderWidth: 1,
-              borderRadius: radius,
-              backgroundColor: colors.card,
-              borderColor: notice.read ? colors.border : colors.primary,
-            },
-          ]}
-        >
-          <View
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: 5,
-              backgroundColor: notice.read ? 'transparent' : colors.primary,
+      renderItem={(row) =>
+        row.kind === 'day' ? (
+          <SectionLabel>{row.label}</SectionLabel>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              if (!row.notice.read) void markRead(row.notice.ids);
+              onOpen(noticeData(row.notice));
             }}
-          />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text
+            style={[
+              shadow,
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.md,
+                padding: spacing.md,
+                borderRadius: cardRadius,
+                backgroundColor: colors.card,
+              },
+            ]}
+          >
+            <View
               style={{
-                color: colors.text,
-                fontSize: 16,
-                fontWeight: notice.read ? '400' : '700',
+                width: 40,
+                height: 40,
+                borderRadius: 13,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: row.notice.read ? colors.surface : colors.primarySoft,
               }}
             >
-              {noticeTitle(notice.kind, locale)}
-              {notice.count > 1 ? `  ×${notice.count}` : ''}
-            </Text>
-            {notice.detail ? (
-              <Text style={{ color: colors.text, fontSize: 14 }}>{notice.detail}</Text>
-            ) : null}
-            <Text style={{ color: colors.muted, fontSize: 13 }}>
-              {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-                Date.parse(notice.createdAt),
-              )}
-            </Text>
-          </View>
-        </Pressable>
-      )}
+              <Ionicons
+                name={row.notice.read ? 'notifications-outline' : 'notifications'}
+                size={20}
+                color={row.notice.read ? colors.muted : colors.primary}
+                accessibilityElementsHidden
+              />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                style={{
+                  color: colors.text,
+                  fontSize: 15,
+                  fontWeight: row.notice.read ? '500' : '700',
+                }}
+              >
+                {noticeTitle(row.notice.kind, locale)}
+                {row.notice.count > 1 ? `  ×${row.notice.count}` : ''}
+              </Text>
+              {row.notice.detail ? (
+                <Text style={{ color: colors.muted, fontSize: 14 }}>{row.notice.detail}</Text>
+              ) : null}
+              <Text style={{ color: colors.faint, fontSize: 12 }}>
+                {new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(
+                  Date.parse(row.notice.createdAt),
+                )}
+              </Text>
+            </View>
+            {row.notice.read ? null : (
+              <View
+                style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.primary }}
+              />
+            )}
+          </Pressable>
+        )
+      }
     />
   );
 }
