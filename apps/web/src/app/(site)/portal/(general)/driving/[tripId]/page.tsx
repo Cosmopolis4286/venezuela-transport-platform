@@ -3,6 +3,7 @@ import {
   localTime,
   longDate,
   minorBoardingNotice,
+  networkClock,
   type DriverManifest,
 } from '@vtp/shared-types';
 import Link from 'next/link';
@@ -98,7 +99,7 @@ async function Manifest({ params }: { params: Promise<{ tripId: string }> }) {
             header: 'Estado',
             cell: (p) =>
               p.boardedAt ? (
-                <Badge variant="success">Abordó {localTime(p.boardedAt)}</Badge>
+                <Badge variant="success">Abordó {networkClock(p.boardedAt)}</Badge>
               ) : (
                 <Badge variant="outline">{BOOKING_STATUS_LABELS[p.bookingStatus]}</Badge>
               ),
