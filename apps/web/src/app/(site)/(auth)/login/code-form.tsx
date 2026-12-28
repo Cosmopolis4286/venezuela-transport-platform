@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { useActionState, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
 import { Field } from '@/components/ui/label';
 import { initialFormState } from '@/lib/form-state';
+import { detectContact } from '@/lib/login-hints';
+import { cn } from '@/lib/utils';
 import { signInWithCode, type CodeState } from '../actions';
 import { CodeBoxes } from './code-boxes';
 import { useRemembered, useSecondsUntil } from './use-remembered';
@@ -28,15 +30,18 @@ function CodeSteps({ next, onRestart }: { next: string; onRestart: () => void })
   const challenge = state.challenge;
   const formRef = useRef<HTMLFormElement>(null);
   // Controlled, so what was typed survives the form reset after a server answer.
-  const [channel, setChannel] = useRemembered(
+  const [phoneChannel, setPhoneChannel] = useRemembered(
     CHANNEL_KEY,
-    ['sms', 'whatsapp', 'email'] as const,
+    ['sms', 'whatsapp'] as const,
     'sms',
   );
   const [destination, setDestination] = useState('');
+  // One box for both: an «@» means e-mail, otherwise it is a phone and SMS or WhatsApp is offered.
+  const kind = detectContact(destination);
+  const isEmail = kind === 'email';
+  const channel = isEmail ? 'email' : phoneChannel;
   const [complete, setComplete] = useState(false);
   const resendIn = useSecondsUntil(challenge?.resendAvailableAt);
-  const isEmail = channel === 'email';
 
   return (
     <form ref={formRef} action={action} className="flex flex-col gap-4">
@@ -65,29 +70,22 @@ function CodeSteps({ next, onRestart }: { next: string; onRestart: () => void })
         </>
       ) : (
         <>
-          <Field label="Recibir el código por" htmlFor="channel-select">
-            <Select
-              id="channel-select"
-              value={channel}
-              onChange={(event) => setChannel(event.target.value as 'sms' | 'whatsapp' | 'email')}
-            >
-              <option value="sms">SMS</option>
-              <option value="whatsapp">WhatsApp</option>
-              <option value="email">Correo</option>
-            </Select>
-          </Field>
           <Field
-            label={isEmail ? 'Correo' : 'Teléfono'}
+            label="Correo o teléfono"
             htmlFor="destination-input"
-            hint={isEmail ? undefined : 'Ejemplo: 0412-1234567'}
+            hint={
+              kind === 'email'
+                ? 'Te enviamos el código por correo.'
+                : 'Ejemplo: 0412-1234567 o tu correo'
+            }
           >
             <Input
               id="destination-input"
               maxLength={254}
               minLength={3}
-              type={isEmail ? 'email' : 'tel'}
-              inputMode={isEmail ? 'email' : 'tel'}
-              autoComplete={isEmail ? 'email' : 'tel'}
+              type="text"
+              inputMode={isEmail ? 'email' : 'text'}
+              autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
               required
@@ -97,6 +95,31 @@ function CodeSteps({ next, onRestart }: { next: string; onRestart: () => void })
               onChange={(event) => setDestination(event.target.value)}
             />
           </Field>
+          {kind === 'phone' ? (
+            <div
+              role="radiogroup"
+              aria-label="Recibir el código por"
+              className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm motion-safe:animate-fade-in"
+            >
+              {(['sms', 'whatsapp'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={phoneChannel === value}
+                  onClick={() => setPhoneChannel(value)}
+                  className={cn(
+                    'rounded-md px-3 py-1.5 transition-colors',
+                    phoneChannel === value
+                      ? 'bg-background font-medium shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {value === 'sms' ? 'SMS' : 'WhatsApp'}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </>
       )}
       {state.error ? (
