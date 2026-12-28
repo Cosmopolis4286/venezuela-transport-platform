@@ -15,6 +15,7 @@ import { bookingPassengers, bookings, problemReports } from '../bookings/booking
 import { driverAdvances } from '../advances/advances.schema.js';
 import { driverLevelChanges, driverLevelStatus } from '../driver-levels/driver-levels.schema.js';
 import { vehicles } from '../fleet/fleet.schema.js';
+import { vehicleDriverAdvances } from '../fleet/vehicle-advances.schema.js';
 import {
   inboxNotices,
   notificationMutes,
@@ -242,6 +243,11 @@ export class AccountDeletionService {
       await tx.delete(driverOdometers).where(eq(driverOdometers.userId, userId));
       await tx.delete(driverLevelStatus).where(eq(driverLevelStatus.userId, userId));
       await tx.delete(driverLevelChanges).where(eq(driverLevelChanges.userId, userId));
+      // A company's vales to a driver stay as money records, no longer tied to the person (ADR-341).
+      await tx
+        .update(vehicleDriverAdvances)
+        .set({ driverUserId: null, driverName: null })
+        .where(eq(vehicleDriverAdvances.driverUserId, userId));
       // Advances stay as money records (ADR-311); the free text the driver wrote goes.
       await tx.update(driverAdvances).set({ note: null }).where(eq(driverAdvances.userId, userId));
       // What the person wrote about lines and passengers can name people: the stars stay, the

@@ -26,6 +26,8 @@ export const vehicleDriverAdvances = pgTable(
     givenOn: date({ mode: 'string' }).notNull(),
     /** Free text: the driver of the day may not have an account. */
     driverName: text(),
+    /** The driver's account when the vale is tied to one (ADR-341). */
+    driverUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     note: text(),
     createdByUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -33,6 +35,7 @@ export const vehicleDriverAdvances = pgTable(
   (t) => [
     index('vehicle_driver_advances_day_idx').on(t.organizationId, t.givenOn),
     index('vehicle_driver_advances_vehicle_idx').on(t.vehicleId, t.givenOn),
+    index('vehicle_driver_advances_driver_idx').on(t.driverUserId, t.givenOn),
     check('vehicle_driver_advances_amount_check', sql`${t.amount} > 0`),
   ],
 );

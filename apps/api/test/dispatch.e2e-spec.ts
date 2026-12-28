@@ -686,6 +686,31 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         rule: { mode: 'quota' },
       });
       expect(await accountsOf(dispatcher.auth)).toEqual([]);
+      // A vale tied to the driver's account shows up in their app, and only a recent driver can
+      // be picked (ADR-341).
+      const advancesOf = `${org}/vehicles/${bus.id}/driver-advances`;
+      expect(
+        (await http().get(`${advancesOf}/drivers`).set('Authorization', owner.auth).expect(200))
+          .body,
+      ).toEqual(expect.arrayContaining([expect.objectContaining({ userId: driver.user.id })]));
+      await http()
+        .post(advancesOf)
+        .set('Authorization', owner.auth)
+        .send({ amount: '5', currency: 'USD', givenOn: today, driverUserId: dispatcher.user.id })
+        .expect(400);
+      const tied = (
+        await http()
+          .post(advancesOf)
+          .set('Authorization', owner.auth)
+          .send({ amount: '5', currency: 'USD', givenOn: today, driverUserId: driver.user.id })
+          .expect(201)
+      ).body as { id: string; driverUserId: string };
+      expect(tied.driverUserId).toBe(driver.user.id);
+      expect(
+        (await accountsOf(driver.auth)).find((a) => a.vehicleId === bus.id)?.myAdvances,
+      ).toEqual([expect.objectContaining({ id: tied.id, amount: '5.00', currency: 'USD' })]);
+      expect((await accountsOf(dispatcher.auth)).length).toBe(0);
+      await http().delete(`${advancesOf}/${tied.id}`).set('Authorization', owner.auth).expect(204);
       // --- The weekly note to who runs the money about a driver in the red (ADR-339).
       const balanceNotices = async () => {
         await app.get(NotificationsService).settled();

@@ -1338,6 +1338,13 @@
       "when": 1798471383553,
       "tag": "0190_aviso_saldo_en_contra",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1798473391042,
+      "tag": "0191_vales_ligados_al_conductor",
+      "breakpoints": true
     }
   ]
 }
