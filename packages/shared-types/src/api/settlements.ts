@@ -26,7 +26,7 @@ export interface RefundTier {
 export const MAX_REFUND_TIERS = 4;
 
 /**
- * 100 % up to 24 h before, 75 % up to 6 h, 50 % up to 2 h, nothing after (ADR-328): time enough
+ * 100 % up to 24 h before, 75 % up to 6 h, 50 % up to 2 h, nothing after (ADR-329): time enough
  * for the operator to resell the seat is refunded; the last hours are not, and neither is a no-show.
  */
 export const DEFAULT_REFUND_TIERS: readonly RefundTier[] = [
@@ -150,7 +150,7 @@ export interface SettlementPolicy {
  * Cancelling a stretch ride after a line took it (decided by the product owner): free for
  * `freeMinutes` after it was taken (and up to 30 minutes before a ride booked for later); later,
  * the passenger owes the line a fee, paid in cash on the next taxi or motorcycle ride: half of
- * `feePercent` of its fare during the first `RIDE_EARLY_FEE_MINUTES`, then `feePercent` (ADR-328). Trips paid with a pack go back to it either way.
+ * `feePercent` of its fare during the first `RIDE_EARLY_FEE_MINUTES`, then `feePercent` (ADR-329). Trips paid with a pack go back to it either way.
  */
 export interface RideCancellationPolicy {
   freeMinutes: number;
@@ -161,7 +161,7 @@ export const DEFAULT_RIDE_CANCELLATION: RideCancellationPolicy = { freeMinutes: 
 
 /**
  * The fee starts at half of `feePercent` (25 % by default) while the driver has just set out, and
- * reaches the whole of it this many minutes after the free ones end (ADR-328): the driver loses
+ * reaches the whole of it this many minutes after the free ones end (ADR-329): the driver loses
  * more the longer they have been on their way.
  */
 export const RIDE_EARLY_FEE_MINUTES = 10;

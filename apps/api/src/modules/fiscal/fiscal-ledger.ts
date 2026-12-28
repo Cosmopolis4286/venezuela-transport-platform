@@ -107,7 +107,7 @@ export async function applyBilling(tx: Transaction, bookingId: string): Promise<
 
 /**
  * The passenger cancelled a paid booking and part of the service fee goes back with the fares
- * (ADR-328): the platform bears it. A draft invoice shrinks (or is voided when all of it goes
+ * (ADR-329): the platform bears it. A draft invoice shrinks (or is voided when all of it goes
  * back); an issued one gets a credit note for that part. The operator is not charged.
  */
 export async function refundFeeInvoice(

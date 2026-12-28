@@ -191,7 +191,7 @@ Antes de esos 30 minutos la devolución es **escalonada** y depende de cómo se 
 4. **Taxi o moto por tramo** (ADR-036): el viaje del paquete vuelve siempre que el pasajero
    cancela. Si una línea ya lo había tomado hace más de 5 minutos (o faltan menos de 30 para uno
    programado), el pasajero debe una tasa del 25 % de la tarifa de la línea (50 % pasados 10
-   minutos más, ADR-328), que paga en efectivo
+   minutos más, ADR-329), que paga en efectivo
    en su próximo viaje. Ver [taxis.md](taxis.md#cancelar-un-viaje-que-una-línea-ya-tomó-adr-030).
 
 Al cancelar se muestra antes cuánto se devuelve, como hoy (`GET /me/bookings/:id/cancellation`,

@@ -289,7 +289,7 @@ export interface Booking {
   fares: string;
   /**
    * The platform's service fee, on top of the fares; refunded in the same proportion as the fares
-   * when the passenger cancels (ADR-029, ADR-328). Null on bookings made before the fee existed.
+   * when the passenger cancels (ADR-029, ADR-329). Null on bookings made before the fee existed.
    */
   serviceFee: { amount: string; rate: string } | null;
   /** Only for `held`. */

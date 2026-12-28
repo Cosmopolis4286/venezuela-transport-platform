@@ -1806,7 +1806,7 @@ export class BookingsService {
     const unpaidCash = booking.payOnBoarding && !booking.cashCollectedAt;
     const refundPercent = cancellable && !unpaidCash ? refundPercentFor(refundTiers, hoursLeft) : 0;
     // The refund tiers apply to the whole payment: the fares and, in the same proportion, the
-    // service fee (ADR-328; before it, the fee was kept). `faresOf` is the whole total for
+    // service fee (ADR-329; before it, the fee was kept). `faresOf` is the whole total for
     // bookings made before the fee existed.
     const fares = faresOf(booking);
     const refundAmount = payment ? percentOf(payment.amount, refundPercent) : '0.00';

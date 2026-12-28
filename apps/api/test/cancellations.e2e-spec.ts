@@ -328,7 +328,7 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
         payment: { id: earlyPayment.id, status: 'refund_due', refundAmount: '985.50' },
       });
       // The tiers refund the whole payment (Bs. 985,50: the 25.00 fare and the 2.00 service fee,
-      // ADR-328): the operator gives back exactly its fare and the platform its fee.
+      // ADR-329): the operator gives back exactly its fare and the platform its fee.
       expect(earlyPayment.amount).toBe('985.50');
       expect(await cancellationEntry(early.id)).toMatchObject({
         seats: -1,
@@ -337,7 +337,7 @@ describe.runIf(expectDatabase)('Cancelling paid bookings (e2e)', () => {
         commission: '-2.00',
         earned: '-25.00',
       });
-      // The fee invoice (a draft) is voided: all of the fee went back (ADR-328).
+      // The fee invoice (a draft) is voided: all of the fee went back (ADR-329).
       const feeInvoice = async (bookingId: string) =>
         (
           await db

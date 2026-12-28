@@ -253,7 +253,7 @@ describe.runIf(expectDatabase)('Reports (e2e)', () => {
 
       // --- Sales: three bookings paid, one refunded in full. Each passenger paid the 25.00 fare
       // plus the platform's default service fee on top (15 % unless an admin changed it; read it
-      // to stay independent). The refund gives back the fare and its fee (ADR-328).
+      // to stay independent). The refund gives back the fare and its fee (ADR-329).
       const sales = (
         await http()
           .get(`${reportsUrl}/sales`)

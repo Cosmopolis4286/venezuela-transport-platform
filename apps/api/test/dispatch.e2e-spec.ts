@@ -614,6 +614,46 @@ describe.runIf(expectDatabase)('Dispatch (e2e)', () => {
         owner: [{ currency: 'USD', amount: '15.00' }],
         driver: [{ currency: 'USD', amount: '-27.50' }],
       });
+      // --- Advances ("vales", ADR-328): they come off the driver's share, not off the net.
+      const advancesUrl = `${org}/vehicles/${bus.id}/driver-advances`;
+      await http()
+        .post(advancesUrl)
+        .set('Authorization', dispatcher.auth)
+        .send({ amount: '10', currency: 'USD', givenOn: today })
+        .expect(403);
+      for (const bad of [
+        { amount: '0', currency: 'USD', givenOn: today },
+        { amount: '10', currency: 'USD', givenOn: '2999-01-01' },
+        { amount: '10', givenOn: today },
+      ]) {
+        await http().post(advancesUrl).set('Authorization', owner.auth).send(bad).expect(400);
+      }
+      const advance = (
+        await http()
+          .post(advancesUrl)
+          .set('Authorization', owner.auth)
+          .send({ amount: '10', currency: 'USD', givenOn: today, driverName: 'Pedro' })
+          .expect(201)
+      ).body as { id: string };
+      expect((await http().get(advancesUrl).set('Authorization', owner.auth)).body).toHaveLength(1);
+      const advanced = (await dayClose(today).expect(200)).body as DayClose;
+      const advancedBus = advanced.units.find((u) => u.vehicleId === bus.id)!;
+      expect(advancedBus.advances).toEqual([{ currency: 'USD', amount: '10.00' }]);
+      // No trips that day: the company's cost of 20.00 is the whole net, and no quota is due.
+      expect(advancedBus.net).toEqual([{ currency: 'USD', amount: '-20.00' }]);
+      expect(advancedBus.split?.driverBalance).toEqual([{ currency: 'USD', amount: '-30.00' }]);
+      await http()
+        .delete(`${advancesUrl}/${advance.id}`)
+        .set('Authorization', dispatcher.auth)
+        .expect(403);
+      await http()
+        .delete(`${advancesUrl}/${advance.id}`)
+        .set('Authorization', owner.auth)
+        .expect(204);
+      await http()
+        .delete(`${advancesUrl}/${advance.id}`)
+        .set('Authorization', owner.auth)
+        .expect(404);
       await http().delete(splitUrl).set('Authorization', dispatcher.auth).expect(403);
       await http().delete(splitUrl).set('Authorization', owner.auth).expect(204);
       expect(

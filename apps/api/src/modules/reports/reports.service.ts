@@ -80,6 +80,7 @@ import { routeFares, routes, routeStops, stops } from '../network/network.schema
 import { suggestFares, type CostedTrip, type RouteForFares } from './fare-suggestions.js';
 import { summarizePunctuality } from './punctuality.js';
 import { buildUnit, type TripFigures } from './day-close.js';
+import { vehicleDriverAdvances } from '../fleet/vehicle-advances.schema.js';
 import { vehicleSplitRules } from '../fleet/vehicle-split.schema.js';
 import { toRule } from '../fleet/vehicle-split.service.js';
 import { mergeAmounts, unitResult, type Amounts } from './unit-profitability.js';
@@ -695,7 +696,27 @@ export class ReportsService {
           .where(eq(vehicleSplitRules.organizationId, organizationId))
       ).map((row) => [row.vehicleId, toRule(row)]),
     );
-    const unitIds = [...new Set([...vehicleIds, ...companyRows.map((r) => r.vehicleId)])];
+    const advanceRows = await db
+      .select({
+        vehicleId: vehicleDriverAdvances.vehicleId,
+        currency: vehicleDriverAdvances.currency,
+        amount: money(sql`sum(${vehicleDriverAdvances.amount})`),
+      })
+      .from(vehicleDriverAdvances)
+      .where(
+        and(
+          eq(vehicleDriverAdvances.organizationId, organizationId),
+          eq(vehicleDriverAdvances.givenOn, date),
+        ),
+      )
+      .groupBy(vehicleDriverAdvances.vehicleId, vehicleDriverAdvances.currency);
+    const unitIds = [
+      ...new Set([
+        ...vehicleIds,
+        ...companyRows.map((r) => r.vehicleId),
+        ...advanceRows.map((r) => r.vehicleId),
+      ]),
+    ];
     const units = unitIds.map((id) => {
       const plate = plates.find((p) => p.id === id);
       return buildUnit(
@@ -704,6 +725,7 @@ export class ReportsService {
         forVehicle(id, companyRows),
         forVehicle(id, sharedRows),
         id ? (rules.get(id) ?? null) : null,
+        forVehicle(id, advanceRows),
       );
     });
     const unassigned = dayTrips.filter((t) => !t.vehicleId);

@@ -21,11 +21,40 @@ export interface SplitRule {
 /** The body of `PUT .../split-rule`: only the fields of the chosen mode. */
 export type SetSplitRuleRequest = SplitRule;
 
+/** What the company handed a driver ahead of the day's share ("vale", ADR-328). */
+export interface VehicleAdvance {
+  id: string;
+  vehicleId: string;
+  amount: string;
+  currency: Currency;
+  /** Venezuelan calendar day it was given. */
+  givenOn: string;
+  /** Who received it (free text: the driver of the day may not have an account). */
+  driverName: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
+/** `POST /organizations/:id/vehicles/:vehicleId/driver-advances` (`finance.manage`). */
+export interface CreateVehicleAdvanceRequest {
+  amount: string;
+  currency: Currency;
+  givenOn: string;
+  driverName?: string;
+  note?: string;
+}
+
+/** The newest advances of one vehicle that the list returns. */
+export const VEHICLE_ADVANCES_LIMIT = 100;
+export const MAX_VEHICLE_ADVANCE_TEXT_LENGTH = 120;
+
 /** The net of a day shared by the vehicle's rule. */
 export interface DayCloseSplit {
   rule: SplitRule;
   owner: CashAmount[];
   driver: CashAmount[];
+  /** The driver's share minus the advances given that day: negative, the driver owes the difference. */
+  driverBalance: CashAmount[];
 }
 
 /**
@@ -76,6 +105,8 @@ export interface DayCloseUnit {
   net: CashAmount[];
   /** Closings with discrepancies not yet reviewed. */
   toReview: number;
+  /** Given to the driver on this day; not a cost of the vehicle, so the net does not change (ADR-328). */
+  advances: CashAmount[];
   /** The net shared between owner and driver by the vehicle's rule; null without one (ADR-327). */
   split: DayCloseSplit | null;
 }
