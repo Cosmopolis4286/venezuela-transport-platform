@@ -17,6 +17,7 @@ import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { PortalStat, PortalStats } from '@/components/layout/portal-stat';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { VehicleLayoutField } from '@/components/portal/vehicle-layout-field';
 import { RowTile } from '@/components/portal/list-bits';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
@@ -197,16 +198,7 @@ async function Vehicles({
                   <Input id="label" name="label" maxLength={80} placeholder="Unidad 12" />
                 </Field>
                 {motorcycles ? null : (
-                  <Field label="Mapa de puestos" htmlFor="seatLayoutId">
-                    <Select id="seatLayoutId" name="seatLayoutId" defaultValue="">
-                      <option value="">Sin mapa (cualquier salida)</option>
-                      {layouts.map((layout) => (
-                        <option key={layout.id} value={layout.id}>
-                          {layout.name} ({layout.capacity} puestos)
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
+                  <VehicleLayoutField layouts={layouts} current="" mode={modes[0] ?? 'bus'} />
                 )}
                 {modes.length > 1 ? (
                   <Field label="Tipo de vehículo" htmlFor="mode">

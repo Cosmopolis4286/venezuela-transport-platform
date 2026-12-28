@@ -26,6 +26,7 @@ import {
   cleanPhone,
   fill,
   phoneError,
+  effectiveBody,
   suggestSeats,
   tidyName,
   allValid,
@@ -37,6 +38,7 @@ import {
 import type { Messages } from '@/i18n/messages';
 import { forgetTravelers, rememberTravelers, useSavedTravelers } from '@/lib/saved-travelers';
 import { cn } from '@/lib/utils';
+import { DriverCell, VehicleSeatMap } from '@/components/seats/vehicle-seat-map';
 
 interface Person {
   firstName: string;
@@ -62,8 +64,6 @@ const BLANK: Person = { firstName: '', lastName: '', documentType: 'V', document
 export interface CheckoutTrip {
   scheduleId: string;
   serviceDate: string;
-  /** A taxi line's car shows «Frente del carro» on the seat map, not the bus. */
-  vehicle: 'bus' | 'car';
   fromStopId: string;
   toStopId: string;
   /** Null on an open ticket (frequency service): no seats, only a number of passengers. */
@@ -373,7 +373,6 @@ export function CheckoutForm({
               taken={[...trip.taken, ...trip.picked.filter((s) => !seats.includes(s)), ...lost]}
               selected={seats}
               onToggle={toggle}
-              vehicle={trip.vehicle}
               t={t}
             />
             <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm">
@@ -798,17 +797,16 @@ function SeatMap({
   taken,
   selected,
   onToggle,
-  vehicle,
   t,
 }: {
   grid: SeatGrid;
   taken: string[];
   selected: string[];
   onToggle: (seat: string) => void;
-  vehicle: 'bus' | 'car';
   t: Messages['checkout'];
 }) {
   const takenSet = new Set(taken);
+  const body = effectiveBody(grid);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
@@ -823,49 +821,44 @@ function SeatMap({
               <p className="text-sm font-medium">{fill(t.deck, { n: deck + 1 })}</p>
             ) : null}
             <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-muted-foreground">
-              {vehicle === 'car' ? (
-                <Car className="h-4 w-4" aria-hidden />
-              ) : (
+              {body === 'bus' ? (
                 <Bus className="h-4 w-4" aria-hidden />
+              ) : (
+                <Car className="h-4 w-4" aria-hidden />
               )}
-              {vehicle === 'car' ? t.frontCar : t.front}
+              {body === 'bus' ? t.front : t.frontCar}
             </p>
-            <div className="flex flex-col gap-2 rounded-[1.75rem] border-2 bg-gradient-to-b from-muted/60 to-muted/20 p-4 shadow-inner">
-              {Array.from({ length: grid.rows }, (_, row) => (
-                <div key={row} className="flex gap-2">
-                  {Array.from({ length: grid.columns }, (_, column) => {
-                    const seat = grid.seats.find(
-                      (s) => s.deck === deck && s.row === row && s.column === column,
-                    );
-                    if (!seat) return <span key={column} className="h-11 w-11" />;
-                    const isTaken = takenSet.has(seat.number);
-                    const isSelected = selected.includes(seat.number);
-                    return (
-                      <button
-                        key={column}
-                        type="button"
-                        disabled={isTaken}
-                        aria-pressed={isSelected}
-                        aria-label={fill(t.seatLabel, { n: seat.number })}
-                        onClick={() => onToggle(seat.number)}
-                        className={cn(
-                          'h-11 w-11 rounded-t-xl rounded-b-md border-2 text-sm font-semibold transition-all duration-150 active:scale-90',
-                          isTaken &&
-                            'cursor-not-allowed border-transparent bg-muted text-muted-foreground/60 line-through',
-                          !isTaken &&
-                            !isSelected &&
-                            'bg-background hover:-translate-y-0.5 hover:border-teal hover:shadow-md',
-                          isSelected &&
-                            'scale-110 border-primary bg-primary text-primary-foreground shadow-lg ring-4 ring-primary/20',
-                        )}
-                      >
-                        {seat.number}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+            <VehicleSeatMap
+              map={grid}
+              deck={deck}
+              renderCell={({ seat, driver }) => {
+                if (driver) return <DriverCell />;
+                if (!seat) return null;
+                const isTaken = takenSet.has(seat.number);
+                const isSelected = selected.includes(seat.number);
+                return (
+                  <button
+                    type="button"
+                    disabled={isTaken}
+                    aria-pressed={isSelected}
+                    aria-label={fill(t.seatLabel, { n: seat.number })}
+                    onClick={() => onToggle(seat.number)}
+                    className={cn(
+                      'h-11 w-11 rounded-t-xl rounded-b-md border-2 text-sm font-semibold transition-all duration-150 active:scale-90',
+                      isTaken &&
+                        'cursor-not-allowed border-transparent bg-muted text-muted-foreground/60 line-through',
+                      !isTaken &&
+                        !isSelected &&
+                        'bg-background hover:-translate-y-0.5 hover:border-teal hover:shadow-md',
+                      isSelected &&
+                        'scale-110 border-primary bg-primary text-primary-foreground shadow-lg ring-4 ring-primary/20',
+                    )}
+                  >
+                    {seat.number}
+                  </button>
+                );
+              }}
+            />
           </div>
         ))}
       </div>

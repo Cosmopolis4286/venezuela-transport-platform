@@ -1,3 +1,4 @@
+import { effectiveBody, effectiveDriver } from '@vtp/shared-types';
 import { describe, expect, it } from 'vitest';
 import { fill, parsePassengers, seatGrid } from './checkout';
 
@@ -70,11 +71,19 @@ describe('seatGrid', () => {
     expect(seatGrid({ layout, capacity: 40 })).toBe(layout);
   });
 
-  it('numbers plain seats four per row', () => {
-    const grid = seatGrid({ layout: null, capacity: 10 });
-    expect(grid.rows).toBe(3);
-    expect(grid.seats).toHaveLength(10);
-    expect(grid.seats[5]).toEqual({ number: '6', deck: 0, row: 1, column: 1 });
+  it('draws a car with the driver for a four-seat departure without a map', () => {
+    const grid = seatGrid({ layout: null, capacity: 4 });
+    expect(grid.seats.map((s) => s.number)).toEqual(['1', '2', '3', '4']);
+    expect(effectiveBody(grid)).toBe('car');
+    // The steering wheel takes the front-left cell: no seat is sold there.
+    expect(effectiveDriver(grid)).toEqual({ row: 0, column: 0 });
+    expect(grid.seats.some((s) => s.row === 0 && s.column === 0)).toBe(false);
+  });
+
+  it('draws a van for a fifteen-seat departure without a map', () => {
+    const grid = seatGrid({ layout: null, capacity: 15 });
+    expect(grid.seats).toHaveLength(15);
+    expect(effectiveBody(grid)).toBe('van');
   });
 });
 

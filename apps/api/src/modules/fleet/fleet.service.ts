@@ -134,6 +134,8 @@ export class FleetService {
       rows: row.rows,
       columns: row.columns,
       seats: row.seats,
+      body: row.body,
+      driver: row.driver,
       capacity: row.capacity,
       scheduleCount: usage.find((u) => u.layoutId === row.id)?.total ?? 0,
       createdAt: row.createdAt.toISOString(),
@@ -173,6 +175,9 @@ function normalize(layout: SeatLayoutInput) {
     rows: layout.rows,
     columns: layout.columns,
     seats,
+    // A map keeps its shape; one saved without it is drawn from its size (ADR-346).
+    body: layout.body ?? null,
+    driver: layout.driver ?? null,
     capacity: seats.length,
   };
 }
