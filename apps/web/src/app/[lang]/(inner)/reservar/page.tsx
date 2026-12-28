@@ -183,7 +183,6 @@ async function Book({
           trip={{
             scheduleId: trip.scheduleId,
             serviceDate: trip.serviceDate,
-            vehicle: trip.operator.type === 'taxi_line' ? 'car' : 'bus',
             fromStopId: trip.from.id,
             toStopId: trip.to.id,
             grid: trip.headwayMinutes === null ? seatGrid(trip) : null,

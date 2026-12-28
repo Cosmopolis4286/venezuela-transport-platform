@@ -9,6 +9,7 @@ export {
   cleanDocument,
   cleanName,
   cleanPhone,
+  effectiveBody,
   phoneError,
   seatGrid,
   suggestSeats,

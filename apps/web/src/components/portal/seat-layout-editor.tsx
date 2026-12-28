@@ -4,14 +4,20 @@ import {
   SEAT_LAYOUT_LIMITS,
   SEAT_LAYOUT_PRESET_LABELS,
   SEAT_LAYOUT_PRESETS,
+  VEHICLE_BODIES,
+  VEHICLE_BODY_LABELS,
+  effectiveBody,
+  effectiveDriver,
   layoutProblem,
   presetLayout,
   renumberSeats,
   type LayoutSeat,
   type SeatLayoutInput,
   type SeatLayoutPreset,
+  type VehicleBody,
 } from '@vtp/shared-types';
 import { useState } from 'react';
+import { DriverCell, VehicleSeatMap } from '@/components/seats/vehicle-seat-map';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
@@ -36,8 +42,12 @@ export function SeatLayoutEditor({
   initial?: SeatLayoutInput;
   submitLabel: string;
 }) {
-  const [layout, setLayout] = useState<SeatLayoutInput>(() => initial ?? presetLayout('coach_2_2'));
+  const [layout, setLayout] = useState<SeatLayoutInput>(() => initial ?? presetLayout('car_4'));
+  // What a tap on a cell does: put or remove a seat, or say where the driver sits.
+  const [tool, setTool] = useState<'seat' | 'driver'>('seat');
   const problem = layoutProblem(layout);
+  const driver = effectiveDriver(layout);
+  const body = effectiveBody(layout);
 
   const resize = (patch: Partial<Pick<SeatLayoutInput, 'decks' | 'rows' | 'columns'>>) =>
     setLayout((current) => {
@@ -46,18 +56,41 @@ export function SeatLayoutEditor({
       const seats = current.seats.filter(
         (s) => s.deck < next.decks && s.row < next.rows && s.column < next.columns,
       );
-      return { ...next, seats: renumberSeats(seats) };
+      const keepsDriver =
+        next.driver && next.driver.row < next.rows && next.driver.column < next.columns;
+      return { ...next, seats: renumberSeats(seats), driver: keepsDriver ? next.driver : null };
     });
 
   const toggle = (deck: number, row: number, column: number) =>
     setLayout((current) => {
+      if (tool === 'driver') {
+        // The driver sits in a free cell of the lower deck; tapping it again takes it away.
+        if (deck !== 0) return current;
+        const here = effectiveDriver(current);
+        const same = here?.row === row && here.column === column;
+        const seats = current.seats.filter(
+          (s) => !(s.deck === 0 && s.row === row && s.column === column),
+        );
+        return {
+          ...current,
+          seats: renumberSeats(seats),
+          driver: same ? null : { row, column },
+        };
+      }
       const exists = current.seats.some(
         (s) => s.deck === deck && s.row === row && s.column === column,
       );
       const seats: LayoutSeat[] = exists
         ? current.seats.filter((s) => !(s.deck === deck && s.row === row && s.column === column))
         : [...current.seats, { number: '', deck, row, column }];
-      return { ...current, seats: renumberSeats(seats) };
+      // A seat where the driver was takes the driver's place.
+      const here = effectiveDriver(current);
+      const onDriver = deck === 0 && here?.row === row && here.column === column;
+      return {
+        ...current,
+        seats: renumberSeats(seats),
+        driver: onDriver && !exists ? null : (current.driver ?? (here ? here : null)),
+      };
     });
 
   return (
@@ -103,6 +136,29 @@ export function SeatLayoutEditor({
         </Field>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr_1fr]">
+        <Field label="Forma del vehículo" htmlFor="layout-body">
+          <Select
+            id="layout-body"
+            value={body}
+            onChange={(e) =>
+              setLayout((c) => ({
+                ...c,
+                body: e.target.value as VehicleBody,
+                // A coach draws its cab in front: no driver cell among the seats.
+                driver: e.target.value === 'bus' ? null : effectiveDriver(c),
+              }))
+            }
+          >
+            {VEHICLE_BODIES.map((option) => (
+              <option key={option} value={option}>
+                {VEHICLE_BODY_LABELS[option]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+
       {initial ? null : (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">Empezar desde:</span>
@@ -120,9 +176,33 @@ export function SeatLayoutEditor({
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted-foreground">Al tocar una casilla:</span>
+        <Button
+          type="button"
+          size="sm"
+          variant={tool === 'seat' ? 'default' : 'outline'}
+          aria-pressed={tool === 'seat'}
+          onClick={() => setTool('seat')}
+        >
+          Poner o quitar puesto
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={tool === 'driver' ? 'default' : 'outline'}
+          aria-pressed={tool === 'driver'}
+          onClick={() => setTool('driver')}
+        >
+          Marcar al conductor
+        </Button>
+      </div>
       <p className="text-sm text-muted-foreground">
-        Toca una casilla para poner o quitar un puesto; las casillas vacías son pasillo. El frente
-        del vehículo está arriba. {layout.seats.length} puestos.
+        {tool === 'driver'
+          ? 'Toca la casilla donde va el conductor (no se vende); tócala otra vez para quitarlo.'
+          : 'Toca una casilla para poner o quitar un puesto; las casillas vacías son pasillo.'}{' '}
+        El frente del vehículo está arriba. {layout.seats.length} puestos para vender
+        {driver ? ' (el conductor no cuenta)' : ''}.
       </p>
 
       <div className="flex flex-wrap gap-6">
@@ -150,56 +230,51 @@ function SeatGrid({
   deck: number;
   onToggle?: (deck: number, row: number, column: number) => void;
 }) {
-  const seatAt = (row: number, column: number) =>
-    layout.seats.find((s) => s.deck === deck && s.row === row && s.column === column);
   return (
     <figure className="flex flex-col gap-2">
       {layout.decks > 1 ? (
         <figcaption className="text-sm font-medium">{DECK_LABELS[deck]}</figcaption>
       ) : null}
-      <div className="rounded-t-3xl border-2 bg-muted/30 p-3 pt-6">
-        <div
-          className="grid gap-1.5"
-          style={{ gridTemplateColumns: `repeat(${layout.columns}, 2.5rem)` }}
-        >
-          {Array.from({ length: layout.rows }, (_, row) =>
-            Array.from({ length: layout.columns }, (_, column) => {
-              const seat = seatAt(row, column);
-              const label = seat
-                ? `Puesto ${seat.number}, fila ${row + 1}, columna ${column + 1}`
-                : `Pasillo, fila ${row + 1}, columna ${column + 1}`;
-              return onToggle ? (
-                <button
-                  key={`${row}:${column}`}
-                  type="button"
-                  aria-label={label}
-                  aria-pressed={Boolean(seat)}
-                  onClick={() => onToggle(deck, row, column)}
-                  className={cn(
-                    'h-10 w-10 rounded-md text-xs font-medium transition-colors',
-                    seat
-                      ? 'border border-primary bg-primary text-primary-foreground'
-                      : 'border border-dashed border-muted-foreground/30 text-transparent hover:border-muted-foreground',
-                  )}
-                >
-                  {seat?.number ?? '+'}
-                </button>
-              ) : (
-                <div
-                  key={`${row}:${column}`}
-                  aria-label={seat ? label : undefined}
-                  className={cn(
-                    'flex h-10 w-10 items-center justify-center rounded-md text-xs font-medium',
-                    seat ? 'border bg-background' : '',
-                  )}
-                >
-                  {seat?.number}
-                </div>
-              );
-            }),
-          )}
-        </div>
-      </div>
+      <VehicleSeatMap
+        map={layout}
+        deck={deck}
+        renderCell={({ seat, row, column, driver }) => {
+          const label = seat
+            ? `Puesto ${seat.number}, fila ${row + 1}, columna ${column + 1}`
+            : driver
+              ? `Conductor, fila ${row + 1}, columna ${column + 1}`
+              : `Pasillo, fila ${row + 1}, columna ${column + 1}`;
+          if (!onToggle) {
+            if (driver) return <DriverCell />;
+            return seat ? (
+              <div
+                aria-label={label}
+                className="flex h-10 w-10 items-center justify-center rounded-md border bg-background text-xs font-medium"
+              >
+                {seat.number}
+              </div>
+            ) : null;
+          }
+          return (
+            <button
+              type="button"
+              aria-label={label}
+              aria-pressed={Boolean(seat)}
+              onClick={() => onToggle(deck, row, column)}
+              className={cn(
+                'flex h-10 w-10 items-center justify-center rounded-md text-xs font-medium transition-colors',
+                seat
+                  ? 'border border-primary bg-primary text-primary-foreground'
+                  : driver
+                    ? 'rounded-full border border-dashed border-primary/60 bg-primary/5'
+                    : 'border border-dashed border-muted-foreground/30 text-transparent hover:border-muted-foreground',
+              )}
+            >
+              {seat ? seat.number : driver ? <DriverCell /> : '+'}
+            </button>
+          );
+        }}
+      />
     </figure>
   );
 }

@@ -292,6 +292,7 @@ const es = {
   dayOffset: (days: number) => ` (+${days} d)`,
   seatMap: {
     decks: ['Planta baja', 'Planta alta'],
+    driver: 'Conductor',
     seatA11y: (number: string, state: 'free' | 'taken' | 'selected') =>
       `Puesto ${number}${state === 'taken' ? ', ocupado' : state === 'selected' ? ', elegido' : ''}`,
   },
@@ -1197,6 +1198,7 @@ const en: Messages = {
   dayOffset: (days) => ` (+${days} d)`,
   seatMap: {
     decks: ['Lower deck', 'Upper deck'],
+    driver: 'Driver',
     seatA11y: (number, state) =>
       `Seat ${number}${state === 'taken' ? ', taken' : state === 'selected' ? ', selected' : ''}`,
   },
@@ -2078,6 +2080,7 @@ const ptBR: Messages = {
   dayOffset: (days) => ` (+${days} d)`,
   seatMap: {
     decks: ['Piso inferior', 'Piso superior'],
+    driver: 'Motorista',
     seatA11y: (number, state) =>
       `Assento ${number}${state === 'taken' ? ', ocupado' : state === 'selected' ? ', escolhido' : ''}`,
   },

@@ -177,6 +177,8 @@ export class TripsService {
               rows: seatLayouts.rows,
               columns: seatLayouts.columns,
               seats: seatLayouts.seats,
+              body: seatLayouts.body,
+              driver: seatLayouts.driver,
             })
             .from(seatLayouts)
             .where(eq(seatLayouts.id, row.schedule.seatLayoutId))

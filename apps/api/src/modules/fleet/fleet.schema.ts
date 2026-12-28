@@ -18,7 +18,9 @@ import {
   type VehicleAmenity,
   VEHICLE_AVAILABILITIES,
   VEHICLE_DOCUMENT_KINDS,
+  type LayoutDriver,
   type LayoutSeat,
+  type VehicleBody,
 } from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
 import { organizations } from '../organizations/organizations.schema.js';
@@ -39,6 +41,10 @@ export const seatLayouts = pgTable(
     rows: smallint().notNull(),
     columns: smallint().notNull(),
     seats: jsonb().$type<LayoutSeat[]>().notNull(),
+    /** The vehicle drawn around the seats (ADR-344); null on maps made before it existed. */
+    body: text().$type<VehicleBody>(),
+    /** The driver's cell, drawn as a steering wheel; null when the map has none. */
+    driver: jsonb().$type<LayoutDriver>(),
     /** Denormalized `seats.length`, copied to the schedules that use the layout. */
     capacity: integer().notNull(),
     ...timestamps,

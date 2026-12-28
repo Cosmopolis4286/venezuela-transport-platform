@@ -1,7 +1,12 @@
 'use server';
 
 import {
+  SEAT_LAYOUT_PRESETS,
+  SEAT_LAYOUT_PRESET_LABELS,
   normalizeAmenities,
+  presetLayout,
+  type SeatLayout,
+  type SeatLayoutPreset,
   type SetVehicleAvailabilityRequest,
   type VehicleImportResult,
   type VehicleAvailability,
@@ -86,6 +91,35 @@ export async function updateVehicle(_: FormState, form: FormData): Promise<FormS
   }
   refresh();
   return { success: 'Vehículo guardado.' };
+}
+
+/**
+ * «Usar la plantilla…» on a vehicle (ADR-344): takes the company's map made from that template, or
+ * makes it first, and attaches it to the unit in one step. A second tap reuses the same map.
+ */
+export async function attachSeatTemplate(_: FormState, form: FormData): Promise<FormState> {
+  const preset = text(form, 'preset') as SeatLayoutPreset;
+  if (!(SEAT_LAYOUT_PRESETS as readonly string[]).includes(preset)) {
+    return { error: 'Esa plantilla no existe. Recarga la página.' };
+  }
+  const base = `/organizations/${encodeURIComponent(text(form, 'organizationId'))}`;
+  try {
+    const template = presetLayout(preset);
+    const existing = (await apiRequest<SeatLayout[]>(`${base}/seat-layouts`)).find(
+      (layout) => layout.name === template.name,
+    );
+    const layout =
+      existing ??
+      (await apiRequest<SeatLayout>(`${base}/seat-layouts`, { method: 'POST', body: template }));
+    await apiRequest(`${base}/vehicles/${encodeURIComponent(text(form, 'vehicleId'))}`, {
+      method: 'PATCH',
+      body: { seatLayoutId: layout.id },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: `Listo: la unidad usa «${SEAT_LAYOUT_PRESET_LABELS[preset]}».` };
 }
 
 /** Retires a vehicle from the fleet keeping its history, or brings it back (ADR-196). */

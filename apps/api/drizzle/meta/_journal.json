@@ -1352,6 +1352,13 @@
       "when": 1798474043474,
       "tag": "0192_aviso_incidencia_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1798475869255,
+      "tag": "0193_forma_del_vehiculo_en_mapas",
+      "breakpoints": true
     }
   ]
 }
