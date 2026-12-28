@@ -25,6 +25,8 @@ export interface NotificationMessages {
   refundSent: (bookingCode: string, amount: string, reference: string) => NotificationText;
   /** The transport company answered a passenger's report; open the booking to read it. */
   problemReportAnswered: (bookingCode: string) => NotificationText;
+  /** A passenger reported a problem on a trip of the company, or support reminds it of one still open. */
+  problemReportReceived: (bookingCode: string, reminder: boolean) => NotificationText;
   /** VTP support answered a request; open it in the help center to read and reply. */
   supportReplied: (code: string, subject: string) => NotificationText;
   /** News from the help center; `title` is the news title in the person's language. */
@@ -360,6 +362,12 @@ const es: NotificationMessages = {
   problemReportAnswered: (code) => ({
     title: 'Te respondieron tu reporte',
     body: `La empresa respondió tu reporte de la reserva ${code}. Entra en Mi Reserva para leer la respuesta.`,
+  }),
+  problemReportReceived: (code, reminder) => ({
+    title: reminder ? 'Incidencia sin responder' : 'Un pasajero reportó un problema',
+    body: reminder
+      ? `Soporte VTP te recuerda que la incidencia de la reserva ${code} sigue sin respuesta. Entra en Incidencias para responderle al pasajero.`
+      : `Un pasajero reportó un problema en su viaje (reserva ${code}). Entra en Incidencias para leerlo y responder.`,
   }),
   taxiDriverReleased: () => ({
     title: 'Tu conductor no pudo hacer el viaje',
@@ -840,6 +848,12 @@ const en: NotificationMessages = {
     title: 'Your report has been answered',
     body: `The company answered your report for booking ${code}. Open My Booking to read the response.`,
   }),
+  problemReportReceived: (code, reminder) => ({
+    title: reminder ? 'Unanswered passenger report' : 'A passenger reported a problem',
+    body: reminder
+      ? `VTP support reminds you that the report on booking ${code} is still unanswered. Open Reports to answer the passenger.`
+      : `A passenger reported a problem on their trip (booking ${code}). Open Reports to read it and answer.`,
+  }),
   taxiDriverReleased: () => ({
     title: 'Your driver could not make the ride',
     body: 'Your request is still open and another driver can take it. You do not need to do or pay anything.',
@@ -1316,6 +1330,12 @@ const ptBR: NotificationMessages = {
   problemReportAnswered: (code) => ({
     title: 'Seu relato foi respondido',
     body: `A empresa respondeu ao seu relato da reserva ${code}. Abra Minha Reserva para ler a resposta.`,
+  }),
+  problemReportReceived: (code, reminder) => ({
+    title: reminder ? 'Relato sem resposta' : 'Um passageiro relatou um problema',
+    body: reminder
+      ? `O suporte da VTP lembra que o relato da reserva ${code} continua sem resposta. Abra Incidências para responder ao passageiro.`
+      : `Um passageiro relatou um problema na viagem (reserva ${code}). Abra Incidências para ler e responder.`,
   }),
   taxiDriverReleased: () => ({
     title: 'Seu motorista não pôde fazer a viagem',

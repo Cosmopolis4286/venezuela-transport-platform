@@ -169,7 +169,7 @@ Bajo cada ruta, en naranja, ves qué le falta: «Falta al menos un horario para 
   historial y no se muestra el nombre ni la foto del conductor. En la página **Taxi** de líneas de taxi y
   mototaxi, **Disponibilidad en el mapa público** (ADR-063) muestra cuántos conductores libres hay
   cerca de la terminal, con puntos aproximados, solo con 2 o más y sin datos personales.
-- **Incidencias** (Operación → Viajes): lo que los pasajeros cuentan de sus viajes (cobros de más,
+- **Incidencias** (Operación → Viajes; el dueño y quienes coordinan despachos reciben una notificación y un correo cuando llega una nueva, y un recordatorio si soporte de VTP lo pide): lo que los pasajeros cuentan de sus viajes (cobros de más,
   rutas incompletas, salidas que no ocurrieron, manejo peligroso). Arriba ves cuántas hay por
   responder, la espera más larga y el tiempo medio de respuesta; las que llevan 2 días o más sin
   respuesta se marcan **Atrasada**. Las más antiguas salen primero. Filtra por tipo, llama o escribe

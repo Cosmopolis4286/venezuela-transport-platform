@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import {
   PROBLEM_KIND_LABELS,
+  PROBLEM_REMINDER_GAP_HOURS,
+  userHasPermission,
   type PlatformProblemReport,
   type ProblemReportHistoryEntry,
   type ProblemStatus,
@@ -19,6 +21,8 @@ import { formatDateTime } from '@/lib/labels';
 import { LATE_AFTER_HOURS } from '@/lib/problems';
 import { apiFetch } from '@/lib/server/api';
 import { requirePlatformPermission } from '@/lib/server/session';
+import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { remindProblemReport } from '../actions';
 import { LoadingBlock } from '@/components/ui/loading-block';
 
 function ReportHistory({ history }: { history: ProblemReportHistoryEntry[] }) {
@@ -68,7 +72,8 @@ async function Reports({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requirePlatformPermission('bookings.search');
+  const staff = await requirePlatformPermission('bookings.search');
+  const canRemind = userHasPermission(staff, 'support.manage');
   const query = await searchParams;
   const status: ProblemStatus = query.status === 'resolved' ? 'resolved' : 'open';
   const fetched = await apiFetch<PlatformProblemReport[]>(
@@ -94,8 +99,9 @@ async function Reports({
         <PageTitle>Incidencias de pasajeros</PageTitle>
         <p className="text-sm text-muted-foreground">
           Supervisión transversal de reportes recibidos por las empresas. La empresa conserva la
-          responsabilidad de investigar y responder al pasajero desde su portal. Esta vista es de
-          solo lectura y se actualiza cada 30 segundos mientras la pestaña está abierta.
+          responsabilidad de investigar y responder al pasajero desde su portal. Desde aquí no se
+          responde por la empresa: solo se le recuerda. La vista se actualiza cada 30 segundos
+          mientras la pestaña está abierta.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -265,9 +271,24 @@ async function Reports({
                   {report.comment ? <p className="text-sm">«{report.comment}»</p> : null}
                   <ReportHistory history={report.history} />
                   {report.status === 'resolved' ? null : (
-                    <p className="text-sm text-muted-foreground">
-                      Pendiente: la empresa debe responder desde su bandeja de incidencias.
-                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="text-sm text-muted-foreground">
+                        Pendiente: la empresa debe responder desde su bandeja de incidencias.
+                      </p>
+                      {canRemind ? (
+                        <ActionForm action={remindProblemReport} hidden={{ reportId: report.id }}>
+                          <SubmitButton
+                            size="sm"
+                            variant="outline"
+                            confirm={`Le llega un aviso por notificación y correo a quienes responden las incidencias de ${report.organization.name}. Solo se puede recordar una vez cada ${PROBLEM_REMINDER_GAP_HOURS} horas.`}
+                            confirmTitle="¿Recordar a la empresa?"
+                            confirmLabel="Sí, recordar"
+                          >
+                            Recordar a la empresa
+                          </SubmitButton>
+                        </ActionForm>
+                      ) : null}
+                    </div>
                   )}
                 </li>
               ))}

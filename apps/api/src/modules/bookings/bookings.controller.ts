@@ -458,6 +458,18 @@ export class AdminProblemReportsController {
   list(@Query() query: ProblemReportsQueryDto): Promise<PlatformProblemReport[]> {
     return this.problems.listForPlatform(query.status);
   }
+
+  /** "Recordar a la empresa": push and e-mail to whoever answers; once per 24 h per report. */
+  @Post(':reportId/remind')
+  @RequirePlatformPermission('support.manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remind(
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.problems.remind(reportId, auth, meta);
+  }
 }
 
 /** Platform staff: review offline boardings rejected after a trip reassignment. */
