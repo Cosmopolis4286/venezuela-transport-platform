@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card';
 import { LoadingBlock } from '@/components/ui/loading-block';
 import { apiFetch } from '@/lib/server/api';
+import { describeRule } from '../vehicles/vehicle-split';
 import { requireOrganizationPermission } from '@/lib/server/organization-access';
 import { shiftDate } from '@/lib/trips';
 
@@ -160,7 +161,7 @@ async function DayCloseView({
             />
           </PortalStats>
           {report.units.map((unit) => (
-            <UnitCard key={unit.vehicleId ?? 'none'} unit={unit} />
+            <UnitCard key={unit.vehicleId ?? 'none'} unit={unit} base={base} />
           ))}
         </>
       )}
@@ -168,7 +169,7 @@ async function DayCloseView({
   );
 }
 
-function UnitCard({ unit }: { unit: DayCloseUnit }) {
+function UnitCard({ unit, base }: { unit: DayCloseUnit; base: string }) {
   const title = unit.vehicleId
     ? `${unit.plate ?? '—'}${unit.label ? ` · ${unit.label}` : ''}`
     : 'Salidas sin vehículo asignado';
@@ -226,6 +227,32 @@ function UnitCard({ unit }: { unit: DayCloseUnit }) {
           <Line label="Gastos de la empresa" rows={unit.companyCosts} />
           <Line label="Gastos compartidos por el conductor" rows={unit.sharedCosts} />
           <Line label="Neto del día" rows={unit.net} strong />
+          {unit.split ? (
+            <>
+              <Line label="Para el dueño" rows={unit.split.owner} strong />
+              <Line
+                label="Para el conductor"
+                rows={unit.split.driver}
+                strong
+                note={
+                  unit.split.driver.some((r) => Number(r.amount) < 0)
+                    ? 'debe la diferencia'
+                    : undefined
+                }
+              />
+              <p className="pt-1 text-xs text-muted-foreground">{describeRule(unit.split.rule)}.</p>
+            </>
+          ) : unit.vehicleId ? (
+            <p className="pt-2 text-xs text-muted-foreground print:hidden">
+              Sin regla de reparto.{' '}
+              <Link
+                href={`${base}/vehicles/${unit.vehicleId}`}
+                className="font-medium text-primary underline"
+              >
+                Definirla en la ficha del vehículo
+              </Link>
+            </p>
+          ) : null}
           {unit.parcelsPending.length > 0 ? (
             <p className="pt-2 text-xs text-muted-foreground">
               Encomiendas por cobrar (no cuentan todavía): {amounts(unit.parcelsPending)}.

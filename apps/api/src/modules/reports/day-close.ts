@@ -1,4 +1,11 @@
-import { negateAmount, type DayCloseTrip, type DayCloseUnit } from '@vtp/shared-types';
+import {
+  negateAmount,
+  type Currency,
+  type DayCloseSplit,
+  type DayCloseTrip,
+  type DayCloseUnit,
+  type SplitRule,
+} from '@vtp/shared-types';
 import { mergeAmounts, type Amounts } from './unit-profitability.js';
 
 /** What the API knows of one trip of the day. */
@@ -21,6 +28,7 @@ export function buildUnit(
   trips: TripFigures[],
   companyCosts: Amounts,
   sharedCosts: Amounts,
+  rule: SplitRule | null = null,
 ): DayCloseUnit {
   const cashCounted = mergeAmounts(
     ...trips.map((t) => (t.trip.closure ? t.trip.closure.declared : t.cashExpected)),
@@ -48,5 +56,48 @@ export function buildUnit(
     costs,
     net,
     toReview: trips.filter((t) => t.trip.closure?.status === 'review').length,
+    split: rule && who.vehicleId ? splitNet(net, rule, trips.length > 0) : null,
   };
+}
+
+const toCents = (amount: string) => BigInt(Math.round(Number(amount) * 100));
+const fromCents = (cents: bigint) => {
+  const abs = cents < 0n ? -cents : cents;
+  return `${cents < 0n ? '-' : ''}${abs / 100n}.${(abs % 100n).toString().padStart(2, '0')}`;
+};
+
+/**
+ * Shares the day's net between owner and driver (ADR-327).
+ * - `percent`: the owner gets their share of a positive net; the driver the rest. A loss stays
+ *   with the owner (the driver is not charged for it).
+ * - `quota`: the owner gets the daily quota in its currency on a day the vehicle ran (even if the
+ *   net is short: the driver then ends negative and owes the difference); the driver keeps the
+ *   rest of the net, and all of any other currency.
+ * Nothing is converted between currencies.
+ */
+export function splitNet(net: Amounts, rule: SplitRule, ran: boolean): DayCloseSplit {
+  const owner = new Map<Currency, bigint>();
+  const driver = new Map<Currency, bigint>();
+  for (const { currency, amount } of net) {
+    const cents = toCents(amount);
+    if (rule.mode === 'percent') {
+      const pct = toCents(rule.ownerPercent ?? '0'); // hundredths of a percent
+      const drivers = cents > 0n ? (cents * (10_000n - pct) + 5_000n) / 10_000n : 0n;
+      driver.set(currency, drivers);
+      owner.set(currency, cents - drivers);
+    } else {
+      driver.set(currency, cents);
+    }
+  }
+  if (rule.mode === 'quota' && ran && rule.quotaCurrency && rule.quotaAmount) {
+    const quota = toCents(rule.quotaAmount);
+    owner.set(rule.quotaCurrency, (owner.get(rule.quotaCurrency) ?? 0n) + quota);
+    driver.set(rule.quotaCurrency, (driver.get(rule.quotaCurrency) ?? 0n) - quota);
+  }
+  const list = (m: Map<Currency, bigint>): Amounts =>
+    [...m.entries()]
+      .filter(([, cents]) => cents !== 0n)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currency, cents]) => ({ currency, amount: fromCents(cents) }));
+  return { rule, owner: list(owner), driver: list(driver) };
 }
