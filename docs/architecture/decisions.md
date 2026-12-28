@@ -4,6 +4,14 @@ ADR livianos (registros de decisiones de arquitectura). Agrega una entrada nueva
 reescribir una vieja; marca las que quedan reemplazadas. Cada ADR describe lo que se decidió en su
 momento, así que puede mencionar como futuro algo que ya existe.
 
+**Numeración.** Cada ADR tiene un número único: antes de crear uno, mira el último en `main`
+(`grep "^## ADR-" docs/architecture/decisions.md | tail`). Seis números salieron repetidos por
+PR que se escribieron a la vez y se renumeraron después; si lees un commit viejo, la equivalencia
+es: «Confirmación antes de las acciones difíciles de deshacer» 282 → 333; «Las apps se refrescan
+al llegar un aviso push» 287 → 334; «La app de pasajero guarda la última respuesta» 291 → 335;
+«Doble conteo de gastos» 298 → 336; «Mapa en la web del seguimiento del taxi» 307 → 337;
+«Seguimiento en vivo de las encomiendas» 311 → 338. Los demás conservan su número.
+
 ## ADR-001: Un monorepo con apps separadas
 
 **Decisión.** Un solo repositorio Git (`venezuela-transport-platform`) con un pnpm workspace y
@@ -3896,7 +3904,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El pasajero solo ve las comodidades cuando ya tiene unidad asignada. Los horarios ya guardados siguen como estaban (nadie cambia de clase solo). Taxis y motos pueden marcar comodidades en su ficha, pero el pasajero de una carrera no las ve todavía: este cambio cubre el boleto de bus. Las clases nuevas aparecen en las listas de selección y en el boleto sin más cambios, pero no se filtra la búsqueda por clase ni por comodidad.
 
-## ADR-282 — Confirmación antes de las acciones difíciles de deshacer
+## ADR-333 — Confirmación antes de las acciones difíciles de deshacer
 
 **Contexto.** `SubmitButton` ya aceptaba `confirm`, pero lo usaban 8 de unos 220 botones y lo mostraba el `window.confirm` del navegador (feo, sin título, sin botón rojo, distinto en cada navegador). Acciones como borrar una cuenta, quitar a un miembro, rechazar una solicitud, anular un pago o cancelar una salida con reembolso se ejecutaban con un solo clic.
 
@@ -3948,11 +3956,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Contexto.** Las pantallas del grupo Operación mostraban listas sin decir cuánto llevaba esperando cada asunto, mezclaban lo pendiente con lo ya atendido, y tenían fallos de lectura: la bandeja de soporte con la pestaña «Cerradas» enseñaba las 200 más viejas (orden ascendente con tope), y las incidencias offline contaban las pendientes como «revisadas». El escáner del personal solo aceptaba el código pegado, aunque la cámara ya existía en Validar boletos (ADR-278).
 
-**Decisión.** En cada pantalla: lo pendiente primero y el que más espera arriba, con su espera (`waitLabel`, en minutos, horas o días) y, pasado el límite de su cola (`ADMIN_QUEUE_LATE_HOURS`, 10 min para taxis sin conductor), la marca de atrasada; lo ya atendido, aparte y acotado a las últimas 10 o 20. Soporte cuenta por estado en la base de datos (`GET /admin/support/tickets/counts`) y ordena las cerradas de la más reciente. Las acciones que no se deshacen (atender una emergencia, aceptar o no un reporte offline) piden confirmar (ADR-282). El lector de QR por cámara pasa a un componente compartido (`QrCamera`) que usan Validar boletos y el Escáner del personal; el escáner envía el código leído por el mismo formulario, así el resultado y la auditoría son los de siempre.
+**Decisión.** En cada pantalla: lo pendiente primero y el que más espera arriba, con su espera (`waitLabel`, en minutos, horas o días) y, pasado el límite de su cola (`ADMIN_QUEUE_LATE_HOURS`, 10 min para taxis sin conductor), la marca de atrasada; lo ya atendido, aparte y acotado a las últimas 10 o 20. Soporte cuenta por estado en la base de datos (`GET /admin/support/tickets/counts`) y ordena las cerradas de la más reciente. Las acciones que no se deshacen (atender una emergencia, aceptar o no un reporte offline) piden confirmar (ADR-333). El lector de QR por cámara pasa a un componente compartido (`QrCamera`) que usan Validar boletos y el Escáner del personal; el escáner envía el código leído por el mismo formulario, así el resultado y la auditoría son los de siempre.
 
 **Consecuencias.** Sin migraciones. La espera se calcula al cargar la página (se recarga sola en las pantallas que ya lo hacían). Las listas cortadas por la API (200) siguen sin mostrar más: el aviso de cada pantalla lo dice.
 
-## ADR-287 — Las apps se refrescan al llegar un aviso push, y el sondeo del taxi baja a 15 s
+## ADR-334 — Las apps se refrescan al llegar un aviso push, y el sondeo del taxi baja a 15 s
 
 **Contexto.** Las apps no tienen tiempo real: el pasajero consultaba el estado del taxi cada 5 s y el conductor su tablero cada 5 s, aunque casi nunca hubiera cambios, y las notificaciones push que ya llegan con la app abierta solo mostraban el banner.
 
@@ -3998,7 +4006,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Sin cambios de API ni migraciones. Si el catálogo creciera a miles de paradas habría que mover el filtro y la paginación a la API.
 
-## ADR-291 — La app de pasajero guarda la última respuesta de sus pantallas
+## ADR-335 — La app de pasajero guarda la última respuesta de sus pantallas
 
 **Contexto.** La caché de respuestas (ADR-051) existía solo en la app de transportista. Sin señal, el pasajero veía un error en lugar de lo último que vio (paradas, ayuda, sus viajes), aunque casi todo cambia poco.
 
@@ -4026,7 +4034,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 ## ADR-292 — Cuentas y accesos del panel: cifras y confirmación de lo que da o quita acceso
 
-**Contexto.** Cambiar los permisos de un rol, el rol de una persona, su correo o teléfono, o desbloquearla cambia quién puede entrar y qué puede hacer, pero se guardaba sin confirmar (ADR-282). Entrega de avisos y Roles no mostraban de entrada dónde mirar.
+**Contexto.** Cambiar los permisos de un rol, el rol de una persona, su correo o teléfono, o desbloquearla cambia quién puede entrar y qué puede hacer, pero se guardaba sin confirmar (ADR-333). Entrega de avisos y Roles no mostraban de entrada dónde mirar.
 
 **Decisión.** Las cifras se calculan con los datos que cada pantalla ya carga, y las de entrega filtran el registro. Las acciones que dan, quitan o devuelven acceso o cambian los datos con los que alguien entra piden confirmar con el texto de lo que ocurre.
 
@@ -4052,7 +4060,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 ## ADR-296 — Comunidad del panel: lo urgente primero y confirmación al moderar
 
-**Contexto.** Moderar reseñas y reportes de vías cambia lo que ven los pasajeros (promedios, avisos de ruta), pero se hacía sin confirmar (ADR-282); la cola de vías no ponía primero lo que varias personas dicen que ya pasó y las reseñas no se podían acotar a las críticas duras ni a las ocultas.
+**Contexto.** Moderar reseñas y reportes de vías cambia lo que ven los pasajeros (promedios, avisos de ruta), pero se hacía sin confirmar (ADR-333); la cola de vías no ponía primero lo que varias personas dicen que ya pasó y las reseñas no se podían acotar a las críticas duras ni a las ocultas.
 
 **Decisión.** Cifras con los datos que cada pantalla ya carga; vistas por query (`?show=`) para reseñas; orden de vías por urgencia (ya pasó, sin verificar, resto; más antiguo primero) y tiempo restante hasta el vencimiento de 48 horas; confirmación en ocultar, restaurar, verificar, resolver y descartar.
 
@@ -4060,7 +4068,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 ## ADR-295 — Transportistas del panel: cifras que piden acción y confirmación de lo que reubica o habilita
 
-**Contexto.** Levantar una suspensión, guardar la escalera de niveles (reubica a todos), las reglas de excepciones de documentos, crear una línea o generar un código de acceso se guardaban sin confirmar (ADR-282); las pantallas no decían de entrada cuántos casos requerían atención ni mezclaban bien lo abierto con la historia.
+**Contexto.** Levantar una suspensión, guardar la escalera de niveles (reubica a todos), las reglas de excepciones de documentos, crear una línea o generar un código de acceso se guardaban sin confirmar (ADR-333); las pantallas no decían de entrada cuántos casos requerían atención ni mezclaban bien lo abierto con la historia.
 
 **Decisión.** Cifras con los datos que cada pantalla ya carga; lo abierto primero y la historia acotada a las últimas 10; confirmación con el texto de lo que ocurre en esas cinco acciones.
 
@@ -4068,7 +4076,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 ## ADR-298 — Avisos en vivo del taxi por SSE (PostgreSQL NOTIFY, sin servicio extra)
 
-**Contexto.** Pasajero y conductor sondeaban cada 5 s el estado del taxi (y el tablero de solicitudes); bajarlo a 15 s (ADR-287) dejaba el mapa hasta 30 s atrasado. Los WebSockets exigen un servicio con estado y sesión pegajosa; aquí solo hace falta que el servidor avise «algo cambió».
+**Contexto.** Pasajero y conductor sondeaban cada 5 s el estado del taxi (y el tablero de solicitudes); bajarlo a 15 s (ADR-334) dejaba el mapa hasta 30 s atrasado. Los WebSockets exigen un servicio con estado y sesión pegajosa; aquí solo hace falta que el servidor avise «algo cambió».
 
 **Decisión.** Dos flujos SSE (`GET /me/taxi-rides/:id/stream` para el pasajero dueño de la carrera y `GET /me/taxi/stream` para el tablero del conductor) que emiten `ready` al conectar, `changed` cuando hay algo nuevo y `ping` cada 20 s; terminan a los 10 minutos y la app reconecta y recarga. El aviso no lleva datos: la app pide la carrera con la API de siempre, así que quién ve qué se decide en un solo lugar. Los cambios los anuncia PostgreSQL: triggers (migración 0172) hacen `pg_notify('taxi_events', …)` con ids y estado en cada cambio de `taxi_rides` y cada posición nueva de `driver_presence`; cada instancia de la API escucha con una conexión (`LISTEN`, con reconexión y un `resync` al volver) y reparte a sus flujos con un máximo de un `changed` por segundo. Funciona con varias instancias y sin Redis. En las apps, `useEventStream` (XMLHttpRequest, porque `fetch` de React Native no lee cuerpos en streaming): mientras el flujo está abierto el sondeo baja a 60 s y es solo una red de seguridad; sin flujo vuelve a 5 s. Caddy no almacena en búfer (`flush_interval -1`); la web sigue con `router.refresh()`.
 
@@ -4076,13 +4084,13 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 ## ADR-297 — Sitio web del panel: lo que falta por traducir o escribir, a la vista, y confirmación al publicar
 
-**Contexto.** Guardar el nombre de la marca, el menú y la portada cambia la web pública para todos y se hacía sin confirmar (ADR-282). Turismo y Destinos no decían qué ofertas se veían en español en los otros idiomas ni qué ciudades seguían sin texto.
+**Contexto.** Guardar el nombre de la marca, el menú y la portada cambia la web pública para todos y se hacía sin confirmar (ADR-333). Turismo y Destinos no decían qué ofertas se veían en español en los otros idiomas ni qué ciudades seguían sin texto.
 
 **Decisión.** Cifras y filtros con los datos que cada pantalla ya carga (filtros por query en Turismo y Destinos); las ofertas publicadas sin título en inglés o portugués y las ciudades sin texto se marcan y salen primero o se pueden filtrar; confirmación al guardar marca, portada y menú, y al cargar el contenido base de ayuda.
 
 **Consecuencias.** Sin cambios de API ni migraciones.
 
-## ADR-298 — Doble conteo de gastos: enlace automático, aviso al compartir después y diferencia con motivo
+## ADR-336 — Doble conteo de gastos: enlace automático, aviso al compartir después y diferencia con motivo
 
 **Contexto.** ADR-293 dejó tres límites: si nadie enlazaba, el reporte seguía sumando los dos gastos (solo lo marcaba); si el conductor compartía el gasto después de que la empresa lo anotara, solo quedaba como posible duplicado, sin avisar; y el enlace no exigía que los montos coincidieran, de modo que se podía enlazar cualquier cosa sin dejar rastro del porqué.
 
@@ -4150,7 +4158,7 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** Solo en la app; probado con pruebas de la función de agrupación, no en un teléfono. Un grupo muestra la cantidad pero no los asientos libres de cada carro: hay que acercarse o tocar para verlos.
 
-## ADR-307 — Mapa en la web del seguimiento del taxi
+## ADR-337 — Mapa en la web del seguimiento del taxi
 
 **Contexto.** Las páginas públicas de seguimiento (`/taxi/<token>`) y de viaje compartido (`/taxi/shared/<token>`) solo tenían un enlace «Ver dónde está el conductor» que abría Google Maps; la persona que sigue el taxi desde el navegador no veía el mapa en la página.
 
@@ -4200,11 +4208,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** El descuento sale de la comisión de la plataforma: el primer mes con descuentos conviene revisar el reporte de comisiones. La consulta de documentos vencidos recorre las solicitudes aprobadas en cada pasada horaria (no se midió con una base grande). La proyección es una estimación y se dice así. Los adelantos con descuento (financiamiento) vienen en el siguiente PR y se apoyan en estos niveles.
 
-## ADR-311 — Seguimiento en vivo de las encomiendas
+## ADR-338 — Seguimiento en vivo de las encomiendas
 
 **Contexto.** La página pública `/encomiendas?codigo=…` (ADR-126) solo mostraba el estado por pasos: quien espera una encomienda no sabía dónde viene el carro ni cuándo llega, aunque la línea ya comparte la posición de sus carros (ADR-062).
 
-**Decisión.** `GET /parcels/track/:code` añade `routeId` y `live`: mientras la encomienda está «en tránsito», `LiveMapService.parcelLive` devuelve la posición del carro del viaje que la lleva y la ETA a su parada de destino (el mismo cálculo que la reserva, con el trazado de la ruta si existe, ADR-309/304). Solo se muestra si la línea dejó el mapa en **público** (quien envía no tiene boleto, así que «solo con boleto» no cuenta), con el retraso público de ADR-063, mientras el viaje salió y no ha llegado a su destino, el conductor comparte y la posición es reciente; si no, `live` es nulo. La web lo dibuja con el mapa incrustado de OpenStreetMap (como el seguimiento del taxi, ADR-307) y la ETA, y la página se refresca sola cada 30 s mientras la encomienda va en camino. El código de seguimiento sigue siendo el único secreto y la respuesta no lleva nombres, teléfonos ni contenido.
+**Decisión.** `GET /parcels/track/:code` añade `routeId` y `live`: mientras la encomienda está «en tránsito», `LiveMapService.parcelLive` devuelve la posición del carro del viaje que la lleva y la ETA a su parada de destino (el mismo cálculo que la reserva, con el trazado de la ruta si existe, ADR-309/304). Solo se muestra si la línea dejó el mapa en **público** (quien envía no tiene boleto, así que «solo con boleto» no cuenta), con el retraso público de ADR-063, mientras el viaje salió y no ha llegado a su destino, el conductor comparte y la posición es reciente; si no, `live` es nulo. La web lo dibuja con el mapa incrustado de OpenStreetMap (como el seguimiento del taxi, ADR-337) y la ETA, y la página se refresca sola cada 30 s mientras la encomienda va en camino. El código de seguimiento sigue siendo el único secreto y la respuesta no lleva nombres, teléfonos ni contenido.
 
 **Consecuencias.** Sin tablas ni migración. La app de pasajeros no tiene pantalla de encomiendas (solo la web), así que allí no hay cambios; el SSE no se usa (una página pública que se actualiza cada 30 s no lo necesita). Una encomienda sin viaje asignado, o en una ruta sin mapa público, se ve como antes.
 
