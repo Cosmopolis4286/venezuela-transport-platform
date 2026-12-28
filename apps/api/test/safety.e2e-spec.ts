@@ -244,7 +244,7 @@ describe.runIf(expectDatabase)('Ride sharing and SOS (e2e)', () => {
         .where(eq(notifications.userId, support.user.id));
       expect(alerts.some((n) => n.kind === 'safety_alert' && n.reference === ride.id)).toBe(true);
 
-      // The bell of the team: the alert says which unit and where, and opens the ride (ADR-342);
+      // The bell of the team: the alert says which unit and where, and opens the ride (ADR-343);
       // only unread ones are listed with the filter, and `hasMore` tells there are older ones.
       const bell = (query: string) =>
         http().get(`/api/v1/me/notices${query}`).set('Authorization', support.auth).expect(200);

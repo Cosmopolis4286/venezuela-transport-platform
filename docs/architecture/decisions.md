@@ -4489,7 +4489,15 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 
 **Consecuencias.** La cuenta sigue siendo del vehículo (ADR-340): `myAdvances` solo muestra lo que se le dio a esa persona, no reparte la deuda. Un vale anotado antes de esta migración sigue sin dueño. Quien no es conductor reciente no se puede elegir.
 
-## ADR-342 — La campana lleva al problema: destino por aviso, bandeja completa y acciones en el aviso
+## ADR-342 — La empresa se entera de una incidencia sin abrir el portal, y soporte puede recordársela
+
+**Contexto.** Al reportar un problema (ADR-059) el pasajero esperaba la respuesta de una empresa que solo se enteraba si abría su bandeja de Incidencias; y la cola de plataforma (que ya marca «Atrasada» a las 48 horas) era solo de lectura: soporte veía el atraso pero no podía hacer nada.
+
+**Decisión.** Migración 0192: tipo de aviso `problem_report_received`. Al guardar el reporte se avisa (push de la app de transporte y correo, después de guardar y fuera de la transacción, ADR-026) al dueño y a los roles con `operations.dispatch`, que son quienes pueden responder. Soporte (`support.manage`) tiene `POST /admin/problem-reports/:id/remind` y el botón «Recordar a la empresa» (con confirmación) en cada incidencia pendiente: envía el mismo aviso con texto de recordatorio. Solo se puede una vez cada 24 horas contadas desde el reporte o el último recordatorio (`PROBLEM_REMINDER_TOO_SOON`, 409); el límite se calcula con la auditoría (`problem_report.reminded`), sin columna nueva. Un reporte ya respondido responde `RELOAD_AND_RETRY`.
+
+**Consecuencias.** La vista de plataforma deja de ser solo de lectura, pero soporte sigue sin responder ni cerrar por la empresa. No hay recordatorios automáticos: los manda una persona. Si la empresa no tiene a nadie con esos roles, el aviso no llega a nadie (el reporte sigue visible en la cola).
+
+## ADR-343 — La campana lleva al problema: destino por aviso, bandeja completa y acciones en el aviso
 
 **Contexto.** Un aviso de emergencia (SOS) del personal no abría nada al tocarlo: `noticeHref` solo abría
 viajes de taxi para el pasajero. Los otros avisos «de seguridad» del personal (las cuentas no cuadran, cambió
