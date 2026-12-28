@@ -4597,6 +4597,14 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Quedan en español las demás pantallas (viaje y pasajeros, cobros, ganancia, cuenta, ventas en efectivo, operaciones, supervisión, solicitud, ayuda…). Traducciones en/pt-BR sin revisar por un hablante.
 
+## ADR-351 — Pantalla de entrada: cuenta regresiva, casillas de código y panel sin foto de terceros
+
+**Contexto.** La pantalla de inicio de sesión funcionaba pero se sentía plana: tras un bloqueo solo decía «unos minutos», el código era un campo con espaciado, no explicaba por qué pedía entrar y el panel de marca dependía de una foto de Pexels (un tercero que además no carga en entornos con red restringida).
+
+**Decisión.** Solo web, sin cambios de API. El bloqueo muestra una cuenta regresiva y deshabilita el botón hasta que termina (usa el `retryAfterSeconds` que el API ya enviaba). Los campos se marcan con `aria-invalid` y apuntan al aviso de error. El código son seis casillas dibujadas sobre **un solo** `input` real (pegar, borrar y el autocompletado del SMS funcionan como en un campo normal). El subtítulo explica el motivo según la página a la que iba la persona (`?next=`). Hay una pestaña deslizante, fundido entre formularios y entrada de la tarjeta, todo con `motion-safe:` para respetar «reducir movimiento». El panel de marca usa dos resplandores animados en lugar de la foto por defecto; si el administrador carga una foto (ADR-120), se sigue usando. El formulario se partió en `password-form`, `code-form`, `code-boxes` y `use-remembered`.
+
+**Consecuencias.** La cuenta regresiva es de la sesión del navegador: si se recarga la página, el botón vuelve a habilitarse y el API responde de nuevo con el tiempo que falta. Quien tenía configurada la foto por defecto de Pexels deja de verla (la sustituye el degradado).
+
 ## ADR-350 — Aviso de inicio de sesión desde un dispositivo nuevo y contraseñas filtradas
 
 **Contexto.** Quien se apropia de una cuenta (contraseña filtrada, SIM duplicada) no dejaba ningún rastro visible para su dueño, y se aceptaba cualquier contraseña de 8 o más caracteres, incluidas las que ya circulan en filtraciones.

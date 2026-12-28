@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { loginProblemMessage, suggestEmail } from './login-hints';
+import {
+  formatCountdown,
+  onlyDigits,
+  loginProblemMessage,
+  nextContext,
+  suggestEmail,
+} from './login-hints';
 
 describe('loginProblemMessage', () => {
   it('says how long the lock lasts and offers the code', () => {
@@ -30,5 +36,33 @@ describe('suggestEmail', () => {
     expect(suggestEmail('ana@gmail.com')).toBeNull();
     expect(suggestEmail('ana@empresa.com.ve')).toBeNull();
     expect(suggestEmail('ana')).toBeNull();
+  });
+});
+
+describe('nextContext', () => {
+  it('explains why the sign-in is asked from where the person was going', () => {
+    expect(nextContext('/es/reserva/abc')).toContain('reserva');
+    expect(nextContext('/portal/bookings/1')).toContain('reserva');
+    expect(nextContext('/admin/support')).toContain('administración');
+    expect(nextContext('/portal/organizations/x')).toContain('empresa');
+    expect(nextContext('/portal/otra')).toBe('Inicia sesión para continuar.');
+    expect(nextContext('/portal')).toBeNull();
+    expect(nextContext('/%E0%A4%A')).toBeNull();
+  });
+});
+
+describe('formatCountdown', () => {
+  it('shows minutes and seconds', () => {
+    expect(formatCountdown(245)).toBe('4:05');
+    expect(formatCountdown(9)).toBe('0:09');
+    expect(formatCountdown(-3)).toBe('0:00');
+  });
+});
+
+describe('onlyDigits', () => {
+  it('keeps six digits from a paste with spaces or dashes', () => {
+    expect(onlyDigits('123 456')).toBe('123456');
+    expect(onlyDigits('12-34-56-78')).toBe('123456');
+    expect(onlyDigits('abc')).toBe('');
   });
 });

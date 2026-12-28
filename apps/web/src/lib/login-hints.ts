@@ -66,3 +66,33 @@ export function suggestEmail(email: string): string | null {
   )[0];
   return best && best.d <= 2 ? `${email.slice(0, at)}@${best.candidate}` : null;
 }
+
+/** Why the person is asked to sign in, from the page they were heading to (`?next=`). */
+export function nextContext(next: string): string | null {
+  let path = next.split('?')[0] ?? '';
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+  if (/^\/[a-z]{2}(-[A-Z]{2})?\/reserva\//.test(path))
+    return 'Inicia sesión para ver y guardar tu reserva.';
+  if (path.startsWith('/portal/bookings')) return 'Inicia sesión para ver tu reserva.';
+  if (path.startsWith('/portal/taxi')) return 'Inicia sesión para seguir tu viaje.';
+  if (path.startsWith('/admin')) return 'Inicia sesión con tu cuenta de administración.';
+  if (path.startsWith('/portal/organizations'))
+    return 'Inicia sesión para entrar al panel de tu empresa.';
+  if (path === '/portal' || path === '/') return null;
+  return path.startsWith('/portal') ? 'Inicia sesión para continuar.' : null;
+}
+
+/** «4:05» for 245 seconds: the wait shown while a lockout counts down. */
+export function formatCountdown(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+}
+
+/** Keeps the digits only and at most `length` of them (what a paste or an SMS autofill brings). */
+export function onlyDigits(value: string, length = 6): string {
+  return value.replace(/\D/g, '').slice(0, length);
+}
