@@ -345,7 +345,8 @@ describe.runIf(expectDatabase)('Notifications (e2e)', () => {
       await notifier.settled();
       const titles = pushesTo(token('phone')).map((m) => m.title);
       expect(titles.slice(-2)).toEqual(['Booking cancelled', 'We refunded your money']);
-      expect(pushesTo(token('phone')).at(-1)!.body).toMatch(/25\.00 USDT.*TRX-777/);
+      // The refund includes the 15 % service fee (ADR-329): 25.00 fare + 3.75 fee.
+      expect(pushesTo(token('phone')).at(-1)!.body).toMatch(/28\.75 USDT.*TRX-777/);
       expect(await logged(passenger.user.id)).toEqual([
         'payment_confirmed:push:sent',
         'payment_confirmed:email:sent',
