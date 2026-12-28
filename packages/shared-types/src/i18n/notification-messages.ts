@@ -32,6 +32,8 @@ export interface NotificationMessages {
   ) => NotificationText;
   /** VTP support answered a request; open it in the help center to read and reply. */
   supportReplied: (code: string, subject: string) => NotificationText;
+  /** To the support team: a person opened a request, or wrote again to one nobody was on. */
+  supportRequestReceived: (code: string, subject: string, again: boolean) => NotificationText;
   /** News from the help center; `title` is the news title in the person's language. */
   helpNews: (title: string) => NotificationText;
   /** A tourism booking was paid and confirmed; `what` is the offer and seats. */
@@ -361,6 +363,10 @@ const es: NotificationMessages = {
   supportReplied: (code, subject) => ({
     title: 'Soporte respondió tu solicitud',
     body: `Respondimos tu solicitud ${code} («${subject}»). Entra en Ayuda y soporte para leer la respuesta y contestar.`,
+  }),
+  supportRequestReceived: (code, subject, again) => ({
+    title: again ? 'Una persona volvió a escribir a soporte' : 'Nueva solicitud de soporte',
+    body: `${again ? 'Escribió de nuevo en' : 'Llegó'} la solicitud ${code} («${subject}»). Entra en Solicitudes de soporte para atenderla.`,
   }),
   problemReportAnswered: (code) => ({
     title: 'Te respondieron tu reporte',
@@ -855,6 +861,10 @@ const en: NotificationMessages = {
     title: 'Support answered your request',
     body: `We answered your request ${code} (“${subject}”). Open Help and support to read the reply and answer.`,
   }),
+  supportRequestReceived: (code, subject, again) => ({
+    title: again ? 'Someone wrote to support again' : 'New support request',
+    body: `${again ? 'There is a new message on' : 'A new request arrived:'} ${code} (“${subject}”). Open Support requests to handle it.`,
+  }),
   problemReportAnswered: (code) => ({
     title: 'Your report has been answered',
     body: `The company answered your report for booking ${code}. Open My Booking to read the response.`,
@@ -1345,6 +1355,10 @@ const ptBR: NotificationMessages = {
   supportReplied: (code, subject) => ({
     title: 'O suporte respondeu à sua solicitação',
     body: `Respondemos à sua solicitação ${code} (“${subject}”). Abra Ajuda e suporte para ler a resposta e responder.`,
+  }),
+  supportRequestReceived: (code, subject, again) => ({
+    title: again ? 'Alguém escreveu ao suporte de novo' : 'Nova solicitação de suporte',
+    body: `${again ? 'Há uma nova mensagem em' : 'Chegou a solicitação'} ${code} (“${subject}”). Abra Solicitações de suporte para atender.`,
   }),
   problemReportAnswered: (code) => ({
     title: 'Seu relato foi respondido',

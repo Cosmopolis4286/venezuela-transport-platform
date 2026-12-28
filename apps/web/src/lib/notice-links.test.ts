@@ -32,6 +32,9 @@ describe('noticeHref', () => {
       '/admin/settlements',
     );
     expect(noticeHref(notice('safety_alert', 'screen', 'admin-payments'))).toBe('/admin/payments');
+    expect(noticeHref(notice('support_request_received', 'screen', 'admin-support'))).toBe(
+      '/admin/support',
+    );
     expect(noticeHref(notice('safety_alert', 'orgPaymentsId', 'org-1'))).toBe(
       '/portal/organizations/org-1/payments',
     );
