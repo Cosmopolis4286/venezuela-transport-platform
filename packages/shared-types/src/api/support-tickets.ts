@@ -102,7 +102,7 @@ export interface SupportTicketDetail extends SupportTicketSummary {
 /** The last days the support figures cover (`GET /admin/support/tickets/metrics`). */
 export const SUPPORT_METRICS_DAYS = 30;
 
-/** How well support is answering (ADR-346); what people asked in the last `days` days. */
+/** How well support is answering (ADR-347); what people asked in the last `days` days. */
 export interface AdminSupportMetrics {
   days: number;
   /** Requests opened in the range. */

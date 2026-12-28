@@ -4557,7 +4557,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Mientras el reporte está abierto el pasajero no puede escribir otra vez: espera la respuesta. Tras la tercera réplica, o pasados los 7 días, lo que queda es soporte. Soporte de plataforma ve la conversación pero sigue sin responder por la empresa. Las apps de transporte no cambian: la empresa responde desde el portal web.
 
-## ADR-346 — Cómo va el soporte: tiempos de respuesta y valoración en la bandeja
+## ADR-346 — El mapa de asientos tiene la forma del vehículo, no la de un rectángulo
+
+**Contexto.** El pasajero veía los asientos en un rectángulo con cuatro por fila, también en un carro de cinco plazas (el conductor y cuatro pasajeros) o en una van: no coincidía con la realidad. Las salidas sin mapa propio caían en esa cuadrícula, y el editor de mapas de las empresas no dejaba decir dónde va el conductor ni qué vehículo es.
+
+**Decisión.** Migración 0195: `seat_layouts.body` (`car`, `suv`, `van` o `bus`) y `seat_layouts.driver` (`{row, column}`, la casilla del conductor, que no se vende). Los dos son opcionales: un mapa viejo sin forma se dibuja adivinándola por su tamaño (`effectiveBody`/`effectiveDriver` en `@vtp/shared-types`: hasta 4 puestos carro, hasta 6 camioneta, hasta 19 van, más autobús; en un carro, camioneta o van el conductor va en la esquina delantera izquierda si está libre). Una salida sin mapa recibe uno hecho con su capacidad (`seatMapForCapacity`): 4 puestos son un carro (conductor y acompañante delante, tres atrás). La web (`VehicleSeatMap`) y la app del pasajero dibujan el contorno con parabrisas, ruedas y volante; en el autobús, la cabina. El editor gana la forma, «Marcar al conductor» y plantillas (carro de 4, camioneta de 6, van de 15, autobuses); la ficha de la unidad muestra el mapa elegido antes de guardar, recomienda los de la forma que le toca y crea el mapa desde una plantilla con un toque (`attachSeatTemplate`).
+
+**Consecuencias.** No se toca ninguna reserva: los números de asiento no cambian. Los mapas viejos se ven distintos (con contorno) sin que la empresa haga nada, y pueden corregirse en el editor. Las motos y las lanchas no usan mapa. La app necesita una nueva compilación (EAS) para mostrar el dibujo.
+
+## ADR-347 — Cómo va el soporte: tiempos de respuesta y valoración en la bandeja
 
 **Contexto.** La bandeja de soporte (ADR-237) solo decía cuántas solicitudes había por estado y marcaba las que llevaban mucho esperando; nadie podía saber si soporte respondía rápido ni si la gente quedaba conforme.
 

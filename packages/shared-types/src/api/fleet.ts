@@ -17,6 +17,27 @@ export const SEAT_LAYOUT_LIMITS = {
   maxSeats: 100,
 } as const;
 
+/**
+ * The shape drawn around a seat map (ADR-346): a car, a pickup-style SUV, a van or minibus, a
+ * coach. Only the drawing changes (outline, wheels, where the steering wheel is); the seats are
+ * what the grid says. Old maps have none: `effectiveBody` guesses it from their size.
+ */
+export const VEHICLE_BODIES = ['car', 'suv', 'van', 'bus'] as const;
+export type VehicleBody = (typeof VEHICLE_BODIES)[number];
+
+export const VEHICLE_BODY_LABELS: Record<VehicleBody, string> = {
+  car: 'Carro',
+  suv: 'Camioneta / SUV',
+  van: 'Van / minibús',
+  bus: 'Autobús',
+};
+
+/** Where the driver sits: a cell of the lower deck that is not sold (cars, SUVs and vans). */
+export interface LayoutDriver {
+  row: number;
+  column: number;
+}
+
 export interface LayoutSeat {
   /** Printed seat number, e.g. `"12"` or `"A3"` (1–4 letters or digits). */
   number: string;
@@ -36,6 +57,10 @@ export interface SeatLayout {
   rows: number;
   columns: number;
   seats: LayoutSeat[];
+  /** The vehicle drawn around the seats; null on maps made before it existed (ADR-346). */
+  body?: VehicleBody | null;
+  /** The driver's cell; null when the map has none (a coach draws the cab in front instead). */
+  driver?: LayoutDriver | null;
   /** Number of seats. */
   capacity: number;
   /** Schedules using this layout. A layout in use cannot be deleted. */
@@ -50,6 +75,18 @@ export interface SeatLayoutInput {
   rows: number;
   columns: number;
   seats: LayoutSeat[];
+  body?: VehicleBody | null;
+  driver?: LayoutDriver | null;
+}
+
+/** What the screens draw: a seat map of a layout, a departure, or made up from a seat count. */
+export interface SeatMapShape {
+  decks: number;
+  rows: number;
+  columns: number;
+  seats: LayoutSeat[];
+  body?: VehicleBody | null;
+  driver?: LayoutDriver | null;
 }
 
 /**
@@ -93,14 +130,33 @@ export function missingAmenities(
   return normalizeAmenities(promised).filter((amenity) => !has.has(amenity));
 }
 
-export const SEAT_LAYOUT_PRESETS = ['coach_2_2', 'sleeper_2_1', 'double_decker', 'car_4'] as const;
+export const SEAT_LAYOUT_PRESETS = [
+  'car_4',
+  'suv_6',
+  'van_15',
+  'coach_2_2',
+  'sleeper_2_1',
+  'double_decker',
+] as const;
 export type SeatLayoutPreset = (typeof SEAT_LAYOUT_PRESETS)[number];
 
 export const SEAT_LAYOUT_PRESET_LABELS: Record<SeatLayoutPreset, string> = {
+  car_4: 'Carro (4 pasajeros + conductor)',
+  suv_6: 'Camioneta (6 pasajeros + conductor)',
+  van_15: 'Van / minibús (15 pasajeros + conductor)',
   coach_2_2: 'Autobús 2-2 (44 puestos)',
   sleeper_2_1: 'Buscama 2-1 (30 puestos)',
   double_decker: 'Dos pisos (60 puestos)',
-  car_4: 'Carro por puesto (4 puestos)',
+};
+
+/** The shape each preset draws, so the vehicle page can offer the ones that fit a unit. */
+export const SEAT_LAYOUT_PRESET_BODIES: Record<SeatLayoutPreset, VehicleBody> = {
+  car_4: 'car',
+  suv_6: 'suv',
+  van_15: 'van',
+  coach_2_2: 'bus',
+  sleeper_2_1: 'bus',
+  double_decker: 'bus',
 };
 
 /** Seats on the given columns of every row of one deck, numbered from `first`. */
@@ -114,9 +170,88 @@ function grid(deck: number, rows: number, seatColumns: number[], first: number):
   return seats;
 }
 
+/** The shape that fits a number of passenger seats: up to 4 a car, 6 an SUV, 19 a van, then a coach. */
+export function bodyForCapacity(capacity: number): VehicleBody {
+  if (capacity <= 4) return 'car';
+  if (capacity <= 6) return 'suv';
+  if (capacity <= 19) return 'van';
+  return 'bus';
+}
+
+/**
+ * A seat map made up from a number of passenger seats, drawn as the vehicle it would be (a car's
+ * driver and one passenger in front and a bench behind, a van's rows of 2+1 with a bench at the
+ * back, a coach's 2+2). Used when a departure has only a count, and as the base of the presets.
+ */
+export function seatMapForCapacity(capacity: number, body?: VehicleBody): SeatMapShape {
+  const total = Math.max(1, Math.floor(capacity));
+  const shape = body ?? bodyForCapacity(total);
+  const seats: LayoutSeat[] = [];
+  const put = (row: number, column: number) => {
+    if (seats.length < total)
+      seats.push({ number: String(seats.length + 1), deck: 0, row, column });
+  };
+  const left = () => total - seats.length;
+  if (shape === 'car' || shape === 'suv') {
+    // Front: the driver (not sold) on the left, one passenger on the right. Then benches of 3.
+    put(0, 2);
+    let row = 1;
+    while (left() > 0) {
+      for (const column of left() === 2 ? [0, 2] : [0, 1, 2].slice(0, left())) put(row, column);
+      row++;
+    }
+    return {
+      decks: 1,
+      rows: Math.max(...seats.map((s) => s.row)) + 1,
+      columns: 3,
+      seats,
+      body: shape,
+      driver: { row: 0, column: 0 },
+    };
+  }
+  if (shape === 'van') {
+    // Front: the driver and two passengers; then rows of 2 + 1 around the aisle, and a bench of 4.
+    put(0, 1);
+    put(0, 2);
+    let row = 1;
+    while (left() > 0) {
+      for (const column of left() === 4 ? [0, 1, 2, 3] : [0, 1, 3].slice(0, left()))
+        put(row, column);
+      row++;
+    }
+    return {
+      decks: 1,
+      rows: Math.max(...seats.map((s) => s.row)) + 1,
+      columns: 4,
+      seats,
+      body: 'van',
+      driver: { row: 0, column: 0 },
+    };
+  }
+  let row = 0;
+  while (left() > 0) {
+    for (const column of [0, 1, 3, 4].slice(0, left())) put(row, column);
+    row++;
+  }
+  return {
+    decks: 1,
+    rows: Math.max(...seats.map((s) => s.row)) + 1,
+    columns: 5,
+    seats,
+    body: 'bus',
+    driver: null,
+  };
+}
+
 /** A starting layout the operator can then edit. */
 export function presetLayout(preset: SeatLayoutPreset): SeatLayoutInput {
   switch (preset) {
+    case 'car_4':
+      return { name: 'Carro por puesto', ...seatMapForCapacity(4, 'car') };
+    case 'suv_6':
+      return { name: 'Camioneta', ...seatMapForCapacity(6, 'suv') };
+    case 'van_15':
+      return { name: 'Van de 15 puestos', ...seatMapForCapacity(15, 'van') };
     case 'coach_2_2':
       return {
         name: 'Autobús 2-2',
@@ -124,6 +259,8 @@ export function presetLayout(preset: SeatLayoutPreset): SeatLayoutInput {
         rows: 11,
         columns: 5,
         seats: grid(0, 11, [0, 1, 3, 4], 1),
+        body: 'bus',
+        driver: null,
       };
     case 'sleeper_2_1':
       return {
@@ -132,6 +269,8 @@ export function presetLayout(preset: SeatLayoutPreset): SeatLayoutInput {
         rows: 10,
         columns: 4,
         seats: grid(0, 10, [0, 2, 3], 1),
+        body: 'bus',
+        driver: null,
       };
     case 'double_decker': {
       const lower = grid(0, 4, [0, 2, 3], 1);
@@ -141,23 +280,30 @@ export function presetLayout(preset: SeatLayoutPreset): SeatLayoutInput {
         rows: 12,
         columns: 5,
         seats: [...lower, ...grid(1, 12, [0, 1, 3, 4], lower.length + 1)],
+        body: 'bus',
+        driver: null,
       };
     }
-    case 'car_4':
-      // Front: driver on the left, one passenger on the right. Back: three passengers.
-      return {
-        name: 'Carro por puesto',
-        decks: 1,
-        rows: 2,
-        columns: 3,
-        seats: [
-          { number: '1', deck: 0, row: 0, column: 2 },
-          { number: '2', deck: 0, row: 1, column: 0 },
-          { number: '3', deck: 0, row: 1, column: 1 },
-          { number: '4', deck: 0, row: 1, column: 2 },
-        ],
-      };
   }
+}
+
+/** The shape to draw: the map's own, or a guess from its size for maps made before shapes existed. */
+export function effectiveBody(map: Pick<SeatMapShape, 'body' | 'seats'>): VehicleBody {
+  return map.body ?? bodyForCapacity(map.seats.length);
+}
+
+/**
+ * The driver's cell, shown as a steering wheel: the one the map names, or for a car, SUV or van
+ * the corner cell of the front row when nobody sits there (how the first car maps were made).
+ */
+export function effectiveDriver(
+  map: Pick<SeatMapShape, 'body' | 'driver' | 'seats'>,
+): LayoutDriver | null {
+  if (map.driver !== undefined && map.driver !== null) return map.driver;
+  if (map.driver === null && map.body) return null;
+  if (effectiveBody(map) === 'bus') return null;
+  const taken = map.seats.some((seat) => seat.deck === 0 && seat.row === 0 && seat.column === 0);
+  return taken ? null : { row: 0, column: 0 };
 }
 
 const SEAT_NUMBER = /^[A-Za-z0-9]{1,4}$/;
@@ -172,6 +318,8 @@ export function layoutProblem(layout: Omit<SeatLayoutInput, 'name'>): string | n
     return `Usa entre 1 y ${limits.maxRows} filas.`;
   if (!Number.isInteger(columns) || columns < limits.minColumns || columns > limits.maxColumns)
     return `Usa entre ${limits.minColumns} y ${limits.maxColumns} columnas.`;
+  if (layout.body && !(VEHICLE_BODIES as readonly string[]).includes(layout.body))
+    return 'Elige una forma de vehículo válida.';
   if (seats.length < 1) return 'Agrega al menos un puesto.';
   if (seats.length > limits.maxSeats)
     return `Un vehículo puede tener hasta ${limits.maxSeats} puestos.`;
@@ -198,6 +346,20 @@ export function layoutProblem(layout: Omit<SeatLayoutInput, 'name'>): string | n
     if (numbers.has(seat.number.toUpperCase())) return `El número ${seat.number} está repetido.`;
     positions.add(position);
     numbers.add(seat.number.toUpperCase());
+  }
+  const { driver } = layout;
+  if (driver) {
+    if (
+      !Number.isInteger(driver.row) ||
+      !Number.isInteger(driver.column) ||
+      driver.row < 0 ||
+      driver.row >= rows ||
+      driver.column < 0 ||
+      driver.column >= columns
+    )
+      return 'El puesto del conductor está fuera del plano.';
+    if (positions.has(`0:${driver.row}:${driver.column}`))
+      return 'El conductor no puede ir en un asiento de pasajero.';
   }
   return null;
 }

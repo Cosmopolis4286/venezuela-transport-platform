@@ -90,7 +90,7 @@ export class AdminSupportTicketsController {
     return this.tickets.adminCounts();
   }
 
-  /** How fast and how well support answers (ADR-346). */
+  /** How fast and how well support answers (ADR-347). */
   @Get('metrics')
   metrics(): Promise<AdminSupportMetrics> {
     return this.tickets.adminMetrics();

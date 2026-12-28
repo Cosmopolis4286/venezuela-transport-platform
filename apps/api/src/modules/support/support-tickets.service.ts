@@ -346,7 +346,7 @@ export class SupportTicketsService {
     return result;
   }
 
-  /** How fast and how well support answers: the last `SUPPORT_METRICS_DAYS` days (ADR-346). */
+  /** How fast and how well support answers: the last `SUPPORT_METRICS_DAYS` days (ADR-347). */
   async adminMetrics(now = new Date()): Promise<AdminSupportMetrics> {
     const since = new Date(now.getTime() - SUPPORT_METRICS_DAYS * 24 * 3_600_000);
     const opened = await this.database.db

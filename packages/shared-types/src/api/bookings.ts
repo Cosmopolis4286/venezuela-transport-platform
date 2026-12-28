@@ -3,7 +3,7 @@ import type { InvoiceBuyer, InvoiceStatus } from './fiscal.js';
 import { SHARED_MESSAGES } from '../i18n/shared-messages.js';
 import type { AssignedVehicle, TripDriver } from './dispatch.js';
 import type { IdentityDocumentType } from './onboarding.js';
-import type { LayoutSeat, VehicleAmenity } from './fleet.js';
+import type { SeatMapShape, VehicleAmenity } from './fleet.js';
 import type {
   Currency,
   Departure,
@@ -85,7 +85,7 @@ export interface TripAvailability {
   /** What the line promises on this service (ADR-282). */
   amenities: VehicleAmenity[];
   /** Seat map, or null when the schedule only has a seat count (seats are then `1`…`capacity`). */
-  layout: { decks: number; rows: number; columns: number; seats: LayoutSeat[] } | null;
+  layout: SeatMapShape | null;
   capacity: number;
   /** Seat numbers already held or sold. */
   takenSeats: string[];

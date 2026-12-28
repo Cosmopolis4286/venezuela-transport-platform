@@ -16,11 +16,15 @@ import {
   type VehicleAdvance,
   type VehicleBalance,
   type VehicleExpense,
+  SEAT_LAYOUT_PRESETS,
+  SEAT_LAYOUT_PRESET_BODIES,
+  SEAT_LAYOUT_PRESET_LABELS,
 } from '@vtp/shared-types';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageTitle } from '@/components/layout/page-header';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
+import { BODIES_FOR_MODE, VehicleLayoutField } from '@/components/portal/vehicle-layout-field';
 import { RowTile } from '@/components/portal/list-bits';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
@@ -34,6 +38,7 @@ import {
   saveVehiclePaper,
   setVehicleAvailability,
   updateVehicle,
+  attachSeatTemplate,
 } from '../actions';
 import {
   AvailabilityChip,
@@ -191,20 +196,11 @@ async function Vehicle({
                 {motorcycles ? (
                   <span />
                 ) : (
-                  <Field label="Mapa de puestos" htmlFor="seatLayoutId">
-                    <Select
-                      id="seatLayoutId"
-                      name="seatLayoutId"
-                      defaultValue={vehicle.seatLayout?.id ?? ''}
-                    >
-                      <option value="">Sin mapa (cualquier salida)</option>
-                      {layouts.map((layout) => (
-                        <option key={layout.id} value={layout.id}>
-                          {layout.name} ({layout.capacity} puestos)
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
+                  <VehicleLayoutField
+                    layouts={layouts}
+                    current={vehicle.seatLayout?.id ?? ''}
+                    mode={vehicle.mode}
+                  />
                 )}
               </div>
               <div className="grid items-end gap-3 sm:grid-cols-4">
@@ -222,6 +218,32 @@ async function Vehicle({
                 </SubmitButton>
               </div>
             </ActionForm>
+            {motorcycles || vehicle.mode === 'boat' ? null : (
+              <div className="flex flex-col gap-2 border-t pt-4">
+                <p className="text-sm font-medium">¿Sin mapa propio? Usa una plantilla</p>
+                <p className="text-sm text-muted-foreground">
+                  Crea el mapa con un toque y lo deja puesto en esta unidad. Después puedes
+                  ajustarlo en «Mapas de puestos».
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {SEAT_LAYOUT_PRESETS.filter((preset) =>
+                    (BODIES_FOR_MODE[vehicle.mode] ?? []).includes(
+                      SEAT_LAYOUT_PRESET_BODIES[preset],
+                    ),
+                  ).map((preset) => (
+                    <ActionForm
+                      key={preset}
+                      action={attachSeatTemplate}
+                      hidden={{ ...hidden, preset }}
+                    >
+                      <SubmitButton size="sm" variant="outline">
+                        {SEAT_LAYOUT_PRESET_LABELS[preset]}
+                      </SubmitButton>
+                    </ActionForm>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="flex flex-col gap-2 border-t pt-4 text-sm">
               <ActionForm
                 action={archiveVehicle}

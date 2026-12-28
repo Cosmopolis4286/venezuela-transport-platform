@@ -1,4 +1,4 @@
-import type { LayoutSeat } from './fleet.js';
+import { seatMapForCapacity, type LayoutSeat, type SeatMapShape } from './fleet.js';
 import type { PassengerInput, TripAvailability } from './bookings.js';
 import type { IdentityDocumentType } from './onboarding.js';
 
@@ -8,29 +8,11 @@ import type { IdentityDocumentType } from './onboarding.js';
  * passenger meets, to catch typos early.
  */
 
-/** Seat map of a departure; schedules without a map get numbered seats, four per row. */
-export interface SeatGrid {
-  decks: number;
-  rows: number;
-  columns: number;
-  seats: LayoutSeat[];
-}
-
-const PLAIN_COLUMNS = 4;
+/** Seat map of a departure; schedules without a map get one drawn from the seat count. */
+export type SeatGrid = SeatMapShape;
 
 export function seatGrid(trip: Pick<TripAvailability, 'layout' | 'capacity'>): SeatGrid {
-  if (trip.layout) return trip.layout;
-  return {
-    decks: 1,
-    rows: Math.ceil(trip.capacity / PLAIN_COLUMNS),
-    columns: PLAIN_COLUMNS,
-    seats: Array.from({ length: trip.capacity }, (_, i) => ({
-      number: String(i + 1),
-      deck: 0,
-      row: Math.floor(i / PLAIN_COLUMNS),
-      column: i % PLAIN_COLUMNS,
-    })),
-  };
+  return trip.layout ?? seatMapForCapacity(trip.capacity);
 }
 
 // --- Validation --------------------------------------------------------------------------------

@@ -47,7 +47,7 @@ function spanLabel(minutes: number): string {
   return `${days} ${days === 1 ? 'día' : 'días'}`;
 }
 
-/** How fast and how well support answers (ADR-346): the last days and what is waiting now. */
+/** How fast and how well support answers (ADR-347): the last days and what is waiting now. */
 function SupportMetrics({ metrics, now }: { metrics: AdminSupportMetrics; now: number }) {
   const stats: { label: string; value: string; note: string }[] = [
     {

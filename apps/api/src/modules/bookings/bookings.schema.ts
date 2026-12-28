@@ -22,7 +22,9 @@ import {
   BOOKING_STATUSES,
   PROBLEM_KINDS,
   PROBLEM_STATUSES,
+  type LayoutDriver,
   type LayoutSeat,
+  type VehicleBody,
 } from '@vtp/shared-types';
 import { timestamps, users } from '../identity/identity.schema.js';
 import { currency, routes, routeSchedules, stops } from '../network/network.schema.js';
@@ -36,7 +38,14 @@ export const bookingStatus = pgEnum('booking_status', BOOKING_STATUSES);
 export const passengerKind = pgEnum('passenger_kind', ['person', 'empty']);
 export const tripStatus = pgEnum('trip_status', ['scheduled', 'cancelled']);
 
-export type TripLayout = { decks: number; rows: number; columns: number; seats: LayoutSeat[] };
+export type TripLayout = {
+  decks: number;
+  rows: number;
+  columns: number;
+  seats: LayoutSeat[];
+  body?: VehicleBody | null;
+  driver?: LayoutDriver | null;
+};
 
 /** One schedule on one service date, created on the first booking. */
 export const trips = pgTable(

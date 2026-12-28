@@ -15,7 +15,7 @@ const layoutsPath = (form: FormData) =>
 /** The editor's JSON, reduced to the fields the API accepts (it rejects unknown ones). */
 function layoutBody(form: FormData): SeatLayoutInput | null {
   try {
-    const { name, decks, rows, columns, seats } = JSON.parse(
+    const { name, decks, rows, columns, seats, body, driver } = JSON.parse(
       text(form, 'layout'),
     ) as SeatLayoutInput;
     return {
@@ -24,6 +24,9 @@ function layoutBody(form: FormData): SeatLayoutInput | null {
       rows,
       columns,
       seats: seats.map(({ number, deck, row, column }) => ({ number, deck, row, column })),
+      // The shape and the driver's cell (ADR-346); null clears them.
+      body: body ?? null,
+      driver: driver ? { row: driver.row, column: driver.column } : null,
     };
   } catch {
     return null;

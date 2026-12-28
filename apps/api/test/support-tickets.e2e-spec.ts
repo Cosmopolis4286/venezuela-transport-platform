@@ -335,7 +335,7 @@ describe.runIf(expectDatabase)('Support tickets (e2e)', () => {
     expect(left).toEqual([{ id: payment.id }]);
   });
 
-  it('measures how fast and how well support answers (ADR-346)', async () => {
+  it('measures how fast and how well support answers (ADR-347)', async () => {
     const staff = await person('support');
     const me = await person();
     const metrics = async () =>
