@@ -10,7 +10,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { VehicleAdvance } from '@vtp/shared-types';
+import type { RecentDriver, VehicleAdvance } from '@vtp/shared-types';
 import { CurrentAuth, ReqMeta } from '../identity/auth.decorators.js';
 import type { Authenticated, RequestMeta } from '../identity/sessions.service.js';
 import {
@@ -38,6 +38,16 @@ export class VehicleAdvancesController {
     @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
   ): Promise<VehicleAdvance[]> {
     return this.advances.list(access.organization.id, vehicleId);
+  }
+
+  /** Who can be picked as the receiver of a vale: drivers of the company's recent trips. */
+  @Get('drivers')
+  @RequireOrganizationAccess('finance.view')
+  drivers(
+    @CurrentOrganization() access: OrganizationAccess,
+    @Param('vehicleId', ParseUUIDPipe) vehicleId: string,
+  ): Promise<RecentDriver[]> {
+    return this.advances.recentDrivers(access.organization.id, vehicleId);
   }
 
   @Post()

@@ -1,0 +1,3 @@
+ALTER TABLE "vehicle_driver_advances" ADD COLUMN "driver_user_id" uuid;--> statement-breakpoint
+ALTER TABLE "vehicle_driver_advances" ADD CONSTRAINT "vehicle_driver_advances_driver_user_id_users_id_fk" FOREIGN KEY ("driver_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "vehicle_driver_advances_driver_idx" ON "vehicle_driver_advances" USING btree ("driver_user_id","given_on");

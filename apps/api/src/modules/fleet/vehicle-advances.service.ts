@@ -1,11 +1,16 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  RECENT_DRIVER_DAYS,
   VEHICLE_ADVANCES_LIMIT,
+  addDaysIso,
+  type RecentDriver,
   toNetworkIso,
   type CreateVehicleAdvanceRequest,
   type VehicleAdvance,
 } from '@vtp/shared-types';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte } from 'drizzle-orm';
+import { trips } from '../bookings/bookings.schema.js';
+import { users } from '../identity/identity.schema.js';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -54,6 +59,11 @@ export class VehicleAdvancesService {
     await this.assertVehicle(organizationId, vehicleId);
     if (input.givenOn > todayInVenezuela()) throw invalid('The date cannot be in the future');
     if (Number(input.amount) <= 0) throw invalid('The amount must be greater than zero');
+    const linked = input.driverUserId
+      ? await this.recentDriver(organizationId, input.driverUserId)
+      : null;
+    if (input.driverUserId && !linked)
+      throw invalid('That person has not driven for this company lately');
     const [row] = await this.database.db
       .insert(vehicleDriverAdvances)
       .values({
@@ -62,7 +72,10 @@ export class VehicleAdvancesService {
         amount: Number(input.amount).toFixed(2),
         currency: input.currency,
         givenOn: input.givenOn,
-        driverName: input.driverName?.trim() || null,
+        driverName: linked
+          ? `${linked.firstName} ${linked.lastName}`.trim()
+          : input.driverName?.trim() || null,
+        driverUserId: linked?.id ?? null,
         note: input.note?.trim() || null,
         createdByUserId: auth.user.id,
       })
@@ -117,6 +130,32 @@ export class VehicleAdvancesService {
     });
   }
 
+  /** Who drove one of the company's departures in the last `RECENT_DRIVER_DAYS` days. */
+  async recentDrivers(organizationId: string, vehicleId: string): Promise<RecentDriver[]> {
+    await this.assertVehicle(organizationId, vehicleId);
+    const rows = await this.drivers(organizationId);
+    return rows.map((u) => ({ userId: u.id, name: `${u.firstName} ${u.lastName}`.trim() }));
+  }
+
+  private async recentDriver(organizationId: string, userId: string) {
+    return (await this.drivers(organizationId)).find((u) => u.id === userId) ?? null;
+  }
+
+  private drivers(organizationId: string) {
+    return this.database.db
+      .selectDistinct({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+      .from(trips)
+      .innerJoin(users, eq(users.id, trips.driverUserId))
+      .where(
+        and(
+          eq(trips.organizationId, organizationId),
+          gte(trips.serviceDate, addDaysIso(todayInVenezuela(), -RECENT_DRIVER_DAYS)),
+        ),
+      )
+      .orderBy(users.firstName, users.lastName)
+      .limit(100);
+  }
+
   private async assertVehicle(organizationId: string, vehicleId: string): Promise<void> {
     const [row] = await this.database.db
       .select({ id: vehicles.id })
@@ -134,6 +173,7 @@ function toAdvance(row: typeof vehicleDriverAdvances.$inferSelect): VehicleAdvan
     currency: row.currency,
     givenOn: row.givenOn,
     driverName: row.driverName,
+    driverUserId: row.driverUserId,
     note: row.note,
     createdAt: toNetworkIso(row.createdAt),
   };

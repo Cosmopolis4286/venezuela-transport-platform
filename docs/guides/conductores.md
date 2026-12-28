@@ -348,7 +348,7 @@ casi** o **Vencido**; cuando lo hagas toca **Ya lo hice** y el reloj vuelve a em
 aviso al teléfono una vez cuando se acerca y otra cuando se vence. Sin kilometraje, el aviso cuenta
 solo los días.
 
-**Mi cuenta con la empresa** (menú **Más**): si manejas un carro de una empresa que tiene un reparto acordado con sus conductores (porcentaje del neto o cuota diaria), aquí ves, por cada carro que manejaste este último mes, cuánto **debes** (o te deben) después del reparto y de los vales que te dieron, lo que viene de días anteriores sin saldar y hasta qué día están saldadas las cuentas. Solo es de lectura: la empresa salda las cuentas desde su cierre del día.
+**Mi cuenta con la empresa** (menú **Más**): si manejas un carro de una empresa que tiene un reparto acordado con sus conductores (porcentaje del neto o cuota diaria), aquí ves, por cada carro que manejaste este último mes, cuánto **debes** (o te deben) después del reparto y de los vales que te dieron, lo que viene de días anteriores sin saldar y hasta qué día están saldadas las cuentas. También ves los **vales que te dieron** si la empresa los anotó a tu nombre. Solo es de lectura: la empresa salda las cuentas desde su cierre del día.
 
 ## Estado de las vías
 

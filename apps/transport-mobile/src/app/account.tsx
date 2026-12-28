@@ -50,6 +50,17 @@ function AccountCard({ account }: { account: DriverVehicleAccount }) {
       {account.settledThrough ? (
         <Body muted>Cuentas saldadas hasta el {account.settledThrough}.</Body>
       ) : null}
+      {account.myAdvances.length ? (
+        <>
+          <Body muted>Vales que te dieron este mes:</Body>
+          {account.myAdvances.map((a) => (
+            <Body key={a.id} muted>
+              {a.givenOn} · {formatPaymentAmount(a.amount, a.currency)}
+              {a.note ? ` · ${a.note}` : ''}
+            </Body>
+          ))}
+        </>
+      ) : null}
       <Body muted>{ruleText(account.rule)}</Body>
     </Card>
   );
@@ -71,7 +82,8 @@ export default function Account() {
       <Hero title="Mi cuenta con la empresa" />
       <Body muted>
         Lo que debes (o te deben) por los carros que manejaste este último mes, después del reparto
-        y de los vales que te dieron. La empresa salda las cuentas cuando se ponen al día.
+        y de los vales que te dieron (los que la empresa anotó a tu nombre aparecen en cada carro).
+        La empresa salda las cuentas cuando se ponen al día.
       </Body>
       {accounts.error ? <Banner tone="error">{userMessage(accounts.error)}</Banner> : null}
       {(accounts.data ?? []).map((a) => (

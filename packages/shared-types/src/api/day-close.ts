@@ -31,6 +31,8 @@ export interface VehicleAdvance {
   givenOn: string;
   /** Who received it (free text: the driver of the day may not have an account). */
   driverName: string | null;
+  /** The driver's account when the vale is tied to one (ADR-341): they see it in their app. */
+  driverUserId: string | null;
   note: string | null;
   createdAt: string;
 }
@@ -41,11 +43,21 @@ export interface CreateVehicleAdvanceRequest {
   currency: Currency;
   givenOn: string;
   driverName?: string;
+  /** A driver who drove for the company lately: ties the vale to their account (ADR-341). */
+  driverUserId?: string;
   note?: string;
+}
+
+/** A driver who drove for the company lately, to pick who got a vale (ADR-341). */
+export interface RecentDriver {
+  userId: string;
+  name: string;
 }
 
 /** The newest advances of one vehicle that the list returns. */
 export const VEHICLE_ADVANCES_LIMIT = 100;
+/** How far back "drove for the company lately" looks (ADR-341). */
+export const RECENT_DRIVER_DAYS = 62;
 export const MAX_VEHICLE_ADVANCE_TEXT_LENGTH = 120;
 
 /** The net of a day shared by the vehicle's rule. */
@@ -169,6 +181,14 @@ export interface DriverVehicleAccount {
   carried: CashAmount[];
   settledThrough: string | null;
   rule: SplitRule;
+  /** The vales given to this driver on this vehicle in the last month (ADR-341). */
+  myAdvances: {
+    id: string;
+    givenOn: string;
+    amount: string;
+    currency: Currency;
+    note: string | null;
+  }[];
 }
 
 /** `GET /me/vehicle-accounts`: vehicles with a sharing rule that the driver drove in the last month. */

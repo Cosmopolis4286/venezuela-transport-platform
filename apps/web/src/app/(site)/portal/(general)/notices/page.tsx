@@ -4,7 +4,7 @@ import { NoticesInbox } from '@/components/notices/notices-inbox';
 
 export const metadata: Metadata = { title: 'Mis avisos' };
 
-/** All the notices of the signed-in person, newest first (ADR-341); the list loads in the browser. */
+/** All the notices of the signed-in person, newest first (ADR-342); the list loads in the browser. */
 export default function NoticesPage() {
   return (
     <>

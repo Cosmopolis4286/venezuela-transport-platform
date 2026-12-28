@@ -371,6 +371,7 @@ export async function addDriverAdvance(_: FormState, form: FormData): Promise<Fo
         currency: text(form, 'currency'),
         givenOn: text(form, 'givenOn'),
         driverName: text(form, 'driverName') || undefined,
+        driverUserId: text(form, 'driverUserId') || undefined,
         note: text(form, 'note') || undefined,
       },
     });

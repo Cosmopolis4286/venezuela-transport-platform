@@ -12,6 +12,7 @@ import {
   type VehicleAvailabilityEntry,
   type SharedExpenseRef,
   type SplitRule,
+  type RecentDriver,
   type VehicleAdvance,
   type VehicleBalance,
   type VehicleExpense,
@@ -104,6 +105,12 @@ async function Vehicle({
         )
       ).split
     : null;
+  const advanceDrivers =
+    canSeeCosts && permissions.includes('finance.manage')
+      ? await apiFetch<RecentDriver[]>(
+          `${base}/vehicles/${encodeURIComponent(vehicleId)}/driver-advances/drivers`,
+        )
+      : [];
   const motorcycles = organization.type === 'moto_line';
   const needsPolicy = organization.type === 'taxi_line' || motorcycles;
   const policy = vehicle.documents.find((d) => d.kind === 'insurance');
@@ -437,6 +444,7 @@ async function Vehicle({
       {canSeeCosts ? (
         <VehicleAdvancesCard
           advances={advances}
+          drivers={advanceDrivers}
           canManage={permissions.includes('finance.manage')}
           hidden={hidden}
         />

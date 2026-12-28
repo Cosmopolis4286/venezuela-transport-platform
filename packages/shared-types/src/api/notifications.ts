@@ -331,7 +331,7 @@ export interface InboxResponse {
 }
 
 /**
- * Screens a notice opens that are not a record of its own (ADR-341): the `screen` reference holds
+ * Screens a notice opens that are not a record of its own (ADR-342): the `screen` reference holds
  * one of these as its id. A closed list, so a notice never carries a path.
  */
 export const NOTICE_SCREENS = ['reconciliation', 'admin-payments'] as const;
