@@ -179,7 +179,7 @@ export function TicketScanner({
               </CardTitle>
               {verdict.detail ? <p className="text-base">{verdict.detail}</p> : null}
               {validation.minor ? (
-                <p className="rounded-md bg-amber-100 p-2 text-sm text-amber-900">
+                <p className="rounded-md bg-amber-100 dark:bg-amber-500/15 p-2 text-sm text-amber-900 dark:text-amber-300">
                   {minorBoardingNotice(validation.minorAuthorized)}
                 </p>
               ) : null}
@@ -302,9 +302,9 @@ export function TicketScanner({
               {history.map((entry) => (
                 <li key={entry.key} className="flex items-start gap-2">
                   {entry.ok ? (
-                    <Check className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                    <Check className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                   ) : (
-                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-700" />
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" />
                   )}
                   <span>
                     <span className="font-medium">{entry.who}</span>

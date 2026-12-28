@@ -57,6 +57,11 @@ export interface AuthTokens {
 export interface AuthResponse {
   user: UserProfile;
   tokens: AuthTokens;
+  /**
+   * The account has two-step verification and this session has not passed it yet: every route but
+   * `/me`, `/me/mfa/*` and sign-out answers 403 `MFA_REQUIRED` until `POST /me/mfa/verify` (ADR-352).
+   */
+  mfaRequired?: boolean;
 }
 
 /** `POST /api/v1/auth/register` */
@@ -192,4 +197,32 @@ export interface AccountSession {
 export interface AccountSessionsResponse {
   hasPassword: boolean;
   sessions: AccountSession[];
+}
+
+/** `GET /api/v1/me/mfa`: two-step verification of the account (ADR-352). */
+export interface MfaStatus {
+  /** False when the server has no encryption key for the secrets: nobody can turn it on. */
+  available: boolean;
+  enabled: boolean;
+  enabledAt: string | null;
+  /** Unused recovery codes left (0 when it is off). */
+  recoveryCodesLeft: number;
+}
+
+/** `POST /api/v1/me/mfa/setup`: the secret to scan or type into an authenticator app. */
+export interface MfaSetupResponse {
+  /** Base32, for typing in by hand. */
+  secret: string;
+  /** `otpauth://totp/...`, to draw as a QR code. */
+  otpauthUrl: string;
+}
+
+/** `POST /api/v1/me/mfa/enable` and `/me/mfa/recovery-codes`: shown once, only their hash is kept. */
+export interface MfaRecoveryCodesResponse {
+  recoveryCodes: string[];
+}
+
+/** `POST /api/v1/me/mfa/verify`, `/enable`, `/disable`, `/recovery-codes`: a 6-digit code (or a recovery code). */
+export interface MfaCodeRequest {
+  code: string;
 }

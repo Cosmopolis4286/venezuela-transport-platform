@@ -1,6 +1,12 @@
 'use server';
 
-import type { NotificationCategory, OtpChallengeResponse, OtpChannel } from '@vtp/shared-types';
+import type {
+  MfaRecoveryCodesResponse,
+  MfaSetupResponse,
+  NotificationCategory,
+  OtpChallengeResponse,
+  OtpChannel,
+} from '@vtp/shared-types';
 import { refresh } from 'next/cache';
 import type { FormState } from '@/lib/form-state';
 import { apiRequest } from '@/lib/server/api';
@@ -210,4 +216,60 @@ export async function removeProfilePhoto(_: FormState, _form: FormData): Promise
   }
   refresh();
   return { success: 'Foto de perfil eliminada.' };
+}
+
+export interface MfaState extends FormState {
+  /** The secret to scan, between «Activar» and the first code. */
+  setup?: MfaSetupResponse;
+  /** Shown once, right after turning it on or asking for new ones. */
+  recoveryCodes?: string[];
+}
+
+/** Two-step verification (ADR-352), step 1: a new secret to put in the authenticator app. */
+export async function startMfa(): Promise<MfaState> {
+  try {
+    return { setup: await apiRequest<MfaSetupResponse>('/me/mfa/setup', { method: 'POST' }) };
+  } catch (error) {
+    return failure(error, {
+      SERVICE_UNAVAILABLE: 'La verificación en dos pasos no está disponible todavía.',
+    });
+  }
+}
+
+/** Step 2: the first code from the app turns it on and returns the recovery codes. */
+export async function enableMfa(state: MfaState, form: FormData): Promise<MfaState> {
+  try {
+    const { recoveryCodes } = await apiRequest<MfaRecoveryCodesResponse>('/me/mfa/enable', {
+      method: 'POST',
+      body: { code: text(form, 'code') },
+    });
+    // No refresh here: the card must stay on screen to show the codes; it refreshes when closed.
+    return { recoveryCodes };
+  } catch (error) {
+    return { ...failure(error), setup: state.setup };
+  }
+}
+
+/** New recovery codes (the old ones stop working); needs a current code. */
+export async function renewMfaCodes(_: MfaState, form: FormData): Promise<MfaState> {
+  try {
+    const { recoveryCodes } = await apiRequest<MfaRecoveryCodesResponse>('/me/mfa/recovery-codes', {
+      method: 'POST',
+      body: { code: text(form, 'code') },
+    });
+    refresh();
+    return { recoveryCodes };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function disableMfa(_: MfaState, form: FormData): Promise<MfaState> {
+  try {
+    await apiRequest('/me/mfa/disable', { method: 'POST', body: { code: text(form, 'code') } });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { success: 'Desactivamos la verificación en dos pasos.' };
 }

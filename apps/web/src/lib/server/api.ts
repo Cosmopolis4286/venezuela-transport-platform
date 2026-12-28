@@ -81,6 +81,16 @@ export async function apiRequest<T>(path: string, options: ApiRequest = {}): Pro
   if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
+    // The session still has to pass two-step verification (ADR-352): ask for the code.
+    if (
+      response.status === 403 &&
+      isApiErrorResponse(body) &&
+      body.error.reason === 'MFA_REQUIRED' &&
+      !path.startsWith('/me/mfa') &&
+      !path.startsWith('/auth/')
+    ) {
+      redirect('/login/mfa');
+    }
     if (isApiErrorResponse(body)) {
       throw new ApiError(
         response.status,

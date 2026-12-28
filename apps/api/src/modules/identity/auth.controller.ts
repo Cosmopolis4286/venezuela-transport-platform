@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthResponse, OtpChallengeResponse } from '@vtp/shared-types';
-import { AuthThrottle, CurrentAuth, Public, ReqMeta } from './auth.decorators.js';
+import { AllowMfaPending, AuthThrottle, CurrentAuth, Public, ReqMeta } from './auth.decorators.js';
 import { AuthService } from './auth.service.js';
 import { GuestService } from './guest.service.js';
 import {
@@ -102,6 +102,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @AllowMfaPending()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@CurrentAuth() auth: Authenticated, @ReqMeta() meta: RequestMeta): Promise<void> {

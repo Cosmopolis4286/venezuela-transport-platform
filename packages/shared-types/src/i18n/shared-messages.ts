@@ -133,6 +133,12 @@ const es: SharedMessages = {
     EMAIL_TAKEN: 'Ya existe una cuenta con ese correo. Inicia sesión.',
     CONTACT_TAKEN: 'Ese correo o teléfono ya pertenece a otra cuenta.',
     WRONG_PASSWORD: 'La contraseña actual no es correcta.',
+    MFA_REQUIRED: 'Falta el código de verificación en dos pasos.',
+    MFA_CODE_INVALID: 'Ese código no es correcto. Revísalo o usa un código de recuperación.',
+    MFA_ALREADY_ENABLED: 'La verificación en dos pasos ya está activa.',
+    MFA_NOT_ENABLED: 'La verificación en dos pasos no está activa.',
+    MFA_NOT_STARTED:
+      'Empieza de nuevo: escanea el código QR y escribe el código que muestra la app.',
     PASSWORD_PWNED:
       'Esa contraseña aparece en filtraciones de datos conocidas. Elige otra que no uses en ningún sitio más.',
     NAME_LOCKED: 'Tu nombre y apellido no se pueden cambiar. Si hay un error, escribe a soporte.',
@@ -562,6 +568,11 @@ const en: SharedMessages = {
     EMAIL_TAKEN: 'An account with that e-mail already exists. Sign in.',
     CONTACT_TAKEN: 'That e-mail or phone already belongs to another account.',
     WRONG_PASSWORD: 'The current password is not correct.',
+    MFA_REQUIRED: 'The two-step verification code is missing.',
+    MFA_CODE_INVALID: 'That code is not correct. Check it or use a recovery code.',
+    MFA_ALREADY_ENABLED: 'Two-step verification is already on.',
+    MFA_NOT_ENABLED: 'Two-step verification is not on.',
+    MFA_NOT_STARTED: 'Start again: scan the QR code and type the code the app shows.',
     PASSWORD_PWNED:
       'That password appears in known data breaches. Choose another one you do not use anywhere else.',
     NAME_LOCKED: 'Your name cannot be changed. If it is wrong, contact support.',
@@ -988,6 +999,11 @@ const ptBR: SharedMessages = {
     EMAIL_TAKEN: 'Já existe uma conta com esse e-mail. Entre.',
     CONTACT_TAKEN: 'Esse e-mail ou telefone já pertence a outra conta.',
     WRONG_PASSWORD: 'A senha atual não está correta.',
+    MFA_REQUIRED: 'Falta o código da verificação em duas etapas.',
+    MFA_CODE_INVALID: 'Esse código não está correto. Confira ou use um código de recuperação.',
+    MFA_ALREADY_ENABLED: 'A verificação em duas etapas já está ativa.',
+    MFA_NOT_ENABLED: 'A verificação em duas etapas não está ativa.',
+    MFA_NOT_STARTED: 'Comece de novo: escaneie o código QR e digite o código que o app mostra.',
     PASSWORD_PWNED:
       'Essa senha aparece em vazamentos de dados conhecidos. Escolha outra que você não use em nenhum outro lugar.',
     NAME_LOCKED: 'Seu nome não pode ser alterado. Se houver um erro, fale com o suporte.',
