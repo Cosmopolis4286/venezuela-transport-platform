@@ -4596,3 +4596,12 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Se traducen `Inicio` (saludo, avisos sin señal, invitaciones, mis viajes, organizaciones, solicitud de conductor independiente), `Trabajo` y los botones de herramientas por organización. Los nombres de roles y de estados de organización y de solicitud (que en `shared-types` solo existen en español) viven en el diccionario de la app. Las funciones de `lib/driver-trip.ts` reciben el idioma (por defecto español, así la pantalla de viaje no cambia hasta su tanda). Los tipos de organización usan el diccionario compartido.
 
 **Consecuencias.** Quedan en español las demás pantallas (viaje y pasajeros, cobros, ganancia, cuenta, ventas en efectivo, operaciones, supervisión, solicitud, ayuda…). Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-350 — Tema oscuro del portal: avisos de color y nada de cajas claras
+
+**Contexto.** El botón de tema (ADR-345) activa la clase `dark`, pero los avisos con colores fijos para fondo claro (`bg-amber-50`, `bg-emerald-50`…) se veían como cajas claras brillantes en medio de la pantalla oscura.
+
+**Decisión.** Los avisos y marcas de color del portal y la administración llevan su variante `dark:` (fondo translúcido del mismo color y texto más claro). Se dejan blancos a propósito los documentos para imprimir, los boletos, las pegatinas, los códigos QR y los logos de organización, y la cabecera azul marino de la organización, que ya es oscura.
+
+**Consecuencias.** Al agregar un aviso de color, incluir `dark:bg-<color>-500/15` y `dark:text-<color>-300`. Revisado por código, no en un navegador: si alguna pantalla se ve mal en oscuro, se ajusta.
+

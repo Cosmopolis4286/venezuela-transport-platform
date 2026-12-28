@@ -111,7 +111,7 @@ async function Reports({
       <div className="grid gap-3 sm:grid-cols-2">
         <Card>
           <CardContent className="flex items-center gap-3 p-4">
-            <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
+            <TriangleAlert className="h-5 w-5 text-amber-600 dark:text-amber-400" aria-hidden />
             <div>
               <p className="text-sm text-muted-foreground">
                 {status === 'open' ? 'Por responder' : 'Respondidos (vista actual)'}
@@ -127,7 +127,7 @@ async function Reports({
         </Card>
         <Card>
           <CardContent className="flex items-center gap-3 p-4">
-            <CircleCheck className="h-5 w-5 text-emerald-600" aria-hidden />
+            <CircleCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
             <div>
               <p className="text-sm text-muted-foreground">
                 {status === 'open' ? `Sin respuesta en más de ${LATE_AFTER_HOURS} h` : 'Pendientes'}

@@ -89,7 +89,7 @@ async function Application({ params }: { params: Promise<{ applicationId: string
                   key={signal.code}
                   className={`flex items-start gap-2 rounded-md border p-3 text-sm ${
                     signal.severity === 'warning'
-                      ? 'border-amber-300 bg-amber-50 text-amber-950'
+                      ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 text-amber-950 dark:text-amber-300'
                       : 'bg-muted/40'
                   }`}
                 >

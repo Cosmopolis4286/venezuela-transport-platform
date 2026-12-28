@@ -134,7 +134,7 @@ export function NoticeItem({
           role="status"
           className={cn(
             'px-4 pb-2 pl-15 text-xs',
-            answer.ok ? 'text-emerald-700' : 'text-destructive',
+            answer.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive',
           )}
         >
           {answer.message}

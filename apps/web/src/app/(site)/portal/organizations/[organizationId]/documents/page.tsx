@@ -40,7 +40,7 @@ export default async function OrganizationDocumentsPage({
           {documentProgress(rows)}
         </p>
         {result.complete ? (
-          <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-900">
+          <p className="rounded-md bg-emerald-50 dark:bg-emerald-500/15 p-3 text-sm text-emerald-900 dark:text-emerald-300">
             Todos tus documentos están aceptados y vigentes.
           </p>
         ) : null}
