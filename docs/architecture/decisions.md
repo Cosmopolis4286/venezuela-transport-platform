@@ -4725,7 +4725,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Sin probar en teléfono. El pago (`PaymentPanel`), el recibo y el cierre de la reserva se rehacen en otro paso.
 
-## ADR-363 — Resto de pantallas de las apps con el kit nuevo: títulos sin bloque navy y métodos de pago como filas
+## ADR-363 — App de transportistas en 3 idiomas, cuarta tanda: la pantalla del viaje
+
+**Contexto.** Siguen las tandas de ADR-348, 349 y 362.
+
+**Decisión.** Se traduce la pantalla del viaje del conductor: estado, marcar salida y llegada, cancelar o devolver una salida, mapa en vivo, encomiendas, validar con PIN y la lista de recogida parada por parada. También el aviso «Sin señal: ves lo guardado» (`SavedAt`, que usan varias pantallas) y el mensaje que el conductor envía por WhatsApp (`shareMessage`, que recibe el idioma). Los tamaños y estados de las encomiendas viven en el diccionario de la app. El enlace de reserva que va en ese mensaje abre la web pública en el mismo idioma.
+
+**Consecuencias.** Quedan en español la tarjeta de cierre del viaje, el resultado de validar un boleto (`ResultCard`), la línea de tiempo y el aviso de menores (`minorBoardingNotice`, de `shared-types`). Traducciones en/pt-BR sin revisar por un hablante.
+
+## ADR-364 — Resto de pantallas de las apps con el kit nuevo: títulos sin bloque navy y métodos de pago como filas
 
 **Contexto.** Tras el kit (ADR-356) y las pantallas principales (ADR-358, 360, 361, 362) quedaban 25 pantallas internas con el bloque navy de título (`Hero`) y, en el pago, las opciones de método dibujadas como cajas con borde duro.
 

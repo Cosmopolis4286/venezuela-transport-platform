@@ -31,3 +31,24 @@ describe('share departure', () => {
     );
   });
 });
+
+describe('shareMessage in other languages', () => {
+  const trip = {
+    scheduleId: 's',
+    serviceDate: '2026-10-29',
+    departsAt: '2026-10-29T07:00:00-04:00',
+    capacity: 4,
+    soldSeats: 3,
+    heldSeats: 0,
+    from: { id: 'a', city: 'San Félix' },
+    to: { id: 'b', city: 'Tucupita' },
+  };
+  it('follows the language asked for', () => {
+    expect(shareMessage(trip, 'https://x/y', 'en').split('\n')).toEqual([
+      'I am leaving San Félix for Tucupita.',
+      'Thursday, October 29 at 07:00.',
+      '1 seat left.',
+      'Book here: https://x/y',
+    ]);
+  });
+});

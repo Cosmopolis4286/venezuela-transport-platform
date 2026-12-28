@@ -3,8 +3,6 @@ import {
   daysBetween,
   localTime,
   networkClock,
-  PARCEL_SIZE_LABELS,
-  PARCEL_STATUS_LABELS,
   type DriverManifest,
   type DriverParcel,
 } from '@vtp/shared-types';
@@ -27,6 +25,7 @@ import {
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, RefreshControl, Share } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { InitialTile, TripTimeline } from '@/components/trip-timeline';
 import { tripDay, tripFill, tripLoad } from '@/lib/driver-trip';
 import { noSignal, withTimeout } from '@/lib/no-signal';
@@ -42,6 +41,7 @@ import { useRefreshOnFocus } from '@/lib/use-refresh-on-focus';
 
 /** A driver's trip: when, which vehicle, and who boards and alights at each stop. */
 export default function TripScreen() {
+  const { t, locale } = useT();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const manifest = useApi<DriverManifest>(`/me/driving/${encodeURIComponent(tripId)}/passengers`);
   const cargo = useApi<DriverParcel[]>(`/me/driving/${encodeURIComponent(tripId)}/parcels`);
@@ -77,14 +77,12 @@ export default function TripScreen() {
           method: 'POST',
         }),
       );
-      setNotices((n) => ({ ...n, [stopId]: 'Les avisamos a los pasajeros de esta parada.' }));
+      setNotices((n) => ({ ...n, [stopId]: t.tripScreen.notice }));
       await manifest.reload();
     } catch (e) {
       setNotices((n) => ({
         ...n,
-        [stopId]: noSignal(e)
-          ? 'Sin señal: no pudimos avisarles. Espera igual los 2 minutos.'
-          : userMessage(e),
+        [stopId]: noSignal(e) ? t.tripScreen.noSignalArrive : userMessage(e),
       }));
       if (noSignal(e)) setLocalArrivals((a) => ({ ...a, [stopId]: at }));
     } finally {
@@ -110,7 +108,7 @@ export default function TripScreen() {
       );
       setSharingChoice(on);
     } catch (e) {
-      setError(noSignal(e) ? 'Sin señal: no se pudo cambiar. Inténtalo de nuevo.' : userMessage(e));
+      setError(noSignal(e) ? t.tripScreen.noSignalSharing : userMessage(e));
     }
   };
 
@@ -124,48 +122,38 @@ export default function TripScreen() {
       );
       router.replace('/');
     } catch (e) {
-      setError(
-        noSignal(e) ? 'Sin señal: no se pudo devolver. Inténtalo de nuevo.' : userMessage(e),
-      );
+      setError(noSignal(e) ? t.tripScreen.noSignalRelease : userMessage(e));
       setBusy(false);
     }
   };
 
   // A departure the driver published: cancelling it also tells the passengers who booked (ADR-323).
   const cancelOwn = () =>
-    Alert.alert(
-      'Cancelar esta salida',
-      'Se avisa a los pasajeros que ya reservaron y se les devuelve su dinero. No se puede deshacer.',
-      [
-        { text: 'Volver', style: 'cancel' },
-        {
-          text: 'Cancelar la salida',
-          style: 'destructive',
-          onPress: () => {
-            setBusy(true);
-            setError(null);
-            withTimeout(
-              api.request(`/me/driving/departures/${encodeURIComponent(tripId)}`, {
-                method: 'DELETE',
-              }),
-            )
-              .then(() => router.replace('/'))
-              .catch((e: unknown) => {
-                setError(
-                  noSignal(e)
-                    ? 'Sin señal: no se pudo cancelar. Inténtalo de nuevo.'
-                    : userMessage(e),
-                );
-                setBusy(false);
-              });
-          },
+    Alert.alert(t.tripScreen.cancelTitle, t.tripScreen.cancelBody, [
+      { text: t.tripScreen.back, style: 'cancel' },
+      {
+        text: t.tripScreen.cancelConfirm,
+        style: 'destructive',
+        onPress: () => {
+          setBusy(true);
+          setError(null);
+          withTimeout(
+            api.request(`/me/driving/departures/${encodeURIComponent(tripId)}`, {
+              method: 'DELETE',
+            }),
+          )
+            .then(() => router.replace('/'))
+            .catch((e: unknown) => {
+              setError(noSignal(e) ? t.tripScreen.noSignalCancel : userMessage(e));
+              setBusy(false);
+            });
         },
-      ],
-    );
+      },
+    ]);
 
   // The public booking link, to send by WhatsApp or anywhere (ADR-323).
   const shareLink = () =>
-    void Share.share({ message: shareMessage(trip!, webUrl(bookingPath(trip!), 'es')) });
+    void Share.share({ message: shareMessage(trip!, webUrl(bookingPath(trip!), locale), locale) });
 
   const mark = async (step: 'depart' | 'arrive') => {
     setBusy(true);
@@ -182,14 +170,14 @@ export default function TripScreen() {
         step === 'depart' &&
         Date.parse(trip!.departsAt) - DEPART_EARLY_HOURS * 3_600_000 > Date.parse(at);
       if (noSignal(e) && early) {
-        setError(`Sin señal. La salida se marca desde ${DEPART_EARLY_HOURS} horas antes.`);
+        setError(t.tripScreen.earlyNoSignal(DEPART_EARLY_HOURS));
       } else if (noSignal(e)) {
         enqueue(api, user.id, {
           id: `${step}-${tripId}`,
           kind: step,
           tripId,
           at,
-          label: `${step === 'depart' ? 'Salida' : 'Llegada'} · ${manifest.data?.route.name ?? ''}`,
+          label: `${step === 'depart' ? t.tripScreen.queuedDepart : t.tripScreen.queuedArrive} · ${manifest.data?.route.name ?? ''}`,
         });
       } else {
         setError(userMessage(e));
@@ -220,7 +208,8 @@ export default function TripScreen() {
             <Row>
               <InitialTile name={trip.organization.tradeName ?? trip.organization.legalName} />
               <Body>
-                {trip.organization.tradeName ?? trip.organization.legalName} · {tripDay(trip)}
+                {trip.organization.tradeName ?? trip.organization.legalName} ·{' '}
+                {tripDay(trip, locale)}
               </Body>
             </Row>
             <TripTimeline
@@ -230,79 +219,83 @@ export default function TripScreen() {
               to={trip.to.name}
               extraDays={daysBetween(trip.departsAt, trip.arrivesAt)}
             />
-            <Body muted>{tripLoad(trip)}</Body>
-            {tripFill(trip) ? <Banner tone="info">{tripFill(trip)}</Banner> : null}
+            <Body muted>{tripLoad(trip, locale)}</Body>
+            {tripFill(trip, locale) ? <Banner tone="info">{tripFill(trip, locale)}</Banner> : null}
             {trip.emptySeatsPaid > 0 ? (
               <Banner tone="info">
                 {trip.emptySeatsPaid === 1
-                  ? 'Un pasajero pagó el puesto vacío: el carro es suyo y puede salir ya, sin esperar a que se llene.'
-                  : `Un pasajero pagó los ${trip.emptySeatsPaid} puestos vacíos: el carro es suyo y puede salir ya, sin esperar a que se llene.`}
+                  ? t.tripScreen.oneEmptyPaid
+                  : t.tripScreen.emptyPaid(trip.emptySeatsPaid)}
               </Banner>
             ) : null}
           </Card>
 
           <Card>
-            <Subheading>Estado del viaje</Subheading>
+            <Subheading>{t.tripScreen.status}</Subheading>
             {trip.arrivedAt ? (
               <Badge
-                label={`Salió ${networkClock(trip.departedAt!)} · llegó ${networkClock(trip.arrivedAt)}`}
+                label={t.tripScreen.left(
+                  networkClock(trip.departedAt!),
+                  networkClock(trip.arrivedAt),
+                )}
                 tone="success"
               />
             ) : trip.departedAt ? (
               <>
-                <Badge
-                  label={`En ruta desde las ${networkClock(trip.departedAt)}`}
-                  tone="warning"
+                <Badge label={t.tripScreen.onRoute(networkClock(trip.departedAt))} tone="warning" />
+                <Button
+                  title={t.tripScreen.markArrival}
+                  loading={busy}
+                  onPress={() => void mark('arrive')}
                 />
-                <Button title="Marcar llegada" loading={busy} onPress={() => void mark('arrive')} />
               </>
             ) : (
               <>
-                <Body muted>Marca la salida al dejar el terminal (desde 2 horas antes).</Body>
-                <Button title="Marcar salida" loading={busy} onPress={() => void mark('depart')} />
+                <Body muted>{t.tripScreen.departHint}</Body>
+                <Button
+                  title={t.tripScreen.markDeparture}
+                  loading={busy}
+                  onPress={() => void mark('depart')}
+                />
               </>
             )}
             {!trip.departedAt ? (
-              <Button variant="secondary" title="Compartir por WhatsApp" onPress={shareLink} />
+              <Button variant="secondary" title={t.tripScreen.shareWhatsapp} onPress={shareLink} />
             ) : null}
             {trip.ownDeparture && !trip.departedAt ? (
               <Button
                 variant="secondary"
-                title="Cancelar esta salida"
+                title={t.tripScreen.cancelOwn}
                 loading={busy}
                 onPress={cancelOwn}
               />
             ) : trip.organization.operatedByPlatform && !trip.departedAt ? (
               <Button
                 variant="secondary"
-                title="Devolver esta salida"
+                title={t.tripScreen.release}
                 loading={busy}
                 onPress={() => void release()}
               />
             ) : null}
-            {trip.pendingStep ? (
-              <Banner tone="warning">
-                Marcado sin señal: se enviará solo cuando vuelva la señal.
-              </Banner>
-            ) : null}
+            {trip.pendingStep ? <Banner tone="warning">{t.tripScreen.pending}</Banner> : null}
             {error ? <Banner tone="error">{error}</Banner> : null}
           </Card>
 
           {mapOn && inCourse ? (
             <Card>
-              <Subheading>Mapa en vivo</Subheading>
+              <Subheading>{t.tripScreen.liveMap}</Subheading>
               <Body muted>
                 {sharing
                   ? position === 'denied'
-                    ? 'Sin permiso de ubicación: actívalo en los ajustes del teléfono para que los pasajeros te vean.'
+                    ? t.tripScreen.locationDenied
                     : position === 'unavailable'
-                      ? 'No se pudo leer la ubicación del teléfono.'
-                      : 'Compartiendo dónde estás con los pasajeros (mantén la app abierta).'
-                  : 'No estás compartiendo tu ubicación: los pasajeros no te ven en el mapa.'}
+                      ? t.tripScreen.locationUnavailable
+                      : t.tripScreen.sharingNow
+                  : t.tripScreen.notSharing}
               </Body>
               <Button
                 variant={sharing ? 'secondary' : 'primary'}
-                title={sharing ? 'Pausar' : 'Compartir mi ubicación'}
+                title={sharing ? t.tripScreen.pause : t.tripScreen.shareLocation}
                 onPress={() => void setSharing(!sharing)}
               />
             </Card>
@@ -313,17 +306,17 @@ export default function TripScreen() {
           ) : null}
 
           <Card>
-            <Subheading>Encomiendas del viaje ({cargo.data?.length ?? 0})</Subheading>
+            <Subheading>{t.tripScreen.parcels(cargo.data?.length ?? 0)}</Subheading>
             {cargo.error ? <Banner tone="error">{cargo.error.userMessage}</Banner> : null}
             {cargo.data && cargo.data.length > 0 ? (
               cargo.data.map((parcel) => (
                 <Card key={parcel.id}>
                   <Row>
                     <Body>
-                      #{parcel.code} · {PARCEL_SIZE_LABELS[parcel.size]}
+                      #{parcel.code} · {t.parcelSize[parcel.size]}
                     </Body>
                     <Badge
-                      label={PARCEL_STATUS_LABELS[parcel.status]}
+                      label={t.parcelStatus[parcel.status]}
                       tone={
                         parcel.status === 'arrived' || parcel.status === 'delivered'
                           ? 'success'
@@ -339,9 +332,7 @@ export default function TripScreen() {
               ))
             ) : (
               <Body muted>
-                {cargo.loading
-                  ? 'Cargando manifiesto…'
-                  : 'Este viaje no tiene encomiendas asignadas.'}
+                {cargo.loading ? t.tripScreen.loadingManifest : t.tripScreen.noParcels}
               </Body>
             )}
           </Card>
@@ -352,9 +343,9 @@ export default function TripScreen() {
             onBoarded={() => void manifest.reload()}
           />
 
-          <Subheading>Recogida, parada por parada ({trip.passengers.length})</Subheading>
+          <Subheading>{t.tripScreen.pickups(trip.passengers.length)}</Subheading>
           {trip.passengers.length === 0 ? (
-            <Body muted>Todavía nadie ha reservado este viaje.</Body>
+            <Body muted>{t.tripScreen.nobody}</Body>
           ) : (
             pickupList(trip).map((pickup) => (
               <PickupStopCard

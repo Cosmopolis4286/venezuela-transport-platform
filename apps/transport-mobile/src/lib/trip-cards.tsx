@@ -7,6 +7,7 @@ import {
 } from '@vtp/shared-types';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
+import { useT } from '@/i18n/use-t';
 import { clock, waitLeft, type PickupStop } from './pickup';
 import { ResultCard } from './result-card';
 import { useTicketCheck } from './use-ticket-check';
@@ -24,6 +25,7 @@ export function PinCheck({
   tripId: string;
   onBoarded: () => void;
 }) {
+  const { t } = useT();
   const [pin, setPin] = useState('');
   const { validate, reset, result, error, busy, offline, listAt } = useTicketCheck(organizationId);
   const ready = normalizePin(pin) !== null;
@@ -39,22 +41,20 @@ export function PinCheck({
 
   return (
     <Card>
-      <Subheading>Validar con PIN</Subheading>
+      <Subheading>{t.pickup.pinTitle}</Subheading>
       {result || error ? (
         <>
           {error ? <Banner tone="error">{error}</Banner> : null}
           {result && offline ? (
-            <Banner tone="info">
-              Validado sin señal con la lista de las {listAt}. Se enviará solo al volver la señal.
-            </Banner>
+            <Banner tone="info">{t.pickup.offlineChecked(listAt ?? '')}</Banner>
           ) : null}
           {result ? <ResultCard result={result} /> : null}
-          <Button title="Siguiente pasajero" onPress={next} />
+          <Button title={t.pickup.nextPassenger} onPress={next} />
         </>
       ) : (
         <>
           <Field
-            label="PIN de 4 dígitos que te dice el pasajero"
+            label={t.pickup.pinLabel}
             value={pin}
             onChangeText={setPin}
             keyboardType="number-pad"
@@ -62,7 +62,7 @@ export function PinCheck({
             placeholder="0427"
           />
           <Button
-            title="Validar PIN"
+            title={t.pickup.validatePin}
             loading={busy}
             disabled={!ready}
             onPress={() => void check()}
@@ -95,6 +95,7 @@ export function PickupStopCard({
   notice: string | null;
   onArrive: () => void;
 }) {
+  const { t } = useT();
   const left = arrivedAt ? waitLeft(arrivedAt, now) : 0;
   const boarding = pickup.waiting.length + pickup.boarded.length + pickup.unpaid.length;
   return (
@@ -102,26 +103,26 @@ export function PickupStopCard({
       <Row>
         <Subheading>{pickup.stop.name}</Subheading>
         {pickup.waiting.length ? (
-          <Badge label={`${pickup.waiting.length} por subir`} tone="warning" />
+          <Badge label={t.pickup.toBoard(pickup.waiting.length)} tone="warning" />
         ) : boarding ? (
-          <Badge label="Todos a bordo" tone="success" />
+          <Badge label={t.pickup.allOnBoard} tone="success" />
         ) : null}
       </Row>
-      {pickup.alighting ? <Body muted>Bajan aquí: {pickup.alighting}</Body> : null}
+      {pickup.alighting ? <Body muted>{t.pickup.alightHere(pickup.alighting)}</Body> : null}
       {pickup.waiting.map((p) => (
         <View key={p.seatNumber} style={{ gap: 4 }}>
           <Body>
-            Puesto {p.seatNumber} · {p.firstName} {p.lastName}
-            {p.minor ? ' · MENOR' : ''}
+            {t.pickup.seat(p.seatNumber, `${p.firstName} ${p.lastName}`)}
+            {p.minor ? t.pickup.minor : ''}
           </Body>
           {p.minor ? <Body muted>{minorBoardingNotice(p.minorAuthorized)}</Body> : null}
           {p.pickup ? (
             <>
-              <Body muted>En su puerta: {p.pickup.reference}</Body>
+              <Body muted>{t.pickup.atDoor(p.pickup.reference)}</Body>
               {p.pickup.latitude !== null && p.pickup.longitude !== null ? (
                 <Button
                   variant="link"
-                  title="Ver en el mapa"
+                  title={t.pickup.viewMap}
                   onPress={() =>
                     void Linking.openURL(
                       `https://www.google.com/maps/search/?api=1&query=${p.pickup!.latitude},${p.pickup!.longitude}`,
@@ -135,26 +136,25 @@ export function PickupStopCard({
       ))}
       {pickup.boarded.map((p) => (
         <Body key={p.seatNumber} muted>
-          Puesto {p.seatNumber} · {p.firstName} {p.lastName} · abordó {networkClock(p.boardedAt!)}
+          {t.pickup.seat(p.seatNumber, `${p.firstName} ${p.lastName}`)} ·{' '}
+          {t.pickup.boardedAt(networkClock(p.boardedAt!))}
         </Body>
       ))}
       {pickup.unpaid.map((p) => (
         <Body key={p.seatNumber} muted>
-          Puesto {p.seatNumber} · {p.firstName} {p.lastName} · sin pagar
+          {t.pickup.seat(p.seatNumber, `${p.firstName} ${p.lastName}`)} · {t.pickup.unpaid}
         </Body>
       ))}
       {arrivedAt ? (
         left > 0 ? (
-          <Banner tone="warning">
-            Esperando {clock(left)} de {WAIT_AT_STOP_MINUTES} minutos.
-          </Banner>
+          <Banner tone="warning">{t.pickup.waiting(clock(left), WAIT_AT_STOP_MINUTES)}</Banner>
         ) : (
-          <Body muted>Llegaste a las {networkClock(arrivedAt)}; la espera ya se cumplió.</Body>
+          <Body muted>{t.pickup.waitDone(networkClock(arrivedAt))}</Body>
         )
       ) : canArrive && pickup.waiting.length ? (
         <Button
           variant="secondary"
-          title={`Llegué: esperar ${WAIT_AT_STOP_MINUTES} minutos`}
+          title={t.pickup.arrive(WAIT_AT_STOP_MINUTES)}
           loading={busy}
           onPress={onArrive}
         />
