@@ -422,6 +422,25 @@ export const problemReports = pgTable(
 export type ProblemReportRow = typeof problemReports.$inferSelect;
 
 /**
+ * What the company and the passenger write to each other on a report once it is answered
+ * (ADR-345). The first report text stays in `problem_reports.comment`. Text goes after two years.
+ */
+export const problemReportMessages = pgTable(
+  'problem_report_messages',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    reportId: uuid()
+      .notNull()
+      .references(() => problemReports.id, { onDelete: 'cascade' }),
+    fromCompany: boolean().notNull(),
+    authorUserId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    body: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('problem_report_messages_report_idx').on(t.reportId, t.createdAt)],
+);
+
+/**
  * A passenger the dispatcher writes down at the terminal who has no booking (ADR-319): the paper
  * "listín", kept with the trip's manifest. It holds no seat, ticket or money. A mistaken line is
  * voided, never deleted. Personal data is erased with the booking passengers' (retention).
