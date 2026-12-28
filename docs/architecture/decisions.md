@@ -4532,3 +4532,11 @@ Un título por aviso guardado en la base (`kind` ya lo define; el título extra 
 **Consecuencias.** Sin migración. Los avisos antiguos de cambios de cobro (sin referencia) siguen sin destino.
 El aviso de cambio de cuenta de cobro del conductor (app) no tiene página web y queda como estaba. Un aviso
 nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueba.
+
+## ADR-344 — Botón de tema claro, oscuro o del sistema en el portal y la administración
+
+**Contexto.** El CSS ya define los colores del modo oscuro (clase `dark`), pero nada lo activaba: ni el portal ni la administración tenían cómo cambiar de tema.
+
+**Decisión.** `ThemeToggle` en la cabecera del portal y de la administración (`DashboardShell`, junto a la campana) rota claro → oscuro → sistema. La elección se guarda en el navegador (`localStorage`, clave `vtp-theme`), no en la cuenta; sin elección el tema es **claro**: nunca se oscurece solo. Un script en el `<head>` del layout `(site)` (`THEME_SCRIPT`, la misma regla que `isDark`, con prueba que las compara) aplica la clase antes de pintar para que no parpadee. Con «sistema» sigue los cambios del sistema mientras la página está abierta. La lógica pura está en `lib/theme.ts` con pruebas.
+
+**Consecuencias.** El tema no viaja entre dispositivos. El sitio público (`[lang]`) no cambia: no lleva el botón ni el script. Algunas pantallas con colores fijos pensados para claro (documentos para imprimir, boletos, pegatinas QR, pancartas con `bg-white/…`) no se adaptan: son intencionales o se revisan cuando se vean mal. El idioma del portal sigue siendo solo español.
