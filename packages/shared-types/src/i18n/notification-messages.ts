@@ -26,7 +26,10 @@ export interface NotificationMessages {
   /** The transport company answered a passenger's report; open the booking to read it. */
   problemReportAnswered: (bookingCode: string) => NotificationText;
   /** A passenger reported a problem on a trip of the company, or support reminds it of one still open. */
-  problemReportReceived: (bookingCode: string, reminder: boolean) => NotificationText;
+  problemReportReceived: (
+    bookingCode: string,
+    variant: 'new' | 'reminder' | 'followup',
+  ) => NotificationText;
   /** VTP support answered a request; open it in the help center to read and reply. */
   supportReplied: (code: string, subject: string) => NotificationText;
   /** News from the help center; `title` is the news title in the person's language. */
@@ -363,11 +366,19 @@ const es: NotificationMessages = {
     title: 'Te respondieron tu reporte',
     body: `La empresa respondió tu reporte de la reserva ${code}. Entra en Mi Reserva para leer la respuesta.`,
   }),
-  problemReportReceived: (code, reminder) => ({
-    title: reminder ? 'Incidencia sin responder' : 'Un pasajero reportó un problema',
-    body: reminder
-      ? `Soporte VTP te recuerda que la incidencia de la reserva ${code} sigue sin respuesta. Entra en Incidencias para responderle al pasajero.`
-      : `Un pasajero reportó un problema en su viaje (reserva ${code}). Entra en Incidencias para leerlo y responder.`,
+  problemReportReceived: (code, variant) => ({
+    title:
+      variant === 'reminder'
+        ? 'Incidencia sin responder'
+        : variant === 'followup'
+          ? 'El pasajero te contestó'
+          : 'Un pasajero reportó un problema',
+    body:
+      variant === 'reminder'
+        ? `Soporte VTP te recuerda que la incidencia de la reserva ${code} sigue sin respuesta. Entra en Incidencias para responderle al pasajero.`
+        : variant === 'followup'
+          ? `El pasajero de la reserva ${code} contestó tu respuesta y la incidencia volvió a quedar pendiente. Entra en Incidencias para leerla.`
+          : `Un pasajero reportó un problema en su viaje (reserva ${code}). Entra en Incidencias para leerlo y responder.`,
   }),
   taxiDriverReleased: () => ({
     title: 'Tu conductor no pudo hacer el viaje',
@@ -848,11 +859,19 @@ const en: NotificationMessages = {
     title: 'Your report has been answered',
     body: `The company answered your report for booking ${code}. Open My Booking to read the response.`,
   }),
-  problemReportReceived: (code, reminder) => ({
-    title: reminder ? 'Unanswered passenger report' : 'A passenger reported a problem',
-    body: reminder
-      ? `VTP support reminds you that the report on booking ${code} is still unanswered. Open Reports to answer the passenger.`
-      : `A passenger reported a problem on their trip (booking ${code}). Open Reports to read it and answer.`,
+  problemReportReceived: (code, variant) => ({
+    title:
+      variant === 'reminder'
+        ? 'Unanswered passenger report'
+        : variant === 'followup'
+          ? 'The passenger replied'
+          : 'A passenger reported a problem',
+    body:
+      variant === 'reminder'
+        ? `VTP support reminds you that the report on booking ${code} is still unanswered. Open Reports to answer the passenger.`
+        : variant === 'followup'
+          ? `The passenger on booking ${code} replied to your answer, so the report is pending again. Open Reports to read it.`
+          : `A passenger reported a problem on their trip (booking ${code}). Open Reports to read it and answer.`,
   }),
   taxiDriverReleased: () => ({
     title: 'Your driver could not make the ride',
@@ -1331,11 +1350,19 @@ const ptBR: NotificationMessages = {
     title: 'Seu relato foi respondido',
     body: `A empresa respondeu ao seu relato da reserva ${code}. Abra Minha Reserva para ler a resposta.`,
   }),
-  problemReportReceived: (code, reminder) => ({
-    title: reminder ? 'Relato sem resposta' : 'Um passageiro relatou um problema',
-    body: reminder
-      ? `O suporte da VTP lembra que o relato da reserva ${code} continua sem resposta. Abra Incidências para responder ao passageiro.`
-      : `Um passageiro relatou um problema na viagem (reserva ${code}). Abra Incidências para ler e responder.`,
+  problemReportReceived: (code, variant) => ({
+    title:
+      variant === 'reminder'
+        ? 'Relato sem resposta'
+        : variant === 'followup'
+          ? 'O passageiro respondeu'
+          : 'Um passageiro relatou um problema',
+    body:
+      variant === 'reminder'
+        ? `O suporte da VTP lembra que o relato da reserva ${code} continua sem resposta. Abra Incidências para responder ao passageiro.`
+        : variant === 'followup'
+          ? `O passageiro da reserva ${code} respondeu à sua resposta e o relato voltou a ficar pendente. Abra Incidências para ler.`
+          : `Um passageiro relatou um problema na viagem (reserva ${code}). Abra Incidências para ler e responder.`,
   }),
   taxiDriverReleased: () => ({
     title: 'Seu motorista não pôde fazer a viagem',

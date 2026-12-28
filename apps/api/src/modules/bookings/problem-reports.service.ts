@@ -1,5 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  PROBLEM_FOLLOWUP_DAYS,
+  PROBLEM_MAX_FOLLOWUPS,
   PROBLEM_REMINDER_GAP_HOURS,
   PROBLEM_TEXT_MAX,
   PROBLEM_WINDOW_DAYS,
@@ -7,13 +9,15 @@ import {
   type MyProblemReport,
   type ProblemReport,
   type PlatformProblemReport,
+  type CreateProblemFollowUpRequest,
   type ProblemReportHistoryEntry,
+  type ProblemReportMessage,
   type ProblemStatus,
   rolesWith,
   ORGANIZATION_ROLES,
   type ResolveProblemReportRequest,
 } from '@vtp/shared-types';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
 import { ApiException } from '../../common/errors/api.exception.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -28,6 +32,7 @@ import { vehicles } from '../fleet/fleet.schema.js';
 import type { OrganizationAccess } from '../organizations/organization-access.js';
 import {
   bookings,
+  problemReportMessages,
   problemReports,
   tripDeviations,
   tripStopArrivals,
@@ -48,7 +53,9 @@ const notFound = () => new ApiException('NOT_FOUND', 'Report not found', HttpSta
 const invalid = (message: string) =>
   new ApiException('VALIDATION_FAILED', message, HttpStatus.BAD_REQUEST);
 
-const mine = (row: ProblemReportRow): MyProblemReport => ({
+const mine = (
+  row: ProblemReportRow,
+): Omit<MyProblemReport, 'history' | 'messages' | 'canFollowUp'> => ({
   id: row.id,
   kind: row.kind,
   status: row.status,
@@ -76,8 +83,7 @@ export class ProblemReportsService {
       .from(problemReports)
       .where(and(eq(problemReports.bookingId, bookingId), eq(problemReports.userId, userId)));
     if (!row) return null;
-    const history = await this.historyByBooking([bookingId]);
-    return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
+    return this.passengerView(row);
   }
 
   async create(
@@ -151,9 +157,21 @@ export class ProblemReportsService {
     });
     // After the report is saved, never inside its transaction (ADR-026): the company must learn
     // of it without opening the portal.
-    this.notifyCompany(booking.organizationId, bookingId, booking.booking.code, false);
-    const history = await this.historyByBooking([bookingId]);
-    return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
+    this.notifyCompany(booking.organizationId, bookingId, booking.booking.code, 'new');
+    return this.passengerView(row);
+  }
+
+  private async responders(organizationId: string): Promise<string[]> {
+    const rows = await this.database.db
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.organizationId, organizationId),
+          inArray(memberships.role, RESPONDER_ROLES),
+        ),
+      );
+    return rows.map((member) => member.userId);
   }
 
   /** Push and e-mail to the people who answer reports at the company. */
@@ -161,24 +179,14 @@ export class ProblemReportsService {
     organizationId: string,
     bookingId: string,
     bookingCode: string,
-    reminder: boolean,
+    variant: 'new' | 'reminder' | 'followup',
   ): void {
     this.notifications.later(async () => ({
       kind: 'problem_report_received',
-      userIds: (
-        await this.database.db
-          .select({ userId: memberships.userId })
-          .from(memberships)
-          .where(
-            and(
-              eq(memberships.organizationId, organizationId),
-              inArray(memberships.role, RESPONDER_ROLES),
-            ),
-          )
-      ).map((member) => member.userId),
+      userIds: await this.responders(organizationId),
       app: 'transport',
       email: true,
-      text: (messages) => messages.problemReportReceived(bookingCode, reminder),
+      text: (messages) => messages.problemReportReceived(bookingCode, variant),
       reference: { key: 'organizationId', id: organizationId },
     }));
   }
@@ -222,7 +230,12 @@ export class ProblemReportsService {
       ip: meta.ip,
       metadata: { organizationId: row.report.organizationId },
     });
-    this.notifyCompany(row.report.organizationId, row.report.bookingId, row.bookingCode, true);
+    this.notifyCompany(
+      row.report.organizationId,
+      row.report.bookingId,
+      row.bookingCode,
+      'reminder',
+    );
   }
 
   /** Read the append-only audit trail for the report's booking. */
@@ -244,20 +257,29 @@ export class ProblemReportsService {
         and(
           eq(auditEvents.targetType, 'booking'),
           inArray(auditEvents.targetId, bookingIds),
-          inArray(auditEvents.action, ['problem_report.created', 'problem_report.resolved']),
+          inArray(auditEvents.action, [
+            'problem_report.created',
+            'problem_report.resolved',
+            'problem_report.followup',
+          ]),
         ),
       )
       .orderBy(asc(auditEvents.createdAt));
     const grouped = new Map<string, ProblemReportHistoryEntry[]>();
     for (const event of events) {
       if (!event.bookingId) continue;
-      const created = event.action === 'problem_report.created';
+      const action =
+        event.action === 'problem_report.created'
+          ? 'created'
+          : event.action === 'problem_report.followup'
+            ? 'reopened'
+            : 'resolved';
       const entry: ProblemReportHistoryEntry = {
-        action: created ? 'created' : 'resolved',
+        action,
         actorName: [event.firstName, event.lastName].filter(Boolean).join(' ') || null,
         occurredAt: event.createdAt.toISOString(),
-        previousStatus: created ? null : 'open',
-        newStatus: created ? 'open' : 'resolved',
+        previousStatus: action === 'created' ? null : action === 'reopened' ? 'resolved' : 'open',
+        newStatus: action === 'resolved' ? 'resolved' : 'open',
         details: null,
       };
       const entries = grouped.get(event.bookingId) ?? [];
@@ -276,6 +298,7 @@ export class ProblemReportsService {
   private historyForReport(
     report: ProblemReportRow,
     history: Map<string, ProblemReportHistoryEntry[]>,
+    thread: ProblemReportMessage[] = [],
   ): ProblemReportHistoryEntry[] {
     const entries = [...(history.get(report.bookingId) ?? [])];
     if (!entries.some((entry) => entry.action === 'created')) {
@@ -288,8 +311,14 @@ export class ProblemReportsService {
         details: null,
       });
     }
-    const resolvedEntry = entries.find((entry) => entry.action === 'resolved');
-    if (resolvedEntry && !resolvedEntry.details) resolvedEntry.details = report.resolution;
+    // Each answer on its own entry: the nth company message, or the report's answer for the last.
+    const answers = thread.filter((message) => message.fromCompany);
+    const resolvedEntries = entries.filter((entry) => entry.action === 'resolved');
+    resolvedEntries.forEach((entry, index) => {
+      entry.details =
+        answers[index]?.body ?? (index === resolvedEntries.length - 1 ? report.resolution : null);
+    });
+    const resolvedEntry = resolvedEntries[0];
     if (report.status === 'resolved' && !resolvedEntry) {
       entries.push({
         action: 'resolved',
@@ -301,6 +330,66 @@ export class ProblemReportsService {
       });
     }
     return entries.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  }
+
+  /** The thread of reports, oldest first; an answer given before threads existed is added. */
+  private async threads(reports: ProblemReportRow[]): Promise<Map<string, ProblemReportMessage[]>> {
+    const result = new Map<string, ProblemReportMessage[]>();
+    if (reports.length === 0) return result;
+    const rows = await this.database.db
+      .select()
+      .from(problemReportMessages)
+      .where(
+        inArray(
+          problemReportMessages.reportId,
+          reports.map((report) => report.id),
+        ),
+      )
+      .orderBy(asc(problemReportMessages.createdAt));
+    for (const report of reports) {
+      const own: ProblemReportMessage[] = rows
+        .filter((row) => row.reportId === report.id)
+        .map((row) => ({
+          fromCompany: row.fromCompany,
+          body: row.body,
+          createdAt: row.createdAt.toISOString(),
+        }));
+      if (report.resolution && !own.some((message) => message.fromCompany)) {
+        own.unshift({
+          fromCompany: true,
+          body: report.resolution,
+          createdAt: (report.resolvedAt ?? report.createdAt).toISOString(),
+        });
+      }
+      result.set(report.id, own);
+    }
+    return result;
+  }
+
+  /** Can the passenger write back now? Answered, inside the days, and replies left. */
+  private canFollowUp(
+    report: ProblemReportRow,
+    thread: ProblemReportMessage[],
+    now = new Date(),
+  ): boolean {
+    return (
+      report.status === 'resolved' &&
+      !!report.resolvedAt &&
+      +now - +report.resolvedAt <= PROBLEM_FOLLOWUP_DAYS * DAY_MS &&
+      thread.filter((message) => !message.fromCompany).length < PROBLEM_MAX_FOLLOWUPS
+    );
+  }
+
+  /** What the passenger sees: the report, its thread and the history without staff names. */
+  private async passengerView(report: ProblemReportRow): Promise<MyProblemReport> {
+    const history = await this.historyByBooking([report.bookingId]);
+    const thread = (await this.threads([report])).get(report.id) ?? [];
+    return {
+      ...mine(report),
+      history: this.forPassenger(this.historyForReport(report, history, thread)),
+      messages: thread,
+      canFollowUp: this.canFollowUp(report, thread),
+    };
   }
 
   /** The company's reports, newest first (open ones by default). */
@@ -330,6 +419,7 @@ export class ProblemReportsService {
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
     const historyByBooking = await this.historyByBooking(rows.map((row) => row.report.bookingId));
+    const threads = await this.threads(rows.map((row) => row.report));
     const tripIds = [...new Set(rows.map((row) => row.tripId))];
     const deviationRows = tripIds.length
       ? await this.database.db
@@ -347,7 +437,9 @@ export class ProblemReportsService {
     const deviationsByTrip = summarizeRouteDeviations(deviationRows);
     return rows.map((r) => ({
       ...mine(r.report),
-      history: this.historyForReport(r.report, historyByBooking),
+      history: this.historyForReport(r.report, historyByBooking, threads.get(r.report.id)),
+      messages: threads.get(r.report.id) ?? [],
+      canFollowUp: false,
       bookingCode: r.bookingCode,
       route: r.route,
       serviceDate: r.serviceDate,
@@ -396,6 +488,7 @@ export class ProblemReportsService {
       .orderBy(desc(problemReports.createdAt))
       .limit(200);
     const historyByBooking = await this.historyByBooking(rows.map((row) => row.report.bookingId));
+    const threads = await this.threads(rows.map((row) => row.report));
     const tripIds = [...new Set(rows.map((row) => row.tripId))];
     const deviationRows = tripIds.length
       ? await this.database.db
@@ -413,7 +506,9 @@ export class ProblemReportsService {
     const deviationsByTrip = summarizeRouteDeviations(deviationRows);
     return rows.map((r) => ({
       ...mine(r.report),
-      history: this.historyForReport(r.report, historyByBooking),
+      history: this.historyForReport(r.report, historyByBooking, threads.get(r.report.id)),
+      messages: threads.get(r.report.id) ?? [],
+      canFollowUp: false,
       bookingCode: r.bookingCode,
       route: r.route,
       serviceDate: r.serviceDate,
@@ -438,6 +533,85 @@ export class ProblemReportsService {
         name: r.organization.tradeName ?? r.organization.legalName,
       },
     }));
+  }
+
+  /**
+   * The passenger writes back to the company's answer (ADR-345): the report is pending again and
+   * the company is told. A few replies, within a few days of the answer.
+   */
+  async followUp(
+    auth: Authenticated,
+    bookingId: string,
+    input: CreateProblemFollowUpRequest,
+    meta: RequestMeta,
+    now = new Date(),
+  ): Promise<MyProblemReport> {
+    const body = input.body.trim();
+    if (body.length < 3 || body.length > PROBLEM_TEXT_MAX) {
+      throw invalid(`Write 3 to ${PROBLEM_TEXT_MAX} characters`);
+    }
+    const [report] = await this.database.db
+      .select()
+      .from(problemReports)
+      .where(and(eq(problemReports.bookingId, bookingId), eq(problemReports.userId, auth.user.id)));
+    if (!report) throw notFound();
+    if (report.status !== 'resolved' || !report.resolvedAt) {
+      throw ApiException.conflict('The company has not answered yet', 'RELOAD_AND_RETRY');
+    }
+    if (+now - +report.resolvedAt > PROBLEM_FOLLOWUP_DAYS * DAY_MS) {
+      throw ApiException.conflict('The time to answer has passed', 'PROBLEM_FOLLOWUP_CLOSED');
+    }
+    const [sent] = await this.database.db
+      .select({ total: count() })
+      .from(problemReportMessages)
+      .where(
+        and(
+          eq(problemReportMessages.reportId, report.id),
+          eq(problemReportMessages.fromCompany, false),
+        ),
+      );
+    if ((sent?.total ?? 0) >= PROBLEM_MAX_FOLLOWUPS) {
+      throw ApiException.conflict('Too many replies', 'PROBLEM_FOLLOWUP_LIMIT');
+    }
+    // Reopen only the answered report: a second tap meanwhile loses the race and is refused.
+    const reopened = await this.database.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(problemReports)
+        .set({ status: 'open', resolvedAt: null })
+        .where(and(eq(problemReports.id, report.id), eq(problemReports.status, 'resolved')))
+        .returning();
+      if (!row) return null;
+      await tx.insert(problemReportMessages).values({
+        reportId: report.id,
+        fromCompany: false,
+        authorUserId: auth.user.id,
+        body,
+      });
+      return row;
+    });
+    if (!reopened) {
+      throw ApiException.conflict('The report changed meanwhile', 'RELOAD_AND_RETRY');
+    }
+    await this.audit.record({
+      action: 'problem_report.followup',
+      actorUserId: auth.user.id,
+      targetType: 'booking',
+      targetId: bookingId,
+      ip: meta.ip,
+      metadata: { organizationId: report.organizationId },
+    });
+    this.notifications.later(async () => {
+      const booking = await this.notifications.booking(bookingId);
+      return {
+        kind: 'problem_report_received',
+        userIds: await this.responders(report.organizationId),
+        app: 'transport',
+        email: true,
+        text: (messages) => messages.problemReportReceived(booking.code, 'followup'),
+        reference: { key: 'organizationId', id: report.organizationId },
+      };
+    });
+    return this.passengerView(reopened);
   }
 
   /** The company answers and closes a report. */
@@ -465,16 +639,27 @@ export class ProblemReportsService {
     if (existing.status === 'resolved') {
       throw ApiException.conflict('This report was already answered', 'RELOAD_AND_RETRY');
     }
-    const [row] = await this.database.db
-      .update(problemReports)
-      .set({
-        status: 'resolved',
-        resolution,
-        resolvedByUserId: actor.user.id,
-        resolvedAt: new Date(),
-      })
-      .where(and(eq(problemReports.id, reportId), eq(problemReports.status, 'open')))
-      .returning();
+    const [row] = await this.database.db.transaction(async (tx) => {
+      const updated = await tx
+        .update(problemReports)
+        .set({
+          status: 'resolved',
+          resolution,
+          resolvedByUserId: actor.user.id,
+          resolvedAt: new Date(),
+        })
+        .where(and(eq(problemReports.id, reportId), eq(problemReports.status, 'open')))
+        .returning();
+      if (updated[0]) {
+        await tx.insert(problemReportMessages).values({
+          reportId,
+          fromCompany: true,
+          authorUserId: actor.user.id,
+          body: resolution,
+        });
+      }
+      return updated;
+    });
     if (!row) {
       throw ApiException.conflict('This report was already answered', 'RELOAD_AND_RETRY');
     }
@@ -497,7 +682,6 @@ export class ProblemReportsService {
         reference: { key: 'bookingId', id: row.bookingId },
       };
     });
-    const history = await this.historyByBooking([row.bookingId]);
-    return { ...mine(row), history: this.forPassenger(this.historyForReport(row, history)) };
+    return this.passengerView(row);
   }
 }

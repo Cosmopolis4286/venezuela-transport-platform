@@ -51,6 +51,7 @@ import {
 import {
   BoardingIssuesQueryDto,
   BookWeekDto,
+  CreateProblemFollowUpDto,
   CreateProblemReportDto,
   ProblemReportsQueryDto,
   ResolveProblemReportDto,
@@ -154,6 +155,18 @@ export class BookingsController {
     @ReqMeta() meta: RequestMeta,
   ): Promise<MyProblemReport> {
     return this.problems.create(auth, bookingId, body, meta);
+  }
+
+  /** The passenger writes back to the company's answer (ADR-345): the report is pending again. */
+  @ApiBearerAuth()
+  @Post('me/bookings/:bookingId/problem-report/messages')
+  followUpProblem(
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @Body() body: CreateProblemFollowUpDto,
+    @CurrentAuth() auth: Authenticated,
+    @ReqMeta() meta: RequestMeta,
+  ): Promise<MyProblemReport> {
+    return this.problems.followUp(auth, bookingId, body, meta);
   }
 
   /** "Abono semanal" (ADR-057): Monday to Friday of a week, paid with the trip pack. */

@@ -34,7 +34,11 @@ function ReportHistory({ history }: { history: ProblemReportHistoryEntry[] }) {
           <li key={`${entry.action}-${entry.occurredAt}-${index}`} className="text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">
-                {entry.action === 'created' ? 'Reporte recibido' : 'Empresa respondió y cerró'}
+                {entry.action === 'created'
+                  ? 'Reporte recibido'
+                  : entry.action === 'reopened'
+                    ? 'El pasajero contestó'
+                    : 'Empresa respondió y cerró'}
               </span>
               <span className="text-xs text-muted-foreground">
                 {formatDateTime(entry.occurredAt)}

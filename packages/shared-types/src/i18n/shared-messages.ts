@@ -242,6 +242,10 @@ const es: SharedMessages = {
     PROBLEM_WINDOW_CLOSED: 'Ya pasó el plazo para reportar un problema en esta reserva.',
     PROBLEM_REMINDER_TOO_SOON:
       'A la empresa ya se le avisó hace poco. Vuelve a recordárselo pasadas 24 horas.',
+    PROBLEM_FOLLOWUP_LIMIT:
+      'Ya le escribiste a la empresa varias veces sobre este reporte. Espera su respuesta.',
+    PROBLEM_FOLLOWUP_CLOSED:
+      'Ya pasó el plazo para contestarle a la empresa. Escribe a soporte desde Ayuda.',
     ACCESS_CODE_NOT_FOR_DRIVER:
       'El código de acceso es solo para conductores: elige un conductor de esta empresa.',
     LIVE_MAP_OFF: 'Esta ruta no tiene mapa en tiempo real: la empresa lo activa en su portal.',
@@ -666,6 +670,10 @@ const en: SharedMessages = {
     PROBLEM_WINDOW_CLOSED: 'The time to report a problem on this booking has passed.',
     PROBLEM_REMINDER_TOO_SOON:
       'The company was notified recently. Remind them again after 24 hours.',
+    PROBLEM_FOLLOWUP_LIMIT:
+      'You already wrote to the company several times about this report. Wait for its answer.',
+    PROBLEM_FOLLOWUP_CLOSED:
+      'The time to answer the company has passed. Write to support from Help.',
     ACCESS_CODE_NOT_FOR_DRIVER:
       'An access code is only for drivers: choose a driver of this company.',
     LIVE_MAP_OFF: 'This route has no live map: the company turns it on in its portal.',
@@ -1084,6 +1092,10 @@ const ptBR: SharedMessages = {
     PROBLEM_WINDOW_CLOSED: 'O prazo para relatar um problema nesta reserva já passou.',
     PROBLEM_REMINDER_TOO_SOON:
       'A empresa foi avisada há pouco. Lembre-a de novo depois de 24 horas.',
+    PROBLEM_FOLLOWUP_LIMIT:
+      'Você já escreveu à empresa várias vezes sobre este relato. Aguarde a resposta.',
+    PROBLEM_FOLLOWUP_CLOSED:
+      'O prazo para responder à empresa passou. Escreva ao suporte em Ajuda.',
     ACCESS_CODE_NOT_FOR_DRIVER:
       'O código de acesso é só para motoristas: escolha um motorista desta empresa.',
     LIVE_MAP_OFF: 'Esta rota não tem mapa em tempo real: a empresa o ativa no portal.',

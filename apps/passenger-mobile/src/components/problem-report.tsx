@@ -31,6 +31,7 @@ export function ProblemReport({ booking }: { booking: Booking }) {
   const report = useApi<MyProblemReport | null>(`/me/bookings/${booking.id}/problem-report`);
   const [kind, setKind] = useState<ProblemKind>('overcharged');
   const [comment, setComment] = useState('');
+  const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
@@ -53,6 +54,23 @@ export function ProblemReport({ booking }: { booking: Booking }) {
   // Keep an existing report visible forever, but don't offer a form the API will reject.
   if (!report.data && now > reportingDeadline) return null;
 
+  const sendReply = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      report.mutate(
+        await api.request<MyProblemReport>(`/me/bookings/${booking.id}/problem-report/messages`, {
+          body: { body: reply.trim() },
+        }),
+      );
+      setReply('');
+    } catch (e) {
+      setError(userMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (report.data) {
     return (
       <Card>
@@ -69,7 +87,9 @@ export function ProblemReport({ booking }: { booking: Booking }) {
                 const label =
                   entry.action === 'created'
                     ? t.booking.problemEventCreated
-                    : t.booking.problemEventResolved;
+                    : entry.action === 'reopened'
+                      ? t.booking.problemEventReopened
+                      : t.booking.problemEventResolved;
                 const date = new Intl.DateTimeFormat(locale, {
                   dateStyle: 'medium',
                   timeStyle: 'short',
@@ -78,6 +98,31 @@ export function ProblemReport({ booking }: { booking: Booking }) {
               })
               .join('\n\n')}
           </Body>
+        ) : null}
+        {report.data.messages.map((message, index) => (
+          <Body key={`${message.createdAt}-${index}`}>
+            {message.fromCompany
+              ? t.booking.problemLineSaid(message.body)
+              : t.booking.problemYouSaid(message.body)}
+          </Body>
+        ))}
+        {report.data.canFollowUp ? (
+          <>
+            <Field
+              label={t.booking.problemReplyLabel}
+              value={reply}
+              onChangeText={setReply}
+              multiline
+              maxLength={PROBLEM_TEXT_MAX}
+            />
+            {error ? <Banner tone="error">{error}</Banner> : null}
+            <Button
+              title={t.booking.problemReplySend}
+              loading={busy}
+              disabled={reply.trim().length < 3}
+              onPress={() => void sendReply()}
+            />
+          </>
         ) : null}
       </Card>
     );

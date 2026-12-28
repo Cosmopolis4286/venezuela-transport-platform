@@ -195,8 +195,9 @@ factura se emita; después la reserva muestra su número, número de control y f
   parada.
 - **Reportar un problema:** cuando el viaje ya salió, en tu reserva pagada toca **Reportar un
   problema**: elige qué pasó (me cobraron de más, no completaron la ruta, la salida no ocurrió…) y
-  cuéntanos. La línea lo ve y su respuesta aparece en tu reserva. Hasta 7 días después del viaje y
-  un reporte por reserva.
+  cuéntanos. La línea lo ve y su respuesta aparece en tu reserva. Si no quedó resuelto, debajo de su
+  respuesta puedes **contestarle** (hasta 3 veces, dentro de los 7 días de su respuesta): el reporte
+  vuelve a quedar pendiente para la línea. Hasta 7 días después del viaje y un reporte por reserva.
 - Cuando el carro llega a tu parada te llega el aviso **Tu carro llegó**: te espera 2 minutos.
 - En tu reserva pagada, **Tu conductor** muestra su foto, su nombre y la placa del carro en cuanto la
   empresa lo asigna: revisa que coincidan antes de subir. Debajo del nombre ves su **calificación**
