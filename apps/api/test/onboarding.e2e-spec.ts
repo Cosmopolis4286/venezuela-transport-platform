@@ -257,8 +257,13 @@ describe.runIf(expectDatabase)('Driver applications / KYC (e2e)', () => {
         .post(`/api/v1/admin/applications/${created.id}/review`)
         .set('Authorization', staff.auth)
         .send(body);
-    await review({ decision: 'approve' }).expect(400); // documents not accepted yet
-    await review({ decision: 'request_changes' }).expect(400); // notes required
+    // Documents not accepted yet / notes required: each with a reason the screens show in Spanish.
+    expect((await review({ decision: 'approve' }).expect(400)).body.error.reason).toBe(
+      'ACCEPT_ALL_DOCUMENTS',
+    );
+    expect((await review({ decision: 'request_changes' }).expect(400)).body.error.reason).toBe(
+      'REVIEW_NEEDS_NOTES',
+    );
     const changes = (
       await review({
         decision: 'request_changes',

@@ -182,6 +182,24 @@ const es: SharedMessages = {
       'Ya hay una solicitud con esa cédula o esa placa. Si es tuya, entra con tu cuenta.',
     APPLICATION_COOLDOWN:
       'Tu última solicitud fue rechazada hace poco. Podrás enviar otra pasados 7 días.',
+    DOCUMENT_NOT_REQUIRED: 'Ese documento no se pide para esta solicitud.',
+    DOCUMENT_EXPIRED: 'El documento ya está vencido. Sube una copia vigente.',
+    DOCUMENTS_MISSING: 'Sube primero los documentos que faltan.',
+    DOCUMENTS_EXPIRED_UPLOAD: 'Uno de tus documentos está vencido: sube uno vigente.',
+    DOCUMENTS_REJECTED_REPLACE: 'Reemplaza los documentos rechazados antes de enviar.',
+    DOCUMENT_NOT_RENEWABLE: 'Este documento no se renueva aquí.',
+    RENEWAL_NEEDS_EXPIRY: 'Escribe la fecha de vencimiento de la copia nueva.',
+    REVIEW_NEEDS_REASON: 'Explica el motivo para rechazar.',
+    REVIEW_NEEDS_NOTES:
+      'Escribe una nota para el solicitante: es obligatoria al rechazar o pedir cambios.',
+    DOCUMENT_NOT_OF_APPLICATION:
+      'Uno de los documentos no pertenece a esta solicitud. Recarga la página.',
+    ACCEPT_ALL_DOCUMENTS: 'Acepta todos los documentos obligatorios antes de aprobar.',
+    IDENTITY_NUMBER_INVALID: 'Escribe un número de documento de identidad válido.',
+    APPLICANT_UNDERAGE: 'Los solicitantes deben ser mayores de 18 años.',
+    PLATE_INVALID: 'Escribe una placa válida.',
+    FILE_MISSING: 'Adjunta un archivo.',
+    FILE_TYPE_INVALID: 'Sube un archivo JPG, PNG o PDF.',
     APPLICATION_LIMIT:
       'Ya enviaste 3 solicitudes rechazadas. Escríbenos a soporte para revisar tu caso.',
     ACCESS_CODE_PENDING: 'Esa cédula ya tiene un código sin usar. Anúlalo o espera a que venza.',
@@ -584,6 +602,24 @@ const en: SharedMessages = {
       'There is already an application with that ID number or plate. If it is yours, sign in with your account.',
     APPLICATION_COOLDOWN:
       'Your last application was rejected recently. You can send another after 7 days.',
+    DOCUMENT_NOT_REQUIRED: 'That document is not required for this application.',
+    DOCUMENT_EXPIRED: 'The document has already expired. Upload a current copy.',
+    DOCUMENTS_MISSING: 'Upload the missing documents first.',
+    DOCUMENTS_EXPIRED_UPLOAD: 'One of your documents has expired: upload a current one.',
+    DOCUMENTS_REJECTED_REPLACE: 'Replace the rejected documents before submitting.',
+    DOCUMENT_NOT_RENEWABLE: 'This document is not renewed here.',
+    RENEWAL_NEEDS_EXPIRY: 'Enter the expiry date of the new copy.',
+    REVIEW_NEEDS_REASON: 'Explain the reason for rejecting.',
+    REVIEW_NEEDS_NOTES:
+      'Write a note for the applicant: it is required when rejecting or asking for changes.',
+    DOCUMENT_NOT_OF_APPLICATION:
+      'One of the documents does not belong to this application. Reload the page.',
+    ACCEPT_ALL_DOCUMENTS: 'Accept every required document before approving.',
+    IDENTITY_NUMBER_INVALID: 'Enter a valid identity document number.',
+    APPLICANT_UNDERAGE: 'Applicants must be at least 18 years old.',
+    PLATE_INVALID: 'Enter a valid plate.',
+    FILE_MISSING: 'Attach a file.',
+    FILE_TYPE_INVALID: 'Upload a JPG, PNG or PDF file.',
     APPLICATION_LIMIT:
       'You already sent 3 rejected applications. Contact support to review your case.',
     ACCESS_CODE_PENDING:
@@ -983,6 +1019,24 @@ const ptBR: SharedMessages = {
       'Já existe uma solicitação com esse documento ou essa placa. Se for sua, entre com sua conta.',
     APPLICATION_COOLDOWN:
       'Sua última solicitação foi rejeitada há pouco. Você poderá enviar outra após 7 dias.',
+    DOCUMENT_NOT_REQUIRED: 'Esse documento não é exigido nesta solicitação.',
+    DOCUMENT_EXPIRED: 'O documento já venceu. Envie uma cópia vigente.',
+    DOCUMENTS_MISSING: 'Envie primeiro os documentos que faltam.',
+    DOCUMENTS_EXPIRED_UPLOAD: 'Um dos seus documentos venceu: envie um vigente.',
+    DOCUMENTS_REJECTED_REPLACE: 'Substitua os documentos rejeitados antes de enviar.',
+    DOCUMENT_NOT_RENEWABLE: 'Este documento não é renovado aqui.',
+    RENEWAL_NEEDS_EXPIRY: 'Informe a data de validade da nova cópia.',
+    REVIEW_NEEDS_REASON: 'Explique o motivo da rejeição.',
+    REVIEW_NEEDS_NOTES:
+      'Escreva uma nota para o solicitante: é obrigatória ao rejeitar ou pedir alterações.',
+    DOCUMENT_NOT_OF_APPLICATION:
+      'Um dos documentos não pertence a esta solicitação. Recarregue a página.',
+    ACCEPT_ALL_DOCUMENTS: 'Aceite todos os documentos obrigatórios antes de aprovar.',
+    IDENTITY_NUMBER_INVALID: 'Informe um número de documento de identidade válido.',
+    APPLICANT_UNDERAGE: 'Os solicitantes devem ter pelo menos 18 anos.',
+    PLATE_INVALID: 'Informe uma placa válida.',
+    FILE_MISSING: 'Anexe um arquivo.',
+    FILE_TYPE_INVALID: 'Envie um arquivo JPG, PNG ou PDF.',
     APPLICATION_LIMIT:
       'Você já enviou 3 solicitações rejeitadas. Fale com o suporte para revisar seu caso.',
     ACCESS_CODE_PENDING: 'Esse documento já tem um código sem uso. Anule-o ou espere vencer.',
