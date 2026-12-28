@@ -17,11 +17,13 @@ import {
   NotificationPreferences,
   TelegramConnect,
   TermsPrompt,
+  useApi,
   useAuth,
   useCurrentUser,
   userMessage,
   VerifyPhone,
 } from '@vtp/mobile-core';
+import type { OrganizationMembershipSummary } from '@vtp/shared-types';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { APP_LOCK_SETTING } from '@/lib/app-lock-setting';
@@ -35,6 +37,11 @@ export default function Account() {
   const { t } = useT();
   const [leaving, setLeaving] = useState(false);
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ');
+  // An account is a person's, not a role's (ADR-347): the same one may also work with a company.
+  const work = useApi<OrganizationMembershipSummary[]>(user.guest ? null : '/me/organizations');
+  const companies = (work.data ?? []).map(
+    (m) => m.organization.tradeName ?? m.organization.legalName,
+  );
 
   if (user.guest) return <GuestAccount />;
 
@@ -65,6 +72,12 @@ export default function Account() {
           </Row>
         ) : null}
       </Card>
+      {companies.length ? (
+        <Card>
+          <Subheading>{t.account.alsoWorks(companies)}</Subheading>
+          <Body>{t.account.useDriverApp}</Body>
+        </Card>
+      ) : null}
       <VerifyPhone />
       <AppLockToggle setting={APP_LOCK_SETTING} appName="VTP" />
       <TicketLockToggle />
