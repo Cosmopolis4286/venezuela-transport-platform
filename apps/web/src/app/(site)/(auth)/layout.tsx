@@ -1,8 +1,9 @@
 import { Clock, ShieldCheck, Tag } from 'lucide-react';
 import { Suspense } from 'react';
 import { BrandLogo } from '@/components/layout/brand-logo';
-import { PanelFooter } from '@/components/layout/panel-footer';
 import { getBrand, getSite } from '@/lib/server/site';
+import { AuthFooter } from './auth-footer';
+import { RouteArt } from './route-art';
 
 const TRUST = [
   { icon: ShieldCheck, label: 'Reservas seguras' },
@@ -47,8 +48,10 @@ function AccessText({
 }) {
   return (
     <>
-      <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
-      <p className="max-w-sm text-white/70">{intro}</p>
+      <h2 className="bg-gradient-to-br from-white via-white to-teal-200 bg-clip-text text-3xl leading-tight font-bold tracking-tight text-transparent xl:text-4xl">
+        {title}
+      </h2>
+      <p className="max-w-md text-base leading-relaxed text-white/70">{intro}</p>
     </>
   );
 }
@@ -74,14 +77,22 @@ async function AuthShell({ children }: { children: React.ReactNode }) {
             <AccessImage />
           </Suspense>
           <div className="absolute inset-0 bg-gradient-to-b from-navy/70 via-navy/80 to-navy" />
+          {/* A fine dot grid that fades out toward the bottom. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(rgba(255,255,255,0.18)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+          />
           <div className="relative">
             <BrandLogo href="/es" light brand={brand} />
+          </div>
+          <div className="relative motion-safe:animate-float">
+            <RouteArt />
           </div>
           <div className="relative space-y-6 text-white">
             <Suspense fallback={<AccessText />}>
               <AccessTextFromSite />
             </Suspense>
-            <ul className="flex flex-col gap-3">
+            <ul className="grid gap-3 xl:grid-cols-3">
               {TRUST.map(({ icon: Icon, label }, index) => (
                 <li
                   key={label}
@@ -89,29 +100,34 @@ async function AuthShell({ children }: { children: React.ReactNode }) {
                     animationDelay: `${150 + index * 120}ms`,
                     animationFillMode: 'backwards',
                   }}
-                  className="flex items-center gap-2 text-sm text-white/80 motion-safe:animate-slide-up"
+                  className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white/85 backdrop-blur-sm transition-colors hover:border-teal-300/40 hover:bg-white/10 motion-safe:animate-slide-up"
                 >
-                  <Icon className="h-5 w-5 text-teal-300" />
+                  <Icon className="h-5 w-5 shrink-0 text-teal-300" />
                   {label}
                 </li>
               ))}
             </ul>
           </div>
-          <p className="relative text-xs text-white/50">
-            {brand.tagline ? `${brand.name} · ${brand.tagline}` : brand.name}
-          </p>
         </aside>
         <div className="flex flex-col">
           <div className="flex items-center justify-between bg-gradient-to-br from-navy to-navy/85 p-4 lg:hidden">
             <BrandLogo href="/es" light brand={brand} />
             <span className="text-xs text-white/60">{brand.tagline ?? ''}</span>
           </div>
-          <main className="flex flex-1 items-center justify-center p-6 lg:p-10">
-            <div className="w-full max-w-sm">{children}</div>
+          <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-white to-teal-50/70 p-6 lg:p-10">
+            {/* Soft colour and a faint grid behind the form, so the card floats. */}
+            <div aria-hidden className="pointer-events-none absolute inset-0">
+              <div className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-teal-300/25 blur-3xl motion-safe:animate-aurora" />
+              <div className="absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-primary/15 blur-3xl motion-safe:animate-aurora [animation-delay:-7s] [animation-direction:alternate-reverse]" />
+              <div className="absolute inset-0 opacity-60 [background-image:radial-gradient(rgba(15,23,42,0.08)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+            </div>
+            <div className="relative w-full max-w-sm [&>*]:border-white/70 [&>*]:bg-white/85 [&>*]:shadow-xl [&>*]:shadow-slate-900/10 [&>*]:backdrop-blur-md">
+              {children}
+            </div>
           </main>
         </div>
       </div>
-      <PanelFooter brand={brand} />
+      <AuthFooter brand={brand} />
     </>
   );
 }
