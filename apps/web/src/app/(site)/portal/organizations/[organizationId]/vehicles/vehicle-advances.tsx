@@ -3,6 +3,7 @@ import {
   VEHICLE_ADVANCES_LIMIT,
   formatPaymentAmount,
   todayInVenezuela,
+  type RecentDriver,
   type VehicleAdvance,
 } from '@vtp/shared-types';
 import { ActionForm, SubmitButton } from '@/components/portal/action-form';
@@ -19,10 +20,13 @@ import { addDriverAdvance, removeDriverAdvance } from './actions';
  */
 export function VehicleAdvancesCard({
   advances,
+  drivers,
   canManage,
   hidden,
 }: {
   advances: VehicleAdvance[];
+  /** Drivers of the company's recent trips, to tie the vale to their account (ADR-341). */
+  drivers: RecentDriver[];
   canManage: boolean;
   hidden: Record<string, string>;
 }) {
@@ -32,9 +36,10 @@ export function VehicleAdvancesCard({
         <div className="flex flex-col gap-1">
           <CardTitle>Vales al conductor</CardTitle>
           <CardDescription>
-            Lo que le diste al conductor por adelantado (para gasolina, comida…). No cuenta como
-            gasto del vehículo: el cierre del día lo descuenta de lo que le toca al conductor. Se
-            muestran los últimos {VEHICLE_ADVANCES_LIMIT}.
+            Lo que le diste al conductor por adelantado (para gasolina, comida…). Si eliges un
+            conductor con cuenta, el vale le aparece en su app. No cuenta como gasto del vehículo:
+            el cierre del día lo descuenta de lo que le toca al conductor. Se muestran los últimos{' '}
+            {VEHICLE_ADVANCES_LIMIT}.
           </CardDescription>
         </div>
         {canManage ? (
@@ -68,7 +73,17 @@ export function VehicleAdvancesCard({
                   required
                 />
               </Field>
-              <Field label="Conductor (opcional)" htmlFor="advance-driver">
+              <Field label="Conductor con cuenta (opcional)" htmlFor="advance-user">
+                <Select id="advance-user" name="driverUserId" defaultValue="">
+                  <option value="">Otro / sin cuenta</option>
+                  {drivers.map((d) => (
+                    <option key={d.userId} value={d.userId}>
+                      {d.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Nombre, si no tiene cuenta (opcional)" htmlFor="advance-driver">
                 <Input id="advance-driver" name="driverName" maxLength={120} />
               </Field>
               <Field label="Nota (opcional)" htmlFor="advance-note">

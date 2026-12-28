@@ -654,6 +654,26 @@ export class ReportsService {
         carried: split.carried,
         settledThrough: split.settledThrough,
         rule: split.rule,
+        myAdvances: (
+          await db
+            .select({
+              id: vehicleDriverAdvances.id,
+              givenOn: vehicleDriverAdvances.givenOn,
+              amount: vehicleDriverAdvances.amount,
+              currency: vehicleDriverAdvances.currency,
+              note: vehicleDriverAdvances.note,
+            })
+            .from(vehicleDriverAdvances)
+            .where(
+              and(
+                eq(vehicleDriverAdvances.vehicleId, row.vehicleId),
+                eq(vehicleDriverAdvances.driverUserId, userId),
+                gte(vehicleDriverAdvances.givenOn, since),
+              ),
+            )
+            .orderBy(desc(vehicleDriverAdvances.givenOn))
+            .limit(20)
+        ).map((a) => ({ ...a })),
       });
     }
     return accounts;

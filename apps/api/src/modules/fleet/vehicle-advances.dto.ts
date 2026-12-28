@@ -5,7 +5,7 @@ import {
   type CreateVehicleAdvanceRequest,
   type Currency,
 } from '@vtp/shared-types';
-import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 import { IsCalendarDate } from '../../common/validators/is-calendar-date.js';
 
 export class CreateVehicleAdvanceDto implements CreateVehicleAdvanceRequest {
@@ -26,6 +26,11 @@ export class CreateVehicleAdvanceDto implements CreateVehicleAdvanceRequest {
   @IsString()
   @MaxLength(MAX_VEHICLE_ADVANCE_TEXT_LENGTH)
   driverName?: string;
+
+  @ApiPropertyOptional({ description: 'A driver who drove for the company lately' })
+  @IsOptional()
+  @IsUUID()
+  driverUserId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

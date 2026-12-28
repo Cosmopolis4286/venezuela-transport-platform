@@ -4480,3 +4480,11 @@ Migración `0163`, con índices parciales que se eligieron midiendo (base de pru
 **Decisión.** `GET /me/vehicle-accounts` (solo con sesión; sin permisos de empresa) devuelve, para los vehículos con regla de reparto que la persona manejó en un viaje no cancelado de los últimos 31 días (máximo 5, el más reciente primero), `{ vehicleId, plate, label, organizationName, accumulated, carried, settledThrough, rule }`: dónde está la cuenta tras el reparto y los vales, no las cifras del negocio (ni neto, ni lo que le toca al dueño, ni los gastos). Se calcula con el mismo saldo de un vehículo (ADR-333). La app de transporte lo muestra en «Más → Mi cuenta con la empresa», de solo lectura.
 
 **Consecuencias.** La cuenta es del **vehículo**, no del conductor: si varias personas lo manejan, cada una que lo manejó este mes ve la misma cuenta (el dueño decide cómo reparte la deuda entre ellas). Los vales no llevan al conductor ligado, solo un nombre en texto, así que no se puede mostrar «tus» vales por separado. Sin migración. No hay aviso al conductor ni forma de contestar: queda para cuando las líneas lo pidan.
+
+## ADR-341 — Los vales se ligan a la cuenta del conductor
+
+**Contexto.** Los vales (ADR-328) llevaban solo un nombre en texto, así que el conductor no podía ver cuáles eran suyos (ADR-340).
+
+**Decisión.** Migración 0191: `vehicle_driver_advances.driver_user_id` (opcional, `on delete set null`). Al anotar un vale, `driverUserId` ata el vale a una persona que **manejó un viaje de la empresa en los últimos 62 días** (si no, 400); el nombre se toma de su cuenta. `GET .../vehicles/:vehicleId/driver-advances/drivers` (`finance.view`) da la lista para elegir en el portal. `GET /me/vehicle-accounts` agrega `myAdvances`: los vales de los últimos 31 días de esa persona en cada carro, y la app de transporte los muestra. Sin conductor con cuenta sigue valiendo el nombre suelto. Al borrar una cuenta (`account-deletion.service.ts`) los vales quedan como registros de dinero sin persona ni nombre.
+
+**Consecuencias.** La cuenta sigue siendo del vehículo (ADR-340): `myAdvances` solo muestra lo que se le dio a esa persona, no reparte la deuda. Un vale anotado antes de esta migración sigue sin dueño. Quien no es conductor reciente no se puede elegir.
