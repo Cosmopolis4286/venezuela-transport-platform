@@ -214,11 +214,11 @@ export default function BookingScreen() {
             )}
           </Body>
         ) : (
-          <Body>
+          <Subheading>
             {longDate(data.trip.departsAt, locale)} · {localTime(data.trip.departsAt)} →{' '}
             {localTime(data.trip.arrivesAt)}
             {extraDays ? t.dayOffset(extraDays) : ''}
-          </Body>
+          </Subheading>
         )}
         <Body muted>
           {data.operator.tradeName ?? data.operator.legalName} ·{' '}

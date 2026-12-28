@@ -3,6 +3,7 @@ import {
   Banner,
   Body,
   Button,
+  Card,
   Heading,
   PageTitle,
   Screen,
@@ -273,7 +274,7 @@ export default function TripScreen() {
             <Banner tone="warning">{pickNote}</Banner>
           ) : null}
           {free > 1 ? (
-            <>
+            <Card>
               <Segmented
                 label={t.trip.whoTravels}
                 options={Array.from({ length: Math.min(MAX_SEATS_PER_BOOKING, free) - 1 }, (_, i) =>
@@ -300,7 +301,7 @@ export default function TripScreen() {
                   {suggestion === 'together' ? t.trip.suggestedTogether : t.trip.suggestedApart}
                 </Banner>
               ) : null}
-            </>
+            </Card>
           ) : null}
           <SeatMap
             trip={{
