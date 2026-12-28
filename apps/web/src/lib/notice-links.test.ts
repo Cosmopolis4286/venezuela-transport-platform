@@ -26,6 +26,19 @@ describe('noticeHref', () => {
     expect(noticeHref(notice('taxi_cancelled', 'rideId'))).toBeNull();
   });
 
+  it('opens the screen that attends an emergency alert, a reconciliation or a money setting', () => {
+    expect(noticeHref(notice('safety_alert', 'rideId'))).toBe('/admin/safety');
+    expect(noticeHref(notice('safety_alert', 'screen', 'reconciliation'))).toBe(
+      '/admin/settlements',
+    );
+    expect(noticeHref(notice('safety_alert', 'screen', 'admin-payments'))).toBe('/admin/payments');
+    expect(noticeHref(notice('safety_alert', 'orgPaymentsId', 'org-1'))).toBe(
+      '/portal/organizations/org-1/payments',
+    );
+    expect(noticeHref(notice('safety_alert', 'screen', '../evil'))).toBeNull();
+    expect(noticeHref(notice('safety_alert', 'screen', 'toString'))).toBeNull();
+  });
+
   it('has no destination without a reference or for a key it does not know', () => {
     expect(noticeHref(notice('taxi_expired', null))).toBeNull();
     expect(noticeHref(notice('taxi_expired', 'somethingNew'))).toBeNull();

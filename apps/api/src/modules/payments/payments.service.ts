@@ -1203,32 +1203,46 @@ export class PaymentsService {
    */
   private tellMoneySetting(owner: string | null, what: string, actor: Authenticated): void {
     const by = [actor.user.firstName, actor.user.lastName].filter(Boolean).join(' ') || 'Alguien';
+    // Two notices, because each group opens its own screen: staff the platform's payments page,
+    // the company's people their company's page.
     this.notifications.later(async () => {
       const staff = await this.database.db
         .select({ id: users.id })
         .from(users)
         .where(inArray(users.platformRole, financeRoles()));
-      const members = owner
-        ? await this.database.db
-            .select({ id: memberships.userId })
-            .from(memberships)
-            .where(
-              and(
-                eq(memberships.organizationId, owner),
-                inArray(memberships.role, [
-                  ...new Set(['owner' as const, ...rolesWith('finance.manage')]),
-                ]),
-              ),
-            )
-        : [];
-      const userIds = [...new Set([...staff, ...members].map((u) => u.id))].filter(
-        (id) => id !== actor.user.id,
-      );
       return {
         kind: 'safety_alert',
-        userIds,
+        userIds: staff.map((u) => u.id).filter((id) => id !== actor.user.id),
         app: 'transport',
         email: true,
+        reference: { key: 'screen', id: 'admin-payments' },
+        text: (m) => m.moneySettingChanged(what, by),
+      };
+    });
+    if (!owner) return;
+    this.notifications.later(async () => {
+      const staff = await this.database.db
+        .select({ id: users.id })
+        .from(users)
+        .where(inArray(users.platformRole, financeRoles()));
+      const members = await this.database.db
+        .select({ id: memberships.userId })
+        .from(memberships)
+        .where(
+          and(
+            eq(memberships.organizationId, owner),
+            inArray(memberships.role, [
+              ...new Set(['owner' as const, ...rolesWith('finance.manage')]),
+            ]),
+          ),
+        );
+      const skip = new Set([actor.user.id, ...staff.map((u) => u.id)]);
+      return {
+        kind: 'safety_alert',
+        userIds: [...new Set(members.map((u) => u.id))].filter((id) => !skip.has(id)),
+        app: 'transport',
+        email: true,
+        reference: { key: 'orgPaymentsId', id: owner },
         text: (m) => m.moneySettingChanged(what, by),
       };
     });

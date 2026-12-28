@@ -34,6 +34,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { MAILER, type Mailer } from '../../mail/mailer.js';
 import { bookings, trips } from '../bookings/bookings.schema.js';
 import { users } from '../identity/identity.schema.js';
+import { vehicles } from '../fleet/fleet.schema.js';
 import { routes, stops } from '../network/network.schema.js';
 import { taxiRides } from '../taxi/taxi.schema.js';
 import { tripPacks } from '../trip-packs/trip-packs.schema.js';
@@ -80,7 +81,9 @@ export interface Notice {
       | 'tripPackId'
       | 'supportTicketId'
       | 'helpEntryId'
-      | 'tourismBookingId';
+      | 'tourismBookingId'
+      | 'orgPaymentsId'
+      | 'screen';
     id: string;
   };
 }
@@ -231,18 +234,27 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
   // --- Inbox (the bell in the web panels) ------------------------------------------------------
 
   /** The latest notices of a person and how many are unread. */
-  async inbox(userId: string, limit = 30, app?: PushApp, grouped = false): Promise<InboxResponse> {
+  async inbox(
+    userId: string,
+    limit = 30,
+    app?: PushApp,
+    grouped = false,
+    onlyUnread = false,
+  ): Promise<InboxResponse> {
     // An app lists its own notices plus the ones that always arrive (`app` omitted: all of them).
     const mine = and(
       eq(inboxNotices.userId, userId),
       app ? inArray(inboxNotices.kind, noticeKindsForApp(app)) : undefined,
     );
-    const rows = await this.database.db
+    const size = Math.min(Math.max(limit, 1), 100);
+    // One more than asked, to know whether there are older ones (the screen's «ver más»).
+    const fetched = await this.database.db
       .select()
       .from(inboxNotices)
-      .where(mine)
+      .where(onlyUnread ? and(mine, isNull(inboxNotices.readAt)) : mine)
       .orderBy(desc(inboxNotices.createdAt))
-      .limit(Math.min(Math.max(limit, 1), 100));
+      .limit(size + 1);
+    const rows = fetched.slice(0, size);
     const [unread] = await this.database.db
       .select({ n: count() })
       .from(inboxNotices)
@@ -260,7 +272,11 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       detail: details.get(row.id) ?? null,
     }));
     // `unread` counts notices, not entries, so it does not change with the grouping.
-    return { unread: unread?.n ?? 0, items: grouped ? groupInboxNotices(items) : items };
+    return {
+      unread: unread?.n ?? 0,
+      items: grouped ? groupInboxNotices(items) : items,
+      hasMore: fetched.length > size,
+    };
   }
 
   /**
@@ -271,18 +287,31 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
    */
   private async noticeDetails(
     userId: string,
-    rows: { id: string; referenceKey: string | null; referenceId: string | null }[],
+    rows: {
+      id: string;
+      kind: string;
+      referenceKey: string | null;
+      referenceId: string | null;
+    }[],
   ): Promise<Map<string, string>> {
     const idsOf = (key: string) => [
       ...new Set(
         rows.filter((r) => r.referenceKey === key && r.referenceId).map((r) => r.referenceId!),
       ),
     ];
-    const rideIds = idsOf('rideId');
+    // An emergency alert is about somebody else's ride: the team that gets it sees what and where.
+    const alertRideIds = [
+      ...new Set(
+        rows
+          .filter((r) => r.kind === 'safety_alert' && r.referenceKey === 'rideId' && r.referenceId)
+          .map((r) => r.referenceId!),
+      ),
+    ];
+    const rideIds = idsOf('rideId').filter((id) => !alertRideIds.includes(id));
     const packIds = idsOf('tripPackId');
     const bookingIds = idsOf('bookingId');
     const { db } = this.database;
-    const [rides, packs, books] = await Promise.all([
+    const [rides, packs, books, alertRides] = await Promise.all([
       rideIds.length
         ? db
             .select({
@@ -317,9 +346,24 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
             .from(bookings)
             .where(and(inArray(bookings.id, bookingIds), eq(bookings.userId, userId)))
         : [],
+      alertRideIds.length
+        ? db
+            .select({
+              id: taxiRides.id,
+              terminal: taxiRides.terminalStopId,
+              from: taxiRides.fromStopId,
+              to: taxiRides.toStopId,
+              address: taxiRides.address,
+              plate: vehicles.plate,
+            })
+            .from(taxiRides)
+            .leftJoin(vehicles, eq(vehicles.id, taxiRides.vehicleId))
+            .where(inArray(taxiRides.id, alertRideIds))
+        : [],
     ]);
     const stopIds = new Set<string>();
-    for (const r of rides) for (const s of [r.terminal, r.from, r.to]) if (s) stopIds.add(s);
+    for (const r of [...rides, ...alertRides])
+      for (const s of [r.terminal, r.from, r.to]) if (s) stopIds.add(s);
     for (const k of packs) for (const s of [k.a, k.b]) stopIds.add(s);
     for (const b of books) for (const s of [b.from, b.to]) stopIds.add(s);
     const names = new Map(
@@ -338,6 +382,12 @@ export class NotificationsService implements BeforeApplicationShutdown, OnApplic
       const from = name(r.from) ?? name(r.terminal);
       const to = name(r.to);
       text.set(r.id, from && to ? `${from} → ${to}` : (from ?? r.address));
+    }
+    for (const r of alertRides) {
+      const from = name(r.from) ?? name(r.terminal);
+      const to = name(r.to);
+      const route = from && to ? `${from} → ${to}` : (from ?? r.address);
+      text.set(r.id, [r.plate, route].filter(Boolean).join(' · '));
     }
     for (const k of packs) text.set(k.id, `${name(k.a)} ↔ ${name(k.b)} · ${k.code}`);
     for (const b of books) text.set(b.id, `${name(b.from)} → ${name(b.to)} · ${b.code}`);

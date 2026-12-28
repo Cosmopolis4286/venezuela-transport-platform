@@ -1,4 +1,4 @@
-import type { InboxNotice, NotificationKind } from '@vtp/shared-types';
+import type { InboxNotice, NotificationKind, NoticeScreen } from '@vtp/shared-types';
 
 /** Taxi notices written for the passenger of the ride (their `rideId` is theirs to open). */
 const PASSENGER_RIDE_NOTICES: ReadonlySet<NotificationKind> = new Set([
@@ -11,6 +11,12 @@ const PASSENGER_RIDE_NOTICES: ReadonlySet<NotificationKind> = new Set([
   'taxi_no_show',
   'taxi_driver_released',
 ]);
+
+/** The screens of the closed list `NOTICE_SCREENS`: the notice never carries a path. */
+const SCREEN_PATHS: Record<NoticeScreen, string> = {
+  reconciliation: '/admin/settlements',
+  'admin-payments': '/admin/payments',
+};
 
 /** Where a notice leads in the web panels; null when it has no page there (the app has it). */
 export function noticeHref(notice: InboxNotice): string | null {
@@ -34,7 +40,13 @@ export function noticeHref(notice: InboxNotice): string | null {
       return `/portal/help/requests/${id}`;
     case 'tripPackId':
       return `/portal/trip-packs/${id}`;
+    case 'orgPaymentsId':
+      return `/portal/organizations/${id}/payments`;
+    case 'screen':
+      return Object.hasOwn(SCREEN_PATHS, ref.id) ? SCREEN_PATHS[ref.id as NoticeScreen] : null;
     case 'rideId':
+      // An emergency alert reaches the team, who attend it on the Emergencias screen.
+      if (notice.kind === 'safety_alert') return '/admin/safety';
       // Only what the passenger of the ride is told; the driver's and the line's notices (a new
       // request, a cancelled ride) are worked on in the transport app.
       return PASSENGER_RIDE_NOTICES.has(notice.kind) ? `/portal/taxi/${id}` : null;

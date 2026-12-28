@@ -20,7 +20,7 @@ export const supportTickets = pgTable(
     /** `open` | `answered` | `closed`. */
     status: text().notNull().default('open'),
     bookingId: uuid().references(() => bookings.id, { onDelete: 'set null' }),
-    /** The company a request of the `organization` category is about (ADR-343). */
+    /** The company a request of the `organization` category is about (ADR-344). */
     organizationId: uuid().references(() => organizations.id, { onDelete: 'set null' }),
     /** When the person last opened the thread: support wrote after it ⇒ unread. */
     userSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
