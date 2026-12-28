@@ -279,7 +279,8 @@ describe.runIf(expectDatabase)('Stop proposals (e2e)', () => {
           })
           .expect(201)
       ).body as Stop;
-      const today = new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
+      // Tomorrow in Venezuela: a departure «today at 23:30» would already be gone late in the evening.
+      const today = new Date(Date.now() - 4 * 3_600_000 + 86_400_000).toISOString().slice(0, 10);
       const publish = (proposalId: string, extra: Record<string, unknown> = {}) =>
         http()
           .post('/api/v1/me/driving/provisional-departures')
