@@ -4708,3 +4708,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Solo la app de pasajeros y un componente nuevo del kit. (1) `PageTitle` (título grande y una línea gris) reemplaza a `Hero` en resultados, salida, plan, reserva y ayuda; `Hero` queda para pantallas de inicio que lo necesiten. (2) Resultados: el botón **Filtrar y ordenar** pliega los chips (modo, hora, clase, orden) en una tarjeta; el conteo de salidas queda siempre visible. (3) El boleto (`TicketCard`) toma 20 px de radio, línea punteada más gruesa y nombre más grande.
 
 **Consecuencias.** Los filtros siguen activos aunque la tarjeta esté plegada (el conteo lo refleja). Sin probar en teléfono. Quedan por rehacer la elección de asientos, el pago y el detalle de la reserva por dentro.
+
+## ADR-362 — Elegir asientos y reserva con el kit nuevo: leyenda, puestos de 44 pt y fecha destacada
+
+**Contexto.** En el mapa de asientos nada decía qué significaba cada color y los puestos de 40 pt quedaban justos para un dedo; la elección de «cuántos viajan» y «sentarnos juntos» flotaba suelta entre el texto, y el detalle de la reserva mostraba la fecha y la hora como una línea más.
+
+**Decisión.** Solo la app de pasajeros. (1) `SeatMap`: leyenda (Libre, Elegido, Ocupado) bajo el vehículo, puestos de 44 pt con 12 de radio y número en negrita. (2) Elegir asientos: «¿Cuántos viajan?» y «Sentarnos juntos» van dentro de una tarjeta. (3) Detalle de la reserva: la fecha y la hora del viaje pasan a subtítulo del resumen. Sin cambios en el pago ni en los permisos.
+
+**Consecuencias.** Sin probar en teléfono. El pago (`PaymentPanel`), el recibo y el cierre de la reserva se rehacen en otro paso.

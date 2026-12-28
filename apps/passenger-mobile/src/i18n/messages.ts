@@ -295,6 +295,9 @@ const es = {
   seatMap: {
     decks: ['Planta baja', 'Planta alta'],
     driver: 'Conductor',
+    legendFree: 'Libre',
+    legendSelected: 'Elegido',
+    legendTaken: 'Ocupado',
     seatA11y: (number: string, state: 'free' | 'taken' | 'selected') =>
       `Puesto ${number}${state === 'taken' ? ', ocupado' : state === 'selected' ? ', elegido' : ''}`,
   },
@@ -1216,6 +1219,9 @@ const en: Messages = {
   seatMap: {
     decks: ['Lower deck', 'Upper deck'],
     driver: 'Driver',
+    legendFree: 'Free',
+    legendSelected: 'Selected',
+    legendTaken: 'Taken',
     seatA11y: (number, state) =>
       `Seat ${number}${state === 'taken' ? ', taken' : state === 'selected' ? ', selected' : ''}`,
   },
@@ -2113,6 +2119,9 @@ const ptBR: Messages = {
   seatMap: {
     decks: ['Piso inferior', 'Piso superior'],
     driver: 'Motorista',
+    legendFree: 'Livre',
+    legendSelected: 'Escolhido',
+    legendTaken: 'Ocupado',
     seatA11y: (number, state) =>
       `Assento ${number}${state === 'taken' ? ', ocupado' : state === 'selected' ? ', escolhido' : ''}`,
   },

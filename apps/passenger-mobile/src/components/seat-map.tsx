@@ -35,124 +35,146 @@ export function SeatMap({
   const taken = new Set(trip.takenSeats);
 
   return (
-    <View style={styles.decks}>
-      {Array.from({ length: layout.decks }, (_, deck) => (
-        <View key={deck} style={styles.deck}>
-          {layout.decks > 1 ? (
-            <Text style={[styles.deckLabel, { color: colors.text }]}>{t.seatMap.decks[deck]}</Text>
-          ) : null}
-          <View style={styles.vehicle}>
-            {[0.22, 0.78].map((at) => (
-              <View
-                key={at}
-                style={[
-                  styles.wheel,
-                  { left: -3, top: `${at * 100}%`, backgroundColor: colors.muted },
-                ]}
-              />
-            ))}
-            {[0.22, 0.78].map((at) => (
-              <View
-                key={`r${at}`}
-                style={[
-                  styles.wheel,
-                  { right: -3, top: `${at * 100}%`, backgroundColor: colors.muted },
-                ]}
-              />
-            ))}
-            <View
-              style={[
-                styles.body,
-                {
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                  borderTopLeftRadius: nose.radius,
-                  borderTopRightRadius: nose.radius,
-                  paddingTop: nose.top,
-                },
-              ]}
-            >
-              <View style={[styles.windshield, { borderColor: colors.border }]} />
-              {body === 'bus' && deck === 0 ? (
-                <View style={styles.cab}>
-                  <Text style={{ fontSize: 20, color: colors.muted }}>◎</Text>
-                </View>
-              ) : null}
-              {Array.from({ length: layout.rows }, (_, row) => (
-                <View key={row} style={styles.row}>
-                  {Array.from({ length: layout.columns }, (_, column) => {
-                    const seat = layout.seats.find(
-                      (s) => s.deck === deck && s.row === row && s.column === column,
-                    );
-                    if (!seat) {
-                      const isDriver =
-                        deck === 0 && driver?.row === row && driver.column === column;
-                      return (
-                        <View key={column} style={styles.cell}>
-                          {isDriver ? (
-                            <Text
-                              accessibilityLabel={t.seatMap.driver}
-                              style={{ fontSize: 22, color: colors.muted }}
-                            >
-                              ◎
-                            </Text>
-                          ) : null}
-                        </View>
-                      );
-                    }
-                    const isTaken = taken.has(seat.number);
-                    const isSelected = selected.includes(seat.number);
-                    return (
-                      <Pressable
-                        key={column}
-                        accessibilityRole="button"
-                        accessibilityLabel={t.seatMap.seatA11y(
-                          seat.number,
-                          isTaken ? 'taken' : isSelected ? 'selected' : 'free',
-                        )}
-                        accessibilityState={{ disabled: isTaken, selected: isSelected }}
-                        disabled={isTaken}
-                        onPress={() => onToggle(seat.number)}
-                        style={[
-                          styles.cell,
-                          styles.seat,
-                          {
-                            borderColor: isSelected ? colors.primary : colors.border,
-                            backgroundColor: isTaken
-                              ? colors.border
-                              : isSelected
-                                ? colors.primary
-                                : colors.card,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={{
-                            fontSize: 12,
-                            fontWeight: '600',
-                            color: isSelected
-                              ? colors.primaryText
-                              : isTaken
-                                ? colors.muted
-                                : colors.text,
-                          }}
-                        >
-                          {seat.number}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+    <View style={styles.wrap}>
+      <View style={styles.decks}>
+        {Array.from({ length: layout.decks }, (_, deck) => (
+          <View key={deck} style={styles.deck}>
+            {layout.decks > 1 ? (
+              <Text style={[styles.deckLabel, { color: colors.text }]}>
+                {t.seatMap.decks[deck]}
+              </Text>
+            ) : null}
+            <View style={styles.vehicle}>
+              {[0.22, 0.78].map((at) => (
+                <View
+                  key={at}
+                  style={[
+                    styles.wheel,
+                    { left: -3, top: `${at * 100}%`, backgroundColor: colors.muted },
+                  ]}
+                />
               ))}
+              {[0.22, 0.78].map((at) => (
+                <View
+                  key={`r${at}`}
+                  style={[
+                    styles.wheel,
+                    { right: -3, top: `${at * 100}%`, backgroundColor: colors.muted },
+                  ]}
+                />
+              ))}
+              <View
+                style={[
+                  styles.body,
+                  {
+                    borderColor: colors.border,
+                    backgroundColor: colors.surface,
+                    borderTopLeftRadius: nose.radius,
+                    borderTopRightRadius: nose.radius,
+                    paddingTop: nose.top,
+                  },
+                ]}
+              >
+                <View style={[styles.windshield, { borderColor: colors.border }]} />
+                {body === 'bus' && deck === 0 ? (
+                  <View style={styles.cab}>
+                    <Text style={{ fontSize: 20, color: colors.muted }}>◎</Text>
+                  </View>
+                ) : null}
+                {Array.from({ length: layout.rows }, (_, row) => (
+                  <View key={row} style={styles.row}>
+                    {Array.from({ length: layout.columns }, (_, column) => {
+                      const seat = layout.seats.find(
+                        (s) => s.deck === deck && s.row === row && s.column === column,
+                      );
+                      if (!seat) {
+                        const isDriver =
+                          deck === 0 && driver?.row === row && driver.column === column;
+                        return (
+                          <View key={column} style={styles.cell}>
+                            {isDriver ? (
+                              <Text
+                                accessibilityLabel={t.seatMap.driver}
+                                style={{ fontSize: 22, color: colors.muted }}
+                              >
+                                ◎
+                              </Text>
+                            ) : null}
+                          </View>
+                        );
+                      }
+                      const isTaken = taken.has(seat.number);
+                      const isSelected = selected.includes(seat.number);
+                      return (
+                        <Pressable
+                          key={column}
+                          accessibilityRole="button"
+                          accessibilityLabel={t.seatMap.seatA11y(
+                            seat.number,
+                            isTaken ? 'taken' : isSelected ? 'selected' : 'free',
+                          )}
+                          accessibilityState={{ disabled: isTaken, selected: isSelected }}
+                          disabled={isTaken}
+                          onPress={() => onToggle(seat.number)}
+                          style={[
+                            styles.cell,
+                            styles.seat,
+                            {
+                              borderColor: isSelected ? colors.primary : colors.border,
+                              backgroundColor: isTaken
+                                ? colors.border
+                                : isSelected
+                                  ? colors.primary
+                                  : colors.card,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 13,
+                              fontWeight: '700',
+                              color: isSelected
+                                ? colors.primaryText
+                                : isTaken
+                                  ? colors.muted
+                                  : colors.text,
+                            }}
+                          >
+                            {seat.number}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
             </View>
           </View>
-        </View>
-      ))}
+        ))}
+      </View>
+      <View style={styles.legend} accessibilityElementsHidden>
+        {(
+          [
+            ['free', colors.card, colors.border, t.seatMap.legendFree],
+            ['selected', colors.primary, colors.primary, t.seatMap.legendSelected],
+            ['taken', colors.border, colors.border, t.seatMap.legendTaken],
+          ] as const
+        ).map(([key, fill, line, label]) => (
+          <View key={key} style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: fill, borderColor: line }]} />
+            <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: { gap: 12 },
+  legend: { flexDirection: 'row', justifyContent: 'center', gap: 16, flexWrap: 'wrap' },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 14, height: 14, borderRadius: 4, borderWidth: 1 },
   decks: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'center' },
   deck: { gap: 6, alignItems: 'center' },
   deckLabel: { fontSize: 13, fontWeight: '600' },
@@ -178,6 +200,6 @@ const styles = StyleSheet.create({
   wheel: { position: 'absolute', width: 7, height: 34, borderRadius: 4, marginTop: -17 },
   cab: { alignItems: 'flex-start', paddingBottom: 2 },
   row: { flexDirection: 'row', gap: 6 },
-  cell: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  seat: { borderWidth: 1, borderRadius: 8 },
+  cell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  seat: { borderWidth: 1, borderRadius: 12 },
 });
