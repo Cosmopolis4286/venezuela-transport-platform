@@ -4572,3 +4572,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** `GET /admin/support/tickets/metrics` (`support.manage`, sin tablas ni migración) y un resumen arriba de la bandeja con los últimos 30 días: las que esperan ahora (con la más antigua y cuántas pasan de 24 y 72 horas, contadas desde el último mensaje de la persona), la mediana del tiempo hasta la primera respuesta y el porcentaje respondido en menos de 24 horas, las solicitudes abiertas (con el tema más frecuente) y la valoración promedio de las cerradas en el período. Se calcula al pedirlo con las solicitudes del período; no hay histórico guardado.
 
 **Consecuencias.** La «primera respuesta» es la primera de cualquier persona de soporte, no distingue quién. No se mide el tiempo de las respuestas siguientes ni hasta el cierre. Si el volumen crece mucho habrá que pasar el cálculo a SQL o guardar un resumen diario.
+
+## ADR-348 — Soporte se entera cuando alguien escribe
+
+**Contexto.** Una solicitud nueva (o una réplica a una ya respondida) solo se notaba mirando el contador de la bandeja; soporte no recibía ningún aviso (ADR-237, ADR-347).
+
+**Decisión.** Migración 0196: tipo de aviso `support_request_received`. Se avisa (bandeja de la web y correo, con la app de transporte como canal de push) a las personas con un rol de plataforma que atiende soporte (`support.manage`), menos a quien escribió, en dos casos: al abrirse una solicitud y cuando la persona escribe de nuevo a una solicitud que ya estaba respondida o cerrada. Mientras una solicitud espera a soporte, los mensajes que siguen no avisan otra vez (el tope de 3 mensajes sin respuesta ya limita el volumen). Es de la categoría «trabajo»: cada persona puede apagarlo. Apunta a la pantalla `admin-support` de la lista cerrada de pantallas (`/admin/support`). El aviso no lleva el texto del mensaje, solo el código y el asunto.
+
+**Consecuencias.** Los roles con permisos de soporte editados a mano (no por rol) no reciben el aviso, igual que los demás avisos de plataforma. No hay recordatorio si nadie atiende: para eso sigue la marca de atraso de la bandeja.

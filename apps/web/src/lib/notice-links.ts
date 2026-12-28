@@ -16,6 +16,7 @@ const PASSENGER_RIDE_NOTICES: ReadonlySet<NotificationKind> = new Set([
 const SCREEN_PATHS: Record<NoticeScreen, string> = {
   reconciliation: '/admin/settlements',
   'admin-payments': '/admin/payments',
+  'admin-support': '/admin/support',
 };
 
 /** Where a notice leads in the web panels; null when it has no page there (the app has it). */

@@ -90,6 +90,7 @@ export const NOTIFICATION_KINDS = [
   'problem_report_received',
   'departure_released',
   'support_replied',
+  'support_request_received',
   'help_news',
   'tourism_confirmed',
   'tourism_cancelled',
@@ -171,6 +172,8 @@ export const NOTIFICATION_KIND_CATEGORY: Record<NotificationKind, NotificationCa
   problem_report_received: 'work',
   // An answer from VTP support always arrives: it is the reply to something the person asked.
   support_replied: null,
+  // Told to the support team when a person writes and nobody is on it yet: they can turn it off.
+  support_request_received: 'work',
   // A piece of news from VTP: «Premios y novedades», which people can turn off.
   help_news: 'rewards',
   tourism_confirmed: null,
@@ -336,7 +339,7 @@ export interface InboxResponse {
  * Screens a notice opens that are not a record of its own (ADR-343): the `screen` reference holds
  * one of these as its id. A closed list, so a notice never carries a path.
  */
-export const NOTICE_SCREENS = ['reconciliation', 'admin-payments'] as const;
+export const NOTICE_SCREENS = ['reconciliation', 'admin-payments', 'admin-support'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 /** The headline of each kind of notice, in Spanish (the web panels are Spanish; no personal data). */
@@ -384,6 +387,7 @@ export const NOTICE_TITLES: Record<NotificationKind, string> = {
   problem_report_answered: 'La empresa respondió tu incidencia',
   problem_report_received: 'Un pasajero reportó un problema',
   support_replied: 'Soporte respondió tu solicitud',
+  support_request_received: 'Una persona escribió a soporte',
   help_news: 'Novedad en VTP',
   tourism_confirmed: 'Reserva de turismo confirmada',
   tourism_cancelled: 'Reserva de turismo cancelada',
@@ -462,6 +466,7 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
     problem_report_answered: 'The company answered your report',
     problem_report_received: 'A passenger reported a problem',
     support_replied: 'Support answered your request',
+    support_request_received: 'Someone wrote to support',
     help_news: 'News from VTP',
     tourism_confirmed: 'Tourism booking confirmed',
     tourism_cancelled: 'Tourism booking cancelled',
@@ -528,6 +533,7 @@ const NOTICE_TITLES_OTHER: Record<Exclude<Locale, 'es'>, Record<NotificationKind
     problem_report_answered: 'A empresa respondeu seu relato',
     problem_report_received: 'Um passageiro relatou um problema',
     support_replied: 'O suporte respondeu à sua solicitação',
+    support_request_received: 'Alguém escreveu ao suporte',
     help_news: 'Novidade na VTP',
     tourism_confirmed: 'Reserva de turismo confirmada',
     tourism_cancelled: 'Reserva de turismo cancelada',

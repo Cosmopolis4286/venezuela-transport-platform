@@ -15,6 +15,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DatabaseService } from '../src/database/database.service.js';
 import { users } from '../src/modules/identity/identity.schema.js';
+import { notifications } from '../src/modules/notifications/notifications.schema.js';
 import { RetentionService } from '../src/modules/retention/retention.service.js';
 import { supportTickets } from '../src/modules/support/support-tickets.schema.js';
 import { NotificationsService } from '../src/modules/notifications/notifications.service.js';
@@ -392,5 +393,54 @@ describe.runIf(expectDatabase)('Support tickets (e2e)', () => {
     expect(rated.rating!.count).toBe((before.rating?.count ?? 0) + 1);
     expect(rated.rating!.average).toBeGreaterThanOrEqual(1);
     expect(rated.rating!.average).toBeLessThanOrEqual(5);
+  });
+
+  it('tells the support team when a person writes and nobody is on it (ADR-348)', async () => {
+    const staff = await person('support');
+    const reviewer = await person('reviewer');
+    const me = await person();
+    const { db } = app.get(DatabaseService);
+    const notifier = app.get(NotificationsService);
+    const told = async (userId: string) =>
+      (await db.select().from(notifications).where(eq(notifications.userId, userId))).filter(
+        (row) => row.kind === 'support_request_received',
+      ).length;
+
+    const ticket = await open(me.auth);
+    await notifier.settled();
+    expect(await told(staff.id)).toBe(1);
+    // It is in the bell of the web panels, pointing to the support inbox.
+    const bell = (
+      await http().get('/api/v1/me/notices').set('Authorization', staff.auth).expect(200)
+    ).body as InboxResponse;
+    expect(bell.items.find((item) => item.kind === 'support_request_received')).toMatchObject({
+      reference: { key: 'screen', id: 'admin-support' },
+    });
+    // A role that does not attend support is not told; neither is the person themselves.
+    expect(await told(reviewer.id)).toBe(0);
+    expect(await told(me.id)).toBe(0);
+
+    // More messages while it waits add no noise.
+    await http()
+      .post(`/api/v1/me/support/tickets/${ticket.id}/messages`)
+      .set('Authorization', me.auth)
+      .send({ body: 'Sigo esperando' })
+      .expect(201);
+    await notifier.settled();
+    expect(await told(staff.id)).toBe(1);
+
+    // Once support answered, the person writing again puts it back on support's table.
+    await http()
+      .post(`/api/v1/admin/support/tickets/${ticket.id}/messages`)
+      .set('Authorization', staff.auth)
+      .send({ body: 'Ya lo vemos' })
+      .expect(201);
+    await http()
+      .post(`/api/v1/me/support/tickets/${ticket.id}/messages`)
+      .set('Authorization', me.auth)
+      .send({ body: 'Gracias, una pregunta más' })
+      .expect(201);
+    await notifier.settled();
+    expect(await told(staff.id)).toBe(2);
   });
 });

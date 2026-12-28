@@ -1,6 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomInt } from 'node:crypto';
 import {
+  PLATFORM_ROLES,
+  platformRoleHasPermission,
   SUPPORT_MAX_OPEN_TICKETS,
   SUPPORT_MAX_UNANSWERED_MESSAGES,
   SUPPORT_METRICS_DAYS,
@@ -39,6 +41,10 @@ const newCode = () => {
   for (let i = 0; i < 6; i++) code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
   return `SOP-${code}`;
 };
+
+/** The platform roles that attend support requests. */
+const supportRoles = () =>
+  PLATFORM_ROLES.filter((role) => platformRoleHasPermission(role, 'support.manage'));
 
 const notFound = () => new ApiException('NOT_FOUND', 'Request not found', HttpStatus.NOT_FOUND);
 
@@ -168,6 +174,7 @@ export class SupportTicketsService {
       ip: meta.ip,
       metadata: { category: input.category },
     });
+    this.notifyStaff(ticket, userId, false);
     return this.getMine(auth, ticket.id);
   }
 
@@ -301,7 +308,32 @@ export class SupportTicketsService {
         .set({ status: 'open', closedAt: null, updatedAt: new Date(), userSeenAt: new Date() })
         .where(eq(supportTickets.id, id));
     });
+    // Support is told only when nobody was on it: while it waits, more messages add no noise.
+    if (row.status !== 'open') this.notifyStaff(row, auth.user.id, true);
     return this.getMine(auth, id);
+  }
+
+  /** Push and e-mail to the support team (after the message is saved, never in its transaction). */
+  private notifyStaff(
+    ticket: Pick<SupportTicketRow, 'code' | 'subject'>,
+    authorId: string,
+    again: boolean,
+  ): void {
+    this.notifications.later(async () => ({
+      kind: 'support_request_received',
+      userIds: (
+        await this.database.db
+          .select({ id: users.id })
+          .from(users)
+          .where(inArray(users.platformRole, supportRoles()))
+      )
+        .map((staff) => staff.id)
+        .filter((id) => id !== authorId),
+      app: 'transport',
+      email: true,
+      reference: { key: 'screen', id: 'admin-support' },
+      text: (messages) => messages.supportRequestReceived(ticket.code, ticket.subject, again),
+    }));
   }
 
   async closeMine(auth: Authenticated, id: string): Promise<SupportTicketDetail> {
