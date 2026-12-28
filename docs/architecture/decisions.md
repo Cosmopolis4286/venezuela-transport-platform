@@ -4685,7 +4685,15 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 
 **Consecuencias.** Nadie pierde una función: todo sigue a un toque, pero lo que ya está en la barra no se repite. «Próximos» y «Pasados» se separan en el teléfono con los datos que ya llegan (cancelada, vencida, finalizada o salida de hace más de 6 horas es pasada). Sin probar en teléfono: hace falta reconstruir la app o recargar Expo Go. Falta aplicar el mismo trato a la app de transportistas.
 
-## ADR-359 — Pantallas de la app de transportistas con el kit nuevo: lo urgente en botones grandes y el resto en listas
+## ADR-359 — Pantallas de entrada con más presencia
+
+**Contexto.** Tras ordenar el flujo de entrada (ADR-351..357) la pantalla seguía plana: panel azul liso, formulario sobre fondo blanco y un pie igual al de los paneles.
+
+**Decisión.** Solo web, sin cambios de API. Panel izquierdo: rejilla de puntos, una ruta dibujada en SVG con paradas que laten, línea punteada que fluye y un punto que recorre el camino (SMIL), titular con degradado y las tres garantías como tarjetas de vidrio. Lado del formulario: degradado suave, dos brillos y rejilla difuminada; las tarjetas del formulario (entrada, registro, segundo factor) flotan con sombra y fondo translúcido. Pie propio de las pantallas de entrada (`auth-footer.tsx`; `PanelFooter` sigue en los paneles) con marca, lema, aviso de conexión segura y enlaces legales. Todo movimiento usa `motion-safe:`/`motion-reduce:`: con «menos movimiento» queda quieto. Los textos y la foto que el administrador configura para el panel (ADR-120) se respetan.
+
+**Consecuencias.** Más CSS decorativo, sin imágenes ni peticiones nuevas. El pie muestra el año actual al renderizar.
+
+## ADR-360 — Pantallas de la app de transportistas con el kit nuevo: lo urgente en botones grandes y el resto en listas
 
 **Contexto.** El conductor usa la app en movimiento y con sol: «Voy saliendo», validar boletos y atender solicitudes de taxi eran botones del mismo tamaño que «Mi credencial» o «Cierres», dentro de pilas de tarjetas.
 
