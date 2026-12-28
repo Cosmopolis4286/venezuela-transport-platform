@@ -5,7 +5,7 @@ import {
   Button,
   Card,
   EmptyState,
-  Hero,
+  PageTitle,
   Screen,
   Segmented,
   SkeletonList,
@@ -63,7 +63,7 @@ export default function Plan() {
         <RefreshControl refreshing={plans.loading} onRefresh={() => void plans.reload()} />
       }
     >
-      <Hero
+      <PageTitle
         title={`${from.city} → ${to.city}`}
         subtitle={`${longDate(date, locale)} · ${t.plan.intro}`}
       />

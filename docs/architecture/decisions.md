@@ -4700,3 +4700,11 @@ nuevo con referencia nueva debe sumar su destino en `notice-links.ts` y su prueb
 **Decisión.** Solo `apps/transport-mobile`. (1) **Hoy (Inicio):** saludo grande; en el primer viaje de la lista, la etiqueta «Próxima salida» y el botón **Ver pasajeros** de 64 pt con ícono (los demás viajes siguen con botón tonal normal). (2) **Trabajo:** título, **Voy saliendo** como botón grande solo y primero; «Mi sector», «Salidas libres» y «Mi foto» como lista agrupada con ícono; por cada empresa, **Solicitudes de taxi/moto** y **Validar boletos** como botones grandes y el resto de herramientas (salidas del día, ventas en efectivo, finanzas, supervisión, escanear QR, mi credencial) como lista; los permisos de cada herramienta no cambian. (3) **Más:** títulos de sección y listas agrupadas con ícono (dinero, en la ruta), «Cerrar sesión» como botón con borde, con el aviso de trabajo sin enviar intacto.
 
 **Consecuencias.** Nadie pierde una función ni cambia de permiso. Sin probar en teléfono: hace falta reconstruir la app o recargar Expo Go. Las pantallas internas (caja, finanzas, escáner, taxi) siguen con el kit nuevo solo en botones y tarjetas; rehacerlas queda para cuando se pruebe esta primera tanda.
+
+## ADR-361 — Resultados y boletos con el kit nuevo: filtros plegados y títulos sin bloque navy
+
+**Contexto.** Tras rehacer el inicio, Mis viajes, Avisos y Cuenta (ADR-358), las pantallas de compra seguían con el bloque navy de título y, en los resultados, cuatro grupos de chips (modo, hora, clase, orden) que empujaban las salidas fuera de la pantalla.
+
+**Decisión.** Solo la app de pasajeros y un componente nuevo del kit. (1) `PageTitle` (título grande y una línea gris) reemplaza a `Hero` en resultados, salida, plan, reserva y ayuda; `Hero` queda para pantallas de inicio que lo necesiten. (2) Resultados: el botón **Filtrar y ordenar** pliega los chips (modo, hora, clase, orden) en una tarjeta; el conteo de salidas queda siempre visible. (3) El boleto (`TicketCard`) toma 20 px de radio, línea punteada más gruesa y nombre más grande.
+
+**Consecuencias.** Los filtros siguen activos aunque la tarjeta esté plegada (el conteo lo refleja). Sin probar en teléfono. Quedan por rehacer la elección de asientos, el pago y el detalle de la reserva por dentro.

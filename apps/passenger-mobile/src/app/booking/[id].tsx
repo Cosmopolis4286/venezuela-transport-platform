@@ -4,7 +4,7 @@ import {
   Body,
   Button,
   Card,
-  Hero,
+  PageTitle,
   Row,
   Screen,
   Subheading,
@@ -203,7 +203,7 @@ export default function BookingScreen() {
         </Banner>
       ) : null}
 
-      <Hero title={`${data.from.city} → ${data.to.city}`} />
+      <PageTitle title={`${data.from.city} → ${data.to.city}`} />
       <Card>
         {open ? (
           <Body>

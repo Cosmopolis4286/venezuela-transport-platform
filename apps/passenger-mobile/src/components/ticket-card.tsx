@@ -38,11 +38,11 @@ export function TicketCard({
 }
 
 const styles = StyleSheet.create({
-  ticket: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
-  strip: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
+  ticket: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, overflow: 'hidden' },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18 },
   stripText: { flex: 1, gap: 2 },
   seat: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', opacity: 0.85 },
-  name: { fontSize: 20, fontWeight: '700' },
-  tear: { borderTopWidth: 1, borderStyle: 'dashed' },
+  name: { fontSize: 22, fontWeight: '800', letterSpacing: -0.2 },
+  tear: { borderTopWidth: 2, borderStyle: 'dashed' },
   body: { padding: 16, gap: 12, alignItems: 'center' },
 });

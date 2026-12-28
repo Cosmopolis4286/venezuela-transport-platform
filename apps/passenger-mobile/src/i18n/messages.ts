@@ -197,6 +197,7 @@ const es = {
     none: 'No encontramos terminales ni paradas con ese nombre.',
   },
   results: {
+    filters: 'Filtrar y ordenar',
     timeOfDay: 'Horario de salida',
     showMap: 'Ver el trayecto en el mapa',
     hideMap: 'Ocultar el mapa',
@@ -1119,6 +1120,7 @@ const en: Messages = {
     none: 'We could not find terminals or stops with that name.',
   },
   results: {
+    filters: 'Filter and sort',
     timeOfDay: 'Departure time',
     showMap: 'See the trip on the map',
     hideMap: 'Hide the map',
@@ -2016,6 +2018,7 @@ const ptBR: Messages = {
     none: 'Não encontramos terminais nem paradas com esse nome.',
   },
   results: {
+    filters: 'Filtrar e ordenar',
     timeOfDay: 'Horário de saída',
     showMap: 'Ver o trajeto no mapa',
     hideMap: 'Ocultar o mapa',
