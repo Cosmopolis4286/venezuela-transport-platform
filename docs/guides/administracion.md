@@ -161,6 +161,17 @@ de la pantalla aparece un aviso con la dirección y los últimos ids. No bloquea
 teléfonos comparten una dirección (datos móviles, wifi de un terminal). Si hay pedidos falsos,
 pega uno de los ids en el buscador y bloquea esa cuenta. Los invitados de WhatsApp no entran.
 
+## Extender un paquete de viajes (`/admin/trip-pack-extensions`, administradores y soporte)
+
+Los paquetes vencen y no se devuelven, pero por una **causa justificada** (enfermedad, un viaje
+cancelado por la empresa, una falla de la plataforma) el pasajero puede pedir más días a soporte.
+Busca el paquete por su **código** (por ejemplo `PAQ-7K3QXA`): ves quién es, cuántos viajes le
+quedan y cuándo vence. Elige de **7 a 60 días** y escribe el **motivo** (queda en el historial de
+auditoría con tu nombre). Se puede hacer **una sola vez por paquete**, mientras esté activo con
+viajes sin usar o hasta **7 días después de vencer** (si ya venció, los días se cuentan desde hoy).
+La persona recibe un aviso con la nueva fecha y, si el paquete estaba por vencer, el recordatorio
+de vencimiento vuelve a salir para la fecha nueva.
+
 ## Entrega de avisos (`/admin/notification-delivery`, administradores y soporte)
 
 Las cifras de arriba tocan para filtrar el registro (enviados, fallidos); en rojo cuando hay fallidos, avisos esperando reintento o que se rindieron, y se ve el porcentaje de entrega de las últimas 24 horas. Reintentar un aviso pide confirmar.

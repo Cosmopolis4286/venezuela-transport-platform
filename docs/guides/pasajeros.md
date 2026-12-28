@@ -276,7 +276,9 @@ Tus paquetes**): varios viajes de un tramo, en bus, taxi o moto, por un precio f
 - Se pagan como una reserva (pago móvil, transferencia, PIX o USDT) y se activan cuando llega el
   pago. Si no lo pagas en 24 horas, se anula.
 - **Vencen** (por defecto, 60 días después de pagarlos) y **no se devuelven**: los viajes que no
-  uses se pierden.
+  uses se pierden. Si no pudiste usarlos por una causa justificada (una enfermedad, un viaje
+  cancelado por la empresa), escribe a soporte con el código del paquete: puede darte más días
+  **una sola vez**, incluso hasta 7 días después de que venció.
 - Para usarlo, reserva como siempre: al llegar a los pasajeros, en **¿Cómo pagas?** aparece tu
   paquete (si sirve para esa salida). La reserva queda pagada al instante. Puedes tener hasta 4
   reservas futuras con un paquete, y una por salida.

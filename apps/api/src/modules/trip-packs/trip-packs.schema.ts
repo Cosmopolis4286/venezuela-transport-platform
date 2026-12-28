@@ -90,6 +90,8 @@ export const tripPacks = pgTable(
     paymentDueAt: timestamp({ withTimezone: true }),
     activatedAt: timestamp({ withTimezone: true }),
     expiresAt: timestamp({ withTimezone: true }),
+    /** When support extended it (once, ADR-330). */
+    extendedAt: timestamp({ withTimezone: true }),
     /** When the passenger was reminded that it expires soon (once). */
     expiryNoticeSentAt: timestamp({ withTimezone: true }),
     ...timestamps,

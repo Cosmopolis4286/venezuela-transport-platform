@@ -2,8 +2,11 @@ import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   CURRENCIES,
   TRANSPORT_MODES,
+  MAX_SETTING_REASON_LENGTH,
+  TRIP_PACK_EXTENSION,
   TRIP_PACK_LIMITS,
   type BuyTripPackRequest,
+  type ExtendTripPackRequest,
   type Currency,
   type TransportMode,
   type TripPackProductInput,
@@ -16,7 +19,10 @@ import {
   IsIn,
   IsInt,
   IsOptional,
+  IsString,
   IsUUID,
+  MaxLength,
+  MinLength,
   Matches,
   ValidateIf,
   Max,
@@ -83,6 +89,20 @@ export class BuyTripPackDto implements BuyTripPackRequest {
   @ApiProperty()
   @IsUUID()
   productId!: string;
+}
+
+export class ExtendTripPackDto implements ExtendTripPackRequest {
+  @ApiProperty({ minimum: TRIP_PACK_EXTENSION.minDays, maximum: TRIP_PACK_EXTENSION.maxDays })
+  @IsInt()
+  @Min(TRIP_PACK_EXTENSION.minDays)
+  @Max(TRIP_PACK_EXTENSION.maxDays)
+  days!: number;
+
+  @ApiProperty({ description: 'Why it is justified (kept in the audit log)' })
+  @IsString()
+  @MinLength(5)
+  @MaxLength(MAX_SETTING_REASON_LENGTH)
+  reason!: string;
 }
 
 export class TripPackProductsQueryDto {
