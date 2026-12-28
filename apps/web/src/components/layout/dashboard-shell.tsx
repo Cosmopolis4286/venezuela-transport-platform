@@ -37,6 +37,7 @@ import * as React from 'react';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { readCrumb, subscribeCrumb } from '@/components/layout/crumb';
 import { NoticeBell } from '@/components/layout/notice-bell';
+import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { badgeOf, countLeaves, filterNav } from '@/lib/nav-filter';
 import { cn } from '@/lib/utils';
 
@@ -740,6 +741,7 @@ export function DashboardShell({
               <Globe className="h-4 w-4" aria-hidden />
               {homeLabel}
             </Link>
+            <ThemeToggle />
             <NoticeBell />
             {topBar}
           </div>
