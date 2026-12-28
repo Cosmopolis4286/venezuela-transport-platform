@@ -1,5 +1,5 @@
 {
-  "id": "7945d60b-27d3-4024-b4ea-987d5005efa0",
+  "id": "d9530a2b-761a-4c95-9cea-bb193cf51947",
   "prevId": "b46273ee-2e0c-4ed0-ac42-c6e44ecc3816",
   "version": "7",
   "dialect": "postgresql",
@@ -20269,6 +20269,7 @@
         "departure_cancelled",
         "trip_pack_activated",
         "trip_pack_expiring",
+        "trip_pack_extended",
         "document_expiring",
         "document_renewal_reviewed",
         "safety_alert",
